@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # probe.sh: HTTP status (and identity field) for one name in two casings per registry.
 set -u
-p() { printf '%s\t%s\t' "$1" "$2"; curl -sS -o /tmp/probe.$$ -w '%{http_code}\t' -A waybill-probe "$2"; head -c 200 /tmp/probe.$$ | tr '\n\t' '  '; echo; }
+p() { printf '%s\t%s\t' "$1" "$2"; curl -sS -o /tmp/probe.$$ -w '%{http_code}\t' -A waybill-probe "$2"; head -c 200 /tmp/probe.$$ | LC_ALL=C tr -d '\357\273\277' | tr '\n\t' '  '; echo; }
 p crates https://crates.io/api/v1/crates/Serde
 p crates https://crates.io/api/v1/crates/serde
 p nuget https://api.nuget.org/v3-flatcontainer/Newtonsoft.Json/index.json
