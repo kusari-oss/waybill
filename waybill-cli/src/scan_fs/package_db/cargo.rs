@@ -741,6 +741,9 @@ pub(crate) struct WorkspaceContext {
     /// license inheritance resolves against the same workspace root by the
     /// same walk-up; only the key differs.
     licenses: HashMap<PathBuf, String>,
+    /// `[workspace.package].publish` rules publishing out, for members
+    /// declaring `publish.workspace = true`. Same keying and walk-up.
+    unpublished: HashMap<PathBuf, bool>,
 }
 
 impl WorkspaceContext {
@@ -753,6 +756,7 @@ impl WorkspaceContext {
     pub(crate) fn build_from_manifests(manifests: &[PathBuf]) -> Self {
         let mut versions = HashMap::new();
         let mut licenses = HashMap::new();
+        let mut unpublished = HashMap::new();
         for manifest_path in manifests {
             let Ok(text) = std::fs::read_to_string(manifest_path) else {
                 continue;
@@ -772,6 +776,9 @@ impl WorkspaceContext {
             {
                 licenses.insert(parent_dir.to_path_buf(), license.to_string());
             }
+            if let Some(publish) = workspace_package.and_then(|p| p.get("publish")) {
+                unpublished.insert(parent_dir.to_path_buf(), publish_value_off(publish));
+            }
             let Some(version) = workspace_package
                 .and_then(|p| p.get("version"))
                 .and_then(|v| v.as_str())
@@ -780,7 +787,7 @@ impl WorkspaceContext {
             };
             versions.insert(parent_dir.to_path_buf(), version.to_string());
         }
-        Self { versions, licenses }
+        Self { versions, licenses, unpublished }
     }
 
     /// Look up the workspace-inherited `[workspace.package].version`
@@ -813,6 +820,19 @@ impl WorkspaceContext {
             cursor = dir.parent();
         }
         None
+    }
+
+    /// Whether the enclosing workspace's `[workspace.package].publish` rules
+    /// publishing out; `false` when it declares none.
+    fn workspace_unpublished(&self, member_manifest_dir: &Path) -> bool {
+        let mut cursor = Some(member_manifest_dir);
+        while let Some(dir) = cursor {
+            if let Some(off) = self.unpublished.get(dir) {
+                return *off;
+            }
+            cursor = dir.parent();
+        }
+        false
     }
 }
 
@@ -893,6 +913,27 @@ fn resolve_cargo_main_module_version(
     "0.0.0-unknown".to_string()
 }
 
+/// Internal marker: the manifest says `publish = false` (or `publish = []`).
+pub(crate) const UNPUBLISHED_KEY: &str = "waybill:cargo-unpublished";
+
+/// Cargo's `publish` rules publishing out when it is `false` or an empty
+/// registry list. Absent, `true` or a non-empty list proves nothing.
+fn publish_value_off(v: &toml::Value) -> bool {
+    v.as_bool() == Some(false) || v.as_array().is_some_and(|a| a.is_empty())
+}
+
+/// `[package].publish`, with `publish.workspace = true` read from the
+/// enclosing `[workspace.package].publish`.
+fn publish_ruled_out(package: &toml::Value, manifest_dir: &Path, workspace: &WorkspaceContext) -> bool {
+    match package.get("publish") {
+        Some(v) if v.get("workspace").and_then(|w| w.as_bool()) == Some(true) => {
+            workspace.workspace_unpublished(manifest_dir)
+        }
+        Some(v) => publish_value_off(v),
+        None => false,
+    }
+}
+
 /// Build the cargo main-module entry for a single `Cargo.toml`. Returns
 /// `None` when the manifest has no `[package]` table (workspace-only
 /// roots — FR-002) or when `name` cannot be resolved. Per FR-001 +
@@ -929,6 +970,9 @@ fn build_cargo_main_module_entry(
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
+    if publish_ruled_out(package, manifest_dir, workspace) {
+        extra_annotations.insert(UNPUBLISHED_KEY.to_string(), serde_json::Value::Bool(true));
+    }
 
     // Milestone 201 (FR-001, closes #587): stamp the workspace-toplevel
     // positive-identifier annotation when this manifest has BOTH a

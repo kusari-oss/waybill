@@ -1811,6 +1811,17 @@ pub fn build_metadata(
             });
         }
 
+        // The promoted subject keeps the references its `components[]` entry
+        // would have carried; SPDX emits them on the main module's package
+        // (parity A9). Identifier references below append to these.
+        if !c.external_references.is_empty() {
+            metadata["component"]["externalReferences"] = json!(c
+                .external_references
+                .iter()
+                .map(|r| json!({ "type": r.ref_type, "url": r.url }))
+                .collect::<Vec<_>>());
+        }
+
         // Milestone 119 follow-up — propagate the main-module's typed
         // `licenses[]` (and `concluded_licenses[]`) onto the
         // metadata.component subject. When a supplement override is in
