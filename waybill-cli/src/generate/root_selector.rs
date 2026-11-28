@@ -626,6 +626,7 @@ pub fn is_internal_emission_key(key: &str) -> bool {
         key,
         IS_WORKSPACE_ROOT_KEY
             | "waybill:is-cargo-workspace-toplevel"
+            | crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY
             | crate::scan_fs::package_db::nix::ROOT_INPUT_KEY
             | crate::scan_fs::package_db::pip::uv_lock::ARTIFACT_URL_KEY
             | NIX_EVALUATED_PACKAGE_KEY

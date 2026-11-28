@@ -35,10 +35,6 @@ fn names(xs: &[&str]) -> Vec<String> {
 
 /// Scan in all three formats, assert parity, return the CycloneDX document.
 fn scan(root: &Path) -> Value {
-    scan_with(root, true)
-}
-
-fn scan_with(root: &Path, parity: bool) -> Value {
     let out = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     let f = |n: &str| out.path().join(n);
@@ -57,9 +53,7 @@ fn scan_with(root: &Path, parity: bool) -> Value {
         .output()
         .unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
-    if parity {
-        common::parity::assert_parity(out.path());
-    }
+    common::parity::assert_parity(out.path());
     serde_json::from_slice(&std::fs::read(f("waybill.cdx.json")).unwrap()).unwrap()
 }
 
@@ -231,9 +225,7 @@ fn golang_case_pair_both_edges() {
     );
 }
 
-/// A Fold ecosystem (cargo, research R2) still matches across case. Parity
-/// is not asserted here: this cargo shape has an A9 homepage-count gap
-/// (CycloneDX 1, SPDX 2); edges are not involved.
+/// A Fold ecosystem (cargo, research R2) still matches across case.
 #[test]
 fn fold_ecosystem_still_matches_across_case() {
     let t = tempfile::tempdir().unwrap();
@@ -248,7 +240,7 @@ fn fold_ecosystem_still_matches_across_case() {
              [[package]]\nname = \"{P}serde\"\nversion = \"1.0.0\"\n"
         ),
     );
-    let doc = scan_with(t.path(), false);
+    let doc = scan(t.path());
     assert_eq!(
         targets(&doc, &format!("pkg:cargo/{P}app")),
         vec![format!("pkg:cargo/{P}serde@1.0.0")]

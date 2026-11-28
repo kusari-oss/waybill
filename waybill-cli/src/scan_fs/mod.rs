@@ -2737,6 +2737,12 @@ pub(crate) fn external_refs_from_purl(
     let ecosystem = purl.ecosystem();
     let name = purl.name();
     let version = purl.version().unwrap_or_default();
+    // A crate whose manifest says `publish = false` is not on crates.io, so
+    // a registry page for it would be invented.
+    let unpublished = extra_annotations
+        .get(crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY)
+        .and_then(|v| v.as_bool())
+        == Some(true);
     match ecosystem {
         "golang" => {
             // Existing milestone-001 heuristic.
@@ -2755,7 +2761,7 @@ pub(crate) fn external_refs_from_purl(
                 }
             }
         }
-        "cargo" if !name.is_empty() && !version.is_empty() => {
+        "cargo" if !name.is_empty() && !version.is_empty() && !unpublished => {
             // FR-017: crates.io registry website.
             out.push(ExternalReference {
                 ref_type: "website".to_string(),
@@ -3091,6 +3097,16 @@ mod external_refs_tests {
         ty: &str,
     ) -> Option<&'a waybill_common::resolution::ExternalReference> {
         refs.iter().find(|r| r.ref_type == ty)
+    }
+
+    #[test]
+    fn unpublished_crate_gets_no_registry_website() {
+        let p = Purl::new("pkg:cargo/serde@1.0.197").unwrap();
+        let mut ann = no_annotations();
+        ann.insert("waybill:component-role".into(), serde_json::json!("main-module"));
+        assert!(find(&external_refs_from_purl(&p, &ann), "website").is_some(), "a main module alone keeps it");
+        ann.insert(crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY.into(), serde_json::json!(true));
+        assert!(find(&external_refs_from_purl(&p, &ann), "website").is_none());
     }
 
     #[test]

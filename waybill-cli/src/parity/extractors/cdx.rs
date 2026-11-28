@@ -147,14 +147,22 @@ pub(super) fn cdx_hashes(doc: &Value) -> BTreeSet<String> {
 }
 
 fn cdx_external_ref_by_type(doc: &Value, ref_type: &str) -> BTreeSet<String> {
-    walk_cdx_components(doc)
+    // The promoted main module carries its component references on
+    // metadata.component, where SPDX keeps them on the main module's package.
+    // Milestone 073 identifiers share that array and always say where they
+    // came from in `comment`; SPDX does not emit them as package references,
+    // so they are not counted here.
+    let subject = doc.get("metadata").and_then(|m| m.get("component"));
+    walk_cdx_components_and_main_module(doc)
         .iter()
         .flat_map(|c| {
+            let is_subject = subject.is_some_and(|s| std::ptr::eq(s, *c));
             c.get("externalReferences")
                 .and_then(|v| v.as_array())
                 .map(|arr| arr.as_slice())
                 .unwrap_or(&[])
                 .iter()
+                .filter(move |r| !(is_subject && r.get("comment").is_some()))
                 .filter(|r| r.get("type").and_then(|v| v.as_str()) == Some(ref_type))
                 .filter_map(|r| r.get("url").and_then(|v| v.as_str()).map(String::from))
         })
