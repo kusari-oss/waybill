@@ -41,7 +41,7 @@
 
 ## Phase 5: US3, corpus changes only where explained (P3)
 
-- [ ] T011 [US3] After the PR is open: `gh workflow run public-corpus.yml -f branch=1669-case-sensitive-edges -f regen_goldens=true`, then `gh run download <id> -n corpus-goldens-regen`. Run `corpus.sh` as `branch` and `fixture.sh` into `measurements/branch/`; compare with `main` using a normalized, sorted diff; explain every difference in `measurements/branch.md`; commit only explained goldens, excluding the #1738 stray `Organization "Microsoft"` element.
+- [X] T011 [US3] After the PR is open: `gh workflow run public-corpus.yml -f branch=1669-case-sensitive-edges -f regen_goldens=true`, then `gh run download <id> -n corpus-goldens-regen`. Run `corpus.sh` as `branch` and `fixture.sh` into `measurements/branch/`; compare with `main` using a normalized, sorted diff; explain every difference in `measurements/branch.md`; commit only explained goldens, excluding the #1738 stray `Organization "Microsoft"` element.
 
 ## Phase 6: Polish
 
@@ -53,7 +53,7 @@
 
   Each must fail at least one test. Record in `measurements/mutations.md`.
 - [X] T013 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Confirm `GATE_RESULT=pass` and the Summary line.
-- [ ] T014 Commit with the trailer `Assisted-by: Claude:claude-opus-5-5` and open the PR with "Refs #1686, #943".
+- [X] T014 Commit with the trailer `Assisted-by: Claude:claude-opus-5-5` and open the PR with "Refs #1686, #943".
 - [X] T015 Update the `CLAUDE.md` Recent Changes line (added at plan time) to the measured result. Tick each task only after checking its claim.
 
 ## Dependencies

@@ -19,3 +19,10 @@ pass unchanged.
 
 The corpus census on `main` finds 0 case-only pairs in 28 targets, so the goldens are expected to stay
 unchanged. T011's regeneration confirms this.
+
+## Corpus regeneration (T011)
+
+Run 46158845339 (`public-corpus.yml`, `regen_goldens=true`) produced 87 files. Of these, 86 are byte-identical to
+the committed goldens. One differs: `hpack-hs-temporal-sdk/spdx-3.json`. Its only difference is 6 added lines:
+the #1738 stray `Organization "Microsoft"` element, which is excluded. No golden is committed. `corpus.sh` on the
+regenerated set (`branch/corpus.tsv`) finds 0 case-only pairs, the same as `main`.
