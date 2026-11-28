@@ -1,0 +1,16 @@
+== out-a
+0
+== out-b
+0
+== out-c
+0
+== out-d1
+0
+== out-d2
+0
+== out-go
+3
+== out-mvn
+0
+== out-npm
+0
