@@ -914,6 +914,17 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             (String, String, String),
             String,
         > = std::collections::HashMap::new();
+        // Spec 1669 (#1686) — for `Exact` ecosystems the two indexes above
+        // are keyed by the name as written, and these twins by its
+        // lowercase, filled in the same order so a folded lookup returns
+        // exactly what the single index returned before. Read only after an
+        // exact miss.
+        let mut folded_name_to_purl: std::collections::HashMap<(String, String), String> =
+            std::collections::HashMap::new();
+        let mut folded_scoped_name_to_purl: std::collections::HashMap<
+            (String, String, String),
+            String,
+        > = std::collections::HashMap::new();
         for e in &db_entries {
             let ecosystem = e.purl.ecosystem().to_string();
             // Issue #911 — read through the shared accessor. This used to
@@ -936,31 +947,36 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                 // index, where one resolve's version of an artifact
                 // overwrites another's: a two-resolve repository wired one
                 // app to the other resolve's library, nondeterministically.
-                if ecosystem == "maven" {
-                    if let Some(group_id) = e.purl.namespace() {
-                        scoped_name_to_purl.insert(
-                            (
-                                ecosystem.clone(),
-                                scope.clone(),
-                                normalize_dep_name("maven", &format!("{}:{}", group_id, e.name)),
-                            ),
+                let mut scoped_insert = |name: &str| {
+                    scoped_name_to_purl.insert(
+                        (ecosystem.clone(), scope.clone(), normalize_dep_name(&ecosystem, name)),
+                        e.purl.as_str().to_string(),
+                    );
+                    if let Some(folded) = folded_dep_name(&ecosystem, name) {
+                        folded_scoped_name_to_purl.insert(
+                            (ecosystem.clone(), scope.clone(), folded),
                             e.purl.as_str().to_string(),
                         );
                     }
+                };
+                if ecosystem == "maven" {
+                    if let Some(group_id) = e.purl.namespace() {
+                        scoped_insert(&format!("{}:{}", group_id, e.name));
+                    }
                 }
-                scoped_name_to_purl.insert(
-                    (
-                        ecosystem.clone(),
-                        scope.clone(),
-                        normalize_dep_name(e.purl.ecosystem(), &e.name),
-                    ),
+                scoped_insert(&e.name);
+            }
+            let mut flat_insert = |name: &str| {
+                name_to_purl.insert(
+                    (ecosystem.clone(), normalize_dep_name(&ecosystem, name)),
                     e.purl.as_str().to_string(),
                 );
-            }
-            name_to_purl.insert(
-                (ecosystem.clone(), normalize_dep_name(e.purl.ecosystem(), &e.name)),
-                e.purl.as_str().to_string(),
-            );
+                if let Some(folded) = folded_dep_name(&ecosystem, name) {
+                    folded_name_to_purl
+                        .insert((ecosystem.clone(), folded), e.purl.as_str().to_string());
+                }
+            };
+            flat_insert(&e.name);
             // Milestone 085 — maven main-modules emit `entry.depends`
             // entries in canonical `groupId:artifactId` form (per
             // `package_db/maven.rs:3451-3455`), but `e.name` is just
@@ -972,11 +988,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             // closure-invariant test surfaced via parity_maven row B1).
             if ecosystem == "maven" {
                 if let Some(group_id) = e.purl.namespace() {
-                    let gav_key = format!("{}:{}", group_id, e.name);
-                    name_to_purl.insert(
-                        (ecosystem.clone(), normalize_dep_name("maven", &gav_key)),
-                        e.purl.as_str().to_string(),
-                    );
+                    flat_insert(&format!("{}:{}", group_id, e.name));
                 }
             }
             // Milestone 087 (issue #172) — cargo entries get a
@@ -1008,11 +1020,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                 // different versions produce N components sharing a
                 // name; name-only lookup last-writes-wins and mis-
                 // attributes edges. See spec.md § Background.
-                let nv_key = format!("{} {}", e.name, e.version);
-                name_to_purl.insert(
-                    (ecosystem, normalize_dep_name(e.purl.ecosystem(), &nv_key)),
-                    e.purl.as_str().to_string(),
-                );
+                flat_insert(&format!("{} {}", e.name, e.version));
             }
         }
 
@@ -1431,17 +1439,36 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                 // component no resolve owns (a workspace main-module, a
                 // cross-ecosystem target), and dropping those edges to gain
                 // resolve-scoping would trade one wrong graph for another.
+                //
+                // Spec 1669: an `Exact` ecosystem also tries the folded key,
+                // in the order scoped exact, scoped folded, flat exact, flat
+                // folded, so a scoped hit of either form still beats every
+                // flat one (#910).
+                let folded = folded_dep_name(dep_ecosystem, dep_name);
                 let scoped_hit = dep_scope.as_ref().and_then(|scope| {
-                    scoped_name_to_purl.get(&(
-                        dep_ecosystem.to_string(),
-                        scope.clone(),
-                        normalized.clone(),
-                    ))
+                    scoped_name_to_purl
+                        .get(&(dep_ecosystem.to_string(), scope.clone(), normalized.clone()))
+                        .or_else(|| {
+                            folded.as_ref().and_then(|f| {
+                                folded_scoped_name_to_purl.get(&(
+                                    dep_ecosystem.to_string(),
+                                    scope.clone(),
+                                    f.clone(),
+                                ))
+                            })
+                        })
                 });
+                let flat_hit = || {
+                    name_to_purl.get(&key).or_else(|| {
+                        folded.as_ref().and_then(|f| {
+                            folded_name_to_purl.get(&(dep_ecosystem.to_string(), f.clone()))
+                        })
+                    })
+                };
                 // A name that matches counts as resolved even when the edge
                 // is suppressed as a self-loop: the scan knew what it named.
                 let mut dep_resolved = false;
-                if let Some(to) = scoped_hit.or_else(|| name_to_purl.get(&key)) {
+                if let Some(to) = scoped_hit.or_else(flat_hit) {
                     dep_resolved = true;
                     if to != &purl_str {
                         // Skip self-loops (can happen via provides).
@@ -1469,7 +1496,14 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                                 dep_name,
                             ),
                         );
-                        if let Some(target_purl) = name_to_purl.get(&cand_key) {
+                        let folded_cand = || {
+                            folded_dep_name(candidate_eco, dep_name).and_then(|f| {
+                                folded_name_to_purl.get(&(candidate_eco.clone(), f))
+                            })
+                        };
+                        if let Some(target_purl) =
+                            name_to_purl.get(&cand_key).or_else(folded_cand)
+                        {
                             candidates.push((candidate_eco.clone(), target_purl.clone()));
                         }
                     }
@@ -2569,9 +2603,41 @@ pub(crate) fn dep_lookup_ecosystem<'a>(
     recorded.unwrap_or(requirer_ecosystem)
 }
 
-pub(crate) fn normalize_dep_name(ecosystem: &str, name: &str) -> String {
+/// How an ecosystem matches a dependency name to a package (spec 1669,
+/// #1686). Decided per ecosystem from purl-spec's `case_sensitive` and a
+/// registry probe (`specs/1669-case-sensitive-edges/research.md` R2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CaseRule {
+    /// Names that differ only in case are different packages.
+    Exact,
+    /// Lowercased. Also the rule for an ecosystem with no recorded
+    /// decision, which keeps the behaviour it had before spec 1669.
+    Fold,
+    /// PEP 503 normalisation.
+    Pep503,
+}
+
+pub(crate) fn case_rule(ecosystem: &str) -> CaseRule {
     match ecosystem {
-        "pypi" => {
+        "pypi" => CaseRule::Pep503,
+        "hackage" | "maven" | "golang" | "npm" => CaseRule::Exact,
+        _ => CaseRule::Fold,
+    }
+}
+
+/// The lowercased key an `Exact` ecosystem also indexes under, so a name
+/// that matched only by folding before spec 1669 still matches after an
+/// exact miss (FR-006). `None` for every other rule: their primary key is
+/// already the folded one.
+pub(crate) fn folded_dep_name(ecosystem: &str, name: &str) -> Option<String> {
+    (case_rule(ecosystem) == CaseRule::Exact).then(|| name.to_lowercase())
+}
+
+pub(crate) fn normalize_dep_name(ecosystem: &str, name: &str) -> String {
+    match case_rule(ecosystem) {
+        CaseRule::Exact => name.to_string(),
+        CaseRule::Fold => name.to_lowercase(),
+        CaseRule::Pep503 => {
             let mut out = String::with_capacity(name.len());
             let mut in_separator_run = false;
             for c in name.chars() {
@@ -2587,7 +2653,6 @@ pub(crate) fn normalize_dep_name(ecosystem: &str, name: &str) -> String {
             }
             out
         }
-        _ => name.to_lowercase(),
     }
 }
 
@@ -3738,6 +3803,36 @@ Architecture: amd64
         // PEP 503 runs: the written and the locked spelling of one project.
         assert_eq!(normalize_dep_name("pypi", "pantsbuild.pants"), "pantsbuild-pants");
         assert_eq!(normalize_dep_name("pypi", "Zope__.Interface"), "zope-interface");
+    }
+
+    #[test]
+    fn spec1669_case_rule_per_ecosystem() {
+        for eco in ["hackage", "maven", "golang", "npm"] {
+            assert_eq!(case_rule(eco), CaseRule::Exact, "{eco}");
+        }
+        assert_eq!(case_rule("pypi"), CaseRule::Pep503);
+        for eco in [
+            "cargo", "nuget", "rpm", "swift", "cocoapods", "gem", "generic", "deb", "apk",
+            "no-such-type",
+        ] {
+            assert_eq!(case_rule(eco), CaseRule::Fold, "{eco}");
+        }
+    }
+
+    #[test]
+    fn spec1669_exact_keeps_case_fold_unchanged() {
+        assert_eq!(normalize_dep_name("hackage", "QuickCheck"), "QuickCheck");
+        assert_eq!(normalize_dep_name("maven", "org.x:Lib"), "org.x:Lib");
+        assert_eq!(normalize_dep_name("npm", "JSONStream 1.0.0"), "JSONStream 1.0.0");
+        assert_eq!(folded_dep_name("hackage", "QuickCheck").as_deref(), Some("quickcheck"));
+        // Fold and PEP 503 ecosystems: the same strings as before spec 1669,
+        // and no secondary key.
+        assert_eq!(normalize_dep_name("cargo", "Serde"), "serde");
+        assert_eq!(normalize_dep_name("generic", "Some_Package"), "some_package");
+        assert_eq!(normalize_dep_name("pypi", "Some_Package"), "some-package");
+        assert_eq!(normalize_dep_name("gem", "ÄBC"), "äbc");
+        assert_eq!(folded_dep_name("cargo", "Serde"), None);
+        assert_eq!(folded_dep_name("pypi", "Requests"), None);
     }
 
 

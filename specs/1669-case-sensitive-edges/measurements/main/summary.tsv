@@ -1,0 +1,158 @@
+a	cdx	component	pkg:hackage/base
+a	cdx	component	pkg:hackage/waybill-fixture-QuickCheck
+a	cdx	component	pkg:hackage/waybill-fixture-Text
+a	cdx	component	pkg:hackage/waybill-fixture-app@0.1.0
+a	cdx	component	pkg:hackage/waybill-fixture-quickcheck
+a	cdx	component	pkg:hackage/waybill-fixture-text
+a	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+a	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-Text
+a	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-quickcheck
+a	spdx23	component	pkg:hackage/base
+a	spdx23	component	pkg:hackage/waybill-fixture-QuickCheck
+a	spdx23	component	pkg:hackage/waybill-fixture-Text
+a	spdx23	component	pkg:hackage/waybill-fixture-app@0.1.0
+a	spdx23	component	pkg:hackage/waybill-fixture-quickcheck
+a	spdx23	component	pkg:hackage/waybill-fixture-text
+a	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+a	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-Text
+a	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-quickcheck
+a	spdx3	component	pkg:hackage/base
+a	spdx3	component	pkg:hackage/waybill-fixture-QuickCheck
+a	spdx3	component	pkg:hackage/waybill-fixture-Text
+a	spdx3	component	pkg:hackage/waybill-fixture-app@0.1.0
+a	spdx3	component	pkg:hackage/waybill-fixture-quickcheck
+a	spdx3	component	pkg:hackage/waybill-fixture-text
+a	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+a	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-Text
+a	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-quickcheck
+b	cdx	component	pkg:hackage/base
+b	cdx	component	pkg:hackage/waybill-fixture-QuickCheck
+b	cdx	component	pkg:hackage/waybill-fixture-Text
+b	cdx	component	pkg:hackage/waybill-fixture-app@0.1.0
+b	cdx	component	pkg:hackage/waybill-fixture-quickcheck
+b	cdx	component	pkg:hackage/waybill-fixture-text
+b	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+b	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-quickcheck
+b	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-text
+b	spdx23	component	pkg:hackage/base
+b	spdx23	component	pkg:hackage/waybill-fixture-QuickCheck
+b	spdx23	component	pkg:hackage/waybill-fixture-Text
+b	spdx23	component	pkg:hackage/waybill-fixture-app@0.1.0
+b	spdx23	component	pkg:hackage/waybill-fixture-quickcheck
+b	spdx23	component	pkg:hackage/waybill-fixture-text
+b	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+b	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-quickcheck
+b	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-text
+b	spdx3	component	pkg:hackage/base
+b	spdx3	component	pkg:hackage/waybill-fixture-QuickCheck
+b	spdx3	component	pkg:hackage/waybill-fixture-Text
+b	spdx3	component	pkg:hackage/waybill-fixture-app@0.1.0
+b	spdx3	component	pkg:hackage/waybill-fixture-quickcheck
+b	spdx3	component	pkg:hackage/waybill-fixture-text
+b	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+b	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-quickcheck
+b	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-text
+c	cdx	component	pkg:hackage/base
+c	cdx	component	pkg:hackage/waybill-fixture-QuickCheck
+c	cdx	component	pkg:hackage/waybill-fixture-Text
+c	cdx	component	pkg:hackage/waybill-fixture-app@0.1.0
+c	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+c	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck
+c	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-Text
+c	spdx23	component	pkg:hackage/base
+c	spdx23	component	pkg:hackage/waybill-fixture-QuickCheck
+c	spdx23	component	pkg:hackage/waybill-fixture-Text
+c	spdx23	component	pkg:hackage/waybill-fixture-app@0.1.0
+c	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+c	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck
+c	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-Text
+c	spdx3	component	pkg:hackage/base
+c	spdx3	component	pkg:hackage/waybill-fixture-QuickCheck
+c	spdx3	component	pkg:hackage/waybill-fixture-Text
+c	spdx3	component	pkg:hackage/waybill-fixture-app@0.1.0
+c	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+c	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck
+c	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-Text
+d1	cdx	component	pkg:hackage/base
+d1	cdx	component	pkg:hackage/waybill-fixture-QuickCheck@2.0
+d1	cdx	component	pkg:hackage/waybill-fixture-app@0.1.0
+d1	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+d1	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck@2.0
+d1	spdx23	component	pkg:hackage/base
+d1	spdx23	component	pkg:hackage/waybill-fixture-QuickCheck@2.0
+d1	spdx23	component	pkg:hackage/waybill-fixture-app@0.1.0
+d1	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+d1	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck@2.0
+d1	spdx3	component	pkg:hackage/base
+d1	spdx3	component	pkg:hackage/waybill-fixture-QuickCheck@2.0
+d1	spdx3	component	pkg:hackage/waybill-fixture-app@0.1.0
+d1	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+d1	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck@2.0
+d2	cdx	component	pkg:hackage/base
+d2	cdx	component	pkg:hackage/waybill-fixture-QuickCheck@2.0
+d2	cdx	component	pkg:hackage/waybill-fixture-app@0.1.0
+d2	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+d2	cdx	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck@2.0
+d2	spdx23	component	pkg:hackage/base
+d2	spdx23	component	pkg:hackage/waybill-fixture-QuickCheck@2.0
+d2	spdx23	component	pkg:hackage/waybill-fixture-app@0.1.0
+d2	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+d2	spdx23	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck@2.0
+d2	spdx3	component	pkg:hackage/base
+d2	spdx3	component	pkg:hackage/waybill-fixture-QuickCheck@2.0
+d2	spdx3	component	pkg:hackage/waybill-fixture-app@0.1.0
+d2	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/base
+d2	spdx3	edge	pkg:hackage/waybill-fixture-app@0.1.0 -> pkg:hackage/waybill-fixture-QuickCheck@2.0
+npm	cdx	component	pkg:npm/waybill-fixture-JSONStream@1.0.0
+npm	cdx	component	pkg:npm/waybill-fixture-app@1.0.0
+npm	cdx	component	pkg:npm/waybill-fixture-jsonstream@2.0.0
+npm	cdx	edge	pkg:npm/waybill-fixture-app@1.0.0 -> pkg:npm/waybill-fixture-JSONStream@1.0.0
+npm	cdx	edge	pkg:npm/waybill-fixture-app@1.0.0 -> pkg:npm/waybill-fixture-jsonstream@2.0.0
+npm	spdx23	component	pkg:npm/waybill-fixture-JSONStream@1.0.0
+npm	spdx23	component	pkg:npm/waybill-fixture-app@1.0.0
+npm	spdx23	component	pkg:npm/waybill-fixture-jsonstream@2.0.0
+npm	spdx23	edge	pkg:npm/waybill-fixture-app@1.0.0 -> pkg:npm/waybill-fixture-JSONStream@1.0.0
+npm	spdx23	edge	pkg:npm/waybill-fixture-app@1.0.0 -> pkg:npm/waybill-fixture-jsonstream@2.0.0
+npm	spdx3	component	pkg:npm/waybill-fixture-JSONStream@1.0.0
+npm	spdx3	component	pkg:npm/waybill-fixture-app@1.0.0
+npm	spdx3	component	pkg:npm/waybill-fixture-jsonstream@2.0.0
+npm	spdx3	edge	pkg:npm/waybill-fixture-app@1.0.0 -> pkg:npm/waybill-fixture-JSONStream@1.0.0
+npm	spdx3	edge	pkg:npm/waybill-fixture-app@1.0.0 -> pkg:npm/waybill-fixture-jsonstream@2.0.0
+go	cdx	component	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown
+go	cdx	component	pkg:golang/github.com/waybill-fixture-org/Logrus@v1.0.0
+go	cdx	component	pkg:golang/github.com/waybill-fixture-org/logrus@v2.0.0
+go	cdx	component	pkg:golang/stdlib@v1.21
+go	cdx	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/github.com/waybill-fixture-org/Logrus@v1.0.0
+go	cdx	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/github.com/waybill-fixture-org/logrus@v2.0.0
+go	cdx	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/stdlib@v1.21
+go	spdx23	component	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown
+go	spdx23	component	pkg:golang/github.com/waybill-fixture-org/Logrus@v1.0.0
+go	spdx23	component	pkg:golang/github.com/waybill-fixture-org/logrus@v2.0.0
+go	spdx23	component	pkg:golang/stdlib@v1.21
+go	spdx23	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/github.com/waybill-fixture-org/Logrus@v1.0.0
+go	spdx23	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/github.com/waybill-fixture-org/logrus@v2.0.0
+go	spdx23	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/stdlib@v1.21
+go	spdx3	component	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown
+go	spdx3	component	pkg:golang/github.com/waybill-fixture-org/Logrus@v1.0.0
+go	spdx3	component	pkg:golang/github.com/waybill-fixture-org/logrus@v2.0.0
+go	spdx3	component	pkg:golang/stdlib@v1.21
+go	spdx3	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/github.com/waybill-fixture-org/Logrus@v1.0.0
+go	spdx3	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/github.com/waybill-fixture-org/logrus@v2.0.0
+go	spdx3	edge	pkg:golang/example.com/waybill-fixture-app@v0.0.0-unknown -> pkg:golang/stdlib@v1.21
+go	spdx3	edge	pkg:golang/github.com/waybill-fixture-org/Logrus@v1.0.0 -> None
+go	spdx3	edge	pkg:golang/github.com/waybill-fixture-org/logrus@v2.0.0 -> None
+go	spdx3	edge	pkg:golang/stdlib@v1.21 -> None
+mvn	cdx	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-Lib@1.0.0
+mvn	cdx	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-app@1.0.0
+mvn	cdx	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-lib@2.0.0
+mvn	cdx	edge	pkg:maven/org.waybill-fixture-g/waybill-fixture-app@1.0.0 -> pkg:maven/org.waybill-fixture-g/waybill-fixture-lib@2.0.0
+mvn	spdx23	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-Lib@1.0.0
+mvn	spdx23	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-app@1.0.0
+mvn	spdx23	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-lib@2.0.0
+mvn	spdx23	edge	pkg:maven/org.waybill-fixture-g/waybill-fixture-app@1.0.0 -> pkg:maven/org.waybill-fixture-g/waybill-fixture-lib@2.0.0
+mvn	spdx3	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-Lib@1.0.0
+mvn	spdx3	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-app@1.0.0
+mvn	spdx3	component	pkg:maven/org.waybill-fixture-g/waybill-fixture-lib@2.0.0
+mvn	spdx3	edge	pkg:maven/org.waybill-fixture-g/waybill-fixture-Lib@1.0.0 -> None
+mvn	spdx3	edge	pkg:maven/org.waybill-fixture-g/waybill-fixture-app@1.0.0 -> pkg:maven/org.waybill-fixture-g/waybill-fixture-lib@2.0.0
+mvn	spdx3	edge	pkg:maven/org.waybill-fixture-g/waybill-fixture-lib@2.0.0 -> None
