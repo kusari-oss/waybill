@@ -27,6 +27,10 @@ mod expectations_recall_proxy_tests;
 mod invariants_catalog_tests;
 
 #[cfg_attr(test, allow(clippy::unwrap_used))]
+#[path = "corpus_harness_self_tests/invariants/checks/bootstrap_boot_scope/tests.rs"]
+mod invariants_checks_bootstrap_boot_scope_tests;
+
+#[cfg_attr(test, allow(clippy::unwrap_used))]
 #[path = "corpus_harness_self_tests/invariants/checks/closure_resolved_tier/tests.rs"]
 mod invariants_checks_closure_resolved_tier_tests;
 

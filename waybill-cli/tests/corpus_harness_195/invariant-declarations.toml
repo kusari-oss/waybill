@@ -78,6 +78,67 @@ each target carries its own row.
 issue = 1206
 
 # ---------------------------------------------------------------------
+# I12 — bootstrap boot libraries read as runtime. Spec 1671 (#1708) fixes
+# the emitter; these cells fail only until the closure goldens are
+# regenerated in the same PR, which deletes every entry below.
+# ---------------------------------------------------------------------
+
+[[declaration]]
+invariant = "I12"
+target = "nix-closure-moat"
+kind = "bootstrap-boot-library-read-as-runtime"
+count_at_declaration = 13
+reason = """
+Goldens predate spec 1671: the bootstrap compiler's boot libraries are unscoped.
+Removed when the PR regenerates the closure goldens.
+"""
+issue = 1708
+
+[[declaration]]
+invariant = "I12"
+target = "nix-closure-openai"
+kind = "bootstrap-boot-library-read-as-runtime"
+count_at_declaration = 17
+reason = """
+Goldens predate spec 1671: the bootstrap compiler's boot libraries are unscoped.
+Removed when the PR regenerates the closure goldens.
+"""
+issue = 1708
+
+[[declaration]]
+invariant = "I12"
+target = "nix-closure-shellcheck"
+kind = "bootstrap-boot-library-read-as-runtime"
+count_at_declaration = 14
+reason = """
+Goldens predate spec 1671: the bootstrap compiler's boot libraries are unscoped.
+Removed when the PR regenerates the closure goldens.
+"""
+issue = 1708
+
+[[declaration]]
+invariant = "I12"
+target = "nix-closure-slack-web"
+kind = "bootstrap-boot-library-read-as-runtime"
+count_at_declaration = 17
+reason = """
+Goldens predate spec 1671: the bootstrap compiler's boot libraries are unscoped.
+Removed when the PR regenerates the closure goldens.
+"""
+issue = 1708
+
+[[declaration]]
+invariant = "I12"
+target = "nix-closure-slacklinker"
+kind = "bootstrap-boot-library-read-as-runtime"
+count_at_declaration = 13
+reason = """
+Goldens predate spec 1671: the bootstrap compiler's boot libraries are unscoped.
+Removed when the PR regenerates the closure goldens.
+"""
+issue = 1708
+
+# ---------------------------------------------------------------------
 # I2 — same-basename file components sharing one identity. #1208.
 # ---------------------------------------------------------------------
 

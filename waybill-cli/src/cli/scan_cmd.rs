@@ -5651,6 +5651,17 @@ pub async fn execute(
                 "closure: GHC boot-library dependency edges drawn (#1688, #1696)",
             );
         }
+        // Spec 1671 (#1708) — the bootstrap compiler's boot libraries, all of
+        // them present now that the pass above has added the reachable ones,
+        // are not in the artifact. Before the edge typing below, which then
+        // types the edges into them as build dependencies. Closure-only, for
+        // the reason the pass above is.
+        if matches!(nix_closure, Some(Ok(_))) {
+            let marked = crate::resolve::bootstrap_boot_scope::apply(&mut components, closure_compilers.as_ref());
+            if marked > 0 {
+                tracing::info!(marked, "closure: bootstrap compiler's boot libraries marked not in the artifact (#1708)");
+            }
+        }
         // Spec 1654 (#1695, R4b) — pass 3 of the edge typing, now that the
         // role pass has set `artifact_presence` and the boot-library edges
         // exist: edges into members absent from the artifact become build

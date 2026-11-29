@@ -1,0 +1,27 @@
+# FR-001 measurement, 2026-11-29, main 4db437cc
+# jq -r -f boot-scope.jq <golden>/cdx.json | sort | uniq -c
+# columns: count, C218 compiler, CDX scope, sbom-tier, root-reachable through non-excluded components
+== nix-closure-moat
+  32 ghc-9.10.3	-	build	live
+   2 ghc-9.10.3	-	build	not-live
+   8 ghc-binary-9.8.4	-	build	live
+   5 ghc-binary-9.8.4	-	build	not-live
+== nix-closure-openai
+  29 ghc-9.6.6	-	build	live
+   2 ghc-9.6.6	-	build	not-live
+  17 ghc-binary-9.2.4	-	build	not-live
+== nix-closure-shellcheck
+  32 ghc-9.10.3	-	build	live
+   3 ghc-9.10.3	-	build	not-live
+  12 ghc-binary-9.8.4	-	build	live
+   2 ghc-binary-9.8.4	-	build	not-live
+== nix-closure-slack-web
+  33 ghc-9.10.3	-	build	live
+   2 ghc-9.10.3	-	build	not-live
+  17 ghc-binary-9.8.4	-	build	not-live
+== nix-closure-slacklinker
+  33 ghc-9.10.3	-	build	live
+   2 ghc-9.10.3	-	build	not-live
+  13 ghc-binary-9.8.4	-	build	not-live
+== C203 values on boot libraries (all targets)
+ 244 absent

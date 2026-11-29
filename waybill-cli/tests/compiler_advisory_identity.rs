@@ -226,5 +226,17 @@ fn component_identities_unchanged() {
         names.push(json!(C249));
         names.sort_by_key(|n| n.as_str().unwrap().to_string());
     }
+    // Spec 1671 (#1708): the bootstrap compiler's boot libraries gain C203
+    // `bootstrap-compiler`, the baseline's only other expected difference.
+    let mut bootstrap = 0usize;
+    for c in want["cdx_components"].as_array_mut().unwrap() {
+        let props = c["properties"].as_object_mut().unwrap();
+        if props.get("waybill:boot-library-compiler").and_then(Value::as_str).is_some_and(|l| l.starts_with("ghc-binary-")) {
+            props.insert("waybill:scope-classification-source".to_string(), json!("bootstrap-compiler"));
+            bootstrap += 1;
+        }
+    }
+    assert!(bootstrap > 0, "CONTROL: the baseline holds no bootstrap boot library");
+    want["cdx_components"].as_array_mut().unwrap().sort_by_key(|c| c.to_string());
     assert_eq!(got, want);
 }

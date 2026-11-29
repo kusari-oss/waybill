@@ -1,0 +1,54 @@
+# T001a measurement, 2026-11-29, main 4db437cc
+# compiler role is from the C218 label prefix (ghc-binary- = bootstrap)
+# SPDX 2.3: count, role, relationship types mentioning it (side)
+# SPDX 3: count, role, incoming LifecycleScopedRelationship scopes, plain incoming Relationship
+== nix-closure-moat spdx-2.3
+  13 bootstrap	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	BUILD_DEPENDENCY_OF:as-object,DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	DEPENDS_ON:as-object
+  32 project	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+== nix-closure-moat spdx-3
+  13 bootstrap	-	plain-in
+  34 project	-	plain-in
+== nix-closure-openai spdx-2.3
+  17 bootstrap	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	BUILD_DEPENDENCY_OF:as-object,DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	DEPENDS_ON:as-object
+  29 project	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+== nix-closure-openai spdx-3
+  17 bootstrap	-	plain-in
+  31 project	-	plain-in
+== nix-closure-shellcheck spdx-2.3
+  14 bootstrap	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	BUILD_DEPENDENCY_OF:as-object,DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	DEPENDS_ON:as-object
+  33 project	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+== nix-closure-shellcheck spdx-3
+  14 bootstrap	-	plain-in
+  35 project	-	plain-in
+== nix-closure-slack-web spdx-2.3
+  17 bootstrap	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	BUILD_DEPENDENCY_OF:as-object,DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	DEPENDS_ON:as-object
+  33 project	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+== nix-closure-slack-web spdx-3
+  17 bootstrap	-	plain-in
+  35 project	-	plain-in
+== nix-closure-slacklinker spdx-2.3
+  13 bootstrap	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	BUILD_DEPENDENCY_OF:as-object,DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	DEPENDS_ON:as-object
+  33 project	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+== nix-closure-slacklinker spdx-3
+  13 bootstrap	-	plain-in
+  35 project	-	plain-in
+== stub fixture (tests/fixtures/nix_closure_boot_versions, WAYBILL_1671_DUMP of bootstrap_boot_scope) cdx
+   2 bootstrap	-	build	not-live
+  21 project	-	build	live
+== stub fixture spdx-2.3
+   2 bootstrap	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+   1 project	DEPENDS_ON:as-object
+  20 project	DEPENDS_ON:as-object,DEPENDS_ON:as-subject
+== stub fixture spdx-3
+   2 bootstrap	-	plain-in
+  21 project	-	plain-in

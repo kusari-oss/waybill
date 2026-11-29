@@ -424,8 +424,10 @@ fn no_added_boot_library_is_an_orphan() {
 
 /// FR-002 and FR-004: an added library has exactly the shape of the boot
 /// library the closure synthesised before spec 1655 (the stub's 9.8.4
-/// `base`): a Hackage PURL, no CPE, no CycloneDX scope, `build` tier, and the
-/// `waybill:*` keys C218, C247 and the tier only. Versions are pinned by
+/// `base`): a Hackage PURL, no CPE, `build` tier, and the `waybill:*` keys
+/// C218, C247 and the tier only. Spec 1671 (#1708) then marks the bootstrap
+/// compiler's libraries, the peer among them, `excluded` with C203; the
+/// project compiler's stay unscoped. Versions are pinned by
 /// `added_purls_match_the_measurement`, so no table is read here.
 #[test]
 fn added_libraries_have_their_peers_shape() {
@@ -444,15 +446,29 @@ fn added_libraries_have_their_peers_shape() {
     let all = components(&run.scan.cdx);
     let peer = all.iter().find(|c| c["purl"] == "pkg:hackage/base@4.19.2.0").expect("the 9.8.4 base");
     let want_keys = BTreeSet::from([C218.to_string(), C247.to_string(), "waybill:sbom-tier".to_string()]);
-    assert_eq!(peer_keys(peer), want_keys, "the peer's shape changed");
+    let c203 = "waybill:scope-classification-source".to_string();
+    let is_bootstrap = |c: &Value| prop(c, C218).is_some_and(|l| l.starts_with("ghc-binary-"));
+    let shape = |c: &Value| -> BTreeSet<String> {
+        let mut k = want_keys.clone();
+        if is_bootstrap(c) {
+            k.insert(c203.clone());
+        }
+        k
+    };
+    assert!(is_bootstrap(peer), "the peer is the bootstrap compiler's base");
+    assert_eq!(peer_keys(peer), shape(peer), "the peer's shape changed");
     let added = added(&run.scan.cdx, true);
     assert!(!added.is_empty());
     for c in all.iter().filter(|c| c["purl"].as_str().is_some_and(|p| added.contains(p))) {
         assert!(c["purl"].as_str().unwrap().starts_with("pkg:hackage/"));
         assert!(c.get("cpe").is_none(), "{}", c["purl"]);
-        assert!(c.get("scope").is_none(), "{}", c["purl"]);
+        if is_bootstrap(c) {
+            assert_eq!(c["scope"], "excluded", "{}", c["purl"]);
+        } else {
+            assert!(c.get("scope").is_none(), "{}", c["purl"]);
+        }
         assert_eq!(prop(c, "waybill:sbom-tier").as_deref(), Some("build"));
-        assert_eq!(peer_keys(c), want_keys, "{}", c["purl"]);
+        assert_eq!(peer_keys(c), shape(c), "{}", c["purl"]);
     }
 }
 

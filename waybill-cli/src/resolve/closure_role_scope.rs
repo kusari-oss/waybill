@@ -524,7 +524,8 @@ pub(crate) fn classification_source(
     match component.scope_evidence {
         Some(e @ (ScopeEvidence::RuntimeClosure
         | ScopeEvidence::StaticallyLinked
-        | ScopeEvidence::ReachabilityWalk)) => return Some(e.as_str()),
+        | ScopeEvidence::ReachabilityWalk
+        | ScopeEvidence::BootstrapCompiler)) => return Some(e.as_str()),
         // Today's rule. Keeps the pre-1423 vocabulary, including the
         // propagation suffix, so a `closure-role` document reads exactly as
         // it did before this milestone.

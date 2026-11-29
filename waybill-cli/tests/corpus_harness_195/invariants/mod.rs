@@ -199,6 +199,15 @@ pub static REGISTRY: &[Invariant] = &[
         kinds: checks::closure_resolved_tier::KINDS,
         checker: checks::closure_resolved_tier::check,
     },
+    Invariant {
+        id: "I12",
+        statement: "A bootstrap compiler's boot library carries a non-runtime marker in every format",
+        // n/a, not a vacuous pass, on every document without a `ghc-binary-*`
+        // boot library: every non-closure document and closures with one GHC.
+        precondition: "at least one component's C218 compiler is a bootstrap release (`ghc-binary-*`)",
+        kinds: checks::bootstrap_boot_scope::KINDS,
+        checker: checks::bootstrap_boot_scope::check,
+    },
 ];
 
 pub fn invariant(id: &str) -> Option<&'static Invariant> {
