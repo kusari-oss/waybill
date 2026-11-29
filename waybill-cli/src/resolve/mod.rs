@@ -1,5 +1,6 @@
 pub mod closure_role_scope;
 pub mod boot_library_edges;
+pub(crate) mod bootstrap_boot_scope;
 pub mod closure_resolved_tier;
 pub mod component_role;
 pub mod deduplicator;

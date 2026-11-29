@@ -67,6 +67,12 @@ pub(crate) enum Decided {
     ByWalk,
     /// Statically linked into a runtime member: must carry no mark.
     StaticallyLinked,
+    /// Spec 1671 (#1708) — a bootstrap compiler's boot library: never linked
+    /// into the artifact, so it must carry the mark. Boot libraries carry no
+    /// C182 and so are outside this row's population today; the arm keeps
+    /// the value from falling to the role rule if one ever does. I13 is the
+    /// row that checks them.
+    BootstrapCompiler,
     /// The milestone-1277 role rule, which is also every pre-1423 document.
     ByRole,
 }
@@ -79,6 +85,7 @@ pub(crate) fn decided(component: &serde_json::Value) -> Decided {
         Some("runtime-closure") => Decided::RuntimeClosure,
         Some("reachability-walk") => Decided::ByWalk,
         Some("statically-linked") => Decided::StaticallyLinked,
+        Some("bootstrap-compiler") => Decided::BootstrapCompiler,
         Some("closure-role" | "closure-role+lifecycle-propagation") | None => Decided::ByRole,
         Some(_) => Decided::ByRole,
     }
@@ -198,6 +205,11 @@ pub fn check(sboms: &super::EmittedSboms) -> CellOutcome {
             Decided::StaticallyLinked => {
                 if marked {
                     linked_but_marked.extend(cdx_component_ref(c));
+                }
+            }
+            Decided::BootstrapCompiler => {
+                if !marked {
+                    unmarked_tooling.extend(cdx_component_ref(c));
                 }
             }
             // Today's rule, which pre-1423 documents still meet.

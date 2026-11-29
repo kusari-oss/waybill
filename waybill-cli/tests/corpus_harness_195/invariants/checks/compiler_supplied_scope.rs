@@ -26,6 +26,15 @@
 //! Without it such a scope would be a silent defect rather than a failing
 //! invariant — and milestone 1275's F12 is the precedent, where a new
 //! producer reached a population nobody had connected it to.
+//!
+//! **Spec 1671 (#1708): the bootstrap compiler is outside the population.**
+//! A closure that builds GHC holds a second compiler, `ghc-binary-*`, which
+//! builds the project's compiler and is linked into nothing the project
+//! ships, so its boot libraries are not in the artifact and `excluded` is
+//! true of them. Identified by the C218 label's `ghc-binary-` prefix — the
+//! nixpkgs naming the closure tier parses — rather than by the C203 value the
+//! producer writes, so this row and the producer do not read one source.
+//! I13 (`bootstrap_boot_scope`) asserts the complement.
 
 use std::collections::HashSet;
 
@@ -50,8 +59,9 @@ pub fn check(sboms: &super::EmittedSboms) -> CellOutcome {
     let compiler_supplied: Vec<&serde_json::Value> = components
         .iter()
         .filter(|c| {
-            cdx_prop(c, "waybill:haskell-version-unresolved-reason") == Some("compiler-supplied")
-                || cdx_prop(c, "waybill:boot-library-compiler").is_some()
+            (cdx_prop(c, "waybill:haskell-version-unresolved-reason") == Some("compiler-supplied")
+                || cdx_prop(c, "waybill:boot-library-compiler").is_some())
+                && !is_bootstrap_boot_library(c)
         })
         .collect();
 
@@ -80,4 +90,9 @@ pub fn check(sboms: &super::EmittedSboms) -> CellOutcome {
         // runs rather than whichever the hash set yielded first.
         example: refs.first().cloned(),
     }])
+}
+
+/// A boot library of a bootstrap compiler (C218 `ghc-binary-*`).
+pub fn is_bootstrap_boot_library(c: &serde_json::Value) -> bool {
+    cdx_prop(c, "waybill:boot-library-compiler").is_some_and(|l| l.starts_with("ghc-binary-"))
 }

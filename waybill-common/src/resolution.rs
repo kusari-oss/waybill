@@ -781,6 +781,12 @@ pub enum ScopeEvidence {
     /// Neither evidence source was usable, so the milestone-1277 role rule
     /// decided it.
     ClosureRole,
+    /// Spec 1671 — a boot library of the compiler that built the project's
+    /// compiler (`ghc-binary-*`). Never linked into the project, so not in
+    /// the artifact. Decided by the compiler's role, not by graph
+    /// reachability: the one measured path to such a library runs through an
+    /// edge suspected wrong (#1751).
+    BootstrapCompiler,
 }
 
 impl ScopeEvidence {
@@ -794,6 +800,7 @@ impl ScopeEvidence {
             ScopeEvidence::StaticallyLinked => "statically-linked",
             ScopeEvidence::ReachabilityWalk => "reachability-walk",
             ScopeEvidence::ClosureRole => "closure-role",
+            ScopeEvidence::BootstrapCompiler => "bootstrap-compiler",
         }
     }
 }

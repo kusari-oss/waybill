@@ -113028,6 +113028,10 @@
       "name": "base",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113041,6 +113045,7 @@
         }
       ],
       "purl": "pkg:hackage/base@4.19.2.0",
+      "scope": "excluded",
       "type": "library",
       "version": "4.19.2.0"
     },
@@ -113063,6 +113068,10 @@
       "name": "containers",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113076,6 +113085,7 @@
         }
       ],
       "purl": "pkg:hackage/containers@0.6.8",
+      "scope": "excluded",
       "type": "library",
       "version": "0.6.8"
     },
@@ -113133,6 +113143,10 @@
       "name": "bytestring",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113146,6 +113160,7 @@
         }
       ],
       "purl": "pkg:hackage/bytestring@0.12.1.0",
+      "scope": "excluded",
       "type": "library",
       "version": "0.12.1.0"
     },
@@ -113308,6 +113323,10 @@
       "name": "filepath",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113321,6 +113340,7 @@
         }
       ],
       "purl": "pkg:hackage/filepath@1.4.301.0",
+      "scope": "excluded",
       "type": "library",
       "version": "1.4.301.0"
     },
@@ -113343,6 +113363,10 @@
       "name": "process",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113356,6 +113380,7 @@
         }
       ],
       "purl": "pkg:hackage/process@1.6.25.0",
+      "scope": "excluded",
       "type": "library",
       "version": "1.6.25.0"
     },
@@ -113378,6 +113403,10 @@
       "name": "unix",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113391,6 +113420,7 @@
         }
       ],
       "purl": "pkg:hackage/unix@2.8.6.0",
+      "scope": "excluded",
       "type": "library",
       "version": "2.8.6.0"
     },
@@ -113448,6 +113478,10 @@
       "name": "transformers",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113461,6 +113495,7 @@
         }
       ],
       "purl": "pkg:hackage/transformers@0.6.1.0",
+      "scope": "excluded",
       "type": "library",
       "version": "0.6.1.0"
     },
@@ -113483,6 +113518,10 @@
       "name": "deepseq",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113496,6 +113535,7 @@
         }
       ],
       "purl": "pkg:hackage/deepseq@1.5.1.0",
+      "scope": "excluded",
       "type": "library",
       "version": "1.5.1.0"
     },
@@ -113518,6 +113558,10 @@
       "name": "text",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113531,6 +113575,7 @@
         }
       ],
       "purl": "pkg:hackage/text@2.1.1",
+      "scope": "excluded",
       "type": "library",
       "version": "2.1.1"
     },
@@ -113623,6 +113668,10 @@
       "name": "exceptions",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113636,6 +113685,7 @@
         }
       ],
       "purl": "pkg:hackage/exceptions@0.10.7",
+      "scope": "excluded",
       "type": "library",
       "version": "0.10.7"
     },
@@ -113658,6 +113708,10 @@
       "name": "template-haskell",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113671,6 +113725,7 @@
         }
       ],
       "purl": "pkg:hackage/template-haskell@2.21.0.0",
+      "scope": "excluded",
       "type": "library",
       "version": "2.21.0.0"
     },
@@ -113693,6 +113748,10 @@
       "name": "binary",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -113706,6 +113765,7 @@
         }
       ],
       "purl": "pkg:hackage/binary@0.8.9.1",
+      "scope": "excluded",
       "type": "library",
       "version": "0.8.9.1"
     },
@@ -114008,6 +114068,10 @@
       "name": "ghc-prim",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -114021,6 +114085,7 @@
         }
       ],
       "purl": "pkg:hackage/ghc-prim@0.11.0",
+      "scope": "excluded",
       "type": "library",
       "version": "0.11.0"
     },
@@ -114043,6 +114108,10 @@
       "name": "ghc-boot-th",
       "properties": [
         {
+          "name": "waybill:scope-classification-source",
+          "value": "bootstrap-compiler"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "build"
         },
@@ -114056,6 +114125,7 @@
         }
       ],
       "purl": "pkg:hackage/ghc-boot-th@9.8.4",
+      "scope": "excluded",
       "type": "library",
       "version": "9.8.4"
     }

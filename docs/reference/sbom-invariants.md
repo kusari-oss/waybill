@@ -94,6 +94,19 @@ For the per-annotation wire shapes these invariants read, see
 | I9 | A component the compiler supplies carries no non-runtime scope | at least one component is marked compiler-supplied | `compiler-supplied-non-runtime` | Active |
 | I10 | A closure member's non-runtime marker agrees with the evidence that decided it, or the member says it was exempted | at least one component carries a closure role | `closure-tooling-without-non-runtime-marker`, `closure-statically-linked-but-marked`, `closure-runtime-member-but-marked` | Active |
 | I11 | A component the closure resolved is not `design`, and the root does not depend only on `design` components | at least one component is a closure member (carries C214) | `closure-resolved-but-design`, `root-direct-dependencies-all-design` | Active |
+| I12 | A bootstrap compiler's boot library carries a non-runtime marker in every format | at least one component's C218 compiler is a bootstrap release (`ghc-binary-*`) | `bootstrap-boot-library-read-as-runtime` | Active |
+
+### I12
+
+**Catches**: in a `--nix-closure` document, a boot library of the bootstrap compiler (C218 `waybill:boot-library-compiler` naming a `ghc-binary-*` release) that reads as runtime in any format. Spec 1671 (#1708).
+
+**Why it matters.** A closure that builds GHC holds the compiler that built it. That compiler's libraries are linked into nothing the project ships, yet before spec 1671 all 74 of them across the five closure goldens had no CycloneDX scope, which the schema says means `required`.
+
+**Per format** (one kind; the example names the formats that failed): CycloneDX `scope: "excluded"` (or a non-runtime C42); SPDX 2.3 a `BUILD_TOOL_OF` from the library and no `DEPENDS_ON` into it; SPDX 3 a `usesTool` with `scope: build` to it and no unscoped `dependsOn` into it.
+
+**Boundary with I9:** I9 asserts the project compiler's boot libraries carry no non-runtime scope and leaves `ghc-binary-*` libraries out; this row covers exactly those. Both read the C218 label prefix, never the C203 value the producer writes.
+
+**When it fires:** check that `resolve::bootstrap_boot_scope::apply` still runs after `boot_library_edges::apply` and before `scan_fs::type_artifact_absent_edges` in `cli/scan_cmd.rs`, and that `ClosureCompilers.seen` still marks `ghc-binary-*` releases `bootstrap`.
 
 ### I11
 

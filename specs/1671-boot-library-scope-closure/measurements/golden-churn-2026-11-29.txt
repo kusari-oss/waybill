@@ -1,0 +1,6 @@
+# T019: python3 -I -B golden-churn.py (repo root), goldens from public-corpus run 46301553932 vs the branch's first commit
+moat cdx components differing (after stripping bootstrap scope+C203): 0 [] | deps equal: True | metadata equal: True | spdx23 rel delta: {'DEPENDS_ON': -72, 'BUILD_DEPENDENCY_OF': 72, 'BUILD_TOOL_OF': 13} | bootstrap: 13
+openai cdx components differing (after stripping bootstrap scope+C203): 0 [] | deps equal: True | metadata equal: True | spdx23 rel delta: {'DEPENDS_ON': -76, 'BUILD_DEPENDENCY_OF': 76, 'BUILD_TOOL_OF': 17} | bootstrap: 17
+shellcheck cdx components differing (after stripping bootstrap scope+C203): 0 [] | deps equal: True | metadata equal: True | spdx23 rel delta: {'DEPENDS_ON': -96, 'BUILD_DEPENDENCY_OF': 96, 'BUILD_TOOL_OF': 14} | bootstrap: 14
+slack-web cdx components differing (after stripping bootstrap scope+C203): 0 [] | deps equal: True | metadata equal: True | spdx23 rel delta: {'DEPENDS_ON': -96, 'BUILD_DEPENDENCY_OF': 96, 'BUILD_TOOL_OF': 17} | bootstrap: 17
+slacklinker cdx components differing (after stripping bootstrap scope+C203): 0 [] | deps equal: True | metadata equal: True | spdx23 rel delta: {'DEPENDS_ON': -63, 'BUILD_DEPENDENCY_OF': 63, 'BUILD_TOOL_OF': 13} | bootstrap: 13
