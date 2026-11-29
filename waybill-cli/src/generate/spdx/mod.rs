@@ -451,6 +451,7 @@ mod tests {
             closure_graph_admission: None,
             nix_evaluation_policy: None,
             ghc_boot_libraries: None,
+            compiler_advisory_identity: None,
             nix_closure_contents: None,
             nix_closure_contents_unread: None,
             deps_dev_online: false,

@@ -17,6 +17,28 @@ use crate::scan_fs::package_db::nix::closure::ClassifiedClosure;
 /// whether the table had each.
 pub(crate) const ANN_GHC_BOOT_LIBRARIES: &str = "waybill:ghc-boot-libraries";
 
+/// C249 (spec 1670, #1707) — the document-scope statement that the named
+/// compilers' advisories are published in OSV's `GHC` ecosystem, which no
+/// identity in the document reaches. Research R3 measured that no purl type,
+/// CPE or CycloneDX property a probed scanner reads addresses it.
+pub(crate) const ANN_COMPILER_ADVISORY_IDENTITY: &str = "waybill:compiler-advisory-identity";
+
+/// Why C249 says no identity reaches the compiler's advisory ecosystem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AdvisoryIdentityReason {
+    /// The ecosystem has no purl type, and nothing else a scanner reads
+    /// addresses it.
+    NoPurlType,
+}
+
+impl AdvisoryIdentityReason {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::NoPurlType => "no-purl-type",
+        }
+    }
+}
+
 /// Where a GHC name starts in a store basename, and what follows it.
 ///
 /// The one place that decides what a GHC store path is called, shared by the
@@ -215,12 +237,51 @@ impl ClosureCompilers {
             "table": table_date,
         })
     }
+
+    /// The C249 value, or `None` when the closure named no GHC. Lists every
+    /// compiler C219 keys on, the bootstrap ones included, sorted by label.
+    pub(crate) fn advisory_identity_value(&self) -> Option<serde_json::Value> {
+        if self.seen.is_empty() {
+            return None;
+        }
+        let compilers: BTreeSet<&str> = self.seen.iter().map(|g| g.label.as_str()).collect();
+        Some(serde_json::json!({
+            "compilers": compilers,
+            "ecosystem": "GHC",
+            "reason": AdvisoryIdentityReason::NoPurlType.as_str(),
+            "schema": 1,
+        }))
+    }
 }
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    fn seen(paths: &[&str]) -> ClosureCompilers {
+        let seen = paths.iter().filter_map(|p| GhcRelease::from_store_path(p)).collect();
+        ClosureCompilers { system: "x86_64-linux".to_string(), seen, ..Default::default() }
+    }
+
+    #[test]
+    fn c249_absent_without_a_compiler() {
+        assert_eq!(seen(&[]).advisory_identity_value(), None);
+    }
+
+    #[test]
+    fn c249_names_every_compiler_sorted_bootstrap_included() {
+        let cc = seen(&["/nix/store/aaa-ghc-9.4.2", "/nix/store/bbb-ghc-binary-9.2.4", "/nix/store/ccc-ghc-9.10"]);
+        let v = cc.advisory_identity_value().unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({"compilers": ["ghc-9.4.2", "ghc-binary-9.2.4"], "ecosystem": "GHC", "reason": "no-purl-type", "schema": 1})
+        );
+        let c219: BTreeSet<String> = cc.document_value("t")["compilers"].as_object().unwrap().keys().cloned().collect();
+        let c249: BTreeSet<String> =
+            v["compilers"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+        assert_eq!(c219, c249, "C249 lists exactly C219's compilers");
+    }
 
     fn drv(pname: &str, version: &str, native: &[&str], system: Option<&str>) -> RawDerivation {
         let mut env = BTreeMap::new();

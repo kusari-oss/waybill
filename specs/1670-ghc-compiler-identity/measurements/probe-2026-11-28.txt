@@ -1,0 +1,33 @@
+# probe 2026-11-29, osv-scanner: osv-scanner version: 2.7.1
+## GHC ecosystem advisories (all.zip)
+{"id":"HSEC-2024-0007","purls":[null],"aliases":null,"ranges":[[{"introduced":"9.2.4"},{"fixed":"9.2.5"},{"introduced":"9.4.2"},{"fixed":"9.4.3"}]]}
+{"id":"HSEC-2024-0008","purls":[null],"aliases":null,"ranges":[[{"introduced":"9.2.1"},{"fixed":"9.6.6"},{"introduced":"9.8.1"},{"fixed":"9.8.3"},{"introduced":"9.10.1"},{"fixed":"9.10.2"}]]}
+{"id":"HSEC-2025-0001","purls":[null],"aliases":null,"ranges":[[{"introduced":"9.12.1"},{"fixed":"9.12.2"},{"introduced":"9.12.3"},{"fixed":"9.12.4"}]]}
+## query by ecosystem+name+version
+GHC/ghc@9.2.4 ["HSEC-2024-0007","HSEC-2024-0008"]
+GHC/ghc@9.4.2 ["HSEC-2024-0007","HSEC-2024-0008"]
+GHC/ghc@9.6.6 []
+GHC/ghc@9.8.4 []
+GHC/ghc@9.10.1 ["HSEC-2024-0008"]
+GHC/ghc@9.10.3 []
+GHC/ghc@9.12.1 ["HSEC-2025-0001"]
+GHC/ghc@9.12.2 []
+## query by purl
+pkg:hackage/ghc@9.4.2 []
+pkg:generic/ghc@9.4.2 []
+pkg:ghc/ghc@9.4.2 []
+pkg:generic/ghc@9.4.2?ecosystem=GHC []
+pkg:hackage/base@4.17.0.0 ["HSEC-2023-0007"]
+pkg:hackage/process@1.6.17.0 ["HSEC-2024-0003"]
+## osv-scanner over a one-component CycloneDX (name ghc, version 9.4.2 unless noted)
+control-base [{"e":"Hackage","ids":["HSEC-2023-0007"]}]
+hackage [{"e":"Hackage","ids":[]}]
+generic [{"e":"","ids":[]}]
+ghc-type <no package read>
+no-purl <no package read>
+cpe [{"e":"","ids":[]}]
+property [{"e":"","ids":[]}]
+
+## after implementation (2026-11-28): Hackage controls
+pkg:hackage/base@4.17.0.0 ["HSEC-2023-0007"]
+pkg:hackage/process@1.6.17.0 ["HSEC-2024-0003"]
