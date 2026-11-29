@@ -106408,6 +106408,10 @@
         "value": "{\"compilers\":{\"ghc-9.10.3\":\"in-table\",\"ghc-binary-9.8.4\":\"in-table\"},\"project\":\"ghc-9.10.3\",\"schema\":1,\"system\":\"x86_64-linux\",\"table\":\"2026-11-12\"}"
       },
       {
+        "name": "waybill:compiler-advisory-identity",
+        "value": "{\"compilers\":[\"ghc-9.10.3\",\"ghc-binary-9.8.4\"],\"ecosystem\":\"GHC\",\"reason\":\"no-purl-type\",\"schema\":1}"
+      },
+      {
         "name": "waybill:nix-evaluation-policy",
         "value": "{\"import-from-derivation\":\"refused\",\"sandbox\":\"true\",\"schema\":1,\"verified\":true}"
       },
