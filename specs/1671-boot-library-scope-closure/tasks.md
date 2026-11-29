@@ -44,10 +44,10 @@
 
 ## Phase 6: Polish
 
-- [ ] T017 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`
-- [ ] T018 Open the PR (Refs #1708, #1696, #1751), then regenerate goldens through the `public-corpus.yml` dispatch on the branch; exclude the #1738 element in `hpack-hs-temporal-sdk/spdx-3.json`
-- [ ] T019 Delete the 5 I12 declarations from `invariant-declarations.toml`, then verify golden churn with a normalized, sorted diff: only the five `nix-closure-*` targets change, and every changed line is a bootstrap boot library's scope, SPDX edge typing or C203 (expect 74 components; SC-001, SC-005); re-run `boot-scope.jq` and confirm every `ghc-binary-*` row reads `excluded`, every project row `-`
-- [ ] T020 Add the 1671 Recent Changes entry to `CLAUDE.md` by hand; tick every task only after verifying its claim
+- [X] T017 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`
+- [X] T018 Open the PR (Refs #1708, #1696, #1751), then regenerate goldens through the `public-corpus.yml` dispatch on the branch; exclude the #1738 element in `hpack-hs-temporal-sdk/spdx-3.json`
+- [X] T019 Delete the 5 I12 declarations from `invariant-declarations.toml`, then verify golden churn with a normalized, sorted diff: only the five `nix-closure-*` targets change, and every changed line is a bootstrap boot library's scope, SPDX edge typing or C203 (expect 74 components; SC-001, SC-005); re-run `boot-scope.jq` and confirm every `ghc-binary-*` row reads `excluded`, every project row `-`
+- [X] T020 Add the 1671 Recent Changes entry to `CLAUDE.md` by hand; tick every task only after verifying its claim
 
 ## Dependencies
 
