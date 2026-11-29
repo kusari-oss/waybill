@@ -214,6 +214,10 @@ pub struct ScanArtifacts<'a> {
     /// (the nixpkgs-Haskell pass ran, or the closure names a GHC); `None`
     /// otherwise, which leaves every other document untouched.
     pub ghc_boot_libraries: Option<&'a str>,
+    /// Spec 1670 (#1707; C249) — that the closure's GHC compilers' advisories
+    /// are in OSV's `GHC` ecosystem, which no identity in the document
+    /// reaches. `Some` iff the closure named a GHC.
+    pub compiler_advisory_identity: Option<&'a str>,
     /// Milestone 1378 (#1396; C213) — how many closure members had their
     /// outputs read for embedded build information. Emitted wherever a
     /// closure was recorded, including when nothing was read: "493 members,

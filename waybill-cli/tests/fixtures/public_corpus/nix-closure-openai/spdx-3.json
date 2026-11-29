@@ -138220,6 +138220,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-T53WK35V2JJ5SQSK",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:compiler-advisory-identity\",\"value\":\"{\\\"compilers\\\":[\\\"ghc-9.6.6\\\",\\\"ghc-binary-9.2.4\\\"],\\\"ecosystem\\\":\\\"GHC\\\",\\\"reason\\\":\\\"no-purl-type\\\",\\\"schema\\\":1}\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-T5J2Q7CBBLT73NR6",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-G2OOESKVTGXOI7LR",

@@ -150913,6 +150913,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-T53WK35V2JJ5SQSK",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:compiler-advisory-identity\",\"value\":\"{\\\"compilers\\\":[\\\"ghc-9.10.3\\\",\\\"ghc-binary-9.8.4\\\"],\\\"ecosystem\\\":\\\"GHC\\\",\\\"reason\\\":\\\"no-purl-type\\\",\\\"schema\\\":1}\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-T54BD46Q4MTP2EXE",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-identity\",\"value\":\"not-in-package-set\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-D2S3P3QD4QWBLVGI",

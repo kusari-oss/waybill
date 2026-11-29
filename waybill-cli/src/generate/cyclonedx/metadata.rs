@@ -231,6 +231,7 @@ pub struct MetadataExtras<'a> {
     pub nix_evaluation_policy: Option<&'a str>,
     /// Milestone 966 (C219) — the GHC boot-library record.
     pub ghc_boot_libraries: Option<&'a str>,
+    pub compiler_advisory_identity: Option<&'a str>,
     /// C213 (m1378, #1396) — the closure contents read record.
     pub nix_closure_contents: Option<&'a str>,
     /// C195/C196 (#1154) — the `go mod why` pass's outcome.
@@ -330,6 +331,7 @@ pub fn build_metadata(
         closure_graph_admission,
         nix_evaluation_policy,
         ghc_boot_libraries,
+        compiler_advisory_identity,
         nix_closure_contents,
         go_mod_why,
         deps_dev_outcomes,
@@ -505,6 +507,14 @@ pub fn build_metadata(
     if let Some(record) = ghc_boot_libraries {
         properties.push(json!({
             "name": crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_GHC_BOOT_LIBRARIES,
+            "value": record,
+        }));
+    }
+    // C249 (spec 1670, #1707) — the compilers' advisories are in an ecosystem
+    // no identity in the document reaches.
+    if let Some(record) = compiler_advisory_identity {
+        properties.push(json!({
+            "name": crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_COMPILER_ADVISORY_IDENTITY,
             "value": record,
         }));
     }

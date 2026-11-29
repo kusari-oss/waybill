@@ -29,6 +29,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:compiler-advisory-identity\",\"value\":\"{\\\"compilers\\\":[\\\"ghc-9.10.3\\\",\\\"ghc-binary-9.8.4\\\"],\\\"ecosystem\\\":\\\"GHC\\\",\\\"reason\\\":\\\"no-purl-type\\\",\\\"schema\\\":1}\"}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nix-evaluation-policy\",\"value\":\"{\\\"import-from-derivation\\\":\\\"allowed\\\",\\\"sandbox\\\":\\\"true\\\",\\\"schema\\\":1,\\\"verified\\\":true}\"}"
     },
     {

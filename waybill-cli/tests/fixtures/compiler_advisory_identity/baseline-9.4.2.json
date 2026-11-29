@@ -1,0 +1,414 @@
+{
+  "cdx_components": [
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:evidence-kind": "cabal-pkg-descriptor",
+        "waybill:ghc-stdlib": "true",
+        "waybill:nixpkgs-component-origin": "declared",
+        "waybill:sbom-tier": "build",
+        "waybill:source-files": "[\"waybill-fixture-app.cabal\"]",
+        "waybill:source-type": "hackage-cabal-design",
+        "waybill:workspace-member": "[\".\"]"
+      },
+      "purl": "pkg:hackage/base@4.17.0.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:evidence-kind": "cabal-pkg-descriptor",
+        "waybill:ghc-stdlib": "true",
+        "waybill:nixpkgs-component-origin": "declared",
+        "waybill:sbom-tier": "build",
+        "waybill:source-files": "[\"waybill-fixture-app.cabal\"]",
+        "waybill:source-type": "hackage-cabal-design",
+        "waybill:workspace-member": "[\".\"]"
+      },
+      "purl": "pkg:hackage/process@1.6.15.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/array@0.5.4.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/bytestring@0.11.3.1"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/deepseq@1.4.8.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/directory@1.3.7.1"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/filepath@1.4.2.2"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/ghc-bignum@1.3"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/ghc-boot-th@9.4.2"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/ghc-prim@0.9.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/pretty@1.1.3.6"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/rts@1.0.2"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/stm@2.5.1.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/template-haskell@2.19.0.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/time@1.12.2"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-9.4.2",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/unix@2.7.3"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-binary-9.2.4",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/base@4.16.3.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-binary-9.2.4",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/ghc-bignum@1.2"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-binary-9.2.4",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/ghc-prim@0.8.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:boot-library-compiler": "ghc-binary-9.2.4",
+        "waybill:boot-library-dependencies": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}",
+        "waybill:sbom-tier": "build"
+      },
+      "purl": "pkg:hackage/stm@2.5.0.2"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:closure-contents": "absent",
+        "waybill:closure-identity": "confirmed",
+        "waybill:closure-role": "artifact-input",
+        "waybill:sbom-tier": "build",
+        "waybill:scope-classification-source": "reachability-walk"
+      },
+      "purl": "pkg:hackage/waybill-fixture-dep@1.2.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:closure-contents": "absent",
+        "waybill:closure-identity": "confirmed",
+        "waybill:closure-role": "build-tooling",
+        "waybill:sbom-tier": "build",
+        "waybill:scope-classification-source": "reachability-walk"
+      },
+      "purl": "pkg:hackage/waybill-fixture-boottool@2.0.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:closure-contents": "absent",
+        "waybill:closure-role": "artifact-input",
+        "waybill:evidence-kind": "cabal-pkg-descriptor",
+        "waybill:nixpkgs-component-origin": "declared",
+        "waybill:nixpkgs-resolved-via": "{\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"a799d3e3886da994fa307f817a6bc705ae538eeb\",\"source\":\"nixpkgs\"}",
+        "waybill:sbom-tier": "source",
+        "waybill:scope-classification-source": "reachability-walk",
+        "waybill:source-files": "[\"waybill-fixture-app.cabal\"]",
+        "waybill:source-type": "hackage-cabal-design",
+        "waybill:workspace-member": "[\".\"]"
+      },
+      "purl": "pkg:hackage/waybill-fixture-lib@1.0.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:closure-contents": "absent",
+        "waybill:closure-role": "unreferenced",
+        "waybill:component-role": "main-module",
+        "waybill:evidence-kind": "cabal-pkg-descriptor",
+        "waybill:nixpkgs-component-origin": "declared",
+        "waybill:sbom-tier": "build",
+        "waybill:scope-classification-source": "exempt-evaluated-package",
+        "waybill:source-files": "[\"waybill-fixture-app.cabal\"]",
+        "waybill:source-type": "hackage-main-module",
+        "waybill:workspace-member": "[\".\"]"
+      },
+      "purl": "pkg:hackage/waybill-fixture-app@0.1.0"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:evidence-kind": "cabal-pkg-descriptor",
+        "waybill:ghc-stdlib": "true",
+        "waybill:haskell-version-unresolved-reason": "compiler-supplied",
+        "waybill:nixpkgs-candidate-compilers": "9.16.x,9.14.x,9.12.x,9.10.x,9.8.x,9.6.x,9.4.x,9.0.x",
+        "waybill:nixpkgs-component-origin": "declared",
+        "waybill:sbom-tier": "design",
+        "waybill:source-files": "[\"waybill-fixture-app.cabal\"]",
+        "waybill:source-type": "hackage-cabal-design",
+        "waybill:unresolved-reason": "supplied by the compiler; nixpkgs has no version to give and a freeze file would not pin it either",
+        "waybill:workspace-member": "[\".\"]"
+      },
+      "purl": "pkg:hackage/Win32"
+    },
+    {
+      "cpe": null,
+      "properties": {
+        "waybill:evidence-kind": "nix-flake-lock",
+        "waybill:lifecycle-scope": "build",
+        "waybill:nix-nar-hash": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "waybill:nix-original-pin-state": "branch-or-tag",
+        "waybill:nix-original-ref": "nixos-unstable",
+        "waybill:sbom-tier": "source",
+        "waybill:source-files": "[\"flake.lock\"]",
+        "waybill:source-type": "nix-flake-input",
+        "waybill:workspace-member": "[\".\"]"
+      },
+      "purl": "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb"
+    }
+  ],
+  "document_rows": {
+    "cdx": [
+      "waybill:cabal-entries-skipped",
+      "waybill:cisa-2026-lifecycle",
+      "waybill:closure-ecosystem-identity-outcome",
+      "waybill:closure-graph-admission",
+      "waybill:closure-scope-method",
+      "waybill:cpe-coverage",
+      "waybill:generation-context",
+      "waybill:ghc-boot-libraries",
+      "waybill:graph-completeness",
+      "waybill:graph-completeness-reason",
+      "waybill:nix-closure",
+      "waybill:nix-closure-contents",
+      "waybill:nix-evaluation-policy",
+      "waybill:nixpkgs-haskell-closure",
+      "waybill:nixpkgs-haskell-resolution",
+      "waybill:os-release-missing-fields",
+      "waybill:scope-exemptions",
+      "waybill:trace-integrity-events-dropped",
+      "waybill:trace-integrity-kprobe-attach-failures",
+      "waybill:trace-integrity-ring-buffer-overflows",
+      "waybill:trace-integrity-uprobe-attach-failures",
+      "waybill:unresolved-declared-dep-count",
+      "waybill:workspaces-detected"
+    ],
+    "spdx23": [
+      "waybill:cabal-entries-skipped",
+      "waybill:cisa-2026-lifecycle",
+      "waybill:closure-ecosystem-identity-outcome",
+      "waybill:closure-graph-admission",
+      "waybill:closure-scope-method",
+      "waybill:cpe-coverage",
+      "waybill:generation-context",
+      "waybill:ghc-boot-libraries",
+      "waybill:graph-completeness",
+      "waybill:graph-completeness-reason",
+      "waybill:nix-closure",
+      "waybill:nix-closure-contents",
+      "waybill:nix-evaluation-policy",
+      "waybill:nixpkgs-haskell-closure",
+      "waybill:nixpkgs-haskell-resolution",
+      "waybill:os-release-missing-fields",
+      "waybill:scope-exemptions",
+      "waybill:trace-integrity-events-dropped",
+      "waybill:trace-integrity-kprobe-attach-failures",
+      "waybill:trace-integrity-ring-buffer-overflows",
+      "waybill:trace-integrity-uprobe-attach-failures",
+      "waybill:unresolved-declared-dep-count",
+      "waybill:workspaces-detected"
+    ],
+    "spdx3": [
+      "waybill:cabal-entries-skipped",
+      "waybill:cisa-2026-lifecycle",
+      "waybill:closure-ecosystem-identity-outcome",
+      "waybill:closure-graph-admission",
+      "waybill:closure-scope-method",
+      "waybill:cpe-coverage",
+      "waybill:generation-context",
+      "waybill:ghc-boot-libraries",
+      "waybill:graph-completeness",
+      "waybill:graph-completeness-reason",
+      "waybill:nix-closure",
+      "waybill:nix-closure-contents",
+      "waybill:nix-evaluation-policy",
+      "waybill:nixpkgs-haskell-closure",
+      "waybill:nixpkgs-haskell-resolution",
+      "waybill:os-release-missing-fields",
+      "waybill:scope-exemptions",
+      "waybill:trace-integrity-events-dropped",
+      "waybill:trace-integrity-kprobe-attach-failures",
+      "waybill:trace-integrity-ring-buffer-overflows",
+      "waybill:trace-integrity-uprobe-attach-failures",
+      "waybill:unresolved-declared-dep-count",
+      "waybill:workspaces-detected"
+    ]
+  },
+  "spdx23_purls": [
+    "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb",
+    "pkg:hackage/Win32",
+    "pkg:hackage/array@0.5.4.0",
+    "pkg:hackage/base@4.16.3.0",
+    "pkg:hackage/base@4.17.0.0",
+    "pkg:hackage/bytestring@0.11.3.1",
+    "pkg:hackage/deepseq@1.4.8.0",
+    "pkg:hackage/directory@1.3.7.1",
+    "pkg:hackage/filepath@1.4.2.2",
+    "pkg:hackage/ghc-bignum@1.2",
+    "pkg:hackage/ghc-bignum@1.3",
+    "pkg:hackage/ghc-boot-th@9.4.2",
+    "pkg:hackage/ghc-prim@0.8.0",
+    "pkg:hackage/ghc-prim@0.9.0",
+    "pkg:hackage/pretty@1.1.3.6",
+    "pkg:hackage/process@1.6.15.0",
+    "pkg:hackage/rts@1.0.2",
+    "pkg:hackage/stm@2.5.0.2",
+    "pkg:hackage/stm@2.5.1.0",
+    "pkg:hackage/template-haskell@2.19.0.0",
+    "pkg:hackage/time@1.12.2",
+    "pkg:hackage/unix@2.7.3",
+    "pkg:hackage/waybill-fixture-app@0.1.0",
+    "pkg:hackage/waybill-fixture-boottool@2.0.0",
+    "pkg:hackage/waybill-fixture-dep@1.2.0",
+    "pkg:hackage/waybill-fixture-lib@1.0.0"
+  ],
+  "spdx3_purls": [
+    "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb",
+    "pkg:hackage/Win32",
+    "pkg:hackage/array@0.5.4.0",
+    "pkg:hackage/base@4.16.3.0",
+    "pkg:hackage/base@4.17.0.0",
+    "pkg:hackage/bytestring@0.11.3.1",
+    "pkg:hackage/deepseq@1.4.8.0",
+    "pkg:hackage/directory@1.3.7.1",
+    "pkg:hackage/filepath@1.4.2.2",
+    "pkg:hackage/ghc-bignum@1.2",
+    "pkg:hackage/ghc-bignum@1.3",
+    "pkg:hackage/ghc-boot-th@9.4.2",
+    "pkg:hackage/ghc-prim@0.8.0",
+    "pkg:hackage/ghc-prim@0.9.0",
+    "pkg:hackage/pretty@1.1.3.6",
+    "pkg:hackage/process@1.6.15.0",
+    "pkg:hackage/rts@1.0.2",
+    "pkg:hackage/stm@2.5.0.2",
+    "pkg:hackage/stm@2.5.1.0",
+    "pkg:hackage/template-haskell@2.19.0.0",
+    "pkg:hackage/time@1.12.2",
+    "pkg:hackage/unix@2.7.3",
+    "pkg:hackage/waybill-fixture-app@0.1.0",
+    "pkg:hackage/waybill-fixture-boottool@2.0.0",
+    "pkg:hackage/waybill-fixture-dep@1.2.0",
+    "pkg:hackage/waybill-fixture-lib@1.0.0"
+  ]
+}

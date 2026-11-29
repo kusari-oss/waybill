@@ -1,6 +1,6 @@
 # waybill Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-11-26
+Auto-generated from all feature plans. Last updated: 2026-11-28
 
 ## Active Technologies
 - Rust stable (user-space only; no eBPF touched in this milestone) (002-python-npm-ecosystem)
@@ -513,6 +513,7 @@ Auto-generated from all feature plans. Last updated: 2026-11-26
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only. **Zero new Cargo dependencies.** (1656-closure-read-completeness)
 - N/A. The inputs are already computed in process. (1656-closure-read-completeness)
 - Rust stable 1.98.1 (pinned); no `+toolchain`. **Dependencies**: none new. (1657-test-time-first-slice)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `serde_json` (C249 value) and `ClosureCompilers` (`scan_fs/package_db/nix/haskell_packages/closure_compilers.rs`), the value C219 is built from. **Zero new Cargo dependencies** (FR-012). (1670-ghc-compiler-identity)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
@@ -778,6 +779,7 @@ changes — an undocumented limit is one that can move without notice.
 Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`): Follow standard conventions
 
 ## Recent Changes
+- 1670-ghc-compiler-identity: OSV publishes GHC compiler advisories in its own `GHC` ecosystem, which no purl type, CPE or property that OSV's API, osv-scanner 2.7.1 or grype reads can reach (measured, `specs/1670-ghc-compiler-identity/measurements/probe.sh`). No compiler identity is emitted. A closure document that names a GHC instead carries C249 `waybill:compiler-advisory-identity`, document-scope, listing every compiler C219 keys on (bootstrap ones included) with `ecosystem: GHC`, `reason: no-purl-type`. No component's purl, CPE or annotations change. GHC 9.6.6 is affected by none of the three advisories, and no release is affected by all three (#1707). **Zero new Cargo dependencies.**
 - 1669-case-sensitive-edges: dependency-edge resolution keys names by each ecosystem's case rule (`CaseRule` in `scan_fs/mod.rs`: hackage, maven, golang and npm Exact, from purl-spec plus registry probes; pypi PEP 503; everything else Fold as before) instead of lowercasing every non-pypi name, so `QuickCheck` and `quickcheck` each get their edge (#1686), as do maven `group:artifact` pairs. A folded index is read only after an exact miss, in the order scoped exact, scoped folded, flat exact, flat folded, so a name that resolved only by folding still resolves and #910 resolve isolation holds. Corpus: 0 case-only pairs (measured). **Zero new Cargo dependencies.**
 - 1668-freeze-governs-members: a `cabal.project.freeze` governs every package its sibling `cabal.project` lists (`packages:`/`optional-packages:`, globs, `./`, `.cabal` paths), not only its own directory, so `packages: app` resolves the member's pinned dependency as one reachable component instead of a versionless twin plus an `edgeless-lock-pin` (#1744). One helper, `lock_governed_dirs`, serves freeze files and `stack.yaml.lock`; one reader, `cabal_project_member_dirs`, serves membership and freeze governance. A governed member's main module becomes `sbom-tier=source`, as a `packages: .` one already was. Corpus: no target affected (measured). **Zero new Cargo dependencies.**
 - 1667-haskell-path-shapes: C200 `waybill:hpack-read-outcome` names every manifest and include file relative to the scan root, `/`-separated, instead of as an absolute host path (27 corpus goldens carried one, #1463). `--split`'s `source_dir` is a directory for Haskell subprojects; one rule, `split::subproject_dir` (the parent of a listed manifest name or of any file), serves `--split` and `--project-discovery`, so `--split=directory` groups a `package.yaml` with a `.cabal` beside it (#1691). **Zero new Cargo dependencies.**

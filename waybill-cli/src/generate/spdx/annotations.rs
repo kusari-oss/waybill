@@ -658,6 +658,14 @@ pub fn annotate_document(
             json!(record),
         );
     }
+    // C249 (spec 1670, #1707) — same canonical string as the other two formats.
+    if let Some(record) = artifacts.compiler_advisory_identity {
+        push(
+            &mut out,
+            crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_COMPILER_ADVISORY_IDENTITY,
+            json!(record),
+        );
+    }
     if let Some(record) = artifacts.nix_evaluation_policy {
         push(
             &mut out,

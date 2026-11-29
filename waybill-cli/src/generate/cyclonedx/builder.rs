@@ -225,6 +225,7 @@ pub struct CycloneDxBuilder {
     nix_evaluation_policy: Option<String>,
     /// Milestone 966 (C219).
     ghc_boot_libraries: Option<String>,
+    compiler_advisory_identity: Option<String>,
     /// C213 (m1378) — the closure contents read record, pre-rendered, and
     /// whether it has unread members.
     nix_closure_contents: Option<String>,
@@ -327,6 +328,7 @@ impl CycloneDxBuilder {
             closure_graph_admission: None,
             nix_evaluation_policy: None,
             ghc_boot_libraries: None,
+            compiler_advisory_identity: None,
             nix_closure_contents: None,
             nix_closure_contents_unread: None,
             go_mod_why: None,
@@ -431,6 +433,12 @@ impl CycloneDxBuilder {
     /// Milestone 966 (C219) — the GHC boot-library record.
     pub fn with_ghc_boot_libraries(mut self, value: Option<String>) -> Self {
         self.ghc_boot_libraries = value;
+        self
+    }
+
+    /// Spec 1670 (C249) — the compiler advisory-identity statement.
+    pub fn with_compiler_advisory_identity(mut self, value: Option<String>) -> Self {
+        self.compiler_advisory_identity = value;
         self
     }
 
@@ -1039,6 +1047,7 @@ impl CycloneDxBuilder {
                 closure_graph_admission: self.closure_graph_admission.as_deref(),
                 nix_evaluation_policy: self.nix_evaluation_policy.as_deref(),
                 ghc_boot_libraries: self.ghc_boot_libraries.as_deref(),
+                compiler_advisory_identity: self.compiler_advisory_identity.as_deref(),
                 nix_closure_contents: self.nix_closure_contents.as_deref(),
                 go_mod_why: self.go_mod_why,
                 deps_dev_outcomes: deps_dev_outcomes.as_deref(),
