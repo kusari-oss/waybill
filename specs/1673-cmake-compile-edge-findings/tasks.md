@@ -122,7 +122,7 @@ before the story's verdict task is done (FR-003).
 
 ### Measure
 
-- [ ] T017 [P] [US4] Write `F/measurements/perf/generate.py` (stdlib, `-I -B`). It emits a CMake project with N targets × M translation units each and K `find_package` packages, installed into in-tree prefixes with `include/` directories, and every unit including from several packages. Parameters come from the command line. Commit `F/measurements/perf/run.sh`, which configures the project with CMake 4.4.5 from a PyPI venv (`pip install cmake==4.4.5`), `CMAKE_EXPORT_COMPILE_COMMANDS=ON` and a file-API query, without building.
+- [X] T017 [P] [US4] Write `F/measurements/perf/generate.py` (stdlib, `-I -B`). It emits a CMake project with N targets × M translation units each and K `find_package` packages, installed into in-tree prefixes with `include/` directories, and every unit including from several packages. Parameters come from the command line. Commit `F/measurements/perf/run.sh`, which configures the project with CMake 4.4.5 from a PyPI venv (`pip install cmake==4.4.5`), `CMAKE_EXPORT_COMPILE_COMMANDS=ON` and a file-API query, without building.
 - [ ] T018 [US4] Get tree (a): re-run spec 1653's `census-buildtree` workflow in `kusari-sandbox/waybill-fixture-therock-sdk` (run 45418947072's recipe), adding a step that uploads the build tree's metadata. From it, record the unit count, distinct include directories and `<Name>_DIR` entries. Size tree (b) at ≥10× each (R4), and generate it with T017.
 - [ ] T019 [US4] With a release build of `main`, time `waybill sbom scan --path <src> --cmake-build-tree <build>` 5× per tree. Time it 5× more with every `compile_commands*.json` and `.cmake/api/v1/reply/` removed. Compile-edge cost = median(with) − median(without). Write `F/measurements/us4-performance.md` with host, CPU, all raw times, both medians, the cost as seconds and as a share of scan time, and a **verdict** against the threshold that R4 fixed before measuring. Label every number as measured; anything extrapolated goes in a separate section headed "Prediction".
 
@@ -143,7 +143,7 @@ before the story's verdict task is done (FR-003).
 
 ### Measure
 
-- [ ] T021 [P] [US5] Write `F/measurements/msvc-probe/project/` with one library, one PRIVATE include and one SYSTEM include of a local "dependency" directory (via `find_package` with an in-tree prefix, so an edge is expected). Write `.github/workflows/msvc-probe-1673.yml` (`on: push` to `branches: [1673-cmake-compile-edge-findings]`, with the `paths` filter from research R5; no `workflow_dispatch`, no `pull_request`; actions SHA-pinned as in `.github/workflows/ci.yml`).
+- [X] T021 [P] [US5] Write `F/measurements/msvc-probe/project/` with one library, one PRIVATE include and one SYSTEM include of a local "dependency" directory (via `find_package` with an in-tree prefix, so an edge is expected). Write `.github/workflows/msvc-probe-1673.yml` (`on: push` to `branches: [1673-cmake-compile-edge-findings]`, with the `paths` filter from research R5; no `workflow_dispatch`, no `pull_request`; actions SHA-pinned as in `.github/workflows/ci.yml`).
   - **`windows-latest` matrix:** {`cl`, `clang-cl`} × {`Ninja`, `NMake Makefiles`} × {plain, launcher via `CMAKE_C_COMPILER_LAUNCHER` set to a `.cmd` pass-through, SYSTEM include}, run in an MSVC developer shell.
   - **`ubuntu-24.04` job:** Ninja with a launcher, plus Unix Makefiles as a control.
   - Every job uploads `compile_commands.json`, `.cmake/api/v1/reply/` and `cmake --version` as an artifact.
