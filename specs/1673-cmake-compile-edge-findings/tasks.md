@@ -202,7 +202,7 @@ before the story's verdict task is done (FR-003).
 - [X] T037 Run the pre-PR gate with default features and no `+toolchain`:
   `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
   Read `GATE_RESULT=` from the log. Don't pipe the gate through `head`.
-- [ ] T038 Open the PR (refs #1734, #1717). Its body has the T034 table and the mutation results. After merge, comment on #1734 with the T034 lines and close it (SC-006).
+- [X] T038 Open the PR (refs #1734, #1717). Its body has the T034 table and the mutation results. After merge, comment on #1734 with the T034 lines and close it (SC-006).
 
 ---
 
