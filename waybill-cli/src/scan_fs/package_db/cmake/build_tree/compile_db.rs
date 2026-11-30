@@ -77,7 +77,12 @@ pub(crate) fn fragment_include_dirs<'a>(fragments: impl Iterator<Item = &'a str>
 fn include_flags<'a>(args: impl Iterator<Item = &'a String>, msvc: bool) -> Vec<String> {
     let mut flags: Vec<&str> = vec!["-isystem", "-iquote", "-idirafter", "-I"];
     if msvc {
-        flags.push("/I");
+        // Spec 1673 US5 (#1734): CMake 4.4.5 writes a SYSTEM include as
+        // `-external:I<dir>` for `cl` and `-imsvc<dir>` for clang-cl, with
+        // Ninja and NMake Makefiles alike (msvc-probe run 46471122942). Only
+        // the spellings it was seen to write are read; `-external:W0`, which
+        // follows, is a warning level and matches none of these.
+        flags.extend(["/I", "-external:I", "-imsvc"]);
     }
     let mut out = Vec::new();
     let mut it = args;
@@ -342,6 +347,49 @@ mod tests {
         let args = split_command_windows(r#"C:\PROGRA~1\MICROS~1\cl.exe  /nologo /TP -IC:\src\include /I"C:\dep dir\include" /Fo x.obj /c C:\src\a.cpp"#);
         assert_eq!(args[0], r"C:\PROGRA~1\MICROS~1\cl.exe");
         assert_eq!(include_dirs(&args), [r"C:\src\include", r"C:\dep dir\include"]);
+    }
+
+    /// Spec 1673 US5 (#1734): what CMake 4.4.5 writes for a SYSTEM include on
+    /// Windows (msvc-probe run 46471122942, `windows-latest`): `cl` spells it
+    /// `-external:I<dir>` (followed by `-external:W0`, not an include) and
+    /// clang-cl `-imsvc<dir>`, with both Ninja and NMake Makefiles. Each must
+    /// give the same include directories as the plain capture.
+    #[test]
+    fn msvc_system_includes_read_as_the_plain_capture() {
+        let dirs = captured_include_dirs;
+        let plain = dirs(include_str!("testdata/msvc/cl-ninja-plain.json"));
+        assert_eq!(plain.len(), 2, "{plain:?}");
+        assert!(plain.iter().any(|d| d.ends_with("msvc-probe/prefix/include")), "{plain:?}");
+        for (name, json) in [
+            ("cl-ninja-system", include_str!("testdata/msvc/cl-ninja-system.json")),
+            ("cl-nmakemakefiles-system", include_str!("testdata/msvc/cl-nmakemakefiles-system.json")),
+            ("clang-cl-ninja-system", include_str!("testdata/msvc/clang-cl-ninja-system.json")),
+            ("clang-cl-nmakemakefiles-system", include_str!("testdata/msvc/clang-cl-nmakemakefiles-system.json")),
+        ] {
+            assert_eq!(dirs(json), plain, "{name}");
+        }
+    }
+
+    /// Spec 1673 US5: CMake writes no compiler launcher into the database
+    /// (any generator, Windows and Linux), so `cl` is still the first argument
+    /// when `CMAKE_C_COMPILER_LAUNCHER` is set.
+    #[test]
+    fn a_launcher_does_not_appear_in_the_captured_database() {
+        let json = include_str!("testdata/msvc/cl-ninja-launcher.json");
+        assert!(!json.contains("launch.cmd"), "the probe's launcher is absent");
+        assert_eq!(captured_include_dirs(json), captured_include_dirs(include_str!("testdata/msvc/cl-ninja-plain.json")));
+    }
+
+    /// A captured database's include directories, from the repository-relative
+    /// part on: each capture's unit directory differs, and on a POSIX host a
+    /// `D:\` path is joined to it rather than taken as absolute.
+    fn captured_include_dirs(json: &str) -> Vec<String> {
+        let u = units(json).unwrap();
+        u[0].includes
+            .iter()
+            .map(|i| i.to_string_lossy().replace('\\', "/").to_lowercase())
+            .map(|i| i.rsplit_once("/waybill/waybill/").map(|(_, r)| r.to_string()).unwrap_or(i))
+            .collect()
     }
 
     /// `CommandLineToArgvW`'s backslash-before-quote rules.

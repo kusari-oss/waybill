@@ -103,6 +103,12 @@ the comment is corrected to describe `.min(1)` as it is.
     `measurements/therock.md`), reproduced by that workflow, plus a scan step;
   - (b) a generated project configured by real CMake with at least 10× (a)'s
     translation units and `<Name>_DIR` entries. Its generator script is committed.
+- **Revised 2026-11-30 (user-approved):** tree (a) turned out to be 41 units, 7
+  include directories and 39 `<Name>_DIR` entries (from the census run's
+  existing artifact). Timing it would need a TheRock source checkout and would
+  say little, so it is the sizing baseline only. Tree (b) becomes a ladder at
+  about 10×, 100× and 1,000× (a), because the concern is how cost grows
+  (units × includes × package directories), which one size cannot show.
 - **Threshold:** change code only if compile-edge cost exceeds **10% of scan wall
   time** or **2 s**, on either tree. Both numbers are a policy choice made here,
   before measuring. They are not a measured property.
