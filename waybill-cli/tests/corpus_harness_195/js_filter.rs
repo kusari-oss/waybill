@@ -169,7 +169,10 @@ pub fn filter_spdx23_to_prefix(v: &mut serde_json::Value, prefix: &str) {
 /// `to` may be an array — its members are filtered to retained spdxIds
 /// (drop the relationship if `to` becomes empty). `to` may also be a
 /// scalar string — drop the relationship if it references a removed node.
-/// Every string any node holds, other than its own spdxId.
+/// Every string an element (a node with an spdxId) holds, other than its own
+/// spdxId. Nodes without one, such as CreationInfo, are removed by pass 2
+/// whatever they name, so they don't count: the creator they name is not
+/// orphaned by filtering.
 fn references(graph: &[serde_json::Value]) -> HashSet<String> {
     fn walk(v: &serde_json::Value, own: Option<&str>, out: &mut HashSet<String>) {
         match v {
@@ -183,7 +186,8 @@ fn references(graph: &[serde_json::Value]) -> HashSet<String> {
     }
     let mut out = HashSet::new();
     for n in graph {
-        walk(n, n.get("spdxId").and_then(|s| s.as_str()), &mut out);
+        let Some(own) = n.get("spdxId").and_then(|s| s.as_str()) else { continue };
+        walk(n, Some(own), &mut out);
     }
     out
 }

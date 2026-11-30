@@ -352,11 +352,13 @@ fn cdx_root_retention_is_idempotent() {
 
 /// #1738: a supplier named only by a removed package goes with it. A
 /// supplier a kept package names stays, and so does an agent nothing named
-/// before filtering (the creator, referenced only from masked CreationInfo).
+/// before filtering except CreationInfo, which the filter always removes
+/// (the creator).
 #[test]
 fn spdx3_drops_an_agent_only_a_removed_component_named() {
     let mut v = json!({"@graph": [
         {"type": "SpdxDocument", "spdxId": "doc", "rootElement": ["root"]},
+        {"type": "CreationInfo", "@id": "_:ci", "createdBy": ["creator"]},
         {"type": "Organization", "spdxId": "creator", "name": "waybill contributors"},
         {"type": "Organization", "spdxId": "org-kept", "name": "kept supplier"},
         {"type": "Organization", "spdxId": "org-gone", "name": "gone supplier"},
