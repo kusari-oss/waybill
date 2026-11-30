@@ -15,14 +15,18 @@ All state is in process per scan. Nothing new persists.
 
 ## Search rewrite (new, US1, only if reproduced)
 
-A map from `removed search PURL` to `Option<absorbing PURL>`, returned by
-`cmake_search_pair::pair` alongside the existing `Vec<Pairing>`.
+`SearchRewrites`: a map from `removed search PURL` to the **set** of
+absorbing PURLs, returned by `cmake_search_pair::pair` alongside the existing
+`Vec<Pairing>`. It is a set rather than an `Option` because one installed name
+can have several records, and pairing absorbs the search into each, as
+`Pairing` already does.
 
 - Pairing cases 1–3 (installed record, submodule, in-tree project) give
-  `Some(target)`.
-- Case 4 (built in-tree, no component) gives `None`.
-- `attach_compile` replaces `to` with the mapped PURL. With `None`, or a target
-  absent from `components`, the edge is dropped and counted.
+  their targets.
+- Case 4 (built in-tree, no component) gives the empty set.
+- `attach_compile` emits an edge to each mapped PURL still present. With an
+  empty set, or no target present in `components`, the edge is dropped and
+  counted.
 
 ## Build-root set (new, US2)
 

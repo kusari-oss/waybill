@@ -1,6 +1,11 @@
 """Spec 1653 T003: reduce one probe build tree to a committed test fixture.
 
-Usage: python3 -I -B reduce.py <run.sh output dir> <run name> <fixture dir>
+Usage: python3 -I -B reduce.py <run.sh output dir> <run name> <fixture dir> [app] [project root]
+
+`app` (default `app`) names the source directory under the project root
+(default: this probe's `project/`), mounted at /probe/project/<app>. Spec 1673
+passes its own configurations and project root; the defaults reduce exactly as
+spec 1653 did.
 
 Writes <fixture dir>/source/ (the probe's app sources) and <fixture dir>/build/
 holding only what waybill reads (research R9):
@@ -21,10 +26,10 @@ import sys
 KEEP = ".fixture-keep"
 
 
-def rewrite(text, run):
+def rewrite(text, run, app="app"):
     for old, new in (
         ("/work/b/" + run, "@BUILD@"),
-        ("/probe/project/app", "@SRC@"),
+        ("/probe/project/" + app, "@SRC@"),
         ("/work/prefix-" + run.split("-")[0], "@PREFIX@"),
         ("/work/deps", "@DEPS@"),
     ):
@@ -32,11 +37,12 @@ def rewrite(text, run):
     return text
 
 
-def main(out, run, fixture):
+def main(out, run, fixture, app="app", project_root=None):
     here = os.path.dirname(os.path.abspath(__file__))
+    project_root = project_root or os.path.join(here, "project")
     if os.path.exists(fixture):
         shutil.rmtree(fixture)
-    shutil.copytree(os.path.join(here, "project", "app"), os.path.join(fixture, "source"))
+    shutil.copytree(os.path.join(project_root, app), os.path.join(fixture, "source"))
     build = os.path.join(fixture, "build")
     os.makedirs(build)
     with open(os.path.join(out, run + ".listing.tsv")) as f:
@@ -67,11 +73,11 @@ def main(out, run, fixture):
             with open(src, encoding="utf-8", errors="surrogateescape") as f:
                 text = f.read()
             with open(dest, "w", encoding="utf-8", errors="surrogateescape") as f:
-                f.write(rewrite(text, run))
+                f.write(rewrite(text, run, app))
     total = sum(os.path.getsize(os.path.join(r, n)) for r, _d, fs in os.walk(fixture) for n in fs)
     count = sum(len(fs) for _r, _d, fs in os.walk(fixture))
     print("%s: %d files, %d bytes" % (fixture, count, total))
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:6])

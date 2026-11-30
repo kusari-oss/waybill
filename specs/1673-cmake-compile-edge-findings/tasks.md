@@ -22,14 +22,14 @@ before the story's verdict task is done (FR-003).
 
 ## Phase 1: Setup
 
-- [ ] T001 Commit the R5 local probe already written: `F/measurements/launcher-probe.sh` and `F/measurements/launcher-probe.md` (CMake 4.5.1, Unix Makefiles: launcher absent from `compile_commands.json`; file API marks SYSTEM includes with `isSystem`). No edits, just stage them with the spec, plan and research files in one commit, `Spec 1673: plan for #1734's findings`.
-- [ ] T002 Create the probe skeleton `P/run.sh` and `P/inner.sh`, modelled on `specs/1653-cmake-build-tree/measurements/probe/{run.sh,inner.sh}`:
+- [X] T001 Commit the R5 local probe already written: `F/measurements/launcher-probe.sh` and `F/measurements/launcher-probe.md` (CMake 4.5.1, Unix Makefiles: launcher absent from `compile_commands.json`; file API marks SYSTEM includes with `isSystem`). No edits, just stage them with the spec, plan and research files in one commit, `Spec 1673: plan for #1734's findings`.
+- [X] T002 Create the probe skeleton `P/run.sh` and `P/inner.sh`, modelled on `specs/1653-cmake-build-tree/measurements/probe/{run.sh,inner.sh}`:
   - the same pinned image (`debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e`) and local-only sources;
   - CMake 3.31.6 and 4.4.5 from PyPI in venvs (`pip install cmake==4.4.5`; 4.5.1 is not on PyPI, checked 2026-11-30), Ninja as the generator;
   - one function per configuration named in T006, T012, T018;
   - `image.txt` and `cmake --version` written into the output for each run.
-- [ ] T003 [P] Create `P/reduce.sh`, a thin wrapper that calls `specs/1653-cmake-build-tree/measurements/probe/reduce.py` by path for each 1673 configuration, so the reducer is reused rather than copied (research R6). If a 1673 configuration needs a placeholder `reduce.py` lacks, such as `@STAGE@` for US2's staging prefix, extend `reduce.py` in place, and keep spec 1653's fixtures byte-identical (re-run its reduction, then `git diff --exit-code waybill-cli/tests/fixtures/cmake_build_tree/{fetch,system,confonly,failed}`).
-- [ ] T004 [P] Create `P/analyze.py` (Python 3 stdlib, run with `-I -B`). Given a scan's three output documents, it prints:
+- [X] T003 [P] Create `P/reduce.sh`, a thin wrapper that calls `specs/1653-cmake-build-tree/measurements/probe/reduce.py` by path for each 1673 configuration, so the reducer is reused rather than copied (research R6). If a 1673 configuration needs a placeholder `reduce.py` lacks, such as `@STAGE@` for US2's staging prefix, extend `reduce.py` in place, and keep spec 1653's fixtures byte-identical (re-run its reduction, then `git diff --exit-code waybill-cli/tests/fixtures/cmake_build_tree/{fetch,system,confonly,failed}`).
+- [X] T004 [P] Create `P/analyze.py` (Python 3 stdlib, run with `-I -B`). Given a scan's three output documents, it prints:
   - every compile edge, meaning `dependencies` entries whose source file is a `CMakeLists.txt` with `cmake-compile-include` provenance (SPDX relationship comments carry it);
   - every edge target absent from the document's components;
   - the C246 object;
@@ -41,7 +41,7 @@ before the story's verdict task is done (FR-003).
 
 ## Phase 2: Foundational (blocks every story's tests)
 
-- [ ] T005 Move the harness from `waybill-cli/tests/cmake_build_tree.rs` into a new `waybill-cli/tests/cmake_bt_harness/mod.rs`:
+- [X] T005 Move the harness from `waybill-cli/tests/cmake_build_tree.rs` into a new `waybill-cli/tests/cmake_bt_harness/mod.rs`:
   - items: `Fixture`, `fixture_dir`, `copy_tree`, `materialise`, `Scan`, `binary`, `run`, `scan_bt`, `assert_bt_invariants`, `coverage_bt`, `parity`, `masked`, `assert_no_host_paths`;
   - it uses `super::corpus_harness_195` and `super::common`, and starts with `#![allow(dead_code)]`, as `tests/common/mod.rs` does;
   - `cmake_build_tree.rs` and `cmake_compile_edges.rs` each include it with `#[path = "cmake_bt_harness/mod.rs"] mod cmake_bt_harness;`, after their own `mod common;` and `corpus_harness_195` declarations;
@@ -59,30 +59,30 @@ before the story's verdict task is done (FR-003).
 
 ### Measure
 
-- [ ] T006 [US1] Add configuration `paired-search` to `P/inner.sh`. Its app is a new `P/project/paired/CMakeLists.txt` that:
+- [X] T006 [US1] Add configuration `paired-search` to `P/inner.sh`. Its app is a new `P/project/paired/CMakeLists.txt` that:
   - does `find_package(Foo CONFIG REQUIRED)` with `Foo_DIR` set to `<prefix>/lib/cmake/Foo`;
   - installs a prefix **inside the source tree** (`<src>/sysroot/`) holding `lib/cmake/Foo/FooConfig.cmake`, `lib/cmake/Foo/FooConfigVersion.cmake` (version 1.2.3, so the installed-library reader emits a `cmake-package-version` record named `foo`), and `include/foo/foo.h`;
   - has one target whose source includes `<foo/foo.h>`.
 
   Build with `CMAKE_EXPORT_COMPILE_COMMANDS=ON`, then reduce into `FX/c1673-paired-search/`.
-- [ ] T007 [US1] Build `main`'s release binary. Scan the materialised fixture in all three formats (quickstart "Check a story's verdict"), and run `P/analyze.py`. Write `F/measurements/us1-stale-targets.md` with: date, host, CMake versions, the pairing case that fired (C237 `paired`), every compile edge, every absent target per format, and a **verdict**. "Reproduced" means an absent compile-edge target, or a parity difference on a compile edge, in at least one format.
-- [ ] T008 [P] [US1] Add `waybill-cli/tests/cmake_compile_edges.rs` (with `#![allow(clippy::unwrap_used)]`, `mod common;`, the `corpus_harness_195` `#[path]` module, and `cmake_bt_harness`) containing `us1_every_compile_edge_target_is_a_component`. It materialises `c1673-paired-search`, scans all three formats, and asserts that every target of a `cmake-compile-include` edge is a component (CycloneDX `bom-ref`, SPDX 2.3 `SPDXID` via the PURL external ref, SPDX 3 element), plus `parity(&s)`. On `main`, this test's result must agree with T007's verdict; record that in the US1 record.
+- [X] T007 [US1] Build `main`'s release binary. Scan the materialised fixture in all three formats (quickstart "Check a story's verdict"), and run `P/analyze.py`. Write `F/measurements/us1-stale-targets.md` with: date, host, CMake versions, the pairing case that fired (C237 `paired`), every compile edge, every absent target per format, and a **verdict**. "Reproduced" means an absent compile-edge target, or a parity difference on a compile edge, in at least one format.
+- [X] T008 [P] [US1] Add `waybill-cli/tests/cmake_compile_edges.rs` (with `#![allow(clippy::unwrap_used)]`, `mod common;`, the `corpus_harness_195` `#[path]` module, and `cmake_bt_harness`) containing `us1_every_compile_edge_target_is_a_component`. It materialises `c1673-paired-search`, scans all three formats, and asserts that every target of a `cmake-compile-include` edge is a component (CycloneDX `bom-ref`, SPDX 2.3 `SPDXID` via the PURL external ref, SPDX 3 element), plus `parity(&s)`. On `main`, this test's result must agree with T007's verdict; record that in the US1 record.
 
 ### Fix (if reproduced)
 
-- [ ] T009 [US1] (if reproduced) In `waybill-cli/src/scan_fs/cmake_search_pair.rs`, make `pair` also return `BTreeMap<String, Option<String>>`, mapping each removed search entry's PURL to `Some(absorbing PURL)` for cases 1–3 and `None` for case 4 (data-model "Search rewrite"). Update both call sites in `waybill-cli/src/scan_fs/mod.rs` (~1649 and ~1819).
-- [ ] T010 [US1] (if reproduced) In `waybill-cli/src/scan_fs/cmake_fetch_attach.rs` `attach_compile`:
+- [X] T009 [US1] (if reproduced) In `waybill-cli/src/scan_fs/cmake_search_pair.rs`, make `pair` also return `BTreeMap<String, Option<String>>`, mapping each removed search entry's PURL to `Some(absorbing PURL)` for cases 1–3 and `None` for case 4 (data-model "Search rewrite"). Update both call sites in `waybill-cli/src/scan_fs/mod.rs` (~1649 and ~1819).
+- [X] T010 [US1] (if reproduced) In `waybill-cli/src/scan_fs/cmake_fetch_attach.rs` `attach_compile`:
   - take the map and the current components;
   - rewrite each `to` through the map;
   - drop and count any target that is `None` or absent from the components;
   - return the count in `CompileAttach` as `dropped`.
 
   In `mod.rs`, write it to C246 as `compile-edges-dropped`, beside `compile-edges`. Add unit tests in the module's `#[cfg(test)]` block for the rewrite, the case-4 drop, and the unknown-target drop.
-- [ ] T011 [US1] (if reproduced) Document `compile-edges-dropped` in the C246 row of `docs/reference/sbom-format-mapping.md` and in the C246 sentence of `docs/reference/reading-a-mikebom-sbom.md`. Add a mutation note to `F/measurements/us1-stale-targets.md`: revert T010's rewrite, confirm T008 fails, restore, and record the command and its failing line.
+- [X] T011 [US1] (if reproduced) Document `compile-edges-dropped` in the C246 row of `docs/reference/sbom-format-mapping.md` and in the C246 sentence of `docs/reference/reading-a-mikebom-sbom.md`. Add a mutation note to `F/measurements/us1-stale-targets.md`: revert T010's rewrite, confirm T008 fails, restore, and record the command and its failing line.
 
 ### Close (if not reproduced)
 
-- [ ] T011a [US1] (if not reproduced) Keep T008 as a regression test, and add to the record which later step (named by file:line) keeps the edge valid.
+- [X] T011a [US1] (N/A: US1 reproduced) (if not reproduced) Keep T008 as a regression test, and add to the record which later step (named by file:line) keeps the edge valid.
 
 ---
 

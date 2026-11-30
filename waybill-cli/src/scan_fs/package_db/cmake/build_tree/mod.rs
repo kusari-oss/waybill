@@ -62,6 +62,9 @@ pub(crate) struct BuildTreeCoverage {
     pub(crate) build_only: usize,
     pub(crate) configured_values_applied: usize,
     pub(crate) compile_edges: usize,
+    /// Spec 1673 US1: compile edges whose target no component stands for
+    /// after pairing; set in `scan_fs`, where pairing has run.
+    pub(crate) compile_edges_dropped: usize,
     pub(crate) include_dirs_unresolved: usize,
     pub(crate) file_api_replies: usize,
     /// #1735 review: replies set aside because their cache disagreed with
@@ -82,6 +85,7 @@ impl BuildTreeCoverage {
             "build-only": self.build_only,
             "build-trees": self.build_trees,
             "compile-edges": self.compile_edges,
+            "compile-edges-dropped": self.compile_edges_dropped,
             "configured-values-applied": self.configured_values_applied,
             "conflicts": self.conflicts,
             "declarations": {

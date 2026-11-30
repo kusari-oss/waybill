@@ -1646,7 +1646,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
     // an installed record, a git submodule or something the tree builds is
     // not a second component. Before dedup, so each search is still one
     // entry per call site.
-    let search_pairings =
+    let (search_pairings, search_rewrites) =
         cmake_search_pair::pair(&mut components, &git_submodule_dirs, cmake_find_coverage.as_mut());
     // Spec 1618 (research R10): the vendored signal only submodules give,
     // and the verdict.
@@ -1662,8 +1662,18 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         let fetches = cmake_fetch_attach::attach(&components, &relationships, &index, root);
         relationships.extend(fetches.edges);
         // Spec 1653 US3 (FR-009): what a build's own units compiled against,
-        // from the same owner. Deduplicated against the edges above.
-        let compiled = cmake_fetch_attach::attach_compile(&relationships, &cmake_compile_edges, &index, root);
+        // from the same owner. Deduplicated against the edges above. Spec
+        // 1673 US1: targets the reader captured before pairing are rewritten
+        // to the components that absorbed them; one nothing absorbed is
+        // dropped and counted, never emitted dangling.
+        let compiled = cmake_fetch_attach::attach_compile(
+            &components,
+            &relationships,
+            &cmake_compile_edges,
+            &search_rewrites,
+            &index,
+            root,
+        );
         relationships.extend(compiled.edges);
         // C246 `compile-edges` is the edges compile evidence supports, known
         // only once owners are resolved here (#1717 review): the reader's
@@ -1671,6 +1681,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         if let Some(cov) = cmake_build_tree_coverage.as_mut() {
             if let Ok(mut v) = serde_json::from_str::<serde_json::Value>(cov) {
                 v["compile-edges"] = serde_json::json!(compiled.supported);
+                v["compile-edges-dropped"] = serde_json::json!(compiled.dropped);
                 *cov = v.to_string();
             }
         }
