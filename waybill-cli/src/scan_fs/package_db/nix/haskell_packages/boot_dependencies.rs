@@ -122,8 +122,9 @@ impl BootDependencyTable {
         self.rows.keys().map(String::as_str).collect()
     }
 
-    #[cfg(test)]
-    fn libraries(&self, release: &str) -> std::collections::BTreeSet<&str> {
+    /// Every library `release` ships, the release's whole boot-library set
+    /// (spec 1674): empty when the release is absent.
+    pub(crate) fn libraries(&self, release: &str) -> std::collections::BTreeSet<&str> {
         self.rows.get(release).map(|l| l.keys().map(String::as_str).collect()).unwrap_or_default()
     }
 

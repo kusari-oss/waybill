@@ -30,15 +30,15 @@ A maintainer deciding #1709 gets a committed, reproducible record that, for each
 
 ### User Story 2 - The project compiler's whole set appears, scoped by evidence, if outcome B or C (Priority: P2)
 
-This story applies if the record names B or C. Under C, libraries with link evidence are runtime-required and the rest are optional, low-confidence (FR-011). A scanner user sees the project compiler's whole boot-library set as components, each marked as not shipped in every format, so advisories against them can be matched without anyone reading them as runtime code.
+This story applies if the record names B or C. Under C (the recorded outcome), a scanner user sees the project compiler's whole boot-library set as components wherever that compiler's output ships, each installed (runtime in every format) and carrying C203 `compiler-output-present`, which says linkage was not established (FR-011).
 
 **Why this priority**: it is conditional on US1.
 
-**Independent Test**: a stub-nix closure fixture with `waybill-fixture-*` boot libraries produces the whole set, marked build-only, and passes the three-format parity check.
+**Independent Test**: a stub-nix closure fixture whose runtime listing holds the project compiler's output produces the whole set, runtime in every format with C203 `compiler-output-present`, and passes the three-format parity check; with the output absent from the listing, nothing is added.
 
 **Acceptance Scenarios**:
 
-1. **Given** a closure with a project compiler, **When** it is scanned, **Then** every library in that compiler's set is a component carrying a non-runtime marker in CycloneDX, SPDX 2.3 and SPDX 3, with C203 naming the reason.
+1. **Given** a closure whose project compiler's member ships, **When** it is scanned, **Then** every library in that compiler's set is a component, and each one this spec adds is runtime in CycloneDX, SPDX 2.3 and SPDX 3, with C203 `compiler-output-present`.
 2. **Given** a bootstrap compiler, **Then** its neither-group libraries stay out. An advisory match only there is recorded and filed as a follow-up, not added here.
 3. **Given** a closure with no GHC, or a non-closure Haskell scan, **Then** the output is byte-identical to main.
 
@@ -61,13 +61,14 @@ This story applies if the record names B or C. Under C, libraries with link evid
 - **FR-005**: Selection MUST be decided by compiler role (C219) and closure membership, never by a list of names.
 - **FR-006**: Existing components MUST keep their purl, version, C218/C219 annotations and edges. Spec 1671's and spec 1672's behaviour MUST be unchanged.
 - **FR-007**: No vulnerability data may appear in waybill output. OSV is used only for measurement.
-- **FR-008** (B, and C for libraries with no runtime evidence): Each added library MUST carry CycloneDX `scope: excluded`, SPDX 2.3 `BUILD_TOOL_OF`, SPDX 3 `usesTool` / `scope: build`, and a C203 reason.
+- **FR-008** (B only; not reached): Each added library MUST carry CycloneDX `scope: excluded`, SPDX 2.3 `BUILD_TOOL_OF`, SPDX 3 `usesTool` / `scope: build`, and a C203 reason.
 - **FR-009** (B or C): A corpus invariant MUST check each added library's scope against its evidence (FR-008 or FR-011) in all three formats. The selection MUST be mutation-tested.
-- **FR-011** (C): For a target whose runtime closure holds the project compiler's output, each library of that compiler's set gets the scope its evidence supports:
-  - **linked** (a shipped file outside the compiler output lists the library's shared object as `NEEDED`, or imports or defines its unit-id symbols): runtime-required, high confidence. CycloneDX `scope: required`; SPDX 2.3 `DEPENDENCY_OF`; SPDX 3 `dependsOn` with `scope: runtime`.
-  - **present only** (in the shipped compiler output, no link evidence): CycloneDX `scope: optional`; SPDX 2.3 `OPTIONAL_DEPENDENCY_OF`; SPDX 3 `dependsOn` with `scope: runtime` and `relationshipType` optional per the 1671/179 mapping. A C203 reason names the evidence.
-  - Confidence goes in the native CycloneDX `evidence.identity.methods[].confidence` (Principle V). Formats without a native field carry it only through the C203 reason.
-  - Targets whose closure lacks the compiler output keep spec 1655/1671 behaviour.
+- **FR-011** (C; revised 2026-11-30 after reading the vendored CycloneDX 1.6 schema): For a target whose project compiler's closure member ships (not marked absent, decided by the runtime closure, static linking or the walk), every library of that compiler's set that no component holds is added:
+  - CycloneDX: no `scope`, so `required`. The schema defines `optional` as "not capable of being called due to them not being installed" and says "Components that are installed but … prohibited from being called must be scoped as 'required'". The compiler's output installs these files.
+  - SPDX 2.3 and SPDX 3: no build, optional or other non-runtime marker; the table's edges are plain dependencies.
+  - C203 `compiler-output-present` carries the low confidence: the files ship, and no shipped file outside the compiler's output was shown to link the library (measured: none did on the three targets, `measurements/whole-set.md`). `evidence.identity` confidence is not lowered: the identity is not in doubt, the table names the version the compiler ships.
+  - waybill does not read ELF files to separate linked from present-only libraries: every library the measurement could classify was present-only, so a linked shape would have no case to emit.
+  - Targets whose compiler member does not ship keep spec 1655/1671 behaviour.
 - **FR-012**: Spec 1671's bootstrap-compiler marking is unchanged. An advisory match only on a bootstrap compiler's library is recorded and filed as a follow-up.
 - **FR-010**: Zero new Cargo dependencies.
 

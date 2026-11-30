@@ -219,6 +219,17 @@ pub static REGISTRY: &[Invariant] = &[
         kinds: checks::bootstrap_only_build::KINDS,
         checker: checks::bootstrap_only_build::check,
     },
+    Invariant {
+        id: "I14",
+        statement: "When the project compiler's output ships, its whole boot-library set is in the document, \
+                    and what was added for it reads as installed in every format",
+        // n/a, not a vacuous pass, on every document whose C219 names no
+        // project compiler in the table, or whose project compiler is not a
+        // closure member: every non-closure document among them.
+        precondition: "C219 names an in-table project compiler that is a closure member",
+        kinds: checks::whole_boot_set::KINDS,
+        checker: checks::whole_boot_set::check,
+    },
 ];
 
 pub fn invariant(id: &str) -> Option<&'static Invariant> {

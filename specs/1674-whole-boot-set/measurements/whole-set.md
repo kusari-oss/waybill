@@ -12,6 +12,26 @@ Deciding rows (from the runtime section below):
 - Some spec 1655 libraries are linked (`ghc-boot-th`, `ghc-internal`, `ghc-bignum`), and 4 existing components per library target are present-only. Under FR-006 existing components are not changed by this spec; noted for follow-up.
 - OSV (separate run, positive control passed): the only matches are HSEC-2026-0006 on Cabal 3.10.3.0 and 3.6.3.0, which are neither-group libraries of **bootstrap** compilers only. Recorded for a follow-up issue (FR-012); not in waybill output.
 
+## Advisory ranges (T008)
+
+`GET https://api.osv.dev/v1/vulns/HSEC-2026-0006`, fetched 2026-11-30T23:34:09Z, response sha256 `239854e0db003c5b88370a3bf0278e6c5d4660f9121323a7e483876fb1fd89e2`, `modified` 2026-11-28T12:15:02Z. Summary: "Cabal deletes project source files during configure". One `affected` entry, `pkg:hackage/Cabal`, range `ECOSYSTEM` introduced 2.2, fixed 3.18.1.0. Its `versions` list (29 entries) includes both matched versions, 3.10.3.0 and 3.6.3.0, so both matches stand.
+
+The same range covers every Cabal in the five closure goldens, not only the neither-group ones. The project compilers' Cabal is already a component on all five targets, read from the goldens: `Cabal@3.12.1.0` (C218 `ghc-9.10.3`; moat, shellcheck, slack-web, slacklinker) and `Cabal@3.10.3.0` (C218 `ghc-9.6.6`; openai), each with no CycloneDX `scope`, so `required`. slack-web also holds the bootstrap compiler's `Cabal@3.10.3.0`, scope `excluded` (spec 1671). The probe queried only the neither and spec 1655 groups, so these already-component matches were not in the OSV run above. Here they come from the range, not from a query.
+
+## Producer checks (T012, T014, T015)
+
+Run 2026-11-30 against the branch, `cargo nextest run -p waybill -E 'test(/m1674/)'`: 9 tests, 9 passed. Three mutations of `resolve/boot_library_edges.rs`, each restored by file copy plus mtime and confirmed with `cmp`:
+
+| mutation | tests that failed (of 9) |
+|---|---|
+| selection disabled (`add_whole_set` adds nothing) | unit `m1674_a_shipping_project_compiler_brings_its_whole_set`; integration `whole_boot_set::m1674_a_shipping_project_compiler_brings_its_whole_set` |
+| join by name (`c.name == "ghc"`) instead of `project_members` | unit `m1674_a_component_merely_named_ghc_selects_nothing` |
+| presence and evidence conditions removed | unit `m1674_role_only_evidence_adds_nothing`, `m1674_a_compiler_outside_the_artifact_adds_nothing`; integration `m1674_a_compiler_outside_the_runtime_closure_adds_nothing` |
+
+Negative controls: `whole_boot_set::m1674_a_closure_without_the_compiler_member_is_unchanged` (a closure with no compiler derivation selects nothing even when the runtime listing names the compiler's path). A non-closure Haskell scan does not reach the pass, which runs only when the closure tier succeeded (`cli/scan_cmd.rs`); its byte-identity is checked on the regenerated goldens (T018), not by a test of its own.
+
+I14 on main's goldens, before regeneration: `whole-boot-set-incomplete` on nix-closure-moat ×8, -openai ×6 and -slack-web ×7, the probe's present-only counts; -shellcheck and -slacklinker pass (their compiler member is `excluded`).
+
 ## Not measured
 
 - **Static linking into executables.** The executables are stripped by Cabal's executable stripping at install time, which `dontStrip` does not disable: `nm --defined-only` found no symbols in `bin/shellcheck` or `bin/slacklinker` even with `nostrip=true`. This disproves the R3 inference that `dontStrip` is enough. It does not affect the outcome, since GHC is not in those closures and FR-011 does not apply to them; spec 1655/1671 behaviour stands there.

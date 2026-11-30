@@ -21,16 +21,15 @@ whole_set.py --libs <ghc_boot_libraries.tsv> --deps <ghc_boot_dependencies.tsv> 
 - the raw probe output, verbatim;
 - the outcome line, `Outcome: A|B|C|undecided`, followed by the deciding rows.
 
-## If B or C: emitted shape (US2)
+## Outcome C: emitted shape (US2)
 
-For every library in the C219 project compiler's set that isn't already a component, C218 = that compiler, and one of three shapes by evidence:
+Revised 2026-11-30: the CycloneDX 1.6 schema scopes an installed component `required`, and `evidence.identity` is confidence in the identification, so neither carries "not shown to be linked".
 
-| evidence | CycloneDX | SPDX 2.3 | SPDX 3 | C203 | confidence |
+| project compiler's closure member | added | CycloneDX | SPDX 2.3 | SPDX 3 | C203 |
 |---|---|---|---|---|---|
-| compiler output not in the runtime closure (B) | `scope: excluded` | `BUILD_TOOL_OF`, no `DEPENDS_ON` into it | `usesTool`, no runtime `dependsOn` | `compiler-ships-unused` | — |
-| in the closure and linked (C) | `scope: required` | `DEPENDENCY_OF` | `dependsOn`, `scope: runtime` | `compiler-output-linked` | high (`methods[].confidence` 0.9+) |
-| in the closure, no link evidence (C) | `scope: optional` | `OPTIONAL_DEPENDENCY_OF` | `dependsOn`, `scope: runtime`, optional | `compiler-output-present` | low (≤ 0.3) |
+| ships (no absent mark; runtime closure, static linking or walk) | every library of its set no component holds, C218 = that compiler | no `scope` (`required`) | no non-runtime relationship | no `usesTool`, no non-runtime `scope` | `compiler-output-present` |
+| does not ship, or decided by the role rule only | nothing | — | — | — | — |
 
-C203 values are provisional; the probe's per-library evidence row decides which applies. The new invariant I14 checks the scope matches the evidence in all three formats. Existing components are untouched (FR-006).
+The member is joined to the compiler by store path: the derivation whose output is the path the builds name in `nativeBuildInputs` (`ClosureCompilers.project_members`). Invariant I14 checks completeness against the committed tables and the shape in all three formats. Existing components are untouched (FR-006).
 
 Per-library evidence fields added to the probe record: `needed_by` (files outside the compiler output listing its `.so`), `imported_by` (undefined-symbol matches), `defined_in` (static, from the `nostrip` capture).
