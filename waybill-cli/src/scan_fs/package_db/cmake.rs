@@ -507,6 +507,9 @@ fn compile_edges(
     let mut edges: BTreeSet<(PathBuf, String)> = BTreeSet::new();
     let mut compiled: BTreeSet<usize> = BTreeSet::new();
     let mut unresolved: BTreeSet<PathBuf> = BTreeSet::new();
+    // Spec 1673 US2: no build directory is an install prefix.
+    let build_roots: BTreeSet<PathBuf> = ev.dirs.iter().map(|d| canonical_lenient(&d.root)).collect();
+    let mut skipped_build_roots: BTreeSet<PathBuf> = BTreeSet::new();
     for d in &ev.dirs {
         let Some(home) = d.home.as_ref().filter(|h| h.starts_with(&canonical_root)) else { continue };
         let owner_file = home.join("CMakeLists.txt");
@@ -515,6 +518,7 @@ fn compile_edges(
             ep_sources: &d.ep_sources,
             package_dirs: &d.package_dirs,
             submodules: &ev.submodules,
+            build_roots: &build_roots,
         };
         let own = |p: &Path| (p.starts_with(home) || p.starts_with(&d.root)) && !p.starts_with(r.deps.as_path());
         for u in &d.units {
@@ -524,7 +528,11 @@ fn compile_edges(
             }
             for inc in &u.includes {
                 let inc = canonical_lenient(inc);
-                let to = match r.resolve(&inc) {
+                let (target, skipped) = r.resolve_noting(&inc);
+                if skipped && target.is_none() {
+                    skipped_build_roots.insert(inc.clone());
+                }
+                let to = match target {
                     Some(Target::Name(n)) => match by_name.get(&n.to_lowercase()) {
                         Some(&(_, ref purl, i)) => {
                             compiled.insert(i);
@@ -558,6 +566,7 @@ fn compile_edges(
     // `compile-edges` is set once owners are resolved, in
     // `scan_fs::cmake_fetch_attach::attach_compile` (#1717 review).
     bt.include_dirs_unresolved = unresolved.len();
+    bt.build_root_prefixes_skipped = skipped_build_roots.len();
     edges.into_iter().collect()
 }
 

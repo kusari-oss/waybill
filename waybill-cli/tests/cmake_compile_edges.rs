@@ -79,3 +79,35 @@ fn us1_every_compile_edge_target_is_a_component() {
     let cov = coverage_bt(&s).unwrap();
     assert_eq!(cov["compile-edges"], 1, "the compile edge is supported once, on foo@1.2.3: {cov}");
 }
+
+// ---------------------------------------------------------------------
+// US2 (FR-005, contract C2): measurements/us2-build-root-prefix.md
+// ---------------------------------------------------------------------
+
+/// #1734's shape: `Sub_DIR=<build>/lib/cmake/Sub`, so rule 3's prefix walk
+/// reached `<build>` and claimed the project's generated `<build>/include`.
+/// A build root is never an install prefix; the skip is counted (Principle X).
+#[test]
+fn us2_generated_headers_under_the_build_root_are_not_a_dependency() {
+    let (_f, s) = scan_checked("c1673-build-root-prefix");
+    let cov = coverage_bt(&s).unwrap();
+    assert_eq!(cov["compile-edges"], 0, "the generated header is the project's own: {cov}");
+    assert_eq!(cov["build-root-prefixes-skipped"], 1, "the skipped build-root match is counted: {cov}");
+    assert_eq!(cov["include-dirs-unresolved"], 0, "{cov}");
+    assert!(cdx_dangling_targets(&s.cdx).is_empty());
+}
+
+/// TheRock's shape, the positive control: a sub-package staged in a dedicated
+/// directory beneath the build root keeps its compile edge.
+#[test]
+fn us2_a_staged_sub_package_keeps_its_edge() {
+    let (_f, s) = scan_checked("c1673-staged-subpackage");
+    let cov = coverage_bt(&s).unwrap();
+    assert_eq!(cov["compile-edges"], 1, "<build>/stage/sub/include is Sub's: {cov}");
+    assert_eq!(cov["build-root-prefixes-skipped"], 0, "{cov}");
+    let comps = cdx_components(&s.cdx);
+    let top = comps.iter().find(|c| c["name"] == "top").unwrap();
+    let sub = comps.iter().find(|c| c["name"] == "sub").unwrap();
+    let deps = s.cdx["dependencies"].as_array().unwrap().iter().find(|d| d["ref"] == top["bom-ref"]).unwrap();
+    assert!(deps["dependsOn"].as_array().unwrap().contains(&sub["bom-ref"]), "top depends on sub: {deps}");
+}

@@ -8,7 +8,7 @@
 //! TheRock touches an empty one when CMake writes none
 //! (measurements/therock.md).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
 /// One translation unit: its source file and include directories, both
@@ -258,6 +258,9 @@ pub(crate) struct Resolver<'a> {
     pub(crate) package_dirs: &'a BTreeMap<String, PathBuf>,
     /// Git submodule directories, canonical → PURL.
     pub(crate) submodules: &'a BTreeMap<PathBuf, String>,
+    /// Spec 1673 US2: every configured build directory (each directory whose
+    /// `CMakeCache.txt` was read), canonical. Never an install prefix.
+    pub(crate) build_roots: &'a BTreeSet<PathBuf>,
 }
 
 /// How far above a `<name>_DIR` its install prefix may be:
@@ -268,24 +271,39 @@ impl Resolver<'_> {
     /// T029: the component an include directory (or a unit's source file)
     /// lies in, trying the rules in order. `None`: unresolved.
     pub(crate) fn resolve(&self, p: &Path) -> Option<Target> {
+        self.resolve_noting(p).0
+    }
+
+    /// [`Self::resolve`], and whether rule 3 skipped a prefix that is a
+    /// build root (spec 1673 US2, #1734): `Sub_DIR=<build>/lib/cmake/Sub`
+    /// walks up to `<build>`, whose `include/` holds the project's own
+    /// generated headers, not `Sub`'s.
+    pub(crate) fn resolve_noting(&self, p: &Path) -> (Option<Target>, bool) {
         // 1. A FetchContent population.
         if let Ok(rel) = p.strip_prefix(&self.deps) {
             if let Some(Component::Normal(first)) = rel.components().next() {
                 if let Some(n) = first.to_str().and_then(|s| s.strip_suffix("-src")).filter(|n| !n.is_empty()) {
-                    return Some(Target::Name(n.to_string()));
+                    return (Some(Target::Name(n.to_string())), false);
                 }
             }
         }
         // 2. An ExternalProject source directory (the deepest).
         if let Some((_, n)) = self.ep_sources.iter().filter(|(d, _)| p.starts_with(d)).max_by_key(|(d, _)| d.components().count()) {
-            return Some(Target::Name(n.clone()));
+            return (Some(Target::Name(n.clone())), false);
         }
         // 3. `<prefix>/include` of a `<name>_DIR`: the deepest prefix, and
         //    only when exactly one package names it.
+        //    A candidate prefix that is a build root is skipped and the
+        //    walk continues (spec 1673 US2, Clarifications option A).
         let mut best: Option<(usize, Vec<&String>)> = None;
+        let mut skipped = false;
         for (name, dir) in self.package_dirs {
             for prefix in dir.ancestors().skip(1).take(PREFIX_LEVELS) {
                 if p.starts_with(prefix.join("include")) {
+                    if self.build_roots.contains(prefix) {
+                        skipped = true;
+                        continue;
+                    }
                     let depth = prefix.components().count();
                     match &mut best {
                         Some((d, names)) if *d == depth => names.push(name),
@@ -298,16 +316,18 @@ impl Resolver<'_> {
         }
         if let Some((_, names)) = best {
             return match names.as_slice() {
-                [one] => Some(Target::Name((*one).clone())),
-                _ => None,
+                [one] => (Some(Target::Name((*one).clone())), false),
+                _ => (None, false),
             };
         }
         // 4. A git submodule (the deepest).
-        self.submodules
+        let submodule = self
+            .submodules
             .iter()
             .filter(|(d, _)| p.starts_with(d))
             .max_by_key(|(d, _)| d.components().count())
-            .map(|(_, purl)| Target::Purl(purl.clone()))
+            .map(|(_, purl)| Target::Purl(purl.clone()));
+        (submodule, skipped)
     }
 }
 
@@ -396,7 +416,8 @@ mod tests {
             ("b".to_string(), PathBuf::from("/shared/lib/cmake/b")),
         ]);
         let subs = BTreeMap::from([(PathBuf::from("/s/vendor/x"), "pkg:github/o/x@1".to_string())]);
-        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs };
+        let roots = BTreeSet::new();
+        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs, build_roots: &roots };
         let name = |n: &str| Some(Target::Name(n.to_string()));
         assert_eq!(r.resolve(Path::new("/b/_deps/hdronly-src/include")), name("hdronly"));
         assert_eq!(r.resolve(Path::new("/b/_deps/x-build")), None);
@@ -406,6 +427,45 @@ mod tests {
         assert_eq!(r.resolve(Path::new("/shared/include")), None, "two packages share the prefix");
         assert_eq!(r.resolve(Path::new("/s/vendor/x/include")), Some(Target::Purl("pkg:github/o/x@1".into())));
         assert_eq!(r.resolve(Path::new("/usr/include")), None);
+    }
+
+    /// Spec 1673 US2 (#1734, Clarifications option A): a prefix that is a
+    /// build root is skipped, a dedicated directory beneath one is not, and a
+    /// sub-build's own build directory is a build root too.
+    #[test]
+    fn a_build_root_is_never_an_install_prefix() {
+        let (ep, subs) = (BTreeMap::new(), BTreeMap::new());
+        let pkgs = BTreeMap::from([
+            ("sub".to_string(), PathBuf::from("/b/lib/cmake/Sub")),
+            ("staged".to_string(), PathBuf::from("/b/stage/staged/lib/cmake/Staged")),
+            ("inner".to_string(), PathBuf::from("/b/ext/sub-build/lib/cmake/Inner")),
+        ]);
+        let roots = BTreeSet::from([PathBuf::from("/b"), PathBuf::from("/b/ext/sub-build")]);
+        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs, build_roots: &roots };
+        // #1734: <build>/include is the project's own, and the skip is reported.
+        assert_eq!(r.resolve_noting(Path::new("/b/include/gen")), (None, true));
+        // TheRock's staging prefix still resolves, with nothing skipped.
+        assert_eq!(r.resolve_noting(Path::new("/b/stage/staged/include")), (Some(Target::Name("staged".into())), false));
+        // A sub-build's own build directory is a build root (scenario 4).
+        assert_eq!(r.resolve_noting(Path::new("/b/ext/sub-build/include")), (None, true));
+        // Without build roots, the old behaviour: rule 3 claims <build>/include.
+        let none = BTreeSet::new();
+        let old = Resolver { build_roots: &none, ..r };
+        assert_eq!(old.resolve(Path::new("/b/include/gen")), Some(Target::Name("sub".into())));
+    }
+
+    /// A skipped build-root candidate does not hide another package's real
+    /// prefix, and is then not reported as skipped.
+    #[test]
+    fn a_skipped_build_root_leaves_other_prefixes_alone() {
+        let (ep, subs) = (BTreeMap::new(), BTreeMap::new());
+        let pkgs = BTreeMap::from([
+            ("sub".to_string(), PathBuf::from("/b/lib/cmake/Sub")),
+            ("deep".to_string(), PathBuf::from("/b/include/deep/lib/cmake/Deep")),
+        ]);
+        let roots = BTreeSet::from([PathBuf::from("/b")]);
+        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs, build_roots: &roots };
+        assert_eq!(r.resolve_noting(Path::new("/b/include/deep/include")), (Some(Target::Name("deep".into())), false));
     }
 
     #[test]

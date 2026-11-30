@@ -93,25 +93,25 @@ before the story's verdict task is done (FR-003).
 
 ### Measure
 
-- [ ] T012 [US2] Add two configurations to `P/inner.sh`, each with a `P/project/<name>/` app:
+- [X] T012 [US2] Add two configurations to `P/inner.sh`, each with a `P/project/<name>/` app:
   - **`build-root-prefix`** (#1734's shape): the top project `configure_file`s a header into `${CMAKE_BINARY_DIR}/include/gen/config.h` and includes it. A sub-project `Sub` is built with `ExternalProject_Add(... INSTALL_DIR ${CMAKE_BINARY_DIR})`, so `Sub_DIR` becomes `<build>/lib/cmake/Sub`, and the top project does `find_package(Sub CONFIG)` after a first build. Two-phase configure, documented in the script.
   - **`staged-subpackage`** (TheRock's shape): the same, but `INSTALL_DIR ${CMAKE_BINARY_DIR}/stage/sub`, and a target that includes `<sub/sub.h>` from the staged prefix.
 
   Reduce into `FX/c1673-build-root-prefix/` and `FX/c1673-staged-subpackage/`.
-- [ ] T013 [US2] Scan both fixtures with `main`'s release binary and run `P/analyze.py`. Write `F/measurements/us2-build-root-prefix.md` with each fixture's `Sub_DIR`, the resolved prefix, the edges to `Sub`, and a **verdict**: reproduced if `build-root-prefix` has an edge to `Sub` whose only cause is an include under `<build>/include`. Also state whether any spec 1653 fixture or the TheRock census tree has a dependency installed directly into a build root, which is the cost the spec's edge case asks about.
-- [ ] T014 [P] [US2] In `waybill-cli/tests/cmake_compile_edges.rs`, add:
+- [X] T013 [US2] Scan both fixtures with `main`'s release binary and run `P/analyze.py`. Write `F/measurements/us2-build-root-prefix.md` with each fixture's `Sub_DIR`, the resolved prefix, the edges to `Sub`, and a **verdict**: reproduced if `build-root-prefix` has an edge to `Sub` whose only cause is an include under `<build>/include`. Also state whether any spec 1653 fixture or the TheRock census tree has a dependency installed directly into a build root, which is the cost the spec's edge case asks about.
+- [X] T014 [P] [US2] In `waybill-cli/tests/cmake_compile_edges.rs`, add:
   - `us2_generated_headers_under_the_build_root_are_not_a_dependency`: no `cmake-compile-include` edge to `Sub` in `c1673-build-root-prefix`;
   - `us2_a_staged_sub_package_keeps_its_edge`: the edge exists in `c1673-staged-subpackage`;
   - `parity` on both.
 
 ### Fix (if reproduced)
 
-- [ ] T015 [US2] (if reproduced) In `BT/compile_db.rs`, add `build_roots: &'a BTreeSet<PathBuf>` to `Resolver`. In rule 3's walk, `continue` past any prefix candidate contained in `build_roots`, instead of matching or breaking (research R2), and record that the path had a build-root match (return it alongside `Option<Target>`, or report it to the caller another way). Add unit tests beside the existing `resolve` tests (~line 400): the build-root candidate is skipped, a deeper non-root prefix still matches, and a sub-build root is also skipped (spec US2 scenario 4).
-- [ ] T016 [US2] (if reproduced) In `waybill-cli/src/scan_fs/package_db/cmake.rs` `compile_edges`, build the set once from every `ev.dirs[].root`, canonical, and pass it to each `Resolver`. Apply the same to any other `Resolver` construction (`grep -rn "Resolver {" waybill-cli/src`). Count distinct include directories that end up treated as the project's own after a skipped build-root match into `BuildTreeCoverage` as `build_root_prefixes_skipped`, and serialise it as the C246 key `build-root-prefixes-skipped` (Principle X, spec FR-005). Document the key in the C246 row of `docs/reference/sbom-format-mapping.md` and in `docs/reference/reading-a-mikebom-sbom.md`. Assert the count is ≥1 in `us2_generated_headers_under_the_build_root_are_not_a_dependency` and 0 in the staged-control test. Mutation: drop the `continue`, confirm T014's first test fails, restore, and note it in the US2 record.
+- [X] T015 [US2] (if reproduced) In `BT/compile_db.rs`, add `build_roots: &'a BTreeSet<PathBuf>` to `Resolver`. In rule 3's walk, `continue` past any prefix candidate contained in `build_roots`, instead of matching or breaking (research R2), and record that the path had a build-root match (return it alongside `Option<Target>`, or report it to the caller another way). Add unit tests beside the existing `resolve` tests (~line 400): the build-root candidate is skipped, a deeper non-root prefix still matches, and a sub-build root is also skipped (spec US2 scenario 4).
+- [X] T016 [US2] (if reproduced) In `waybill-cli/src/scan_fs/package_db/cmake.rs` `compile_edges`, build the set once from every `ev.dirs[].root`, canonical, and pass it to each `Resolver`. Apply the same to any other `Resolver` construction (`grep -rn "Resolver {" waybill-cli/src`). Count distinct include directories that end up treated as the project's own after a skipped build-root match into `BuildTreeCoverage` as `build_root_prefixes_skipped`, and serialise it as the C246 key `build-root-prefixes-skipped` (Principle X, spec FR-005). Document the key in the C246 row of `docs/reference/sbom-format-mapping.md` and in `docs/reference/reading-a-mikebom-sbom.md`. Assert the count is ≥1 in `us2_generated_headers_under_the_build_root_are_not_a_dependency` and 0 in the staged-control test. Mutation: drop the `continue`, confirm T014's first test fails, restore, and note it in the US2 record.
 
 ### Close (if not reproduced)
 
-- [ ] T016a [US2] (if not reproduced) Keep both T014 tests, and record the step that already prevents the edge.
+- [X] T016a [US2] (N/A: US2 reproduced) (if not reproduced) Keep both T014 tests, and record the step that already prevents the edge.
 
 ---
 

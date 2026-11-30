@@ -66,6 +66,10 @@ pub(crate) struct BuildTreeCoverage {
     /// after pairing; set in `scan_fs`, where pairing has run.
     pub(crate) compile_edges_dropped: usize,
     pub(crate) include_dirs_unresolved: usize,
+    /// Spec 1673 US2: distinct include directories whose only rule-3 match was
+    /// a build-root prefix, and which were therefore left to the own-directory
+    /// check (Principle X: a dependency installed into a build root is lost).
+    pub(crate) build_root_prefixes_skipped: usize,
     pub(crate) file_api_replies: usize,
     /// #1735 review: replies set aside because their cache disagreed with
     /// `CMakeCache.txt`, which a failed generate leaves behind.
@@ -83,6 +87,7 @@ impl BuildTreeCoverage {
         serde_json::json!({
             "build-dirs": self.build_dirs,
             "build-only": self.build_only,
+            "build-root-prefixes-skipped": self.build_root_prefixes_skipped,
             "build-trees": self.build_trees,
             "compile-edges": self.compile_edges,
             "compile-edges-dropped": self.compile_edges_dropped,
