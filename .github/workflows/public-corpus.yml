@@ -510,6 +510,15 @@ jobs:
               fi
             done
           done > "out/$TARGET.nm.txt"
+          # Link evidence: shared libraries each ELF requires, and symbols it imports.
+          for p in $paths; do
+            find "$p" -type f -print0 2>/dev/null | while IFS= read -r -d '' f; do
+              if head -c4 "$f" 2>/dev/null | grep -q $'\x7fELF'; then
+                readelf -d "$f" 2>/dev/null | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sed "s|^|$f\tNEEDED\t|"
+                nm -D -u "$f" 2>/dev/null | awk '{print $NF}' | sed "s|^|$f\tUNDEF\t|"
+              fi
+            done
+          done > "out/$TARGET.links.txt"
           # Every compiler output the build realised, in the runtime closure or not.
           for p in $(ls -d /nix/store/*-ghc-[0-9]* /nix/store/*-ghc-binary-[0-9]* 2>/dev/null | grep -v '\.drv$'); do
             case "$p" in *)
