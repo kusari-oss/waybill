@@ -1,6 +1,6 @@
 # waybill Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-11-28
+Auto-generated from all feature plans. Last updated: 2026-11-30
 
 ## Active Technologies
 - Rust stable (user-space only; no eBPF touched in this milestone) (002-python-npm-ecosystem)
@@ -515,6 +515,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-28
 - Rust stable 1.98.1 (pinned); no `+toolchain`. **Dependencies**: none new. (1657-test-time-first-slice)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `serde_json` (C249 value) and `ClosureCompilers` (`scan_fs/package_db/nix/haskell_packages/closure_compilers.rs`), the value C219 is built from. **Zero new Cargo dependencies** (FR-012). (1670-ghc-compiler-identity)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `ArtifactPresence`/`ScopeEvidence` (`waybill-common`), `ClosureCompilers`/`GhcRelease.bootstrap`. **Zero new Cargo dependencies** (FR-011). (1671-boot-library-scope-closure)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `serde`/`serde_json`, `tracing`; spec 1653's `build_tree::{compile_db, file_api}` and `cmake_search_pair`. **Zero new Cargo dependencies** (FR-011). (1673-cmake-compile-edge-findings)
+- N/A. All state is in process per scan. (1673-cmake-compile-edge-findings)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
