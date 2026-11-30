@@ -117643,6 +117643,16 @@
       "spdxElementId": "SPDXRef-Package-6TLRMFPC54JYPJGV"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-M2K6B2JONFIBSVZQ",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-6TMQXAMMZL5QCQQV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relationshipType": "BUILD_TOOL_OF",
+      "spdxElementId": "SPDXRef-Package-6TMQXAMMZL5QCQQV"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-6TMQXAMMZL5QCQQV"
@@ -137579,11 +137589,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-M2K6B2JONFIBSVZQ"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-6TMQXAMMZL5QCQQV",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-M2K6B2JONFIBSVZQ"
     },

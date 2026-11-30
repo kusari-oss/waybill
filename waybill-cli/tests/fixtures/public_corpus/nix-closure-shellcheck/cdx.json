@@ -69799,7 +69799,7 @@
       "properties": [
         {
           "name": "waybill:scope-classification-source",
-          "value": "statically-linked"
+          "value": "runtime-closure"
         },
         {
           "name": "waybill:sbom-tier",
@@ -69819,6 +69819,7 @@
         }
       ],
       "purl": "pkg:hackage/os-string@2.0.10",
+      "scope": "excluded",
       "type": "library",
       "version": "2.0.10"
     },

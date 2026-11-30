@@ -95,6 +95,21 @@ For the per-annotation wire shapes these invariants read, see
 | I10 | A closure member's non-runtime marker agrees with the evidence that decided it, or the member says it was exempted | at least one component carries a closure role | `closure-tooling-without-non-runtime-marker`, `closure-statically-linked-but-marked`, `closure-runtime-member-but-marked` | Active |
 | I11 | A component the closure resolved is not `design`, and the root does not depend only on `design` components | at least one component is a closure member (carries C214) | `closure-resolved-but-design`, `root-direct-dependencies-all-design` | Active |
 | I12 | A bootstrap compiler's boot library carries a non-runtime marker in every format | at least one component's C218 compiler is a bootstrap release (`ghc-binary-*`) | `bootstrap-boot-library-read-as-runtime` | Active |
+| I13 | A package only a bootstrap compiler built carries a non-runtime marker in every format | at least one Haskell component depends on a bootstrap boot library and on no project-compiler boot library | `bootstrap-only-build-read-as-runtime` | Active |
+
+### I13
+
+**Catches**: in a `--nix-closure` document, a Haskell package that only the bootstrap compiler built, which reads as runtime in any format. Spec 1672 (#1751).
+
+**Identified** from the CycloneDX dependency graph and C218: a component without C218 whose dependencies reach some `ghc-binary-*` boot library and no project-compiler one. Every Haskell library depends on its compiler's `base`, so that compiler alone built it. A package that both compilers built reaches both compilers' boot libraries (milestone 966), so it is not a subject.
+
+**Why it matters.** Measured before the fix: `os-string@2.0.10` was required in every format on nix-closure-moat and -shellcheck. GHC 9.10.3 ships its own `os-string` 2.0.7, and the bootstrap build of `hashable` was the only consumer of 2.0.10. It read as runtime because static linking lifted confirmed packages' declared edges onto both builds of `hashable`.
+
+**Per format** (one kind; the example names the formats that failed): CycloneDX `scope` `excluded` or `optional`; SPDX 2.3 no `DEPENDS_ON` into it; SPDX 3 no `dependsOn` into it with no scope or `scope: runtime`.
+
+**Boundary with I12:** I12's subjects are the bootstrap compiler's boot libraries; this row's are the packages that link only those libraries.
+
+**When it fires:** check that `closure::static_link::DeclaredEdges::from_document` still lands a declared relation only on the target build its source's compiler compiled (`closure_compilers::compiler_of`).
 
 ### I12
 

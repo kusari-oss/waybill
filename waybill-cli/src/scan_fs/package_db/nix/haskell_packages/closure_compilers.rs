@@ -94,7 +94,7 @@ impl GhcRelease {
 
 /// The single GHC a derivation names in `nativeBuildInputs`, or `None` when
 /// it names none, or more than one (FR-009 never chooses).
-fn compiler_of(drv: &RawDerivation) -> Option<GhcRelease> {
+pub(crate) fn compiler_of(drv: &RawDerivation) -> Option<GhcRelease> {
     let found: BTreeSet<GhcRelease> =
         drv.paths_in("nativeBuildInputs").filter_map(GhcRelease::from_store_path).collect();
     if found.len() == 1 {
