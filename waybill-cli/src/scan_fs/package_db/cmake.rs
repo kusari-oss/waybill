@@ -523,25 +523,23 @@ fn compile_edges(
         let owner_file = home.join("CMakeLists.txt");
         let r = Resolver::new(d.root.join("_deps"), &d.ep_sources, &d.package_dirs, &ev.submodules, &build_roots);
         let own = |p: &Path| (p.starts_with(home) || p.starts_with(&d.root)) && !p.starts_with(r.deps.as_path());
-        let mut memo: std::collections::HashMap<&Path, (PathBuf, Option<Target>, bool)> =
-            std::collections::HashMap::new();
+        // Spec 1673 US4 (#1734): the owner is fixed for this build directory
+        // and every effect below is a set insert, so an include already seen
+        // here, spelled the same way, changes nothing. Units repeat their
+        // target's include list: 16 M occurrences, ~1,000 distinct, on the
+        // 41,000-unit tree in measurements/us4-performance.md.
+        let mut seen: std::collections::HashSet<&std::ffi::OsStr> = std::collections::HashSet::new();
         for u in &d.units {
             let file = canonical_lenient(&u.file);
             if !own(&file) || r.resolve(&file).is_some_and(|t| matches!(t, Target::Name(_))) {
                 continue;
             }
             for raw in &u.includes {
-                // Spec 1673 US4 (#1734): units share include directories, so
-                // each distinct one is canonicalised and resolved once per
-                // build directory (measurements/us4-performance.md).
-                let (inc, target, skipped) = memo
-                    .entry(raw.as_path())
-                    .or_insert_with(|| {
-                        let inc = canonical_lenient(raw);
-                        let (target, skipped) = r.resolve_noting(&inc);
-                        (inc, target, skipped)
-                    })
-                    .clone();
+                if !seen.insert(raw.as_os_str()) {
+                    continue;
+                }
+                let inc = canonical_lenient(raw);
+                let (target, skipped) = r.resolve_noting(&inc);
                 if skipped && target.is_none() {
                     skipped_build_roots.insert(inc.clone());
                 }

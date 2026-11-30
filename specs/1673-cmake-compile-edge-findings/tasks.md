@@ -124,15 +124,15 @@ before the story's verdict task is done (FR-003).
 
 - [X] T017 [P] [US4] Write `F/measurements/perf/generate.py` (stdlib, `-I -B`). It emits a CMake project with N targets × M translation units each and K `find_package` packages, installed into in-tree prefixes with `include/` directories, and every unit including from several packages. Parameters come from the command line. Commit `F/measurements/perf/run.sh`, which configures the project with CMake 4.4.5 from a PyPI venv (`pip install cmake==4.4.5`), `CMAKE_EXPORT_COMPILE_COMMANDS=ON` and a file-API query, without building.
 - [X] T018 [US4] **Revised 2026-11-30 (user-approved):** get tree (a)'s counts from the existing artifact of spec 1653's census run, not a rerun: `gh run download 45418947072 -R kusari-sandbox/waybill-fixture-therock-sdk -n census-buildtree` (54 KB, expires 2027-02-22). Measured: 41 compile units, 7 distinct include directories, 39 `<Name>_DIR` entries (CMake 3.31.6). That subset is only four third-party subprojects, and scanning it needs a TheRock source checkout, so tree (a) is **not timed**: its counts are the baseline the ladder is sized from.
-- [ ] T019 [US4] **Revised:** generate a ladder of trees with T017 at about 10×, 100× and 1,000× tree (a)'s units, with package counts scaled alongside (capped where CMake's configure time makes a rung impractical, recorded as such). For each rung, time `waybill sbom scan --path <src> --cmake-build-tree <build>` 5× with a release build, and 5× more with every `compile_commands*.json` and `.cmake/api/v1/reply/` removed. Compile-edge cost = median(with) − median(without). Write `F/measurements/us4-performance.md` with host, CPU, binary commit, all raw times, medians, cost in seconds and as a share of scan time, the growth across rungs, and a **verdict** against R4's threshold (fixed before measuring): over 10% of scan time or over 2 s on any rung means a change. Every number is labelled measured; extrapolation goes under "Prediction".
+- [X] T019 [US4] **Revised:** generate a ladder of trees with T017 at about 10×, 100× and 1,000× tree (a)'s units, with package counts scaled alongside (capped where CMake's configure time makes a rung impractical, recorded as such). For each rung, time `waybill sbom scan --path <src> --cmake-build-tree <build>` 5× with a release build, and 5× more with every `compile_commands*.json` and `.cmake/api/v1/reply/` removed. Compile-edge cost = median(with) − median(without). Write `F/measurements/us4-performance.md` with host, CPU, binary commit, all raw times, medians, cost in seconds and as a share of scan time, the growth across rungs, and a **verdict** against R4's threshold (fixed before measuring): over 10% of scan time or over 2 s on any rung means a change. Every number is labelled measured; extrapolation goes under "Prediction".
 
 ### Fix (if over threshold)
 
-- [ ] T020 [US4] (if over threshold) In `waybill-cli/src/scan_fs/package_db/cmake.rs` `compile_edges`, memoise `canonical_lenient(inc)` and `r.resolve(&inc)` per distinct include string within one `ev.dirs` entry (a `HashMap<&str, Option<Target>>` local to the loop). Verify FR-007: every fixture under `FX/` scans byte-identically before and after (a loop over the `materialise`d fixtures, diffing masked CycloneDX). Re-run T019 and append the after-times to the record.
+- [X] T020 [US4] (if over threshold) In `waybill-cli/src/scan_fs/package_db/cmake.rs` `compile_edges`, memoise `canonical_lenient(inc)` and `r.resolve(&inc)` per distinct include string within one `ev.dirs` entry (a `HashMap<&str, Option<Target>>` local to the loop). Verify FR-007: every fixture under `FX/` scans byte-identically before and after (a loop over the `materialise`d fixtures, diffing masked CycloneDX). Re-run T019 and append the after-times to the record.
 
 ### Close (if under threshold)
 
-- [ ] T020a [US4] (if under threshold) Record the verdict, and attach no code change.
+- [X] T020a [US4] (N/A: over threshold, fixed) (if under threshold) Record the verdict, and attach no code change.
 
 ---
 
@@ -194,11 +194,11 @@ before the story's verdict task is done (FR-003).
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T032 Run SC-004: a scan without `--cmake-build-tree` is byte-identical to `main`, using the existing `source_only_is_byte_identical_to_main` in `waybill-cli/tests/cmake_build_tree.rs` plus a run over `FX/c1673-*` with the flag omitted.
-- [ ] T033 Corpus check (SC-002, SC-005): confirm no public-corpus target uses `--cmake-build-tree` (`grep -rn "cmake-build-tree" waybill-cli/tests/corpus_harness_195/`). If none does, record "goldens unaffected" in `F/measurements/README.md`. If one does, regenerate through the `public-corpus.yml` dispatch only.
-- [ ] T034 Write `F/measurements/README.md`: one line per story, linking its record and verdict, in the order of #1734's list. This is the text for SC-006.
-- [ ] T035 Delete `.github/workflows/msvc-probe-1673.yml`, and confirm the US5 record carries its run ID (plan, R5).
-- [ ] T036 Add the 1673 entry to `CLAUDE.md` "Recent Changes", describing only what landed. Do **not** run `update-agent-context.sh` again: it deletes older Recent Changes entries (seen during `/speckit-plan`).
+- [X] T032 Run SC-004: a scan without `--cmake-build-tree` is byte-identical to `main`, using the existing `source_only_is_byte_identical_to_main` in `waybill-cli/tests/cmake_build_tree.rs` plus a run over `FX/c1673-*` with the flag omitted.
+- [X] T033 Corpus check (SC-002, SC-005): confirm no public-corpus target uses `--cmake-build-tree` (`grep -rn "cmake-build-tree" waybill-cli/tests/corpus_harness_195/`). If none does, record "goldens unaffected" in `F/measurements/README.md`. If one does, regenerate through the `public-corpus.yml` dispatch only.
+- [X] T034 Write `F/measurements/README.md`: one line per story, linking its record and verdict, in the order of #1734's list. This is the text for SC-006.
+- [X] T035 Delete `.github/workflows/msvc-probe-1673.yml`, and confirm the US5 record carries its run ID (plan, R5).
+- [X] T036 Add the 1673 entry to `CLAUDE.md` "Recent Changes", describing only what landed. Do **not** run `update-agent-context.sh` again: it deletes older Recent Changes entries (seen during `/speckit-plan`).
 - [ ] T037 Run the pre-PR gate with default features and no `+toolchain`:
   `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
   Read `GATE_RESULT=` from the log. Don't pipe the gate through `head`.

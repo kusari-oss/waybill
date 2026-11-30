@@ -267,11 +267,11 @@ pub(crate) struct Resolver<'a> {
     /// `CMakeCache.txt` was read), canonical. Never an install prefix.
     pub(crate) build_roots: &'a BTreeSet<PathBuf>,
     /// Rule 3, indexed once (spec 1673 US4, #1734): each candidate
-    /// `<prefix>/include` → (package index in `package_dirs` order, walk
-    /// position, prefix). Looking up a path's ancestors here costs its depth,
+    /// `<prefix>/include` → (package index in `package_dirs` order, its name,
+    /// walk position, prefix). Looking up a path's ancestors here costs its depth,
     /// where comparing it with every package cost the package count: 52 s of a
     /// 52.5 s scan at 4,100 units and 1,000 packages (measured).
-    prefixes: HashMap<PathBuf, Vec<(usize, usize, PathBuf)>>,
+    prefixes: HashMap<PathBuf, Vec<(usize, &'a String, usize, PathBuf)>>,
 }
 
 /// How far above a `<name>_DIR` its install prefix may be:
@@ -286,10 +286,10 @@ impl<'a> Resolver<'a> {
         submodules: &'a BTreeMap<PathBuf, String>,
         build_roots: &'a BTreeSet<PathBuf>,
     ) -> Self {
-        let mut prefixes: HashMap<PathBuf, Vec<(usize, usize, PathBuf)>> = HashMap::new();
-        for (i, dir) in package_dirs.values().enumerate() {
+        let mut prefixes: HashMap<PathBuf, Vec<(usize, &'a String, usize, PathBuf)>> = HashMap::new();
+        for (i, (name, dir)) in package_dirs.iter().enumerate() {
             for (pos, prefix) in dir.ancestors().skip(1).take(PREFIX_LEVELS).enumerate() {
-                prefixes.entry(prefix.join("include")).or_default().push((i, pos, prefix.to_path_buf()));
+                prefixes.entry(prefix.join("include")).or_default().push((i, name, pos, prefix.to_path_buf()));
             }
         }
         Resolver { deps, ep_sources, package_dirs, submodules, build_roots, prefixes }
@@ -325,15 +325,14 @@ impl<'a> Resolver<'a> {
         let mut skipped = false;
         // Per package, the candidates enclosing `p`, deepest prefix first (the
         // order the walk up from its `<name>_DIR` meets them).
-        let mut per_package: BTreeMap<usize, Vec<(usize, &Path)>> = BTreeMap::new();
+        let mut per_package: BTreeMap<usize, (&String, Vec<(usize, &Path)>)> = BTreeMap::new();
         for a in p.ancestors() {
-            for (i, pos, prefix) in self.prefixes.get(a).into_iter().flatten() {
-                per_package.entry(*i).or_default().push((*pos, prefix.as_path()));
+            for (i, name, pos, prefix) in self.prefixes.get(a).into_iter().flatten() {
+                per_package.entry(*i).or_insert_with(|| (*name, Vec::new())).1.push((*pos, prefix.as_path()));
             }
         }
-        let names: Vec<&String> = self.package_dirs.keys().collect();
         let mut best: Option<(usize, Vec<&String>)> = None;
-        for (i, mut candidates) in per_package {
+        for (_, (name, mut candidates)) in per_package {
             candidates.sort_unstable_by_key(|(pos, _)| *pos);
             for (_, prefix) in candidates {
                 if self.build_roots.contains(prefix) {
@@ -342,9 +341,9 @@ impl<'a> Resolver<'a> {
                 }
                 let depth = prefix.components().count();
                 match &mut best {
-                    Some((d, ns)) if *d == depth => ns.push(names[i]),
+                    Some((d, ns)) if *d == depth => ns.push(name),
                     Some((d, _)) if *d > depth => {}
-                    _ => best = Some((depth, vec![names[i]])),
+                    _ => best = Some((depth, vec![name])),
                 }
                 break;
             }
