@@ -93,9 +93,14 @@ bootstrap compiler alone, yet something runtime reaches it. Under ghc-9.10.3,
 - (b) the project build of `os-string` lives elsewhere (inside GHC, or at another
   version), and the runtime edge into `os-string@2.0.10` is the wrong join.
 
-Deciding between them needs the Linux closure (FR-001 proper): the CI capture
-from the stub-nix recipe, with every derivation of `os-string`, its GHC, and
-which derivation's output the runtime closure holds.
+**Measured 2026-11-29** (`measurements/os-string-builds.md`, Linux captures):
+neither hypothesis holds. The only build of `os-string-2.0.10` is the bootstrap
+compiler's, and its only consumer is the bootstrap build of `hashable-1.5.1.0`.
+GHC 9.10.3 ships its own `os-string` 2.0.7, which is what the project build
+uses. The `filepath` edge above was misread: it goes to 2.0.7. The component
+reads as runtime because the bootstrap half of the `hashable` twin reaches it,
+and it is not a boot library, so spec 1671 does not mark it. Runtime-closure
+membership was not measured.
 
 ## R5 — How the Linux closures are captured (plan decision)
 

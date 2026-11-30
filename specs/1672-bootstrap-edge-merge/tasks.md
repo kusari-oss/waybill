@@ -7,32 +7,32 @@ US1 decides which branch of research R6 (a, b or c) US2 implements. Tasks marked
 
 ## Phase 1: Setup
 
-- [ ] T001 Add a branch-only `closure-capture` job to `.github/workflows/public-corpus.yml`. For moat, shellcheck and openai at their corpus pins, it runs the reader's argv `nix derivation show -r --option allow-import-from-derivation <policy> <pinned-clone-copy>#packages.x86_64-linux.default`, then `nix path-info -r --json` over the selected outputs with `|| true`. Each result is uploaded as `closure-capture-<target>` (`<target>.drv.json`, `<target>.path-info.json`). The job follows the SHA-pinned-action and least-permission defaults (memory `feedback_github_actions_security`).
-- [ ] T002 Dispatch the T001 job on this branch. Download each artifact into a fresh empty directory under the scratchpad. Check the moat capture's sha256 against the control `898fcdd3…44ab` (memory `reference_stub_nix_closure_repro`). Write the run id, every capture's sha256, and whether path-info answered to `specs/1672-bootstrap-edge-merge/measurements/captures.md`.
+- [X] T001 Add a branch-only `closure-capture` job to `.github/workflows/public-corpus.yml`. For moat, shellcheck and openai at their corpus pins, it runs the reader's argv `nix derivation show -r --option allow-import-from-derivation <policy> <pinned-clone-copy>#packages.x86_64-linux.default`, then `nix path-info -r --json` over the selected outputs with `|| true`. Each result is uploaded as `closure-capture-<target>` (`<target>.drv.json`, `<target>.path-info.json`). The job follows the SHA-pinned-action and least-permission defaults (memory `feedback_github_actions_security`).
+- [X] T002 Dispatch the T001 job on this branch. Download each artifact into a fresh empty directory under the scratchpad. Check the moat capture's sha256 against the control `898fcdd3…44ab` (memory `reference_stub_nix_closure_repro`). Write the run id, every capture's sha256, and whether path-info answered to `specs/1672-bootstrap-edge-merge/measurements/captures.md`.
 
 ## Phase 2: Foundational
 
-- [ ] T003 Write `specs/1672-bootstrap-edge-merge/measurements/os-string-builds.py` (Python 3 stdlib only, runs as `python3 -I -B`, argv `<drv.json> [<path-info.json>]`). For every derivation whose name matches `os-string-*`, it emits:
+- [X] T003 Write `specs/1672-bootstrap-edge-merge/measurements/os-string-builds.py` (Python 3 stdlib only, runs as `python3 -I -B`, argv `<drv.json> [<path-info.json>]`). For every derivation whose name matches `os-string-*`, it emits:
   - the derivation path and version;
   - its GHC: the `inputs.drvs` key whose name matches `ghc-<ver>` or `ghc-binary-<ver>`, with the same rule as `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs`;
   - every derivation listing it in `inputs.drvs`, with that consumer's own GHC;
   - out-path runtime membership, or `not measured`.
 
   It also prints the GHC 9.10.3 row for `os-string`, from `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/ghc_boot_libraries.tsv`, or `absent`. The probe reads the closure only, never waybill output (FR-001).
-- [ ] T004 Give the probe a positive control: run it against the darwin stand-in `specs/1423-nix-runtime-scope/measurements/nix-behaviour/q6-out/shellcheck.drv-closure.json` and its `utf8-string` entries, which should show two builds, one per GHC (research R1). If it can't reproduce R1, fix the probe before going further.
+- [X] T004 Give the probe a positive control: run it against the darwin stand-in `specs/1423-nix-runtime-scope/measurements/nix-behaviour/q6-out/shellcheck.drv-closure.json` and its `utf8-string` entries, which should show two builds, one per GHC (research R1). If it can't reproduce R1, fix the probe before going further.
 
 ## Phase 3: User Story 1 — the cause is measured (P1)
 
 **Independent test**: `measurements/os-string-builds.md` exists, is reproducible from T002's captures and T003's probe, and names (a), (b) or (c) with the rows that decide it.
 
-- [ ] T005 [US1] Run T003 over the moat, shellcheck and openai captures. Save the raw outputs, dated and with the input sha256s, in `specs/1672-bootstrap-edge-merge/measurements/os-string-builds.md`.
-- [ ] T006 [US1] In the same file, name the hypothesis using the research R6 table and quote the deciding rows. openai is the control: say whether its `os-string` builds differ from moat's and shellcheck's, and why its golden is clean.
-- [ ] T007 [US1] FR-002 trace. Run the stub-nix repro (memory `reference_stub_nix_closure_repro`) against the moat capture on main, once as it is. Then run it twice more, each with one producer of edges disabled through a temporary local change, reverted with `copyfile` plus `utime`:
+- [X] T005 [US1] Run T003 over the moat, shellcheck and openai captures. Save the raw outputs, dated and with the input sha256s, in `specs/1672-bootstrap-edge-merge/measurements/os-string-builds.md`.
+- [X] T006 [US1] In the same file, name the hypothesis using the research R6 table and quote the deciding rows. openai is the control: say whether its `os-string` builds differ from moat's and shellcheck's, and why its golden is clean.
+- [ ] T007 [US1] (deferred: not needed for the proposed fix, see os-string-builds.md) FR-002 trace. Run the stub-nix repro (memory `reference_stub_nix_closure_repro`) against the moat capture on main, once as it is. Then run it twice more, each with one producer of edges disabled through a temporary local change, reverted with `copyfile` plus `utime`:
   - `closure/graph.rs::relationships`;
   - `closure_identity::emit_declared_edges`.
 
   Record which producer emits each incoming and outgoing edge of `os-string@2.0.10` in `measurements/os-string-builds.md`.
-- [ ] T008 [US1] Update `specs/1672-bootstrap-edge-merge/research.md` R4 with the result, and keep the inference labels on anything not measured.
+- [X] T008 [US1] Update `specs/1672-bootstrap-edge-merge/research.md` R4 with the result, and keep the inference labels on anything not measured.
 
 **Checkpoint**: stop and report the hypothesis to the user before Phase 4.
 
