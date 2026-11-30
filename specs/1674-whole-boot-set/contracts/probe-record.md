@@ -21,11 +21,16 @@ whole_set.py --libs <ghc_boot_libraries.tsv> --deps <ghc_boot_dependencies.tsv> 
 - the raw probe output, verbatim;
 - the outcome line, `Outcome: A|B|C|undecided`, followed by the deciding rows.
 
-## If B: emitted shape (US2)
+## If B or C: emitted shape (US2)
 
-For every library in the C219 project compiler's set that isn't already a component:
-- CycloneDX: a component with `scope: excluded`, C218 = that compiler, C203 = `compiler-ships-unused`;
-- SPDX 2.3: a package with `BUILD_TOOL_OF` → the document subject, no `DEPENDS_ON` into it;
-- SPDX 3: `usesTool` from the subject, no runtime-scoped `dependsOn` into it.
+For every library in the C219 project compiler's set that isn't already a component, C218 = that compiler, and one of three shapes by evidence:
 
-The new invariant I14 checks all three per added library. Existing components are untouched (FR-006).
+| evidence | CycloneDX | SPDX 2.3 | SPDX 3 | C203 | confidence |
+|---|---|---|---|---|---|
+| compiler output not in the runtime closure (B) | `scope: excluded` | `BUILD_TOOL_OF`, no `DEPENDS_ON` into it | `usesTool`, no runtime `dependsOn` | `compiler-ships-unused` | — |
+| in the closure and linked (C) | `scope: required` | `DEPENDENCY_OF` | `dependsOn`, `scope: runtime` | `compiler-output-linked` | high (`methods[].confidence` 0.9+) |
+| in the closure, no link evidence (C) | `scope: optional` | `OPTIONAL_DEPENDENCY_OF` | `dependsOn`, `scope: runtime`, optional | `compiler-output-present` | low (≤ 0.3) |
+
+C203 values are provisional; the probe's per-library evidence row decides which applies. The new invariant I14 checks the scope matches the evidence in all three formats. Existing components are untouched (FR-006).
+
+Per-library evidence fields added to the probe record: `needed_by` (files outside the compiler output listing its `.so`), `imported_by` (undefined-symbol matches), `defined_in` (static, from the `nostrip` capture).

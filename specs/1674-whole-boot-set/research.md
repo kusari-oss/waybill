@@ -21,7 +21,7 @@ Anything not yet measured is marked **inference** and stays that way until the T
   2. **Is the library's code linked into a shipped executable?** By default nixpkgs links Haskell executables statically against Haskell libraries (**inference**), so a library can ship as code even when the compiler path is absent. GHC's symbol names carry the z-encoded unit id (`textzm2zi1zi1_...`), so `nm` over each shipped ELF can tell which boot libraries were linked.
 - **Decision**: measure both, as two fields. Outcome C fires if the compiler output is in a runtime closure, or a neither-group library is linked.
 - **Symbol rule**: a library's symbol prefix is the z-encoding of its unit `id` from the compiler's own `package.conf.d`, plus `_`. Wired-in packages (`base`, `ghc-prim`, …) have an unversioned id, so the rule covers them without a name list. The capture job uploads the `id:` lines.
-- **Stripped binaries**: nixpkgs strips executables by default (**inference**, checked by T005). If the `base` control finds no symbols, re-run the capture with the selected output overridden to `dontStrip = true`. Measurement only: stripping happens after linking, so the linked set is the same (**inference**). The record names which method each target used.
+- **Stripped binaries** (measured, run 46524391950): Haskell executables are stripped by Cabal at install time, and `dontStrip = true` does not stop it, so static-link evidence for executables stays `not-measured`. Original text: nixpkgs strips executables by default (**inference**, checked by T005). If the `base` control finds no symbols, re-run the capture with the selected output overridden to `dontStrip = true`. Measurement only: stripping happens after linking, so the linked set is the same (**inference**). The record names which method each target used.
 - **Why not the cache**: spec 1672 found `nix path-info -r --store https://cache.nixos.org` unusable: it tried to upload `.drv` files and got 404 (`specs/1672-bootstrap-edge-merge/measurements/os-string-builds.md`). Project outputs aren't in the public cache in any case.
 - **Decision on how**: a branch-only CI job builds each target's selected output on x86_64-linux at its corpus pin, then uploads `nix path-info -r --json ./result` and `nm --defined-only` over every ELF in the runtime closure. It's removed before the PR, as spec 1672's T001 was.
 - **If the build fails or times out**: runtime membership is "not measured" for that target. Outcome A then can't be named for it, so stop and report. Never record a failure to measure as absence (memory: a zero result can mean broken).
@@ -47,5 +47,13 @@ Anything not yet measured is marked **inference** and stays that way until the T
 | no compiler output in any runtime closure, nothing linked, no advisory match | A | record only; close #1709 |
 | same runtime result, an advisory match on a neither-group library the project compiler ships | B | US2 |
 | an advisory match only on a bootstrap compiler's library | A or B as above | recorded; follow-up issue filed |
-| a compiler output in a runtime closure, or a neither-group library linked | C | file a defect; this spec ends at the record |
+| a project compiler output in a runtime closure, or a neither-group library linked | C (revised 2026-11-30) | US2 with evidence scoping (FR-011): linked → `required`, high confidence; present only → `optional`, low confidence |
 | runtime membership not measured for any target | — | stop and report; no outcome named |
+
+## R7. Evidence and confidence under C (added 2026-11-30)
+
+- **Measured** (run 46487971150): the project GHC output is in the runtime closure of moat, openai and slack-web (library targets), and of neither executable target. No bootstrap compiler is in any runtime closure.
+- **Why closure membership alone is weak**: Nix computes runtime references by scanning output bytes for store hashes, so a hash in a config or doc file counts the same as a link. "In the closure" proves the files are present, not that the code is used.
+- **Link evidence**: the capture records, for every ELF in the runtime closure, its `NEEDED` entries (`readelf -d`) and its dynamic undefined symbols (`nm -D -u`). A library counts as linked if a file **outside the compiler output** needs its `libHS<unit-id>-ghc<v>.so`, or imports a symbol with its z-encoded unit-id prefix. Files inside the compiler output are excluded, since they define every boot library's symbols (this fixes the defined-symbol method's false positives).
+- **Static executables**: the `nostrip` capture's defined symbols show statically linked boot libraries.
+- **Native fields first**: CycloneDX `scope` plus `evidence.identity.methods[].confidence`; SPDX 2.3 `OPTIONAL_DEPENDENCY_OF`; SPDX 3 relationship `scope`.

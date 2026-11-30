@@ -28,9 +28,9 @@ A maintainer deciding #1709 gets a committed, reproducible record that, for each
 3. **Given** each target's selected outputs, **When** the runtime closure is read from the store, **Then** the record states, per compiler, whether the compiler's output is in the runtime closure, and, for every neither-group library, whether its code is linked into a shipped executable. Boot libraries have no store path of their own (research R3).
 4. **Given** the record, **Then** it names exactly one outcome, A, B or C, and quotes the rows that decide it.
 
-### User Story 2 - Build-only boot libraries appear, if outcome B (Priority: P2)
+### User Story 2 - The project compiler's whole set appears, scoped by evidence, if outcome B or C (Priority: P2)
 
-This story applies only if the record names B. A scanner user sees the project compiler's whole boot-library set as components, each marked as not shipped in every format, so advisories against them can be matched without anyone reading them as runtime code.
+This story applies if the record names B or C. Under C, libraries with link evidence are runtime-required and the rest are optional, low-confidence (FR-011). A scanner user sees the project compiler's whole boot-library set as components, each marked as not shipped in every format, so advisories against them can be matched without anyone reading them as runtime code.
 
 **Why this priority**: it is conditional on US1.
 
@@ -47,7 +47,8 @@ This story applies only if the record names B. A scanner user sees the project c
 - One version is shipped by both compilers: one component, not two (the deduplication rule of spec 1655).
 - The positive control returns nothing (an OSV outage or an API change): the run is void and is re-run, never recorded as a clean result.
 - A compiler release has no row in the dependency table: the record says so for that compiler, and nothing is inferred for it.
-- A neither-group library is in the runtime closure: this is outcome C, a separate defect, filed as its own issue.
+- The project compiler's output is in a runtime closure (measured on moat, openai and slack-web, run 46487971150): the whole set ships as files. Each library is scoped by its link evidence (FR-011), not filed as a separate defect.
+- A runtime-closure reference can come from any byte holding the store hash, not only from a link (Nix reference scanning). So closure membership alone gives low confidence, never high.
 
 ## Requirements *(mandatory)*
 
@@ -56,12 +57,18 @@ This story applies only if the record names B. A scanner user sees the project c
 - **FR-001**: The probe MUST read the closure and the committed tables, never waybill output. The one exception is classifying a library as already a component, which needs the current golden documents and MUST be labelled as read from them.
 - **FR-002**: The probe MUST be committed beside the spec, run as `python3 -I -B`, and record the run date and the sha256 of every input.
 - **FR-003**: The OSV queries MUST include the spec 1655 control and the `base`/`process` positive control in the same run as the neither-group queries.
-- **FR-004**: The decision MUST follow the three outcomes. **A**: no compiler output is in any runtime closure, no neither-group library is linked, and none matches an advisory, so there is no code change and #1709 is closed with the record. **B**: same runtime result as A, but advisories match neither-group libraries the project compiler ships, so that compiler's whole set is added, marked build-only. **C**: a compiler output is in a runtime closure, or a neither-group library is linked. Either is filed separately (one defect per finding: the compiler shipped, or the library missing) and is out of this spec.
+- **FR-004**: The decision MUST follow the outcomes in research R6. **A**: no compiler output is in any runtime closure, no neither-group library is linked, and none matches an advisory, so there is no code change and #1709 is closed with the record. **B**: same runtime result as A, but advisories match neither-group libraries the project compiler ships, so that compiler's whole set is added, marked build-only. **C** (revised 2026-11-30): a project compiler output is in a runtime closure, or a neither-group library is linked. The project compiler's whole set is added, each library scoped by evidence (FR-011). The project prefers a false positive that states its low confidence over an omission.
 - **FR-005**: Selection MUST be decided by compiler role (C219) and closure membership, never by a list of names.
 - **FR-006**: Existing components MUST keep their purl, version, C218/C219 annotations and edges. Spec 1671's and spec 1672's behaviour MUST be unchanged.
 - **FR-007**: No vulnerability data may appear in waybill output. OSV is used only for measurement.
-- **FR-008** (B only): Each added library MUST carry CycloneDX `scope: excluded`, SPDX 2.3 `BUILD_TOOL_OF`, SPDX 3 `usesTool` / `scope: build`, and a C203 reason.
-- **FR-009** (B only): A corpus invariant MUST check FR-008 in all three formats. The selection MUST be mutation-tested.
+- **FR-008** (B, and C for libraries with no runtime evidence): Each added library MUST carry CycloneDX `scope: excluded`, SPDX 2.3 `BUILD_TOOL_OF`, SPDX 3 `usesTool` / `scope: build`, and a C203 reason.
+- **FR-009** (B or C): A corpus invariant MUST check each added library's scope against its evidence (FR-008 or FR-011) in all three formats. The selection MUST be mutation-tested.
+- **FR-011** (C): For a target whose runtime closure holds the project compiler's output, each library of that compiler's set gets the scope its evidence supports:
+  - **linked** (a shipped file outside the compiler output lists the library's shared object as `NEEDED`, or imports or defines its unit-id symbols): runtime-required, high confidence. CycloneDX `scope: required`; SPDX 2.3 `DEPENDENCY_OF`; SPDX 3 `dependsOn` with `scope: runtime`.
+  - **present only** (in the shipped compiler output, no link evidence): CycloneDX `scope: optional`; SPDX 2.3 `OPTIONAL_DEPENDENCY_OF`; SPDX 3 `dependsOn` with `scope: runtime` and `relationshipType` optional per the 1671/179 mapping. A C203 reason names the evidence.
+  - Confidence goes in the native CycloneDX `evidence.identity.methods[].confidence` (Principle V). Formats without a native field carry it only through the C203 reason.
+  - Targets whose closure lacks the compiler output keep spec 1655/1671 behaviour.
+- **FR-012**: Spec 1671's bootstrap-compiler marking is unchanged. An advisory match only on a bootstrap compiler's library is recorded and filed as a follow-up.
 - **FR-010**: Zero new Cargo dependencies.
 
 ### Key Entities
@@ -76,7 +83,7 @@ This story applies only if the record names B. A scanner user sees the project c
 - **SC-002**: Every OSV query in the record comes from a run in which the positive control returned at least one advisory.
 - **SC-003**: The record names one outcome and quotes the rows that decide it.
 - **SC-004** (A): no source or golden file changes; #1709 is closed citing the record.
-- **SC-005** (B): goldens change only on the five closure targets, are regenerated through the `public-corpus.yml` dispatch, and every changed line is explained by the record. Negative controls are byte-identical, and the new invariant passes on all five.
+- **SC-005** (B or C): goldens change only on the five closure targets, are regenerated through the `public-corpus.yml` dispatch, and every changed line is explained by the record. Negative controls are byte-identical, and the new invariant passes on all five.
 
 ## Assumptions
 
