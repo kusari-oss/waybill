@@ -58,6 +58,7 @@ use waybill_common::resolution::{Relationship, RelationshipType, ResolvedCompone
 
 use super::derivation::{store_basename, RawClosure};
 use super::member_key::{drvs_by_key, key_of_component};
+use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::compiler_of;
 use crate::scan_fs::package_db::nix::haskell_packages::closure_identity::ANN_CLOSURE_IDENTITY;
 
 /// The milestone-1275 relationship data type for package-set relations.
@@ -167,7 +168,23 @@ impl DeclaredEdges {
                 continue;
             };
             for f in from.iter() {
-                out.edges.entry(f.clone()).or_default().extend(to.iter().cloned());
+                let f_ghc = raw.derivations.get(f).and_then(compiler_of);
+                // Spec 1672 (#1751): a relation is between two packages, and
+                // each package can have one build per compiler. A build links
+                // only the build its own compiler compiled, so the relation
+                // lands on that one. Lifting it onto every build of the target
+                // let a project build of `aeson` "link" the bootstrap build of
+                // `hashable`, and through it `os-string-2.0.10`, which only
+                // the bootstrap compiler built (moat, shellcheck). A build
+                // whose compiler is unknown on either side keeps the edge.
+                let targets = to.iter().filter(|t| {
+                    let t_ghc = raw.derivations.get(t.as_str()).and_then(compiler_of);
+                    match (&f_ghc, &t_ghc) {
+                        (Some(a), Some(b)) => a == b,
+                        _ => true,
+                    }
+                });
+                out.edges.entry(f.clone()).or_default().extend(targets.cloned());
             }
         }
         out
@@ -587,5 +604,41 @@ mod tests {
         assert_eq!(s.roots, StaticLinkRoots { declared_edges: 1, derivation_fields: 1 });
         assert_eq!(s.source(), StaticLinkSource::Mixed);
         assert_eq!(s.source().wire(), "mixed");
+    }
+
+    /// Spec 1672: one twin built by each compiler, and three users: one per
+    /// compiler and one naming no GHC.
+    const TWIN_CLOSURE: &str = r#"{
+      "derivations": {
+        "d-user.drv":   {"env": {"pname":"waybill-fixture-user","version":"1","setupCompilerEnvironmentPhase":"x","nativeBuildInputs":"/nix/store/aaa-ghc-9.10.3"}, "outputs": {"out": {"path":"h-user"}}},
+        "d-user-b.drv": {"env": {"pname":"waybill-fixture-user","version":"1","setupCompilerEnvironmentPhase":"x","nativeBuildInputs":"/nix/store/bbb-ghc-binary-9.8.4"}, "outputs": {"out": {"path":"h-user-b"}}},
+        "d-user-x.drv": {"env": {"pname":"waybill-fixture-user","version":"1","setupCompilerEnvironmentPhase":"x"}, "outputs": {"out": {"path":"h-user-x"}}},
+        "d-twin-p.drv": {"env": {"pname":"waybill-fixture-twin","version":"1","setupCompilerEnvironmentPhase":"x","nativeBuildInputs":"/nix/store/aaa-ghc-9.10.3"}, "outputs": {"out": {"path":"h-twin-p"}}},
+        "d-twin-b.drv": {"env": {"pname":"waybill-fixture-twin","version":"1","setupCompilerEnvironmentPhase":"x","nativeBuildInputs":"/nix/store/bbb-ghc-binary-9.8.4"}, "outputs": {"out": {"path":"h-twin-b"}}}
+      }
+    }"#;
+
+    #[test]
+    fn m1672_a_declared_edge_lands_only_on_the_same_compilers_build() {
+        let raw = RawClosure::parse(TWIN_CLOSURE).unwrap();
+        let mk = |name: &str| {
+            let purl = format!("pkg:hackage/{name}@1");
+            let mut c = crate::generate::graph_completeness::test_support::mk_component(&purl);
+            c.name = name.to_string();
+            c.version = "1".to_string();
+            c.extra_annotations.insert(super::super::emit::ANN_CLOSURE_ROLE.to_string(), serde_json::json!("artifact-input"));
+            c.extra_annotations.insert(ANN_CLOSURE_IDENTITY.to_string(), serde_json::json!("confirmed"));
+            c
+        };
+        let components = vec![mk("waybill-fixture-user"), mk("waybill-fixture-twin")];
+        let mut rel = crate::generate::graph_completeness::test_support::mk_rel(
+            "pkg:hackage/waybill-fixture-user@1",
+            "pkg:hackage/waybill-fixture-twin@1",
+        );
+        rel.provenance.data_type = DECLARED_DATA_TYPE.to_string();
+        let d = DeclaredEdges::from_document(&raw, &components, &[rel]);
+        assert_eq!(d.edges.get("d-user.drv"), Some(&set(&["d-twin-p.drv"])));
+        assert_eq!(d.edges.get("d-user-b.drv"), Some(&set(&["d-twin-b.drv"])));
+        assert_eq!(d.edges.get("d-user-x.drv"), Some(&set(&["d-twin-b.drv", "d-twin-p.drv"])), "an unknown compiler keeps every edge");
     }
 }

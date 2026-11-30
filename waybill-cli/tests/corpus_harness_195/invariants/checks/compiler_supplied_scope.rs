@@ -34,7 +34,7 @@
 //! true of them. Identified by the C218 label's `ghc-binary-` prefix — the
 //! nixpkgs naming the closure tier parses — rather than by the C203 value the
 //! producer writes, so this row and the producer do not read one source.
-//! I13 (`bootstrap_boot_scope`) asserts the complement.
+//! I12 (`bootstrap_boot_scope`) asserts the complement.
 
 use std::collections::HashSet;
 

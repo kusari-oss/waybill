@@ -31,6 +31,10 @@ mod invariants_catalog_tests;
 mod invariants_checks_bootstrap_boot_scope_tests;
 
 #[cfg_attr(test, allow(clippy::unwrap_used))]
+#[path = "corpus_harness_self_tests/invariants/checks/bootstrap_only_build/tests.rs"]
+mod invariants_checks_bootstrap_only_build_tests;
+
+#[cfg_attr(test, allow(clippy::unwrap_used))]
 #[path = "corpus_harness_self_tests/invariants/checks/closure_resolved_tier/tests.rs"]
 mod invariants_checks_closure_resolved_tier_tests;
 

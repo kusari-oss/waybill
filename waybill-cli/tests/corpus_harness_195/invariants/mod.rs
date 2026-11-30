@@ -208,6 +208,17 @@ pub static REGISTRY: &[Invariant] = &[
         kinds: checks::bootstrap_boot_scope::KINDS,
         checker: checks::bootstrap_boot_scope::check,
     },
+    Invariant {
+        id: "I13",
+        statement: "A package only a bootstrap compiler built carries a non-runtime marker in every format",
+        // n/a, not a vacuous pass, where no component depends on a bootstrap
+        // boot library alone: every non-closure document, closures with one
+        // GHC, and closures whose bootstrap builds are all marked already.
+        precondition: "at least one Haskell component depends on a bootstrap boot library and on no \
+                       project-compiler boot library",
+        kinds: checks::bootstrap_only_build::KINDS,
+        checker: checks::bootstrap_only_build::check,
+    },
 ];
 
 pub fn invariant(id: &str) -> Option<&'static Invariant> {
