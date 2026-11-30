@@ -23,6 +23,10 @@ on:
         description: 'Scan each target this many times and fail on any difference between scans (spec 1542, #1600).'
         type: string
         default: '1'
+      nostrip:
+        description: 'Spec 1674 T001 (branch-only): build the runtime capture with dontStrip.'
+        type: boolean
+        default: false
 
 concurrency:
   group: public-corpus-${{ github.ref }}
@@ -438,6 +442,88 @@ jobs:
   # done this and is why #685 was visible while the corpus rot was not.
   # Same repo, same nightly hour, opposite outcome — the difference was
   # one step in a YAML file.
+  # Spec 1674 T001 — branch-only runtime capture of the five closure
+  # targets for the whole-boot-set measurement. Removed before merge (T016).
+  runtime-capture:
+    name: Capture runtime (${{ matrix.target }})
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: moat
+            url: https://github.com/MercuryTechnologies/moat
+            sha: d06905558ba68b49b17f36c875e97f7234a9c19b
+            ifd: 'false'
+          - target: shellcheck
+            url: https://github.com/kusari-sandbox/waybill-fixture-nix-shellcheck
+            sha: dc4e4509686df76a2e060a019097e2b7a8167073
+            ifd: 'false'
+          - target: openai
+            url: https://github.com/MercuryTechnologies/openai
+            sha: 8a357137b9d3f1727b1dbb6ea3574e7b1b0fb4b7
+            ifd: 'true'
+          - target: slack-web
+            url: https://github.com/MercuryTechnologies/slack-web
+            sha: 7b46273d3723ba37da26e4c4f7a3c5575ae9e837
+            ifd: 'true'
+          - target: slacklinker
+            url: https://github.com/MercuryTechnologies/slacklinker
+            sha: 72af26a71622bcf1eb4b84d017677be711c6fc7b
+            ifd: 'true'
+    steps:
+      - name: Install nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Capture
+        env:
+          URL: ${{ matrix.url }}
+          SHA: ${{ matrix.sha }}
+          IFD: ${{ matrix.ifd }}
+          TARGET: ${{ matrix.target }}
+          NOSTRIP: ${{ inputs.nostrip }}
+        run: |
+          set -uo pipefail
+          mkdir -p out
+          git clone --quiet "$URL" src && git -C src checkout --quiet "$SHA" && rm -rf src/.git
+          ref="path:$PWD/src#packages.x86_64-linux.default"
+          if [ "$NOSTRIP" = "true" ]; then
+            build=(nix build --impure --option allow-import-from-derivation "$IFD" --out-link result --expr \
+              "((builtins.getFlake \"path:$PWD/src\").packages.x86_64-linux.default).overrideAttrs (_: { dontStrip = true; })")
+          else
+            build=(nix build --option allow-import-from-derivation "$IFD" --out-link result "$ref")
+          fi
+          if ! "${build[@]}" 2> "out/$TARGET.build.err"; then
+            echo "build-failed nostrip=$NOSTRIP" > "out/$TARGET.status"
+            sha256sum out/*; exit 0
+          fi
+          echo "built nostrip=$NOSTRIP $(readlink result)" > "out/$TARGET.status"
+          nix path-info -r --json ./result > "out/$TARGET.path-info.json"
+          paths=$(nix path-info -r ./result)
+          for p in $paths; do
+            find "$p" -type f -print0 2>/dev/null | while IFS= read -r -d '' f; do
+              if head -c4 "$f" 2>/dev/null | grep -q $'\x7fELF'; then
+                nm --defined-only "$f" 2>/dev/null | sed "s|^|$f\t|"
+              fi
+            done
+          done > "out/$TARGET.nm.txt"
+          # Every compiler output the build realised, in the runtime closure or not.
+          for p in $(ls -d /nix/store/*-ghc-[0-9]* /nix/store/*-ghc-binary-[0-9]* 2>/dev/null | grep -v '\.drv$'); do
+            case "$p" in *)
+              grep -h '^id:' "$p"/lib/*/lib/package.conf.d/*.conf "$p"/lib/*/package.conf.d/*.conf 2>/dev/null | sed "s|^|$p\t|";;
+            esac
+          done > "out/$TARGET.unit-ids.txt"
+          sha256sum out/*
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-capture-${{ matrix.target }}
+          path: out/
+          retention-days: 14
+
   report-failure:
     name: Report corpus failure
     needs: corpus
