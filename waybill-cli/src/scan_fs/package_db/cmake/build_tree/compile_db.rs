@@ -259,8 +259,6 @@ pub(crate) struct Resolver<'a> {
     pub(crate) deps: PathBuf,
     /// ExternalProject source directory (sibling of its stamp directory) → name.
     pub(crate) ep_sources: &'a BTreeMap<PathBuf, String>,
-    /// `<name>_DIR` → its value, canonical.
-    pub(crate) package_dirs: &'a BTreeMap<String, PathBuf>,
     /// Git submodule directories, canonical → PURL.
     pub(crate) submodules: &'a BTreeMap<PathBuf, String>,
     /// Spec 1673 US2: every configured build directory (each directory whose
@@ -271,14 +269,22 @@ pub(crate) struct Resolver<'a> {
     /// walk position, prefix). Looking up a path's ancestors here costs its depth,
     /// where comparing it with every package cost the package count: 52 s of a
     /// 52.5 s scan at 4,100 units and 1,000 packages (measured).
-    prefixes: HashMap<PathBuf, Vec<(usize, &'a String, usize, PathBuf)>>,
+    prefixes: HashMap<PathBuf, Vec<PrefixCandidate<'a>>>,
 }
+
+/// One rule-3 candidate: (package index in `<name>_DIR` order, its name, walk
+/// position, prefix).
+type PrefixCandidate<'a> = (usize, &'a String, usize, PathBuf);
+
+/// Per package, its name and the candidates enclosing a path: (walk position, prefix).
+type Enclosing<'r> = BTreeMap<usize, (&'r String, Vec<(usize, &'r Path)>)>;
 
 /// How far above a `<name>_DIR` its install prefix may be:
 /// `<prefix>/lib/cmake/<name>`, `<prefix>/share/<name>/cmake`.
 const PREFIX_LEVELS: usize = 3;
 
 impl<'a> Resolver<'a> {
+    /// `package_dirs`: `<name>_DIR` → its value, canonical; indexed here for rule 3.
     pub(crate) fn new(
         deps: PathBuf,
         ep_sources: &'a BTreeMap<PathBuf, String>,
@@ -286,13 +292,13 @@ impl<'a> Resolver<'a> {
         submodules: &'a BTreeMap<PathBuf, String>,
         build_roots: &'a BTreeSet<PathBuf>,
     ) -> Self {
-        let mut prefixes: HashMap<PathBuf, Vec<(usize, &'a String, usize, PathBuf)>> = HashMap::new();
+        let mut prefixes: HashMap<PathBuf, Vec<PrefixCandidate<'a>>> = HashMap::new();
         for (i, (name, dir)) in package_dirs.iter().enumerate() {
             for (pos, prefix) in dir.ancestors().skip(1).take(PREFIX_LEVELS).enumerate() {
                 prefixes.entry(prefix.join("include")).or_default().push((i, name, pos, prefix.to_path_buf()));
             }
         }
-        Resolver { deps, ep_sources, package_dirs, submodules, build_roots, prefixes }
+        Resolver { deps, ep_sources, submodules, build_roots, prefixes }
     }
 
     /// T029: the component an include directory (or a unit's source file)
@@ -325,7 +331,7 @@ impl<'a> Resolver<'a> {
         let mut skipped = false;
         // Per package, the candidates enclosing `p`, deepest prefix first (the
         // order the walk up from its `<name>_DIR` meets them).
-        let mut per_package: BTreeMap<usize, (&String, Vec<(usize, &Path)>)> = BTreeMap::new();
+        let mut per_package: Enclosing<'_> = BTreeMap::new();
         for a in p.ancestors() {
             for (i, name, pos, prefix) in self.prefixes.get(a).into_iter().flatten() {
                 per_package.entry(*i).or_insert_with(|| (*name, Vec::new())).1.push((*pos, prefix.as_path()));
