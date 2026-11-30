@@ -438,6 +438,58 @@ jobs:
   # done this and is why #685 was visible while the corpus rot was not.
   # Same repo, same nightly hour, opposite outcome — the difference was
   # one step in a YAML file.
+  # Spec 1672 T001 — branch-only capture of three closure targets for the
+  # os-string measurement. Removed before merge (T020).
+  closure-capture:
+    name: Capture closure (${{ matrix.target }})
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: moat
+            url: https://github.com/MercuryTechnologies/moat
+            sha: d06905558ba68b49b17f36c875e97f7234a9c19b
+            ifd: 'false'
+          - target: shellcheck
+            url: https://github.com/kusari-sandbox/waybill-fixture-nix-shellcheck
+            sha: dc4e4509686df76a2e060a019097e2b7a8167073
+            ifd: 'false'
+          - target: openai
+            url: https://github.com/MercuryTechnologies/openai
+            sha: 8a357137b9d3f1727b1dbb6ea3574e7b1b0fb4b7
+            ifd: 'true'
+    steps:
+      - name: Install nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Capture
+        env:
+          URL: ${{ matrix.url }}
+          SHA: ${{ matrix.sha }}
+          IFD: ${{ matrix.ifd }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          git clone --quiet "$URL" src
+          git -C src checkout --quiet "$SHA"
+          rm -rf src/.git
+          mkdir -p out
+          ref="path:$PWD/src#packages.x86_64-linux.default"
+          nix derivation show -r --option allow-import-from-derivation "$IFD" "$ref" > "out/$TARGET.drv.json"
+          nix path-info -r --json --option allow-import-from-derivation "$IFD" \
+            --store https://cache.nixos.org "$ref" > "out/$TARGET.path-info.json" 2> "out/$TARGET.path-info.err" || true
+          sha256sum out/*
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: closure-capture-${{ matrix.target }}
+          path: out/
+          retention-days: 14
+
   report-failure:
     name: Report corpus failure
     needs: corpus
