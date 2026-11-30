@@ -8,7 +8,7 @@
 //! TheRock touches an empty one when CMake writes none
 //! (measurements/therock.md).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 
 /// One translation unit: its source file and include directories, both
@@ -266,13 +266,35 @@ pub(crate) struct Resolver<'a> {
     /// Spec 1673 US2: every configured build directory (each directory whose
     /// `CMakeCache.txt` was read), canonical. Never an install prefix.
     pub(crate) build_roots: &'a BTreeSet<PathBuf>,
+    /// Rule 3, indexed once (spec 1673 US4, #1734): each candidate
+    /// `<prefix>/include` → (package index in `package_dirs` order, walk
+    /// position, prefix). Looking up a path's ancestors here costs its depth,
+    /// where comparing it with every package cost the package count: 52 s of a
+    /// 52.5 s scan at 4,100 units and 1,000 packages (measured).
+    prefixes: HashMap<PathBuf, Vec<(usize, usize, PathBuf)>>,
 }
 
 /// How far above a `<name>_DIR` its install prefix may be:
 /// `<prefix>/lib/cmake/<name>`, `<prefix>/share/<name>/cmake`.
 const PREFIX_LEVELS: usize = 3;
 
-impl Resolver<'_> {
+impl<'a> Resolver<'a> {
+    pub(crate) fn new(
+        deps: PathBuf,
+        ep_sources: &'a BTreeMap<PathBuf, String>,
+        package_dirs: &'a BTreeMap<String, PathBuf>,
+        submodules: &'a BTreeMap<PathBuf, String>,
+        build_roots: &'a BTreeSet<PathBuf>,
+    ) -> Self {
+        let mut prefixes: HashMap<PathBuf, Vec<(usize, usize, PathBuf)>> = HashMap::new();
+        for (i, dir) in package_dirs.values().enumerate() {
+            for (pos, prefix) in dir.ancestors().skip(1).take(PREFIX_LEVELS).enumerate() {
+                prefixes.entry(prefix.join("include")).or_default().push((i, pos, prefix.to_path_buf()));
+            }
+        }
+        Resolver { deps, ep_sources, package_dirs, submodules, build_roots, prefixes }
+    }
+
     /// T029: the component an include directory (or a unit's source file)
     /// lies in, trying the rules in order. `None`: unresolved.
     pub(crate) fn resolve(&self, p: &Path) -> Option<Target> {
@@ -300,23 +322,31 @@ impl Resolver<'_> {
         //    only when exactly one package names it.
         //    A candidate prefix that is a build root is skipped and the
         //    walk continues (spec 1673 US2, Clarifications option A).
-        let mut best: Option<(usize, Vec<&String>)> = None;
         let mut skipped = false;
-        for (name, dir) in self.package_dirs {
-            for prefix in dir.ancestors().skip(1).take(PREFIX_LEVELS) {
-                if p.starts_with(prefix.join("include")) {
-                    if self.build_roots.contains(prefix) {
-                        skipped = true;
-                        continue;
-                    }
-                    let depth = prefix.components().count();
-                    match &mut best {
-                        Some((d, names)) if *d == depth => names.push(name),
-                        Some((d, _)) if *d > depth => {}
-                        _ => best = Some((depth, vec![name])),
-                    }
-                    break;
+        // Per package, the candidates enclosing `p`, deepest prefix first (the
+        // order the walk up from its `<name>_DIR` meets them).
+        let mut per_package: BTreeMap<usize, Vec<(usize, &Path)>> = BTreeMap::new();
+        for a in p.ancestors() {
+            for (i, pos, prefix) in self.prefixes.get(a).into_iter().flatten() {
+                per_package.entry(*i).or_default().push((*pos, prefix.as_path()));
+            }
+        }
+        let names: Vec<&String> = self.package_dirs.keys().collect();
+        let mut best: Option<(usize, Vec<&String>)> = None;
+        for (i, mut candidates) in per_package {
+            candidates.sort_unstable_by_key(|(pos, _)| *pos);
+            for (_, prefix) in candidates {
+                if self.build_roots.contains(prefix) {
+                    skipped = true;
+                    continue;
                 }
+                let depth = prefix.components().count();
+                match &mut best {
+                    Some((d, ns)) if *d == depth => ns.push(names[i]),
+                    Some((d, _)) if *d > depth => {}
+                    _ => best = Some((depth, vec![names[i]])),
+                }
+                break;
             }
         }
         if let Some((_, names)) = best {
@@ -465,7 +495,7 @@ mod tests {
         ]);
         let subs = BTreeMap::from([(PathBuf::from("/s/vendor/x"), "pkg:github/o/x@1".to_string())]);
         let roots = BTreeSet::new();
-        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs, build_roots: &roots };
+        let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
         let name = |n: &str| Some(Target::Name(n.to_string()));
         assert_eq!(r.resolve(Path::new("/b/_deps/hdronly-src/include")), name("hdronly"));
         assert_eq!(r.resolve(Path::new("/b/_deps/x-build")), None);
@@ -489,7 +519,7 @@ mod tests {
             ("inner".to_string(), PathBuf::from("/b/ext/sub-build/lib/cmake/Inner")),
         ]);
         let roots = BTreeSet::from([PathBuf::from("/b"), PathBuf::from("/b/ext/sub-build")]);
-        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs, build_roots: &roots };
+        let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
         // #1734: <build>/include is the project's own, and the skip is reported.
         assert_eq!(r.resolve_noting(Path::new("/b/include/gen")), (None, true));
         // TheRock's staging prefix still resolves, with nothing skipped.
@@ -498,7 +528,7 @@ mod tests {
         assert_eq!(r.resolve_noting(Path::new("/b/ext/sub-build/include")), (None, true));
         // Without build roots, the old behaviour: rule 3 claims <build>/include.
         let none = BTreeSet::new();
-        let old = Resolver { build_roots: &none, ..r };
+        let old = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &none);
         assert_eq!(old.resolve(Path::new("/b/include/gen")), Some(Target::Name("sub".into())));
     }
 
@@ -512,7 +542,7 @@ mod tests {
             ("deep".to_string(), PathBuf::from("/b/include/deep/lib/cmake/Deep")),
         ]);
         let roots = BTreeSet::from([PathBuf::from("/b")]);
-        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs, build_roots: &roots };
+        let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
         assert_eq!(r.resolve_noting(Path::new("/b/include/deep/include")), (Some(Target::Name("deep".into())), false));
     }
 

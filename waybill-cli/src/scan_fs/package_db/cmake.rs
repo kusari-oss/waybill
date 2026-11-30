@@ -521,22 +521,27 @@ fn compile_edges(
     for d in &ev.dirs {
         let Some(home) = d.home.as_ref().filter(|h| h.starts_with(&canonical_root)) else { continue };
         let owner_file = home.join("CMakeLists.txt");
-        let r = Resolver {
-            deps: d.root.join("_deps"),
-            ep_sources: &d.ep_sources,
-            package_dirs: &d.package_dirs,
-            submodules: &ev.submodules,
-            build_roots: &build_roots,
-        };
+        let r = Resolver::new(d.root.join("_deps"), &d.ep_sources, &d.package_dirs, &ev.submodules, &build_roots);
         let own = |p: &Path| (p.starts_with(home) || p.starts_with(&d.root)) && !p.starts_with(r.deps.as_path());
+        let mut memo: std::collections::HashMap<&Path, (PathBuf, Option<Target>, bool)> =
+            std::collections::HashMap::new();
         for u in &d.units {
             let file = canonical_lenient(&u.file);
             if !own(&file) || r.resolve(&file).is_some_and(|t| matches!(t, Target::Name(_))) {
                 continue;
             }
-            for inc in &u.includes {
-                let inc = canonical_lenient(inc);
-                let (target, skipped) = r.resolve_noting(&inc);
+            for raw in &u.includes {
+                // Spec 1673 US4 (#1734): units share include directories, so
+                // each distinct one is canonicalised and resolved once per
+                // build directory (measurements/us4-performance.md).
+                let (inc, target, skipped) = memo
+                    .entry(raw.as_path())
+                    .or_insert_with(|| {
+                        let inc = canonical_lenient(raw);
+                        let (target, skipped) = r.resolve_noting(&inc);
+                        (inc, target, skipped)
+                    })
+                    .clone();
                 if skipped && target.is_none() {
                     skipped_build_roots.insert(inc.clone());
                 }
