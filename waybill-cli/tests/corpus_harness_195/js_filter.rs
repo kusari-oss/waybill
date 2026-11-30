@@ -169,6 +169,29 @@ pub fn filter_spdx23_to_prefix(v: &mut serde_json::Value, prefix: &str) {
 /// `to` may be an array — its members are filtered to retained spdxIds
 /// (drop the relationship if `to` becomes empty). `to` may also be a
 /// scalar string — drop the relationship if it references a removed node.
+/// Every string an element (a node with an spdxId) holds, other than its own
+/// spdxId. Nodes without one, such as CreationInfo, are removed by pass 2
+/// whatever they name, so they don't count: the creator they name is not
+/// orphaned by filtering.
+fn references(graph: &[serde_json::Value]) -> HashSet<String> {
+    fn walk(v: &serde_json::Value, own: Option<&str>, out: &mut HashSet<String>) {
+        match v {
+            serde_json::Value::String(s) if Some(s.as_str()) != own => {
+                out.insert(s.clone());
+            }
+            serde_json::Value::Array(a) => a.iter().for_each(|x| walk(x, own, out)),
+            serde_json::Value::Object(o) => o.values().for_each(|x| walk(x, own, out)),
+            _ => {}
+        }
+    }
+    let mut out = HashSet::new();
+    for n in graph {
+        let Some(own) = n.get("spdxId").and_then(|s| s.as_str()) else { continue };
+        walk(n, Some(own), &mut out);
+    }
+    out
+}
+
 pub fn filter_spdx3_to_prefix(v: &mut serde_json::Value, prefix: &str) {
     let Some(obj) = v.as_object_mut() else { return };
 
@@ -259,6 +282,8 @@ pub fn filter_spdx3_to_prefix(v: &mut serde_json::Value, prefix: &str) {
         }
     }
 
+    let before = references(graph);
+
     // Pass 2: filter. Component / file / SBOM nodes: retain iff in kept_ids.
     // Relationship nodes: retain iff both endpoints are in kept_ids
     // (with `to` array pruning).
@@ -310,6 +335,17 @@ pub fn filter_spdx3_to_prefix(v: &mut serde_json::Value, prefix: &str) {
         node_spdxid(node)
             .map(|id| kept_ids.contains(id))
             .unwrap_or(false)
+    });
+
+    // Pass 3 (#1738): an agent (Person, Organization) that a node named
+    // before filtering, e.g. as a package's `suppliedBy`, stays only while a
+    // retained node still names it. Otherwise removing a component kept its
+    // supplier, an element nothing in the golden references. Agents nothing
+    // named to begin with (the creator, whose CreationInfo is masked) stay.
+    let after = references(graph);
+    graph.retain(|node| {
+        !matches!(node_type(node), Some("Person" | "Organization"))
+            || node_spdxid(node).is_none_or(|id| !before.contains(id) || after.contains(id))
     });
 }
 
