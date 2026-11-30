@@ -486,23 +486,23 @@ jobs:
           TARGET: ${{ matrix.target }}
           NOSTRIP: ${{ inputs.nostrip }}
         run: |
-          set -uo pipefail
+          set +e -uo pipefail
           mkdir -p out
           git clone --quiet "$URL" src && git -C src checkout --quiet "$SHA" && rm -rf src/.git
           ref="path:$PWD/src#packages.x86_64-linux.default"
           if [ "$NOSTRIP" = "true" ]; then
-            build=(nix build --impure --option allow-import-from-derivation "$IFD" --out-link result --expr \
+            build=(nix build --impure --option allow-import-from-derivation "$IFD" --no-link --print-out-paths --expr \
               "((builtins.getFlake \"path:$PWD/src\").packages.x86_64-linux.default).overrideAttrs (_: { dontStrip = true; })")
           else
-            build=(nix build --option allow-import-from-derivation "$IFD" --out-link result "$ref")
+            build=(nix build --option allow-import-from-derivation "$IFD" --no-link --print-out-paths "$ref")
           fi
-          if ! "${build[@]}" 2> "out/$TARGET.build.err"; then
+          if ! outs=$("${build[@]}" 2> "out/$TARGET.build.err") || [ -z "$outs" ]; then
             echo "build-failed nostrip=$NOSTRIP" > "out/$TARGET.status"
             sha256sum out/*; exit 0
           fi
-          echo "built nostrip=$NOSTRIP $(readlink result)" > "out/$TARGET.status"
-          nix path-info -r --json ./result > "out/$TARGET.path-info.json"
-          paths=$(nix path-info -r ./result)
+          echo "built nostrip=$NOSTRIP" $outs > "out/$TARGET.status"
+          nix path-info -r --json $outs > "out/$TARGET.path-info.json"
+          paths=$(nix path-info -r $outs)
           for p in $paths; do
             find "$p" -type f -print0 2>/dev/null | while IFS= read -r -d '' f; do
               if head -c4 "$f" 2>/dev/null | grep -q $'\x7fELF'; then
