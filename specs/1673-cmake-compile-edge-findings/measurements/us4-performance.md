@@ -42,9 +42,14 @@ criterion does not (16–17% on every rung). **The user accepted this on
 |---|---|---|---|---|---|
 | 10× | 2.122 s | 0.290 s | 0.022 s | **0.018 s** | 16.1% |
 | 100× | 51.934 s | 4.381 s | 0.170 s | **0.109 s** | 17.0% |
-| 1,000× | R1000_BEFORE | not run | 5.477 s | **1.007 s** | 16.5% |
+| 1,000× | ≈5,303 s (single run†) | not run | 5.477 s | **1.007 s** | 16.5% |
 
 Scan time without compile evidence: 0.094 s, 0.531 s and 5.112 s respectively.
+
+† One run of the pre-fix binary (`231edac0`) on the 1,000× tree: 5,308.5 s wall time,
+13:11–14:39. That's a single run, not a median of 5: at this cost, five runs would
+take about 7 hours. Its last ~7 minutes overlapped two pre-PR runs (14:17–14:25), so
+it is slightly high. Cost ≈ 5,308.5 − 5.112 (the without-median above) ≈ 5,303 s.
 
 Raw times (seconds):
 
@@ -94,7 +99,8 @@ zero point is per-process. Those runs are not used above.)
 
 - CycloneDX from the before binary and the final binary, compared as parsed JSON
   without `serialNumber` (a random UUID per run): **identical** on the 10× and
-  100× trees. 1,000×: R1000_IDENTITY.
+  100× trees, and on the 1,000× tree (the pre-fix single run against the final
+  binary's output; C246 `compile-edges: 1000` in both).
 - All 31 spec 1653 and 5 spec 1673 integration tests, and all 215 CMake unit
   tests (including the rule-order, tie, and build-root resolver tests), pass on
   each version.
