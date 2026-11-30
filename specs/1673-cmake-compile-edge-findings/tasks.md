@@ -199,7 +199,7 @@ before the story's verdict task is done (FR-003).
 - [X] T034 Write `F/measurements/README.md`: one line per story, linking its record and verdict, in the order of #1734's list. This is the text for SC-006.
 - [X] T035 Delete `.github/workflows/msvc-probe-1673.yml`, and confirm the US5 record carries its run ID (plan, R5).
 - [X] T036 Add the 1673 entry to `CLAUDE.md` "Recent Changes", describing only what landed. Do **not** run `update-agent-context.sh` again: it deletes older Recent Changes entries (seen during `/speckit-plan`).
-- [ ] T037 Run the pre-PR gate with default features and no `+toolchain`:
+- [X] T037 Run the pre-PR gate with default features and no `+toolchain`:
   `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
   Read `GATE_RESULT=` from the log. Don't pipe the gate through `head`.
 - [ ] T038 Open the PR (refs #1734, #1717). Its body has the T034 table and the mutation results. After merge, comment on #1734 with the T034 lines and close it (SC-006).
