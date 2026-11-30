@@ -349,3 +349,26 @@ fn cdx_root_retention_is_idempotent() {
     filter_cdx_to_js(&mut v);
     assert_eq!(once, v);
 }
+
+/// #1738: a supplier named only by a removed package goes with it. A
+/// supplier a kept package names stays, and so does an agent nothing named
+/// before filtering (the creator, referenced only from masked CreationInfo).
+#[test]
+fn spdx3_drops_an_agent_only_a_removed_component_named() {
+    let mut v = json!({"@graph": [
+        {"type": "SpdxDocument", "spdxId": "doc", "rootElement": ["root"]},
+        {"type": "Organization", "spdxId": "creator", "name": "waybill contributors"},
+        {"type": "Organization", "spdxId": "org-kept", "name": "kept supplier"},
+        {"type": "Organization", "spdxId": "org-gone", "name": "gone supplier"},
+        {"type": "software_Package", "spdxId": "root", "software_packageUrl": "pkg:hackage/root@1"},
+        {"type": "software_Package", "spdxId": "h", "software_packageUrl": "pkg:hackage/h@1", "suppliedBy": ["org-kept"]},
+        {"type": "software_Package", "spdxId": "c", "software_packageUrl": "pkg:cargo/c@1", "suppliedBy": ["org-gone"]}
+    ]});
+    filter_spdx3_to_prefix(&mut v, "pkg:hackage/");
+    let ids: Vec<&str> = v["@graph"].as_array().unwrap().iter().filter_map(|n| n["spdxId"].as_str()).collect();
+    // CONTROL: the component the agent hangs off was removed.
+    assert!(!ids.contains(&"c"), "{ids:?}");
+    assert!(!ids.contains(&"org-gone"), "{ids:?}");
+    assert!(ids.contains(&"org-kept"), "{ids:?}");
+    assert!(ids.contains(&"creator"), "{ids:?}");
+}
