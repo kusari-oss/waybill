@@ -8,7 +8,7 @@ repo=$(cd "$here/../../../.." && pwd)
 out=${1:?run.sh output dir}; k=${2:-pip4.4}
 reduce=$repo/specs/1653-cmake-build-tree/measurements/probe/reduce.py
 fx=$repo/waybill-cli/tests/fixtures/cmake_build_tree
-for cfg in paired build-root-prefix staged-subpackage archive-named-ep github-named plain-named; do
+for cfg in ${CONFIGS:-paired build-root-prefix staged-subpackage archive-named-ep github-named plain-named}; do
   dest=c1673-$cfg; [[ $cfg == paired ]] && dest=c1673-paired-search
   python3 -I -B "$reduce" "$out" "$k-$cfg" "$fx/$dest" "$cfg" "$here/project"
 done

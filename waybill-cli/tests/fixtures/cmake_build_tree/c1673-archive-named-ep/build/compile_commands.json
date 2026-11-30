@@ -1,13 +1,13 @@
 [
 {
   "directory": "@BUILD@",
-  "command": "/usr/bin/cc -I@BUILD@/foo_ep-prefix/src/foo_ep/include -isystem @SRC@/sysroot/include -o CMakeFiles/app.dir/a.c.o -c @SRC@/a.c",
+  "command": "/usr/bin/cc -I@BUILD@/foo_ep-prefix/src/foo_ep/include -isystem @PREFIX@/include -o CMakeFiles/app.dir/a.c.o -c @SRC@/a.c",
   "file": "@SRC@/a.c",
   "output": "@BUILD@/CMakeFiles/app.dir/a.c.o"
 },
 {
   "directory": "@BUILD@",
-  "command": "/usr/bin/cc -I@BUILD@/foo_ep-prefix/src/foo_ep/include -isystem @SRC@/sysroot/include -o CMakeFiles/app.dir/b.c.o -c @SRC@/b.c",
+  "command": "/usr/bin/cc -I@BUILD@/foo_ep-prefix/src/foo_ep/include -isystem @PREFIX@/include -o CMakeFiles/app.dir/b.c.o -c @SRC@/b.c",
   "file": "@SRC@/b.c",
   "output": "@BUILD@/CMakeFiles/app.dir/b.c.o"
 }

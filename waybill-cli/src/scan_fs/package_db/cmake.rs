@@ -491,8 +491,16 @@ fn compile_edges(
     let mechanism = |e: &PackageDbEntry| {
         e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()).map(str::to_string).unwrap_or_default()
     };
-    // Lower-cased name → entry: fetches first, then package searches; ties
-    // by PURL so the choice is stable.
+    // Lower-cased name → entry. FetchContent ranks 0; ExternalProject and a
+    // package search both rank 1 (`.min(1)`), and a tie between them goes to
+    // the lower PURL so the choice is stable. Spec 1673 US3 (#1734) measured
+    // the tie (an ExternalProject whose component takes another name than its
+    // declaration, beside a search of that name): it is decided for the search,
+    // which is right for the include that reaches it (rule 3, the search's
+    // install prefix), and invisible in the output because both already have a
+    // declaration edge from the same project. Ranking the fetch first would
+    // attribute an installed prefix's include to the fetch. See
+    // specs/1673-cmake-compile-edge-findings/measurements/us3-ranking.md.
     let mut by_name: BTreeMap<String, (usize, String, usize)> = BTreeMap::new();
     for (i, e) in entries.iter().enumerate() {
         let m = mechanism(e);

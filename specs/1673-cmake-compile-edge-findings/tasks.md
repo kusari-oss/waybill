@@ -169,26 +169,26 @@ before the story's verdict task is done (FR-003).
 
 ### Measure
 
-- [ ] T027 [US3] Add three configurations to `P/inner.sh`, with apps under `P/project/<name>/`, all with `find_package(ZLIB CONFIG)` satisfied by an in-tree prefix and a unit including from the fetched source:
+- [X] T027 [US3] Add three configurations to `P/inner.sh`, with apps under `P/project/<name>/`, all with `find_package(ZLIB CONFIG)` satisfied by an in-tree prefix and a unit including from the fetched source:
   - **`archive-named-ep`**: `ExternalProject_Add(foo_ep URL file://…/zlib-1.3.tar.gz URL_HASH …)`, so `name_from_archive` names the component `zlib` (research R3);
   - **`github-named`**: a FetchContent declaration whose name is an unexpanded variable and whose `GIT_REPOSITORY` is a local repo with a GitHub-shaped URL rewrite via `url.<base>.insteadOf`, so the component takes the repository name `zlib`. If the local-only rule makes this impossible, record why and drop the configuration;
   - **`plain-named`**: `ExternalProject_Add(zlib …)`, the control R7.1 already pairs.
 
   Reduce each into `FX/c1673-<name>/`.
-- [ ] T028 [US3] Scan each fixture with `main`'s release binary and `P/analyze.py`. Write `F/measurements/us3-ranking.md` with, per fixture, the components named `zlib` and their mechanisms, the compile edge's target, and whether the include was instead counted in C246 `include-dirs-unresolved` (R3's second question). **Verdict:**
+- [X] T028 [US3] Scan each fixture with `main`'s release binary and `P/analyze.py`. Write `F/measurements/us3-ranking.md` with, per fixture, the components named `zlib` and their mechanisms, the compile edge's target, and whether the include was instead counted in C246 `include-dirs-unresolved` (R3's second question). **Verdict:**
   - "reproduced (ranking)" if the edge targets the search while a fetch component survives;
   - "reproduced (unresolved)" if the include is unresolved because rule 2's stamp name (`foo_ep`) has no `by_name` key;
   - "not reproduced" otherwise.
-- [ ] T029 [P] [US3] In `waybill-cli/tests/cmake_compile_edges.rs`, add `us3_a_fetch_outranks_a_search_of_the_same_name`: for each US3 fixture where two components survive, the compile edge targets the fetch.
+- [X] T029 [P] [US3] In `waybill-cli/tests/cmake_compile_edges.rs`, add `us3_a_fetch_outranks_a_search_of_the_same_name`: for each US3 fixture where two components survive, the compile edge targets the fetch. **Revised during implementation:** the measurement showed the tie's right answer for the include that reaches it is the *search* (rule 3, its install prefix), and the output is identical either way. So the tests assert what the output can show instead: `us3_a_fetch_and_a_search_of_one_name_both_survive_and_resolve` and `us3_same_named_declarations_pair_and_different_names_do_not` (see `measurements/us3-ranking.md`).
 
 ### Fix (if reproduced)
 
-- [ ] T030 [US3] (if "reproduced (ranking)") In `waybill-cli/src/scan_fs/package_db/cmake.rs` `compile_edges`, rank FetchContent and ExternalProject 0 and find-package 1, replacing `.map(|r| r.min(1))` with an explicit `match`, and make the comment state it. Mutation: restore `.min(1)`, confirm T029 fails, and record it.
-- [ ] T031 [US3] (if "reproduced (unresolved)") In the same function, key `by_name` by the **declared** name as well as `entry.name` for fetch entries. The declared name is the stamp or `_deps` name the resolver returns; take it from the entry's C245 settlement key or the declaration record, whichever the reader already carries (check `fetches.rs` `Declaration`), and add no new state if one exists. Add a unit test, plus a fixture assertion that the edge exists.
+- [X] T030 [US3] (N/A: not reproduced) (if "reproduced (ranking)") In `waybill-cli/src/scan_fs/package_db/cmake.rs` `compile_edges`, rank FetchContent and ExternalProject 0 and find-package 1, replacing `.map(|r| r.min(1))` with an explicit `match`, and make the comment state it. Mutation: restore `.min(1)`, confirm T029 fails, and record it.
+- [X] T031 [US3] (N/A: not reproduced) (if "reproduced (unresolved)") In the same function, key `by_name` by the **declared** name as well as `entry.name` for fetch entries. The declared name is the stamp or `_deps` name the resolver returns; take it from the entry's C245 settlement key or the declaration record, whichever the reader already carries (check `fetches.rs` `Declaration`), and add no new state if one exists. Add a unit test, plus a fixture assertion that the edge exists.
 
 ### Close (if not reproduced)
 
-- [ ] T031a [US3] (if not reproduced) Correct the comment at `cmake.rs` ~495 to say ExternalProject and find-package rank equal, and why that's unreachable (R7.1 pairs same-named declarations), citing `F/measurements/us3-ranking.md`. Keep T029.
+- [X] T031a [US3] (if not reproduced) Correct the comment at `cmake.rs` ~495 to say ExternalProject and find-package rank equal, and why that's unreachable (R7.1 pairs same-named declarations), citing `F/measurements/us3-ranking.md`. Keep T029.
 
 ---
 

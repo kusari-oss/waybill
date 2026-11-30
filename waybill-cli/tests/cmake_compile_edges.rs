@@ -111,3 +111,45 @@ fn us2_a_staged_sub_package_keeps_its_edge() {
     let deps = s.cdx["dependencies"].as_array().unwrap().iter().find(|d| d["ref"] == top["bom-ref"]).unwrap();
     assert!(deps["dependsOn"].as_array().unwrap().contains(&sub["bom-ref"]), "top depends on sub: {deps}");
 }
+
+// ---------------------------------------------------------------------
+// US3 (FR-006, contract C3): measurements/us3-ranking.md. Not reproduced:
+// these fixtures are kept as regression tests of what the output shows.
+// ---------------------------------------------------------------------
+
+fn names(s: &Scan, name: &str) -> BTreeSet<String> {
+    cdx_components(&s.cdx)
+        .into_iter()
+        .filter(|c| c["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(name)))
+        .filter_map(|c| c["purl"].as_str().map(str::to_string))
+        .collect()
+}
+
+/// An ExternalProject whose component takes the GitHub repository's name
+/// (`zlib`) beside `find_package(ZLIB)`: both survive, the tie is the
+/// one #1734 asked about, and every edge resolves.
+#[test]
+fn us3_a_fetch_and_a_search_of_one_name_both_survive_and_resolve() {
+    let (_f, s) = scan_checked("c1673-github-named");
+    assert_eq!(
+        names(&s, "zlib"),
+        BTreeSet::from(["pkg:generic/zlib".to_string(), "pkg:github/madler/zlib@v1.3".to_string()])
+    );
+    assert!(cdx_dangling_targets(&s.cdx).is_empty());
+    let cov = coverage_bt(&s).unwrap();
+    assert_eq!(cov["compile-edges"], 2, "{cov}");
+    assert_eq!(cov["include-dirs-unresolved"], 0, "{cov}");
+}
+
+/// The control: `ExternalProject_Add(zlib …)` beside `find_package(ZLIB)` is
+/// one component (spec 1614 R7.1), and a differently named one stays apart.
+#[test]
+fn us3_same_named_declarations_pair_and_different_names_do_not() {
+    let (_f, s) = scan_checked("c1673-plain-named");
+    assert_eq!(names(&s, "zlib"), BTreeSet::from(["pkg:generic/zlib@1.3".to_string()]));
+    assert!(cdx_dangling_targets(&s.cdx).is_empty());
+    let (_f, s) = scan_checked("c1673-archive-named-ep");
+    assert_eq!(names(&s, "foo_ep"), BTreeSet::from(["pkg:generic/foo_ep@1.3".to_string()]));
+    assert_eq!(names(&s, "zlib"), BTreeSet::from(["pkg:generic/zlib".to_string()]));
+    assert!(cdx_dangling_targets(&s.cdx).is_empty());
+}

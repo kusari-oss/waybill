@@ -32,7 +32,13 @@ run() { # cmake key, configuration
   rm -rf "$b"; mkdir -p "$b/.cmake/api/v1/query"
   touch "$b/.cmake/api/v1/query/codemodel-v2" "$b/.cmake/api/v1/query/cache-v2"
   {
-    "$cm" -S "$SRC/$cfg" -B "$b" -G Ninja -DDEPS="$WORK/deps" &&
+    local extra=()
+  # US3: ZLIB installed outside the source tree, at the prefix reduce.py maps to @PREFIX@.
+  case $cfg in archive-named-ep|github-named|plain-named)
+    rm -rf "$WORK/prefix-$k" && cp -r "$WORK/deps/zlib-prefix" "$WORK/prefix-$k"
+    extra=(-DCMAKE_PREFIX_PATH="$WORK/prefix-$k");;
+  esac
+  "$cm" -S "$SRC/$cfg" -B "$b" -G Ninja -DDEPS="$WORK/deps" "${extra[@]}" &&
     "$cm" --build "$b" &&
     # US2: the second configure finds the package the build installed.
     { [[ $cfg != build-root-prefix && $cfg != staged-subpackage ]] || "$cm" -S "$SRC/$cfg" -B "$b"; }
@@ -44,7 +50,8 @@ run() { # cmake key, configuration
 
 : > "$OUT/runs.txt"
 for k in pip3.31 pip4.4; do
-  for cfg in paired build-root-prefix staged-subpackage archive-named-ep github-named plain-named; do
+  # CONFIGS (space-separated) narrows the run, so a fixture can be regenerated alone.
+  for cfg in ${CONFIGS:-paired build-root-prefix staged-subpackage archive-named-ep github-named plain-named}; do
     run "$k" "$cfg"
   done
 done

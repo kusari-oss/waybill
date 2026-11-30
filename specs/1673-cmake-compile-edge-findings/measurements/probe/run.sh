@@ -10,7 +10,7 @@ mkdir -p "$out"
 image=debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 docker pull -q "$image" >/dev/null
 echo "$image" > "$out/image.txt"
-docker run --rm -v "$here:/probe:ro" -v "$(cd "$out" && pwd):/out" "$image" bash -c '
+docker run --rm -e CONFIGS="${CONFIGS:-}" -v "$here:/probe:ro" -v "$(cd "$out" && pwd):/out" "$image" bash -c '
   set -euo pipefail
   apt-get update -qq >/dev/null
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \

@@ -6,7 +6,9 @@ project(us3 LANGUAGES C)
 string(TOLOWER "ZLIBDEP" DEPNAME)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(ExternalProject)
-list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/sysroot")
+# ZLIB is installed outside the source tree (CMAKE_PREFIX_PATH, set by inner.sh),
+# so its config file is not one the tree provides (spec 1614 R9) and the
+# find_package search survives as a component beside the fetch.
 find_package(ZLIB CONFIG REQUIRED)
 ExternalProject_Add(${DEPNAME}
   GIT_REPOSITORY https://github.com/madler/zlib.git
