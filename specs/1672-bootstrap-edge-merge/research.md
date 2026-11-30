@@ -135,3 +135,14 @@ In every row the decision reads a derivation's compiler, never a name (FR-003).
   which one failed.
 - **Alternatives:** extending I12 with a second kind was rejected because I12's
   `KINDS` is single by design (the comment at `bootstrap_boot_scope.rs:26`).
+
+## R8 — The cause, traced (2026-11-30)
+
+The cause is static linking's lift of declared relations. Each relation landed
+on every build of the target package, so a project build linked a bootstrap
+build of `hashable`, and through it `os-string-2.0.10`. The fix makes each
+relation land only on its own compiler's build. See
+`measurements/os-string-builds.md`, "Why it read as runtime".
+
+This supersedes R6. R7 holds; I13's shape is "depends on a bootstrap boot
+library and on no project-compiler one", not the contract's first draft.

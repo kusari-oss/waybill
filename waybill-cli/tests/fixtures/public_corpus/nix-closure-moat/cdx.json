@@ -58126,6 +58126,7 @@
         }
       ],
       "purl": "pkg:hackage/os-string@2.0.10",
+      "scope": "excluded",
       "type": "library",
       "version": "2.0.10"
     },

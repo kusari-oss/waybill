@@ -1,22 +1,18 @@
 # Contract: invariant I13
 
-**Kind:** `runtime-component-reaches-only-bootstrap-libraries`
-**Applies to:** documents that contain at least one C218 `ghc-binary-*`
-component; otherwise `NotApplicable`.
+**Kind:** `bootstrap-only-build-read-as-runtime`
 
-**Fails when** a component meets all of these:
+**Subjects:** Haskell components (`pkg:hackage/`) without C218 whose CycloneDX
+dependencies reach at least one `ghc-binary-*` boot library and no
+project-compiler boot library. When there are none, the row reports
+`NotApplicable`.
 
-1. It is not a boot library (it has no C218).
-2. It carries no non-runtime marker: CycloneDX `scope` is not `excluded` or
-   `optional`, and no `NotInArtifact` evidence is present.
-3. It has at least one outgoing dependency edge, and every one of them goes to a
-   bootstrap boot library.
-4. A runtime-typed edge points to it: SPDX 2.3 `DEPENDS_ON`, or SPDX 3 `dependsOn`
-   with no scope or `runtime`.
+**Fails when** a subject reads as runtime in any format:
 
-The check is evaluated per format and reported as `purl (formats)`. The example
-is the lowest purl in sort order, as in I12.
+- CycloneDX: no `scope` of `excluded` or `optional`.
+- SPDX 2.3: a `DEPENDS_ON` into it.
+- SPDX 3: a `dependsOn` into it with no scope or `scope: runtime`.
 
-**Must pass:** all five closure goldens after the fix (SC-002). Under branch
-(c), the cells are declared in `invariant-declarations.toml` with the record as
-the reason, rather than passing.
+The example is `purl (formats)`, using the lowest PURL in sort order.
+
+**Must pass:** all five closure goldens after regeneration (SC-002).

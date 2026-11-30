@@ -62,21 +62,50 @@ BUILD y24vh9fv…-os-string-2.0.6.drv  ghc: ghc-9.6.6         consumer: hashable
 - **openai is clean for the opposite reason.** GHC 9.6.6 ships no `os-string`, so
   the project compiler builds it too, and the component really is runtime.
 
-**Proposed fix.** This is not yet applied and needs approval, because it extends
-R6. A non-boot closure member whose builds were all compiled by a bootstrap
-compiler (`ClosureCompilers.by_member` holds only bootstrap releases, none of them
-the project's) gets `NotInArtifact` / `BootstrapCompiler`, as 1671 does for boot
-libraries. The existing `type_artifact_absent_edges` then retypes
-`hashable → os-string@2.0.10` as a build dependency. The decision is by compiler,
-not by name (FR-003).
+**Superseded by the trace below.** The fix first proposed here, which marked
+bootstrap-only members not in the artifact, worked: only `os-string@2.0.10`
+moved on moat. But it masked the cause, and was dropped (2026-11-30).
 
-Not yet measured: how many other members have that shape. R3's sources without a
-twin (shake, alex, filepattern, js-*, …) are mostly already `excluded`, so the
-golden churn is predicted to be `os-string@2.0.10` alone. That is a prediction.
+## Why it read as runtime (traced 2026-11-30)
 
-## FR-002 / T007
+**Local repro.** A stub-nix scan of the moat capture against the cached pinned
+clone (`…/repo`) and the cached nixpkgs package set `a799d3e3` reproduces the
+golden's CycloneDX scopes exactly: 0 differing lines on main.
 
-Not run. The proposed fix changes the scope of the target and leaves every
-producer's edges as they are, so which producer emits `hashable → os-string@2.0.10`
-doesn't change the fix. If (d) is rejected in favour of an edge change, T007 runs
-first.
+**Mechanism.** It is static linking, rule 4 of the walk, measured with
+temporary instrumentation in `static_link_set`, since reverted:
+
+1. The walk reaches the project build of `hashable` through `case-insensitive`
+   (`artifact-path.py`: reached 125 derivations, no `os-string`).
+2. Confirmed packages (`aeson`, `lens`, `async`, `scientific`, …) have declared
+   relations to `hashable@1.5.1.0`. `DeclaredEdges::from_document` lifted each
+   one onto **both** `hashable` derivations, including the `ghc-binary-9.8.4`
+   build.
+3. That build is not confirmed, so static linking follows its
+   `propagatedBuildInputs`, which reach `os-string-2.0.10.drv`.
+
+This is a compiler-blind join at the derivation level: hypothesis (b), one
+layer below where R4 looked.
+
+**Fix.** A declared relation lands only on the target build its source's
+compiler compiled (`closure_compilers::compiler_of`). An unknown compiler on
+either side keeps the edge.
+
+**Effect on the local moat repro, main against branch:**
+
+- CycloneDX: `os-string@2.0.10` goes from required to `excluded`; C203 stays
+  `reachability-walk`.
+- SPDX 2.3: `DEPENDS_ON hashable→os-string@2.0.10` becomes `BUILD_DEPENDENCY_OF`,
+  and a `BUILD_TOOL_OF os-string@2.0.10→moat` is added.
+- SPDX 3: the same edge gains `scope: build`, and a `usesTool` is added.
+
+Nothing else changed in any format.
+
+**Mutation.** Restoring the compiler-blind lift fails the unit test
+`m1672_a_declared_edge_lands_only_on_the_same_compilers_build`, and fails the
+fixture test `bootstrap_only_reach::m1672_a_build_only_the_bootstrap_compiler_built_is_not_statically_linked`
+(`left: None, right: Some("excluded")`).
+
+**I13** on the pre-fix goldens: it fails on moat and shellcheck with
+`os-string@2.0.10 (cdx, spdx23, spdx3)`, and does not apply on openai,
+slack-web and slacklinker.

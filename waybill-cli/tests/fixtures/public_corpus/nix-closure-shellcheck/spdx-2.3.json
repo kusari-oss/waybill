@@ -83606,7 +83606,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"statically-linked\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -152641,6 +152641,16 @@
       "spdxElementId": "SPDXRef-Package-6TLRMFPC54JYPJGV"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-M2K6B2JONFIBSVZQ",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-6TMQXAMMZL5QCQQV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relationshipType": "BUILD_TOOL_OF",
+      "spdxElementId": "SPDXRef-Package-6TMQXAMMZL5QCQQV"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-7CU4GO3PWR3A6OLQ",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-6TSN3LEAMDBPBTXK"
@@ -181814,11 +181824,6 @@
       "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
       "relationshipType": "BUILD_TOOL_OF",
       "spdxElementId": "SPDXRef-Package-LZJWQIE5U4UK76UJ"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-6TMQXAMMZL5QCQQV",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-M2K6B2JONFIBSVZQ"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-DNRYL7SWPYIIBFZO",
