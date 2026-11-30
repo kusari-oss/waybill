@@ -79,7 +79,7 @@ The two candidates already have declaration edges from the same project, so
 which one the compile edge picks doesn't show. The variant was reverted and the
 source rebuilt clean.
 
-## Latent risk (follow-up issue, not fixed here)
+## Latent risk (#1757, not fixed here)
 
 The right answer here comes from PURL sort order (`generic` < `github`). A
 fetch whose PURL type sorts before `generic` (`pkg:bitbucket/…`) would win the
@@ -88,7 +88,7 @@ while both candidates have declaration edges from the compiling project. It woul
 show when the search is declared by a different owner. The robust rule is to
 rank by the resolution rule, not by mechanism: rules 1–2 identify a fetch, and
 rule 3 identifies a package search. That isn't reproduced, so FR-003 holds it
-back; it's proposed as a follow-up to #1734.
+back. Filed as #1757.
 
 ## Close (T031a)
 
