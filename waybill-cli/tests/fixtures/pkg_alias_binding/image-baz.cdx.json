@@ -64,6 +64,18 @@
   ],
   "compositions": [
     {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/baz?file-sha256=446db4a0be0f85cb27407792fd4ff3de0a60a92b1055dc14ee810483df82b5c9"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/baz?file-sha256=446db4a0be0f85cb27407792fd4ff3de0a60a92b1055dc14ee810483df82b5c9"
+      ]
+    },
+    {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
         "waybill-test:latest@0.0.0"

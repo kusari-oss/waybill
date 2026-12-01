@@ -141,6 +141,18 @@
       "type": "software_Package"
     },
     {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6ROT4MOY7IH24Q27",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-MGAPEKMHQAWQLG2Y",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "incomplete",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-XHK3XYKY5BUSVNTR",
       "relationshipType": "dependsOn",
@@ -150,6 +162,39 @@
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6ROT4MOY7IH24Q27",
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JUTW2MKMGN23FCQ7",
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZJPYBZFD26P2NEGG"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JUTW2MKMGN23FCQ7",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-O6K6SWKTCQQHKU4Z",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZJPYBZFD26P2NEGG",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-T5LWMVAEACUVV7BK",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5OIETPXVQ2XB3CWP",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-WWUOOKGMDH7VFECH",
+      "to": [
+        "NoAssertionElement"
       ],
       "type": "Relationship"
     },

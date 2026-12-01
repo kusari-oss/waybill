@@ -173,6 +173,17 @@
       "type": "Relationship"
     },
     {
+      "completeness": "noAssertion",
+      "creationInfo": "_:creation-info",
+      "from": "https://waybill.kusari.dev/spdx3/doc-IWCDXC4RKDTTBFHB4FGO6ZQV/pkg-RI7DYUP7YVSLGONA",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-IWCDXC4RKDTTBFHB4FGO6ZQV/rel-O265TKWK72V3DBMU",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
       "creationInfo": "_:creation-info",
       "from": "https://waybill.kusari.dev/spdx3/doc-IWCDXC4RKDTTBFHB4FGO6ZQV",
       "relationshipType": "describes",

@@ -205,6 +205,21 @@
   ],
   "compositions": [
     {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:bazel/abseil-cpp@20240722.0",
+        "pkg:bazel/googletest@1.14.0",
+        "pkg:bazel/rules_foo@deadbee",
+        "pkg:bazel/rules_python@0.30.0"
+      ],
+      "dependencies": [
+        "pkg:bazel/abseil-cpp@20240722.0",
+        "pkg:bazel/googletest@1.14.0",
+        "pkg:bazel/rules_foo@deadbee",
+        "pkg:bazel/rules_python@0.30.0"
+      ]
+    },
+    {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
         "bazel@0.0.0"

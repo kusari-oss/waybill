@@ -410,7 +410,14 @@ fn a_matrix_diff_shows_which_targets_a_change_reached() {
 
     assert_eq!(
         moved,
-        vec!["I7/go-cobra".to_string(), "I7/npm-express".to_string()],
+        // Spec 1677: an injected component is in no composition, which I15
+        // reports as well as I7's "unreachable and unexplained".
+        vec![
+            "I15/go-cobra".to_string(),
+            "I15/npm-express".to_string(),
+            "I7/go-cobra".to_string(),
+            "I7/npm-express".to_string(),
+        ],
         "the diff must name exactly the cells the change reached, and nothing else.\n\
          baseline: {}\nmutated:  {}",
         base_path.display(),

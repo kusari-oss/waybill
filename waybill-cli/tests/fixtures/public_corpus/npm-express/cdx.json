@@ -2368,7 +2368,13 @@
   ],
   "compositions": [
     {
-      "aggregate": "complete",
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=aa8b520c40aa78e5a2ddd5f8c2fe610f95a5fcb6b7d9b5766a3a765d70ea9977"
+      ]
+    },
+    {
+      "aggregate": "unknown",
       "assemblies": [
         "pkg:npm/accepts",
         "pkg:npm/after",
@@ -2419,6 +2425,7 @@
     {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:generic/file-tier?content-sha256=aa8b520c40aa78e5a2ddd5f8c2fe610f95a5fcb6b7d9b5766a3a765d70ea9977",
         "pkg:npm/accepts",
         "pkg:npm/after",
         "pkg:npm/body-parser",

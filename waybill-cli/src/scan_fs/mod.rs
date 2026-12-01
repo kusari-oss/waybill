@@ -29,6 +29,7 @@ pub(crate) mod cmake_link_attach;
 pub(crate) mod cmake_search_pair;
 pub(crate) mod file_tier;
 pub(crate) mod library_identity;
+pub(crate) mod inventory_evidence;
 pub(crate) mod lock_scope;
 #[cfg(feature = "oci-registry")]
 pub mod oci_pull;
@@ -95,14 +96,12 @@ pub struct ScanResult {
     /// which is the distinction an auditor needs (FR-005a).
     pub unresolved_declared_dep_count: usize,
     pub relationships: Vec<Relationship>,
-    /// PURL ecosystem identifiers (e.g. `"deb"`, `"apk"`) whose installed
-    /// database was read in full during this scan. Each listed ecosystem
-    /// gets its own `aggregate: complete` record in the CycloneDX
-    /// `compositions[]` section — consumers then know the dpkg subset is
-    /// authoritative even when the surrounding SBOM is
-    /// `incomplete_first_party_only`. Empty when no dbs were read (pure
-    /// artefact-file scan or `--no-package-db`).
-    pub complete_ecosystems: Vec<String>,
+    /// Spec 1677 — PURL types with whole-inventory evidence: an entry that
+    /// enumerates the whole ecosystem (a package database, a lockfile, a build
+    /// closure, a binary's BuildInfo), first-party main modules excluded
+    /// (`inventory_evidence.rs`). CycloneDX `compositions` marks an
+    /// ecosystem's `assemblies` `complete` only with it. Sorted.
+    pub inventory_evidence: Vec<String>,
     /// Feature 005 SC-009 — `/etc/os-release` fields the package-db
     /// readers tried to read but found absent/empty. Surfaced into the
     /// SBOM's `metadata.properties` as `waybill:os-release-missing-fields`
@@ -463,7 +462,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
     // one-hash-per-package source inside the db itself). Also the
     // source of the dependency graph.
     let mut relationships: Vec<Relationship> = Vec::new();
-    let mut complete_ecosystems: Vec<String> = Vec::new();
+    let mut inventory_evidence: Vec<String> = Vec::new();
     // Feature 005 SC-009: scan-time diagnostics (missing os-release
     // fields). Carried from DbScanResult into the ScanResult so the
     // CycloneDX metadata builder can surface them.
@@ -758,123 +757,12 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             };
         }
 
-        // Record which ecosystems actually had a populated db — each
-        // produces its own `aggregate: complete` compositions entry.
-        // A pypi entry marks the ecosystem complete when it came from
-        // an authoritative source (`sbom_tier` is "deployed" or
-        // "source"). Design-tier entries (requirements.txt range specs)
-        // do NOT trigger completeness per FR-019 / research R13.
-        let mut saw_deb = false;
-        let mut saw_apk = false;
-        let mut saw_pypi_authoritative = false;
-        let mut saw_npm_authoritative = false;
-        let mut saw_golang_authoritative = false;
-        let mut saw_cargo_authoritative = false;
-        let mut saw_gem_authoritative = false;
-        let mut saw_maven_authoritative = false;
-        let mut saw_rpm_authoritative = false;
-        for e in &db_entries {
-            if !saw_deb && e.source_path.contains("dpkg/status") {
-                saw_deb = true;
-            }
-            if !saw_apk && e.source_path.contains("apk/db/installed") {
-                saw_apk = true;
-            }
-            if !saw_pypi_authoritative
-                && e.purl.ecosystem() == "pypi"
-                && matches!(
-                    e.sbom_tier.as_deref(),
-                    Some("deployed") | Some("source")
-                )
-            {
-                saw_pypi_authoritative = true;
-            }
-            // npm ecosystem completeness mirrors pypi: only authoritative
-            // sources (lockfile = `source`, node_modules = `deployed`)
-            // count. `design` tier (root package.json fallback) does NOT
-            // trigger completeness — it's unresolved range specs.
-            if !saw_npm_authoritative
-                && e.purl.ecosystem() == "npm"
-                && matches!(
-                    e.sbom_tier.as_deref(),
-                    Some("deployed") | Some("source")
-                )
-            {
-                saw_npm_authoritative = true;
-            }
-            // Go ecosystem completeness: either source-tier (go.sum)
-            // OR analyzed-tier (binary BuildInfo) counts as
-            // authoritative. A scratch/distroless image scan is
-            // legitimately "complete" from the binary alone because
-            // the binary IS the whole ecosystem there.
-            if !saw_golang_authoritative
-                && e.purl.ecosystem() == "golang"
-                && matches!(
-                    e.sbom_tier.as_deref(),
-                    Some("analyzed") | Some("source")
-                )
-            {
-                saw_golang_authoritative = true;
-            }
-            // Cargo ecosystem completeness: Cargo.lock resolves
-            // every transitive dep to an exact version, so
-            // any source-tier entry marks the ecosystem complete.
-            if !saw_cargo_authoritative
-                && e.purl.ecosystem() == "cargo"
-                && matches!(e.sbom_tier.as_deref(), Some("source"))
-            {
-                saw_cargo_authoritative = true;
-            }
-            if !saw_gem_authoritative
-                && e.purl.ecosystem() == "gem"
-                && matches!(e.sbom_tier.as_deref(), Some("source"))
-            {
-                saw_gem_authoritative = true;
-            }
-            // Maven completeness: source-tier pom.xml only. JAR scans
-            // are analyzed-tier subsets — not authoritative for the
-            // ecosystem. Per T054, a design-tier placeholder
-            // dependency does NOT mark the ecosystem complete.
-            if !saw_maven_authoritative
-                && e.purl.ecosystem() == "maven"
-                && matches!(e.sbom_tier.as_deref(), Some("source"))
-            {
-                saw_maven_authoritative = true;
-            }
-            // RPM: rpmdb-sourced entries are always deployed-tier and
-            // cover the whole installed set, so any rpm entry marks
-            // the ecosystem complete.
-            if !saw_rpm_authoritative && e.purl.ecosystem() == "rpm" {
-                saw_rpm_authoritative = true;
-            }
-        }
-        if saw_deb {
-            complete_ecosystems.push("deb".to_string());
-        }
-        if saw_apk {
-            complete_ecosystems.push("apk".to_string());
-        }
-        if saw_pypi_authoritative {
-            complete_ecosystems.push("pypi".to_string());
-        }
-        if saw_npm_authoritative {
-            complete_ecosystems.push("npm".to_string());
-        }
-        if saw_golang_authoritative {
-            complete_ecosystems.push("golang".to_string());
-        }
-        if saw_cargo_authoritative {
-            complete_ecosystems.push("cargo".to_string());
-        }
-        if saw_gem_authoritative {
-            complete_ecosystems.push("gem".to_string());
-        }
-        if saw_maven_authoritative {
-            complete_ecosystems.push("maven".to_string());
-        }
-        if saw_rpm_authoritative {
-            complete_ecosystems.push("rpm".to_string());
-        }
+        // Spec 1677 (#1765, #1766): the ecosystems with whole-inventory
+        // evidence. CycloneDX `compositions` marks `assemblies` `complete` only
+        // with it. Per-ecosystem rules for the nine covered before, a default
+        // for the rest, and a first-party main module never counts
+        // (`inventory_evidence.rs`).
+        inventory_evidence = self::inventory_evidence::inventory_evidence(&db_entries);
 
         // Index by (ecosystem, canonical-name) for dependency-edge
         // lookup. Keyed per-ecosystem so a `libc6` deb never collides
@@ -1886,7 +1774,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         non_runtime_declared_anchors,
         components,
         relationships,
-        complete_ecosystems,
+        inventory_evidence,
         os_release_missing_fields,
         go_transitive_coverage,
         go_transitive_fallback_count,

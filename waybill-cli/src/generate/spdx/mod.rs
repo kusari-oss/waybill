@@ -397,7 +397,7 @@ mod tests {
             components: comps,
             relationships: &[],
             integrity: integ,
-            complete_ecosystems: &[],
+            inventory_evidence: &[],
             os_release_missing_fields: &[],
             go_transitive_coverage: None,
             go_transitive_fallback_count: None,
@@ -648,7 +648,7 @@ mod tests {
         for override_root in [false, true] {
             let mut arts = mk_artifacts(&comps, &integ);
             arts.relationships = &rels;
-            arts.complete_ecosystems = &ecosystems;
+            arts.inventory_evidence = &ecosystems;
             if override_root {
                 arts.root_override = crate::generate::RootComponentOverride {
                     name: Some("renamed".to_string()),

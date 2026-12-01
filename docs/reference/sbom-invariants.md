@@ -97,6 +97,19 @@ For the per-annotation wire shapes these invariants read, see
 | I12 | A bootstrap compiler's boot library carries a non-runtime marker in every format | at least one component's C218 compiler is a bootstrap release (`ghc-binary-*`) | `bootstrap-boot-library-read-as-runtime` | Active |
 | I13 | A package only a bootstrap compiler built carries a non-runtime marker in every format | at least one Haskell component depends on a bootstrap boot library and on no project-compiler boot library | `bootstrap-only-build-read-as-runtime` | Active |
 | I14 | When the project compiler's output ships, its whole boot-library set is in the document, and what was added for it reads as installed in every format | C219 names an in-table project compiler that is a closure member | `whole-boot-set-incomplete`, `compiler-output-present-misplaced` | Active |
+| I15 | Every component is in a composition, and no ecosystem's `assemblies` is `complete` while the document's completeness reason says members may be missing | the CycloneDX document has `compositions` and a component besides the root | `component-in-no-composition`, `assemblies-complete-over-unresolved` | Active |
+
+### I15
+
+**Catches**: a non-root component listed in no CycloneDX `compositions[]` record's `assemblies`; and an ecosystem whose components sit in an `aggregate: complete` record's `assemblies` while `waybill:graph-completeness-reason` says that ecosystem may be missing members. Spec 1677 (#1765, #1766).
+
+**Identified** from the CycloneDX document alone: the root is `metadata.component`; components are walked recursively; a component's ecosystem is its PURL type. The reason string says members may be missing when it names the ecosystem under `manifest-unread` or `project-discovery-scope`; under `transitive-edges-unresolvable`, but only if a design-tier component of that ecosystem has no same-package `source`/`deployed`/`build` twin; or when `closure-declarations-unconsulted` or `closure-contents-unread` is present, which names every ecosystem. An analyzed-tier naming (a Go binary's BuildInfo) is about edges, not inventory, and is not a violation.
+
+**Why it matters.** `compositions` is the native CycloneDX statement of how complete an inventory is, and standards-aware consumers read it instead of `waybill:*` annotations (Principle V). Measured before the spec (`specs/1677-cdx-compositions/measurements/compositions.md`): 25 of 28 corpus documents had components in no composition (10,899 in all, every Hackage component among them), and `npm-express` marked npm `complete` over 43 unresolved declarations in the same document whose reason said `transitive-edges-unresolvable: npm`.
+
+**Boundary with I5:** I5 is about the document-level graph verdict and reachability; this row is about the per-ecosystem inventory claim.
+
+**When it fires:** check that `generate::cyclonedx::compositions::coverage` still covers every group present, that `inventory_signal` still classifies the reason code involved (it is an exhaustive `match`), and that `scan_fs::inventory_evidence` still excludes main modules.
 
 ### I14
 

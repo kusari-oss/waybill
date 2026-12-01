@@ -109,6 +109,20 @@
   ],
   "compositions": [
     {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/libwaybill_fixture_lib.so.1.2.3?file-sha256=d347d83f94ac9e0f40dfe78c70c6f40833baa84aeea9946f7c22d02a5f38ccb8",
+        "pkg:generic/waybill_fixture_lib@1.2.3"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/libwaybill_fixture_lib.so.1.2.3?file-sha256=d347d83f94ac9e0f40dfe78c70c6f40833baa84aeea9946f7c22d02a5f38ccb8",
+        "pkg:generic/waybill_fixture_lib@1.2.3"
+      ]
+    },
+    {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
         "waybill-fixture-tree@0.0.0"
