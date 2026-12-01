@@ -141,8 +141,8 @@ placeholders already exist from spec 1673.
 ## Phase 6: Polish & Cross-Cutting
 
 - [X] T022 Run the pre-PR gate on default features, with no `+toolchain` (spec 1673's command, quickstart "Gate"), and check its own exit status and both `--expect` lines. Record the `Summary` line in `F/measurements/us1-tie.md`. FR-008: `git diff --exit-code 1673-cmake-compile-edge-findings -- Cargo.lock ':(glob)**/Cargo.toml'` must exit 0.
-- [ ] T023 Commit and push `1677-compile-edge-rule-rank`. Open a draft PR with **base `1673-cmake-compile-edge-findings`** (stacked on #1758), body: verdict table, mutation result (if US2), gate summary, "Refs #1757, #1734, #1758", ending with the Claude Code attribution line. Once #1758 merges, rebase onto `main` and retarget the base to `main`.
-- [ ] T024 Comment on #1757 with the verdict and a link to `us1-tie.md` on the PR branch (SC-005). If the verdict is "not reproduced", say the issue can close when the PR merges.
+- [X] T023 Commit and push `1677-compile-edge-rule-rank`. Open a draft PR with **base `1673-cmake-compile-edge-findings`** (stacked on #1758), body: verdict table, mutation result (if US2), gate summary, "Refs #1757, #1734, #1758", ending with the Claude Code attribution line. Once #1758 merges, rebase onto `main` and retarget the base to `main`.
+- [X] T024 Comment on #1757 with the verdict and a link to `us1-tie.md` on the PR branch (SC-005). If the verdict is "not reproduced", say the issue can close when the PR merges.
 
 ---
 
