@@ -5648,7 +5648,8 @@ pub async fn execute(
                 incomplete = boot_edges.incomplete,
                 unknown = boot_edges.unknown,
                 added = boot_edges.added,
-                "closure: GHC boot-library dependency edges drawn (#1688, #1696)",
+                whole_set = boot_edges.whole_set,
+                "closure: GHC boot-library dependency edges drawn (#1688, #1696, #1709)",
             );
         }
         // Spec 1671 (#1708) — the bootstrap compiler's boot libraries, all of

@@ -26,6 +26,7 @@ pub mod root_edge_parity;
 pub mod scope_propagation;
 pub mod version_sentinels;
 pub mod versionless_explained;
+pub mod whole_boot_set;
 
 // -----------------------------------------------------------------------
 // CycloneDX walkers

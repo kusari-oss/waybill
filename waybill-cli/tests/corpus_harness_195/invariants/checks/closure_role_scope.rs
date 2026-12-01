@@ -73,6 +73,11 @@ pub(crate) enum Decided {
     /// the value from falling to the role rule if one ever does. I13 is the
     /// row that checks them.
     BootstrapCompiler,
+    /// Spec 1674 (#1709) — a project compiler's boot library its shipped
+    /// output installs: must carry no mark. Like the bootstrap arm, outside
+    /// this row's population today (boot libraries carry no C182); I14 is the
+    /// row that checks them.
+    CompilerOutputPresent,
     /// The milestone-1277 role rule, which is also every pre-1423 document.
     ByRole,
 }
@@ -86,6 +91,7 @@ pub(crate) fn decided(component: &serde_json::Value) -> Decided {
         Some("reachability-walk") => Decided::ByWalk,
         Some("statically-linked") => Decided::StaticallyLinked,
         Some("bootstrap-compiler") => Decided::BootstrapCompiler,
+        Some("compiler-output-present") => Decided::CompilerOutputPresent,
         Some("closure-role" | "closure-role+lifecycle-propagation") | None => Decided::ByRole,
         Some(_) => Decided::ByRole,
     }
@@ -202,7 +208,7 @@ pub fn check(sboms: &super::EmittedSboms) -> CellOutcome {
             }
             // The converse check: linked into a runtime member, so a mark
             // would contradict the document's own evidence.
-            Decided::StaticallyLinked => {
+            Decided::StaticallyLinked | Decided::CompilerOutputPresent => {
                 if marked {
                     linked_but_marked.extend(cdx_component_ref(c));
                 }

@@ -136,6 +136,11 @@ fn check_without_version_absence(sboms: &crate::corpus_harness_195::invariants::
             || cdx_prop(component, "waybill:unresolved-reason").is_some()
             || cdx_prop(component, "waybill:closure-role").is_some()
             || cdx_prop(component, "waybill:haskell-version-unresolved-reason").is_some()
+            // Milestone 966's C218 arm, missing here until spec 1674 (#1709)
+            // refreshed the closure goldens with boot libraries nothing
+            // reaches (moat's `ghc-compact`, …): the same drift as the C170
+            // arm above, invisible while no golden held the shape.
+            || cdx_prop(component, "waybill:boot-library-compiler").is_some()
     }
     let cdx = &sboms.cdx;
     let components = cdx_components(cdx);

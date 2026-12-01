@@ -787,6 +787,14 @@ pub enum ScopeEvidence {
     /// reachability: the one measured path to such a library runs through an
     /// edge suspected wrong (#1751).
     BootstrapCompiler,
+    /// Spec 1674 — a boot library of the project's compiler, added because
+    /// that compiler's output ships (its closure member is runtime by the
+    /// runtime closure or the walk) though nothing in the document reaches
+    /// the library. Its files ship; whether any shipped code links it was
+    /// not established, so this is the low-confidence half of the claim.
+    /// Never paired with a not-in-artifact mark: CycloneDX 1.6 scopes an
+    /// installed component `required` (spec 1674, FR-011 as revised).
+    CompilerOutputPresent,
 }
 
 impl ScopeEvidence {
@@ -801,6 +809,7 @@ impl ScopeEvidence {
             ScopeEvidence::ReachabilityWalk => "reachability-walk",
             ScopeEvidence::ClosureRole => "closure-role",
             ScopeEvidence::BootstrapCompiler => "bootstrap-compiler",
+            ScopeEvidence::CompilerOutputPresent => "compiler-output-present",
         }
     }
 }

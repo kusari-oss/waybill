@@ -11,6 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::scan_fs::package_db::nix::closure::derivation::{store_basename, RawDerivation};
+use crate::scan_fs::package_db::nix::closure::member_key::{key_of_derivation, MemberKey};
 use crate::scan_fs::package_db::nix::closure::ClassifiedClosure;
 
 /// C219 — the document-scope record of which compilers the closure named and
@@ -104,6 +105,28 @@ pub(crate) fn compiler_of(drv: &RawDerivation) -> Option<GhcRelease> {
     }
 }
 
+/// Spec 1674 — the member keys of the derivations whose outputs include a
+/// store path that names `project` in some derivation's `nativeBuildInputs`.
+fn project_members(
+    derivations: &BTreeMap<String, RawDerivation>,
+    project: Option<&GhcRelease>,
+) -> BTreeSet<MemberKey> {
+    let Some(project) = project else {
+        return BTreeSet::new();
+    };
+    let paths: BTreeSet<&str> = derivations
+        .values()
+        .flat_map(|d| d.paths_in("nativeBuildInputs"))
+        .filter(|p| GhcRelease::from_store_path(p).as_ref() == Some(project))
+        .map(store_basename)
+        .collect();
+    derivations
+        .iter()
+        .filter(|(_, d)| d.output_paths().any(|p| paths.contains(store_basename(p))))
+        .filter_map(|(k, d)| key_of_derivation(d, k))
+        .collect()
+}
+
 /// Which GHC built what in one closure. Data model `ClosureCompilers`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ClosureCompilers {
@@ -126,6 +149,12 @@ pub(crate) struct ClosureCompilers {
     pub(crate) by_member: BTreeMap<(String, String), BTreeSet<GhcRelease>>,
     /// Every distinct compiler assigned above: C219's keys.
     pub(crate) seen: BTreeSet<GhcRelease>,
+    /// Spec 1674 — the closure members whose derivation produces the project
+    /// compiler's store path, the path the project's builds name in
+    /// `nativeBuildInputs`. Joined by output path, never by name, so the
+    /// scope the closure gave that member says whether the compiler's output
+    /// ships (FR-005).
+    pub(crate) project_members: BTreeSet<MemberKey>,
 }
 
 impl ClosureCompilers {
@@ -139,7 +168,9 @@ impl ClosureCompilers {
             .evaluated
             .as_ref()
             .and_then(|k| closure.raw.derivations.get(k));
-        Self::from_derivations(closure.raw.derivations.values(), evaluated, fallback_system)
+        let mut cc = Self::from_derivations(closure.raw.derivations.values(), evaluated, fallback_system);
+        cc.project_members = project_members(&closure.raw.derivations, cc.project.as_ref());
+        cc
     }
 
     fn from_derivations<'a>(
@@ -193,7 +224,7 @@ impl ClosureCompilers {
             .to_string();
         let mut seen: BTreeSet<GhcRelease> = by_member.values().flatten().cloned().collect();
         seen.extend(project.iter().cloned());
-        Self { system, project, by_member, seen }
+        Self { system, project, by_member, seen, project_members: BTreeSet::new() }
     }
 
     /// The project compiler, when the boot-library table has it.
@@ -433,5 +464,46 @@ mod tests {
             cc.document_value("2026-11-12").to_string(),
             r#"{"compilers":{"ghc-9.10.3":"in-table","ghc-99.0.1":"absent-from-table"},"project":"ghc-9.10.3","schema":1,"system":"x86_64-linux","table":"2026-11-12"}"#
         );
+    }
+
+    // ---- Spec 1674: the project compiler's member, joined by output path ----
+
+    fn with_out(mut d: RawDerivation, out: &str) -> RawDerivation {
+        let o = crate::scan_fs::package_db::nix::closure::derivation::RawOutput {
+            path: Some(out.to_string()),
+            hash: None,
+            method: None,
+        };
+        d.outputs.insert("out".to_string(), o);
+        d
+    }
+
+    fn closure_of(drvs: Vec<(&str, RawDerivation)>) -> BTreeMap<String, RawDerivation> {
+        drvs.into_iter().map(|(k, d)| (k.to_string(), d)).collect()
+    }
+
+    #[test]
+    fn m1674_the_project_compilers_member_is_the_derivation_producing_its_path() {
+        let drvs = closure_of(vec![
+            ("/nix/store/k1-ghc-9.10.3.drv", with_out(drv("ghc", "9.10.3", &[G984B], None), G9103)),
+            ("/nix/store/k2-ghc-binary-9.8.4.drv", with_out(drv("ghc-binary", "9.8.4", &[], None), G984B)),
+            ("/nix/store/k3-text.drv", with_out(drv("text", "2.1.1", &[G9103], None), "/nix/store/zzz-text-2.1.1")),
+        ]);
+        let project = GhcRelease::from_store_path(G9103);
+        let got = project_members(&drvs, project.as_ref());
+        assert_eq!(got, BTreeSet::from([MemberKey::Named("ghc".to_string(), "9.10.3".to_string())]));
+    }
+
+    /// The name is not the join: a derivation called `ghc` whose output is
+    /// not the path the builds name is not the project's compiler.
+    #[test]
+    fn m1674_a_derivation_merely_named_ghc_is_not_the_member() {
+        let drvs = closure_of(vec![
+            ("/nix/store/k1-ghc.drv", with_out(drv("ghc", "9.10.3", &[], None), "/nix/store/other-ghc-9.10.3-wrapper")),
+            ("/nix/store/k3-text.drv", with_out(drv("text", "2.1.1", &[G9103], None), "/nix/store/zzz-text-2.1.1")),
+        ]);
+        let project = GhcRelease::from_store_path(G9103);
+        assert!(project_members(&drvs, project.as_ref()).is_empty());
+        assert!(project_members(&drvs, None).is_empty());
     }
 }
