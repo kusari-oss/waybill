@@ -43,3 +43,14 @@ hpack-ogmios has 95 wrong edges, 87 of them from `clients/TypeScript/yarn.lock`.
 ## Outcome
 
 The defect is real in the public corpus, in hpack-ogmios's two yarn v1 lockfiles. The goldens can show it only through document-scope metadata, because the hpack goldens filter to Hackage. The cargo and npm fixtures (T008, T015) are therefore the primary evidence, and the unfiltered ogmios scan is checked before and after (T020).
+
+## Corpus result (T020)
+
+`public-corpus.yml` run 46605704498 at `38902c60`. The file set equals the committed one (87). Nine files differ, in three targets:
+
+| target | change | explanation |
+|---|---|---|
+| hpack-ogmios, hpack-ogmios-no-generated-cabal | components and edges identical; `waybill:graph-completeness-reason` 194 → 173 components not reachable from root | **Predicted** (document-scope metadata only). Reproduced with the harness's own invocation (`--offline --root-name hpack-ogmios --root-version 435189a`): main's binary gives 194, this branch's 173, and the 21 newly reachable components are all `pkg:npm`. They are the versions each `yarn.lock` pins, which now take their incoming edges. |
+| python-flask | `flask@3.1.2` loses 6 edges: blinker@1.6.2, click@8.1.3, itsdangerous@2.1.2, jinja2@3.1.2, markupsafe@2.1.2, werkzeug@2.3.3. No component or other edge changes. | **Not predicted**, and correct. Flask's main module (`source_path` = the repository root) resolved its bare dependency names through the scan-wide index, which also held the versions `examples/celery/requirements.txt` pins. So it pointed at those old pins as well as at the `uv.lock` versions. It now maps to the root `uv.lock` (research R3), and the edges to the example's pins go. The old versions stay components, reached from `flask@2.3.2`, the version that requirements file pins. |
+
+**Why the probe missed flask:** it compares lockfile against lockfile. Here the other side is a pinned requirements file, a manifest, which the probe does not parse. The change is the main-module mapping working as designed, recorded rather than re-measured.

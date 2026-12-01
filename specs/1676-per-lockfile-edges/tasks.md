@@ -106,13 +106,13 @@ Any test with a `waybill-fixture-*` name is synthetic. No fixture, record or gol
 
   Also record in Close-out notes that `--exclude-path` is untested here, because excluded lockfiles produce no entries (G3).
 - [X] T019 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`, with no `+toolchain`. Quote the `Summary` line and the doctest lines.
-- [ ] T020 Commit and push. Dispatch `gh workflow run public-corpus.yml --ref 1676-per-lockfile-edges -f branch=1676-per-lockfile-edges -f regen_goldens=true`. Download the artifact into a fresh scratchpad directory, and confirm its file set equals the committed one. Then compare every differing file with T006's prediction:
+- [X] T020 Commit and push. Dispatch `gh workflow run public-corpus.yml --ref 1676-per-lockfile-edges -f branch=1676-per-lockfile-edges -f regen_goldens=true`. Download the artifact into a fresh scratchpad directory, and confirm its file set equals the committed one. Then compare every differing file with T006's prediction:
   - components, edges and document properties are diffed semantically, normalized and sorted;
   - every changed line must be explained by the record;
   - a target that changed but was not predicted is a finding: stop and record it.
-- [ ] T021 Install the regenerated goldens, and re-run the gate (T019).
-- [ ] T022 Add the 1676 line at the top of Recent Changes in `CLAUDE.md`, by hand. Tick each task only after verifying its claim, and add a "Close-out notes" section here.
-- [ ] T023 Before every commit, push and PR, grep the full diff (including new files) and the PR body for any identifier outside the public corpus and `waybill-fixture-*` names. Commit with the `Assisted-by: Claude:claude-opus-5-5` trailer only, and open one PR with "Refs #1761".
+- [X] T021 Install the regenerated goldens, and re-run the gate (T019).
+- [X] T022 Add the 1676 line at the top of Recent Changes in `CLAUDE.md`, by hand. Tick each task only after verifying its claim, and add a "Close-out notes" section here.
+- [X] T023 Before every commit, push and PR, grep the full diff (including new files) and the PR body for any identifier outside the public corpus and `waybill-fixture-*` names. Commit with the `Assisted-by: Claude:claude-opus-5-5` trailer only, and open one PR with "Refs #1761".
 
 ## Dependencies
 
@@ -133,3 +133,24 @@ Any test with a `waybill-fixture-*` name is synthetic. No fixture, record or gol
 2. US2, the core lookup, which fixes shape 1 and most of shape 2's edges.
 3. US3, the source-file half of shape 2, fixed at the cause found.
 4. Polish: mutations, gate, corpus, one PR.
+
+## Close-out notes
+
+- **US1:** only hpack-ogmios shows #1761 in the public corpus (30 names, 95 edges). Its golden filters to Hackage, so the evidence is the fixtures plus the T020 reproduction.
+- **Probe corrections, made before the recorded run:**
+  - within-lockfile multi-version names are not #1761 conflicts;
+  - an ecosystem a golden filters out is `not-in-document`.
+- **Survey correction:** its first pass missed main modules that bind `source_path` locally (cargo's included).
+- **T016, the cause:** readers deduplicated lock entries by PURL across lockfiles, dropping a second lockfile's entry whole.
+  - Found first in npm, then cargo; enumerated across readers.
+  - Fixed in npm, cargo, composer, dart, cocoapods, elixir and gem via `lock_scope::first_in_lockfile`.
+  - Erlang and golang are left as they are, with reasons (survey).
+- **Gate regression, fixed:** composer's `installed.json` orphan check reads a set of lockfile-pinned PURLs fed from the same variable. A composite key there marked installed packages as orphans (`composer_tier_fallbacks::lockfile_orphan_drift_detection`). Callers now keep the bare PURL variable.
+- **Main-module mapping:** cargo and npm lockfiles list the root package, so the lock entry already gives the right edge. The mapping matters for yarn, which has no root entry, and for flask's `uv.lock` (T020).
+  - `s1676_a_yarn_main_module_resolves_in_its_lockfile` documents the yarn case, but its fixture's scan-wide fallback happens to agree. `s1676_the_scope_is_per_ecosystem` is the test that fails without the mapping (M8, M6).
+- **T014:** no reader gives one entry both a Pants resolve and a lockfile scope (Pants lockfiles are not lock-reader names), so resolve precedence holds by construction. M2 survives for that reason.
+- **Mutations:**
+  - Caught: M0, M1, M3a, M3b, M4, M4b, M5, M6, M8.
+  - Survived: M2 (above); M4c (recording the bare PURL in a reader's `seen` set only avoids a pre-merge duplicate the scan-level dedup absorbs); M7 (no fixture has a case-mismatched name inside one lockfile).
+- **Untested:** `--exclude-path`. Excluded lockfiles produce no entries.
+- **Out of scope, observed:** npm packages nested at several versions within one lockfile can still resolve to the wrong nested version. That is a within-lockfile resolution question, not #1761.
