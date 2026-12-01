@@ -519,6 +519,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: the `scan_fs/mod.rs` edge-emission indexes, `normalize_dep_name`/`folded_dep_name`/`dep_lookup_ecosystem`, `pants_resolve`. Probe: Python 3 stdlib, `-I -B`. **Zero new Cargo dependencies** (FR-010). (1676-per-lockfile-edges)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `serde`/`serde_json`, `tracing`; spec 1653's `build_tree::{compile_db, file_api}` and `cmake_search_pair`. **Zero new Cargo dependencies** (FR-011). (1673-cmake-compile-edge-findings)
 - N/A. All state is in process per scan. (1673-cmake-compile-edge-findings)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `serde_json`, `tracing`; spec 1653's `build_tree::compile_db::{Resolver, Target}`, spec 1539's wrapper binding and `name_from_archive`, spec 1673's test harness. **Zero new Cargo dependencies** (FR-008). (1677-compile-edge-rule-rank)
+- N/A. All state is in process per scan. (1677-compile-edge-rule-rank)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
