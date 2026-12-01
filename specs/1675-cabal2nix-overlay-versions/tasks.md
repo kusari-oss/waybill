@@ -149,10 +149,10 @@ US1 decides the outcome. Tasks marked **[A/A′]** build W-1 (`contracts/wire.md
   - M4: attach the git `sha256` as a source hash;
   - M5: apply pins before `apply_evaluated_versions` (fails T015a).
 - [X] T021 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`, with no `+toolchain`. Quote the `Summary` line and the doctest lines.
-- [ ] T022 Push the branch. Dispatch `gh workflow run public-corpus.yml --ref 1675-cabal2nix-overlay-versions -f branch=1675-cabal2nix-overlay-versions -f regen_goldens=true`. Download the artifact into a fresh scratchpad directory, confirm its file set equals the committed one, and list every differing file. Expected: `nix-closure-slacklinker` only (R5). Diff it normalized and sorted (memory `feedback_verify_golden_churn_normalized`), and explain every changed line against `measurements/overlay-pins.md`. Any other changed target is a finding: stop and record it.
-- [ ] T023 Install the regenerated goldens from T022, and re-run the gate (T021) if anything beyond goldens changed.
-- [ ] T024 Add the 1675 line to the top of Recent Changes in `CLAUDE.md` by hand. It states the outcome, the forms, the W-1/W-2 shape, the measured golden change, and **Zero new Cargo dependencies**. Mark every task `[X]` only after verifying its claim (memory `feedback_a_task_can_be_unimplemented_not_unticked`). Add a "Close-out notes" section here for anything skipped or changed.
-- [ ] T025 Before every commit, push and PR, grep the full diff and the PR body for any identifier outside the public corpus and `waybill-fixture-*` names. Commit with the `Assisted-by: Claude:claude-opus-5-5` trailer only, and open one PR with "Refs #1763, #1457".
+- [X] T022 Push the branch. Dispatch `gh workflow run public-corpus.yml --ref 1675-cabal2nix-overlay-versions -f branch=1675-cabal2nix-overlay-versions -f regen_goldens=true`. Download the artifact into a fresh scratchpad directory, confirm its file set equals the committed one, and list every differing file. Expected: `nix-closure-slacklinker` only (R5). Diff it normalized and sorted (memory `feedback_verify_golden_churn_normalized`), and explain every changed line against `measurements/overlay-pins.md`. Any other changed target is a finding: stop and record it.
+- [X] T023 Install the regenerated goldens from T022, and re-run the gate (T021) if anything beyond goldens changed.
+- [X] T024 Add the 1675 line to the top of Recent Changes in `CLAUDE.md` by hand. It states the outcome, the forms, the W-1/W-2 shape, the measured golden change, and **Zero new Cargo dependencies**. Mark every task `[X]` only after verifying its claim (memory `feedback_a_task_can_be_unimplemented_not_unticked`). Add a "Close-out notes" section here for anything skipped or changed.
+- [X] T025 Before every commit, push and PR, grep the full diff and the PR body for any identifier outside the public corpus and `waybill-fixture-*` names. Commit with the `Assisted-by: Claude:claude-opus-5-5` trailer only, and open one PR with "Refs #1763, #1457".
 
 ## Dependencies
 
@@ -174,3 +174,24 @@ US1 decides the outcome. Tasks marked **[A/A′]** build W-1 (`contracts/wire.md
 2. US2 for the version fix itself, under the named outcome.
 3. US3 for the guardrail, which every outcome needs.
 4. Then polish, the gate, corpus regeneration and one PR.
+
+## Close-out notes
+
+- **Outcome A** (`measurements/overlay-pins.md`). T014 (outcome B) was skipped.
+- **Fixtures generated in-test.** T007 and T016 build their projects in `nix_haskell_overlay_pins.rs` (copying `resolvable/`'s flake files) rather than committing `overlay_*` directories. Same coverage, with no copied fixture trees to keep in step.
+- **Found during implementation, and in the record:**
+  - (1) The probe's overlay span ended at a `let`'s first `;`.
+  - (2) `stdenv.mkDerivation` files were read as cabal2nix files.
+  - (3) A binding right after `let` was missed (mutation M1).
+  - (4) A `directory` given through a filter (`lib.sourceFilesBySuffices ./d [ ".nix" ]`) was not read.
+  - (5) The reader panicked on non-ASCII text in an overlay (byte-indexed slice). Fixed, with a test that reproduces the panic.
+
+  None of these changed a public count.
+- **Mutations M0–M6** each fail their intended test. M0 (no pins read) is the "fails on main" check; M6 (pre-overlay set for closure identity) covers the FR-009 revision.
+- **FR-009 revised** (R8, T015d): closure members are confirmed against overlay pins. A declared-and-built member merges earlier and carries no C201; a built-only one is `confirmed-repository-overlay`.
+- **Corpus:**
+  - Run 46583655452 (0f621cba) and run 46586536331 (c52fd0fb) are byte-identical. Of 87 goldens, 3 differ: `nix-closure-slacklinker` only, every line explained by its two overlay pins.
+  - Merged survivors take the declared side's tier (`source`) and evidence, as 64 of 66 declared-and-built components already did.
+- **Follow-up candidates:**
+  - `callCabal2nix` inside overlays (11 in the corpus) takes its version from a fetched `.cabal`, so no static reader sees it.
+  - Poetry-style bare versions are out of scope here.
