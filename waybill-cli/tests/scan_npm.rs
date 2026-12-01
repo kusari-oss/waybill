@@ -263,20 +263,11 @@ fn package_json_only_emits_design_tier_and_source_type() {
         "registry entries emit no source-type property"
     );
 
-    // Pre-milestone-066: this asserted the npm ecosystem was NOT
-    // marked "complete" because design-tier-only scans don't have
-    // resolved versions. Post-066: the npm main-module emitted from
-    // the same `package.json` IS source-tier with a resolved version
-    // (`package-json-only-fixture@0.1.0`), which legitimately falls
-    // into the "complete" composition bucket. The existing
-    // design-tier deps (`axios`, `local-helper`, `internal-tool`)
-    // still carry empty-version PURLs (`pkg:npm/axios@`); the
-    // composition just groups them with the source-tier main-module
-    // by ecosystem. This is an accurate downgrade in signal
-    // resolution, but acceptable per milestone 066 — consumers
-    // walking individual component `waybill:sbom-tier` properties
-    // can still distinguish design-tier deps from the source-tier
-    // main-module.
+    // Before milestone 066 this asserted npm was NOT `complete`, because a
+    // design-tier-only scan has no resolved versions. Milestone 066 made the
+    // `package.json` main module source-tier, which then put npm in a
+    // `complete` record alongside its unresolved declarations. Spec 1677
+    // restores the original assertion: a main module is not evidence.
     let compositions = sbom["compositions"].as_array().unwrap();
     let npm_complete_any = compositions.iter().any(|r| {
         r["aggregate"].as_str() == Some("complete")
@@ -288,14 +279,21 @@ fn package_json_only_emits_design_tier_and_source_type() {
                 })
                 .unwrap_or(false)
     });
-    // Post-066: a "complete" entry exists because the main-module
-    // is source-tier. Verify the design-tier deps' empty-version
-    // PURLs are present in that entry (not stripped from the
-    // composition).
+    // Spec 1677 (#1766): a source-tier main module is not evidence that the
+    // ecosystem is enumerated, and its dependencies here are unresolved
+    // design-tier declarations. No `complete` record covers npm; npm is
+    // covered as `unknown` (nothing besides the main module resolved).
     assert!(
-        npm_complete_any,
-        "post-066: npm-ecosystem composition includes the source-tier main-module"
+        !npm_complete_any,
+        "spec 1677: no `complete` composition over design-tier npm declarations: {compositions:?}"
     );
+    let npm_unknown = compositions.iter().any(|r| {
+        r["aggregate"].as_str() == Some("unknown")
+            && r["assemblies"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|p| p.as_str().is_some_and(|s| s.starts_with("pkg:npm/"))))
+    });
+    assert!(npm_unknown, "spec 1677: npm is covered with `assemblies: unknown`: {compositions:?}");
 }
 
 #[test]

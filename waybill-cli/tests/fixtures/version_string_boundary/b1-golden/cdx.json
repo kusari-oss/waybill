@@ -206,6 +206,24 @@
   ],
   "compositions": [
     {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/expat@2.7.5",
+        "pkg:generic/libwaybill-fixture-bundle.so.1?file-sha256=204b2de962fa7ab8d36d68188f0e4c75b50084ccb9df4cbe076f64f5d67d2e38",
+        "pkg:generic/ncurses@6.6.20251230",
+        "pkg:generic/zlib@1.3.2"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/expat@2.7.5",
+        "pkg:generic/libwaybill-fixture-bundle.so.1?file-sha256=204b2de962fa7ab8d36d68188f0e4c75b50084ccb9df4cbe076f64f5d67d2e38",
+        "pkg:generic/ncurses@6.6.20251230",
+        "pkg:generic/zlib@1.3.2"
+      ]
+    },
+    {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
         "waybill-fixture-root@0.0.0"

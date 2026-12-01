@@ -866,6 +866,21 @@
   ],
   "compositions": [
     {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=9357a2fd2981defaed29192bf839515586fbeafa0205e2e7818a8068f7f2e359"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/python-default?pants-namespace=python"
+      ],
+      "dependencies": [
+        "pkg:generic/python-default?pants-namespace=python"
+      ]
+    },
+    {
       "aggregate": "complete",
       "assemblies": [
         "pkg:pypi/ansicolors@1.1.8",
@@ -890,6 +905,12 @@
         "pkg:pypi/setuptools@56.2.0",
         "pkg:pypi/tomli@2.2.1",
         "pkg:pypi/types-setuptools@57.4.18"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=9357a2fd2981defaed29192bf839515586fbeafa0205e2e7818a8068f7f2e359"
       ]
     },
     {

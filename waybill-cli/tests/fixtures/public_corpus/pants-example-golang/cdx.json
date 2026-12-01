@@ -355,6 +355,13 @@
   ],
   "compositions": [
     {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=2af0148f674aa936503e6f06fdd5a09d44f948a36524e135f66ebbddc66c1bbd",
+        "pkg:generic/file-tier?content-sha256=5ba4768ee4a229d8c3c1b57e4e713dc890876c28113f76abd88ad079dc25cf62"
+      ]
+    },
+    {
       "aggregate": "complete",
       "assemblies": [
         "pkg:golang/github.com/google/uuid@v1.6.0",
@@ -366,6 +373,8 @@
     {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:generic/file-tier?content-sha256=2af0148f674aa936503e6f06fdd5a09d44f948a36524e135f66ebbddc66c1bbd",
+        "pkg:generic/file-tier?content-sha256=5ba4768ee4a229d8c3c1b57e4e713dc890876c28113f76abd88ad079dc25cf62",
         "pkg:golang/github.com/google/uuid@v1.6.0",
         "pkg:golang/github.com/pantsbuild/example-golang@048c22e",
         "pkg:golang/github.com/spf13/pflag@v1.0.10",

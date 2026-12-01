@@ -19243,6 +19243,12 @@
   ],
   "compositions": [
     {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=2af0148f674aa936503e6f06fdd5a09d44f948a36524e135f66ebbddc66c1bbd"
+      ]
+    },
+    {
       "aggregate": "complete",
       "assemblies": [
         "pkg:npm/%40ampproject/remapping@2.3.0",
@@ -19853,6 +19859,12 @@
         "pkg:npm/yargs-parser@21.1.1",
         "pkg:npm/yargs@17.7.2",
         "pkg:npm/yocto-queue@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=2af0148f674aa936503e6f06fdd5a09d44f948a36524e135f66ebbddc66c1bbd"
       ]
     },
     {

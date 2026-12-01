@@ -696,23 +696,20 @@ pub fn build_document(
         Some(&scan.closure_read_gaps()),
     )
     .completeness;
-    let m1069_claims = crate::generate::cyclonedx::compositions::dependency_claims(
+    // Spec 1677 (FR-010): a projection of the coverage decision CycloneDX
+    // `compositions` is emitted from, so SPDX 3's claims cover every ecosystem
+    // CycloneDX covers. Over `scan.components`, as before, so a dropped main
+    // module's PURL keeps its claim for the root-alias lookup.
+    let m1069_claims = crate::generate::cyclonedx::compositions::coverage(
         scan.components,
-        scan.complete_ecosystems,
-        Some(&m158_graph_completeness.reachable_set),
-        &crate::generate::cyclonedx::compositions::degraded_ecosystems(&m158_graph_completeness),
+        scan.inventory_evidence,
+        Some(&m158_graph_completeness),
         scan.integrity,
-        // Milestone 1278 (#1348). Read from the same helper CycloneDX reads,
-        // which is the whole point of m1069 routing both formats through it:
-        // a second computation here could disagree, and the two formats would
-        // then make different completeness claims about one scan.
-        //
-        // Milestone 1378 (#1396): and the same second condition CycloneDX
-        // applies — members whose outputs were not read. Adding it to one
-        // format and not the other is exactly the disagreement the comment
-        // above warns about, and `m1280_t056` caught it when it happened.
+        // Milestone 1278 (#1348) / 1378 (#1396): the same root-claim input
+        // CycloneDX applies; `m1280_t056` caught the formats diverging on it.
         scan.closure_read_partial(),
-    );
+    )
+    .dependency_claims();
 
     // 7. Relationship elements — dependency edges, containment edges,
     //    license/agent edges, document-describes edge. Combined into

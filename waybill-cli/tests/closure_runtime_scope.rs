@@ -2245,6 +2245,11 @@ fn us4_dangling(doc: &Value) -> Vec<String> {
                     .flat_map(|e| e["import"].as_array().into_iter().flatten())
                     .filter_map(|m| m["externalSpdxId"].as_str()),
             );
+            // The vocabulary's own individuals name no element and dangle
+            // nowhere (as `common::endpoints::spdx3_dangling` has it). Spec
+            // 1677 covers closure ecosystems, whose `unknown` dependency
+            // claims give leaves `dependsOn → NoAssertionElement` (m1069).
+            ids.extend(["NoAssertionElement", "NoneElement"]);
             for e in graph {
                 let kind = e["type"].as_str().unwrap_or_default();
                 let mut named: Vec<&str> = Vec::new();

@@ -274,10 +274,9 @@ fn requirements_only_emits_mixed_tier_components() {
             c["name"]
         );
     }
-    // Mixed tiers: the presence of ONE source-tier component marks
-    // the ecosystem authoritative for that subset. The existence of
-    // the `requests` pin is enough to emit an `aggregate: complete`
-    // record for pypi.
+    // Spec 1677 (edge case 2): the `requests` pin is inventory evidence, but
+    // `urllib3` and `certifi` are unresolved declarations whose own
+    // dependencies are absent, so pypi is `incomplete`, never `complete`.
     let compositions = sbom["compositions"].as_array().unwrap();
     let pypi_complete = compositions.iter().any(|r| {
         r["aggregate"].as_str() == Some("complete")
@@ -289,10 +288,14 @@ fn requirements_only_emits_mixed_tier_components() {
                 })
                 .unwrap_or(false)
     });
-    assert!(
-        pypi_complete,
-        "any pinned pypi requirement marks the ecosystem complete"
-    );
+    assert!(!pypi_complete, "spec 1677: no `complete` composition over unresolved pypi declarations: {compositions:?}");
+    let pypi_incomplete = compositions.iter().any(|r| {
+        r["aggregate"].as_str() == Some("incomplete")
+            && r["assemblies"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|p| p.as_str().is_some_and(|s| s.starts_with("pkg:pypi/"))))
+    });
+    assert!(pypi_incomplete, "spec 1677: pypi is `incomplete` (one pin, two declarations): {compositions:?}");
     // envelope lifecycles still includes "design" because urllib3 /
     // certifi are design-tier.
     let lifecycles = &sbom["metadata"]["lifecycles"];

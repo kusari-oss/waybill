@@ -661,7 +661,7 @@ mod tests {
             components: comps,
             relationships: rels,
             integrity: integ,
-            complete_ecosystems: &[],
+            inventory_evidence: &[],
             os_release_missing_fields: &[],
             go_transitive_coverage: None,
             go_transitive_fallback_count: None,

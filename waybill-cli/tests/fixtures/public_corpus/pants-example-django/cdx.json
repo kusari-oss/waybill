@@ -3247,6 +3247,21 @@
   ],
   "compositions": [
     {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=2ecc548aa7a68dc6e83f75003316648417520fb3a59f85dae7e24337414db378"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/python-default?pants-namespace=python"
+      ],
+      "dependencies": [
+        "pkg:generic/python-default?pants-namespace=python"
+      ]
+    },
+    {
       "aggregate": "complete",
       "assemblies": [
         "pkg:pypi/ansicolors",
@@ -3341,6 +3356,12 @@
         "pkg:pypi/types-requests@2.32.4.20250913",
         "pkg:pypi/typing-extensions@4.15.0",
         "pkg:pypi/urllib3@2.5.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=2ecc548aa7a68dc6e83f75003316648417520fb3a59f85dae7e24337414db378"
       ]
     },
     {

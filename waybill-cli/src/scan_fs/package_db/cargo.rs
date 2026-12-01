@@ -662,6 +662,50 @@ fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEn
     })
 }
 
+/// #1778 — C248 `waybill:membership-source` on a Cargo main module that only a
+/// manifest-less `Cargo.lock` makes first-party.
+pub(crate) const LOCKFILE_WITHOUT_MANIFEST: &str = "cargo-lock-without-manifest";
+
+/// #1778 — the roots of a `Cargo.lock` that has no `Cargo.toml` beside it: its
+/// sourceless members (workspace or path crates, so first-party) that no other
+/// member depends on. These are the crates the lock was generated for, which a
+/// manifest would have made main modules. Marked as such, with C248 naming why.
+///
+/// A sourceless member another member depends on (a path dependency) is not a
+/// root, and keeps its incoming edge; a registry or git crate never is one.
+fn mark_lockfile_roots(entries: &mut [PackageDbEntry]) {
+    // What the lock's members depend on: a bare name when the lock holds one
+    // version of it, `name version` when it holds several (m087).
+    let mut names: HashSet<String> = HashSet::new();
+    let mut name_versions: HashSet<(String, String)> = HashSet::new();
+    for e in entries.iter() {
+        for d in &e.depends {
+            match d.split_once(' ') {
+                Some((n, v)) => {
+                    name_versions.insert((n.to_string(), v.to_string()));
+                }
+                None => {
+                    names.insert(d.clone());
+                }
+            }
+        }
+    }
+    for e in entries.iter_mut() {
+        if e.source_type.as_deref() != Some("workspace") {
+            continue;
+        }
+        if names.contains(&e.name) || name_versions.contains(&(e.name.clone(), e.version.clone())) {
+            continue;
+        }
+        e.extra_annotations
+            .insert("waybill:component-role".to_string(), serde_json::Value::String("main-module".to_string()));
+        e.extra_annotations.insert(
+            "waybill:membership-source".to_string(),
+            serde_json::Value::String(LOCKFILE_WITHOUT_MANIFEST.to_string()),
+        );
+    }
+}
+
 /// Build a `ContentHash` from a `checksum = "..."` hex string. Cargo
 /// always emits SHA-256 so we hard-code the algorithm. Returns `None`
 /// when the value isn't a valid SHA-256 hex.
@@ -2253,7 +2297,7 @@ pub(crate) fn finalize(
             }
         };
 
-        let entries = parse_lockfile(
+        let mut entries = parse_lockfile(
             &lock_path,
             &prod_set,
             &build_set,
@@ -2261,6 +2305,12 @@ pub(crate) fn finalize(
             &activation,
             &workspace_sections.root_names,
         )?;
+        // #1778: a lockfile with no manifest beside it (a Nix build's
+        // vendored `cargoLock.lockFile`). No Cargo.toml will make its roots
+        // main modules in Phase A, so its own top members are marked here.
+        if !workspace_root.join("Cargo.toml").exists() {
+            mark_lockfile_roots(&mut entries);
+        }
         for entry in entries {
             // Spec 1676 (#1761): one entry per PURL per lockfile.
             let purl_key = entry.purl.as_str().to_string();
@@ -5112,5 +5162,48 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
             ),
             "got {err:?}"
         );
+    }
+
+    /// #1778 — which members of a manifest-less lock become its roots.
+    #[test]
+    fn i1778_lockfile_roots_are_unreferenced_sourceless_members() {
+        let pkg = |name: &str, version: &str, source: Option<&str>, deps: &[&str]| CargoPackage {
+            name: name.to_string(),
+            version: version.to_string(),
+            source: source.map(str::to_string),
+            checksum: None,
+            dependencies: deps.iter().map(|s| s.to_string()).collect(),
+        };
+        let reg = Some("registry+https://github.com/rust-lang/crates.io-index");
+        let mut entries: Vec<PackageDbEntry> = [
+            // Two versions of a path crate, so the lock names them
+            // `name version` (m087); each has a dependent.
+            pkg("tool", "0.1.0", None, &["pathdep 0.1.0", "shared 2.0.0"]),
+            pkg("pathdep", "0.1.0", None, &["shared 1.0.0"]),
+            pkg("pathdep", "0.2.0", None, &[]),
+            pkg("shared", "1.0.0", reg, &[]),
+            pkg("shared", "2.0.0", reg, &[]),
+            // A registry crate nothing depends on is still not first-party.
+            pkg("stray", "1.0.0", reg, &[]),
+            // A second unreferenced sourceless member is a second root.
+            pkg("other-tool", "0.2.0", None, &["pathdep 0.2.0", "lone"]),
+            // A bare-named dependency.
+            pkg("lone", "1.0.0", None, &[]),
+        ]
+        .iter()
+        .filter_map(|p| package_to_entry(p, "/x/Cargo.lock"))
+        .collect();
+        mark_lockfile_roots(&mut entries);
+        let roots: Vec<String> = entries
+            .iter()
+            .filter(|e| e.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str()) == Some("main-module"))
+            .map(|e| format!("{}@{}", e.name, e.version))
+            .collect();
+        assert_eq!(roots, vec!["tool@0.1.0", "other-tool@0.2.0"]);
+        for e in &entries {
+            let marked = e.extra_annotations.get("waybill:membership-source").and_then(|v| v.as_str());
+            let is_root = roots.contains(&format!("{}@{}", e.name, e.version));
+            assert_eq!(marked, is_root.then_some(LOCKFILE_WITHOUT_MANIFEST), "{}", e.name);
+        }
     }
 }

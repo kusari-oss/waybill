@@ -166,6 +166,40 @@
       ]
     },
     {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-5OG7TDVCPKZUQLV2",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-4PGNOIHP4JGBUZ5T",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IVZTMVAGQQ5LOOSK",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-5OBDLBLHRO7ZMKN3",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TKDV4ZCESSBP4VZP",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-ASLN4CCZBN45KQBP",
+      "to": [
+        "NoAssertionElement"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "incomplete",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-K4QJH2J3L5LUAPR5",
       "relationshipType": "dependsOn",
@@ -177,6 +211,7 @@
       "type": "LifecycleScopedRelationship"
     },
     {
+      "completeness": "incomplete",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-K4QJH2J3L5LUAPR5",
       "relationshipType": "dependsOn",
@@ -196,6 +231,17 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-RSWPCD7FCABN4TJR",
       "to": [
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-K4QJH2J3L5LUAPR5"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-VD3JPTUOILADTN3Z",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-TQAZKTH7FR5XJU7V",
+      "to": [
+        "NoAssertionElement"
       ],
       "type": "Relationship"
     },

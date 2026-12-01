@@ -1271,9 +1271,48 @@
     {
       "aggregate": "complete",
       "assemblies": [
-        "pkg:pypi/waybill-fixture-cred",
-        "pkg:pypi/waybill-fixture-reg@1.0.0",
-        "pkg:pypi/waybill-fixture-url@1.0.0"
+        "pkg:bazel/waybill_fixture_cred@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:cocoapods/WaybillFixtureFork@1.5.0?vcs_url=git+https://git.example/org/waybill-fixture-fork.git",
+        "pkg:cocoapods/ios"
+      ],
+      "dependencies": [
+        "pkg:cocoapods/WaybillFixtureFork@1.5.0?vcs_url=git+https://git.example/org/waybill-fixture-fork.git",
+        "pkg:cocoapods/ios"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:composer/waybill-fixture/app@1.0.0",
+        "pkg:composer/waybill-fixture/lib@2.0.0?repository_url=https://repo.example.com",
+        "pkg:composer/waybill-fixture/lib@dev-main?vcs_url=git+https://git.example/org/waybill-fixture-lib.git"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/WaybillFixtureA/waybill-fixture-m1?checksum=md5:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&download_url=https://dl.example/MM/WaybillFixtureA/waybill-fixture-m1.tar.gz",
+        "pkg:generic/waybill-fixture-cred@v1.0.0",
+        "pkg:generic/waybill-fixture-git@0.5.0",
+        "pkg:generic/waybill-fixture-input@a32edd7654519351e48e80372a928df336394670",
+        "pkg:generic/waybill-fixture-widget@1.0?layer=tree&openembedded=true",
+        "pkg:generic/waybill_fixture_dep@v1.2.3?vcs_url=git+https://git.example/org/waybill-fixture-dep.git",
+        "pkg:generic/waybill_fixture_fork@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-fork.git",
+        "pkg:generic/waybill_fixture_superbuild"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:hex/waybill_fixture@0.1.0"
+      ],
+      "dependencies": [
+        "pkg:hex/waybill_fixture@0.1.0"
       ]
     },
     {
@@ -1283,9 +1322,40 @@
       ]
     },
     {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:pub/waybill_fixture_app@0.1.0",
+        "pkg:pub/waybill_fixture_lib@2.0.0?repository_url=https://pub.example.com",
+        "pkg:pub/waybill_fixture_lib@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-lib.git#plugins/waybill_fixture_lib"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:pypi/waybill-fixture-cred",
+        "pkg:pypi/waybill-fixture-reg@1.0.0",
+        "pkg:pypi/waybill-fixture-url@1.0.0"
+      ]
+    },
+    {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:bazel/waybill_fixture_cred@1.0.0",
+        "pkg:composer/waybill-fixture/app@1.0.0",
+        "pkg:composer/waybill-fixture/lib@2.0.0?repository_url=https://repo.example.com",
+        "pkg:composer/waybill-fixture/lib@dev-main?vcs_url=git+https://git.example/org/waybill-fixture-lib.git",
+        "pkg:generic/WaybillFixtureA/waybill-fixture-m1?checksum=md5:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&download_url=https://dl.example/MM/WaybillFixtureA/waybill-fixture-m1.tar.gz",
+        "pkg:generic/waybill-fixture-cred@v1.0.0",
+        "pkg:generic/waybill-fixture-git@0.5.0",
+        "pkg:generic/waybill-fixture-input@a32edd7654519351e48e80372a928df336394670",
+        "pkg:generic/waybill-fixture-widget@1.0?layer=tree&openembedded=true",
+        "pkg:generic/waybill_fixture_dep@v1.2.3?vcs_url=git+https://git.example/org/waybill-fixture-dep.git",
+        "pkg:generic/waybill_fixture_fork@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-fork.git",
+        "pkg:generic/waybill_fixture_superbuild",
         "pkg:maven/dev.waybill.fixture/internal-source@1.0.0",
+        "pkg:pub/waybill_fixture_app@0.1.0",
+        "pkg:pub/waybill_fixture_lib@2.0.0?repository_url=https://pub.example.com",
+        "pkg:pub/waybill_fixture_lib@eb39649a76b87e8451baf75d10ce82ca3a3d5601?vcs_url=git+https://git.example/org/waybill-fixture-lib.git#plugins/waybill_fixture_lib",
         "pkg:pypi/waybill-fixture-cred",
         "pkg:pypi/waybill-fixture-reg@1.0.0",
         "pkg:pypi/waybill-fixture-url@1.0.0"
