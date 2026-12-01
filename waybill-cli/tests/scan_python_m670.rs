@@ -18,6 +18,8 @@
 #![cfg(test)]
 #![allow(clippy::unwrap_used)]
 
+mod common;
+
 use std::path::Path;
 use std::process::Command;
 use std::time::Instant;
@@ -83,7 +85,7 @@ fn prop_value<'a>(c: &'a Value, key: &str) -> Option<&'a str> {
 // -----------------------------------------------------------------------
 
 #[test]
-fn m670_pep621_multi_declared_deps_all_emit_as_design_tier() {
+fn m670_pep621_multi_declared_deps_all_emit() {
     let tmp = tempfile::tempdir().unwrap();
     std::fs::write(
         tmp.path().join("pyproject.toml"),
@@ -109,16 +111,22 @@ dependencies = [
     assert_eq!(pypi.len(), 5, "5 declared deps should emit as components");
 
     for c in &pypi {
-        assert_eq!(
-            c["version"].as_str(),
-            Some("unresolved"),
-            "m670 design-tier components emit version=unresolved when no lockfile"
-        );
-        assert_eq!(
-            prop_value(c, "waybill:unresolved-reason"),
-            Some(MANIFEST_UNRESOLVED_REASON),
-            "every m670 manifest-declared dep must carry the locked m236 reason"
-        );
+        // #1767: an exact `==` pin gives the version, as in requirements.txt.
+        if c["name"].as_str() == Some("waybill-fixture-pypi-delta") {
+            assert_eq!(c["version"].as_str(), Some("4.2.0"));
+            assert_eq!(prop_value(c, "waybill:unresolved-reason"), None);
+        } else {
+            assert_eq!(
+                c["version"].as_str(),
+                Some("unresolved"),
+                "m670 design-tier components emit version=unresolved when no lockfile"
+            );
+            assert_eq!(
+                prop_value(c, "waybill:unresolved-reason"),
+                Some(MANIFEST_UNRESOLVED_REASON),
+                "every m670 manifest-declared dep must carry the locked m236 reason"
+            );
+        }
         // SC-005 evidence: source_file_paths must contain ≥ 1 entry.
         let source_files = prop_value(c, "waybill:source-files")
             .expect("m670: every manifest-declared dep has source-files evidence");
@@ -535,3 +543,38 @@ fn m670_cpython_shape_direct_url_annotation_populated_on_pep508_entry() {
     );
 }
 
+
+/// #1767: the issue's shape end to end. `==` pins in `[project].dependencies`
+/// give the version in every format, and the three formats agree.
+#[test]
+fn s1767_exact_pins_reach_every_format() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(
+        tmp.path().join("pyproject.toml"),
+        "[project]\nname = \"waybill-fixture-py\"\nversion = \"0.1.0\"\n\
+         dependencies = [\"waybill-fixture-req==2.32.3\", \"waybill-fixture-click==8.1.7\"]\n",
+    )
+    .unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let f = |n: &str| out.path().join(n);
+    let result = Command::new(binary_path())
+        .args(["--offline", "sbom", "scan", "--no-deep-hash", "--path"])
+        .arg(tmp.path())
+        .args(["--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json"])
+        .arg("--output")
+        .arg(format!("cyclonedx-json={}", f("waybill.cdx.json").display()))
+        .arg("--output")
+        .arg(format!("spdx-2.3-json={}", f("waybill.spdx.json").display()))
+        .arg("--output")
+        .arg(format!("spdx-3-json={}", f("waybill.spdx3.json").display()))
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let text = |n: &str| std::fs::read_to_string(f(n)).unwrap();
+    for (n, doc) in [("cdx", text("waybill.cdx.json")), ("spdx23", text("waybill.spdx.json")), ("spdx3", text("waybill.spdx3.json"))] {
+        assert!(doc.contains("pkg:pypi/waybill-fixture-req@2.32.3"), "{n}");
+        assert!(doc.contains("pkg:pypi/waybill-fixture-click@8.1.7"), "{n}");
+        assert!(!doc.contains("@unresolved"), "{n}: no pin is unresolved");
+    }
+    common::parity::assert_parity(out.path());
+}
