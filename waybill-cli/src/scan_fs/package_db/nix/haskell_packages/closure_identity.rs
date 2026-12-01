@@ -70,6 +70,15 @@ pub(crate) enum HackageIdentity {
         /// from the one the decision was made on.
         attribute: String,
     },
+    /// Spec 1675 — as `Confirmed`, but the matching entry is one the
+    /// repository's own overlay pinned: the identity is confirmed against the
+    /// pin, not against the pinned nixpkgs set. Carries the pin's VCS checkout
+    /// so the PURL takes the `vcs_url` qualifier the declared component has,
+    /// and the two become one.
+    ConfirmedRepositoryOverlay {
+        attribute: String,
+        vcs: Option<crate::scan_fs::package_db::nix::closure::emit::VcsSource>,
+    },
     /// FR-004 — the default attribute holds a different version and no
     /// versioned alias holds this one. The collision population: `bash 5.3p9`
     /// against Hackage's `bash 0.1.8`. Measured 26 of 276.
@@ -118,6 +127,7 @@ impl HackageIdentity {
     pub(crate) fn wire(&self) -> &'static str {
         match self {
             Self::Confirmed { .. } => "confirmed",
+            Self::ConfirmedRepositoryOverlay { .. } => "confirmed-repository-overlay",
             Self::VersionDisagrees => "version-disagrees",
             Self::SignalsDisagree => "signals-disagree",
             Self::NotInPackageSet => "not-in-package-set",
@@ -131,10 +141,11 @@ impl HackageIdentity {
         }
     }
 
-    /// The matched attribute, when there is one. Only `Confirmed` has one.
+    /// The matched attribute, when there is one. Only the confirmed variants
+    /// have one.
     pub(crate) fn attribute(&self) -> Option<&str> {
         match self {
-            Self::Confirmed { attribute } => Some(attribute.as_str()),
+            Self::Confirmed { attribute } | Self::ConfirmedRepositoryOverlay { attribute, .. } => Some(attribute.as_str()),
             _ => None,
         }
     }
@@ -198,7 +209,7 @@ pub(crate) fn decide(
         // `NoVersionRecorded`, not a version disagreement.
         return HackageIdentity::NoVersionRecorded;
     }
-    let Some((attribute, _)) = exact_attribute(set, name, version) else {
+    let Some((attribute, entry)) = exact_attribute(set, name, version) else {
         // FR-004: matching on name alone is forbidden. This is the arm that
         // keeps `pkg:hackage/bash@5.3p9` out of the document.
         return if set.get(name).is_some() {
@@ -209,6 +220,17 @@ pub(crate) fn decide(
     };
     if !drvs.iter().copied().any(built_by_ghc) {
         return HackageIdentity::SignalsDisagree;
+    }
+    // Spec 1675 — the same exact-version and GHC rules, against the
+    // repository's overlay pin when the entry is one.
+    if let Some(origin) = &entry.origin {
+        let vcs = match &origin.src {
+            super::overlay_pins::PinSrc::Git { url, rev } => {
+                Some(crate::scan_fs::package_db::nix::closure::emit::VcsSource { url: url.clone(), rev: rev.clone() })
+            }
+            super::overlay_pins::PinSrc::Hackage | super::overlay_pins::PinSrc::Other => None,
+        };
+        return HackageIdentity::ConfirmedRepositoryOverlay { attribute, vcs };
     }
     HackageIdentity::Confirmed { attribute }
 }
@@ -580,6 +602,7 @@ mod tests {
         // string would satisfy "carries a reason" and fail the requirement.
         let all = [
             HackageIdentity::Confirmed { attribute: "x".into() },
+            HackageIdentity::ConfirmedRepositoryOverlay { attribute: "x".into(), vcs: None },
             HackageIdentity::VersionDisagrees,
             HackageIdentity::SignalsDisagree,
             HackageIdentity::NotInPackageSet,
@@ -905,9 +928,16 @@ pub(crate) struct ClosureIdentitySummary {
     pub(crate) dangling_non_boot: usize,
 }
 
+/// Is this C201 value a confirmed identity? Both confirmed variants are
+/// (spec 1675): one against the pinned set, one against the repository's
+/// overlay pin, by the same exact-version and GHC rules.
+pub(crate) fn is_confirmed_wire(v: &str) -> bool {
+    matches!(v, "confirmed" | "confirmed-repository-overlay")
+}
+
 impl ClosureIdentitySummary {
     pub(crate) fn confirmed(&self) -> usize {
-        self.outcomes.get("confirmed").copied().unwrap_or(0)
+        self.outcomes.iter().filter(|(k, _)| is_confirmed_wire(k)).map(|(_, n)| *n).sum()
     }
 
     /// The C-row document-scope value for this pass.
@@ -1029,10 +1059,15 @@ pub(crate) fn reclassify(
         // there is nothing to rewrite -- which is what keeps this clear of
         // #1216's defect class, where a dedup preferred one identity and
         // discarded a real version.
-        if let Ok(p) = waybill_common::types::purl::Purl::new(&format!(
-            "pkg:hackage/{}@{}",
-            c.name, c.version
-        )) {
+        //
+        // Spec 1675: a git-sourced overlay pin's identity carries `vcs_url`,
+        // the PURL the declared component took from the same pin.
+        let location = match &id {
+            HackageIdentity::ConfirmedRepositoryOverlay { vcs: Some(v), .. } => Some(v.location()),
+            _ => None,
+        };
+        let qualifiers: Vec<(&str, &str)> = location.as_deref().map(|l| vec![("vcs_url", l)]).unwrap_or_default();
+        if let Ok(p) = waybill_common::types::purl::Purl::from_parts("hackage", &c.name, Some(&c.version), &qualifiers) {
             let before = c.purl.as_str().to_string();
             let after = p.as_str().to_string();
             if before != after {

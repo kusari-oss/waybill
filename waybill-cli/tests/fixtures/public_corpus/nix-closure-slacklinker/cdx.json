@@ -5034,6 +5034,93 @@
       "version": "0.20.3.0"
     },
     {
+      "bom-ref": "pkg:hackage/slack-web@2.3.0.0?vcs_url=git+https://github.com/MercuryTechnologies/slack-web%401ea1e48f75e8ee418ec18338af8a1c271415a50c",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "package.yaml"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/MercuryTechnologies/slack-web@1ea1e48f75e8ee418ec18338af8a1c271415a50c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "slack-web",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"package.yaml\"]"
+        },
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "statically-linked"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\">= 2.3.0.0\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-cabal-design"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "hpack-manifest"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "read"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:nixpkgs-component-origin",
+          "value": "declared"
+        },
+        {
+          "name": "waybill:nixpkgs-resolved-via",
+          "value": "{\"file\":\"nix/deps/slack-web.nix\",\"form\":\"packages-from-directory\",\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"repository-overlay\",\"src\":\"git\",\"superseded\":\"2.2.0.0\"}"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:hackage/slack-web@2.3.0.0?vcs_url=git+https://github.com/MercuryTechnologies/slack-web%401ea1e48f75e8ee418ec18338af8a1c271415a50c",
+      "type": "library",
+      "version": "2.3.0.0"
+    },
+    {
       "bom-ref": "pkg:hackage/slacklinker@0.0.0",
       "evidence": {
         "identity": [
@@ -5778,7 +5865,7 @@
       "version": "0.1.0.0"
     },
     {
-      "bom-ref": "pkg:hackage/tmp-postgres@1.34.1.0",
+      "bom-ref": "pkg:hackage/tmp-postgres@1.35.0.0?vcs_url=git+https://github.com/lambdamechanic/tmp-postgres.git%404c4f4346ea5643d09cee349edac9060fab95a3cb",
       "evidence": {
         "identity": [
           {
@@ -5799,10 +5886,10 @@
           }
         ]
       },
-      "hashes": [
+      "externalReferences": [
         {
-          "alg": "SHA-256",
-          "content": "98514428edaf527cc464cb9a30df89c6168c858e039ab1baf8293471196c3ba2"
+          "type": "vcs",
+          "url": "git+https://github.com/lambdamechanic/tmp-postgres.git@4c4f4346ea5643d09cee349edac9060fab95a3cb"
         }
       ],
       "licenses": [
@@ -5824,6 +5911,10 @@
           "value": "development"
         },
         {
+          "name": "waybill:scope-classification-source",
+          "value": "runtime-closure"
+        },
+        {
           "name": "waybill:source-type",
           "value": "hackage-cabal-design"
         },
@@ -5836,22 +5927,30 @@
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:closure-contents",
+          "value": "read"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
           "name": "waybill:nixpkgs-component-origin",
           "value": "declared"
         },
         {
           "name": "waybill:nixpkgs-resolved-via",
-          "value": "{\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"nixpkgs\"}"
+          "value": "{\"file\":\"nix/deps/tmp-postgres.nix\",\"form\":\"packages-from-directory\",\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"repository-overlay\",\"src\":\"git\",\"superseded\":\"1.34.1.0\"}"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }
       ],
-      "purl": "pkg:hackage/tmp-postgres@1.34.1.0",
+      "purl": "pkg:hackage/tmp-postgres@1.35.0.0?vcs_url=git+https://github.com/lambdamechanic/tmp-postgres.git%404c4f4346ea5643d09cee349edac9060fab95a3cb",
       "scope": "excluded",
       "type": "library",
-      "version": "1.34.1.0"
+      "version": "1.35.0.0"
     },
     {
       "bom-ref": "pkg:hackage/transformers@0.6.1.1",
@@ -7008,76 +7107,6 @@
       "purl": "pkg:hackage/ansi-terminal-types@1.1.3",
       "type": "library",
       "version": "1.1.3"
-    },
-    {
-      "bom-ref": "pkg:hackage/ansi-wl-pprint@1.0.2",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.95,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.95,
-                "technique": "instrumentation"
-              }
-            ]
-          }
-        ]
-      },
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "234e1813a178e5466d121635e190e6ff33ea6f09c45120138824d5de76af2747"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "acknowledgement": "declared",
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "name": "ansi-wl-pprint",
-      "properties": [
-        {
-          "name": "waybill:lifecycle-scope",
-          "value": "development"
-        },
-        {
-          "name": "waybill:scope-classification-source",
-          "value": "runtime-closure"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:closure-contents",
-          "value": "absent"
-        },
-        {
-          "name": "waybill:closure-role",
-          "value": "artifact-input"
-        },
-        {
-          "name": "waybill:lifecycle-scope-derivation",
-          "value": "transitive"
-        },
-        {
-          "name": "waybill:nixpkgs-component-origin",
-          "value": "transitive"
-        },
-        {
-          "name": "waybill:nixpkgs-resolved-via",
-          "value": "{\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"nixpkgs\"}"
-        }
-      ],
-      "purl": "pkg:hackage/ansi-wl-pprint@1.0.2",
-      "scope": "excluded",
-      "type": "library",
-      "version": "1.0.2"
     },
     {
       "bom-ref": "pkg:hackage/appar@0.1.8",
@@ -14650,76 +14679,6 @@
       "purl": "pkg:hackage/prettyprinter-ansi-terminal@1.1.3",
       "type": "library",
       "version": "1.1.3"
-    },
-    {
-      "bom-ref": "pkg:hackage/prettyprinter-compat-ansi-wl-pprint@1.0.2",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.95,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.95,
-                "technique": "instrumentation"
-              }
-            ]
-          }
-        ]
-      },
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "05b27251f18b91efbf14c687c2851323b92032220337cd04ab1f741a84019e55"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "acknowledgement": "declared",
-            "id": "BSD-2-Clause"
-          }
-        }
-      ],
-      "name": "prettyprinter-compat-ansi-wl-pprint",
-      "properties": [
-        {
-          "name": "waybill:lifecycle-scope",
-          "value": "development"
-        },
-        {
-          "name": "waybill:scope-classification-source",
-          "value": "runtime-closure"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:closure-contents",
-          "value": "absent"
-        },
-        {
-          "name": "waybill:closure-role",
-          "value": "artifact-input"
-        },
-        {
-          "name": "waybill:lifecycle-scope-derivation",
-          "value": "transitive"
-        },
-        {
-          "name": "waybill:nixpkgs-component-origin",
-          "value": "transitive"
-        },
-        {
-          "name": "waybill:nixpkgs-resolved-via",
-          "value": "{\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"nixpkgs\"}"
-        }
-      ],
-      "purl": "pkg:hackage/prettyprinter-compat-ansi-wl-pprint@1.0.2",
-      "scope": "excluded",
-      "type": "library",
-      "version": "1.0.2"
     },
     {
       "bom-ref": "pkg:hackage/primitive@0.9.1.0",
@@ -28035,6 +27994,64 @@
       "purl": "pkg:generic/ansi-terminal-types-1.1.3.tar.gz-sha256.hn8nOIVfxiJvZmk0iyfHGRYlZC.pD3l8Pv5xyPoXoRpok.e",
       "scope": "excluded",
       "type": "library"
+    },
+    {
+      "bom-ref": "pkg:hackage/ansi-wl-pprint@1.0.2",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "234e1813a178e5466d121635e190e6ff33ea6f09c45120138824d5de76af2747"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "ansi-wl-pprint",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "runtime-closure"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "confirmed"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        }
+      ],
+      "purl": "pkg:hackage/ansi-wl-pprint@1.0.2",
+      "scope": "excluded",
+      "type": "library",
+      "version": "1.0.2"
     },
     {
       "bom-ref": "pkg:generic/ansi-wl-pprint-1.0.2.tar.gz-sha256.hI04YE6F45UZtEhY14ZDm.szPqbwnEUSATiCTV3navJ0c.e",
@@ -97340,6 +97357,64 @@
       "type": "library"
     },
     {
+      "bom-ref": "pkg:hackage/prettyprinter-compat-ansi-wl-pprint@1.0.2",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "05b27251f18b91efbf14c687c2851323b92032220337cd04ab1f741a84019e55"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "name": "prettyprinter-compat-ansi-wl-pprint",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "runtime-closure"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "confirmed"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        }
+      ],
+      "purl": "pkg:hackage/prettyprinter-compat-ansi-wl-pprint@1.0.2",
+      "scope": "excluded",
+      "type": "library",
+      "version": "1.0.2"
+    },
+    {
       "bom-ref": "pkg:generic/prettyprinter-compat-ansi-wl-pprint-1.0.2.tar.gz-sha256.hBbJyUfGLke.p.sFMaHwoUTI7kgMiIDN80Eqx90GoQBnlU.e",
       "evidence": {
         "identity": [
@@ -109046,85 +109121,6 @@
       "scope": "excluded",
       "type": "library",
       "version": "1.17.0"
-    },
-    {
-      "bom-ref": "pkg:hackage/slack-web@2.3.0.0?vcs_url=git+https://github.com/MercuryTechnologies/slack-web%401ea1e48f75e8ee418ec18338af8a1c271415a50c",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.95,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.95,
-                "technique": "instrumentation"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "package.yaml"
-          }
-        ]
-      },
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/MercuryTechnologies/slack-web@1ea1e48f75e8ee418ec18338af8a1c271415a50c"
-        }
-      ],
-      "name": "slack-web",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"package.yaml\"]"
-        },
-        {
-          "name": "waybill:scope-classification-source",
-          "value": "statically-linked"
-        },
-        {
-          "name": "waybill:requirement-ranges",
-          "value": "[\">= 2.3.0.0\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "build"
-        },
-        {
-          "name": "waybill:closure-contents",
-          "value": "read"
-        },
-        {
-          "name": "waybill:closure-identity",
-          "value": "hackage-published"
-        },
-        {
-          "name": "waybill:closure-role",
-          "value": "artifact-input"
-        },
-        {
-          "name": "waybill:nixpkgs-component-origin",
-          "value": "declared"
-        },
-        {
-          "name": "waybill:nixpkgs-version-disagreement",
-          "value": "{\"emitted\":\"2.3.0.0\",\"nixpkgs\":\"2.2.0.0\",\"note\":\"the closure built this version; the pinned revision's version does not satisfy the project's declared requirement and a flake overlay pinned another\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\"}"
-        },
-        {
-          "name": "waybill:source-type",
-          "value": "hackage-cabal-design"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:hackage/slack-web@2.3.0.0?vcs_url=git+https://github.com/MercuryTechnologies/slack-web%401ea1e48f75e8ee418ec18338af8a1c271415a50c",
-      "type": "library",
-      "version": "2.3.0.0"
     },
     {
       "bom-ref": "pkg:generic/slack-web-1ea1e48-sha256.hRDN.sUXYfgSRf011tUWlNmusSXgxCkuJr4jBxOl5R3Uw.e",
@@ -126667,56 +126663,6 @@
       "purl": "pkg:generic/tls-sslkeylogfile-0.1.0.0.tar.gz-sha256.h6gXdhnr0nrW9lvUuGHdJK4I.pRPiiQqpODqlxoJLY.pJU.e",
       "scope": "excluded",
       "type": "library"
-    },
-    {
-      "bom-ref": "pkg:generic/tmp-postgres@1.35.0.0",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.95,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.95,
-                "technique": "instrumentation"
-              }
-            ]
-          }
-        ]
-      },
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "git+https://github.com/lambdamechanic/tmp-postgres.git@4c4f4346ea5643d09cee349edac9060fab95a3cb"
-        }
-      ],
-      "name": "tmp-postgres",
-      "properties": [
-        {
-          "name": "waybill:scope-classification-source",
-          "value": "runtime-closure"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "build"
-        },
-        {
-          "name": "waybill:closure-contents",
-          "value": "read"
-        },
-        {
-          "name": "waybill:closure-identity",
-          "value": "hackage-unpublished"
-        },
-        {
-          "name": "waybill:closure-role",
-          "value": "artifact-input"
-        }
-      ],
-      "purl": "pkg:generic/tmp-postgres@1.35.0.0",
-      "scope": "excluded",
-      "type": "library",
-      "version": "1.35.0.0"
     },
     {
       "bom-ref": "pkg:generic/tmp-postgres-4c4f434-sha256.hvzfJIrzW7rRpA18rEAHVgQdKuEQ5Aep742MkDShxtj0.e",
@@ -190967,28 +190913,6 @@
       "ref": "pkg:generic/tmp-postgres-4c4f434-sha256.hvzfJIrzW7rRpA18rEAHVgQdKuEQ5Aep742MkDShxtj0.e"
     },
     {
-      "dependsOn": [
-        "pkg:generic/bash@5.3p9",
-        "pkg:generic/coreutils@9.10",
-        "pkg:generic/glibc-locales@2.42-51",
-        "pkg:generic/remove-references-to-5kys9m0czvq46jh31bv9i0ccn45vwa86",
-        "pkg:generic/stdenv-linux@26.05pre-git",
-        "pkg:generic/tmp-postgres-4c4f434-sha256.hvzfJIrzW7rRpA18rEAHVgQdKuEQ5Aep742MkDShxtj0.e",
-        "pkg:hackage/async@2.2.6",
-        "pkg:hackage/base64-bytestring@1.2.1.0",
-        "pkg:hackage/cryptohash-sha1@0.11.101.0",
-        "pkg:hackage/generic-monoid@0.1.0.1",
-        "pkg:hackage/ghc@9.10.3",
-        "pkg:hackage/hscolour@1.25",
-        "pkg:hackage/port-utils@0.2.1.0",
-        "pkg:hackage/postgres-options@0.2.2.0",
-        "pkg:hackage/postgresql-simple@0.7.0.1",
-        "pkg:hackage/prettyprinter@1.7.1",
-        "pkg:hackage/temporary@1.3"
-      ],
-      "ref": "pkg:generic/tmp-postgres@1.35.0.0"
-    },
-    {
       "dependsOn": [],
       "ref": "pkg:generic/tolower-builder-dfly1dzyy8qx8y260mz1cgq0p2wnvnr4"
     },
@@ -199108,7 +199032,6 @@
         "pkg:hackage/classy-prelude@1.5.0.3",
         "pkg:hackage/containers@0.7",
         "pkg:hackage/crypton@1.0.5",
-        "pkg:hackage/data-default-class@0.2.0.0",
         "pkg:hackage/data-default@0.8.0.2",
         "pkg:hackage/deepseq@1.5.0.0",
         "pkg:hackage/either@5.0.3",
@@ -199156,7 +199079,6 @@
         "pkg:generic/refinery-cli@0.10.0",
         "pkg:generic/remove-references-to-5kys9m0czvq46jh31bv9i0ccn45vwa86",
         "pkg:generic/stdenv-linux@26.05pre-git",
-        "pkg:generic/tmp-postgres@1.35.0.0",
         "pkg:github/cachix/pre-commit-hooks.nix@8baab586afc9c9b57645a734c820e4ac0a604af9",
         "pkg:github/mercurytechnologies/flake-compat@5adafc5bfbb5b1df965df8ade18b1b0ce00a418e",
         "pkg:github/nixos/nixpkgs@5b2c2d84341b2afb5647081c1386a80d7a8d8605",
@@ -199229,7 +199151,7 @@
         "pkg:hackage/time@1.12.2",
         "pkg:hackage/tls-sslkeylogfile@0.1.0.0",
         "pkg:hackage/tls@2.1.8",
-        "pkg:hackage/tmp-postgres@1.34.1.0",
+        "pkg:hackage/tmp-postgres@1.35.0.0?vcs_url=git+https://github.com/lambdamechanic/tmp-postgres.git%404c4f4346ea5643d09cee349edac9060fab95a3cb",
         "pkg:hackage/transformers@0.6.1.1",
         "pkg:hackage/typed-process@0.2.13.0",
         "pkg:hackage/unliftio@0.2.25.1",
@@ -200239,7 +200161,12 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/ansi-wl-pprint@1.0.2",
+        "pkg:generic/bash@5.3p9",
+        "pkg:generic/coreutils@9.10",
+        "pkg:generic/glibc-locales@2.42-51",
+        "pkg:generic/remove-references-to-5kys9m0czvq46jh31bv9i0ccn45vwa86",
+        "pkg:generic/stdenv-linux@26.05pre-git",
+        "pkg:generic/tmp-postgres-4c4f434-sha256.hvzfJIrzW7rRpA18rEAHVgQdKuEQ5Aep742MkDShxtj0.e",
         "pkg:hackage/async@2.2.6",
         "pkg:hackage/base64-bytestring@1.2.1.0",
         "pkg:hackage/base@4.20.2.0",
@@ -200249,16 +200176,19 @@
         "pkg:hackage/deepseq@1.5.0.0",
         "pkg:hackage/directory@1.3.8.5",
         "pkg:hackage/generic-monoid@0.1.0.1",
+        "pkg:hackage/ghc@9.10.3",
+        "pkg:hackage/hscolour@1.25",
         "pkg:hackage/port-utils@0.2.1.0",
         "pkg:hackage/postgres-options@0.2.2.0",
         "pkg:hackage/postgresql-simple@0.7.0.1",
+        "pkg:hackage/prettyprinter@1.7.1",
         "pkg:hackage/process@1.6.26.1",
         "pkg:hackage/stm@2.5.3.1",
         "pkg:hackage/temporary@1.3",
         "pkg:hackage/transformers@0.6.1.1",
         "pkg:hackage/unix@2.8.7.0"
       ],
-      "ref": "pkg:hackage/tmp-postgres@1.34.1.0"
+      "ref": "pkg:hackage/tmp-postgres@1.35.0.0?vcs_url=git+https://github.com/lambdamechanic/tmp-postgres.git%404c4f4346ea5643d09cee349edac9060fab95a3cb"
     },
     {
       "dependsOn": [
@@ -201172,7 +201102,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":428,\"excluded_files\":7,\"excluded_members\":1518,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":390,\"with_candidates\":612}"
+        "value": "{\"addressable_without_cpe\":428,\"excluded_files\":7,\"excluded_members\":1518,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":389,\"with_candidates\":612}"
       },
       {
         "name": "waybill:closure-graph-admission",
@@ -201200,7 +201130,7 @@
       },
       {
         "name": "waybill:nixpkgs-haskell-resolution",
-        "value": "{\"disagreements\":1,\"optional-reconciliation\":{\"declined\":0,\"reviewed\":0,\"withdrawn\":[]},\"resolved\":65,\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"unresolved\":{\"nixpkgs-version-violates-requirement\":1}}"
+        "value": "{\"disagreements\":0,\"optional-reconciliation\":{\"declined\":0,\"reviewed\":0,\"withdrawn\":[]},\"resolved\":66,\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"unresolved\":{}}"
       },
       {
         "name": "waybill:scope-exemptions",
@@ -201208,7 +201138,7 @@
       },
       {
         "name": "waybill:nixpkgs-haskell-closure",
-        "value": "{\"declared\":77,\"relations-walked\":1770,\"transitive\":203,\"unresolved\":{}}"
+        "value": "{\"declared\":77,\"relations-walked\":1764,\"transitive\":201,\"unresolved\":{}}"
       },
       {
         "name": "waybill:os-release-missing-fields",

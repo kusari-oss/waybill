@@ -326,8 +326,9 @@ pub(crate) fn finalize(
             emit_lockfile_components(&lockfile_path, &entries, mix_exs_info.as_ref());
         emitted_lockfile += lock_entries.len();
         for entry in lock_entries {
+            // Spec 1676 (#1761): one entry per PURL per lockfile.
             let purl_key = entry.purl.as_str().to_string();
-            if seen_purls.insert(purl_key) {
+            if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, &purl_key, &entry.source_path) {
                 out.push(entry);
             }
         }

@@ -10,6 +10,11 @@
 //! a component (FR-002). Spec 1655 (#1696) lifts that: with the closure's
 //! compilers it adds every boot library a present one reaches.
 //!
+//! Spec 1674 (#1709): when the project compiler's own closure member ships
+//! (the runtime closure or the walk put it in the artifact), the rest of that
+//! compiler's set is added too, C203 `compiler-output-present`: its files
+//! ship, and whether anything links them was not established.
+//!
 //! Every boot library gets C247 `waybill:boot-library-dependencies`, saying
 //! where its dependencies came from and which of them are not components of
 //! the document (`rts` and `ghc-internal` never are; research R3). The
@@ -23,7 +28,11 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
-use waybill_common::resolution::{EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent};
+use waybill_common::resolution::{
+    EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent, ScopeEvidence,
+};
+
+use crate::scan_fs::package_db::nix::closure::member_key::key_of_component;
 
 use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::{ClosureCompilers, GhcRelease};
 use crate::scan_fs::package_db::nix::haskell_packages::{
@@ -49,6 +58,9 @@ pub(crate) struct BootEdgeSummary {
     pub(crate) unknown: usize,
     /// Boot libraries added because a present one reaches them (spec 1655).
     pub(crate) added: usize,
+    /// Boot libraries added because the project compiler's output ships
+    /// (spec 1674).
+    pub(crate) whole_set: usize,
 }
 
 /// `ghc-9.10.3` -> `9.10.3`; `ghc-binary-9.8.4` -> `9.8.4`.
@@ -174,6 +186,53 @@ fn close_reachable_set(
     added
 }
 
+/// Whether the project compiler's own closure member ships: some member the
+/// closure joined to the compiler's store path is not marked absent, and was
+/// decided by evidence (the runtime closure, static linking or the walk),
+/// not by the role rule alone.
+fn project_compiler_ships(cc: &ClosureCompilers, components: &[ResolvedComponent]) -> bool {
+    components.iter().any(|c| {
+        key_of_component(c).is_some_and(|k| cc.project_members.contains(&k))
+            && c.artifact_presence.is_none_or(|p| !p.is_absent_from_artifact())
+            && matches!(
+                c.scope_evidence,
+                Some(ScopeEvidence::RuntimeClosure | ScopeEvidence::StaticallyLinked | ScopeEvidence::ReachabilityWalk)
+            )
+    })
+}
+
+/// Spec 1674 (#1709) FR-011: when the project compiler's output ships, add
+/// every library of its set that no component holds, C203
+/// `compiler-output-present`. No scope is set: CycloneDX 1.6 scopes an
+/// installed component `required`, and these are installed. A library with
+/// no version for the closure's system is skipped, as spec 1655 skips one.
+fn add_whole_set(
+    table: &boot_dependencies::BootDependencyTable,
+    versions: &dyn Fn(&str, &str) -> Option<String>,
+    cc: &ClosureCompilers,
+    components: &mut Vec<ResolvedComponent>,
+) -> usize {
+    let Some(project) = cc.project_in_table() else { return 0 };
+    if !project_compiler_ships(cc, components) {
+        return 0;
+    }
+    let mut held: HashSet<String> = components.iter().map(|c| c.purl.as_str().to_string()).collect();
+    let mut added = 0;
+    for name in table.libraries(&project.version) {
+        let Some(version) = versions(&project.version, name) else { continue };
+        let Some(mut c) = closure_identity::compiler_supplied_component(name, Some((project, &version))) else {
+            continue;
+        };
+        if !held.insert(c.purl.as_str().to_string()) {
+            continue;
+        }
+        c.scope_evidence = Some(ScopeEvidence::CompilerOutputPresent);
+        components.push(c);
+        added += 1;
+    }
+    added
+}
+
 fn apply_with(
     table: &boot_dependencies::BootDependencyTable,
     versions: &dyn Fn(&str, &str) -> Option<String>,
@@ -187,6 +246,7 @@ fn apply_with(
     }
     if let Some(cc) = compilers {
         summary.added = close_reachable_set(table, versions, cc, components);
+        summary.whole_set = add_whole_set(table, versions, cc, components);
     }
 
     let by_compiler = index_by_label(components);
@@ -322,7 +382,7 @@ mod tests {
         assert_eq!(c245(&c[0])["absent"], serde_json::json!(["ghc-internal"]));
         assert_eq!(c245(&c[1])["absent"], serde_json::json!(["rts"]));
         assert_eq!(c245(&c[2])["absent"], serde_json::json!(["ghc-bignum", "ghc-prim", "rts"]));
-        assert_eq!(s, BootEdgeSummary { edges: 1, complete: 0, incomplete: 3, unknown: 0, added: 0 });
+        assert_eq!(s, BootEdgeSummary { edges: 1, complete: 0, incomplete: 3, unknown: 0, added: 0, whole_set: 0 });
     }
 
     #[test]
@@ -519,5 +579,110 @@ mod tests {
         let raw = c[0].extra_annotations[ANN_BOOT_LIBRARY_DEPENDENCIES].as_str().unwrap().to_string();
         assert!(raw.starts_with("{\"absent\":["), "{raw}");
         assert!(raw.find("\"absent\"").unwrap() < raw.find("\"source\"").unwrap(), "{raw}");
+    }
+
+    // ------------------------------------------------------------------
+    // Spec 1674 (#1709): the project compiler's whole set
+    // ------------------------------------------------------------------
+
+    use crate::scan_fs::package_db::nix::closure::member_key::MemberKey;
+    use waybill_common::resolution::ArtifactPresence;
+
+    const GHC_MEMBER: &str = "pkg:generic/ghc@9.10.3";
+
+    fn member(presence: Option<ArtifactPresence>, evidence: Option<ScopeEvidence>) -> ResolvedComponent {
+        let mut c = mk_component(GHC_MEMBER);
+        c.extra_annotations.insert(
+            crate::scan_fs::package_db::nix::closure::emit::ANN_CLOSURE_ROLE.to_string(),
+            serde_json::json!("both"),
+        );
+        c.artifact_presence = presence;
+        c.scope_evidence = evidence;
+        c
+    }
+
+    fn joined() -> ClosureCompilers {
+        let mut cc = compilers(Some("ghc-9.10.3"));
+        cc.seen = BTreeSet::from([release("ghc-9.10.3"), release("ghc-binary-9.8.4")]);
+        cc.project_members = BTreeSet::from([MemberKey::Named("ghc".to_string(), "9.10.3".to_string())]);
+        cc
+    }
+
+    fn whole_set_910() -> BTreeSet<String> {
+        boot_dependencies::table()
+            .libraries("9.10.3")
+            .into_iter()
+            .filter_map(|n| {
+                boot_table::table().version_of("9.10.3", n, "x86_64-linux").map(|v| format!("pkg:hackage/{n}@{v}"))
+            })
+            .collect()
+    }
+
+    fn run(member_c: ResolvedComponent, cc: &ClosureCompilers) -> (Vec<ResolvedComponent>, BootEdgeSummary) {
+        let mut c = vec![boot(BASE_910, "ghc-9.10.3"), boot(BASE_98, "ghc-binary-9.8.4"), member_c];
+        let s = apply(&mut c, &mut Vec::new(), Some(cc));
+        (c, s)
+    }
+
+    /// FR-011: the compiler's output ships, so every library of its set is a
+    /// component; those nothing reaches carry C203 `compiler-output-present`
+    /// and no presence (CycloneDX `required`), and edges are drawn to them.
+    #[test]
+    fn m1674_a_shipping_project_compiler_brings_its_whole_set() {
+        let (c, s) = run(member(None, Some(ScopeEvidence::RuntimeClosure)), &joined());
+        let purls: BTreeSet<String> = c.iter().map(|c| c.purl.as_str().to_string()).collect();
+        let want = whole_set_910();
+        assert!(want.len() > 30, "the 9.10.3 set: {}", want.len());
+        assert!(want.is_subset(&purls), "missing: {:?}", want.difference(&purls).collect::<Vec<_>>());
+        let cabal = by_purl(&c, "pkg:hackage/Cabal@3.12.1.0");
+        assert_eq!(cabal.len(), 1);
+        assert_eq!(cabal[0].scope_evidence, Some(ScopeEvidence::CompilerOutputPresent));
+        assert_eq!(cabal[0].artifact_presence, None);
+        assert_eq!(label(cabal[0]), "ghc-9.10.3");
+        assert!(c245(cabal[0]).get("source").is_some());
+        // Reached from `base` (spec 1655), so not this spec's to mark.
+        assert_eq!(by_purl(&c, PRIM_910)[0].scope_evidence, None);
+        let marked = c.iter().filter(|c| c.scope_evidence == Some(ScopeEvidence::CompilerOutputPresent)).count();
+        assert_eq!(s.whole_set, marked);
+        let project: BTreeSet<String> = c
+            .iter()
+            .filter(|c| c.extra_annotations.get(ANN_BOOT_LIBRARY_COMPILER).and_then(|v| v.as_str()) == Some("ghc-9.10.3"))
+            .map(|c| c.purl.as_str().to_string())
+            .collect();
+        assert_eq!(project, want, "the project compiler's components are exactly its set");
+        // The bootstrap compiler's set is not added: 9.8.4's Cabal is not here.
+        assert!(by_purl(&c, "pkg:hackage/Cabal@3.10.3.0").is_empty());
+        // The walk is evidence too.
+        let (_, s) = run(member(None, Some(ScopeEvidence::ReachabilityWalk)), &joined());
+        assert_eq!(s.whole_set, marked);
+    }
+
+    #[test]
+    fn m1674_a_compiler_outside_the_artifact_adds_nothing() {
+        let (c, s) = run(member(Some(ArtifactPresence::NotInArtifact), Some(ScopeEvidence::RuntimeClosure)), &joined());
+        assert_eq!(s.whole_set, 0);
+        assert!(by_purl(&c, "pkg:hackage/Cabal@3.12.1.0").is_empty());
+    }
+
+    /// Without evidence the role rule decided the member; that is not a claim
+    /// the compiler's output ships.
+    #[test]
+    fn m1674_role_only_evidence_adds_nothing() {
+        for e in [Some(ScopeEvidence::ClosureRole), None] {
+            let (_, s) = run(member(None, e), &joined());
+            assert_eq!(s.whole_set, 0, "{e:?}");
+        }
+    }
+
+    /// FR-005: the join is the store path. A runtime component named `ghc`
+    /// that the closure did not join to the compiler's path selects nothing.
+    #[test]
+    fn m1674_a_component_merely_named_ghc_selects_nothing() {
+        let mut cc = joined();
+        cc.project_members.clear();
+        let (_, s) = run(member(None, Some(ScopeEvidence::RuntimeClosure)), &cc);
+        assert_eq!(s.whole_set, 0);
+        let (_, s) = run(member(None, Some(ScopeEvidence::RuntimeClosure)), &compilers(None));
+        assert_eq!(s.whole_set, 0, "no project compiler");
     }
 }

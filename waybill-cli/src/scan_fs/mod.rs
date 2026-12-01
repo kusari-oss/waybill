@@ -29,6 +29,7 @@ pub(crate) mod cmake_link_attach;
 pub(crate) mod cmake_search_pair;
 pub(crate) mod file_tier;
 pub(crate) mod library_identity;
+pub(crate) mod lock_scope;
 #[cfg(feature = "oci-registry")]
 pub mod oci_pull;
 pub mod os_release;
@@ -925,8 +926,45 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             (String, String, String),
             String,
         > = std::collections::HashMap::new();
+        // Spec 1676 (#1761) — a third index, scoped by the LOCKFILE that
+        // declared the entry, consulted after #910's resolve scope and before
+        // the flat index. With two lockfiles pinning a shared name
+        // differently, the flat index's last-inserted entry answered for both,
+        // so an edge landed on the other lockfile's version (hpack-ogmios:
+        // 95 edges). Same mechanism, same case rule (spec 1669), same
+        // fallback as #910; only the scope differs. Entries with no lock
+        // scope are not indexed and resolve exactly as before.
+        let lock_scopes = lock_scope::LockScopes::new(
+            db_entries.iter().map(|e| (e.purl.ecosystem(), e.source_path.as_str())),
+        );
+        let mut lock_scoped_name_to_purl: std::collections::HashMap<
+            (String, String, String),
+            String,
+        > = std::collections::HashMap::new();
+        let mut folded_lock_scoped_name_to_purl: std::collections::HashMap<
+            (String, String, String),
+            String,
+        > = std::collections::HashMap::new();
         for e in &db_entries {
             let ecosystem = e.purl.ecosystem().to_string();
+            if let Some(lock) = lock_scope::LockScopes::own(&e.source_path) {
+                let mut lock_insert = |name: &str| {
+                    lock_scoped_name_to_purl.insert(
+                        (ecosystem.clone(), lock.to_string(), normalize_dep_name(&ecosystem, name)),
+                        e.purl.as_str().to_string(),
+                    );
+                    if let Some(folded) = folded_dep_name(&ecosystem, name) {
+                        folded_lock_scoped_name_to_purl
+                            .insert((ecosystem.clone(), lock.to_string(), folded), e.purl.as_str().to_string());
+                    }
+                };
+                if ecosystem == "maven" {
+                    if let Some(group_id) = e.purl.namespace() {
+                        lock_insert(&format!("{}:{}", group_id, e.name));
+                    }
+                }
+                lock_insert(&e.name);
+            }
             // Issue #911 — read through the shared accessor. This used to
             // call `.as_str()` directly, which returns `None` once membership
             // is an array, silently disabling the whole scope index and
@@ -1417,6 +1455,9 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             // Issue #911 — same accessor, same reason as the index build.
             let dep_scope: Option<String> =
                 package_db::pants_resolve::read_single(&entry.extra_annotations);
+            // Spec 1676 — the lockfile this entry's dependency names resolve
+            // within: its own, or a main module's governing lockfile.
+            let dep_lock: Option<&str> = lock_scopes.of(dep_ecosystem, &entry.source_path);
             for dep_name in &entry.depends {
                 if let Some(exact) = resolve_exact_purl_dep(dep_name, &emitted_purls) {
                     if exact != purl_str {
@@ -1458,6 +1499,23 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                             })
                         })
                 });
+                // Spec 1676: lock-scoped (exact, folded), after the resolve
+                // scope (#910 outranks it, FR-006) and before the flat index.
+                let lock_hit = || {
+                    dep_lock.and_then(|lock| {
+                        lock_scoped_name_to_purl
+                            .get(&(dep_ecosystem.to_string(), lock.to_string(), normalized.clone()))
+                            .or_else(|| {
+                                folded.as_ref().and_then(|f| {
+                                    folded_lock_scoped_name_to_purl.get(&(
+                                        dep_ecosystem.to_string(),
+                                        lock.to_string(),
+                                        f.clone(),
+                                    ))
+                                })
+                            })
+                    })
+                };
                 let flat_hit = || {
                     name_to_purl.get(&key).or_else(|| {
                         folded.as_ref().and_then(|f| {
@@ -1468,7 +1526,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                 // A name that matches counts as resolved even when the edge
                 // is suppressed as a self-loop: the scan knew what it named.
                 let mut dep_resolved = false;
-                if let Some(to) = scoped_hit.or_else(flat_hit) {
+                if let Some(to) = scoped_hit.or_else(lock_hit).or_else(flat_hit) {
                     dep_resolved = true;
                     if to != &purl_str {
                         // Skip self-loops (can happen via provides).

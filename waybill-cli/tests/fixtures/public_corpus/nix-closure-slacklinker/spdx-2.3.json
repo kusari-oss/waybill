@@ -47,7 +47,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":428,\\\"excluded_files\\\":7,\\\"excluded_members\\\":1518,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":390,\\\"with_candidates\\\":612}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":428,\\\"excluded_files\\\":7,\\\"excluded_members\\\":1518,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":389,\\\"with_candidates\\\":612}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -59,13 +59,13 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-haskell-resolution\",\"value\":\"{\\\"disagreements\\\":1,\\\"optional-reconciliation\\\":{\\\"declined\\\":0,\\\"reviewed\\\":0,\\\"withdrawn\\\":[]},\\\"resolved\\\":65,\\\"revision\\\":\\\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\\\",\\\"unresolved\\\":{\\\"nixpkgs-version-violates-requirement\\\":1}}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-haskell-resolution\",\"value\":\"{\\\"disagreements\\\":0,\\\"optional-reconciliation\\\":{\\\"declined\\\":0,\\\"reviewed\\\":0,\\\"withdrawn\\\":[]},\\\"resolved\\\":66,\\\"revision\\\":\\\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\\\",\\\"unresolved\\\":{}}\"}"
     },
     {
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-haskell-closure\",\"value\":\"{\\\"declared\\\":77,\\\"relations-walked\\\":1770,\\\"transitive\\\":203,\\\"unresolved\\\":{}}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-haskell-closure\",\"value\":\"{\\\"declared\\\":77,\\\"relations-walked\\\":1764,\\\"transitive\\\":201,\\\"unresolved\\\":{}}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -6142,6 +6142,107 @@
       "versionInfo": "0.20.3.0"
     },
     {
+      "SPDXID": "SPDXRef-Package-WUUJM2PTAHFUVNV2",
+      "annotations": [
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-type\",\"value\":\"hackage-cabal-design\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:evidence-kind\",\"value\":\"hpack-manifest\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"statically-linked\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"package.yaml\"]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:requirement-ranges\",\"value\":[\">= 2.3.0.0\"]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"package.yaml\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"read\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-component-origin\",\"value\":\"declared\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-resolved-via\",\"value\":{\"file\":\"nix/deps/slack-web.nix\",\"form\":\"packages-from-directory\",\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"repository-overlay\",\"src\":\"git\",\"superseded\":\"2.2.0.0\"}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}"
+        }
+      ],
+      "downloadLocation": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:hackage/slack-web@2.3.0.0?vcs_url=git+https://github.com/MercuryTechnologies/slack-web%401ea1e48f75e8ee418ec18338af8a1c271415a50c",
+          "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "git+https://github.com/MercuryTechnologies/slack-web@1ea1e48f75e8ee418ec18338af8a1c271415a50c",
+          "referenceType": "vcs"
+        }
+      ],
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT",
+      "name": "slack-web",
+      "versionInfo": "2.3.0.0"
+    },
+    {
       "SPDXID": "SPDXRef-Package-OYADOV27R5JHUXL7",
       "annotations": [
         {
@@ -7048,7 +7149,7 @@
       "versionInfo": "0.1.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-XLCVQTPNMWUP7IO4",
+      "SPDXID": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -7078,6 +7179,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"package.yaml\"]}"
         },
         {
@@ -7096,13 +7203,25 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"read\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-component-origin\",\"value\":\"declared\"}"
         },
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-resolved-via\",\"value\":{\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"nixpkgs\"}}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-resolved-via\",\"value\":{\"file\":\"nix/deps/tmp-postgres.nix\",\"form\":\"packages-from-directory\",\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"repository-overlay\",\"src\":\"git\",\"superseded\":\"1.34.1.0\"}}"
         },
         {
           "annotationDate": "<masked>",
@@ -7111,25 +7230,24 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}"
         }
       ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "98514428edaf527cc464cb9a30df89c6168c858e039ab1baf8293471196c3ba2"
-        }
-      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/tmp-postgres@1.34.1.0",
+          "referenceLocator": "pkg:hackage/tmp-postgres@1.35.0.0?vcs_url=git+https://github.com/lambdamechanic/tmp-postgres.git%404c4f4346ea5643d09cee349edac9060fab95a3cb",
           "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "git+https://github.com/lambdamechanic/tmp-postgres.git@4c4f4346ea5643d09cee349edac9060fab95a3cb",
+          "referenceType": "vcs"
         }
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "BSD-3-Clause",
       "name": "tmp-postgres",
-      "versionInfo": "1.34.1.0"
+      "versionInfo": "1.35.0.0"
     },
     {
       "SPDXID": "SPDXRef-Package-RER4NFMH2DTYYAP5",
@@ -8444,84 +8562,6 @@
       "licenseDeclared": "BSD-3-Clause",
       "name": "ansi-terminal-types",
       "versionInfo": "1.1.3"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-EMRONY5ATNNWZPM6",
-      "annotations": [
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"development\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.95,\"technique\":\"url-pattern\"}}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"absent\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"transitive\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-component-origin\",\"value\":\"transitive\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-resolved-via\",\"value\":{\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"nixpkgs\"}}"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "234e1813a178e5466d121635e190e6ff33ea6f09c45120138824d5de76af2747"
-        }
-      ],
-      "downloadLocation": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/ansi-wl-pprint@1.0.2",
-          "referenceType": "purl"
-        }
-      ],
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "BSD-3-Clause",
-      "name": "ansi-wl-pprint",
-      "versionInfo": "1.0.2"
     },
     {
       "SPDXID": "SPDXRef-Package-OAHZ2AKTE36FVDCB",
@@ -16766,84 +16806,6 @@
       "licenseDeclared": "BSD-2-Clause",
       "name": "prettyprinter-ansi-terminal",
       "versionInfo": "1.1.3"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-ZHZ3KQWZIU3V5WXQ",
-      "annotations": [
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"development\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.95,\"technique\":\"url-pattern\"}}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"absent\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"transitive\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-component-origin\",\"value\":\"transitive\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-resolved-via\",\"value\":{\"matched-by\":\"root-input-name\",\"pin-state\":\"branch-or-tag\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\",\"source\":\"nixpkgs\"}}"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "05b27251f18b91efbf14c687c2851323b92032220337cd04ab1f741a84019e55"
-        }
-      ],
-      "downloadLocation": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/prettyprinter-compat-ansi-wl-pprint@1.0.2",
-          "referenceType": "purl"
-        }
-      ],
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "BSD-2-Clause",
-      "name": "prettyprinter-compat-ansi-wl-pprint",
-      "versionInfo": "1.0.2"
     },
     {
       "SPDXID": "SPDXRef-Package-PISOWHJUMJ2VYZIA",
@@ -32767,6 +32729,66 @@
       "licenseDeclared": "NOASSERTION",
       "name": "ansi-terminal-types-1.1.3.tar.gz",
       "versionInfo": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-EMRONY5ATNNWZPM6",
+      "annotations": [
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"build\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.95,\"technique\":\"url-pattern\"}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"absent\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-identity\",\"value\":\"confirmed\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "234e1813a178e5466d121635e190e6ff33ea6f09c45120138824d5de76af2747"
+        }
+      ],
+      "downloadLocation": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:hackage/ansi-wl-pprint@1.0.2",
+          "referenceType": "purl"
+        }
+      ],
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "name": "ansi-wl-pprint",
+      "versionInfo": "1.0.2"
     },
     {
       "SPDXID": "SPDXRef-Package-PKZUGW5QFIJ5TUX6",
@@ -116736,6 +116758,66 @@
       "versionInfo": "NOASSERTION"
     },
     {
+      "SPDXID": "SPDXRef-Package-ZHZ3KQWZIU3V5WXQ",
+      "annotations": [
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"build\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.95,\"technique\":\"url-pattern\"}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"absent\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-identity\",\"value\":\"confirmed\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "05b27251f18b91efbf14c687c2851323b92032220337cd04ab1f741a84019e55"
+        }
+      ],
+      "downloadLocation": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:hackage/prettyprinter-compat-ansi-wl-pprint@1.0.2",
+          "referenceType": "purl"
+        }
+      ],
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-2-Clause",
+      "name": "prettyprinter-compat-ansi-wl-pprint",
+      "versionInfo": "1.0.2"
+    },
+    {
       "SPDXID": "SPDXRef-Package-3Z4H6OWIYTBEU5TV",
       "annotations": [
         {
@@ -131078,107 +131160,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "six",
       "versionInfo": "1.17.0"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-WUUJM2PTAHFUVNV2",
-      "annotations": [
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"build\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"statically-linked\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"package.yaml\"]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:requirement-ranges\",\"value\":[\">= 2.3.0.0\"]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.95,\"technique\":\"url-pattern\"}}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"package.yaml\",\"sha256\":\"<masked-sha256>\"}]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"read\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-identity\",\"value\":\"hackage-published\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-component-origin\",\"value\":\"declared\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-version-disagreement\",\"value\":{\"emitted\":\"2.3.0.0\",\"nixpkgs\":\"2.2.0.0\",\"note\":\"the closure built this version; the pinned revision's version does not satisfy the project's declared requirement and a flake overlay pinned another\",\"revision\":\"5b2c2d84341b2afb5647081c1386a80d7a8d8605\"}}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-type\",\"value\":\"hackage-cabal-design\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}"
-        }
-      ],
-      "downloadLocation": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/slack-web@2.3.0.0?vcs_url=git+https://github.com/MercuryTechnologies/slack-web%401ea1e48f75e8ee418ec18338af8a1c271415a50c",
-          "referenceType": "purl"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "git+https://github.com/MercuryTechnologies/slack-web@1ea1e48f75e8ee418ec18338af8a1c271415a50c",
-          "referenceType": "vcs"
-        }
-      ],
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
-      "name": "slack-web",
-      "versionInfo": "2.3.0.0"
     },
     {
       "SPDXID": "SPDXRef-Package-T2MIXCO7UZ6L7R5A",
@@ -152955,65 +152936,6 @@
       "licenseDeclared": "NOASSERTION",
       "name": "tls-sslkeylogfile-0.1.0.0.tar.gz",
       "versionInfo": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
-      "annotations": [
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"build\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-classification-source\",\"value\":\"runtime-closure\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.95,\"technique\":\"url-pattern\"}}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-contents\",\"value\":\"read\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-identity\",\"value\":\"hackage-unpublished\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:closure-role\",\"value\":\"artifact-input\"}"
-        }
-      ],
-      "downloadLocation": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/tmp-postgres@1.35.0.0",
-          "referenceType": "purl"
-        },
-        {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "git+https://github.com/lambdamechanic/tmp-postgres.git@4c4f4346ea5643d09cee349edac9060fab95a3cb",
-          "referenceType": "vcs"
-        }
-      ],
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
-      "name": "tmp-postgres",
-      "versionInfo": "1.35.0.0"
     },
     {
       "SPDXID": "SPDXRef-Package-XUM6LUKZ4VBUBEBE",
@@ -228428,12 +228350,7 @@
       "spdxElementId": "SPDXRef-Package-BNUYGDQH4V5QZKC6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
-      "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-BNUYGDQH4V5QZKC6"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-XLCVQTPNMWUP7IO4",
+      "relatedSpdxElement": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
       "relationshipType": "DEV_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-BNUYGDQH4V5QZKC6"
     },
@@ -228951,6 +228868,111 @@
       "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BWICEEMOI66J5LGE"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relationshipType": "BUILD_TOOL_OF",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-24STU4SA4MZFQBTX",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-2XHTPUFB5TKVPOXM",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-55KALP2GDWTNABUJ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-5WPB47D7D4XY72XQ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-7OE7WP4H5SCSJD4W",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-DNRYL7SWPYIIBFZO",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-FCHWR5GDRQWKRTYX",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-FSFV4PWDVLSRPTS5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-ICNN52ONOA6QH7IO",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-J5OMHF2N5MQH7VI2",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-KF27N2VR4ZNUL33A",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-RER4NFMH2DTYYAP5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-UEFVW373M5S4CCCG",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-WXYTOVSXFTWEGS6G",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-XWBGY3PSFFHZHU3Q",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-OYADOV27R5JHUXL7",
+      "relationshipType": "DEV_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-BWSPRWODYYYEHHCJ"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
@@ -235138,6 +235160,11 @@
       "spdxElementId": "SPDXRef-Package-EMOU5UFRUU6H7AOG"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-JEVCEFNFMHII5NZD",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-EMRONY5ATNNWZPM6"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
       "relationshipType": "BUILD_TOOL_OF",
       "spdxElementId": "SPDXRef-Package-EMRONY5ATNNWZPM6"
@@ -235155,16 +235182,6 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-WXYTOVSXFTWEGS6G",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-EMRONY5ATNNWZPM6"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-JEVCEFNFMHII5NZD",
-      "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-EMRONY5ATNNWZPM6"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-XLCVQTPNMWUP7IO4",
-      "relationshipType": "DEV_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-EMRONY5ATNNWZPM6"
     },
     {
@@ -238188,6 +238205,11 @@
       "spdxElementId": "SPDXRef-Package-FQLPF4ZCRMAII72Y"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-FQLPF4ZCRMAII72Y"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-BXDLZIRWWABW7NJY",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-FQLPF4ZCRMAII72Y"
@@ -238899,11 +238921,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NDNITD4RVFJFED2T",
-      "relationshipType": "BUILD_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-FQLPF4ZCRMAII72Y"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-FQLPF4ZCRMAII72Y"
     },
@@ -256548,66 +256565,6 @@
       "spdxElementId": "SPDXRef-Package-NE5G4M3GNWGKPBPV"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-OYADOV27R5JHUXL7",
-      "relationshipType": "BUILD_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
-      "relationshipType": "BUILD_TOOL_OF",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-24STU4SA4MZFQBTX",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-2XHTPUFB5TKVPOXM",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-55KALP2GDWTNABUJ",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-7OE7WP4H5SCSJD4W",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-ICNN52ONOA6QH7IO",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-KF27N2VR4ZNUL33A",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-UEFVW373M5S4CCCG",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-WXYTOVSXFTWEGS6G",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-XWBGY3PSFFHZHU3Q",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NESX3VZ7SPPCFNN7"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NEXH2REID6E2NFFF"
@@ -262833,6 +262790,11 @@
       "spdxElementId": "SPDXRef-Package-PPHK5ILBPGRBCE4C"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-PPHK5ILBPGRBCE4C"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-BXDLZIRWWABW7NJY",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-PPHK5ILBPGRBCE4C"
@@ -263529,11 +263491,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NDNITD4RVFJFED2T",
-      "relationshipType": "BUILD_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-PPHK5ILBPGRBCE4C"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-PPHK5ILBPGRBCE4C"
     },
@@ -271108,6 +271065,11 @@
       "spdxElementId": "SPDXRef-Package-SAGFNSGJ33QGSDHA"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-SAGFNSGJ33QGSDHA"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-BXDLZIRWWABW7NJY",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-SAGFNSGJ33QGSDHA"
@@ -271844,11 +271806,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NDNITD4RVFJFED2T",
-      "relationshipType": "BUILD_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-SAGFNSGJ33QGSDHA"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-SAGFNSGJ33QGSDHA"
     },
@@ -280998,6 +280955,11 @@
       "spdxElementId": "SPDXRef-Package-VCUDPST5VQPQYS2T"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-VCUDPST5VQPQYS2T"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-BXDLZIRWWABW7NJY",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-VCUDPST5VQPQYS2T"
@@ -283714,11 +283676,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NDNITD4RVFJFED2T",
-      "relationshipType": "BUILD_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-VCUDPST5VQPQYS2T"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-VCUDPST5VQPQYS2T"
     },
@@ -289378,11 +289335,6 @@
       "spdxElementId": "SPDXRef-Package-WUUJM2PTAHFUVNV2"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-XREBNKV7E2SDT45L",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-WUUJM2PTAHFUVNV2"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-Y4YLI3MIAUFGSRPS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-WUUJM2PTAHFUVNV2"
@@ -291888,91 +291840,6 @@
       "spdxElementId": "SPDXRef-Package-XKXETNFKI4K62TPZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-24STU4SA4MZFQBTX",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-2XHTPUFB5TKVPOXM",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-55KALP2GDWTNABUJ",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5WPB47D7D4XY72XQ",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-DNRYL7SWPYIIBFZO",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-FCHWR5GDRQWKRTYX",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-FSFV4PWDVLSRPTS5",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-ICNN52ONOA6QH7IO",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-J5OMHF2N5MQH7VI2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-KF27N2VR4ZNUL33A",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-RER4NFMH2DTYYAP5",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-UEFVW373M5S4CCCG",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-XWBGY3PSFFHZHU3Q",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-OYADOV27R5JHUXL7",
-      "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-XLCVQTPNMWUP7IO4"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-4GWGWE7WNCF4U6TL",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-XLXXGMTNHRF5MCIZ"
@@ -292938,7 +292805,7 @@
       "spdxElementId": "SPDXRef-Package-XUHBN7LAWT5G6NJW"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
+      "relatedSpdxElement": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-XUM6LUKZ4VBUBEBE"
     },
@@ -296173,6 +296040,11 @@
       "spdxElementId": "SPDXRef-Package-ZH3U3JLRS6X5B42Y"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-EMRONY5ATNNWZPM6",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-ZHZ3KQWZIU3V5WXQ"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
       "relationshipType": "BUILD_TOOL_OF",
       "spdxElementId": "SPDXRef-Package-ZHZ3KQWZIU3V5WXQ"
@@ -296205,11 +296077,6 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-WXYTOVSXFTWEGS6G",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-ZHZ3KQWZIU3V5WXQ"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-EMRONY5ATNNWZPM6",
-      "relationshipType": "DEV_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-ZHZ3KQWZIU3V5WXQ"
     },
     {
@@ -296948,6 +296815,11 @@
       "spdxElementId": "SPDXRef-Package-ZMWTLXEHJRLPHVAI"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-BWSPRWODYYYEHHCJ",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-ZMWTLXEHJRLPHVAI"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-BXDLZIRWWABW7NJY",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-ZMWTLXEHJRLPHVAI"
@@ -297679,11 +297551,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-NDNITD4RVFJFED2T",
-      "relationshipType": "BUILD_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-ZMWTLXEHJRLPHVAI"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-NESX3VZ7SPPCFNN7",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-ZMWTLXEHJRLPHVAI"
     },

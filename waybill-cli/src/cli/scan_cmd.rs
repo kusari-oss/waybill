@@ -4850,6 +4850,13 @@ pub async fn execute(
                 // all -- which is what keeps the default path byte-identical.
                 nix_eval: nix_eval_cfg.clone(),
                 compilers: closure_compilers.clone(),
+                // Spec 1675 (#1763) — the repository's overlay pins. Read here,
+                // where the scan's exclusions are, and only when the pass can
+                // run at all: it needs a `flake.lock` to name a package set.
+                overlay_pins: (!args.no_nixpkgs_haskell && root_path.join("flake.lock").is_file()).then(|| {
+                    let files = scan_fs::package_db::haskell::discover_nix_files(&root_path, &exclude_set);
+                    nhp::overlay_pins::read(&root_path, &files)
+                }),
             },
             &source,
         )
@@ -4915,7 +4922,7 @@ pub async fn execute(
                 .collect();
             let mut added = 0usize;
             let mut duplicate = 0usize;
-            let mut skipped = 0usize;
+            let mut skipped: Vec<String> = Vec::new();
             for e in &s.closure_edges {
                 // Invariant I2: an edge may only be emitted when BOTH
                 // endpoints name a component present in the document. A name
@@ -4925,7 +4932,7 @@ pub async fn execute(
                 let (Some(from), Some(to)) =
                     (purl_of.get(e.from.as_str()), purl_of.get(e.to.as_str()))
                 else {
-                    skipped += 1;
+                    skipped.push(format!("{} -> {}", e.from, e.to));
                     continue;
                 };
                 if !present.insert(((*from).to_string(), (*to).to_string())) {
@@ -4947,11 +4954,14 @@ pub async fn execute(
                 });
                 added += 1;
             }
-            if skipped > 0 {
+            if !skipped.is_empty() {
+                // The edges are named (#1764): a bare count gave no way to
+                // diagnose the one instance that did occur.
                 tracing::warn!(
-                    skipped,
+                    skipped = skipped.len(),
+                    edges = ?skipped,
                     "nixpkgs-haskell: closure edges skipped because an endpoint \
-                     had no component; this should be unreachable (invariant I2)"
+                     had no Hackage component; this should be unreachable (invariant I2)"
                 );
             }
             tracing::info!(
@@ -5648,7 +5658,8 @@ pub async fn execute(
                 incomplete = boot_edges.incomplete,
                 unknown = boot_edges.unknown,
                 added = boot_edges.added,
-                "closure: GHC boot-library dependency edges drawn (#1688, #1696)",
+                whole_set = boot_edges.whole_set,
+                "closure: GHC boot-library dependency edges drawn (#1688, #1696, #1709)",
             );
         }
         // Spec 1671 (#1708) — the bootstrap compiler's boot libraries, all of

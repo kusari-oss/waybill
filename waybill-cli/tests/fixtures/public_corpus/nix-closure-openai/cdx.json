@@ -77881,6 +77881,240 @@
       "scope": "excluded",
       "type": "library",
       "version": "9.2.4"
+    },
+    {
+      "bom-ref": "pkg:hackage/ghc-compact@0.1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "ghc-compact",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "compiler-output-present"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.6.6"
+        },
+        {
+          "name": "waybill:boot-library-dependencies",
+          "value": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}"
+        }
+      ],
+      "purl": "pkg:hackage/ghc-compact@0.1.0.0",
+      "type": "library",
+      "version": "0.1.0.0"
+    },
+    {
+      "bom-ref": "pkg:hackage/haskeline@0.8.2.1",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "haskeline",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "compiler-output-present"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.6.6"
+        },
+        {
+          "name": "waybill:boot-library-dependencies",
+          "value": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}"
+        }
+      ],
+      "purl": "pkg:hackage/haskeline@0.8.2.1",
+      "type": "library",
+      "version": "0.8.2.1"
+    },
+    {
+      "bom-ref": "pkg:hackage/libiserv@9.6.6",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "libiserv",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "compiler-output-present"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.6.6"
+        },
+        {
+          "name": "waybill:boot-library-dependencies",
+          "value": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}"
+        }
+      ],
+      "purl": "pkg:hackage/libiserv@9.6.6",
+      "type": "library",
+      "version": "9.6.6"
+    },
+    {
+      "bom-ref": "pkg:hackage/system-cxx-std-lib@1.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "system-cxx-std-lib",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "compiler-output-present"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.6.6"
+        },
+        {
+          "name": "waybill:boot-library-dependencies",
+          "value": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}"
+        }
+      ],
+      "purl": "pkg:hackage/system-cxx-std-lib@1.0",
+      "type": "library",
+      "version": "1.0"
+    },
+    {
+      "bom-ref": "pkg:hackage/terminfo@0.4.1.6",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "terminfo",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "compiler-output-present"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.6.6"
+        },
+        {
+          "name": "waybill:boot-library-dependencies",
+          "value": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}"
+        }
+      ],
+      "purl": "pkg:hackage/terminfo@0.4.1.6",
+      "type": "library",
+      "version": "0.4.1.6"
+    },
+    {
+      "bom-ref": "pkg:hackage/xhtml@3000.2.2.1",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "xhtml",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "compiler-output-present"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.6.6"
+        },
+        {
+          "name": "waybill:boot-library-dependencies",
+          "value": "{\"source\":\"ghc-boot-dependencies/2026-11-24\"}"
+        }
+      ],
+      "purl": "pkg:hackage/xhtml@3000.2.2.1",
+      "type": "library",
+      "version": "3000.2.2.1"
     }
   ],
   "compositions": [
@@ -91079,6 +91313,14 @@
     {
       "dependsOn": [
         "pkg:hackage/base@4.18.2.1",
+        "pkg:hackage/bytestring@0.11.5.3",
+        "pkg:hackage/ghc-prim@0.10.0"
+      ],
+      "ref": "pkg:hackage/ghc-compact@0.1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/base@4.18.2.1",
         "pkg:hackage/containers@0.6.7",
         "pkg:hackage/ghc-prim@0.10.0",
         "pkg:hackage/rts@1.0.2"
@@ -91235,6 +91477,22 @@
         "pkg:hackage/text@2.0.2"
       ],
       "ref": "pkg:hackage/hashable@1.4.4.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/base@4.18.2.1",
+        "pkg:hackage/bytestring@0.11.5.3",
+        "pkg:hackage/containers@0.6.7",
+        "pkg:hackage/directory@1.3.8.5",
+        "pkg:hackage/exceptions@0.10.7",
+        "pkg:hackage/filepath@1.4.300.1",
+        "pkg:hackage/process@1.6.19.0",
+        "pkg:hackage/stm@2.5.1.0",
+        "pkg:hackage/terminfo@0.4.1.6",
+        "pkg:hackage/transformers@0.6.1.0",
+        "pkg:hackage/unix@2.8.4.0"
+      ],
+      "ref": "pkg:hackage/haskeline@0.8.2.1"
     },
     {
       "dependsOn": [
@@ -92085,6 +92343,18 @@
         "pkg:hackage/vector@0.13.1.0"
       ],
       "ref": "pkg:hackage/lens@5.2.3"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/base@4.18.2.1",
+        "pkg:hackage/binary@0.8.9.1",
+        "pkg:hackage/bytestring@0.11.5.3",
+        "pkg:hackage/containers@0.6.7",
+        "pkg:hackage/deepseq@1.4.8.1",
+        "pkg:hackage/ghci@9.6.6",
+        "pkg:hackage/unix@2.8.4.0"
+      ],
+      "ref": "pkg:hackage/libiserv@9.6.6"
     },
     {
       "dependsOn": [
@@ -94036,6 +94306,10 @@
       "ref": "pkg:hackage/syb@0.7.2.4"
     },
     {
+      "dependsOn": [],
+      "ref": "pkg:hackage/system-cxx-std-lib@1.0"
+    },
+    {
       "dependsOn": [
         "pkg:generic/bash@5.2p37",
         "pkg:generic/coreutils@9.5",
@@ -94308,6 +94582,12 @@
         "pkg:hackage/hscolour@1.25"
       ],
       "ref": "pkg:hackage/terminal-size@0.3.4"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/base@4.18.2.1"
+      ],
+      "ref": "pkg:hackage/terminfo@0.4.1.6"
     },
     {
       "dependsOn": [
@@ -95224,6 +95504,12 @@
     },
     {
       "dependsOn": [
+        "pkg:hackage/base@4.18.2.1"
+      ],
+      "ref": "pkg:hackage/xhtml@3000.2.2.1"
+    },
+    {
+      "dependsOn": [
         "pkg:generic/bash@5.2p37",
         "pkg:generic/coreutils@9.5",
         "pkg:generic/glibc-locales@2.40-36",
@@ -95310,7 +95596,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":292,\"excluded_files\":0,\"excluded_members\":786,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":249,\"with_candidates\":55}"
+        "value": "{\"addressable_without_cpe\":298,\"excluded_files\":0,\"excluded_members\":786,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":249,\"with_candidates\":55}"
       },
       {
         "name": "waybill:closure-graph-admission",
@@ -95378,7 +95664,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 12 component(s) not reachable from root; closure-declarations-unconsulted: 198 declaration(s) in 16 derivation(s); closure-contents-unread: 471 of 1330 member(s)"
+        "value": "orphaned-components-detected: 18 component(s) not reachable from root; closure-declarations-unconsulted: 198 declaration(s) in 16 derivation(s); closure-contents-unread: 471 of 1330 member(s)"
       },
       {
         "name": "waybill:workspaces-detected",

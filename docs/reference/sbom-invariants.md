@@ -96,6 +96,21 @@ For the per-annotation wire shapes these invariants read, see
 | I11 | A component the closure resolved is not `design`, and the root does not depend only on `design` components | at least one component is a closure member (carries C214) | `closure-resolved-but-design`, `root-direct-dependencies-all-design` | Active |
 | I12 | A bootstrap compiler's boot library carries a non-runtime marker in every format | at least one component's C218 compiler is a bootstrap release (`ghc-binary-*`) | `bootstrap-boot-library-read-as-runtime` | Active |
 | I13 | A package only a bootstrap compiler built carries a non-runtime marker in every format | at least one Haskell component depends on a bootstrap boot library and on no project-compiler boot library | `bootstrap-only-build-read-as-runtime` | Active |
+| I14 | When the project compiler's output ships, its whole boot-library set is in the document, and what was added for it reads as installed in every format | C219 names an in-table project compiler that is a closure member | `whole-boot-set-incomplete`, `compiler-output-present-misplaced` | Active |
+
+### I14
+
+**Catches**: in a `--nix-closure` document whose project compiler's own closure member ships (no non-runtime marker), a library of that compiler's set that is not a component; and a component carrying C203 `compiler-output-present` that reads as not installed in any format, carries another compiler's C218 label, or sits in a document whose compiler does not ship. Spec 1674 (#1709).
+
+**Identified** independently of the producer: the project compiler from C219 `project`, its member as the closure-role component at `pkg:generic/<name>@<version>`, and the set from the two committed tables read as files (`ghc_boot_dependencies.tsv` rows, versions from `ghc_boot_libraries.tsv` for C219's `system`). The producer joins the member by store path and reads the tables through the binary.
+
+**Why it matters.** Measured on nix-closure-moat, -openai and -slack-web (`specs/1674-whole-boot-set/measurements/whole-set.md`): the project GHC's output is in the runtime closure, so all of its libraries are installed, and 8, 6 and 7 of them were not components. CycloneDX 1.6 scopes an installed component `required` ("Components that are installed but … prohibited from being called must be scoped as 'required'"), so a non-runtime marker on one is false. C203 `compiler-output-present` says the low-confidence half: no shipped file outside the compiler's output was shown to link it.
+
+**Per format** (`compiler-output-present-misplaced`; the example names why): CycloneDX no `scope` `excluded`/`optional` and no non-runtime C42; SPDX 2.3 no `BUILD_*`, `DEV_*`, `TEST_*` or `OPTIONAL_*` relationship at it; SPDX 3 no `usesTool` and no non-runtime `scope` on a relationship to it.
+
+**Boundary with I9 and I12:** I9 asserts no compiler-supplied component carries a non-runtime CycloneDX scope, and I12 that a bootstrap compiler's libraries do; this row asserts the project compiler's set is complete when it ships, and that the libraries it added read as runtime in all three formats.
+
+**When it fires:** check that `ClosureCompilers::from_closure` still fills `project_members` from the derivation producing the project compiler's store path, and that `resolve::boot_library_edges::add_whole_set` still runs after the scope passes in `cli/scan_cmd.rs`.
 
 ### I13
 

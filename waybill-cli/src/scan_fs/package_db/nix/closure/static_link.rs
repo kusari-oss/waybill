@@ -153,7 +153,7 @@ impl DeclaredEdges {
             if c.extra_annotations
                 .get(ANN_CLOSURE_IDENTITY)
                 .and_then(|v| v.as_str())
-                == Some("confirmed")
+                .is_some_and(crate::scan_fs::package_db::nix::haskell_packages::closure_identity::is_confirmed_wire)
             {
                 out.confirmed.extend(drvs.iter().cloned());
             }

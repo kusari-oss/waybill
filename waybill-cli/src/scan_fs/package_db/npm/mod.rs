@@ -396,8 +396,11 @@ pub(crate) fn finalize(
         stamp_alias_declared_as(project_root, &mut project_entries);
 
         for entry in project_entries {
-            let purl_key = entry.purl.as_str().to_string();
-            if seen_purls.insert(purl_key) {
+            // Spec 1676 (#1761): one entry per PURL per lockfile. An installed
+            // `node_modules` tree keeps the PURL-only key, so one package
+            // found in two roots is still one.
+            
+            if crate::scan_fs::lock_scope::first_in_lockfile(&mut seen_purls, entry.purl.as_str(), &entry.source_path) {
                 entries.push(entry);
             }
         }
