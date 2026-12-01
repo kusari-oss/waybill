@@ -73,3 +73,13 @@ It then reads the committed golden (labelled as waybill output) to count the edg
 - `pnpm-lock.yaml`.
 
 Other formats only if the survey finds them in the corpus. The probe's parsing is independent of waybill's readers.
+
+### R4, found at implementation (T016)
+
+Reproduced on #1761's npm shape with the unchanged binary. `waybill-fixture-shared@1.0.1` is a component sourced from `web/yarn.lock`, but `waybill-fixture-mid@1.0.0` lists only `docs/package-lock.json`. So the yarn reader ran, and its `mid` entry was lost before edges were built.
+
+**Cause:** the npm reader deduplicates entries **by PURL across project roots** (`npm/mod.rs`, `seen_purls`) and keeps the first. The second lockfile's entry for a shared package was dropped whole: its dependency names and its lockfile never reached edge resolution or the source-file union. Neither the scan-level dedup nor m148 was at fault; they never saw the entry.
+
+**Fix:** the reader keys that dedup by `(PURL, lockfile)` for lockfile entries, and keeps PURL-only for everything else, so an installed `node_modules` package found in two roots stays one (`image_mode_deduplicates_purls_across_project_roots` unchanged). The scan-level dedup, which runs after edges are emitted, merges the two entries and unions their sources, as it does for every other reader.
+
+The same cause was then found in the cargo reader (`cargo.rs:2274`), and by enumeration in composer, dart, cocoapods, elixir and gem (`measurements/survey.md`, "Added at implementation"). All take the shared `lock_scope::reader_dedup_key`. `s1676_cargo_shared_component_keeps_both_lockfiles` is #1761's second shape for cargo, and mutation M4b (cargo back to the PURL-only key) fails it.

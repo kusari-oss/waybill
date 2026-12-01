@@ -1,0 +1,2485 @@
+{
+ "probe_sha256": "4ea7528f1bb5c6e0111cc6f33432a54321058205fd2750b0deb661d310454eb1",
+ "run_date": "2026-12-01T07:44:36+00:00",
+ "targets": [
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "25ed99ca2af2810bcbea03caf1053586351d3d3be4aef11bd3772e0a276bba25",
+   "ecosystems_in_document": [
+    "generic",
+    "golang"
+   ],
+   "lockfiles": {},
+   "target": "go-cobra",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "b0225bf1436b66c483215c0253e10d0efba7d1af7fb91570b50c5641946b95fd",
+   "ecosystems_in_document": [
+    "generic",
+    "golang",
+    "pypi"
+   ],
+   "lockfiles": {},
+   "target": "go-opentelemetry",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "a36f55cf82faaeffad2bc40c332968ba12c9137f7e00728b6ac95a09bf36b7bf",
+   "ecosystems_in_document": [
+    "generic",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "haskell-aeson",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "e1c163f2652533cd884a2ee38b6a596099d12e8da51302200167d63b0b24c4a7",
+   "ecosystems_in_document": [
+    "generic",
+    "github",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "haskell-language-server",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "16853d80e486f6ddbd0bf851e21c735e0480bce1eb70b9fdf71f830c74ecd24a",
+   "ecosystems_in_document": [
+    "generic",
+    "github",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "haskell-security-advisories",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "d77076f2cb1e3ec32904b12462ef423289bb4ad586cf0e9fd98b66d44b4078a7",
+   "ecosystems_in_document": [
+    "generic",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "hpack-hs-opentelemetry",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "57fffbd628df5d6430fc744db2da22c17081f5457e71f605672c81b86d1f64d3",
+   "ecosystems_in_document": [
+    "generic",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "hpack-hs-opentelemetry-no-generated-cabal",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "4cb76cfc8132aa60154829fdc3921c1807afc8e2442743708850d1bc956e8761",
+   "ecosystems_in_document": [
+    "generic",
+    "hackage"
+   ],
+   "lockfiles": {
+    "core/rust/Cargo.lock": {
+     "ecosystem": "cargo",
+     "entries": 354,
+     "sha256": "c22a6c8a5df670666ae3350a379400d8bacce93f1ebaf54d6380409b6aa4f489"
+    }
+   },
+   "target": "hpack-hs-temporal-sdk",
+   "within_one_lockfile_context": 22,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "d2dc979a9926ba15437c416d4e825ebfe9b2480de3f0ae7110cad882d357e832",
+   "ecosystems_in_document": [
+    "generic",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "hpack-lootbox",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "484ddfa4c93b377a5616f5798e8894391285b056f79bec24d9fc532bba55ca53",
+   "ecosystems_in_document": [
+    "generic",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "hpack-lootbox-no-generated-cabal",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {
+    "npm:@babel/code-frame": {
+     "7.12.11": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "7.24.7": [
+      "server/dashboard/yarn.lock"
+     ],
+     "7.29.7": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:@babel/helper-validator-identifier": {
+     "7.24.7": [
+      "server/dashboard/yarn.lock"
+     ],
+     "7.29.7": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:@babel/highlight": {
+     "7.24.7": [
+      "server/dashboard/yarn.lock"
+     ],
+     "7.25.9": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:argparse": {
+     "1.0.10": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "2.0.1": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:braces": {
+     "2.3.2": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "3.0.3": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:browserslist": {
+     "4.23.2": [
+      "server/dashboard/yarn.lock"
+     ],
+     "4.28.2": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:caniuse-lite": {
+     "1.0.30001641": [
+      "server/dashboard/yarn.lock"
+     ],
+     "1.0.30001799": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:chalk": {
+     "2.4.2": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ],
+     "3.0.0": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "4.1.2": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:detect-libc": {
+     "1.0.3": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ],
+     "2.0.3": [
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:electron-to-chromium": {
+     "1.4.827": [
+      "server/dashboard/yarn.lock"
+     ],
+     "1.5.376": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:error-ex": {
+     "1.3.2": [
+      "server/dashboard/yarn.lock"
+     ],
+     "1.3.4": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:escalade": {
+     "3.1.2": [
+      "server/dashboard/yarn.lock"
+     ],
+     "3.2.0": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:escape-string-regexp": {
+     "1.0.5": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ],
+     "2.0.0": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "4.0.0": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:fill-range": {
+     "4.0.0": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "7.1.1": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:import-fresh": {
+     "3.3.0": [
+      "server/dashboard/yarn.lock"
+     ],
+     "3.3.1": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:is-number": {
+     "3.0.0": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "7.0.0": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:js-yaml": {
+     "3.14.2": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "4.1.1": [
+      "server/dashboard/yarn.lock"
+     ],
+     "4.2.0": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:json5": {
+     "1.0.2": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "2.2.3": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:micromatch": {
+     "3.1.10": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "4.0.7": [
+      "server/dashboard/yarn.lock"
+     ],
+     "4.0.8": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:node-releases": {
+     "2.0.14": [
+      "server/dashboard/yarn.lock"
+     ],
+     "2.0.48": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:picocolors": {
+     "1.0.1": [
+      "server/dashboard/yarn.lock"
+     ],
+     "1.1.1": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:picomatch": {
+     "2.3.1": [
+      "server/dashboard/yarn.lock"
+     ],
+     "2.3.2": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:resolve-from": {
+     "4.0.0": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ],
+     "5.0.0": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:safe-buffer": {
+     "5.1.2": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "5.2.1": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:semver": {
+     "5.7.2": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "6.3.1": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "7.6.2": [
+      "server/dashboard/yarn.lock"
+     ],
+     "7.8.4": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:source-map": {
+     "0.5.7": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "0.6.1": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ],
+     "0.7.6": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:to-regex-range": {
+     "2.1.1": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "5.0.1": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:tslib": {
+     "1.14.1": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "2.6.3": [
+      "server/dashboard/yarn.lock"
+     ]
+    },
+    "npm:type-fest": {
+     "0.20.2": [
+      "clients/TypeScript/yarn.lock",
+      "server/dashboard/yarn.lock"
+     ],
+     "0.21.3": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "0.6.0": [
+      "clients/TypeScript/yarn.lock"
+     ],
+     "0.8.1": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    },
+    "npm:update-browserslist-db": {
+     "1.1.0": [
+      "server/dashboard/yarn.lock"
+     ],
+     "1.2.3": [
+      "clients/TypeScript/yarn.lock"
+     ]
+    }
+   },
+   "dependents_of_conflicting_names": [
+    {
+     "dependency": "js-yaml",
+     "dependent": "@apidevtools/json-schema-ref-parser@9.0.9",
+     "document_edges_waybill_output": [
+      "4.1.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.2.0",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/highlight",
+     "dependent": "@babel/code-frame@7.12.11",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.25.9",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/helper-validator-identifier",
+     "dependent": "@babel/code-frame@7.29.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "picocolors",
+     "dependent": "@babel/code-frame@7.29.7",
+     "document_edges_waybill_output": [
+      "1.0.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.1.1",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/code-frame",
+     "dependent": "@babel/core@7.29.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "json5",
+     "dependent": "@babel/core@7.29.7",
+     "document_edges_waybill_output": [
+      "2.2.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.2.3",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@babel/core@7.29.7",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "browserslist",
+     "dependent": "@babel/helper-compilation-targets@7.29.7",
+     "document_edges_waybill_output": [
+      "4.23.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.28.2",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@babel/helper-compilation-targets@7.29.7",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/helper-validator-identifier",
+     "dependent": "@babel/helper-module-transforms@7.29.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/helper-validator-identifier",
+     "dependent": "@babel/highlight@7.25.9",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@babel/highlight@7.25.9",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.4.2",
+     "wrong": true
+    },
+    {
+     "dependency": "picocolors",
+     "dependent": "@babel/highlight@7.25.9",
+     "document_edges_waybill_output": [
+      "1.0.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.1.1",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/code-frame",
+     "dependent": "@babel/template@7.29.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/code-frame",
+     "dependent": "@babel/traverse@7.29.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/helper-validator-identifier",
+     "dependent": "@babel/types@7.29.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "import-fresh",
+     "dependent": "@eslint/eslintrc@0.4.3",
+     "document_edges_waybill_output": [
+      "3.3.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "js-yaml",
+     "dependent": "@eslint/eslintrc@0.4.3",
+     "document_edges_waybill_output": [
+      "4.1.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.14.2",
+     "wrong": true
+    },
+    {
+     "dependency": "js-yaml",
+     "dependent": "@istanbuljs/load-nyc-config@1.1.0",
+     "document_edges_waybill_output": [
+      "4.1.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.14.2",
+     "wrong": true
+    },
+    {
+     "dependency": "resolve-from",
+     "dependent": "@istanbuljs/load-nyc-config@1.1.0",
+     "document_edges_waybill_output": [
+      "5.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.0.0",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@jest/console@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@jest/core@26.6.3",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "@jest/core@26.6.3",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.8",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@jest/reporters@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "@jest/reporters@26.6.2",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "@jest/source-map@26.6.2",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@jest/transform@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "@jest/transform@26.6.2",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.8",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "@jest/transform@26.6.2",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@jest/types@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@typescript-eslint/eslint-plugin@4.33.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.8.4",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@typescript-eslint/typescript-estree@4.33.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.8.4",
+     "wrong": true
+    },
+    {
+     "dependency": "type-fest",
+     "dependent": "ansi-escapes@4.3.2",
+     "document_edges_waybill_output": [
+      "0.8.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.21.3",
+     "wrong": true
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "anymatch@2.0.0",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.1.10",
+     "wrong": true
+    },
+    {
+     "dependency": "picomatch",
+     "dependent": "anymatch@3.1.3",
+     "document_edges_waybill_output": [
+      "2.3.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.3.2",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "babel-jest@26.6.3",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "fill-range",
+     "dependent": "braces@2.3.2",
+     "document_edges_waybill_output": [
+      "7.1.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "fill-range",
+     "dependent": "braces@3.0.3",
+     "document_edges_waybill_output": [
+      "7.1.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.1.1",
+     "wrong": false
+    },
+    {
+     "dependency": "caniuse-lite",
+     "dependent": "browserslist@4.28.2",
+     "document_edges_waybill_output": [
+      "1.0.30001641"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.0.30001799",
+     "wrong": true
+    },
+    {
+     "dependency": "electron-to-chromium",
+     "dependent": "browserslist@4.28.2",
+     "document_edges_waybill_output": [
+      "1.4.827"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.5.376",
+     "wrong": true
+    },
+    {
+     "dependency": "node-releases",
+     "dependent": "browserslist@4.28.2",
+     "document_edges_waybill_output": [
+      "2.0.14"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.0.48",
+     "wrong": true
+    },
+    {
+     "dependency": "update-browserslist-db",
+     "dependent": "browserslist@4.28.2",
+     "document_edges_waybill_output": [
+      "1.1.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.2.3",
+     "wrong": true
+    },
+    {
+     "dependency": "escape-string-regexp",
+     "dependent": "chalk@2.4.2",
+     "document_edges_waybill_output": [
+      "4.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.0.5",
+     "wrong": true
+    },
+    {
+     "dependency": "braces",
+     "dependent": "chokidar@3.6.0",
+     "document_edges_waybill_output": [
+      "3.0.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.0.3",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "cross-spawn@6.0.6",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.7.2",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "escodegen@1.14.3",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "escodegen@2.1.0",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/code-frame",
+     "dependent": "eslint@7.32.0",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.12.11",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "eslint@7.32.0",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "escape-string-regexp",
+     "dependent": "eslint@7.32.0",
+     "document_edges_waybill_output": [
+      "4.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.0",
+     "wrong": false
+    },
+    {
+     "dependency": "import-fresh",
+     "dependent": "eslint@7.32.0",
+     "document_edges_waybill_output": [
+      "3.3.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "js-yaml",
+     "dependent": "eslint@7.32.0",
+     "document_edges_waybill_output": [
+      "4.1.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.14.2",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "eslint@7.32.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.8.4",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "eslint-plugin-import@2.32.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "eslint-plugin-node@11.1.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "fast-glob@3.3.3",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.8",
+     "wrong": true
+    },
+    {
+     "dependency": "is-number",
+     "dependent": "fill-range@4.0.0",
+     "document_edges_waybill_output": [
+      "7.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "to-regex-range",
+     "dependent": "fill-range@4.0.0",
+     "document_edges_waybill_output": [
+      "5.0.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.1.1",
+     "wrong": true
+    },
+    {
+     "dependency": "to-regex-range",
+     "dependent": "fill-range@7.1.1",
+     "document_edges_waybill_output": [
+      "5.0.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.0.1",
+     "wrong": false
+    },
+    {
+     "dependency": "type-fest",
+     "dependent": "globals@13.24.0",
+     "document_edges_waybill_output": [
+      "0.8.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.20.2",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "handlebars@4.7.9",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "is-number",
+     "dependent": "has-values@1.0.0",
+     "document_edges_waybill_output": [
+      "7.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "resolve-from",
+     "dependent": "import-fresh@3.3.1",
+     "document_edges_waybill_output": [
+      "5.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "istanbul-lib-instrument@4.0.3",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "istanbul-lib-instrument@5.2.1",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "istanbul-lib-source-maps@4.0.1",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-cli@26.6.3",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-config@26.6.3",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "jest-config@26.6.3",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.8",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-diff@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-each@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "jest-haste-map@26.6.2",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.8",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-jasmine2@26.6.3",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-matcher-utils@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "@babel/code-frame",
+     "dependent": "jest-message-util@26.6.2",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-message-util@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "jest-message-util@26.6.2",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.8",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-resolve@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-runner@26.6.3",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-runtime@26.6.3",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-snapshot@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "jest-snapshot@26.6.2",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.8.4",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-util@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "jest-util@26.6.2",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.0.8",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-validate@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "jest-watcher@26.6.2",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "argparse",
+     "dependent": "js-yaml@3.14.2",
+     "document_edges_waybill_output": [
+      "2.0.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.0.10",
+     "wrong": true
+    },
+    {
+     "dependency": "argparse",
+     "dependent": "js-yaml@4.2.0",
+     "document_edges_waybill_output": [
+      "2.0.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.0.1",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "make-dir@4.0.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.8.4",
+     "wrong": true
+    },
+    {
+     "dependency": "braces",
+     "dependent": "micromatch@3.1.10",
+     "document_edges_waybill_output": [
+      "3.0.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.3.2",
+     "wrong": true
+    },
+    {
+     "dependency": "braces",
+     "dependent": "micromatch@4.0.8",
+     "document_edges_waybill_output": [
+      "3.0.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.0.3",
+     "wrong": false
+    },
+    {
+     "dependency": "picomatch",
+     "dependent": "micromatch@4.0.8",
+     "document_edges_waybill_output": [
+      "2.3.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.3.2",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "node-abi@2.30.1",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.7.2",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "node-exports-info@1.6.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "node-notifier@8.0.2",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.8.4",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "normalize-package-data@2.5.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.7.2",
+     "wrong": true
+    },
+    {
+     "dependency": "@babel/code-frame",
+     "dependent": "parse-json@5.2.0",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.29.7",
+     "wrong": true
+    },
+    {
+     "dependency": "error-ex",
+     "dependent": "parse-json@5.2.0",
+     "document_edges_waybill_output": [
+      "1.3.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.3.4",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "pkg@4.5.1",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "pkg-fetch@2.6.9",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "semver",
+     "dependent": "pkg-fetch@2.6.9",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "6.3.1",
+     "wrong": true
+    },
+    {
+     "dependency": "detect-libc",
+     "dependent": "prebuild-install@6.0.1",
+     "document_edges_waybill_output": [
+      "2.0.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.0.3",
+     "wrong": true
+    },
+    {
+     "dependency": "type-fest",
+     "dependent": "read-pkg@5.2.0",
+     "document_edges_waybill_output": [
+      "0.8.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.0",
+     "wrong": true
+    },
+    {
+     "dependency": "type-fest",
+     "dependent": "read-pkg-up@7.0.1",
+     "document_edges_waybill_output": [
+      "0.8.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.8.1",
+     "wrong": false
+    },
+    {
+     "dependency": "safe-buffer",
+     "dependent": "readable-stream@2.3.8",
+     "document_edges_waybill_output": [
+      "5.2.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.1.2",
+     "wrong": true
+    },
+    {
+     "dependency": "picomatch",
+     "dependent": "readdirp@3.6.0",
+     "document_edges_waybill_output": [
+      "2.3.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.3.2",
+     "wrong": true
+    },
+    {
+     "dependency": "safe-buffer",
+     "dependent": "request@2.88.2",
+     "document_edges_waybill_output": [
+      "5.2.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.2.1",
+     "wrong": false
+    },
+    {
+     "dependency": "resolve-from",
+     "dependent": "resolve-cwd@3.0.0",
+     "document_edges_waybill_output": [
+      "5.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.0.0",
+     "wrong": false
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "sane@4.1.0",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.1.10",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "snapdragon@0.8.2",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.5.7",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "source-map-support@0.5.21",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "escape-string-regexp",
+     "dependent": "stack-utils@2.0.6",
+     "document_edges_waybill_output": [
+      "4.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "safe-buffer",
+     "dependent": "string_decoder@1.1.1",
+     "document_edges_waybill_output": [
+      "5.2.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.1.2",
+     "wrong": true
+    },
+    {
+     "dependency": "safe-buffer",
+     "dependent": "string_decoder@1.3.0",
+     "document_edges_waybill_output": [
+      "5.2.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.2.1",
+     "wrong": false
+    },
+    {
+     "dependency": "is-number",
+     "dependent": "to-regex-range@2.1.1",
+     "document_edges_waybill_output": [
+      "7.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "is-number",
+     "dependent": "to-regex-range@5.0.1",
+     "document_edges_waybill_output": [
+      "7.0.0"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.0.0",
+     "wrong": false
+    },
+    {
+     "dependency": "json5",
+     "dependent": "ts-jest@26.5.6",
+     "document_edges_waybill_output": [
+      "2.2.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "2.2.3",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "ts-jest@26.5.6",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "7.8.4",
+     "wrong": true
+    },
+    {
+     "dependency": "json5",
+     "dependent": "tsconfig-paths@3.15.0",
+     "document_edges_waybill_output": [
+      "2.2.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.0.2",
+     "wrong": true
+    },
+    {
+     "dependency": "tslib",
+     "dependent": "tsutils@3.21.0",
+     "document_edges_waybill_output": [
+      "2.6.3"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.14.1",
+     "wrong": true
+    },
+    {
+     "dependency": "safe-buffer",
+     "dependent": "tunnel-agent@0.6.0",
+     "document_edges_waybill_output": [
+      "5.2.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "5.2.1",
+     "wrong": false
+    },
+    {
+     "dependency": "escalade",
+     "dependent": "update-browserslist-db@1.2.3",
+     "document_edges_waybill_output": [
+      "3.1.2"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "3.2.0",
+     "wrong": true
+    },
+    {
+     "dependency": "picocolors",
+     "dependent": "update-browserslist-db@1.2.3",
+     "document_edges_waybill_output": [
+      "1.0.1"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "1.1.1",
+     "wrong": true
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "v8-to-istanbul@7.1.2",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "clients/TypeScript/yarn.lock",
+     "own_lockfile_resolves": "0.7.6",
+     "wrong": false
+    },
+    {
+     "dependency": "@babel/highlight",
+     "dependent": "@babel/code-frame@7.24.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.24.7",
+     "wrong": false
+    },
+    {
+     "dependency": "picocolors",
+     "dependent": "@babel/code-frame@7.24.7",
+     "document_edges_waybill_output": [
+      "1.0.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.1",
+     "wrong": false
+    },
+    {
+     "dependency": "@babel/helper-validator-identifier",
+     "dependent": "@babel/highlight@7.24.7",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.24.7",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@babel/highlight@7.24.7",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.4.2",
+     "wrong": true
+    },
+    {
+     "dependency": "picocolors",
+     "dependent": "@babel/highlight@7.24.7",
+     "document_edges_waybill_output": [
+      "1.0.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.1",
+     "wrong": false
+    },
+    {
+     "dependency": "json5",
+     "dependent": "@mischnic/json-sourcemap@0.1.1",
+     "document_edges_waybill_output": [
+      "2.2.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.2.3",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@parcel/codeframe@2.12.0",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "browserslist",
+     "dependent": "@parcel/core@2.12.0",
+     "document_edges_waybill_output": [
+      "4.23.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.23.2",
+     "wrong": false
+    },
+    {
+     "dependency": "json5",
+     "dependent": "@parcel/core@2.12.0",
+     "document_edges_waybill_output": [
+      "2.2.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.2.3",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/core@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@parcel/markdown-ansi@2.12.0",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/node-resolver-core@3.3.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "browserslist",
+     "dependent": "@parcel/optimizer-css@2.12.0",
+     "document_edges_waybill_output": [
+      "4.23.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.23.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/package-manager@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@parcel/reporter-cli@2.12.0",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "detect-libc",
+     "dependent": "@parcel/source-map@2.1.1",
+     "document_edges_waybill_output": [
+      "2.0.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.3",
+     "wrong": true
+    },
+    {
+     "dependency": "browserslist",
+     "dependent": "@parcel/transformer-babel@2.12.0",
+     "document_edges_waybill_output": [
+      "4.23.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.23.2",
+     "wrong": false
+    },
+    {
+     "dependency": "json5",
+     "dependent": "@parcel/transformer-babel@2.12.0",
+     "document_edges_waybill_output": [
+      "2.2.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.2.3",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/transformer-babel@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "browserslist",
+     "dependent": "@parcel/transformer-css@2.12.0",
+     "document_edges_waybill_output": [
+      "4.23.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.23.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/transformer-html@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "browserslist",
+     "dependent": "@parcel/transformer-js@2.12.0",
+     "document_edges_waybill_output": [
+      "4.23.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.23.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/transformer-js@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "json5",
+     "dependent": "@parcel/transformer-json@2.12.0",
+     "document_edges_waybill_output": [
+      "2.2.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.2.3",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/transformer-postcss@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/transformer-posthtml@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "semver",
+     "dependent": "@parcel/transformer-svg@2.12.0",
+     "document_edges_waybill_output": [
+      "7.6.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.6.2",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "@parcel/utils@2.12.0",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "detect-libc",
+     "dependent": "@parcel/watcher@2.4.1",
+     "document_edges_waybill_output": [
+      "2.0.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.3",
+     "wrong": true
+    },
+    {
+     "dependency": "micromatch",
+     "dependent": "@parcel/watcher@2.4.1",
+     "document_edges_waybill_output": [
+      "4.0.7"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.0.7",
+     "wrong": false
+    },
+    {
+     "dependency": "tslib",
+     "dependent": "@swc/helpers@0.5.11",
+     "document_edges_waybill_output": [
+      "2.6.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.6.3",
+     "wrong": false
+    },
+    {
+     "dependency": "safe-buffer",
+     "dependent": "base-x@3.0.11",
+     "document_edges_waybill_output": [
+      "5.2.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "5.2.1",
+     "wrong": false
+    },
+    {
+     "dependency": "fill-range",
+     "dependent": "braces@3.0.3",
+     "document_edges_waybill_output": [
+      "7.1.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.1.1",
+     "wrong": false
+    },
+    {
+     "dependency": "caniuse-lite",
+     "dependent": "browserslist@4.23.2",
+     "document_edges_waybill_output": [
+      "1.0.30001641"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.30001641",
+     "wrong": false
+    },
+    {
+     "dependency": "electron-to-chromium",
+     "dependent": "browserslist@4.23.2",
+     "document_edges_waybill_output": [
+      "1.4.827"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.4.827",
+     "wrong": false
+    },
+    {
+     "dependency": "node-releases",
+     "dependent": "browserslist@4.23.2",
+     "document_edges_waybill_output": [
+      "2.0.14"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.0.14",
+     "wrong": false
+    },
+    {
+     "dependency": "update-browserslist-db",
+     "dependent": "browserslist@4.23.2",
+     "document_edges_waybill_output": [
+      "1.1.0"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.1.0",
+     "wrong": false
+    },
+    {
+     "dependency": "escape-string-regexp",
+     "dependent": "chalk@2.4.2",
+     "document_edges_waybill_output": [
+      "4.0.0"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.5",
+     "wrong": true
+    },
+    {
+     "dependency": "import-fresh",
+     "dependent": "cosmiconfig@9.0.0",
+     "document_edges_waybill_output": [
+      "3.3.0"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "3.3.0",
+     "wrong": false
+    },
+    {
+     "dependency": "js-yaml",
+     "dependent": "cosmiconfig@9.0.0",
+     "document_edges_waybill_output": [
+      "4.1.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.1.1",
+     "wrong": false
+    },
+    {
+     "dependency": "source-map",
+     "dependent": "css-tree@1.1.3",
+     "document_edges_waybill_output": [
+      "0.7.6"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "0.6.1",
+     "wrong": true
+    },
+    {
+     "dependency": "to-regex-range",
+     "dependent": "fill-range@7.1.1",
+     "document_edges_waybill_output": [
+      "5.0.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "5.0.1",
+     "wrong": false
+    },
+    {
+     "dependency": "type-fest",
+     "dependent": "globals@13.24.0",
+     "document_edges_waybill_output": [
+      "0.8.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "0.20.2",
+     "wrong": true
+    },
+    {
+     "dependency": "resolve-from",
+     "dependent": "import-fresh@3.3.0",
+     "document_edges_waybill_output": [
+      "5.0.0"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.0.0",
+     "wrong": true
+    },
+    {
+     "dependency": "argparse",
+     "dependent": "js-yaml@4.1.1",
+     "document_edges_waybill_output": [
+      "2.0.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.0.1",
+     "wrong": false
+    },
+    {
+     "dependency": "detect-libc",
+     "dependent": "lightningcss@1.25.1",
+     "document_edges_waybill_output": [
+      "2.0.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.3",
+     "wrong": true
+    },
+    {
+     "dependency": "braces",
+     "dependent": "micromatch@4.0.7",
+     "document_edges_waybill_output": [
+      "3.0.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "3.0.3",
+     "wrong": false
+    },
+    {
+     "dependency": "picomatch",
+     "dependent": "micromatch@4.0.7",
+     "document_edges_waybill_output": [
+      "2.3.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.3.1",
+     "wrong": false
+    },
+    {
+     "dependency": "detect-libc",
+     "dependent": "node-gyp-build-optional-packages@5.1.1",
+     "document_edges_waybill_output": [
+      "2.0.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.0.3",
+     "wrong": false
+    },
+    {
+     "dependency": "detect-libc",
+     "dependent": "node-gyp-build-optional-packages@5.2.2",
+     "document_edges_waybill_output": [
+      "2.0.3"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "2.0.3",
+     "wrong": false
+    },
+    {
+     "dependency": "chalk",
+     "dependent": "parcel@2.12.0",
+     "document_edges_waybill_output": [
+      "4.1.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "4.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "@babel/code-frame",
+     "dependent": "parse-json@5.2.0",
+     "document_edges_waybill_output": [
+      "7.24.7"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.24.7",
+     "wrong": false
+    },
+    {
+     "dependency": "error-ex",
+     "dependent": "parse-json@5.2.0",
+     "document_edges_waybill_output": [
+      "1.3.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.3.2",
+     "wrong": false
+    },
+    {
+     "dependency": "picocolors",
+     "dependent": "svgo@2.8.0",
+     "document_edges_waybill_output": [
+      "1.0.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.1",
+     "wrong": false
+    },
+    {
+     "dependency": "is-number",
+     "dependent": "to-regex-range@5.0.1",
+     "document_edges_waybill_output": [
+      "7.0.0"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "7.0.0",
+     "wrong": false
+    },
+    {
+     "dependency": "escalade",
+     "dependent": "update-browserslist-db@1.1.0",
+     "document_edges_waybill_output": [
+      "3.1.2"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "3.1.2",
+     "wrong": false
+    },
+    {
+     "dependency": "picocolors",
+     "dependent": "update-browserslist-db@1.1.0",
+     "document_edges_waybill_output": [
+      "1.0.1"
+     ],
+     "lockfile": "server/dashboard/yarn.lock",
+     "own_lockfile_resolves": "1.0.1",
+     "wrong": false
+    }
+   ],
+   "doc_sha256": "18ab41abf518246d6881e646528f6b9d706c97c376031051f7e2c24fead70e2f",
+   "ecosystems_in_document": [
+    "generic",
+    "github",
+    "hackage",
+    "npm"
+   ],
+   "lockfiles": {
+    "clients/TypeScript/yarn.lock": {
+     "ecosystem": "npm",
+     "entries": 849,
+     "sha256": "165c32eb45945d14c57c876a67f37fa8f1a9c8bbb3629873537e16d578d21ecf"
+    },
+    "server/dashboard/yarn.lock": {
+     "ecosystem": "npm",
+     "entries": 212,
+     "sha256": "9496d94f6e6441e40acb4f0b0e9889c64409c6dd44cf4bde31a390471d363b81"
+    }
+   },
+   "target": "hpack-ogmios",
+   "within_one_lockfile_context": 76,
+   "wrong_edges": 95
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "9671998bb8f7ab4b40feb2fcb67996e05c8ea15a34036b1d00e2bd2357700d77",
+   "ecosystems_in_document": [
+    "generic",
+    "maven"
+   ],
+   "lockfiles": {},
+   "target": "maven-guice",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "01ba34edfca7c718ac19be54f724812ea84c01dea1144ddd3daa0cdefa3d6e3f",
+   "ecosystems_in_document": [
+    "generic",
+    "github",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "nix-closure-moat",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "c3aeb5714a5bceeb4c10e5dafe2e46a28595c2664f701cfca303e1f67f8fa3b3",
+   "ecosystems_in_document": [
+    "generic",
+    "github",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "nix-closure-openai",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "7ff0c47e1d97163d1f9c954c96539d3621e93d98440c289a74496f89fcfc0d4a",
+   "ecosystems_in_document": [
+    "generic",
+    "github",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "nix-closure-shellcheck",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "2baffbc5eef3d119befb11872818c9d267202ba1e199c6fcc1bfc7bd71eadf5c",
+   "ecosystems_in_document": [
+    "generic",
+    "github",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "nix-closure-slack-web",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "337f35d46497aa1fbcd3b109f95ce6e4aaf6e8f7d1f15ca37ce28fa5079501b7",
+   "ecosystems_in_document": [
+    "cargo",
+    "generic",
+    "github",
+    "hackage"
+   ],
+   "lockfiles": {},
+   "target": "nix-closure-slacklinker",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "d25bb2da15c634a3476cb408d222687d9be5d2468abe700bfcf098890730d054",
+   "ecosystems_in_document": [
+    "generic",
+    "npm"
+   ],
+   "lockfiles": {
+    "package-lock.json": {
+     "ecosystem": "npm",
+     "entries": 369,
+     "sha256": "2e40b0294efdcfc9fe7c69d4a8d449740156d828bd008adb81ba50ce69539436"
+    }
+   },
+   "target": "npm-express",
+   "within_one_lockfile_context": 34,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "aff04e25dc5deee1cccb6d9cf1e4ade0493f774782f9efd63148d0574f4a59c5",
+   "ecosystems_in_document": [
+    "maven",
+    "pypi"
+   ],
+   "lockfiles": {},
+   "target": "pants-clojure-polyglot",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "7b15092b901081513051d339824c6e68657482f8fb90c48929d011d9868ee600",
+   "ecosystems_in_document": [
+    "generic",
+    "pypi"
+   ],
+   "lockfiles": {},
+   "target": "pants-example-django",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "029cfbe425def81ed0b7ee2ff445c4976467608b791b26d2d606a38d872be260",
+   "ecosystems_in_document": [
+    "generic",
+    "golang"
+   ],
+   "lockfiles": {},
+   "target": "pants-example-golang",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "debf67fe7c0a71aaaaeb527a9a664dd0de07fd476be4448ffd97e7e9dcb20fda",
+   "ecosystems_in_document": [
+    "generic",
+    "npm"
+   ],
+   "lockfiles": {
+    "package-lock.json": {
+     "ecosystem": "npm",
+     "entries": 303,
+     "sha256": "da604904d8d04b0b9f245e980d888ca10ee542e61381ee097ed594d344951d5a"
+    }
+   },
+   "target": "pants-example-javascript",
+   "within_one_lockfile_context": 13,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "2c161f08d602df25cf88c326c7b1dcc9108f2acbb1f4c692f3e1915bbe6277d9",
+   "ecosystems_in_document": [
+    "maven"
+   ],
+   "lockfiles": {},
+   "target": "pants-example-jvm",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "7a107e21f322a83efb03f3738e170777c740823a62e76b3334e85daa9ce32bb0",
+   "ecosystems_in_document": [
+    "generic",
+    "pypi"
+   ],
+   "lockfiles": {},
+   "target": "pants-example-python",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "1f55f379c76685b4c4772be8cdadc9f79286d36de20eb820b6159d2267a301dc",
+   "ecosystems_in_document": [
+    "generic",
+    "pypi"
+   ],
+   "lockfiles": {},
+   "target": "python-flask",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  },
+  {
+   "conflicts": {},
+   "dependents_of_conflicting_names": [],
+   "doc_sha256": "052b75657d0f306378fbbc8b282571476f35afba9a4025103e377aa4e5ae594b",
+   "ecosystems_in_document": [
+    "cargo",
+    "generic"
+   ],
+   "lockfiles": {
+    "Cargo.lock": {
+     "ecosystem": "cargo",
+     "entries": 61,
+     "sha256": "1a99f2f04d96411238379485e36623a19b0158d9446796e6d85d58746023f441"
+    }
+   },
+   "target": "rust-ripgrep",
+   "within_one_lockfile_context": 0,
+   "wrong_edges": 0
+  }
+ ]
+}
