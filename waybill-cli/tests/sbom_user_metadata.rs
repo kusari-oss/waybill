@@ -65,6 +65,21 @@ fn fixture_root() -> PathBuf {
 ///
 /// `out_format` is one of `cyclonedx-json`, `spdx-2.3-json`,
 /// `spdx-3-json`.
+/// #1778: a `Cargo.lock` whose only crate is a registry crate, so nothing is
+/// promoted to a main module and the document root is the auto-derived one
+/// `--scan-target-name` names. `cargo/lockfile-v3` no longer is: its sourceless
+/// `my-app` is the lock's root, a main module, which keeps its own name as a
+/// manifest's main module does.
+fn no_first_party_fixture() -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::write(
+        d.path().join("Cargo.lock"),
+        "version = 3\n\n[[package]]\nname = \"anyhow\"\nversion = \"1.0.80\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"5ad32ce52e4161730f7098c077cd2ed6229b5804ccf99e5366be1ab72a98b4e1\"\n",
+    )
+    .unwrap();
+    d
+}
+
 fn run_scan(
     fake_home: &Path,
     fixture: &Path,
@@ -755,16 +770,17 @@ fn annotator_without_comment_fails() {
 fn scan_target_name_overrides_default() {
     // US3 §1-3, SC-004 / FR-004: --scan-target-name "foo" sets the
     // document/Sbom-level name in all three formats. Use the bare
-    // cargo lockfile fixture (no main-module promotion) so the CDX
+    // registry-only lockfile (no main-module promotion, #1778) so the CDX
     // metadata.component.name slot is the auto-derived directory
     // name; --scan-target-name should override it.
     let fake_home = tempfile::tempdir().unwrap();
+    let fixture = no_first_party_fixture();
     let extra = &["--scan-target-name", "foo"];
 
     // CDX: metadata.component.name = "foo".
     let (cdx, _) = run_scan(
         fake_home.path(),
-        &fixture_root(),
+        fixture.path(),
         extra,
         "cyclonedx-json",
         "out.cdx.json",
@@ -778,7 +794,7 @@ fn scan_target_name_overrides_default() {
     // SPDX 2.3: top-level document `name` = "foo".
     let (spdx, _) = run_scan(
         fake_home.path(),
-        &fixture_root(),
+        fixture.path(),
         extra,
         "spdx-2.3-json",
         "out.spdx.json",
@@ -792,7 +808,7 @@ fn scan_target_name_overrides_default() {
     // SPDX 3: SpdxDocument.name = "foo".
     let (spdx3, _) = run_scan(
         fake_home.path(),
-        &fixture_root(),
+        fixture.path(),
         extra,
         "spdx-3-json",
         "out.spdx3.json",
@@ -914,6 +930,7 @@ fn metadata_file_loads_correctly() {
     // all four field types; assert each lands at the correct
     // format-native location.
     let fake_home = tempfile::tempdir().unwrap();
+    let fixture = no_first_party_fixture();
     let f = write_metadata_file(
         r#"{
   "creators": ["Tool: file-T"],
@@ -929,7 +946,7 @@ fn metadata_file_loads_correctly() {
     // an annotation with text="doc comment from file"; component.name = file-target.
     let (cdx, _) = run_scan(
         fake_home.path(),
-        &fixture_root(),
+        fixture.path(),
         extra,
         "cyclonedx-json",
         "out.cdx.json",
@@ -958,7 +975,7 @@ fn metadata_file_loads_correctly() {
     // top-level name = file-target.
     let (spdx, _) = run_scan(
         fake_home.path(),
-        &fixture_root(),
+        fixture.path(),
         extra,
         "spdx-2.3-json",
         "out.spdx.json",
@@ -984,7 +1001,7 @@ fn metadata_file_loads_correctly() {
     // element with statement="from file" exists; SpdxDocument.name = file-target.
     let (spdx3, _) = run_scan(
         fake_home.path(),
-        &fixture_root(),
+        fixture.path(),
         extra,
         "spdx-3-json",
         "out.spdx3.json",

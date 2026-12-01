@@ -35,39 +35,24 @@
       "comment": "Scope: manifest (declared transitives included). Observed lifecycle phases: pre-build. Per-component scope detail in waybill:sbom-tier annotations.",
       "creationInfo": "_:creation-info",
       "dataLicense": "https://spdx.org/licenses/CC0-1.0",
-      "name": "Waybill source scan (identity unavailable)",
+      "name": "my-app 0.1.0",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-root-H5VPHAIRCLACRQYQ"
+        "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV",
       "type": "SpdxDocument"
     },
     {
       "creationInfo": "_:creation-info",
-      "name": "Waybill source scan (identity unavailable)",
+      "name": "my-app 0.1.0",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-root-H5VPHAIRCLACRQYQ"
+        "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY"
       ],
       "software_sbomType": [
         "source"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/sbom",
       "type": "software_Sbom"
-    },
-    {
-      "creationInfo": "_:creation-info",
-      "externalIdentifier": [
-        {
-          "externalIdentifierType": "packageUrl",
-          "identifier": "pkg:generic/lockfile-v3@0.0.0",
-          "type": "ExternalIdentifier"
-        }
-      ],
-      "name": "lockfile-v3",
-      "software_packageUrl": "pkg:generic/lockfile-v3@0.0.0",
-      "software_packageVersion": "0.0.0",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-root-H5VPHAIRCLACRQYQ",
-      "type": "software_Package"
     },
     {
       "creationInfo": "_:creation-info",
@@ -84,10 +69,10 @@
         }
       ],
       "name": "my-app",
-      "software_downloadLocation": "https://crates.io/api/v1/crates/my-app/0.1.0/download",
       "software_homePage": "https://crates.io/crates/my-app/0.1.0",
       "software_packageUrl": "pkg:cargo/my-app@0.1.0",
       "software_packageVersion": "0.1.0",
+      "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY",
       "suppliedBy": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/agent-org-5VS247V3YMSQOZP7",
       "type": "software_Package"
@@ -341,17 +326,6 @@
     {
       "completeness": "complete",
       "creationInfo": "_:creation-info",
-      "from": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-root-H5VPHAIRCLACRQYQ",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/rel-DTOTMW4GZSDVGLKP",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY"
-      ],
-      "type": "Relationship"
-    },
-    {
-      "completeness": "complete",
-      "creationInfo": "_:creation-info",
       "from": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY",
       "relationshipType": "dependsOn",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/rel-KOQBZSJDLFMBKLUJ",
@@ -374,6 +348,16 @@
         "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7QZEBQB7QRFNI5M5",
         "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-E3KDPHV32PPHGGT4",
         "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-Z72PVEYDZTEVUFVQ"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "_:creation-info",
+      "from": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV",
+      "relationshipType": "describes",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/rel-MKRYHF5OAS64VXRL",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY"
       ],
       "type": "Relationship"
     },
@@ -849,6 +833,14 @@
     {
       "annotationType": "other",
       "creationInfo": "_:creation-info",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/anno-T22SEKQEDDTQ2JMB",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-role\",\"value\":\"main-module\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/anno-T4TWAXHWFQZYKHTI",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-E3KDPHV32PPHGGT4",
@@ -860,6 +852,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/anno-W566CERAM2ZOZKYQ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-CDE3XEXSDOGUXIZT",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "_:creation-info",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/anno-WZYL7DLFG2DKXL5N",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:membership-source\",\"value\":\"cargo-lock-without-manifest\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-KN4RQLKM2ZP3YSFYUHSBG6LV/pkg-7I3OEASNAR5ZCRZY",
       "type": "Annotation"
     },
     {
