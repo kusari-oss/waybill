@@ -1,0 +1,269 @@
+{
+ "probe_sha256": "19b6f5e405e7e15ebc828545a47d0132a9a78a4b7bfc36d50553b81384a3da9b",
+ "run_date": "2026-12-01T05:27:38+00:00",
+ "targets": [
+  {
+   "cabal2nix_shaped_files": [
+    "moat.nix"
+   ],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "01ba34edfca7c718ac19be54f724812ea84c01dea1144ddd3daa0cdefa3d6e3f",
+   "head": "d06905558ba68b49b17f36c875e97f7234a9c19b",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [
+     "moat.nix"
+    ],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "a799d3e3886da994fa307f817a6bc705ae538eeb",
+   "package_set_sha256": "c8d1f1da9acc68f9292ba63ce3a99e6819a58f237ca4bf8546d649def953e87f",
+   "pins": [
+    {
+     "attribute": null,
+     "file": "moat.nix",
+     "form": "cabal2nix-file",
+     "golden_purls_waybill_output": [],
+     "has_sha256": false,
+     "overlay": false,
+     "package_set_version": "absent",
+     "pname": "moat",
+     "src": "other",
+     "version": "0.1",
+     "version_literal": true,
+     "via": "flake.nix"
+    }
+   ],
+   "target": "nix-closure-moat"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "7ff0c47e1d97163d1f9c954c96539d3621e93d98440c289a74496f89fcfc0d4a",
+   "head": "dc4e4509686df76a2e060a019097e2b7a8167073",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "a799d3e3886da994fa307f817a6bc705ae538eeb",
+   "package_set_sha256": "c8d1f1da9acc68f9292ba63ce3a99e6819a58f237ca4bf8546d649def953e87f",
+   "pins": [],
+   "target": "nix-closure-shellcheck"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 1,
+   "golden_cdx_sha256": "2baffbc5eef3d119befb11872818c9d267202ba1e199c6fcc1bfc7bd71eadf5c",
+   "head": "7b46273d3723ba37da26e4c4f7a3c5575ae9e837",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "5ae3b07d8d6527c42f17c876e404993199144b6a",
+   "package_set_sha256": "641a2e3ec03a92635d949b3b7e91012a1ba7f923f5097a765a5851588eb6d363",
+   "pins": [],
+   "target": "nix-closure-slack-web"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "c3aeb5714a5bceeb4c10e5dafe2e46a28595c2664f701cfca303e1f67f8fa3b3",
+   "head": "8a357137b9d3f1727b1dbb6ea3574e7b1b0fb4b7",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "2c15aa59df0017ca140d9ba302412298ab4bf22a",
+   "package_set_sha256": "78cf12ebf89855b3136180e7ba64f62ae5651060184731616fb92b9cd845f93e",
+   "pins": [],
+   "target": "nix-closure-openai"
+  },
+  {
+   "cabal2nix_shaped_files": [
+    "nix/deps/slack-web.nix",
+    "nix/deps/tmp-postgres.nix"
+   ],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "5f94f87699b1af6aa21a8c9b819039b6527d703895c0e0f8f257042332eb7901",
+   "head": "72af26a71622bcf1eb4b84d017677be711c6fc7b",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "5b2c2d84341b2afb5647081c1386a80d7a8d8605",
+   "package_set_sha256": "d5f99cdd5a7f8d04a259d613c4e62fd791ae91f48627b980a8c638252d10fb7a",
+   "pins": [
+    {
+     "attribute": "slack-web",
+     "file": "nix/deps/slack-web.nix",
+     "form": "packages-from-directory",
+     "golden_purls_waybill_output": [
+      "pkg:hackage/slack-web@2.3.0.0?vcs_url=git+https://github.com/MercuryTechnologies/slack-web%401ea1e48f75e8ee418ec18338af8a1c271415a50c"
+     ],
+     "has_sha256": true,
+     "overlay": true,
+     "package_set_version": "2.2.0.0",
+     "pname": "slack-web",
+     "src": "git",
+     "version": "2.3.0.0",
+     "version_literal": true,
+     "via": "flake.nix"
+    },
+    {
+     "attribute": "tmp-postgres",
+     "file": "nix/deps/tmp-postgres.nix",
+     "form": "packages-from-directory",
+     "golden_purls_waybill_output": [
+      "pkg:generic/tmp-postgres@1.35.0.0",
+      "pkg:hackage/tmp-postgres@1.34.1.0"
+     ],
+     "has_sha256": true,
+     "overlay": true,
+     "package_set_version": "1.34.1.0",
+     "pname": "tmp-postgres",
+     "src": "git",
+     "version": "1.35.0.0",
+     "version_literal": true,
+     "via": "flake.nix"
+    }
+   ],
+   "target": "nix-closure-slacklinker"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "a36f55cf82faaeffad2bc40c332968ba12c9137f7e00728b6ac95a09bf36b7bf",
+   "head": "682162c66d26a770fbfb6271c797e646bc5c4f2e",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": null,
+   "package_set_sha256": null,
+   "pins": [],
+   "target": "haskell-aeson"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "16853d80e486f6ddbd0bf851e21c735e0480bce1eb70b9fdf71f830c74ecd24a",
+   "head": "4dc0b9b921bd71688388b1cd8486c26fde568b76",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "567a49d1913ce81ac6e9582e3553dd90a955875f",
+   "package_set_sha256": "f2a4af0d559f187b314af69849894341ee3a1ec2b15a8daa02a7157e8b9ba750",
+   "pins": [],
+   "target": "haskell-security-advisories"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "e1c163f2652533cd884a2ee38b6a596099d12e8da51302200167d63b0b24c4a7",
+   "head": "1b4b3c6bdd2bf8d1e1182e2e770f5dea9198db80",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "cbb5cf358f50aa6acc9efd6113b7bcfbc352cd73",
+   "package_set_sha256": "c8d1f1da9acc68f9292ba63ce3a99e6819a58f237ca4bf8546d649def953e87f",
+   "pins": [],
+   "target": "haskell-language-server"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 2,
+   "golden_cdx_sha256": "d77076f2cb1e3ec32904b12462ef423289bb4ad586cf0e9fd98b66d44b4078a7",
+   "head": "25f5b2d65744af384e06f61040e5c037d7cb8db9",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "d233902339c02a9c334e7e593de68855ad26c4cb",
+   "package_set_sha256": "77150597a1b2e265cabf18a9d55acf03d6afb40023faa260ecfaea777df7d14f",
+   "pins": [],
+   "target": "hpack-hs-opentelemetry"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "d2dc979a9926ba15437c416d4e825ebfe9b2480de3f0ae7110cad882d357e832",
+   "head": "2cd7b1e0fde3888593404d1e1842d45e1b62bb6c",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": null,
+   "package_set_sha256": null,
+   "pins": [],
+   "target": "hpack-lootbox"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 8,
+   "golden_cdx_sha256": "4cb76cfc8132aa60154829fdc3921c1807afc8e2442743708850d1bc956e8761",
+   "head": "d24313e37a009cc4121012e509e16a3e749811d3",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": "2bfc080955153be0be56724be6fa5477b4eefabb",
+   "package_set_sha256": "f7344a419e4c8fad92c5f16762428b89835567c10d747fa43c8194da717a31ea",
+   "pins": [
+    {
+     "attribute": "thread-utils-context",
+     "file": "nix/overlays/haskell/deps.nix",
+     "form": "call-hackage-direct",
+     "golden_purls_waybill_output": [],
+     "has_sha256": true,
+     "overlay": true,
+     "package_set_version": "0.3.0.4",
+     "pname": "thread-utils-context",
+     "src": "hackage",
+     "version": "0.4.1.0",
+     "version_literal": true,
+     "via": "nix/overlays/haskell/deps.nix"
+    }
+   ],
+   "target": "hpack-hs-temporal-sdk"
+  },
+  {
+   "cabal2nix_shaped_files": [],
+   "call_cabal2nix_in_overlay_not_statically_readable": 0,
+   "golden_cdx_sha256": "68012b3b610a675b7b28bc50daef9873c8b368e5a6c97ff83987f5299340d4da",
+   "head": "435189aea2d9a047dc395a6f1cdef737d52f1cbe",
+   "misread": {
+    "cabal2nix_files_not_reached_from_an_overlay": [],
+    "non_literal_version": 0,
+    "pname_differs_from_attribute": 0,
+    "several_pins_one_name": []
+   },
+   "nixpkgs_rev": null,
+   "package_set_sha256": null,
+   "pins": [],
+   "target": "hpack-ogmios"
+  }
+ ]
+}

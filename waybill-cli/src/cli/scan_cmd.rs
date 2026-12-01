@@ -4850,6 +4850,13 @@ pub async fn execute(
                 // all -- which is what keeps the default path byte-identical.
                 nix_eval: nix_eval_cfg.clone(),
                 compilers: closure_compilers.clone(),
+                // Spec 1675 (#1763) — the repository's overlay pins. Read here,
+                // where the scan's exclusions are, and only when the pass can
+                // run at all: it needs a `flake.lock` to name a package set.
+                overlay_pins: (!args.no_nixpkgs_haskell && root_path.join("flake.lock").is_file()).then(|| {
+                    let files = scan_fs::package_db::haskell::discover_nix_files(&root_path, &exclude_set);
+                    nhp::overlay_pins::read(&root_path, &files)
+                }),
             },
             &source,
         )

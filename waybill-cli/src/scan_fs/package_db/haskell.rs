@@ -83,7 +83,7 @@
 // follows `nix/haskell_packages/`, where parsing, caching, the closure and
 // boot libraries each own a file under one module.
 mod hpack;
-mod nix_refs;
+pub(crate) mod nix_refs;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1667,7 +1667,7 @@ fn discover_cabal_files(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBu
     discover_by_extension(rootfs, exclude_set, "cabal")
 }
 
-fn discover_nix_files(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
+pub(crate) fn discover_nix_files(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<PathBuf> {
     discover_by_extension(rootfs, exclude_set, "nix")
 }
 

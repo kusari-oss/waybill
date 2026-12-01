@@ -351,3 +351,88 @@ fn m1046_us4_an_out_of_range_build_records_c221_in_every_format() {
     assert_eq!(a, b, "C221: CycloneDX and SPDX 2.3 disagree");
     assert_eq!(a, c, "C221: CycloneDX and SPDX 3 disagree");
 }
+
+// ---------------------------------------------------------------
+// Spec 1675 (#1763) — a closure member confirmed against an overlay pin
+// ---------------------------------------------------------------
+
+/// The fixture project plus the overlay that pins what the closure built:
+/// `waybill-fixture-overlaid` 2.1.0.0 from the same git checkout. With
+/// `declared` false the `.cabal` no longer names it, so only the closure
+/// carries it.
+fn project_with_overlay_pin(declared: bool) -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    for f in ["flake.lock", "flake.nix", "waybill-fixture-proj.cabal"] {
+        std::fs::copy(dir().join("project").join(f), d.path().join(f)).unwrap();
+    }
+    if !declared {
+        let cabal = d.path().join("waybill-fixture-proj.cabal");
+        let text = std::fs::read_to_string(&cabal).unwrap().replace("waybill-fixture-overlaid >= 2.0.0.0,\n                      ", "");
+        assert!(!text.contains("waybill-fixture-overlaid"), "CONTROL: the declaration is removed");
+        std::fs::write(&cabal, text).unwrap();
+    }
+    std::fs::create_dir_all(d.path().join("nix/deps")).unwrap();
+    std::fs::write(
+        d.path().join("nix/overlay.nix"),
+        "final: prev: { hp = prev.haskellPackages.override (old: { overrides = final.lib.composeExtensions (old.overrides or (_: _: { })) (final.haskell.lib.packagesFromDirectory { directory = ./deps; }); }); }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        d.path().join("nix/deps/waybill-fixture-overlaid.nix"),
+        "{ mkDerivation, base, lib, fetchgit }:\nmkDerivation {\n  pname = \"waybill-fixture-overlaid\";\n  version = \"2.1.0.0\";\n  src = fetchgit {\n    url = \"https://example.invalid/waybill-fixture-overlaid.git\";\n    rev = \"1111111111111111111111111111111111111111\";\n    sha256 = \"091h1ifc1srv803rrkzc8mgvhpsnw6cn6r0mqqs44ss1shjaan6r\";\n  };\n  libraryHaskellDepends = [ base ];\n  license = lib.licenses.mit;\n}\n",
+    )
+    .unwrap();
+    d
+}
+
+const OVERLAID: &str = "pkg:hackage/waybill-fixture-overlaid@2.1.0.0?vcs_url=git+https://example.invalid/waybill-fixture-overlaid.git%401111111111111111111111111111111111111111";
+
+fn scan_overlay_pin(declared: bool) -> (Scan, tempfile::TempDir, tempfile::TempDir) {
+    let proj = project_with_overlay_pin(declared);
+    let closure = read("closure.json");
+    let packages = read("hackage-packages.nix");
+    let out = tempfile::tempdir().unwrap();
+    let s = NixStub {
+        project: proj.path().to_path_buf(),
+        closure: &closure,
+        package_set: Some((&packages, "{ }\n")),
+        ..Default::default()
+    }
+    .scan_to(out.path(), "waybill", &["--nix-closure", "--no-deps-dev", "--no-clearly-defined"]);
+    common::parity::assert_parity(out.path());
+    (s, proj, out)
+}
+
+fn no_generic_overlaid(s: &Scan) {
+    assert!(
+        !components(&s.cdx).iter().any(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:generic/waybill-fixture-overlaid@"))),
+        "the built member is no longer generic"
+    );
+}
+
+/// Declared and built: the file-reading pass gives the declared component
+/// the pin's identity, and the built member (same name and version) merges
+/// into it, so one component carries the git checkout in its PURL.
+#[test]
+fn s1675_a_declared_and_built_overlay_pin_is_one_component() {
+    let (s, _p, _o) = scan_overlay_pin(true);
+    assert_eq!(count_everywhere(&s, "overlaid"), 1, "one dependency, one component");
+    let c = named(&s.cdx, "overlaid")[0];
+    assert_eq!(c["purl"].as_str().unwrap(), OVERLAID);
+    let via: Value = serde_json::from_str(&prop(c, "waybill:nixpkgs-resolved-via").unwrap()).unwrap();
+    assert_eq!((via["source"].as_str(), via["src"].as_str()), (Some("repository-overlay"), Some("git")));
+    no_generic_overlaid(&s);
+}
+
+/// Built only: the closure-identity pass confirms the member against the
+/// overlay pin (FR-009, revised) and gives it the pin's identity. With the
+/// pre-overlay set it would stay `pkg:generic`.
+#[test]
+fn s1675_a_built_member_is_confirmed_against_an_overlay_pin() {
+    let (s, _p, _o) = scan_overlay_pin(false);
+    assert_eq!(count_everywhere(&s, "overlaid"), 1);
+    let c = named(&s.cdx, "overlaid")[0];
+    assert_eq!(c["purl"].as_str().unwrap(), OVERLAID);
+    assert_eq!(prop(c, "waybill:closure-identity").as_deref(), Some("confirmed-repository-overlay"));
+    no_generic_overlaid(&s);
+}
