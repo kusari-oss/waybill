@@ -28,6 +28,7 @@ pub(crate) mod cache;
 pub(crate) mod fetch;
 pub(crate) mod hackage;
 pub(crate) mod nix_base32;
+pub(crate) mod overlay_pins;
 pub(crate) mod package_set;
 pub(crate) mod twin_merge;
 pub(crate) mod version_range;
@@ -181,6 +182,11 @@ pub(crate) enum ResolutionOutcome {
         /// attribute name than the component's, and a second lookup by the
         /// component's own name would miss it.
         license: Option<package_set::DeclaredLicense>,
+        /// Spec 1675 — the overlay pin that set this version, if any. Boxed:
+        /// rare, and it would otherwise triple the enum's size.
+        origin: Option<Box<package_set::OverlayOrigin>>,
+        /// Spec 1675 (FR-007) — an overlay pin bound this name unreadably.
+        overlay_unread: Option<Box<package_set::OverlayUnread>>,
     },
     Unresolved {
         reason: UnresolvedReason,
@@ -308,6 +314,8 @@ pub(crate) fn classify(
             source_hash: entry.source_hash.clone(),
             revision: revision.to_string(),
             license: entry.license.clone(),
+            origin: entry.origin.clone().map(Box::new),
+            overlay_unread: entry.overlay_unread.clone().map(Box::new),
         },
         None => ResolutionOutcome::unresolved(UnresolvedReason::AbsentFromPackageSet),
     }
@@ -511,6 +519,9 @@ pub(crate) struct ResolveOptions {
     /// one takes the release's version (FR-005). `None` — no closure — is the
     /// union rule, byte-identical to before (FR-011).
     pub(crate) compilers: Option<closure_compilers::ClosureCompilers>,
+    /// Spec 1675 (#1763) — the repository's overlay pins, read by the caller
+    /// (which holds the scan's exclusions). `None` reads none.
+    pub(crate) overlay_pins: Option<overlay_pins::OverlayPins>,
 }
 
 // The FR-019 budget is not carried here: it belongs to the retrieval
@@ -1023,6 +1034,35 @@ pub(crate) fn enrich(
         }
     }
 
+    // Spec 1675 (#1763) — the repository's overlay pins outrank the parsed
+    // and the evaluated package set: neither sees the overlay, and the build
+    // uses what it binds (research R2). Applied here, before anything reads
+    // a version, so the declared loop, the m985 walk and the m1273
+    // reconciliation all see the pinned version and relations.
+    //
+    // The closure-identity pass gets the set as it was before the pins
+    // (FR-009): it confirms closure members by exact version, and a pin must
+    // not turn a closure member into a different identity.
+    let mut pre_overlay: Option<package_set::PackageSet> = None;
+    let mut overlaid: std::collections::BTreeSet<String> = Default::default();
+    if let Some(pins) = opts.overlay_pins.as_ref().filter(|p| !p.is_empty()) {
+        pre_overlay = Some(packages.clone());
+        let done = packages.apply_overlay_pins(pins);
+        overlaid = pins
+            .iter()
+            .filter(|(_, v)| matches!(v, overlay_pins::PinVerdict::Apply(_)))
+            .map(|(k, _)| k.clone())
+            .collect();
+        // The evaluated version an overlay replaced is the pin's `superseded`;
+        // a C177 beside it would name a version the component does not carry.
+        nix_eval_divergences.retain(|d| !overlaid.contains(&d.name));
+        tracing::info!(
+            replaced = done.replaced,
+            inserted = done.inserted,
+            unread = done.unread,
+            "nixpkgs-haskell: applied the repository's overlay pins (spec 1675)"
+        );
+    }
     let packages = packages;
     tracing::debug!(
         revision = %pinned.revision,
@@ -1172,6 +1212,8 @@ pub(crate) fn enrich(
                 source_hash,
                 revision,
                 license,
+                origin,
+                overlay_unread,
             } => {
                 apply_resolved(
                     c,
@@ -1182,6 +1224,8 @@ pub(crate) fn enrich(
                         matched_by: pinned.matched_by,
                         pin_state: pinned.pin_state,
                         license: license.as_ref(),
+                        origin: origin.as_deref(),
+                        overlay_unread: overlay_unread.as_deref(),
                     },
                     &mut summary.renames,
                 );
@@ -1288,6 +1332,8 @@ pub(crate) fn enrich(
                         source_hash,
                         revision,
                         license,
+                        origin,
+                        overlay_unread,
                     } => {
                         apply_resolved(
                             &mut c,
@@ -1298,6 +1344,8 @@ pub(crate) fn enrich(
                                 matched_by: pinned.matched_by,
                                 pin_state: pinned.pin_state,
                                 license: license.as_ref(),
+                                origin: origin.as_deref(),
+                                overlay_unread: overlay_unread.as_deref(),
                             },
                             &mut summary.renames,
                         );
@@ -1432,7 +1480,11 @@ pub(crate) fn enrich(
                 match super::eval::run(&pinned.revision, &unasked, cfg, &evaluator).1 {
                     Ok(outcome) => {
                         let mut corrected = 0usize;
-                        for c in components.iter_mut().filter(|c| is_haskell(c)) {
+                        // Spec 1675: an overlay pin outranks evaluation here too.
+                        for c in components
+                            .iter_mut()
+                            .filter(|c| is_haskell(c) && !overlaid.contains(&c.name))
+                        {
                             let Some(Some(evaluated)) = outcome.versions.get(&c.name) else {
                                 continue;
                             };
@@ -1494,7 +1546,7 @@ pub(crate) fn enrich(
     // closure-identity pass re-read it. Moved, not cloned, and set here
     // because this is the first point at which nothing else needs it.
     // Measured: a second parse of this file costs 1,121 ms (T005).
-    summary.package_set = Some(packages);
+    summary.package_set = Some(pre_overlay.unwrap_or(packages));
 
     Some(summary)
 }
@@ -1743,6 +1795,10 @@ pub(crate) struct ResolvedFacts<'a> {
     pub(crate) matched_by: NixpkgsMatch,
     pub(crate) pin_state: &'a str,
     pub(crate) license: Option<&'a package_set::DeclaredLicense>,
+    /// Spec 1675 — the overlay pin that set `version`, when one did.
+    pub(crate) origin: Option<&'a package_set::OverlayOrigin>,
+    /// Spec 1675 (FR-007) — an overlay pin this name could not take.
+    pub(crate) overlay_unread: Option<&'a package_set::OverlayUnread>,
 }
 
 fn apply_resolved(
@@ -1757,6 +1813,8 @@ fn apply_resolved(
         matched_by,
         pin_state,
         license,
+        origin,
+        overlay_unread,
     } = facts;
     c.version = version.to_string();
     attach_declared_license(c, license);
@@ -1783,10 +1841,21 @@ fn apply_resolved(
     // before this pass runs, so the rewrite is recorded and the endpoints
     // updated by `apply_renames`. Changing identity without changing the
     // edges orphans the component in every format.
-    if let Ok(p) = waybill_common::types::purl::Purl::new(&format!(
-        "pkg:hackage/{}@{}",
-        c.name, version
-    )) {
+    //
+    // Spec 1675 (research R3): an overlay pin built from a git checkout is not
+    // the Hackage release, so its PURL carries `vcs_url` and a `vcs`
+    // reference, built by the closure tier's `VcsSource` so the two tiers give
+    // one source one identity.
+    let vcs = origin.and_then(|o| match &o.src {
+        overlay_pins::PinSrc::Git { url, rev } => Some(super::closure::emit::VcsSource {
+            url: url.clone(),
+            rev: rev.clone(),
+        }),
+        overlay_pins::PinSrc::Hackage | overlay_pins::PinSrc::Other => None,
+    });
+    let location = vcs.as_ref().map(|v| v.location());
+    let qualifiers: Vec<(&str, &str)> = location.as_deref().map(|l| vec![("vcs_url", l)]).unwrap_or_default();
+    if let Ok(p) = waybill_common::types::purl::Purl::from_parts("hackage", &c.name, Some(version), &qualifiers) {
         let before = c.purl.as_str().to_string();
         let after = p.as_str().to_string();
         if before != after {
@@ -1794,17 +1863,41 @@ fn apply_resolved(
         }
         c.purl = p;
     }
+    if let Some(v) = &vcs {
+        let reference = v.reference();
+        if !c.external_references.contains(&reference) {
+            c.external_references.push(reference);
+        }
+    }
     attach_source_hash(c, source_hash);
     c.sbom_tier = Some("source".to_string());
-    c.extra_annotations.insert(
-        ANN_RESOLVED_VIA.to_string(),
-        serde_json::json!({
-            "source": "nixpkgs",
-            "revision": revision,
-            "matched-by": matched_by.as_str(),
-            "pin-state": pin_state,
-        }),
-    );
+    let mut via = serde_json::json!({
+        "source": "nixpkgs",
+        "revision": revision,
+        "matched-by": matched_by.as_str(),
+        "pin-state": pin_state,
+    });
+    if let Some(map) = via.as_object_mut() {
+        // Spec 1675 — C169 W-1: the version came from the repository's
+        // overlay, applied over the package set the other fields name.
+        if let Some(o) = origin {
+            map.insert("source".to_string(), "repository-overlay".into());
+            map.insert("form".to_string(), o.form.as_str().into());
+            map.insert("file".to_string(), o.file.clone().into());
+            map.insert("src".to_string(), o.src.as_str().into());
+            if let Some(old) = &o.superseded {
+                map.insert("superseded".to_string(), old.clone().into());
+            }
+        }
+        // C169 W-2 (FR-007): an overlay bound this name, unreadably.
+        if let Some(u) = overlay_unread {
+            map.insert(
+                "overlay-unread".to_string(),
+                serde_json::json!({ "reason": u.reason.as_str(), "files": u.files }),
+            );
+        }
+    }
+    c.extra_annotations.insert(ANN_RESOLVED_VIA.to_string(), via);
 }
 
 /// Milestone 966 — give a boot library the version its compiler shipped.
@@ -2305,6 +2398,7 @@ mod enrich_tests {
             // off, which is also the default and the byte-identical path.
             nix_eval: None,
             compilers: None,
+            overlay_pins: None,
         }
     }
 

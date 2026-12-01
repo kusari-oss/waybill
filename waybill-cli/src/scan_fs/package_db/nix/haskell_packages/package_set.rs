@@ -117,7 +117,7 @@ fn spdx_for_attribute(attr: &str) -> Option<&'static str> {
 /// a consumer filtering for components with no license information would not
 /// find it, so the document would answer "what is this licensed under" with
 /// a value that is not a license.
-fn classify_license(raw: &str) -> Option<DeclaredLicense> {
+pub(crate) fn classify_license(raw: &str) -> Option<DeclaredLicense> {
     use waybill_common::types::license::SpdxExpression;
     let t = raw.trim();
 
@@ -188,6 +188,38 @@ pub(crate) struct PackageSetEntry {
     /// one of the 19,437 derivation blocks declares a license, so a `None`
     /// from a parse miss would be indistinguishable from a genuine absence.
     pub(crate) license: Option<DeclaredLicense>,
+    /// Spec 1675 — the repository overlay pin that replaced this entry.
+    pub(crate) origin: Option<OverlayOrigin>,
+    /// Spec 1675 (FR-007) — an overlay pin bound this attribute but could not
+    /// be read, so the entry keeps the package set's version.
+    pub(crate) overlay_unread: Option<OverlayUnread>,
+}
+
+/// Spec 1675 — where an overlay-pinned entry's version came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct OverlayOrigin {
+    pub(crate) form: super::overlay_pins::PinForm,
+    /// Relative to the scan root, `/`-separated.
+    pub(crate) file: String,
+    pub(crate) src: super::overlay_pins::PinSrc,
+    /// The version the pin replaced (parsed, rebound or evaluated, whichever
+    /// was last), when it differed. Kept for the reason C177 keeps its loser.
+    pub(crate) superseded: Option<String>,
+}
+
+/// Spec 1675 (FR-007) — why an overlay pin yielded no version, and where.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct OverlayUnread {
+    pub(crate) reason: super::overlay_pins::UnreadReason,
+    pub(crate) files: Vec<String>,
+}
+
+/// What [`PackageSet::apply_overlay_pins`] did.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct OverlayApplied {
+    pub(crate) replaced: usize,
+    pub(crate) inserted: usize,
+    pub(crate) unread: usize,
 }
 
 /// The name → (version, hash) mapping carried by one pinned revision.
@@ -311,7 +343,7 @@ fn relations_re() -> &'static Regex {
 
 /// Every runtime relation named in one attribute's body, deduplicated and
 /// sorted so the closure walk is deterministic (FR-013).
-fn runtime_relations_of(body: &str) -> Vec<String> {
+pub(crate) fn runtime_relations_of(body: &str) -> Vec<String> {
     let mut out: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for c in relations_re().captures_iter(body) {
         let Some(list) = c.get(1) else { continue };
@@ -377,6 +409,8 @@ pub(crate) fn parse(text: &str) -> PackageSet {
                 source_hash,
                 license,
                 runtime_relations: runtime_relations_of(body),
+                origin: None,
+                overlay_unread: None,
             },
         );
     }
@@ -850,6 +884,64 @@ impl PackageSet {
         changed
     }
 
+    /// Spec 1675 (#1763) — apply the repository's overlay pins.
+    ///
+    /// Called after [`Self::apply_version_rebinds`] and
+    /// [`Self::apply_evaluated_versions`], so a pin outranks both: neither
+    /// sees the repository's overlay, and the build uses what the overlay
+    /// binds. A pinned entry takes the pin's version, hash (only a Hackage
+    /// tarball's, research R3) and license, and a cabal2nix file's own runtime
+    /// relations, so the m985 walk follows what the overlay's version depends
+    /// on. Inline forms name no relations and keep the set's. A pin for an
+    /// attribute the set lacks inserts it. An unreadable pin changes no
+    /// version and is only recorded (FR-007).
+    pub(crate) fn apply_overlay_pins(
+        &mut self,
+        pins: &super::overlay_pins::OverlayPins,
+    ) -> OverlayApplied {
+        use super::overlay_pins::{PinVerdict, PinVersion};
+        let mut done = OverlayApplied::default();
+        for (attribute, verdict) in pins {
+            match verdict {
+                PinVerdict::Apply(pin) => {
+                    let PinVersion::Literal(version) = &pin.version else { continue };
+                    let existing = self.entries.get(attribute);
+                    let superseded = existing.map(|e| e.version.clone()).filter(|v| v != version);
+                    let entry = PackageSetEntry {
+                        version: version.clone(),
+                        runtime_relations: match (&pin.relations, existing) {
+                            (Some(r), _) => r.clone(),
+                            (None, Some(e)) => e.runtime_relations.clone(),
+                            (None, None) => Vec::new(),
+                        },
+                        source_hash: pin.source_hash.clone(),
+                        license: pin.license.clone().or_else(|| existing.and_then(|e| e.license.clone())),
+                        origin: Some(OverlayOrigin {
+                            form: pin.form,
+                            file: pin.file.clone(),
+                            src: pin.src.clone(),
+                            superseded,
+                        }),
+                        overlay_unread: None,
+                    };
+                    if existing.is_some() {
+                        done.replaced += 1;
+                    } else {
+                        done.inserted += 1;
+                    }
+                    self.entries.insert(attribute.clone(), entry);
+                }
+                PinVerdict::Unread { reason, files } => {
+                    if let Some(e) = self.entries.get_mut(attribute) {
+                        e.overlay_unread = Some(OverlayUnread { reason: *reason, files: files.clone() });
+                        done.unread += 1;
+                    }
+                }
+            }
+        }
+        done
+    }
+
     /// Apply versions obtained by evaluating Nix, superseding what parsing the
     /// package-set files produced.
     ///
@@ -995,6 +1087,8 @@ in
             runtime_relations: vec![],
             source_hash: None,
             license: None,
+            origin: None,
+            overlay_unread: None,
         }
     }
 
@@ -1202,5 +1296,99 @@ mod license_tests {
         );
         // FR-011a — absent, not the string `unknown`.
         assert!(set.get("waybill-fixture-three").unwrap().license.is_none());
+    }
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod overlay_tests {
+    //! Spec 1675 (T011) — applying overlay pins to the parsed set.
+
+    use super::super::overlay_pins::{OverlayPin, OverlayPins, PinForm, PinSrc, PinVerdict, PinVersion, UnreadReason};
+    use super::*;
+
+    fn set() -> PackageSet {
+        parse(
+            r#"
+  waybill-fixture-liba = callPackage ({ mkDerivation }: mkDerivation {
+      pname = "waybill-fixture-liba"; version = "1.2.3";
+      sha256 = "1zym9yia0is8wxfd6d1ldwvvghwxg4ww3y4lrxnyb2nk60ig29ly";
+      libraryHaskellDepends = [ waybill-fixture-mid ];
+      license = lib.licenses.mit;
+  }) { };
+"#,
+        )
+    }
+
+    fn pin(version: &str, relations: Option<Vec<&str>>) -> OverlayPin {
+        OverlayPin {
+            form: PinForm::Cabal2nixFile,
+            file: "nix/deps/waybill-fixture-liba.nix".into(),
+            version: PinVersion::Literal(version.into()),
+            src: PinSrc::Git { url: "https://example.invalid/liba".into(), rev: "0".repeat(40) },
+            source_hash: None,
+            relations: relations.map(|r| r.into_iter().map(String::from).collect()),
+            license: None,
+        }
+    }
+
+    fn pins(name: &str, v: PinVerdict) -> OverlayPins {
+        [(name.to_string(), v)].into_iter().collect()
+    }
+
+    #[test]
+    fn s1675_a_pin_replaces_version_relations_and_hash_and_keeps_the_superseded_version() {
+        let mut s = set();
+        let done = s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(pin("1.5.0", Some(vec!["waybill-fixture-leaf"])))));
+        assert_eq!(done, OverlayApplied { replaced: 1, inserted: 0, unread: 0 });
+        let e = s.get("waybill-fixture-liba").unwrap();
+        assert_eq!(e.version, "1.5.0");
+        assert_eq!(e.runtime_relations, vec!["waybill-fixture-leaf"]);
+        assert_eq!(e.source_hash, None, "a git pin never carries the set's tarball hash");
+        assert!(e.license.is_some(), "no license in the pin keeps the set's");
+        let o = e.origin.as_ref().unwrap();
+        assert_eq!((o.form, o.file.as_str(), o.superseded.as_deref()), (PinForm::Cabal2nixFile, "nix/deps/waybill-fixture-liba.nix", Some("1.2.3")));
+    }
+
+    #[test]
+    fn s1675_an_inline_pin_keeps_the_sets_relations_and_a_same_version_pin_supersedes_nothing() {
+        let mut s = set();
+        s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(pin("1.2.3", None))));
+        let e = s.get("waybill-fixture-liba").unwrap();
+        assert_eq!(e.runtime_relations, vec!["waybill-fixture-mid"]);
+        assert_eq!(e.origin.as_ref().unwrap().superseded, None);
+    }
+
+    #[test]
+    fn s1675_a_pin_for_an_absent_name_inserts_it() {
+        let mut s = set();
+        let done = s.apply_overlay_pins(&pins("waybill-fixture-overlayonly", PinVerdict::Apply(pin("0.1", Some(vec![])))));
+        assert_eq!(done.inserted, 1);
+        assert_eq!(s.get("waybill-fixture-overlayonly").unwrap().version, "0.1");
+    }
+
+    #[test]
+    fn s1675_an_unread_pin_changes_no_version() {
+        let mut s = set();
+        let done = s.apply_overlay_pins(&pins(
+            "waybill-fixture-liba",
+            PinVerdict::Unread { reason: UnreadReason::NonLiteralVersion, files: vec!["x.nix".into()] },
+        ));
+        assert_eq!(done.unread, 1);
+        let e = s.get("waybill-fixture-liba").unwrap();
+        assert_eq!(e.version, "1.2.3");
+        assert!(e.origin.is_none());
+        assert_eq!(e.overlay_unread.as_ref().unwrap().files, vec!["x.nix"]);
+    }
+
+    #[test]
+    fn s1675_a_pin_applied_after_evaluation_supersedes_the_evaluated_version() {
+        let mut s = set();
+        let evaluated = [("waybill-fixture-liba".to_string(), Some("1.3.0".to_string()))].into_iter().collect();
+        s.apply_evaluated_versions(&evaluated);
+        s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(pin("1.5.0", None))));
+        let e = s.get("waybill-fixture-liba").unwrap();
+        assert_eq!(e.version, "1.5.0");
+        assert_eq!(e.origin.as_ref().unwrap().superseded.as_deref(), Some("1.3.0"));
     }
 }

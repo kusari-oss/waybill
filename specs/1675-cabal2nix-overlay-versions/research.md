@@ -27,6 +27,7 @@ Preliminary result: 2 of 2 comparable overlay pins agree with the closure. The c
 |---|---|---|---|
 | `callPackage ./x.nix { }` | the binding's left-hand side | the file's `version` | by source kind (R3) |
 | `packagesFromDirectory { directory = ./d; }` | each `d/<name>.nix` basename | the file's `version` | by source kind (R3) |
+| `packagesFromDirectory { directory = lib.sourceFilesBySuffices ./d [ ".nix" ]; }` | the same: a filter over one literal directory selects the same `.nix` files | the file's `version` | by source kind (R3) |
 | `callHackage "<name>" "<version>" { }` | the binding's left-hand side | the literal | none (resolved through all-cabal-hashes) |
 | `callHackageDirect { pkg; ver; sha256; } { }` | the binding's left-hand side | `ver` | `sha256` (Hackage tarball) |
 
@@ -37,6 +38,8 @@ A `packageSourceOverrides { <name> = "<version>"; }` value that is a **string** 
 **Alternatives**: callPackage only, which is #1763's literal shape. Rejected: it misses the only public evidence.
 
 **Spec impact**: FR-008's reference forms gain `packagesFromDirectory` and string-valued `packageSourceOverrides`.
+
+**Added at implementation**: a `directory` value that is a filter over exactly one literal relative directory (the common `lib.sourceFilesBySuffices ./d [ ".nix" ]` idiom) names that directory. A value with no literal path, or with several, names none. So does a quoted string, which is not a Nix path.
 
 ## R2 — Where the pins enter
 
