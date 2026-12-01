@@ -56,13 +56,13 @@ US1 decides the outcome. Tasks marked **[B only]** run if T009's record names B 
 
 ## Phase 5: Polish & close-out
 
-- [ ] T016 Remove the T001 job, and confirm `git diff main -- .github/workflows/public-corpus.yml` is empty.
-- [ ] T017 Run the gate:
+- [X] T016 Remove the T001 job, and confirm `git diff main -- .github/workflows/public-corpus.yml` is empty.
+- [X] T017 Run the gate:
   `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`
   Quote `GATE_RESULT`, the Summary line, and the doctest result lines.
-- [ ] T018 [B only] Regenerate goldens through the `public-corpus.yml` dispatch only. Verify with a masked, `LC_ALL=C sort`ed diff that churn is confined to the five `nix-closure-*` targets, that every other file is byte-identical (enumerate all of the artifact's files), and that every changed line is explained by the record. Also confirm that, on the masked diff, no existing component's purl, version or edge changed (FR-006). Then run I14, I12 and I13 over the regenerated goldens.
-- [ ] T019 Add a 1674 line by hand to `CLAUDE.md` Recent Changes, naming the outcome and its counts. Don't run `update-agent-context.sh`.
-- [ ] T020 Close-out: verify each task's claim against the tree (memory `feedback_a_task_can_be_unimplemented_not_unticked`). Commit with only an `Assisted-by: Claude:claude-opus-5-5` trailer and open one PR. Its body says `Refs #1709, #1708, #1696` (or `Fixes #1709` under A or B), has no session links or tool comparisons, and ends with the drafting line. Under A, the PR holds the probe, the record, the research update and the CLAUDE.md line.
+- [X] T018 [B only] Regenerate goldens through the `public-corpus.yml` dispatch only. Verify with a masked, `LC_ALL=C sort`ed diff that churn is confined to the five `nix-closure-*` targets, that every other file is byte-identical (enumerate all of the artifact's files), and that every changed line is explained by the record. Also confirm that, on the masked diff, no existing component's purl, version or edge changed (FR-006). Then run I14, I12 and I13 over the regenerated goldens.
+- [X] T019 Add a 1674 line by hand to `CLAUDE.md` Recent Changes, naming the outcome and its counts. Don't run `update-agent-context.sh`.
+- [X] T020 Close-out: verify each task's claim against the tree (memory `feedback_a_task_can_be_unimplemented_not_unticked`). Commit with only an `Assisted-by: Claude:claude-opus-5-5` trailer and open one PR. Its body says `Refs #1709, #1708, #1696` (or `Fixes #1709` under A or B), has no session links or tool comparisons, and ends with the drafting line. Under A, the PR holds the probe, the record, the research update and the CLAUDE.md line.
 
 ## Dependencies
 
@@ -78,3 +78,10 @@ US1 decides the outcome. Tasks marked **[B only]** run if T009's record names B 
 ## Implementation strategy
 
 The MVP is US1, the record. Under A or C it is the whole deliverable, and the CI build in T001 is the main risk. If a target can't be built in CI, the outcome is `undecided` and I report it to you rather than guessing.
+
+## Close-out notes (2026-11-30)
+
+- T012: "fails before the fix" was shown by mutation (selection disabled, T015) rather than by checking out main, since the fixture's runtime listing needs the stub-nix harness at the branch.
+- T014: the non-closure negative control is the golden diff, not a test: 79 of 88 regenerated golden files are byte-identical, including every non-closure target and nix-closure-shellcheck/-slacklinker.
+- T018: run 46539876129 (regen, branch head 0e3cea57), artifact `corpus-goldens-regen`, 88 files enumerated; 9 differ, all under nix-closure-moat/-openai/-slack-web. CycloneDX: +8/+6/+7 components (exactly the probe's neither lists), 0 removed, 0 existing components changed, +30/+23/+26 edges each touching an added component; document changes are `waybill:cpe-coverage` and `waybill:graph-completeness-reason` counts only. I12, I13 and I14 pass on all five closure goldens. The I7 self-test's copy of `is_explained` lacked milestone 966's C218 arm and failed on the refreshed moat golden; the arm was added to the copy.
+- T017: `GATE_RESULT=pass`, `Summary [ 132.322s] 9470 tests run: 9470 passed (1 slow), 56 skipped`.
