@@ -1230,13 +1230,14 @@ pub(crate) const MANIFEST_UNRESOLVED_REASON: &str =
 ///    (Development when `<name>` ∈ {`dev`, `test`}; else Optional).
 ///
 /// Each emitted entry carries:
-/// - PURL `pkg:pypi/<pep503-normalized-name>@unresolved`
-/// - `version = "unresolved"`
-/// - `sbom_tier = Some("design")`
+/// - PURL `pkg:pypi/<pep503-normalized-name>@<X>` for an exact `==X` pin
+///   (#1767; not `===`, not a wildcard), else `@unresolved`
+/// - `version` = `X`, else `"unresolved"`
+/// - `sbom_tier` = `"source"` when pinned, else `"design"`
 /// - `source_path = "path+file://<pyproject.toml>"`
 /// - `requirement_ranges = vec![<raw-constraint>]` when a constraint was declared
 /// - `extra_annotations`:
-///   - `waybill:unresolved-reason` = [`MANIFEST_UNRESOLVED_REASON`]
+///   - `waybill:unresolved-reason` = [`MANIFEST_UNRESOLVED_REASON`] (unpinned only)
 ///   - `waybill:version-constraint` = raw constraint string (when present)
 ///   - `waybill:optional-derivation` = per-section derivation label
 ///     (for Optional / Development scopes only)
@@ -1316,14 +1317,21 @@ pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry
             if name.is_empty() {
                 return None;
             }
-            let purl_str = build_pypi_purl_str(&name, "unresolved");
-            let purl = waybill_common::types::purl::Purl::new(&purl_str).ok()?;
             // Spec 1640 (#1647, D21): a direct-URL constraint loses its userinfo.
             let constraint = waybill::identifiers::sanitize::sanitize_declared_text(
                 &take_constraint(raw_dep),
                 &manifest_path.display().to_string(),
             )
             .into_owned();
+            // #1767: an exact `==X` pin gives the version, as it does in
+            // requirements.txt (the same rule, `pinned_version_from`). A
+            // wildcard (`==2.*`) names no single version, so it stays
+            // unresolved; `===` is not an `==` pin.
+            let pinned = requirements_txt::pinned_version_from(&constraint)
+                .filter(|v| !v.is_empty() && !v.contains('*') && !v.starts_with('='));
+            let version = pinned.clone().unwrap_or_else(|| "unresolved".to_string());
+            let purl_str = build_pypi_purl_str(&name, &version);
+            let purl = waybill_common::types::purl::Purl::new(&purl_str).ok()?;
             let requirement_ranges = if constraint.is_empty() {
                 Vec::new()
             } else {
@@ -1331,10 +1339,12 @@ pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry
             };
             let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
                 Default::default();
-            extra_annotations.insert(
-                "waybill:unresolved-reason".to_string(),
-                serde_json::Value::String(MANIFEST_UNRESOLVED_REASON.to_string()),
-            );
+            if pinned.is_none() {
+                extra_annotations.insert(
+                    "waybill:unresolved-reason".to_string(),
+                    serde_json::Value::String(MANIFEST_UNRESOLVED_REASON.to_string()),
+                );
+            }
             if !constraint.is_empty() {
                 extra_annotations.insert(
                     "waybill:version-constraint".to_string(),
@@ -1353,7 +1363,7 @@ pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry
                 build_inclusion: None,
                 purl,
                 name,
-                version: "unresolved".to_string(),
+                version,
                 arch: None,
                 source_path: source_path.clone(),
                 depends: Vec::new(),
@@ -1375,7 +1385,9 @@ pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry
                 npm_role: None,
                 co_owned_by: None,
                 hashes: Vec::new(),
-                sbom_tier: Some("design".to_string()),
+                // `source` when pinned, as requirements.txt does: the manifest
+                // states the version exactly.
+                sbom_tier: Some(if pinned.is_some() { "source" } else { "design" }.to_string()),
                 shade_relocation: None,
                 extra_annotations,
                 binary_role: None,
@@ -2752,6 +2764,60 @@ dependencies = [
         // Unpinned entry has no version-constraint annotation.
         let urllib3 = m670_find_entry(&entries, "urllib3");
         assert!(!urllib3.extra_annotations.contains_key("waybill:version-constraint"));
+    }
+
+    /// #1767: an exact `==` pin in any PEP 508 section gives the version and
+    /// source tier, as requirements.txt does. Ranges, wildcards and `===`
+    /// stay unresolved.
+    #[test]
+    fn s1767_an_exact_pin_gives_the_version() {
+        let tmp = tempfile::tempdir().unwrap();
+        m670_write_pyproject(
+            &tmp,
+            r#"
+[project]
+name = "example"
+version = "1.0.0"
+dependencies = [
+    "waybill-fixture-a==2.32.3",
+    "waybill-fixture-b[socks] == 8.1.7 ; python_version >= '3.9'",
+    "waybill-fixture-c>=1.0,==1.4.0",
+    "waybill-fixture-d==2.*",
+    "waybill-fixture-e===1.0",
+    "waybill-fixture-f>=1.0",
+]
+[project.optional-dependencies]
+docs = ["waybill-fixture-g==0.9"]
+[dependency-groups]
+test = ["waybill-fixture-h==3.0.1"]
+"#,
+        );
+        let entries = pyproject_declared_deps(tmp.path());
+        for (name, want) in [
+            ("waybill-fixture-a", "2.32.3"),
+            ("waybill-fixture-b", "8.1.7"),
+            ("waybill-fixture-c", "1.4.0"),
+            ("waybill-fixture-g", "0.9"),
+            ("waybill-fixture-h", "3.0.1"),
+        ] {
+            let e = m670_find_entry(&entries, name);
+            assert_eq!(e.version, want, "{name}");
+            assert_eq!(e.purl.as_str(), format!("pkg:pypi/{name}@{want}"), "{name}");
+            assert_eq!(e.sbom_tier.as_deref(), Some("source"), "{name}");
+            assert!(!e.extra_annotations.contains_key("waybill:unresolved-reason"), "{name}");
+            // The declared requirement is still recorded.
+            assert!(!e.requirement_ranges.is_empty(), "{name}");
+        }
+        for name in ["waybill-fixture-d", "waybill-fixture-e", "waybill-fixture-f"] {
+            let e = m670_find_entry(&entries, name);
+            assert_eq!(e.version, "unresolved", "{name}");
+            assert_eq!(e.sbom_tier.as_deref(), Some("design"), "{name}");
+            assert_eq!(
+                e.extra_annotations.get("waybill:unresolved-reason").and_then(|v| v.as_str()),
+                Some(MANIFEST_UNRESOLVED_REASON),
+                "{name}"
+            );
+        }
     }
 
     #[test]
