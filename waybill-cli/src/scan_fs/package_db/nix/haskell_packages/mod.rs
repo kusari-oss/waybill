@@ -1252,8 +1252,12 @@ pub(crate) fn enrich(
         let lookup = closure::RelationLookup { relations_of: &relations_of, is_boot: &is_boot };
         let mut result = closure::walk(&declared, &lookup);
 
+        // Haskell components only (#1764). A crate or npm package named
+        // `zlib` is not the Hackage `zlib`; keying on the bare name across
+        // ecosystems suppressed the member, and its edges then had no
+        // endpoint.
         let existing: std::collections::BTreeSet<String> =
-            components.iter().map(|c| c.name.clone()).collect();
+            components.iter().filter(|c| is_haskell(c)).map(|c| c.name.clone()).collect();
 
         for member in &result.members {
             // Origin is recorded on EVERY member, declared ones included:

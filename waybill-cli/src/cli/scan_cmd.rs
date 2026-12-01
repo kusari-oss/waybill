@@ -4915,7 +4915,7 @@ pub async fn execute(
                 .collect();
             let mut added = 0usize;
             let mut duplicate = 0usize;
-            let mut skipped = 0usize;
+            let mut skipped: Vec<String> = Vec::new();
             for e in &s.closure_edges {
                 // Invariant I2: an edge may only be emitted when BOTH
                 // endpoints name a component present in the document. A name
@@ -4925,7 +4925,7 @@ pub async fn execute(
                 let (Some(from), Some(to)) =
                     (purl_of.get(e.from.as_str()), purl_of.get(e.to.as_str()))
                 else {
-                    skipped += 1;
+                    skipped.push(format!("{} -> {}", e.from, e.to));
                     continue;
                 };
                 if !present.insert(((*from).to_string(), (*to).to_string())) {
@@ -4947,11 +4947,14 @@ pub async fn execute(
                 });
                 added += 1;
             }
-            if skipped > 0 {
+            if !skipped.is_empty() {
+                // The edges are named (#1764): a bare count gave no way to
+                // diagnose the one instance that did occur.
                 tracing::warn!(
-                    skipped,
+                    skipped = skipped.len(),
+                    edges = ?skipped,
                     "nixpkgs-haskell: closure edges skipped because an endpoint \
-                     had no component; this should be unreachable (invariant I2)"
+                     had no Hackage component; this should be unreachable (invariant I2)"
                 );
             }
             tracing::info!(
