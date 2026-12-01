@@ -84,7 +84,7 @@ pub fn build_document_annotations(
     graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult,
 ) -> Vec<Value> {
     let mut out: Vec<Value> = Vec::new();
-    push_document_fields(&mut out, doc_iri, creation_info_id, scan);
+    push_document_fields(&mut out, doc_iri, creation_info_id, scan, graph_completeness);
     push_m158_graph_completeness_annotations(
         &mut out,
         doc_iri,
@@ -534,6 +534,7 @@ fn push_document_fields(
     doc_iri: &str,
     creation_info_id: &str,
     scan: &ScanArtifacts<'_>,
+    graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult,
 ) {
     let push = |out: &mut Vec<Value>, field: &str, value: serde_json::Value| {
         out.push(build_annotation(
@@ -1205,19 +1206,15 @@ fn push_document_fields(
     // E1 compositions
     // E1 compositions — #1001. Same condition and payload as the SPDX
     // 2.3 twin; see `annotations.rs` for why `target_aggregate` cannot
-    // be reconstructed from `complete_ecosystems`.
-    if crate::generate::cyclonedx::compositions::has_complete_record(
-        scan.integrity,
-        scan.components,
-        scan.complete_ecosystems,
-        // Spec 1654 (#1695): the root claim CycloneDX withholds is withheld here.
-        scan.closure_read_partial(),
-    ) {
+    // be reconstructed from `inventory_evidence`.
+    // Spec 1677: the same coverage decision as SPDX 2.3 and CycloneDX.
+    let coverage = scan.coverage(graph_completeness);
+    if coverage.has_complete_record() {
         push(
             out,
             "compositions",
             json!({
-                "complete_ecosystems": scan.complete_ecosystems,
+                "complete_ecosystems": coverage.complete_ecosystems(),
                 "target_aggregate":
                     crate::generate::cyclonedx::compositions::target_aggregate(scan.integrity),
             }),

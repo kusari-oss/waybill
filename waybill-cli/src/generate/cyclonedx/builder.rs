@@ -882,7 +882,7 @@ impl CycloneDxBuilder {
         relationships: &[Relationship],
         integrity: &TraceIntegrity,
         target_name: &str,
-        complete_ecosystems: &[String],
+        inventory_evidence: &[String],
         scan_target_coord: Option<&crate::scan_fs::package_db::maven::ScanTargetCoord>,
     ) -> anyhow::Result<serde_json::Value> {
         let serial_number = format!("urn:uuid:{}", Uuid::new_v4());
@@ -1107,40 +1107,27 @@ impl CycloneDxBuilder {
                 );
             }
         }
-        // Milestone 866 (#871) — ecosystems whose resolution did not
-        // actually complete. Derived from the reason codes so the native
-        // CycloneDX field and `waybill:graph-completeness` cannot
-        // disagree: whatever made the document `partial` also withholds
-        // the per-ecosystem `dependencies` claim below.
-        let degraded_ecosystems: std::collections::HashSet<String> =
-            super::compositions::degraded_ecosystems(&graph_completeness);
-        let compositions = build_compositions(
-            integrity,
-            &target_ref,
+        // Spec 1677 (#1765, #1766): one coverage decision per document. It
+        // covers every ecosystem, decides `assemblies` from inventory evidence
+        // and the reason codes, and keeps milestone 866's `dependencies` rule
+        // (reachable, not degraded). The SPDX bridges and SPDX 3's
+        // dependency-claims read the same decision.
+        let coverage = super::compositions::coverage(
             effective_components,
-            complete_ecosystems,
-            // Only components the BFS reached may carry the
-            // `dependencies` (graph-is-complete) claim.
-            Some(&graph_completeness.reachable_set),
-            &degraded_ecosystems,
-            // Milestone 1278 (#1348): a closure read that skipped a
-            // declaration withholds the root's dependency-completeness
-            // claim. Before this, the document asserted
-            // `aggregate: "complete"` -- CycloneDX's "no further
-            // dependencies are known to exist" -- over a closure measured
-            // to have skipped 554 of them.
-            //
-            // Milestone 1378 (#1396): so does a closure with members whose
-            // outputs were not read. What is compiled into an unread member
-            // is exactly a dependency that may exist and is not known.
-            // Spec 1656 (#1720): the one predicate, shared with the SPDX
-            // bridges and C105's closure-read codes.
+            inventory_evidence,
+            Some(&graph_completeness),
+            integrity,
+            // Milestone 1278 (#1348) / 1378 (#1396): a closure read that skipped
+            // a declaration, or left members' outputs unread, withholds the
+            // root's dependency-completeness claim. Spec 1656 (#1720): the one
+            // predicate, shared with the SPDX bridges and C105.
             crate::generate::graph_completeness::closure_read_gaps(
                 self.nix_closure_summary.as_ref().map(|s| &s.read_outcome),
                 self.nix_closure_contents_unread,
             )
             .any(),
         );
+        let compositions = build_compositions(integrity, &target_ref, &coverage);
         // Milestone 084 — when override has dropped main-module components,
         // closure-invariant fix: relationships whose `from` is one of the
         // dropped PURLs would otherwise leave a dangling `dependencies[].ref`

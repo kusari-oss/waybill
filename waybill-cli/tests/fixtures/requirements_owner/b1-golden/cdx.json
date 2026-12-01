@@ -259,7 +259,7 @@
   ],
   "compositions": [
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "assemblies": [
         "pkg:pypi/waybill-fixture-app@1.0.0",
         "pkg:pypi/waybill-fixture-lib2@1.0",

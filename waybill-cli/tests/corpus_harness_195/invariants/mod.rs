@@ -230,6 +230,14 @@ pub static REGISTRY: &[Invariant] = &[
         kinds: checks::whole_boot_set::KINDS,
         checker: checks::whole_boot_set::check,
     },
+    Invariant {
+        id: "I15",
+        statement: "Every component is in a composition, and no ecosystem's `assemblies` is `complete` \
+                    while the document's completeness reason says members may be missing",
+        precondition: "the CycloneDX document has `compositions` and a component besides the root",
+        kinds: checks::compositions_honesty::KINDS,
+        checker: checks::compositions_honesty::check,
+    },
 ];
 
 pub fn invariant(id: &str) -> Option<&'static Invariant> {

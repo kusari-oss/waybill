@@ -247,7 +247,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             scan.relationships,
             scan.integrity,
             scan.target_name,
-            scan.complete_ecosystems,
+            scan.inventory_evidence,
             scan.scan_target_coord,
         )?;
         let json_str = serde_json::to_string_pretty(&bom)

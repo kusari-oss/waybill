@@ -684,8 +684,10 @@ fn classify_transitive_edges_unresolvable(
         *entry = *entry || is_safe;
     }
 
-    // Pass 2: collect affected ecosystems.
+    // Pass 2: collect affected ecosystems, and (spec 1677) the ones named
+    // through a design-tier component, from the same loop.
     let mut affected_ecosystems: HashSet<String> = HashSet::new();
+    let mut inventory: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for c in components {
         let is_triggering_tier = matches!(
             c.sbom_tier.as_deref(),
@@ -697,6 +699,9 @@ fn classify_transitive_edges_unresolvable(
         let key = (c.purl.ecosystem().to_string(), versionless_identity(&c.purl));
         if !safe_packages.get(&key).copied().unwrap_or(false) {
             affected_ecosystems.insert(c.purl.ecosystem().to_string());
+            if c.sbom_tier.as_deref() == Some("design") {
+                inventory.insert(c.purl.ecosystem().to_string());
+            }
         }
     }
 
@@ -705,7 +710,7 @@ fn classify_transitive_edges_unresolvable(
     }
     let mut sorted: Vec<String> = affected_ecosystems.into_iter().collect();
     sorted.sort();
-    Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems: sorted })
+    Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems: sorted, inventory: inventory.into_iter().collect() })
 }
 
 /// Milestone 158 FR-002 — construct the synthetic `root → loser`
@@ -1688,5 +1693,42 @@ mod s1656_closure_read_tests {
         }
         let g = closure_read_gaps(Some(&gap), None);
         assert_eq!(g.declarations, Some(decl(211, 16, 0)));
+    }
+
+    /// Spec 1677 — `inventory` is the subset named through a design-tier
+    /// component; an analyzed-only naming, or a design component with a
+    /// resolved twin, is not in it.
+    #[test]
+    fn s1677_transitive_edges_unresolvable_inventory_is_the_design_cause() {
+        use crate::generate::graph_completeness::test_support::mk_component;
+        let tiered = |purl: &str, tier: &str| {
+            let mut c = mk_component(purl);
+            c.sbom_tier = Some(tier.to_string());
+            c
+        };
+        let classify = |cs: &[ResolvedComponent]| match classify_transitive_edges_unresolvable(cs) {
+            Some(ReasonCode::TransitiveEdgesUnresolvable { ecosystems, inventory }) => (ecosystems, inventory),
+            other => panic!("expected TransitiveEdgesUnresolvable, got {other:?}"),
+        };
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+
+        // Design only.
+        assert_eq!(classify(&[tiered("pkg:pypi/a", "design")]), (s(&["pypi"]), s(&["pypi"])));
+        // Analyzed only: named, not inventory.
+        assert_eq!(classify(&[tiered("pkg:golang/a@v1.0.0", "analyzed")]), (s(&["golang"]), s(&[])));
+        // Mixed, one ecosystem each.
+        assert_eq!(
+            classify(&[tiered("pkg:generic/b@1", "analyzed"), tiered("pkg:npm/a", "design")]),
+            (s(&["generic", "npm"]), s(&["npm"])),
+        );
+        // A design component with a resolved twin names nothing; the analyzed one still does.
+        assert_eq!(
+            classify(&[
+                tiered("pkg:npm/a", "design"),
+                tiered("pkg:npm/a@1.0.0", "source"),
+                tiered("pkg:npm/b@2.0.0", "analyzed"),
+            ]),
+            (s(&["npm"]), s(&[])),
+        );
     }
 }

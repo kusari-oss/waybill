@@ -62,7 +62,9 @@ pub struct ScanArtifacts<'a> {
     pub components: &'a [ResolvedComponent],
     pub relationships: &'a [Relationship],
     pub integrity: &'a TraceIntegrity,
-    pub complete_ecosystems: &'a [String],
+    /// Spec 1677 — `ScanResult::inventory_evidence`; read through
+    /// [`ScanArtifacts::coverage`] and the CycloneDX builder.
+    pub inventory_evidence: &'a [String],
     pub os_release_missing_fields: &'a [String],
     pub scan_target_coord:
         Option<&'a crate::scan_fs::package_db::maven::ScanTargetCoord>,
@@ -588,6 +590,32 @@ impl<'a> ScanArtifacts<'a> {
     /// through here.
     pub(crate) fn closure_read_partial(&self) -> bool {
         self.closure_read_gaps().any()
+    }
+
+    /// Spec 1677 (#1765, #1766): the coverage decision CycloneDX
+    /// `compositions` is emitted from, for the SPDX bridges' E1 annotation.
+    /// Over the same component set the CycloneDX builder decides from: under
+    /// an active root override, the main modules dropped or demoted
+    /// (`DocumentGraph::effective`).
+    pub(crate) fn coverage(
+        &self,
+        graph: &graph_completeness::GraphCompletenessResult,
+    ) -> cyclonedx::compositions::Coverage {
+        let dropped;
+        let effective: &[waybill_common::resolution::ResolvedComponent] = if self.root_override.is_active() {
+            dropped = root_selector::apply_main_module_drop_or_demote(self.components, &self.root_override)
+                .effective_components;
+            &dropped
+        } else {
+            self.components
+        };
+        cyclonedx::compositions::coverage(
+            effective,
+            self.inventory_evidence,
+            Some(graph),
+            self.integrity,
+            self.closure_read_partial(),
+        )
     }
 
     /// Spec 1656 (#1720): the gaps behind [`Self::closure_read_partial`], with

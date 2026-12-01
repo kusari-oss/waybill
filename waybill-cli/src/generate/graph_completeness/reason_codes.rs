@@ -87,6 +87,14 @@ pub enum ReasonCode {
     /// affected ecosystem is present.
     TransitiveEdgesUnresolvable {
         ecosystems: Vec<String>,
+        /// Spec 1677 (#1766) — the subset of `ecosystems` named through a
+        /// **design-tier** component: an unresolved declaration, whose own
+        /// dependencies are therefore absent from the document. The rest were
+        /// named only through analyzed-tier components (a binary's BuildInfo,
+        /// a hash match), whose inventory may be whole. CycloneDX
+        /// `compositions` reads this to decide `assemblies`; it is not part of
+        /// the reason string.
+        inventory: Vec<String>,
     },
     /// Milestone 1273 (FR-005) — a manifest was dispatched to a reader and
     /// not read, so the component set's emptiness (or thinness) is a reader
@@ -171,7 +179,7 @@ impl ReasonCode {
                 "multi-ecosystem-partial-root: {}",
                 ecosystems.join(", ")
             ),
-            Self::TransitiveEdgesUnresolvable { ecosystems } => format!(
+            Self::TransitiveEdgesUnresolvable { ecosystems, .. } => format!(
                 "transitive-edges-unresolvable: {}",
                 ecosystems.join(", ")
             ),
@@ -347,6 +355,7 @@ mod tests {
     fn transitive_edges_unresolvable_single_ecosystem() {
         let c = ReasonCode::TransitiveEdgesUnresolvable {
             ecosystems: vec!["pypi".to_string()],
+            inventory: vec!["pypi".to_string()],
         };
         assert_eq!(
             c.to_reason_string(),
@@ -359,6 +368,7 @@ mod tests {
         // Ecosystems arrive alphabetically-sorted from the classifier.
         let c = ReasonCode::TransitiveEdgesUnresolvable {
             ecosystems: vec!["composer".to_string(), "pypi".to_string()],
+            inventory: vec![],
         };
         assert_eq!(
             c.to_reason_string(),
@@ -377,12 +387,30 @@ mod tests {
             ReasonCode::OrphanedComponentsDetected { orphan_count: 3 },
             ReasonCode::TransitiveEdgesUnresolvable {
                 ecosystems: vec!["pypi".to_string()],
+                inventory: vec!["pypi".to_string()],
             },
         ];
         assert_eq!(
             join_reason_codes(&codes),
             "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: pypi"
         );
+    }
+
+    /// Spec 1677 — `inventory` is not part of the wire string: the same
+    /// ecosystems render identically whichever cause named them.
+    #[test]
+    fn s1677_inventory_subset_does_not_change_the_reason_string() {
+        let render = |inventory: Vec<String>| {
+            ReasonCode::TransitiveEdgesUnresolvable {
+                ecosystems: vec!["generic".to_string(), "golang".to_string()],
+                inventory,
+            }
+            .to_reason_string()
+        };
+        let expected = "transitive-edges-unresolvable: generic, golang";
+        assert_eq!(render(vec![]), expected);
+        assert_eq!(render(vec!["golang".to_string()]), expected);
+        assert_eq!(render(vec!["generic".to_string(), "golang".to_string()]), expected);
     }
 
     /// Spec 1652 (FR-005).

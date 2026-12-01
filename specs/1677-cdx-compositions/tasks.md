@@ -57,8 +57,8 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
 
 ## Phase 4: Foundational for US2/US3 (shared decision)
 
-- [ ] T007 Give `ReasonCode::TransitiveEdgesUnresolvable` an `inventory: Vec<String>` field (`waybill-cli/src/generate/graph_completeness/reason_codes.rs`): the sorted, deduplicated ecosystems it names through a design-tier component. Set it in `classify_transitive_edges_unresolvable` (`waybill-cli/src/generate/graph_completeness/mod.rs`) from the same pass-2 loop, not a second computation. `to_reason_string` is unchanged; a unit test asserts the reason string is byte-identical for a design-only, an analyzed-only and a mixed input. Update every construction and pattern site the compiler names.
-- [ ] T008 In `waybill-cli/src/generate/cyclonedx/compositions.rs`, add `Aggregate { Complete, Incomplete, Unknown }`, `EcosystemCoverage`, `Coverage` and `ecosystem_coverage(...)` per data-model.md:
+- [X] T007 Give `ReasonCode::TransitiveEdgesUnresolvable` an `inventory: Vec<String>` field (`waybill-cli/src/generate/graph_completeness/reason_codes.rs`): the sorted, deduplicated ecosystems it names through a design-tier component. Set it in `classify_transitive_edges_unresolvable` (`waybill-cli/src/generate/graph_completeness/mod.rs`) from the same pass-2 loop, not a second computation. `to_reason_string` is unchanged; a unit test asserts the reason string is byte-identical for a design-only, an analyzed-only and a mixed input. Update every construction and pattern site the compiler names.
+- [X] T008 In `waybill-cli/src/generate/cyclonedx/compositions.rs`, add `Aggregate { Complete, Incomplete, Unknown }`, `EcosystemCoverage`, `Coverage` and `ecosystem_coverage(...)` per data-model.md:
   - coverage from the components present, root excluded, file-tier as its own group (research R2);
   - `assemblies` per data-model.md's rule;
   - `dependencies_complete` per milestone 866's rule (reachable and not in `degraded_ecosystems`), and false in a document carrying a closure read-gap code (decided at T006). Read the codes from the `GraphCompletenessResult`; add a unit test that they fire exactly when `closure_read_partial()` (the root claim's input) is true, so the root claim and the per-ecosystem claims cannot disagree;
@@ -67,13 +67,13 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
   `Coverage` is computed per emitted document, from that document's components and reason codes, so each `--split` document gets its own (spec edge case).
 
   The reason-code classification for `inventory_degraded` is a `match` over every `ReasonCode` variant, with no `_` arm (#892). Add unit tests for each row of data-model.md's rule and for each `ReasonCode` variant's classification. Each closure read-gap variant gets a test that it makes every covered ecosystem not `complete`. Each edges-only variant (`GoTransitiveCoverageDegraded`, `BootLibraryEdgesIncomplete`, `EdgeResolutionDegraded`, the analyzed-tier cause) gets a test asserting that it withholds `dependencies` and leaves `assemblies` `complete` (spec edge case 3). T017 names these tests in its record.
-- [ ] T009 In `waybill-cli/src/generate/cyclonedx/compositions.rs`, re-express `dependency_claims` and `has_complete_record` as projections of `Coverage` (data-model.md "Derived views") and add `Coverage::complete_ecosystems()`. Keep the existing unit tests passing; the `s1654_has_complete_record_agrees_with_build_compositions` test must still compare against emitted records.
+- [X] T009 In `waybill-cli/src/generate/cyclonedx/compositions.rs`, re-express `dependency_claims` and `has_complete_record` as projections of `Coverage` (data-model.md "Derived views") and add `Coverage::complete_ecosystems()`. Keep the existing unit tests passing; the `s1654_has_complete_record_agrees_with_build_compositions` test must still compare against emitted records.
 
 ## Phase 5: User Story 2 — every ecosystem is covered (P1)
 
 **Independent test**: the hpack-only and hpack-plus-closure fixtures have every non-root hackage component in a composition, in three formats with `assert_parity`, and the CycloneDX output passes schema validation.
 
-- [ ] T010 [P] [US2] Create `waybill-cli/tests/cdx_compositions.rs` with research R7's fixtures under `waybill-cli/tests/fixtures/cdx_compositions/`:
+- [X] T010 [P] [US2] Create `waybill-cli/tests/cdx_compositions.rs` with research R7's fixtures under `waybill-cli/tests/fixtures/cdx_compositions/`:
   - hpack-only;
   - hpack plus resolved closure, using `tests/common/nix_stub.rs` as the closure tests do;
   - pyproject with no lockfile;
@@ -81,27 +81,28 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
   - a `Cargo.lock` control.
 
   Each scans `--offline` in all three formats, runs `common::parity::assert_parity`, and validates CycloneDX with `common::cdx_schema`. Assert on the coverage shape: every non-root component in exactly one `assemblies` list and exactly one `dependencies` list. Run on main first: the hackage and pypi assertions must fail, and the Cargo control must pass.
-- [ ] T011 [US2] Rewrite the per-ecosystem part of `build_compositions` (`waybill-cli/src/generate/cyclonedx/compositions.rs`) to emit from `Coverage` per data-model.md's record table: ecosystems in key order, then the shared `unknown` dependencies record, then the unchanged target and root records. `waybill-cli/src/generate/cyclonedx/builder.rs` passes the `GraphCompletenessResult` it already holds.
-- [ ] T012 [US2] Re-point SPDX 3 dependency-claims (`waybill-cli/src/generate/spdx/v3_document.rs`, the `m1069_claims` call) to `Coverage::dependency_claims()`, built from the same inputs CycloneDX uses (FR-010).
+- [X] T011 [US2] Rewrite the per-ecosystem part of `build_compositions` (`waybill-cli/src/generate/cyclonedx/compositions.rs`) to emit from `Coverage` per data-model.md's record table: ecosystems in key order, then the shared `unknown` dependencies record, then the unchanged target and root records. `waybill-cli/src/generate/cyclonedx/builder.rs` passes the `GraphCompletenessResult` it already holds.
+- [X] T012 [US2] Re-point SPDX 3 dependency-claims (`waybill-cli/src/generate/spdx/v3_document.rs`, the `m1069_claims` call) to `Coverage::dependency_claims()`, built from the same inputs CycloneDX uses (FR-010).
 
 ## Phase 6: User Story 3 — `assemblies` never claims more than the document knows (P1)
 
 **Independent test**: the pyproject-without-lockfile fixture has pypi `assemblies: unknown` and no `complete` record over its design-tier components; I15 passes over every golden.
 
-- [ ] T013 [US3] In `waybill-cli/src/scan_fs/mod.rs`:
+- [X] T013 [US3] In `waybill-cli/src/scan_fs/mod.rs`:
   - exclude entries carrying `waybill:component-role = main-module` from every `saw_*_authoritative` rule;
   - add the default evidence rule for ecosystems outside the nine: a non-main-module entry of tier `source`, `deployed` or `build` (research R3);
   - rename the result from `complete_ecosystems` to `inventory_evidence` at every site T002 listed, in `waybill-cli/src/generate/mod.rs`, `waybill-cli/src/cli/scan_cmd.rs` and the generators.
 
   The E1 wire key stays `complete_ecosystems`.
-- [ ] T014 [US3] Re-point the SPDX 2.3 and SPDX 3 E1 annotations (`waybill-cli/src/generate/spdx/annotations.rs`, `waybill-cli/src/generate/spdx/v3_annotations.rs`). Both read the condition from `Coverage::has_complete_record()` and the payload from `Coverage::complete_ecosystems()` (research R5). Update the E1 row in `docs/reference/sbom-format-mapping.md` to say that `complete_ecosystems` lists the ecosystems whose `assemblies` is `complete`.
-- [ ] T015 [US3] Add invariant I15 `compositions-honesty` in `waybill-cli/tests/corpus_harness_195/invariants/` (research R6):
+- [X] T014 [US3] Re-point the SPDX 2.3 and SPDX 3 E1 annotations (`waybill-cli/src/generate/spdx/annotations.rs`, `waybill-cli/src/generate/spdx/v3_annotations.rs`). Both read the condition from `Coverage::has_complete_record()` and the payload from `Coverage::complete_ecosystems()` (research R5). Update the E1 row in `docs/reference/sbom-format-mapping.md` to say that `complete_ecosystems` lists the ecosystems whose `assemblies` is `complete`.
+- [X] T015 [US3] Add invariant I15 `compositions-honesty` in `waybill-cli/tests/corpus_harness_195/invariants/` (research R6):
   - the check in `waybill-cli/tests/corpus_harness_195/invariants/checks/compositions_honesty.rs`, with kinds `component-in-no-composition` and `assemblies-complete-over-unresolved`;
   - its line in `waybill-cli/tests/corpus_harness_195/invariants/mod.rs`;
   - its row in `docs/reference/sbom-invariants.md`.
 
   The check identifies everything from the document alone, as I14 does. Add unit tests that feed it a hand-built violating document and a passing one. I15 is expected to pass on every regenerated golden with **no** entry in `invariant-declarations.toml`; a failing cell in T019 stops that task and is reported, never declared away.
-- [ ] T016 [US3] Make T010's fixtures pass. Then add the remaining US3 assertions to `waybill-cli/tests/cdx_compositions.rs`:
+- [X] T016a [US3] In-repo test goldens (not in the original plan): the full suite showed 20 golden tests and 3 behaviour tests moved. The three tests pinned the old overclaim (`scan_npm`, `scan_python`) or lacked the SPDX 3 `NoAssertionElement` individual (`closure_runtime_scope`). 38 golden files were regenerated with their own update variables, each checked to differ only in compositions, E1, SPDX 3 `completeness` and `NoAssertionElement` leaves (`measurements/local-goldens.md`). I15 fails on today's committed corpus goldens, as predicted, until T019 installs regenerated ones; the matrix self-tests `golden_matrix_is_evaluable_and_gated` and `a_matrix_diff_shows_which_targets_a_change_reached` (now expecting I15 too) are verified after T019.
+- [X] T016 [US3] Make T010's fixtures pass. Then add the remaining US3 assertions to `waybill-cli/tests/cdx_compositions.rs`:
   - pypi `unknown` (no lockfile) and `complete` (no dependencies);
   - a fixture with a lockfile plus one design-tier leftover is `incomplete` (spec edge case 2);
   - the E1 annotation lists exactly the `assemblies: complete` ecosystems in both SPDX formats;
@@ -110,7 +111,7 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
 
 ## Phase 7: Polish & proof
 
-- [ ] T017 Mutations (FR-011). Record each in `specs/1677-cdx-compositions/measurements/mutations.md` with the test that kills it. Revert with `cp` plus `touch -r`, never `git checkout`, and rebuild after each revert.
+- [X] T017 Mutations (FR-011). Record each in `specs/1677-cdx-compositions/measurements/mutations.md` with the test that kills it. Revert with `cp` plus `touch -r`, never `git checkout`, and rebuild after each revert.
   - M1: `assemblies` ignores `inventory_degraded`.
   - M2: a main module counts as evidence again.
   - M3: coverage limited to the nine ecosystems.

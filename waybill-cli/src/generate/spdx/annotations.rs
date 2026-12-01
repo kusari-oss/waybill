@@ -1258,25 +1258,24 @@ pub fn annotate_document(
 
     // E1 compositions — #1001. Fires on exactly the condition CDX uses
     // to emit an `aggregate: "complete"` record, which is what row E1
-    // keys on. It used to fire only when `complete_ecosystems` was
+    // keys on. It used to fire only when `inventory_evidence` was
     // non-empty, so bazel and cmake carried compositions in CDX and
     // nothing here, violating E1's own `PresenceOnly` contract.
     //
     // `target_aggregate` is carried too: it is derived from the trace,
     // not from ecosystem membership, so an SPDX consumer previously had
     // no way to recover it.
-    if crate::generate::cyclonedx::compositions::has_complete_record(
-        artifacts.integrity,
-        artifacts.components,
-        artifacts.complete_ecosystems,
-        // Spec 1654 (#1695): the root claim CycloneDX withholds is withheld here.
-        artifacts.closure_read_partial(),
-    ) {
+    //
+    // Spec 1677: condition and list both come from the coverage decision
+    // CycloneDX emits from; `inventory_evidence` lists the ecosystems whose
+    // `assemblies` is `complete`.
+    let coverage = artifacts.coverage(graph_completeness);
+    if coverage.has_complete_record() {
         push(
             &mut out,
             "compositions",
             json!({
-                "complete_ecosystems": artifacts.complete_ecosystems,
+                "complete_ecosystems": coverage.complete_ecosystems(),
                 "target_aggregate":
                     crate::generate::cyclonedx::compositions::target_aggregate(
                         artifacts.integrity,
