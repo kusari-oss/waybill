@@ -41,6 +41,9 @@ struct Stub {
     nixos: Option<&'static str>,
     /// Flakeref suffixes (after `#`) whose `derivation show` succeeds.
     closures: Vec<&'static str>,
+    /// #1762: listing `<root>#packages` fails with this stderr, as a flake
+    /// whose `packages` output throws does. Overrides `packages`.
+    packages_error: Option<&'static str>,
 }
 
 impl Stub {
@@ -55,8 +58,12 @@ impl Stub {
             None => format!("  *\"#{suffix}\") {} ;;\n", fail(suffix)),
         };
         let mut s = format!(
-            "#!/bin/sh\necho \"$*\" >> '{}'\ncase \"$*\" in\n  *builtins.currentSystem*) printf '%s' '{}' ;;\n  \"config show\"*) echo 'allow-dirty = true'; {} ;;\n",
+            "#!/bin/sh\necho \"$*\" >> '{}'\n{}case \"$*\" in\n  *builtins.currentSystem*) printf '%s' '{}' ;;\n  \"config show\"*) echo 'allow-dirty = true'; {} ;;\n",
             log.display(),
+            // #1762 — as nix does (measured, 2.34.6): a flakeref whose path
+            // part is a bare word is a registry name, and no registry holds it.
+            "eval \"last=\\${$#}\"\ncase \"$last\" in *'#'*) case \"$last\" in /*|./*|path:*) ;; \
+             *) echo \"error: cannot find flake 'flake:${last%%#*}' in the flake registries\" >&2; exit 1 ;; esac ;; esac\n",
             self.host_system,
             if self.ifd_supported {
                 "echo 'allow-import-from-derivation = false'"
@@ -69,7 +76,10 @@ impl Stub {
         }
         s.push_str(&format!("  \"derivation show\"*) {} ;;\n", fail("requested path")));
         s.push_str(&listing(&format!("packages.{}", self.host_system), self.packages_host));
-        s.push_str(&listing("packages", self.packages));
+        match self.packages_error {
+            Some(e) => s.push_str(&format!("  *\"#packages\") echo '{e}' >&2; exit 1 ;;\n")),
+            None => s.push_str(&listing("packages", self.packages)),
+        }
         s.push_str(&listing("darwinConfigurations", self.darwin));
         s.push_str(&listing("nixosConfigurations", self.nixos));
         // m1423 (T006): intended. No store holds the evaluated output, so the
@@ -142,6 +152,11 @@ fn run(root: &Path, stub: Option<&Stub>, extra: &[&str]) -> Scan {
 }
 
 fn run_args(root: &Path, stub: Option<&Stub>, extra: &[&str]) -> Scan {
+    run_args_in(None, root, stub, extra)
+}
+
+/// `run_args` from working directory `cwd`, so `root` may be relative.
+fn run_args_in(cwd: Option<&Path>, root: &Path, stub: Option<&Stub>, extra: &[&str]) -> Scan {
     let dir = tempfile::tempdir().unwrap();
     let log = dir.path().join("argv.log");
     std::fs::write(&log, "").unwrap();
@@ -161,6 +176,9 @@ fn run_args(root: &Path, stub: Option<&Stub>, extra: &[&str]) -> Scan {
             // #1046: never reach Hackage from a test (Principle VII).
             let mut c = Command::new(binary_path());
             c.env("WAYBILL_HACKAGE_URL", "http://127.0.0.1:9");
+            if let Some(d) = cwd {
+                c.current_dir(d);
+            }
             c
         }
         .args(["sbom", "scan", "--no-deep-hash", "--path"])
@@ -212,6 +230,7 @@ fn one_darwin() -> Stub {
         darwin: Some(r#"["laptop"]"#),
         nixos: None,
         closures: vec!["darwinConfigurations.laptop.system"],
+        packages_error: None,
     }
 }
 
@@ -507,4 +526,44 @@ fn an_unverifiable_ifd_refusal_stops_the_tier_before_the_flake_is_touched() {
         s.argv
     );
     assert_eq!(c190(&s).as_deref(), Some("ifd-refusal-unverified"));
+}
+
+// ---------------------------------------------------------------
+// #1762 — a relative --path, and listing failures that are not absence
+// ---------------------------------------------------------------
+
+/// `--path <dir>` with no `./`: nix reads a bare word before `#` as a
+/// registry name. The stub refuses it as nix does, so this scan selects its
+/// attribute only if every flakeref waybill builds is absolute.
+#[test]
+fn s1762_a_relative_path_reaches_nix_as_an_absolute_flakeref() {
+    let root = flake_root();
+    let rel = Path::new(root.path().file_name().unwrap());
+    let s = run_args_in(root.path().parent(), rel, Some(&package_and_config()), &["--nix-closure"]);
+    assert_eq!(s.closure_queries(), vec!["packages.aarch64-darwin.default"], "{}", s.stderr);
+    assert_eq!(s.closure_attribute().as_deref(), Some("default"));
+    let refs: Vec<&str> = s
+        .argv
+        .iter()
+        .filter_map(|a| a.rsplit(' ').next())
+        .filter(|a| a.contains('#'))
+        .collect();
+    assert!(!refs.is_empty(), "CONTROL: the flake was listed: {:?}", s.argv);
+    assert!(refs.iter().all(|r| r.starts_with('/')), "{refs:?}");
+}
+
+/// A `packages` output that throws is not an absent one. It used to degrade
+/// as `no-evaluable-attribute`, sending the operator after an attribute that
+/// exists; it now carries nix's explanation, as a failed closure does.
+#[test]
+fn s1762_a_listing_failure_that_is_not_absence_keeps_nixs_explanation() {
+    let root = flake_root();
+    let stub = Stub {
+        packages_error: Some("error: waybill-fixture-boom"),
+        ..package_and_config()
+    };
+    let s = run(root.path(), Some(&stub), &[]);
+    assert_eq!(c190(&s).as_deref(), Some("evaluation-failed"), "{}", s.stderr);
+    assert!(c190_raw(&s).unwrap().contains("waybill-fixture-boom"));
+    assert!(s.closure_queries().is_empty(), "{:?}", s.argv);
 }

@@ -438,7 +438,7 @@ pub(crate) fn resolve(
     let ifd = &pre.ifd;
     let substituters = &pre.substituters;
 
-    let root = project.display().to_string();
+    let root = flake_root(project);
     let (attribute, flakeref) = match &cfg.attribute {
         AttrRequest::PackageName(n) => package_target(&root, system, n, cfg, ifd)?,
         AttrRequest::Auto => auto_target(&root, system, cfg, ifd)?,
@@ -741,8 +741,32 @@ fn auto_target(
     }
 }
 
-/// `builtins.attrNames` of `flakeref`, or `None` when the output is absent or
-/// could not be listed. Tool and budget failures still propagate.
+/// The project as the path part of a flakeref: always absolute (#1762).
+///
+/// Nix reads a bare word before `#` as a **registry** name: `proj#packages`
+/// is `flake:proj`, which no registry holds, so a scan with `--path proj`
+/// listed nothing and degraded as if the flake had no outputs (measured, nix
+/// 2.34.6). `./proj` and `/abs/proj` are both read as paths; absolute is the
+/// one form that needs no knowledge of the caller's working directory.
+fn flake_root(project: &Path) -> String {
+    std::path::absolute(project)
+        .unwrap_or_else(|_| project.to_path_buf())
+        .display()
+        .to_string()
+}
+
+/// Did listing fail because the flake does not have that output? Nix 2.34
+/// words it "does not provide attribute" (measured); the `attribute` +
+/// `missing` form is the m1034 classifier's, kept for earlier releases.
+fn output_absent(stderr: &str) -> bool {
+    stderr.contains("does not provide attribute")
+        || (stderr.contains("attribute") && stderr.contains("missing"))
+}
+
+/// `builtins.attrNames` of `flakeref`, or `None` when the flake does not have
+/// that output. Any other listing failure (an unresolvable flakeref, an output
+/// that throws) degrades with nix's own explanation instead of being read as
+/// "no output" (#1762). Tool and budget failures still propagate.
 fn list_attributes(
     flakeref: &str,
     cfg: &ClosureConfig,
@@ -762,7 +786,10 @@ fn list_attributes(
             stderr = %salient_stderr(listed.stderr.trim()),
             "nix-closure: output not listable"
         );
-        return Ok(None);
+        if output_absent(&listed.stderr) {
+            return Ok(None);
+        }
+        return Err(classify_failure(listed.stderr.trim(), ifd.policy()));
     }
     Ok(Some(serde_json::from_str(listed.stdout.trim()).unwrap_or_default()))
 }
@@ -813,6 +840,28 @@ mod tests {
 
     fn names(v: &[&str]) -> Option<Vec<String>> {
         Some(v.iter().map(|s| s.to_string()).collect())
+    }
+
+    /// #1762 — the stderr of each listing failure, captured from nix 2.34.6.
+    #[test]
+    fn s1762_only_a_missing_attribute_reads_as_an_absent_output() {
+        let missing = "error: flake 'path:/p/nopkgs' does not provide attribute \
+                       'packages.aarch64-darwin.packages', 'defaultPackage.aarch64-darwin.packages', \
+                       'legacyPackages.aarch64-darwin.packages' or 'packages'";
+        let registry = "error: cannot find flake 'flake:proj' in the flake registries";
+        let throws = "error:\n       … while calling the 'throw' builtin\n\n       error: waybill-fixture-boom";
+        assert!(output_absent(missing));
+        assert!(output_absent("error: attribute 'packages' missing"));
+        assert!(!output_absent(registry));
+        assert!(!output_absent(throws));
+    }
+
+    #[test]
+    fn s1762_the_flake_root_is_absolute() {
+        let r = flake_root(Path::new("proj"));
+        assert!(Path::new(&r).is_absolute(), "{r}");
+        assert!(r.ends_with("proj"), "{r}");
+        assert_eq!(flake_root(Path::new("/abs/proj")), "/abs/proj");
     }
 
     #[test]

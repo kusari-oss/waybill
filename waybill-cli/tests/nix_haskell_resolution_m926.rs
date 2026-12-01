@@ -1246,3 +1246,66 @@ fn m1457_a_version_the_requirement_admits_is_emitted_as_before() {
         .is_none());
     assert_eq!(resolution_record(&d.cdx)["disagreements"].as_u64(), Some(0));
 }
+
+// ---------------------------------------------------------------------------
+// #1764 — a namesake in another ecosystem does not suppress a closure member
+// ---------------------------------------------------------------------------
+
+/// The `resolvable` fixture plus `web/package-lock.json` pinning an **npm**
+/// package named `waybill-fixture-mid`, the name the Hackage closure reaches
+/// transitively through `waybill-fixture-liba`.
+fn resolvable_with_npm_namesake() -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    for f in ["flake.lock", "flake.nix", "waybill-fixture-app.cabal"] {
+        std::fs::copy(fixture("resolvable").join(f), d.path().join(f)).unwrap();
+    }
+    let web = d.path().join("web");
+    std::fs::create_dir_all(&web).unwrap();
+    std::fs::write(
+        web.join("package.json"),
+        r#"{"name":"waybill-fixture-web","version":"1.0.0","dependencies":{"waybill-fixture-mid":"1.0.5"}}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        web.join("package-lock.json"),
+        r#"{"name":"waybill-fixture-web","version":"1.0.0","lockfileVersion":3,"requires":true,
+"packages":{"":{"name":"waybill-fixture-web","version":"1.0.0","dependencies":{"waybill-fixture-mid":"1.0.5"}},
+"node_modules/waybill-fixture-mid":{"version":"1.0.5"}}}"#,
+    )
+    .unwrap();
+    d
+}
+
+/// #1764. The closure's "already a component" check keyed on the bare name
+/// across every ecosystem, so the npm package suppressed the Hackage one: it
+/// was never emitted and its incoming edge was skipped (the I2 warning).
+#[test]
+fn s1764_a_namesake_in_another_ecosystem_does_not_drop_a_closure_member() {
+    let cache = seed_cache(&["9.6.x"]);
+    let root = resolvable_with_npm_namesake();
+    let d = scan(root.path(), Some(cache.path()), &[]);
+    let purls: Vec<&str> = d.cdx["components"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|c| c["purl"].as_str())
+        .collect();
+    // CONTROL: the collision is set up — the npm namesake is a component.
+    assert!(purls.contains(&"pkg:npm/waybill-fixture-mid@1.0.5"), "{purls:?}");
+    assert!(
+        purls.contains(&"pkg:hackage/waybill-fixture-mid@0.5.0"),
+        "the Hackage closure member must survive an npm namesake: {purls:?}"
+    );
+    let mut into_mid: Vec<String> = Vec::new();
+    for e in d.cdx["dependencies"].as_array().into_iter().flatten() {
+        for t in e["dependsOn"].as_array().into_iter().flatten() {
+            if t.as_str().is_some_and(|t| t.contains("pkg:hackage/waybill-fixture-mid@")) {
+                into_mid.push(e["ref"].as_str().unwrap_or("?").to_string());
+            }
+        }
+    }
+    assert!(
+        into_mid.iter().any(|r| r.contains("waybill-fixture-liba")),
+        "liba -> mid must be emitted: {into_mid:?}"
+    );
+}
