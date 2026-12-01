@@ -465,6 +465,54 @@ fn build_only_entries(
     out
 }
 
+/// The declarations a compile include can name, by lower-cased name.
+///
+/// Spec 1677 (#1757): the rule that resolved the include decides the kind of
+/// declaration it names. Rules 1–2 look at a fetch's own source tree, and rule
+/// 3 at a package search's install prefix
+/// ([`build_tree::compile_db::RuleKind`]). Within a kind, FetchContent ranks 0,
+/// ExternalProject and a search rank 1, and the lower PURL breaks a tie, so the
+/// choice is stable. A name with no declaration of the rule's kind falls back to
+/// the best over all kinds, which is what every include resolved to before.
+///
+/// Ranking by mechanism alone sent an installed prefix's include to a fetch of
+/// the same name: a wrapper-named FetchContent (rank 0), or an ExternalProject
+/// whose mixed-case archive name sorts first (`pkg:generic/ZLib@1.3` <
+/// `pkg:generic/zlib`). The include gave the project a false edge to the fetch,
+/// and put C245 `compile-include` on it. See
+/// specs/1677-compile-edge-rule-rank/measurements/us1-tie.md.
+struct Candidates {
+    by_kind: BTreeMap<(String, build_tree::compile_db::RuleKind), (usize, String, usize)>,
+    by_name: BTreeMap<String, (usize, String, usize)>,
+}
+
+impl Candidates {
+    fn new(entries: &[PackageDbEntry]) -> Self {
+        use build_tree::compile_db::RuleKind;
+        const DECLARED: [&str; 3] = ["cmake-fetchcontent", "cmake-externalproject", "cmake-find-package"];
+        let mut c = Candidates { by_kind: BTreeMap::new(), by_name: BTreeMap::new() };
+        for (i, e) in entries.iter().enumerate() {
+            let m = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()).unwrap_or_default();
+            let Some(rank) = DECLARED.iter().position(|d| m.starts_with(d)).map(|r| r.min(1)) else { continue };
+            let kind = if m.starts_with("cmake-find-package") { RuleKind::Search } else { RuleKind::Fetch };
+            let key = (rank, e.purl.as_str().to_string(), i);
+            let name = e.name.to_lowercase();
+            for slot in [c.by_kind.entry((name.clone(), kind)).or_insert(key.clone()), c.by_name.entry(name).or_insert(key.clone())] {
+                if key < *slot {
+                    *slot = key.clone();
+                }
+            }
+        }
+        c
+    }
+
+    /// The PURL and entry index a name resolved by a rule of `kind` targets.
+    fn pick(&self, name: &str, kind: build_tree::compile_db::RuleKind) -> Option<(&str, usize)> {
+        let name = name.to_lowercase();
+        self.by_kind.get(&(name.clone(), kind)).or_else(|| self.by_name.get(&name)).map(|(_, purl, i)| (purl.as_str(), *i))
+    }
+}
+
 /// Spec 1653 US3 (FR-009, T029, T030): compile edges from each build
 /// directory's compilation database.
 ///
@@ -487,30 +535,7 @@ fn compile_edges(
     scan_root: &Path,
 ) -> Vec<(PathBuf, String)> {
     use build_tree::compile_db::{canonical_lenient, Resolver, Target};
-    const DECLARED: [&str; 3] = ["cmake-fetchcontent", "cmake-externalproject", "cmake-find-package"];
-    let mechanism = |e: &PackageDbEntry| {
-        e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()).map(str::to_string).unwrap_or_default()
-    };
-    // Lower-cased name → entry. FetchContent ranks 0; ExternalProject and a
-    // package search both rank 1 (`.min(1)`), and a tie between them goes to
-    // the lower PURL so the choice is stable. Spec 1673 US3 (#1734) measured
-    // the tie (an ExternalProject whose component takes another name than its
-    // declaration, beside a search of that name): it is decided for the search,
-    // which is right for the include that reaches it (rule 3, the search's
-    // install prefix), and invisible in the output because both already have a
-    // declaration edge from the same project. Ranking the fetch first would
-    // attribute an installed prefix's include to the fetch. See
-    // specs/1673-cmake-compile-edge-findings/measurements/us3-ranking.md.
-    let mut by_name: BTreeMap<String, (usize, String, usize)> = BTreeMap::new();
-    for (i, e) in entries.iter().enumerate() {
-        let m = mechanism(e);
-        let Some(rank) = DECLARED.iter().position(|d| m.starts_with(d)).map(|r| r.min(1)) else { continue };
-        let key = (rank, e.purl.as_str().to_string(), i);
-        let slot = by_name.entry(e.name.to_lowercase()).or_insert(key.clone());
-        if key < *slot {
-            *slot = key;
-        }
-    }
+    let candidates = Candidates::new(entries);
     let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
     let mut edges: BTreeSet<(PathBuf, String)> = BTreeSet::new();
     let mut compiled: BTreeSet<usize> = BTreeSet::new();
@@ -531,7 +556,7 @@ fn compile_edges(
         let mut seen: std::collections::HashSet<&std::ffi::OsStr> = std::collections::HashSet::new();
         for u in &d.units {
             let file = canonical_lenient(&u.file);
-            if !own(&file) || r.resolve(&file).is_some_and(|t| matches!(t, Target::Name(_))) {
+            if !own(&file) || r.resolve(&file).is_some_and(|t| matches!(t, Target::Name(..))) {
                 continue;
             }
             for raw in &u.includes {
@@ -544,13 +569,10 @@ fn compile_edges(
                     skipped_build_roots.insert(inc.clone());
                 }
                 let to = match target {
-                    Some(Target::Name(n)) => match by_name.get(&n.to_lowercase()) {
-                        Some(&(_, ref purl, i)) => {
-                            compiled.insert(i);
-                            Some(purl.clone())
-                        }
-                        None => None,
-                    },
+                    Some(Target::Name(n, kind)) => candidates.pick(&n, kind).map(|(purl, i)| {
+                        compiled.insert(i);
+                        purl.to_string()
+                    }),
                     Some(Target::Purl(p)) => Some(p),
                     None if own(&inc) => continue,
                     None => None,
@@ -1648,6 +1670,38 @@ fn build_cmake_entry(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1677 (#1757), contract C6: the rule that resolved an include picks
+    /// the declaration kind; rank then PURL break ties within it; a name with no
+    /// declaration of that kind keeps the pre-1677 choice.
+    #[test]
+    fn compile_candidates_follow_the_rule_kind() {
+        use build_tree::compile_db::RuleKind::{Fetch, Search};
+        let entry = |name: &str, purl: &str, mechanism: &str| {
+            build_cmake_entry(name, "", "CMakeLists.txt", Purl::new(purl).unwrap(), None, None, false, mechanism)
+        };
+        let entries = [
+            entry("zlib", "pkg:generic/zlib@1.3", "cmake-fetchcontent-url"),
+            entry("zlib", "pkg:generic/zlib", "cmake-find-package"),
+            entry("ZLib", "pkg:generic/ZLib@1.3", "cmake-externalproject"),
+            entry("onlysearch", "pkg:generic/onlysearch", "cmake-find-package"),
+            entry("twofetch", "pkg:generic/twofetch@2", "cmake-externalproject"),
+            entry("twofetch", "pkg:generic/twofetch@1", "cmake-externalproject"),
+        ];
+        let c = Candidates::new(&entries);
+        // Rule 3 (an install prefix) names the search, though FetchContent ranks 0
+        // and `ZLib@1.3` sorts before `zlib`.
+        assert_eq!(c.pick("ZLIB", Search), Some(("pkg:generic/zlib", 1)));
+        // Rules 1–2 (a fetch's source) name the fetch: FetchContent outranks the
+        // ExternalProject.
+        assert_eq!(c.pick("zlib", Fetch), Some(("pkg:generic/zlib@1.3", 0)));
+        // No fetch of that name: fall back to the only declaration.
+        assert_eq!(c.pick("onlysearch", Fetch), Some(("pkg:generic/onlysearch", 3)));
+        // Two of one kind: the lower PURL.
+        assert_eq!(c.pick("twofetch", Fetch), Some(("pkg:generic/twofetch@1", 5)));
+        assert_eq!(c.pick("twofetch", Search), Some(("pkg:generic/twofetch@1", 5)));
+        assert_eq!(c.pick("absent", Search), None);
+    }
 
     /// Spec 1539 FR-005, over every filename shape TheRock's census found
     /// (`specs/1539-cmake-fetch-wrappers/measurements/census.md`).

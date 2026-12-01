@@ -243,12 +243,24 @@ pub(crate) fn canonical_lenient(p: &Path) -> PathBuf {
     }
 }
 
+/// Which kind of declaration a resolver rule identifies (spec 1677, #1757):
+/// rules 1–2 look at a fetch's own source tree, rule 3 at a package search's
+/// install prefix.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum RuleKind {
+    /// Rule 1 (`_deps/<lc>-src`) or rule 2 (an ExternalProject source directory).
+    Fetch,
+    /// Rule 3 (`<prefix>/include` of a `<name>_DIR`).
+    Search,
+}
+
 /// What a path inside a build was resolved to (T029).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Target {
     /// A declaration's name (rules 1–3): `_deps/<lc>-src`, an
-    /// ExternalProject source directory, or a `<name>_DIR` install prefix.
-    Name(String),
+    /// ExternalProject source directory, or a `<name>_DIR` install prefix,
+    /// with the kind of declaration the matching rule identifies.
+    Name(String, RuleKind),
     /// A component the scan already has (rule 4): a git submodule.
     Purl(String),
 }
@@ -316,13 +328,13 @@ impl<'a> Resolver<'a> {
         if let Ok(rel) = p.strip_prefix(&self.deps) {
             if let Some(Component::Normal(first)) = rel.components().next() {
                 if let Some(n) = first.to_str().and_then(|s| s.strip_suffix("-src")).filter(|n| !n.is_empty()) {
-                    return (Some(Target::Name(n.to_string())), false);
+                    return (Some(Target::Name(n.to_string(), RuleKind::Fetch)), false);
                 }
             }
         }
         // 2. An ExternalProject source directory (the deepest).
         if let Some((_, n)) = self.ep_sources.iter().filter(|(d, _)| p.starts_with(d)).max_by_key(|(d, _)| d.components().count()) {
-            return (Some(Target::Name(n.clone())), false);
+            return (Some(Target::Name(n.clone(), RuleKind::Fetch)), false);
         }
         // 3. `<prefix>/include` of a `<name>_DIR`: the deepest prefix, and
         //    only when exactly one package names it.
@@ -356,7 +368,7 @@ impl<'a> Resolver<'a> {
         }
         if let Some((_, names)) = best {
             return match names.as_slice() {
-                [one] => (Some(Target::Name((*one).clone())), false),
+                [one] => (Some(Target::Name((*one).clone(), RuleKind::Search)), false),
                 _ => (None, false),
             };
         }
@@ -501,12 +513,13 @@ mod tests {
         let subs = BTreeMap::from([(PathBuf::from("/s/vendor/x"), "pkg:github/o/x@1".to_string())]);
         let roots = BTreeSet::new();
         let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
-        let name = |n: &str| Some(Target::Name(n.to_string()));
-        assert_eq!(r.resolve(Path::new("/b/_deps/hdronly-src/include")), name("hdronly"));
+        let fetch = |n: &str| Some(Target::Name(n.to_string(), RuleKind::Fetch));
+        let search = |n: &str| Some(Target::Name(n.to_string(), RuleKind::Search));
+        assert_eq!(r.resolve(Path::new("/b/_deps/hdronly-src/include")), fetch("hdronly"));
         assert_eq!(r.resolve(Path::new("/b/_deps/x-build")), None);
-        assert_eq!(r.resolve(Path::new("/b/ep-prefix/src/ep/include")), name("ep"));
-        assert_eq!(r.resolve(Path::new("/p/include")), name("hdronly"));
-        assert_eq!(r.resolve(Path::new("/p/include/hdronly")), name("hdronly"));
+        assert_eq!(r.resolve(Path::new("/b/ep-prefix/src/ep/include")), fetch("ep"));
+        assert_eq!(r.resolve(Path::new("/p/include")), search("hdronly"));
+        assert_eq!(r.resolve(Path::new("/p/include/hdronly")), search("hdronly"));
         assert_eq!(r.resolve(Path::new("/shared/include")), None, "two packages share the prefix");
         assert_eq!(r.resolve(Path::new("/s/vendor/x/include")), Some(Target::Purl("pkg:github/o/x@1".into())));
         assert_eq!(r.resolve(Path::new("/usr/include")), None);
@@ -528,13 +541,13 @@ mod tests {
         // #1734: <build>/include is the project's own, and the skip is reported.
         assert_eq!(r.resolve_noting(Path::new("/b/include/gen")), (None, true));
         // TheRock's staging prefix still resolves, with nothing skipped.
-        assert_eq!(r.resolve_noting(Path::new("/b/stage/staged/include")), (Some(Target::Name("staged".into())), false));
+        assert_eq!(r.resolve_noting(Path::new("/b/stage/staged/include")), (Some(Target::Name("staged".into(), RuleKind::Search)), false));
         // A sub-build's own build directory is a build root (scenario 4).
         assert_eq!(r.resolve_noting(Path::new("/b/ext/sub-build/include")), (None, true));
         // Without build roots, the old behaviour: rule 3 claims <build>/include.
         let none = BTreeSet::new();
         let old = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &none);
-        assert_eq!(old.resolve(Path::new("/b/include/gen")), Some(Target::Name("sub".into())));
+        assert_eq!(old.resolve(Path::new("/b/include/gen")), Some(Target::Name("sub".into(), RuleKind::Search)));
     }
 
     /// A skipped build-root candidate does not hide another package's real
@@ -548,7 +561,7 @@ mod tests {
         ]);
         let roots = BTreeSet::from([PathBuf::from("/b")]);
         let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
-        assert_eq!(r.resolve_noting(Path::new("/b/include/deep/include")), (Some(Target::Name("deep".into())), false));
+        assert_eq!(r.resolve_noting(Path::new("/b/include/deep/include")), (Some(Target::Name("deep".into(), RuleKind::Search)), false));
     }
 
     #[test]

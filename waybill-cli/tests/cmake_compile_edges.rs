@@ -153,3 +153,86 @@ fn us3_same_named_declarations_pair_and_different_names_do_not() {
     assert_eq!(names(&s, "zlib"), BTreeSet::from(["pkg:generic/zlib".to_string()]));
     assert!(cdx_dangling_targets(&s.cdx).is_empty());
 }
+
+// ---------------------------------------------------------------------
+// Spec 1677 (#1757, contract C6): specs/1677-compile-edge-rule-rank/
+// measurements/us1-tie.md. A wrapper-named fetch survives beside a search
+// of the same name (R7.1 pairs by declared name); `b.c` includes only the
+// installed ZLIB prefix (rule 3), so its edge and C245 `compile-include`
+// belong to the search. Before 1677 they went to the fetch: FetchContent
+// ranks 0, and `pkg:generic/ZLib@1.3` sorts before `pkg:generic/zlib`.
+// ---------------------------------------------------------------------
+
+/// The PURLs component `name` depends on, in CycloneDX.
+fn depends_on(s: &Scan, name: &str) -> BTreeSet<String> {
+    let comps = cdx_components(&s.cdx);
+    let by_ref: std::collections::BTreeMap<&str, &str> =
+        comps.iter().filter_map(|c| Some((c["bom-ref"].as_str()?, c["purl"].as_str()?))).collect();
+    let me = comps.iter().find(|c| c["name"] == name).unwrap()["bom-ref"].as_str().unwrap();
+    s.cdx["dependencies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["ref"] == me)
+        .flat_map(|d| d["dependsOn"].as_array().into_iter().flatten())
+        .filter_map(|t| by_ref.get(t.as_str()?).map(|p| p.to_string()))
+        .collect()
+}
+
+/// C245's `basis` on the component with this PURL.
+fn settlement_basis(s: &Scan, purl: &str) -> BTreeSet<String> {
+    let c = cdx_components(&s.cdx).into_iter().find(|c| c["purl"] == purl).unwrap();
+    let v = c["properties"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "waybill:cmake-build-settlement")
+        .and_then(|p| p["value"].as_str())
+        .unwrap();
+    let v: Value = serde_json::from_str(v).unwrap();
+    v["basis"].as_array().unwrap().iter().filter_map(|b| b.as_str().map(str::to_string)).collect()
+}
+
+/// The top project declares only the search and compiles only the installed
+/// prefix: it has no edge to the fetch its sub-project declares.
+#[test]
+fn us1677_an_installed_prefix_include_is_not_a_same_named_fetch() {
+    for (config, fetch) in [("c1677-fc-wrapper-split", "pkg:generic/zlib@1.3"), ("c1677-ep-case-split", "pkg:generic/ZLib@1.3")] {
+        let (_f, s) = scan_checked(config);
+        assert!(cdx_dangling_targets(&s.cdx).is_empty(), "{config}");
+        assert_eq!(names(&s, "zlib"), BTreeSet::from([fetch.to_string(), "pkg:generic/zlib".to_string()]), "{config}");
+        let top = depends_on(&s, "us1");
+        assert!(top.contains("pkg:generic/zlib"), "{config}: us1 depends on the search: {top:?}");
+        assert!(!top.contains(fetch), "{config}: us1 compiles no file of the fetch: {top:?}");
+        assert!(depends_on(&s, "sub").contains(fetch), "{config}: the sub-project declares the fetch");
+        assert!(!settlement_basis(&s, fetch).contains("compile-include"), "{config}");
+        let cov = coverage_bt(&s).unwrap();
+        assert_eq!(cov["compile-edges"], 1, "{config}: {cov}");
+        assert_eq!(cov["compile-edges-dropped"], 0, "{config}: {cov}");
+    }
+}
+
+/// One owner declares both: the edge set is the declarations', and the fetch
+/// carries no `compile-include` that only the installed prefix's include gave.
+/// In `fc-wrapper-same` deduplication merges the search into the fetch, and the
+/// edge to the merged component is kept.
+#[test]
+fn us1677_same_owner_compile_include_stays_off_the_fetch() {
+    let (_f, s) = scan_checked("c1677-fc-wrapper-same");
+    assert!(cdx_dangling_targets(&s.cdx).is_empty());
+    assert_eq!(names(&s, "zlib"), BTreeSet::from(["pkg:generic/zlib@1.3".to_string()]));
+    assert!(depends_on(&s, "us1").contains("pkg:generic/zlib@1.3"));
+    assert!(!settlement_basis(&s, "pkg:generic/zlib@1.3").contains("compile-include"));
+    let cov = coverage_bt(&s).unwrap();
+    assert_eq!((cov["compile-edges"].clone(), cov["compile-edges-dropped"].clone()), (1.into(), 0.into()), "{cov}");
+
+    let (_f, s) = scan_checked("c1677-ep-case-same");
+    assert!(cdx_dangling_targets(&s.cdx).is_empty());
+    assert_eq!(
+        names(&s, "zlib"),
+        BTreeSet::from(["pkg:generic/ZLib@1.3".to_string(), "pkg:generic/zlib".to_string()])
+    );
+    assert!(!settlement_basis(&s, "pkg:generic/ZLib@1.3").contains("compile-include"));
+    let cov = coverage_bt(&s).unwrap();
+    assert_eq!((cov["compile-edges"].clone(), cov["compile-edges-dropped"].clone()), (1.into(), 0.into()), "{cov}");
+}
