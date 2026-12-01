@@ -121,6 +121,8 @@ US1 decides the outcome. Tasks marked **[A/A′]** build W-1 (`contracts/wire.md
 - [X] T015b [US2] Add `overlay_with_freeze/` (a `cabal.project.freeze` pinning `waybill-fixture-liba ==1.1.0`, plus an overlay pin at 1.5.0) and `s1675_a_local_pin_outranks_an_overlay_pin`. Assert the version is 1.1.0, C169 has no `repository-overlay` source, and the main module's annotations equal those from the `resolvable` fixture (FR-010).
 - [X] T015c [US2] Add `overlay_inserts/` (a pin for `waybill-fixture-overlayonly`, a name the seeded set lacks, declared in the `.cabal`) and `s1675_a_package_only_the_overlay_carries_gets_its_version`. Assert the version comes from the pin, W-1 is present without `superseded`, there is no C151 and no `absent-from-package-set` reason, and `assert_parity` passes.
 
+- [X] T015d [US2] (added 2026-12-01, FR-009 revised) The closure-identity pass receives the pinned set. Add `HackageIdentity::ConfirmedRepositoryOverlay { attribute, vcs }` (C201 `confirmed-repository-overlay`) in `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs`, with a `vcs_url` PURL for a git pin and `is_confirmed_wire` shared with `nix/closure/static_link.rs`. Tests in `waybill-cli/tests/closure_haskell_overlay.rs`: declared and built → one component with the pin's identity; built only → `confirmed-repository-overlay`. Mutation M6 (pre-overlay set) fails the second.
+
 ## Phase 5: User Story 3 — an unreadable overlay is disclosed, never guessed (P3)
 
 **Goal**: W-2 for non-literal and ambiguous pins; no effect from unreferenced files or inline pins outside an overlay.

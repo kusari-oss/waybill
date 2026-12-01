@@ -47,6 +47,10 @@ The component keeps its m926 resolution, and C169 gains one field:
 
 No W-1 or W-2. The component keeps its m926 resolution and gains a C172 entry naming the pin's file and version, worded by spec 1666's rules. C174 `disagreements` counts it.
 
+## W-4: closure members (spec 1675 FR-009, revised)
+
+A GHC-built closure member whose exact `(name, version)` an overlay pin holds, and which no declared component absorbed first, carries C201 `waybill:closure-identity` = `confirmed-repository-overlay`. Its PURL is `pkg:hackage/<name>@<version>`, with `vcs_url=git+<url>@<rev>` when the pin's source is git. A declared component and its built member at the pin's version already share that PURL and are one component.
+
 ## Parity
 
 The C169 extractor compares the whole value, so every field above is checked in all three formats by `waybill sbom parity-check`. `docs/reference/sbom-format-mapping.md` C169's row documents W-1 and W-2.

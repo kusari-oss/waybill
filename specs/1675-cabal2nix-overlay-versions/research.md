@@ -116,3 +116,11 @@ Applying after evaluation makes the overlay outrank `--nix-eval`, as the spec's 
 It also records input sha256s and the run date. Clones come from `~/.cache/waybill/corpus/` or `git fetch --depth 1` at the manifest pin.
 
 **Rationale**: FR-001/FR-002. The probe never re-parses waybill's own reading (memory: never model the reader). The one waybill-derived column is labelled.
+
+## R8 — Closure members confirmed against an overlay pin (added 2026-12-01)
+
+**Decision**: the closure-identity pass (m1275) receives the package set with the overlay pins applied, not a pre-overlay copy. A GHC-built member whose exact `(name, version)` a pin holds becomes `HackageIdentity::ConfirmedRepositoryOverlay` (C201 `confirmed-repository-overlay`). Its PURL is `pkg:hackage/<name>@<version>`, plus `vcs_url` for a git-sourced pin, so it is the PURL the declared component took from the same pin. Static linking (spec 1672) and the confirmed count treat both confirmed values alike (`closure_identity::is_confirmed_wire`).
+
+**Rationale**: with the pre-overlay copy, a member the overlay pins and the closure built (slacklinker's `tmp-postgres 1.35.0.0`, research R0) stays `pkg:generic`. If the project also declares it, a Hackage twin of a different identity would sit beside it. The exact-version and GHC rules are unchanged; only the set they read gains the pin.
+
+**Where it acts**: a member that is declared **and** built at the pin's version merges with its declared component earlier, in `merge_closure_components` (same name and version), and never reaches the identity pass, so it carries no C201. A built member nothing declares reaches the identity pass and is confirmed against the pin. Both shapes are tested in `closure_haskell_overlay.rs`. Mutation M6 (hand the pass the pre-overlay set) fails the second.

@@ -1040,13 +1040,12 @@ pub(crate) fn enrich(
     // a version, so the declared loop, the m985 walk and the m1273
     // reconciliation all see the pinned version and relations.
     //
-    // The closure-identity pass gets the set as it was before the pins
-    // (FR-009): it confirms closure members by exact version, and a pin must
-    // not turn a closure member into a different identity.
-    let mut pre_overlay: Option<package_set::PackageSet> = None;
+    // The closure-identity pass gets this same set (FR-009, revised): a
+    // closure member whose exact version a pin holds is confirmed against
+    // the pin (C201 `confirmed-repository-overlay`), and takes the identity
+    // the declared component took, so the two merge into one.
     let mut overlaid: std::collections::BTreeSet<String> = Default::default();
     if let Some(pins) = opts.overlay_pins.as_ref().filter(|p| !p.is_empty()) {
-        pre_overlay = Some(packages.clone());
         let done = packages.apply_overlay_pins(pins);
         overlaid = pins
             .iter()
@@ -1546,7 +1545,7 @@ pub(crate) fn enrich(
     // closure-identity pass re-read it. Moved, not cloned, and set here
     // because this is the first point at which nothing else needs it.
     // Measured: a second parse of this file costs 1,121 ms (T005).
-    summary.package_set = Some(pre_overlay.unwrap_or(packages));
+    summary.package_set = Some(packages);
 
     Some(summary)
 }
