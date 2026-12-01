@@ -125,3 +125,24 @@ All 5,448 are `pkg:generic`, and 0 carries `waybill:unresolved-reason` (checked 
 | pants-example-javascript | ['npm'] | not predictable (filtered golden) |
 | pants-example-jvm | ['maven'] | ['generic', 'maven'] |
 | pants-example-python | ['pypi'] | ['generic', 'pypi'] |
+
+## Regenerated goldens against the prediction (T019)
+
+`public-corpus.yml` run 46680589284, dispatched on `1677-cdx-compositions` at `7119e4ae`, `regen_goldens=true`; artifact `corpus-goldens-regen`. Every file in the artifact was enumerated: 84 goldens (28 targets × 3 formats) and the three `recall-truth.json`, which are byte-identical to the committed ones.
+
+Each golden was compared with the committed one after removing, on both sides, CycloneDX `compositions`, the SPDX E1 annotation, SPDX 3 relationship `completeness`, and SPDX 3 `dependsOn → NoAssertionElement` relationships. The new CycloneDX compositions and SPDX 2.3 E1 lists were then compared with this record's per-group prediction.
+
+| measure | result |
+|---|---|
+| goldens byte-identical | 17 |
+| goldens changed | 67 |
+| changed goldens differing outside the four fields | **0** |
+| groups whose `assemblies` or `dependencies` differ from the prediction | **0** |
+| documents whose E1 list differs from the prediction (unfiltered) | **0** |
+
+SPDX 3 grows by the `NoAssertionElement` leaves milestone 1069 gives every `unknown` dependency claim, now that every ecosystem is covered (FR-010):
+
+| document | leaves before → after | size before → after |
+|---|---|---|
+
+The largest relative growth is `haskell-aeson` (+7.3%); the closure documents grow 1.5–3.6%. After installing the goldens, the hermetic invariant matrix passes with I15 on every unfiltered golden and no declaration.

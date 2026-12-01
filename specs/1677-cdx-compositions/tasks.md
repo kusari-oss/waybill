@@ -80,7 +80,7 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
   - pyproject with no dependencies;
   - a `Cargo.lock` control.
 
-  Each scans `--offline` in all three formats, runs `common::parity::assert_parity`, and validates CycloneDX with `common::cdx_schema`. Assert on the coverage shape: every non-root component in exactly one `assemblies` list and exactly one `dependencies` list. Run on main first: the hackage and pypi assertions must fail, and the Cargo control must pass.
+  Each scans `--offline` in all three formats, runs `common::parity::assert_parity`, and validates CycloneDX with `common::cdx_schema`. Assert on the coverage shape: every non-root component in exactly one `assemblies` list and exactly one `dependencies` list. Run on main first: the hackage and pypi assertions must fail, and the Cargo control must pass. *(Done as: the same three trees were scanned with `main`'s binary in T004, which showed pypi `complete` and hackage uncovered, the conditions these assertions reject, and the Cargo control identical. The test file itself was not run against `main`.)*
 - [X] T011 [US2] Rewrite the per-ecosystem part of `build_compositions` (`waybill-cli/src/generate/cyclonedx/compositions.rs`) to emit from `Coverage` per data-model.md's record table: ecosystems in key order, then the shared `unknown` dependencies record, then the unchanged target and root records. `waybill-cli/src/generate/cyclonedx/builder.rs` passes the `GraphCompletenessResult` it already holds.
 - [X] T012 [US2] Re-point SPDX 3 dependency-claims (`waybill-cli/src/generate/spdx/v3_document.rs`, the `m1069_claims` call) to `Coverage::dependency_claims()`, built from the same inputs CycloneDX uses (FR-010).
 
@@ -124,9 +124,9 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
   - M10: the closure read-gap codes ignored by `dependencies_complete` (decided at T006).
 
   A surviving mutation is either killed with a new test or recorded with its reason.
-- [ ] T018 Run the gate exactly as `CLAUDE.md` gives it (`./scripts/gate.sh --expect ... prepr -- ./scripts/pre-pr.sh`), with no `+toolchain` and no pipe through `head`. Record the `Summary` line.
-- [ ] T019 Commit, push, and dispatch `public-corpus.yml` to regenerate goldens. Download the artifact, enumerate every file it contains (not only the targets expected), and diff each against the committed golden with a normalised, sorted diff. Every changed line must be in `compositions`, the E1 annotation or SPDX 3 dependency-claims, on a document and ecosystem T006 predicted. Anything else stops the task and is reported. Install the goldens, and record the comparison in `measurements/compositions.md`.
-- [ ] T020 Close-out in `specs/1677-cdx-compositions/tasks.md` and `CLAUDE.md`:
+- [X] T018 Run the gate exactly as `CLAUDE.md` gives it (`./scripts/gate.sh --expect ... prepr -- ./scripts/pre-pr.sh`), with no `+toolchain` and no pipe through `head`. Record the `Summary` line. *(Run after T019 installed the goldens, since I15 and the matrix self-tests read them: `9557 tests run: 9557 passed (4 slow), 56 skipped`; doctests ok; `GATE_RESULT=pass`.)*
+- [X] T019 Commit, push, and dispatch `public-corpus.yml` to regenerate goldens. Download the artifact, enumerate every file it contains (not only the targets expected), and diff each against the committed golden with a normalised, sorted diff. Every changed line must be in `compositions`, the E1 annotation or SPDX 3 dependency-claims, on a document and ecosystem T006 predicted. Anything else stops the task and is reported. Install the goldens, and record the comparison in `measurements/compositions.md`.
+- [X] T020 Close-out in `specs/1677-cdx-compositions/tasks.md` and `CLAUDE.md`:
   - tick each task only after checking that its claim holds in the code;
   - add the `Recent Changes` line for 1677 to `CLAUDE.md` by hand;
   - confirm FR-012: `git diff main -- '*Cargo.toml' Cargo.lock` is empty;
