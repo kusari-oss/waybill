@@ -387,14 +387,12 @@ fn c3_requirements_next_to_a_pyproject() {
     commit_all(&fx, "app");
     let docs = scan(&fx, &fx.path("app"), &[]);
     assert_eq!(docs.cdx["metadata"]["component"]["purl"], "pkg:pypi/waybill-fixture-app@1.0.0");
-    assert_eq!(root_targets(&docs), set(&[A, B, "pkg:pypi/waybill-fixture-c@unresolved"]));
-    // `partial` for an existing reason: `c` is declared by the pyproject
-    // without a lockfile, so its version is unresolved. Not an orphan.
+    // #1767: the pyproject's exact `==3.0.0` pin gives `c` its version, as
+    // the same pin in requirements.txt does.
+    assert_eq!(root_targets(&docs), set(&[A, B, "pkg:pypi/waybill-fixture-c@3.0.0"]));
+    // Every declaration is now pinned, so the verdict is C-1's and C-2's.
     assert_declared_reachable(&docs);
-    assert_verdict(&docs, "partial");
-    let reason = prop(&docs.cdx["metadata"], "waybill:graph-completeness-reason").unwrap_or("");
-    assert!(reason.starts_with("transitive-edges-unresolvable"), "{reason}");
-    assert!(!reason.contains("orphan"), "no component is stranded: {reason}");
+    assert_verdict(&docs, "complete");
 }
 
 const TOOLS_PKG: &str = "pkg:npm/waybill-fixture-tools@1.0.0";

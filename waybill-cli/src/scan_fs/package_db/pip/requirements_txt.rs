@@ -864,7 +864,7 @@ fn egg_fragment(url: &str) -> Option<String> {
 /// If the requirement has a single `==` pin (and no disjunction like
 /// `==1.0 || ==2.0`, which pip doesn't support anyway), return that
 /// version string. Returns None for ranges.
-fn pinned_version_from(body: &str) -> Option<String> {
+pub(crate) fn pinned_version_from(body: &str) -> Option<String> {
     // Drop any env marker first.
     let head = body.split_once(';').map(|x| x.0).unwrap_or(body);
     // Look for `==` as an exact operator. Ignore `!=` and `~=`.
