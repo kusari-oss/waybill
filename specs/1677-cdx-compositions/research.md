@@ -66,6 +66,7 @@ A first-party main module is a source-tier entry, so it alone marks its ecosyste
 - `TransitiveEdgesUnresolvable`, for the ecosystems it names **through a design-tier component**. The classifier already decides this per component. It will return the design-tier subset alongside the full list, and the wire string is unchanged.
 - `ManifestUnread`: an unread manifest is undeclared inventory.
 - `ProjectDiscoveryScope`: dropped projects are missing inventory.
+- `ClosureDeclarationsUnconsulted` and `ClosureContentsUnread` (decided at the T006 checkpoint): **every** ecosystem in the document. These codes name no ecosystem. An unconsulted declaration or an unread member may hide a package of any ecosystem, so none can be called whole. This is milestone 1278's reasoning for the root claim, applied to `assemblies`. The record measured that without it, the five closure documents would gain 14 `complete` claims.
 
 **Edges only** (these affect `dependencies` through `degraded_ecosystems`, as today, and never `assemblies`):
 - `TransitiveEdgesUnresolvable`'s analyzed-tier cause (R1 D5);
@@ -74,7 +75,6 @@ A first-party main module is a source-tier entry, so it alone marks its ecosyste
 - `EdgeResolutionDegraded`;
 - `OrphanedComponentsDetected`;
 - the root-selection and workspace codes;
-- the closure-read codes. Milestone 1278 deliberately keeps these on the root claim, because the ecosystem they would touch is unknown.
 
 The classification is a `match` with no `_` arm, so adding a reason code fails to compile until it is classified (#892).
 
@@ -86,7 +86,7 @@ The classification is a `match` with no `_` arm, so adding a reason code fails t
 
 ## R4 — `dependencies` over the wider coverage (FR-006, FR-010)
 
-**Decision**: `dependency_claims` iterates every covered ecosystem (R2) instead of `complete_ecosystems`. Its rule is unchanged: all reached and not in `degraded_ecosystems`. SPDX 3 reads the same call (clarification Q1, option A).
+**Decision**: `dependency_claims` iterates every covered ecosystem (R2) instead of `complete_ecosystems`. Its rule: all reached, not in `degraded_ecosystems`, and (decided at the T006 checkpoint) no closure read-gap code in the document. Milestone 1278 kept those codes on the root claim only, because naming one ecosystem for an unread member would be invention. Withholding every ecosystem's claim names none, and it is what the same reasoning gives for `assemblies` (R3). Without it, the record measured 8 new `dependencies: complete` groups in the five closure documents. SPDX 3 reads the same call (clarification Q1, option A).
 
 A covered ecosystem can now have `dependencies: complete` while `assemblies` is not `complete`. For example, a maven JAR scan with every component reached has no inventory evidence but nothing degraded. CycloneDX carries one `aggregate` per record, so the two halves go in separate records (data-model.md).
 

@@ -21,7 +21,7 @@ Coverage {
 EcosystemCoverage {
     refs: Vec<String>,            // every non-root component of the ecosystem, sorted
     assemblies: Aggregate,        // Complete | Incomplete | Unknown (R3)
-    dependencies_complete: bool,  // milestone 866 rule: all reached && !degraded (R4)
+    dependencies_complete: bool,  // milestone 866 rule: all reached && !degraded && no closure read gap (R4)
 }
 ```
 
@@ -40,6 +40,8 @@ others(E)   = components of E that are not project(c)
 inventory_degraded(E) = E ∈ TransitiveEdgesUnresolvable.inventory
                      || ManifestUnread names E
                      || ProjectDiscoveryScope names E
+                     || ClosureDeclarationsUnconsulted is present   // names no ecosystem: every E
+                     || ClosureContentsUnread is present            // same
 
 assemblies(E) =
     Complete   if !inventory_degraded(E) && (others(E) is empty || E ∈ inventory_evidence)

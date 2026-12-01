@@ -10,6 +10,9 @@
 ### Session 2026-12-01
 
 - Q: SPDX 3 dependency-claims share CycloneDX's covered-ecosystem list (m1069). Should they follow the extended coverage, or should the list be split so SPDX 3 is unchanged? → A: SPDX 3 follows; one decision serves both formats (FR-010).
+- Q (implementation checkpoint, T006): the closure read-gap codes (`closure-declarations-unconsulted`, `closure-contents-unread`) name no ecosystem. Should they affect per-ecosystem `assemblies`? → A: yes, all of them: either code makes every ecosystem in that document not `complete`, because an unread member's ecosystem is unknown (same reasoning as milestone 1278's root claim). Recorded in research R3.
+- Q (T006): should the closure read-gap codes also withhold the per-ecosystem `dependencies` claim (and SPDX 3 dependency-claims)? → A: yes. In a document carrying either code, no ecosystem's `dependencies` is `complete`. This extends milestone 1278, which withheld only the root claim (FR-006).
+- Q (T006): keep the default evidence rule for ecosystems outside today's nine (a non-project `source`/`deployed`/`build` component)? → A: yes.
 - Amended at planning (research R5): the SPDX 2.3/3 E1 `compositions` annotation carries the same `complete_ecosystems` list and follows it, for the same reason (FR-008).
 
 ## Context
@@ -88,14 +91,14 @@ A consumer is never told that an ecosystem's inventory is complete when the same
 - **FR-003**: Every ecosystem with at least one non-root component MUST get composition records. No non-root component may be absent from every composition's `assemblies`.
 - **FR-004**: `assemblies` MUST be decided by one rule, applied to every ecosystem:
   - `complete` when both hold:
-    - no reason code the record classifies as inventory-affecting names the ecosystem. That includes `transitive-edges-unresolvable` through a design-tier declaration whose transitive dependencies went unresolved;
+    - no reason code the record classifies as inventory-affecting names the ecosystem. That includes `transitive-edges-unresolvable` through a design-tier declaration whose transitive dependencies went unresolved. The closure read-gap codes name no ecosystem and count as naming every one;
     - either the ecosystem has no components besides the root and first-party main modules, or it has **inventory evidence**: an entry that enumerates the whole ecosystem, by that ecosystem's rule (research R3), where a first-party main module never counts;
   - otherwise `incomplete` when at least one component other than a first-party main module is resolved;
   - otherwise `unknown`.
 
   If the US1 probe finds a versionless component that is not design-tier, how this rule treats it is decided and recorded before implementation. If it finds none, the rule needs no separate case.
 - **FR-005**: FR-004's rule MUST read the signal that feeds `waybill:graph-completeness-reason` (the reason codes), not a second computation of it, so that the two cannot diverge by construction.
-- **FR-006**: `dependencies` MUST keep milestone 866's rule: all-or-nothing per ecosystem, decided once and shared with SPDX 3's dependency-claims. A component outside a `complete` dependencies claim goes in the `unknown` record.
+- **FR-006**: `dependencies` MUST keep milestone 866's rule: all-or-nothing per ecosystem, decided once and shared with SPDX 3's dependency-claims. A component outside a `complete` dependencies claim goes in the `unknown` record. In addition (decided at T006), a document carrying a closure read-gap code makes no ecosystem's `dependencies` `complete`.
 - **FR-007**: A corpus invariant MUST assert, for every golden, that no ecosystem is `assemblies: complete` while the document's graph-completeness reason names it under an inventory-affecting code, and that no non-root component is in no composition.
 - **FR-008**: No component, version, PURL, edge or annotation may change, with two exceptions. CycloneDX `compositions` changes, and so does its SPDX carrier, the E1 `compositions` annotation in SPDX 2.3 and SPDX 3, whose `complete_ecosystems` lists the ecosystems whose `assemblies` is `complete` (research R5). SPDX 3 dependency-claims change per FR-010.
 - **FR-009**: The documents MUST pass CycloneDX schema validation.

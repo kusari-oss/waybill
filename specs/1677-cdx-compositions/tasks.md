@@ -12,18 +12,18 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
 
 ## Phase 1: Setup
 
-- [ ] T001 Record in `specs/1677-cdx-compositions/measurements/inputs.md` the commit the measurements run against (main's `HEAD` at branch creation), and the list of committed corpus goldens under `waybill-cli/tests/fixtures/public_corpus/*/{cdx,spdx-2.3,spdx-3}.json`, each with its sha256. Generate the list with a glob and record its length; do not pipe it through `head`. Mark which goldens are filtered to `pkg:hackage/*` by `waybill-cli/tests/corpus_harness_195/js_filter.rs` (#1677).
+- [X] T001 Record in `specs/1677-cdx-compositions/measurements/inputs.md` the commit the measurements run against (main's `HEAD` at branch creation), and the list of committed corpus goldens under `waybill-cli/tests/fixtures/public_corpus/*/{cdx,spdx-2.3,spdx-3}.json`, each with its sha256. Generate the list with a glob and record its length; do not pipe it through `head`. Mark which goldens are filtered to `pkg:hackage/*` by `waybill-cli/tests/corpus_harness_195/js_filter.rs` (#1677).
 
 ## Phase 2: Foundational (measurement instruments)
 
-- [ ] T002 Write the code survey (research R1) in `specs/1677-cdx-compositions/measurements/survey.md`. Cite the file and line for each of:
+- [X] T002 Write the code survey (research R1) in `specs/1677-cdx-compositions/measurements/survey.md`. Cite the file and line for each of:
   - where the covered list is built, and the per-ecosystem evidence rule (`waybill-cli/src/scan_fs/mod.rs`, the `saw_*_authoritative` block);
   - where each aggregate is set (`waybill-cli/src/generate/cyclonedx/compositions.rs`);
   - every reader of `complete_ecosystems`, found with `grep -rn complete_ecosystems waybill-cli/src` over the whole output: the CycloneDX builder, the SPDX 2.3 and SPDX 3 E1 annotations, SPDX 3 `dependency_claims`, the parity extractors;
   - every `ReasonCode` variant (`waybill-cli/src/generate/graph_completeness/reason_codes.rs`), classified as inventory-affecting or edges-only with a one-line reason each (research R3).
 
   Confirm or correct disagreement cases D1–D5 against the code, and add any case the code shows that R1 missed.
-- [ ] T003 Write `specs/1677-cdx-compositions/measurements/compositions.py` (research R6). Python 3 stdlib only, run as `python3 -I -B`, paths as arguments, no network. For each CycloneDX golden:
+- [X] T003 Write `specs/1677-cdx-compositions/measurements/compositions.py` (research R6). Python 3 stdlib only, run as `python3 -I -B`, paths as arguments, no network. For each CycloneDX golden:
   - walk components **recursively** (CycloneDX nests);
   - group them by PURL type, with the file-tier group (`waybill:component-tier = file`) apart;
   - report, per group: the component count, each `compositions[]` record covering it (aggregate, `assemblies` count, `dependencies` count), and the members in no record;
@@ -33,7 +33,7 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
   - compute research R3/R4's **predicted** composition records and E1 list from the document alone (tiers, roles, reason codes, the current covered list as evidence for the nine). Report predicted against emitted as the expected golden change.
 
   Print JSON with the run date, the probe's own sha256, and every input's sha256. Label everything read from a golden as `waybill-output`.
-- [ ] T004 Positive control for `specs/1677-cdx-compositions/measurements/compositions.py`. Build three synthetic trees with `waybill-fixture-*` names and scan each with the current binary, `--offline`:
+- [X] T004 Positive control for `specs/1677-cdx-compositions/measurements/compositions.py`. Build three synthetic trees with `waybill-fixture-*` names and scan each with the current binary, `--offline`:
   - #1766's pyproject;
   - #1765's hpack-only project;
   - a `Cargo.lock` project.
@@ -44,8 +44,8 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
 
 **Independent test**: re-running quickstart.md's probe command over the T001 inputs reproduces `measurements/compositions.json`, apart from the run date.
 
-- [ ] T005 [US1] Run the probe over every golden from T001 and save `specs/1677-cdx-compositions/measurements/compositions.json`.
-- [ ] T006 [US1] Write `specs/1677-cdx-compositions/measurements/compositions.md`. It contains:
+- [X] T005 [US1] Run the probe over every golden from T001 and save `specs/1677-cdx-compositions/measurements/compositions.json`.
+- [X] T006 [US1] Write `specs/1677-cdx-compositions/measurements/compositions.md`. It contains:
   - per golden: the uncovered groups and counts, D1, D2, D5, the E1 list, and the predicted change;
   - totals: documents with D1, D2 and D3, components in no composition, and the documents whose `complete` claims are withdrawn. The last is #871's known cost, stated rather than optimised;
   - the maven pom-only check: documents where excluding main modules removes maven's evidence (plan summary);
@@ -61,12 +61,12 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
 - [ ] T008 In `waybill-cli/src/generate/cyclonedx/compositions.rs`, add `Aggregate { Complete, Incomplete, Unknown }`, `EcosystemCoverage`, `Coverage` and `ecosystem_coverage(...)` per data-model.md:
   - coverage from the components present, root excluded, file-tier as its own group (research R2);
   - `assemblies` per data-model.md's rule;
-  - `dependencies_complete` per milestone 866's rule (reachable and not in `degraded_ecosystems`);
+  - `dependencies_complete` per milestone 866's rule (reachable and not in `degraded_ecosystems`), and false in a document carrying a closure read-gap code (decided at T006). Read the codes from the `GraphCompletenessResult`; add a unit test that they fire exactly when `closure_read_partial()` (the root claim's input) is true, so the root claim and the per-ecosystem claims cannot disagree;
   - `root_complete` from the existing `root_claim_complete`.
 
   `Coverage` is computed per emitted document, from that document's components and reason codes, so each `--split` document gets its own (spec edge case).
 
-  The reason-code classification for `inventory_degraded` is a `match` over every `ReasonCode` variant, with no `_` arm (#892). Add unit tests for each row of data-model.md's rule and for each `ReasonCode` variant's classification. Each edges-only variant (`GoTransitiveCoverageDegraded`, `BootLibraryEdgesIncomplete`, `EdgeResolutionDegraded`, the analyzed-tier cause) gets a test asserting that it withholds `dependencies` and leaves `assemblies` `complete` (spec edge case 3). T017 names these tests in its record.
+  The reason-code classification for `inventory_degraded` is a `match` over every `ReasonCode` variant, with no `_` arm (#892). Add unit tests for each row of data-model.md's rule and for each `ReasonCode` variant's classification. Each closure read-gap variant gets a test that it makes every covered ecosystem not `complete`. Each edges-only variant (`GoTransitiveCoverageDegraded`, `BootLibraryEdgesIncomplete`, `EdgeResolutionDegraded`, the analyzed-tier cause) gets a test asserting that it withholds `dependencies` and leaves `assemblies` `complete` (spec edge case 3). T017 names these tests in its record.
 - [ ] T009 In `waybill-cli/src/generate/cyclonedx/compositions.rs`, re-express `dependency_claims` and `has_complete_record` as projections of `Coverage` (data-model.md "Derived views") and add `Coverage::complete_ecosystems()`. Keep the existing unit tests passing; the `s1654_has_complete_record_agrees_with_build_compositions` test must still compare against emitted records.
 
 ## Phase 5: User Story 2 — every ecosystem is covered (P1)
@@ -119,6 +119,8 @@ Every fixture uses synthetic `waybill-fixture-*` names. No fixture, record or go
   - M6: the analyzed-tier cause counted as inventory-degrading (must break the golang BuildInfo control; add one to `cdx_compositions.rs` if no test does).
   - M7: SPDX E1 reads the evidence list instead of `Coverage`.
   - M8: I15's `component-in-no-composition` check removed (its unit test must fail).
+  - M9: the closure read-gap codes classified edges-only for `assemblies` (decided at T006).
+  - M10: the closure read-gap codes ignored by `dependencies_complete` (decided at T006).
 
   A surviving mutation is either killed with a new test or recorded with its reason.
 - [ ] T018 Run the gate exactly as `CLAUDE.md` gives it (`./scripts/gate.sh --expect ... prepr -- ./scripts/pre-pr.sh`), with no `+toolchain` and no pipe through `head`. Record the `Summary` line.
