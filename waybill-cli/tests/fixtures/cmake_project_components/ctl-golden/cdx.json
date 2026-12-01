@@ -162,6 +162,29 @@
   ],
   "compositions": [
     {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-found",
+        "pkg:generic/waybill-fixture-optional"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:github/example/waybill-fixture-fetch@v1.0.0"
+      ],
+      "dependencies": [
+        "pkg:github/example/waybill-fixture-fetch@v1.0.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-found",
+        "pkg:generic/waybill-fixture-optional"
+      ]
+    },
+    {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
         "waybill-fixture-tree@0.0.0"

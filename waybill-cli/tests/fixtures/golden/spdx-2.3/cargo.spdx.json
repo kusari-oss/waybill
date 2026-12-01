@@ -84,28 +84,11 @@
   },
   "dataLicense": "CC0-1.0",
   "documentDescribes": [
-    "SPDXRef-DocumentRoot-UTUTDPUYMS3NHK6C"
+    "SPDXRef-Package-7I3OEASNAR5ZCRZY"
   ],
   "documentNamespace": "https://waybill.kusari.dev/spdx/J6PGYWQGGQH3TY2MK5SFV4JYD3EL4FAG",
-  "name": "Waybill source scan (identity unavailable)",
+  "name": "my-app 0.1.0",
   "packages": [
-    {
-      "SPDXID": "SPDXRef-DocumentRoot-UTUTDPUYMS3NHK6C",
-      "downloadLocation": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/lockfile-v3@0.0.0",
-          "referenceType": "purl"
-        }
-      ],
-      "filesAnalyzed": false,
-      "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
-      "name": "lockfile-v3",
-      "supplier": "Organization: waybill contributors",
-      "versionInfo": "0.0.0"
-    },
     {
       "SPDXID": "SPDXRef-Package-IYTSKXZIE4RF3PSV",
       "annotations": [
@@ -207,6 +190,18 @@
           "annotationDate": "1970-01-01T00:00:00Z",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-0.18.0",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-role\",\"value\":\"main-module\"}"
+        },
+        {
+          "annotationDate": "1970-01-01T00:00:00Z",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-0.18.0",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:membership-source\",\"value\":\"cargo-lock-without-manifest\"}"
+        },
+        {
+          "annotationDate": "1970-01-01T00:00:00Z",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-0.18.0",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}"
         }
       ],
@@ -224,11 +219,6 @@
         },
         {
           "referenceCategory": "OTHER",
-          "referenceLocator": "https://crates.io/api/v1/crates/my-app/0.1.0/download",
-          "referenceType": "distribution"
-        },
-        {
-          "referenceCategory": "OTHER",
           "referenceLocator": "https://crates.io/crates/my-app/0.1.0",
           "referenceType": "website"
         }
@@ -237,6 +227,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "my-app",
+      "primaryPackagePurpose": "APPLICATION",
       "supplier": "Organization: crates.io",
       "versionInfo": "0.1.0"
     },
@@ -767,14 +758,9 @@
   ],
   "relationships": [
     {
-      "relatedSpdxElement": "SPDXRef-DocumentRoot-UTUTDPUYMS3NHK6C",
+      "relatedSpdxElement": "SPDXRef-Package-7I3OEASNAR5ZCRZY",
       "relationshipType": "DESCRIBES",
       "spdxElementId": "SPDXRef-DOCUMENT"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-7I3OEASNAR5ZCRZY",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-UTUTDPUYMS3NHK6C"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-AMQQ7AE3OQIQRIZH",

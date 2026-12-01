@@ -207,6 +207,31 @@
   ],
   "compositions": [
     {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-pc@3.1",
+        "pkg:generic/waybill_fixture_superbuild"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:github/waybill-org/waybill-fixture-dep@v1.0.0",
+        "pkg:github/waybill-org/waybill-fixture-other@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "dependencies": [
+        "pkg:github/waybill-org/waybill-fixture-dep@v1.0.0",
+        "pkg:github/waybill-org/waybill-fixture-other@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-pc@3.1",
+        "pkg:generic/waybill_fixture_superbuild"
+      ]
+    },
+    {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
         "waybill-fixture-root@1"

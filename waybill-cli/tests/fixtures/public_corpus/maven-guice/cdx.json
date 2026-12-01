@@ -3166,6 +3166,31 @@
     {
       "aggregate": "complete",
       "assemblies": [
+        "pkg:bazel/google_bazel_common@unknown",
+        "pkg:bazel/rules_jvm_external@unknown"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=1ed804ceed688464c9099d61906bbfb2b53a9c0d5e6cf8afd16de1c08fbd8c67",
+        "pkg:generic/file-tier?content-sha256=27a128e54950d8bc1291e028999d0fb36e2ef115983a2c75d8520f4327b72982",
+        "pkg:generic/file-tier?content-sha256=36e469a55afdf59a1070231ec3cc1e57fab6ffa0b3bfa4ca077d1a8f2e5c6d28",
+        "pkg:generic/file-tier?content-sha256=3a3194baa273d11a411ed8dbb8166f66a2060aa94bf13bceb1da5ec6db0b25e1",
+        "pkg:generic/file-tier?content-sha256=3ba62bf9990fe4a1b67080709bd40c427f7e1d74adfdb5766c447d608fc1e731",
+        "pkg:generic/file-tier?content-sha256=49aebfee3e6ceb861a882b9df3fcf3bc9f5aa4625257378b0c6cdab84a3f4f64",
+        "pkg:generic/file-tier?content-sha256=898a272d08f7c7fc16c23256a35056951f2c66257b0a2ecdf5611f6a0b9dd3ab",
+        "pkg:generic/file-tier?content-sha256=8f55cf87a5aa73218572736672f6e48b2a19195a3037c23231fb93791ff64ec6",
+        "pkg:generic/file-tier?content-sha256=9036734f88710cbfd71c4e1d666ac61f7ae9add484ce8134310e962c4b73d648",
+        "pkg:generic/file-tier?content-sha256=979a86d6c8aade949d77e1d8a0ed49b34fa436720c5aaf40ceb8fe44f04e3a19",
+        "pkg:generic/file-tier?content-sha256=c17c8dc525fe1f62e9454622438e79d902cfecf55a0b67eab348299a2d9735fc",
+        "pkg:generic/file-tier?content-sha256=c212fe7fa035d982c012eb20fcd7f09bae3e073017ad23787dc391f9faabce25",
+        "pkg:generic/file-tier?content-sha256=d5e2b068a6bd0f6fdbbb22fd2da3f22f89d8d0d8f3e6c787e97bfe3cc14b2186"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
         "pkg:maven/aopalliance/aopalliance@1.0",
         "pkg:maven/biz.aQute/bnd@0.0.384",
         "pkg:maven/com.example/guice-demo@1.0-SNAPSHOT",
@@ -3217,6 +3242,21 @@
     {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:bazel/google_bazel_common@unknown",
+        "pkg:bazel/rules_jvm_external@unknown",
+        "pkg:generic/file-tier?content-sha256=1ed804ceed688464c9099d61906bbfb2b53a9c0d5e6cf8afd16de1c08fbd8c67",
+        "pkg:generic/file-tier?content-sha256=27a128e54950d8bc1291e028999d0fb36e2ef115983a2c75d8520f4327b72982",
+        "pkg:generic/file-tier?content-sha256=36e469a55afdf59a1070231ec3cc1e57fab6ffa0b3bfa4ca077d1a8f2e5c6d28",
+        "pkg:generic/file-tier?content-sha256=3a3194baa273d11a411ed8dbb8166f66a2060aa94bf13bceb1da5ec6db0b25e1",
+        "pkg:generic/file-tier?content-sha256=3ba62bf9990fe4a1b67080709bd40c427f7e1d74adfdb5766c447d608fc1e731",
+        "pkg:generic/file-tier?content-sha256=49aebfee3e6ceb861a882b9df3fcf3bc9f5aa4625257378b0c6cdab84a3f4f64",
+        "pkg:generic/file-tier?content-sha256=898a272d08f7c7fc16c23256a35056951f2c66257b0a2ecdf5611f6a0b9dd3ab",
+        "pkg:generic/file-tier?content-sha256=8f55cf87a5aa73218572736672f6e48b2a19195a3037c23231fb93791ff64ec6",
+        "pkg:generic/file-tier?content-sha256=9036734f88710cbfd71c4e1d666ac61f7ae9add484ce8134310e962c4b73d648",
+        "pkg:generic/file-tier?content-sha256=979a86d6c8aade949d77e1d8a0ed49b34fa436720c5aaf40ceb8fe44f04e3a19",
+        "pkg:generic/file-tier?content-sha256=c17c8dc525fe1f62e9454622438e79d902cfecf55a0b67eab348299a2d9735fc",
+        "pkg:generic/file-tier?content-sha256=c212fe7fa035d982c012eb20fcd7f09bae3e073017ad23787dc391f9faabce25",
+        "pkg:generic/file-tier?content-sha256=d5e2b068a6bd0f6fdbbb22fd2da3f22f89d8d0d8f3e6c787e97bfe3cc14b2186",
         "pkg:maven/aopalliance/aopalliance@1.0",
         "pkg:maven/biz.aQute/bnd@0.0.384",
         "pkg:maven/com.example/guice-demo@1.0-SNAPSHOT",

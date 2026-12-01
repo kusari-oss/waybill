@@ -514,6 +514,36 @@
   ],
   "compositions": [
     {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/ExtMixed",
+        "pkg:generic/MixedCase",
+        "pkg:generic/bdep",
+        "pkg:generic/extgit",
+        "pkg:generic/extproj",
+        "pkg:generic/extra",
+        "pkg:generic/hdronly",
+        "pkg:generic/neverused",
+        "pkg:generic/probe",
+        "pkg:generic/urldep"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/ExtMixed",
+        "pkg:generic/MixedCase",
+        "pkg:generic/bdep",
+        "pkg:generic/extgit",
+        "pkg:generic/extproj",
+        "pkg:generic/extra",
+        "pkg:generic/hdronly",
+        "pkg:generic/neverused",
+        "pkg:generic/probe",
+        "pkg:generic/urldep"
+      ]
+    },
+    {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
         "waybill-fixture-root@1"

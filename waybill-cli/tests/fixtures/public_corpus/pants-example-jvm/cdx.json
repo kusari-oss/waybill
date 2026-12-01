@@ -1805,6 +1805,21 @@
   ],
   "compositions": [
     {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=8b8ba722dd787ede20b01259a974a1f8f5798e9a4a8f94d72a2dfb2298a2a981"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/jvm-default?pants-namespace=jvm"
+      ],
+      "dependencies": [
+        "pkg:generic/jvm-default?pants-namespace=jvm"
+      ]
+    },
+    {
       "aggregate": "complete",
       "assemblies": [
         "pkg:maven/com.google.code.findbugs/jsr305@3.0.2",
@@ -1863,6 +1878,12 @@
         "pkg:maven/org.scalatest/scalatest-shouldmatchers_2.13@3.2.10",
         "pkg:maven/org.scalatest/scalatest-wordspec_2.13@3.2.10",
         "pkg:maven/org.scalatest/scalatest_2.13@3.2.10"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=8b8ba722dd787ede20b01259a974a1f8f5798e9a4a8f94d72a2dfb2298a2a981"
       ]
     },
     {

@@ -1285,6 +1285,7 @@
       "type": "Relationship"
     },
     {
+      "completeness": "complete",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JWUE4DTNQQTOJZUH",
       "relationshipType": "dependsOn",
@@ -1418,6 +1419,17 @@
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-JLBSH6HZKELPW6KX",
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-NVQN2NQQEHMIWFPR",
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-OXBRQU5PMTPMLHXG"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "completeness": "noAssertion",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-CZPDKXG3L7MLDPWR",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-WIHQ6F2FGMPXXY4M",
+      "to": [
+        "NoAssertionElement"
       ],
       "type": "Relationship"
     },
@@ -2397,7 +2409,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-IKWDAJTNFWUM7XD6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"compositions\",\"value\":{\"complete_ecosystems\":[\"maven\"],\"target_aggregate\":\"incomplete_first_party_only\"}}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"compositions\",\"value\":{\"complete_ecosystems\":[\"generic\",\"maven\"],\"target_aggregate\":\"incomplete_first_party_only\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

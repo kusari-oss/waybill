@@ -233,8 +233,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
         &std::fs::read_to_string(sbom_path).expect("SBOM"),
     ).expect("JSON");
     let components = sbom["components"].as_array().expect("components");
+    // #1778: the v1 lock's sourceless `legacy-app` is that lock's root and the
+    // scan's only main module, so it is the document root, not a component.
+    let root = &sbom["metadata"]["component"];
+    assert_eq!(root["purl"], "pkg:cargo/legacy-app@0.1.0", "the lock's root is the document root");
     let component = |purl: &str| {
-        components.iter().find(|c| c["purl"] == purl).expect("component present")
+        components
+            .iter()
+            .chain(std::iter::once(root))
+            .find(|c| c["purl"] == purl)
+            .expect("component present")
     };
     component("pkg:cargo/modern-dep@1.0.0");
     for purl in ["pkg:cargo/legacy-dep@1.0.0", "pkg:cargo/legacy-leaf@2.0.0", "pkg:cargo/v2-dep@1.0.0"] {

@@ -25922,12 +25922,9 @@
   ],
   "compositions": [
     {
-      "aggregate": "complete",
+      "aggregate": "unknown",
       "assemblies": [
-        "pkg:pypi/codespell@2.4.3"
-      ],
-      "dependencies": [
-        "pkg:pypi/codespell@2.4.3"
+        "pkg:generic/file-tier?content-sha256=9ab6708d9d5b67853c2cbed769cb980ec0805732455aa14082f12f0fdc214bdd"
       ]
     },
     {
@@ -26268,8 +26265,18 @@
       ]
     },
     {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:pypi/codespell@2.4.3"
+      ],
+      "dependencies": [
+        "pkg:pypi/codespell@2.4.3"
+      ]
+    },
+    {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:generic/file-tier?content-sha256=9ab6708d9d5b67853c2cbed769cb980ec0805732455aa14082f12f0fdc214bdd",
         "pkg:golang/4d63.com/gocheckcompilerdirectives@v1.4.0",
         "pkg:golang/4d63.com/gochecknoglobals@v0.2.2",
         "pkg:golang/charm.land/lipgloss/v2@v2.0.6",

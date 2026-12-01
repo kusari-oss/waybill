@@ -28,31 +28,11 @@ pub fn target_aggregate(integrity: &TraceIntegrity) -> &'static str {
     }
 }
 
-/// Whether CycloneDX will emit at least one `aggregate: "complete"`
-/// record — the condition catalog row E1 actually keys on (`e1_cdx`
-/// yields nothing when every record is incomplete, e.g. rpm/bdb-only).
-///
-/// Shared so the SPDX bridges fire on exactly the same condition.
-/// Emitting unconditionally there merely inverted the old asymmetry:
-/// rpm gained an SPDX annotation CDX had no twin for.
-///
-/// Spec 1654 (#1695): `closure_read_partial` is the milestone-1278 input
-/// that withholds the root's claim in [`dependency_claims`]. Without it here
-/// the SPDX annotation claimed a complete record CycloneDX never emitted, on
-/// every closure scan with a read gap.
-pub fn has_complete_record(
-    integrity: &TraceIntegrity,
-    components: &[ResolvedComponent],
-    complete_ecosystems: &[String],
-    closure_read_partial: bool,
-) -> bool {
-    !complete_ecosystems.is_empty() || root_claim_complete(integrity, components, closure_read_partial)
-}
-
 /// The scan root's own dependency claim: trace integrity is clean, there are
 /// components, and (milestone 1278) the closure read consulted every
-/// declaration. One function so [`has_complete_record`] and
-/// [`dependency_claims`] cannot disagree again (spec 1654).
+/// declaration. Read only through [`Coverage::root_complete`], so CycloneDX's
+/// root record, the SPDX bridges' E1 condition and SPDX 3's root claim cannot
+/// disagree (spec 1654).
 fn root_claim_complete(
     integrity: &TraceIntegrity,
     components: &[ResolvedComponent],
@@ -65,70 +45,216 @@ fn root_claim_complete(
 ///
 /// The one predicate behind both CycloneDX `compositions[].dependencies` and
 /// SPDX 3 relationship `completeness`, so the two formats agree by
-/// construction rather than by two copies of the same rule.
+/// construction rather than by two copies of the same rule. Since spec 1677 it
+/// is a projection of [`Coverage`].
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct DependencyClaims {
-    /// Components whose ecosystem is enumerated completely and whose graph
-    /// was resolved.
+    /// Components whose ecosystem's dependency graph was resolved.
     pub complete: std::collections::HashSet<String>,
-    /// Components in an enumerated ecosystem whose graph was not resolved.
+    /// Every other covered component.
     pub unknown: std::collections::HashSet<String>,
     /// The scan root's own dependency claim: trace integrity is clean and
     /// there are components.
     pub root_complete: bool,
 }
 
-/// Decide [`DependencyClaims`]. Components outside `complete_ecosystems`
-/// are in neither set: waybill makes no claim about them.
-///
-/// The claim is all-or-nothing per ecosystem (milestone 866): an ecosystem
-/// resolved iff every component in it was reached and it is not degraded.
-pub(crate) fn dependency_claims(
-    components: &[ResolvedComponent],
-    complete_ecosystems: &[String],
-    reachable_set: Option<&std::collections::HashSet<String>>,
-    degraded_ecosystems: &std::collections::HashSet<String>,
-    integrity: &TraceIntegrity,
-    // Milestone 1278 (#1348). Whether the nix closure reader saw a dependency
-    // declaration it did not consult.
-    //
-    // It demotes the **root** claim and nothing else, deliberately. The root
-    // claim is the document-level one — "no further dependencies are known to
-    // exist" — and an unconsulted declaration is precisely a dependency that
-    // may exist and was not looked at, so the root claim is the one the
-    // measurement contradicts.
-    //
-    // The per-ecosystem claims are left to reachability and
-    // `degraded_ecosystems`, because **we cannot know which ecosystem the
-    // unread declarations would have touched.** A field the reader never
-    // resolved names store paths whose members were never identified; naming
-    // an ecosystem for them would be invention, and inventing a degradation is
-    // no better than inventing a dependency.
-    closure_read_partial: bool,
-) -> DependencyClaims {
-    let mut claims = DependencyClaims {
-        root_complete: root_claim_complete(integrity, components, closure_read_partial),
-        ..Default::default()
-    };
-    for eco in complete_ecosystems {
-        let in_eco: Vec<&ResolvedComponent> =
-            components.iter().filter(|c| c.purl.ecosystem() == eco.as_str()).collect();
-        let refs: Vec<String> = in_eco.iter().map(|c| c.purl.as_str().to_string()).collect();
-        // Spec 1541: reachability is keyed by component, not PURL.
-        let all_reachable = match reachable_set {
-            Some(set) => in_eco
-                .iter()
-                .all(|c| set.contains(&crate::generate::graph_completeness::node_key(c))),
-            None => true,
-        };
-        let resolved = all_reachable && !degraded_ecosystems.contains(eco.as_str());
-        if resolved {
-            claims.complete.extend(refs);
-        } else {
-            claims.unknown.extend(refs);
+/// Spec 1677 — the group file-tier components are covered under. Not a PURL
+/// type: their PURL is in-process identity only (milestone 133).
+pub(crate) const FILE_TIER_GROUP: &str = "file-tier";
+
+/// Spec 1677 (#1765, #1766) — a covered group's `assemblies` aggregate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Aggregate {
+    Complete,
+    Incomplete,
+    Unknown,
+}
+
+impl Aggregate {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Complete => "complete",
+            Self::Incomplete => "incomplete",
+            Self::Unknown => "unknown",
         }
     }
-    claims
+}
+
+/// Spec 1677 — what one document says about one group: an ecosystem (PURL
+/// type), or [`FILE_TIER_GROUP`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct EcosystemCoverage {
+    /// Every component of the group, as bom-refs, in component order, each once
+    /// (CycloneDX 1.6 requires unique items).
+    pub refs: Vec<String>,
+    pub assemblies: Aggregate,
+    pub dependencies_complete: bool,
+}
+
+/// Spec 1677 — one decision per document, read by CycloneDX `compositions`,
+/// the SPDX 2.3 and SPDX 3 E1 annotation, and SPDX 3 dependency-claims, so
+/// none of them can say something the others do not.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Coverage {
+    pub ecosystems: BTreeMap<String, EcosystemCoverage>,
+    pub root_complete: bool,
+}
+
+impl Coverage {
+    /// The E1 payload: groups whose `assemblies` is `complete`, sorted.
+    pub(crate) fn complete_ecosystems(&self) -> Vec<String> {
+        self.ecosystems
+            .iter()
+            .filter(|(_, e)| e.assemblies == Aggregate::Complete)
+            .map(|(k, _)| k.clone())
+            .collect()
+    }
+
+    /// Whether CycloneDX emits at least one `aggregate: "complete"` record:
+    /// the condition catalog row E1 keys on (#1001), so the SPDX bridges fire
+    /// on exactly it.
+    pub(crate) fn has_complete_record(&self) -> bool {
+        self.root_complete
+            || self.ecosystems.values().any(|e| e.assemblies == Aggregate::Complete || e.dependencies_complete)
+    }
+
+    pub(crate) fn dependency_claims(&self) -> DependencyClaims {
+        let mut claims = DependencyClaims { root_complete: self.root_complete, ..Default::default() };
+        for e in self.ecosystems.values() {
+            let into = if e.dependencies_complete { &mut claims.complete } else { &mut claims.unknown };
+            into.extend(e.refs.iter().cloned());
+        }
+        claims
+    }
+}
+
+/// Spec 1677 — what the reason codes say about inventory, as opposed to
+/// edges (`measurements/survey.md`, research R3).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+struct InventorySignal {
+    /// Ecosystems a code names as possibly missing members.
+    named: std::collections::HashSet<String>,
+    /// A closure read gap: an unconsulted declaration or an unread member may
+    /// hide a package of any ecosystem, so every one is affected (decided at
+    /// spec 1677's T006 checkpoint; milestone 1278's reasoning for the root
+    /// claim, applied per ecosystem).
+    every: bool,
+}
+
+/// Classify every reason code. No `_` arm: a new code does not compile until
+/// it is classified (#892).
+fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessResult) -> InventorySignal {
+    use crate::generate::graph_completeness::ReasonCode;
+    let mut s = InventorySignal::default();
+    for code in &gc.reason_codes {
+        match code {
+            // Only the design-tier cause: an unresolved declaration's own
+            // dependencies are absent. The analyzed-tier cause may come from a
+            // whole inventory (a binary's BuildInfo).
+            ReasonCode::TransitiveEdgesUnresolvable { inventory, .. } => s.named.extend(inventory.iter().cloned()),
+            ReasonCode::ManifestUnread { ecosystem, .. } => s.named.extend(ecosystem.split(", ").map(str::to_string)),
+            ReasonCode::ProjectDiscoveryScope { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
+            ReasonCode::ClosureDeclarationsUnconsulted { .. } | ReasonCode::ClosureContentsUnread { .. } => {
+                s.every = true;
+            }
+            // Edges only: the components exist; what is missing or doubtful is
+            // how they connect, which `dependencies` already answers.
+            ReasonCode::WorkspacePeerDetectionDegraded { .. }
+            | ReasonCode::RootSelectionAmbiguous { .. }
+            | ReasonCode::RootSelectionFailed
+            | ReasonCode::EdgeResolutionDegraded { .. }
+            | ReasonCode::GoTransitiveCoverageDegraded { .. }
+            | ReasonCode::GoWorkspaceModeAnomaly { .. }
+            | ReasonCode::OrphanedComponentsDetected { .. }
+            | ReasonCode::MultiEcosystemPartialRoot { .. }
+            | ReasonCode::BootLibraryEdgesIncomplete { .. } => {}
+        }
+    }
+    s
+}
+
+/// A first-party main module, kept or demoted under a root override. Never
+/// evidence that its ecosystem's inventory is whole (#1766).
+fn is_project(c: &ResolvedComponent) -> bool {
+    c.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str()) == Some("main-module")
+        || c.extra_annotations
+            .get(crate::generate::root_selector::DEMOTED_FROM_MAIN_MODULE_KEY)
+            .and_then(|v| v.as_str())
+            == Some("true")
+}
+
+fn is_file_tier(c: &ResolvedComponent) -> bool {
+    c.extra_annotations.get(crate::scan_fs::file_tier::COMPONENT_TIER_KEY).and_then(|v| v.as_str())
+        == Some(crate::scan_fs::file_tier::COMPONENT_TIER_FILE_VALUE)
+}
+
+/// A version that came from a lockfile, database, closure or artifact, not a
+/// declaration.
+fn is_resolved(c: &ResolvedComponent) -> bool {
+    matches!(c.sbom_tier.as_deref(), Some("source" | "deployed" | "build" | "analyzed"))
+}
+
+/// Spec 1677 — decide [`Coverage`] for one document (data-model.md).
+///
+/// - `inventory_evidence`: the ecosystems `scan_fs` saw an entry that
+///   enumerates the whole ecosystem for, main modules excluded.
+/// - `graph`: the document's completeness result. Its reason codes decide
+///   what is degraded, and its reachable set decides `dependencies`. `None`
+///   only for callers with no completeness result, where every component
+///   counts as reached and nothing as degraded.
+pub(crate) fn coverage(
+    components: &[ResolvedComponent],
+    inventory_evidence: &[String],
+    graph: Option<&crate::generate::graph_completeness::GraphCompletenessResult>,
+    integrity: &TraceIntegrity,
+    // Milestone 1278 (#1348): the root claim's own input, unchanged.
+    closure_read_partial: bool,
+) -> Coverage {
+    let signal = graph.map(inventory_signal).unwrap_or_default();
+    let degraded = graph.map(degraded_ecosystems).unwrap_or_default();
+    let reached = |c: &ResolvedComponent| match graph {
+        // Spec 1541: reachability is keyed by component, not PURL.
+        Some(g) => g.reachable_set.contains(&crate::generate::graph_completeness::node_key(c)),
+        None => true,
+    };
+
+    let mut groups: BTreeMap<String, Vec<&ResolvedComponent>> = BTreeMap::new();
+    for c in components {
+        let key = if is_file_tier(c) { FILE_TIER_GROUP.to_string() } else { c.purl.ecosystem().to_string() };
+        groups.entry(key).or_default().push(c);
+    }
+
+    let mut ecosystems = BTreeMap::new();
+    for (key, members) in groups {
+        let mut seen = std::collections::HashSet::new();
+        let refs: Vec<String> = members
+            .iter()
+            .map(|c| c.purl.as_str().to_string())
+            .filter(|r| seen.insert(r.clone()))
+            .collect();
+        let (assemblies, dependencies_complete) = if key == FILE_TIER_GROUP {
+            // Unattributed files: waybill makes no claim that the file
+            // inventory is exhaustive, nor about their edges (research R2).
+            (Aggregate::Unknown, false)
+        } else {
+            let others: Vec<&&ResolvedComponent> = members.iter().filter(|c| !is_project(c)).collect();
+            let inventory_degraded = signal.every || signal.named.contains(&key);
+            let evidence = inventory_evidence.iter().any(|e| e == &key);
+            let assemblies = if !inventory_degraded && (others.is_empty() || evidence) {
+                Aggregate::Complete
+            } else if others.iter().any(|c| is_resolved(c)) {
+                Aggregate::Incomplete
+            } else {
+                Aggregate::Unknown
+            };
+            // Milestone 866: all-or-nothing per ecosystem. Spec 1677 (T006):
+            // a closure read gap withholds it everywhere.
+            let deps = members.iter().all(|c| reached(c)) && !degraded.contains(&key) && !signal.every;
+            (assemblies, deps)
+        };
+        ecosystems.insert(key, EcosystemCoverage { refs, assemblies, dependencies_complete });
+    }
+    Coverage { ecosystems, root_complete: root_claim_complete(integrity, components, closure_read_partial) }
 }
 
 /// Milestone 866 (#871) — ecosystems whose resolution did not actually
@@ -141,7 +267,7 @@ pub(crate) fn degraded_ecosystems(
     let mut degraded = std::collections::HashSet::new();
     for code in &gc.reason_codes {
         match code {
-            ReasonCode::TransitiveEdgesUnresolvable { ecosystems } => {
+            ReasonCode::TransitiveEdgesUnresolvable { ecosystems, .. } => {
                 degraded.extend(ecosystems.iter().cloned());
             }
             ReasonCode::GoTransitiveCoverageDegraded { .. } => {
@@ -179,175 +305,55 @@ pub(crate) fn degraded_ecosystems(
     degraded
 }
 
-/// Build the CycloneDX `compositions[]` section.
+/// Build the CycloneDX `compositions[]` section from [`Coverage`].
 ///
-/// Emits:
-/// - One `aggregate: complete` record per ecosystem in
-///   `complete_ecosystems` (typically `["deb"]` when dpkg was read,
-///   `["deb","apk"]` on a mixed-distro rootfs). Assemblies are the
-///   bom-refs (PURL strings) of every component whose
-///   `purl.ecosystem()` matches.
-/// - One final `incomplete_first_party_only` / `incomplete` / `unknown`
-///   record covering the target itself.
+/// Per group, in key order (data-model.md):
+/// - `assemblies` `complete` with `dependencies` complete: one
+///   `{complete, assemblies, dependencies}` record (the milestone 866 shape);
+/// - `assemblies` `complete` without: `{complete, assemblies}`, and the refs
+///   join the shared `{unknown, dependencies}` record;
+/// - `assemblies` `incomplete`/`unknown`: `{<aggregate>, assemblies}`, plus a
+///   `{complete, dependencies}` record when the graph was resolved, else the
+///   refs join the shared `unknown` record.
 ///
-/// Target-record aggregate mapping:
-/// - All zeros, no failures → `"incomplete_first_party_only"`
-/// - `ring_buffer_overflows > 0` or `events_dropped > 0` → `"incomplete"`
-/// - Any probe attach failures → `"unknown"`
-///
-/// Note: trace-integrity counters (`ring_buffer_overflows`,
-/// `events_dropped`, attach-failure counts) used to live on the target
-/// composition record as `properties`. CDX 1.6's `compositions` schema
-/// sets `additionalProperties: false`, so they're now surfaced via
-/// [`super::metadata::build_metadata`] as `waybill:trace-integrity-*`
-/// properties instead (sbomqs conformance fix).
-pub fn build_compositions(
-    integrity: &TraceIntegrity,
-    target_ref: &str,
-    components: &[ResolvedComponent],
-    complete_ecosystems: &[String],
-    // Milestone 866 (#871). Which component refs the BFS could actually
-    // reach. `None` means the caller has no completeness result (the
-    // SPDX/OpenVEX paths, which pass no ecosystems either), in which
-    // case the pre-866 behaviour is preserved.
-    reachable_set: Option<&std::collections::HashSet<String>>,
-    // Ecosystems the completeness classifier named as degraded. An
-    // ecosystem can be fully reachable and still have had its
-    // resolution fail — `pants-example-golang` has zero orphans while
-    // every component came from the go.sum fallback. Reachability alone
-    // therefore lets those keep a `complete` dependency claim while the
-    // document reports `partial`, which is the contradiction #871 is
-    // about, one reason-code removed.
-    degraded_ecosystems: &std::collections::HashSet<String>,
-    // Milestone 1278 (#1348): see `dependency_claims`.
-    closure_read_partial: bool,
-) -> serde_json::Value {
-    let target_aggregate = target_aggregate(integrity);
-    let claims = dependency_claims(
-        components,
-        complete_ecosystems,
-        reachable_set,
-        degraded_ecosystems,
-        integrity,
-        closure_read_partial,
-    );
-
+/// Then the shared `unknown` dependencies record, the target record (its
+/// `aggregate` encodes trace integrity, raw counters on `metadata.properties`
+/// since CDX 1.6 forbids `properties` here), and the root's own claim.
+pub fn build_compositions(integrity: &TraceIntegrity, target_ref: &str, coverage: &Coverage) -> serde_json::Value {
     let mut out: Vec<serde_json::Value> = Vec::new();
-
-    // Group components by ecosystem once; each ecosystem referenced in
-    // `complete_ecosystems` gets an `aggregate: complete` record listing
-    // every PURL in that bucket. BTreeMap → deterministic output order.
-    //
-    // Both `assemblies` and `dependencies` are populated with the same
-    // set of component refs:
-    // - `assemblies`: declares the components themselves are completely
-    //   enumerated for that ecosystem (the original semantic).
-    // - `dependencies`: declares the dep graph is complete for those
-    //   components. Required for sbomqs's `comp_with_dependencies`
-    //   feature, which only credits components listed here under an
-    //   `aggregate: complete` composition.
-    if !complete_ecosystems.is_empty() {
-        let mut by_eco: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for c in components {
-            by_eco
-                .entry(c.purl.ecosystem().to_string())
-                .or_default()
-                .push(c.purl.as_str().to_string());
-        }
-        // Milestone 866 (#871) — `assemblies` and `dependencies` are
-        // NOT the same claim and must no longer share a list.
-        //
-        // `assemblies`: these components are completely enumerated for
-        //   the ecosystem. Reading dpkg's database really does yield
-        //   every installed package, so this stays whole-bucket.
-        // `dependencies`: the dependency GRAPH is complete for these
-        //   components. Enumerating packages says nothing about whether
-        //   their edges were resolved, and conflating the two asserted
-        //   graph completeness for components with no edges at all — on
-        //   `go-cobra`, 7 of 8 components, in the same document that
-        //   reported `graph-completeness = partial`.
-        //
-        // A component can only carry the `dependencies` claim if the
-        // BFS actually reached it. Anything else goes in the
-        // `aggregate: unknown` record below, which is CycloneDX's own
-        // vocabulary for "real components whose graph position we could
-        // not determine" — no waybill-specific extension needed.
-        let mut unresolved: Vec<String> = Vec::new();
-        for eco in complete_ecosystems {
-            let Some(refs) = by_eco.get(eco.as_str()) else {
-                continue;
-            };
-            if refs.is_empty() {
-                continue;
+    let mut unresolved: Vec<String> = Vec::new();
+    for e in coverage.ecosystems.values() {
+        match (e.assemblies, e.dependencies_complete) {
+            (Aggregate::Complete, true) => {
+                out.push(json!({ "aggregate": "complete", "assemblies": e.refs, "dependencies": e.refs }));
             }
-
-            // The `dependencies` claim is all-or-nothing per ecosystem, and
-            // decided once in [`dependency_claims`] so SPDX 3 reads the same
-            // answer (m1069).
-            //
-            // Per-component reachability is too weak a test: a component
-            // can be reachable (something points AT it) while its own
-            // outgoing edges were never resolved. Measured on `go-cobra`
-            // cold, `go-md2man` is reachable and has no emitted edges —
-            // but a warm scan proves it depends on `blackfriday`. If any
-            // component in the ecosystem is unreachable, or the ecosystem is
-            // degraded, the resolution demonstrably did not complete.
-            let graph_resolved = refs.first().is_some_and(|r| claims.complete.contains(r));
-
-            let mut record = json!({
-                "aggregate": "complete",
-                "assemblies": refs,
-            });
-            if graph_resolved {
-                // `assemblies` stays whole-bucket regardless: reading
-                // dpkg's database really does enumerate every installed
-                // package, and that claim is unaffected by edge
-                // resolution.
-                record["dependencies"] = json!(refs);
-            } else {
-                unresolved.extend(refs.iter().cloned());
+            (aggregate, true) => {
+                out.push(json!({ "aggregate": aggregate.as_str(), "assemblies": e.refs }));
+                out.push(json!({ "aggregate": "complete", "dependencies": e.refs }));
             }
-            out.push(record);
-        }
-        if !unresolved.is_empty() {
-            unresolved.sort();
-            unresolved.dedup();
-            // CycloneDX's own vocabulary for "these are real components
-            // whose dependency graph we could not determine". No
-            // waybill-specific extension required.
-            out.push(json!({
-                "aggregate": "unknown",
-                "dependencies": unresolved,
-            }));
+            (aggregate, false) => {
+                out.push(json!({ "aggregate": aggregate.as_str(), "assemblies": e.refs }));
+                unresolved.extend(e.refs.iter().cloned());
+            }
         }
     }
+    if !unresolved.is_empty() {
+        unresolved.sort();
+        unresolved.dedup();
+        // CycloneDX's own vocabulary for "real components whose dependency
+        // graph we could not determine" (milestone 866).
+        out.push(json!({ "aggregate": "unknown", "dependencies": unresolved }));
+    }
 
-    // Trailing record always present: covers the target itself with an
-    // assemblies-only entry whose `aggregate` encodes the integrity
-    // state (see mapping above; raw counters on metadata.properties).
     out.push(json!({
-        "aggregate": target_aggregate,
+        "aggregate": target_aggregate(integrity),
         "assemblies": [target_ref],
     }));
 
-    // sbomqs `comp_with_dependencies` requires the primary to be
-    // listed in a composition with `aggregate: complete` and a
-    // `dependencies` field. The integrity-driven target record above
-    // can't satisfy this (its aggregate isn't always `complete`), so
-    // emit a separate dep-completeness record when no integrity issues
-    // were observed and at least one outbound dep edge will be
-    // synthesized for the primary (build_dependencies handles the
-    // synthesis when no real edges exist).
-    //
-    // **Milestone 1278 (#1348): read from `claims.root_complete` rather than
-    // recomputed here.** This condition used to be an inline copy of the same
-    // predicate `dependency_claims` computes, which meant CycloneDX and
-    // SPDX 3 decided the root's dependency-completeness claim twice, from two
-    // pieces of code, and could disagree. m1069 routed the per-ecosystem
-    // claims through one helper for exactly that reason and left this one
-    // behind. It was found by a test that demoted the claim and watched only
-    // SPDX 3 change.
-    if claims.root_complete {
+    // sbomqs `comp_with_dependencies` wants the primary under an
+    // `aggregate: complete` record with `dependencies`. Milestone 1278: read
+    // from the shared decision, never recomputed here.
+    if coverage.root_complete {
         out.push(json!({
             "aggregate": "complete",
             "dependencies": [target_ref],
@@ -426,48 +432,274 @@ mod tests {
         }
     }
 
-    // ── m1069 (#878): the shared dependency-claims predicate ──
+    fn set(items: &[&str]) -> std::collections::HashSet<String> {
+        items.iter().map(|s| s.to_string()).collect()
+    }
 
-    /// Spec 1654 (#1695, R6): `has_complete_record` is what SPDX keys its
-    /// `compositions` annotation on, so it must say "complete record" exactly
-    /// when `build_compositions` emits one — including when milestone 1278
-    /// withholds the root's claim because the closure read has a gap. It did
-    /// not, and every closure scan carried an SPDX completeness annotation
-    /// CycloneDX had no record for (row E1).
+    fn tiered(purl: &str, tier: &str) -> ResolvedComponent {
+        let mut c = make_component(purl);
+        c.sbom_tier = Some(tier.to_string());
+        c
+    }
+
+    fn main_module(purl: &str) -> ResolvedComponent {
+        let mut c = tiered(purl, "source");
+        c.extra_annotations.insert("waybill:component-role".into(), serde_json::json!("main-module"));
+        c
+    }
+
+    fn gc_with(
+        codes: Vec<crate::generate::graph_completeness::ReasonCode>,
+        reachable: &[&str],
+    ) -> crate::generate::graph_completeness::GraphCompletenessResult {
+        let mut gc = crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete();
+        gc.reason_codes = codes;
+        gc.reachable_set = set(reachable);
+        gc
+    }
+
+    fn all_reached(cs: &[ResolvedComponent]) -> Vec<String> {
+        cs.iter().map(crate::generate::graph_completeness::node_key).collect()
+    }
+
+    fn cov(
+        cs: &[ResolvedComponent],
+        evidence: &[&str],
+        codes: Vec<crate::generate::graph_completeness::ReasonCode>,
+    ) -> Coverage {
+        let reach = all_reached(cs);
+        let reach: Vec<&str> = reach.iter().map(String::as_str).collect();
+        let ev: Vec<String> = evidence.iter().map(|s| s.to_string()).collect();
+        coverage(cs, &ev, Some(&gc_with(codes, &reach)), &clean_integrity(), false)
+    }
+
+    fn of<'a>(c: &'a Coverage, eco: &str) -> &'a EcosystemCoverage {
+        c.ecosystems.get(eco).unwrap_or_else(|| panic!("{eco} not covered: {c:?}"))
+    }
+
+    // ── spec 1677: coverage and the `assemblies` rule (data-model.md) ──
+
+    /// FR-003 (#1765): every ecosystem present is covered, whatever the
+    /// evidence list says.
     #[test]
-    fn s1654_has_complete_record_agrees_with_build_compositions() {
-        let cs = [make_component("pkg:cargo/a@1")];
-        let reach = set(&["pkg:cargo/a@1"]);
-        for (ecos, partial) in [
-            (vec![], false),
-            (vec![], true),
-            (vec!["cargo".to_string()], false),
-            (vec!["cargo".to_string()], true),
+    fn s1677_every_ecosystem_is_covered() {
+        let cs = [tiered("pkg:hackage/a@1.0", "source"), tiered("pkg:composer/b/c@2.0", "source")];
+        let c = cov(&cs, &[], vec![]);
+        assert_eq!(c.ecosystems.keys().cloned().collect::<Vec<_>>(), vec!["composer", "hackage"]);
+    }
+
+    /// #1766: a main module is not evidence, and design-tier declarations the
+    /// reason code names make the ecosystem `unknown` (nothing else resolved).
+    #[test]
+    fn s1677_design_declarations_under_a_main_module_are_unknown() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [main_module("pkg:pypi/app@0.1.0"), tiered("pkg:pypi/a", "design"), tiered("pkg:pypi/b", "design")];
+        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] };
+        let c = cov(&cs, &["pypi"], vec![teu]);
+        assert_eq!(of(&c, "pypi").assemblies, Aggregate::Unknown);
+        assert!(c.complete_ecosystems().is_empty());
+    }
+
+    /// Edge case 2: a lockfile plus one leftover declaration is `incomplete`.
+    #[test]
+    fn s1677_resolved_plus_a_leftover_declaration_is_incomplete() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [tiered("pkg:pypi/a@1.0", "source"), tiered("pkg:pypi/b", "design")];
+        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] };
+        assert_eq!(of(&cov(&cs, &["pypi"], vec![teu]), "pypi").assemblies, Aggregate::Incomplete);
+    }
+
+    /// Edge case 1: only project components, no declared dependencies.
+    #[test]
+    fn s1677_a_project_alone_is_complete() {
+        let cs = [main_module("pkg:pypi/app@0.1.0")];
+        assert_eq!(of(&cov(&cs, &[], vec![]), "pypi").assemblies, Aggregate::Complete);
+    }
+
+    /// Without inventory evidence, resolved components are `incomplete`
+    /// (a maven JAR-only scan, research R3).
+    #[test]
+    fn s1677_no_evidence_is_incomplete() {
+        let cs = [tiered("pkg:maven/g/a@1.0", "analyzed")];
+        assert_eq!(of(&cov(&cs, &[], vec![]), "maven").assemblies, Aggregate::Incomplete);
+        assert_eq!(of(&cov(&cs, &["maven"], vec![]), "maven").assemblies, Aggregate::Complete);
+    }
+
+    /// D5: the analyzed-tier cause alone (Go BuildInfo) leaves `assemblies`
+    /// `complete` and withholds only `dependencies` (edge case 3).
+    #[test]
+    fn s1677_the_analyzed_cause_is_edges_only() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [tiered("pkg:golang/example.com/m@v1.0.0", "analyzed")];
+        let teu = ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["golang".into()], inventory: vec![] };
+        let c = cov(&cs, &["golang"], vec![teu]);
+        assert_eq!(of(&c, "golang").assemblies, Aggregate::Complete);
+        assert!(!of(&c, "golang").dependencies_complete);
+    }
+
+    /// Edge case 3, per edges-only code: `dependencies` withheld where the code
+    /// names the ecosystem, `assemblies` untouched.
+    #[test]
+    fn s1677_edges_only_codes_leave_assemblies_complete() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [tiered("pkg:golang/example.com/m@v1.0.0", "source"), tiered("pkg:hackage/base@4.20.2.0", "build")];
+        for (code, eco, deps_withheld) in [
+            (ReasonCode::GoTransitiveCoverageDegraded { missing_count: 1 }, "golang", true),
+            (ReasonCode::BootLibraryEdgesIncomplete { incomplete: 1, unknown: 0 }, "hackage", true),
+            (ReasonCode::EdgeResolutionDegraded { dropped_count: 2 }, "golang", false),
+            (ReasonCode::OrphanedComponentsDetected { orphan_count: 1 }, "golang", false),
+            (ReasonCode::MultiEcosystemPartialRoot { ecosystems: vec!["golang".into()] }, "golang", false),
         ] {
-            let emitted = build_compositions(&clean_integrity(), "root", &cs, &ecos, Some(&reach), &set(&[]), partial);
-            let any_complete = emitted
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|r| r["aggregate"] == "complete");
-            assert_eq!(
-                has_complete_record(&clean_integrity(), &cs, &ecos, partial),
-                any_complete,
-                "ecosystems={ecos:?} closure_read_partial={partial}: {emitted}"
-            );
+            let c = cov(&cs, &["golang", "hackage"], vec![code.clone()]);
+            assert_eq!(of(&c, eco).assemblies, Aggregate::Complete, "{code:?}");
+            assert_eq!(of(&c, eco).dependencies_complete, !deps_withheld, "{code:?}");
         }
     }
 
+    /// `manifest-unread` and `project-discovery-scope` are inventory-affecting.
+    #[test]
+    fn s1677_unread_and_dropped_manifests_withhold_assemblies() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [tiered("pkg:hackage/a@1.0", "source"), tiered("pkg:golang/example.com/m@v1.0.0", "source")];
+        let c = cov(&cs, &["hackage", "golang"], vec![ReasonCode::ManifestUnread { ecosystem: "hackage".into(), count: 1 }]);
+        assert_eq!(of(&c, "hackage").assemblies, Aggregate::Incomplete);
+        assert_eq!(of(&c, "golang").assemblies, Aggregate::Complete);
+        let c = cov(&cs, &["hackage", "golang"], vec![ReasonCode::ProjectDiscoveryScope { count: 1, ecosystems: vec!["golang".into()] }]);
+        assert_eq!(of(&c, "golang").assemblies, Aggregate::Incomplete);
+        assert_eq!(of(&c, "hackage").assemblies, Aggregate::Complete);
+    }
 
-    fn set(items: &[&str]) -> std::collections::HashSet<String> {
-        items.iter().map(|s| s.to_string()).collect()
+    /// T006: either closure read-gap code withholds both claims for every
+    /// ecosystem; the root claim keeps its own input.
+    #[test]
+    fn s1677_closure_read_gaps_withhold_every_ecosystem() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [tiered("pkg:generic/a@1", "build"), tiered("pkg:hackage/b@1.0", "build")];
+        for code in [
+            ReasonCode::ClosureDeclarationsUnconsulted { declarations: 1, derivations: 1, carrier_disagreements: 0 },
+            ReasonCode::ClosureContentsUnread { unread: 1, members: 2 },
+        ] {
+            let c = cov(&cs, &["generic", "hackage"], vec![code.clone()]);
+            for e in c.ecosystems.values() {
+                assert_eq!(e.assemblies, Aggregate::Incomplete, "{code:?}");
+                assert!(!e.dependencies_complete, "{code:?}");
+            }
+        }
+        assert_eq!(of(&cov(&cs, &["generic", "hackage"], vec![]), "generic").assemblies, Aggregate::Complete);
+    }
+
+    /// T008: the closure codes are present exactly when `closure_read_partial`
+    /// is, so the root claim and the per-ecosystem claims read one fact.
+    #[test]
+    fn s1677_closure_codes_fire_exactly_when_the_read_is_partial() {
+        use crate::generate::graph_completeness::{
+            apply_closure_read, ClosureReadGaps, ContentsUnread, DeclarationGap, GraphCompletenessResult,
+        };
+        let decl = Some(DeclarationGap { declarations: 1, derivations: 1, carrier_disagreements: 0 });
+        let contents = Some(ContentsUnread { unread: 1, members: 2 });
+        for (declarations, contents) in [(None, None), (decl, None), (None, contents), (decl, contents)] {
+            let gaps = ClosureReadGaps { declarations, contents };
+            let gc = apply_closure_read(GraphCompletenessResult::trivially_complete(), Some(&gaps));
+            assert_eq!(inventory_signal(&gc).every, gaps.any(), "{gaps:?}");
+        }
+    }
+
+    /// File-tier components are their own group, `unknown` in both halves.
+    #[test]
+    fn s1677_file_tier_is_its_own_unknown_group() {
+        let mut f = make_component("pkg:generic/file-tier?content-sha256=00");
+        f.extra_annotations.insert(
+            crate::scan_fs::file_tier::COMPONENT_TIER_KEY.into(),
+            serde_json::json!(crate::scan_fs::file_tier::COMPONENT_TIER_FILE_VALUE),
+        );
+        let c = cov(&[f, tiered("pkg:generic/x@1", "source")], &["generic"], vec![]);
+        assert_eq!(of(&c, FILE_TIER_GROUP).assemblies, Aggregate::Unknown);
+        assert!(!of(&c, FILE_TIER_GROUP).dependencies_complete);
+        assert_eq!(of(&c, "generic").assemblies, Aggregate::Complete);
+    }
+
+    /// Refs are unique (CycloneDX 1.6 `uniqueItems`) and in component order.
+    #[test]
+    fn s1677_refs_are_unique_in_component_order() {
+        let cs = [tiered("pkg:generic/b@1", "build"), tiered("pkg:generic/a@1", "build"), tiered("pkg:generic/b@1", "build")];
+        assert_eq!(of(&cov(&cs, &[], vec![]), "generic").refs, vec!["pkg:generic/b@1", "pkg:generic/a@1"]);
+    }
+
+    /// data-model.md record table: each shape, and every ref in exactly one
+    /// `assemblies` and one `dependencies` list.
+    #[test]
+    fn s1677_record_shapes() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [
+            tiered("pkg:cargo/a@1", "source"),                // complete + deps
+            tiered("pkg:golang/example.com/m@v1.0.0", "analyzed"), // complete, deps withheld
+            tiered("pkg:maven/g/a@1.0", "analyzed"),          // incomplete (no evidence), deps complete
+            tiered("pkg:pypi/p", "design"),                   // unknown, deps withheld
+        ];
+        let codes = vec![
+            ReasonCode::GoTransitiveCoverageDegraded { missing_count: 1 },
+            ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] },
+        ];
+        let c = cov(&cs, &["cargo", "golang"], codes);
+        let out = build_compositions(&clean_integrity(), "root", &c);
+        let recs: Vec<serde_json::Value> = out.as_array().unwrap().clone();
+        let shape = |r: &serde_json::Value| {
+            (r["aggregate"].as_str().unwrap().to_string(), r.get("assemblies").is_some(), r.get("dependencies").is_some())
+        };
+        let shapes: Vec<_> = recs.iter().map(shape).collect();
+        assert_eq!(
+            shapes,
+            vec![
+                ("complete".into(), true, true),    // cargo
+                ("complete".into(), true, false),   // golang
+                ("incomplete".into(), true, false), // maven assemblies
+                ("complete".into(), false, true),   // maven dependencies
+                ("unknown".into(), true, false),    // pypi assemblies
+                ("unknown".into(), false, true),    // shared unknown dependencies
+                ("incomplete_first_party_only".into(), true, false),
+                ("complete".into(), false, true),   // root claim
+            ]
+        );
+        for purl in ["pkg:cargo/a@1", "pkg:golang/example.com/m@v1.0.0", "pkg:maven/g/a@1.0", "pkg:pypi/p"] {
+            let count = |key: &str| recs.iter().filter(|r| r[key].as_array().is_some_and(|a| a.iter().any(|x| x == purl))).count();
+            assert_eq!((count("assemblies"), count("dependencies")), (1, 1), "{purl}");
+        }
+    }
+
+    // ── m1069 (#878) / spec 1654: the shared predicate, now projections ──
+
+    /// Spec 1654 (#1695, R6): `has_complete_record` is what SPDX keys its
+    /// `compositions` annotation on, so it must say "complete record" exactly
+    /// when `build_compositions` emits one, including when milestone 1278
+    /// withholds the root's claim because the closure read has a gap.
+    #[test]
+    fn s1654_has_complete_record_agrees_with_build_compositions() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let resolved = [tiered("pkg:cargo/a@1", "source")];
+        let declared = [tiered("pkg:pypi/p", "design")];
+        let teu = || vec![ReasonCode::TransitiveEdgesUnresolvable { ecosystems: vec!["pypi".into()], inventory: vec!["pypi".into()] }];
+        for (cs, ecos, codes) in [
+            (&resolved[..], vec![], vec![]),
+            (&resolved[..], vec!["cargo".to_string()], vec![]),
+            (&declared[..], vec![], teu()),
+            (&[][..], vec![], vec![]),
+        ] {
+            for partial in [false, true] {
+                let reach = all_reached(cs);
+                let reach: Vec<&str> = reach.iter().map(String::as_str).collect();
+                let c = coverage(cs, &ecos, Some(&gc_with(codes.clone(), &reach)), &clean_integrity(), partial);
+                let emitted = build_compositions(&clean_integrity(), "root", &c);
+                let any_complete = emitted.as_array().unwrap().iter().any(|r| r["aggregate"] == "complete");
+                assert_eq!(c.has_complete_record(), any_complete, "{cs:?} {ecos:?} partial={partial}: {emitted}");
+            }
+        }
     }
 
     #[test]
     fn a_resolved_ecosystem_is_complete() {
         let cs = [make_component("pkg:cargo/a@1"), make_component("pkg:cargo/b@1")];
-        let reach = set(&["pkg:cargo/a@1", "pkg:cargo/b@1"]);
-        let c = dependency_claims(&cs, &["cargo".into()], Some(&reach), &set(&[]), &clean_integrity(), false);
+        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1", "pkg:cargo/b@1"])), &clean_integrity(), false)
+            .dependency_claims();
         assert_eq!(c.complete, set(&["pkg:cargo/a@1", "pkg:cargo/b@1"]));
         assert!(c.unknown.is_empty());
     }
@@ -475,22 +707,19 @@ mod tests {
     #[test]
     fn one_unreachable_component_makes_the_whole_ecosystem_unknown() {
         let cs = [make_component("pkg:cargo/a@1"), make_component("pkg:cargo/b@1")];
-        let reach = set(&["pkg:cargo/a@1"]);
-        let c = dependency_claims(&cs, &["cargo".into()], Some(&reach), &set(&[]), &clean_integrity(), false);
+        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1"])), &clean_integrity(), false)
+            .dependency_claims();
         assert!(c.complete.is_empty());
         assert_eq!(c.unknown, set(&["pkg:cargo/a@1", "pkg:cargo/b@1"]));
     }
 
     #[test]
     fn a_degraded_ecosystem_is_unknown_even_when_reachable() {
-        use crate::generate::graph_completeness::{GraphCompletenessResult, ReasonCode};
+        use crate::generate::graph_completeness::ReasonCode;
+        let gc = gc_with(vec![ReasonCode::GoTransitiveCoverageDegraded { missing_count: 1 }], &["pkg:golang/example.com/m@v1.0.0"]);
+        assert_eq!(degraded_ecosystems(&gc), set(&["golang"]));
         let cs = [make_component("pkg:golang/example.com/m@v1.0.0")];
-        let reach = set(&["pkg:golang/example.com/m@v1.0.0"]);
-        let mut gc = GraphCompletenessResult::trivially_complete();
-        gc.reason_codes.push(ReasonCode::GoTransitiveCoverageDegraded { missing_count: 1 });
-        let degraded = degraded_ecosystems(&gc);
-        assert_eq!(degraded, set(&["golang"]));
-        let c = dependency_claims(&cs, &["golang".into()], Some(&reach), &degraded, &clean_integrity(), false);
+        let c = coverage(&cs, &["golang".into()], Some(&gc), &clean_integrity(), false).dependency_claims();
         assert!(c.complete.is_empty());
         assert_eq!(c.unknown.len(), 1);
     }
@@ -498,25 +727,24 @@ mod tests {
     /// Spec 1653 (FR-005): incomplete boot-library edges degrade hackage.
     #[test]
     fn incomplete_boot_library_edges_degrade_hackage() {
-        use crate::generate::graph_completeness::{GraphCompletenessResult, ReasonCode};
-        let mut gc = GraphCompletenessResult::trivially_complete();
-        gc.reason_codes.push(ReasonCode::BootLibraryEdgesIncomplete { incomplete: 1, unknown: 0 });
+        use crate::generate::graph_completeness::ReasonCode;
+        let gc = gc_with(vec![ReasonCode::BootLibraryEdgesIncomplete { incomplete: 1, unknown: 0 }], &[]);
         assert_eq!(degraded_ecosystems(&gc), set(&["hackage"]));
     }
 
-    /// Spec 1656 (#1720, FR-004): a partial closure read degrades no
-    /// ecosystem. `degraded_ecosystems` ends in a wildcard, so this test is
-    /// what stops a future arm from silently naming one (research R3).
+    /// Spec 1656 (#1720, FR-004): a partial closure read names no ecosystem in
+    /// `degraded_ecosystems`. Spec 1677 withholds every ecosystem's claims
+    /// through `inventory_signal` instead (`s1677_closure_read_gaps_*`).
     #[test]
     fn the_closure_read_codes_degrade_no_ecosystem() {
-        use crate::generate::graph_completeness::{GraphCompletenessResult, ReasonCode};
-        let mut gc = GraphCompletenessResult::trivially_complete();
-        gc.reason_codes.push(ReasonCode::ClosureDeclarationsUnconsulted {
-            declarations: 211,
-            derivations: 16,
-            carrier_disagreements: 0,
-        });
-        gc.reason_codes.push(ReasonCode::ClosureContentsUnread { unread: 1284, members: 2045 });
+        use crate::generate::graph_completeness::ReasonCode;
+        let gc = gc_with(
+            vec![
+                ReasonCode::ClosureDeclarationsUnconsulted { declarations: 211, derivations: 16, carrier_disagreements: 0 },
+                ReasonCode::ClosureContentsUnread { unread: 1284, members: 2045 },
+            ],
+            &[],
+        );
         assert!(degraded_ecosystems(&gc).is_empty());
     }
 
@@ -524,36 +752,29 @@ mod tests {
     /// projects from is degraded, so no record claims it complete.
     #[test]
     fn a_scope_dropped_ecosystem_is_degraded() {
-        use crate::generate::graph_completeness::{GraphCompletenessResult, ReasonCode};
-        let mut gc = GraphCompletenessResult::trivially_complete();
-        gc.reason_codes.push(ReasonCode::ProjectDiscoveryScope {
-            count: 3,
-            ecosystems: vec!["golang".into(), "hackage".into()],
-        });
+        use crate::generate::graph_completeness::ReasonCode;
+        let gc = gc_with(vec![ReasonCode::ProjectDiscoveryScope { count: 3, ecosystems: vec!["golang".into(), "hackage".into()] }], &[]);
         assert_eq!(degraded_ecosystems(&gc), set(&["golang", "hackage"]));
-    }
-
-    #[test]
-    fn an_ecosystem_not_enumerated_completely_carries_no_claim() {
-        let cs = [make_component("pkg:pypi/requests@2.0.0")];
-        let c = dependency_claims(&cs, &["cargo".into()], None, &set(&[]), &clean_integrity(), false);
-        assert!(c.complete.is_empty() && c.unknown.is_empty());
     }
 
     #[test]
     fn the_root_claim_follows_trace_integrity_and_needs_components() {
         let cs = [make_component("pkg:cargo/a@1")];
-        assert!(dependency_claims(&cs, &[], None, &set(&[]), &clean_integrity(), false).root_complete);
-        assert!(!dependency_claims(&[], &[], None, &set(&[]), &clean_integrity(), false).root_complete);
+        assert!(coverage(&cs, &[], None, &clean_integrity(), false).root_complete);
+        assert!(!coverage(&[], &[], None, &clean_integrity(), false).root_complete);
+        assert!(!coverage(&cs, &[], None, &clean_integrity(), true).root_complete);
         let mut failed = clean_integrity();
         failed.uprobe_attach_failures.push("libssl.so:SSL_write".to_string());
-        assert!(!dependency_claims(&cs, &[], None, &set(&[]), &failed, false).root_complete);
+        assert!(!coverage(&cs, &[], None, &failed, false).root_complete);
+    }
+
+    fn compositions_of(integrity: &TraceIntegrity, components: &[ResolvedComponent], ecosystems: &[String]) -> serde_json::Value {
+        build_compositions(integrity, "myapp@0.1.0", &coverage(components, ecosystems, None, integrity, false))
     }
 
     #[test]
-    fn clean_trace_with_no_complete_ecosystems_emits_single_record() {
-        let integrity = clean_integrity();
-        let result = build_compositions(&integrity, "myapp@0.1.0", &[], &[], None, &Default::default(), false);
+    fn clean_trace_with_no_components_emits_single_record() {
+        let result = compositions_of(&clean_integrity(), &[], &[]);
         let arr = result.as_array().expect("array");
         assert_eq!(arr.len(), 1);
         assert_eq!(arr[0]["aggregate"], "incomplete_first_party_only");
@@ -563,21 +784,17 @@ mod tests {
     fn data_loss_maps_to_incomplete() {
         let mut integrity = clean_integrity();
         integrity.ring_buffer_overflows = 5;
-        let result = build_compositions(&integrity, "myapp@0.1.0", &[], &[], None, &Default::default(), false);
-        assert_eq!(result[0]["aggregate"], "incomplete");
-
+        assert_eq!(compositions_of(&integrity, &[], &[])[0]["aggregate"], "incomplete");
         let mut integrity2 = clean_integrity();
         integrity2.events_dropped = 3;
-        let result2 = build_compositions(&integrity2, "myapp@0.1.0", &[], &[], None, &Default::default(), false);
-        assert_eq!(result2[0]["aggregate"], "incomplete");
+        assert_eq!(compositions_of(&integrity2, &[], &[])[0]["aggregate"], "incomplete");
     }
 
     #[test]
     fn probe_failures_map_to_unknown() {
         let mut integrity = clean_integrity();
         integrity.uprobe_attach_failures = vec!["libssl.so:SSL_write".to_string()];
-        let result = build_compositions(&integrity, "myapp@0.1.0", &[], &[], None, &Default::default(), false);
-        assert_eq!(result[0]["aggregate"], "unknown");
+        assert_eq!(compositions_of(&integrity, &[], &[])[0]["aggregate"], "unknown");
     }
 
     #[test]
@@ -585,106 +802,61 @@ mod tests {
         let mut integrity = clean_integrity();
         integrity.ring_buffer_overflows = 10;
         integrity.kprobe_attach_failures = vec!["sys_connect".to_string()];
-        let result = build_compositions(&integrity, "myapp@0.1.0", &[], &[], None, &Default::default(), false);
-        assert_eq!(result[0]["aggregate"], "unknown");
+        assert_eq!(compositions_of(&integrity, &[], &[])[0]["aggregate"], "unknown");
     }
 
     #[test]
     fn target_ref_appears_in_assemblies() {
-        let integrity = clean_integrity();
-        let result = build_compositions(&integrity, "myapp@0.1.0", &[], &[], None, &Default::default(), false);
-        assert_eq!(result[0]["assemblies"][0], "myapp@0.1.0");
+        assert_eq!(compositions_of(&clean_integrity(), &[], &[])[0]["assemblies"][0], "myapp@0.1.0");
     }
 
     #[test]
     fn compositions_do_not_carry_properties_per_cdx_1_6_schema() {
-        // CDX 1.6 `compositions` schema sets additionalProperties=false,
-        // which disallows `properties` on composition records. Trace-
-        // integrity counters moved to metadata.properties — see
-        // `build_metadata` for the new home. The integrity state is
-        // still encoded here via the `aggregate` value.
+        // CDX 1.6 `compositions` sets additionalProperties=false; trace
+        // integrity counters live on metadata.properties instead.
         let mut integrity = clean_integrity();
         integrity.ring_buffer_overflows = 2;
         integrity.events_dropped = 3;
-        let result = build_compositions(&integrity, "myapp@0.1.0", &[], &[], None, &Default::default(), false);
-        assert!(
-            result[0].get("properties").is_none(),
-            "composition records must not carry properties (CDX 1.6 schema): {:?}",
-            result[0]
-        );
-        // Aggregate reflects the data-loss state.
-        assert_eq!(result[0]["aggregate"], "incomplete");
+        let components = [tiered("pkg:cargo/a@1", "source")];
+        let result = compositions_of(&integrity, &components, &["cargo".to_string()]);
+        for r in result.as_array().unwrap() {
+            assert!(r.get("properties").is_none(), "composition records must not carry properties: {r}");
+        }
+        assert!(result.as_array().unwrap().iter().any(|r| r["aggregate"] == "incomplete"));
     }
 
     #[test]
-    fn per_ecosystem_complete_records_are_emitted_before_target_record() {
+    fn per_ecosystem_records_are_emitted_before_target_record() {
         let components = vec![
             make_component("pkg:deb/debian/jq@1.6-2.1?distro=bookworm"),
             make_component("pkg:deb/debian/libjq1@1.6-2.1?distro=bookworm"),
             make_component("pkg:apk/alpine/musl@1.2.4-r2"),
         ];
-        let integrity = clean_integrity();
-        let ecosystems = vec!["deb".to_string(), "apk".to_string()];
-        let result = build_compositions(
-            &integrity,
-            "myapp@0.1.0",
-            &components,
-            &ecosystems,
-            None,
-            &Default::default(),
-            false,
-        );
+        let result = compositions_of(&clean_integrity(), &components, &["deb".to_string(), "apk".to_string()]);
         let arr = result.as_array().expect("array");
-        // Two per-ecosystem complete records, the target-integrity
-        // assemblies record, and the primary-dep-completeness record
-        // (added for sbomqs comp_with_dependencies). Total: 4.
+        // apk, deb (key order), the target record, the root claim.
         assert_eq!(arr.len(), 4);
         assert_eq!(arr[0]["aggregate"], "complete");
+        assert_eq!(arr[0]["assemblies"][0], "pkg:apk/alpine/musl@1.2.4-r2");
         assert_eq!(arr[1]["aggregate"], "complete");
         assert_eq!(arr[2]["aggregate"], "incomplete_first_party_only");
         assert_eq!(arr[2]["assemblies"][0], "myapp@0.1.0");
-        // Last record: primary-dep-completeness for sbomqs.
         assert_eq!(arr[3]["aggregate"], "complete");
         assert_eq!(arr[3]["dependencies"][0], "myapp@0.1.0");
     }
 
     #[test]
-    fn complete_record_skipped_when_ecosystem_has_no_components() {
-        // deb was read but no components matched (edge case: empty db).
-        let integrity = clean_integrity();
-        let ecosystems = vec!["deb".to_string()];
-        let result =
-            build_compositions(&integrity, "myapp@0.1.0", &[], &ecosystems, None, &Default::default(), false);
-        let arr = result.as_array().expect("array");
-        assert_eq!(arr.len(), 1);
-        assert_eq!(arr[0]["aggregate"], "incomplete_first_party_only");
-    }
-
-    #[test]
-    fn complete_record_assemblies_filter_to_matching_ecosystem() {
+    fn assemblies_filter_to_their_own_ecosystem() {
         let components = vec![
             make_component("pkg:deb/debian/jq@1.6-2.1?distro=bookworm"),
-            make_component("pkg:cargo/serde@1.0.197"),
+            tiered("pkg:cargo/serde@1.0.197", "analyzed"),
         ];
-        let integrity = clean_integrity();
-        let ecosystems = vec!["deb".to_string()];
-        let result = build_compositions(
-            &integrity,
-            "myapp@0.1.0",
-            &components,
-            &ecosystems,
-            None,
-            &Default::default(),
-            false,
-        );
+        let result = compositions_of(&clean_integrity(), &components, &["deb".to_string()]);
         let arr = result.as_array().expect("array");
-        // 1 deb-complete + 1 target-integrity + 1 primary-dep-complete = 3.
-        assert_eq!(arr.len(), 3);
-        let assemblies = arr[0]["assemblies"].as_array().expect("assemblies");
-        assert_eq!(assemblies.len(), 1);
-        assert!(assemblies[0]
-            .as_str()
-            .unwrap()
-            .starts_with("pkg:deb/"));
+        // cargo is covered too (spec 1677): no evidence, so `incomplete`.
+        assert_eq!(arr[0]["aggregate"], "incomplete");
+        assert_eq!(arr[0]["assemblies"], serde_json::json!(["pkg:cargo/serde@1.0.197"]));
+        assert_eq!(arr[2]["aggregate"], "complete");
+        assert_eq!(arr[2]["assemblies"], serde_json::json!(["pkg:deb/debian/jq@1.6-2.1?distro=bookworm"]));
     }
 }
