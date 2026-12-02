@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Fixed
+
+- **`--cmake-build-tree`: four compile-edge defects found in review, measured and fixed (#1734, spec 1673).** Each was reproduced on a real CMake build tree (CMake 4.4.5 and 3.31.6, plus `cl` and clang-cl captures on Windows) before any code changed.
+  - **No dangling edges.** A compile edge kept the PURL of a package search that pairing had removed, so CycloneDX had a `dependsOn` to a non-component and both SPDX formats dropped the edge. The edge now lands on the component that absorbed the search; one that nothing absorbed is dropped and counted in the new C246 key `compile-edges-dropped`.
+  - **A build directory is never an install prefix.** `Sub_DIR=<build>/lib/cmake/Sub` attributed the project's own generated `<build>/include` to `Sub`. Such prefixes are skipped and counted (new C246 key `build-root-prefixes-skipped`); a staged sub-package beneath the build directory keeps its edge.
+  - **Linear cost.** The compile-edge pass took 51.9 s of a 52.5 s scan at 4,100 units and 1,000 packages. Install prefixes are now indexed once per build directory and each distinct include is resolved once: 0.018 / 0.109 / 1.007 s at 410 / 4,100 / 41,000 units, with output unchanged.
+  - **MSVC system includes.** `cl`'s `-external:I<dir>` and clang-cl's `-imsvc<dir>` are now read as include directories.
+  - Scans without `--cmake-build-tree` are unchanged. Zero new Cargo dependencies.
+
 ## [0.19.0] - 2026-12-02
 
 A minor release. It adds document rows C248 and C249, new values for C203, new keys for C169 and C246, and compile evidence for `--cmake-build-tree`.
