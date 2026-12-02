@@ -205,6 +205,8 @@ pub(crate) struct OverlayOrigin {
     /// The version the pin replaced (parsed, rebound or evaluated, whichever
     /// was last), when it differed. Kept for the reason C177 keeps its loser.
     pub(crate) superseded: Option<String>,
+    /// #1779 — other files whose pins bind the same version and source.
+    pub(crate) agreeing: Vec<String>,
 }
 
 /// Spec 1675 (FR-007) — why an overlay pin yielded no version, and where.
@@ -921,6 +923,7 @@ impl PackageSet {
                             file: pin.file.clone(),
                             src: pin.src.clone(),
                             superseded,
+                            agreeing: pin.agreeing.clone(),
                         }),
                         overlay_unread: None,
                     };
@@ -1329,6 +1332,7 @@ mod overlay_tests {
             source_hash: None,
             relations: relations.map(|r| r.into_iter().map(String::from).collect()),
             license: None,
+            agreeing: Vec::new(),
         }
     }
 

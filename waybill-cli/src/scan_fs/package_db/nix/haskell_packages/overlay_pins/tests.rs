@@ -235,3 +235,47 @@ fn s1675_a_filtered_single_directory_is_read_and_a_string_directory_is_not() {
     assert!(matches!(pins.get("waybill-fixture-r"), Some(PinVerdict::Apply(_))), "{pins:?}");
     assert!(!pins.contains_key("waybill-fixture-s"), "{pins:?}");
 }
+
+/// #1779 — a shared overlay and the project's own pin at one version are one
+/// answer. The cabal2nix file speaks for both; the inline pin's file is listed.
+#[test]
+fn i1779_pins_that_agree_on_a_version_apply() {
+    let (_d, pins) = tree(&[
+        ("flake.nix", "{ o = final: prev: { hp = prev.haskellPackages.override { overrides = prev.lib.composeExtensions (hf: hp: { waybill-fixture-p = hf.callHackage \"waybill-fixture-p\" \"0.3.2\" { }; }) (hf: hp: { waybill-fixture-p = hf.callPackage ./p.nix { }; }); }; }; }"),
+        ("p.nix", &cabal2nix("waybill-fixture-p", "\"0.3.2\"", &format!("sha256 = \"{SHA_B32}\";"))),
+    ]);
+    let p = applied(&pins, "waybill-fixture-p");
+    assert_eq!(p.version, PinVersion::Literal("0.3.2".into()));
+    assert_eq!((p.form, p.file.as_str()), (PinForm::Cabal2nixFile, "p.nix"));
+    assert_eq!(p.agreeing, vec!["flake.nix".to_string()]);
+    assert_eq!(p.source_hash.as_deref(), Some(SHA_HEX), "only the file names a hash, so nothing contradicts it");
+    assert!(p.relations.is_some() && p.license.is_some(), "the file's relations and license are kept");
+}
+
+/// #1779 — agreeing versions with contradicting hashes keep the version and
+/// drop the hash: one of them does not describe the tarball.
+#[test]
+fn i1779_agreeing_pins_with_different_hashes_carry_no_hash() {
+    let zero = "0".repeat(52);
+    let (_d, pins) = tree(&[
+        ("flake.nix", &format!("{{ o = final: prev: {{ hp = prev.haskellPackages.override {{ overrides = prev.lib.composeExtensions (hf: hp: {{ waybill-fixture-q = hf.callHackageDirect {{ pkg = \"waybill-fixture-q\"; ver = \"0.3.2\"; sha256 = \"{zero}\"; }} {{ }}; }}) (hf: hp: {{ waybill-fixture-q = hf.callPackage ./q.nix {{ }}; }}); }}; }}; }}")),
+        ("q.nix", &cabal2nix("waybill-fixture-q", "\"0.3.2\"", &format!("sha256 = \"{SHA_B32}\";"))),
+    ]);
+    let p = applied(&pins, "waybill-fixture-q");
+    assert_eq!(p.version, PinVersion::Literal("0.3.2".into()));
+    assert_eq!(p.source_hash, None);
+}
+
+/// #1779 — one version from two sources is two identities: still ambiguous.
+#[test]
+fn i1779_one_version_from_two_sources_is_still_several_pins() {
+    let (_d, pins) = tree(&[
+        ("flake.nix", "{ o = final: prev: { a = prev.haskellPackages.override { overrides = hf: hp: { waybill-fixture-r = hf.callPackage ./r1.nix { }; }; }; b = prev.haskellPackages.override { overrides = hf: hp: { waybill-fixture-r = hf.callPackage ./r2.nix { }; }; }; }; }"),
+        ("r1.nix", &cabal2nix("waybill-fixture-r", "\"1.0\"", "")),
+        ("r2.nix", &cabal2nix("waybill-fixture-r", "\"1.0\"", &format!("src = fetchgit {{ url = \"https://example.invalid/r\"; rev = \"{REV}\"; sha256 = \"{SHA_B32}\"; }};"))),
+    ]);
+    assert_eq!(
+        pins.get("waybill-fixture-r"),
+        Some(&PinVerdict::Unread { reason: UnreadReason::SeveralPins, files: vec!["r1.nix".into(), "r2.nix".into()] })
+    );
+}

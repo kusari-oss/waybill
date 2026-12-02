@@ -13,8 +13,9 @@
 //! `packagesFromDirectory { directory = ./d; }`; inline
 //! `callHackage "<name>" "<version>"` and `callHackageDirect { pkg; ver;
 //! sha256; }`; and a string value in `packageSourceOverrides { … }`. A version
-//! that is not a string literal, or a name two pins bind, yields no version
-//! (FR-007).
+//! that is not a string literal, or a name two pins bind with different
+//! versions or sources, yields no version (FR-007). Pins that agree on both
+//! are one answer, not an ambiguity (#1779).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -89,6 +90,8 @@ pub(crate) struct OverlayPin {
     /// The file's runtime relations; `None` for inline forms, which name none.
     pub(crate) relations: Option<Vec<String>>,
     pub(crate) license: Option<DeclaredLicense>,
+    /// #1779 — the other files whose pins bind the same version and source.
+    pub(crate) agreeing: Vec<String>,
 }
 
 /// Why a pin yields no version (C169 `overlay-unread.reason`).
@@ -137,14 +140,55 @@ pub(crate) fn read(root: &Path, nix_files: &[PathBuf]) -> OverlayPins {
                     files: vec![p.file.clone()],
                 },
                 [p] => PinVerdict::Apply(p.clone()),
-                several => PinVerdict::Unread {
-                    reason: UnreadReason::SeveralPins,
-                    files: several.iter().map(|p| p.file.clone()).collect(),
+                several => match agreed(several) {
+                    Some(pin) => PinVerdict::Apply(pin),
+                    None => PinVerdict::Unread {
+                        reason: UnreadReason::SeveralPins,
+                        files: several.iter().map(|p| p.file.clone()).collect(),
+                    },
                 },
             };
             (attribute, verdict)
         })
         .collect()
+}
+
+/// #1779 — several pins as one, when every one has a literal version and
+/// all name the same version and source; `None` otherwise. Pins at one
+/// version from different sources (a git checkout and the Hackage tarball)
+/// are different identities, so they stay ambiguous.
+///
+/// The first pin that names its runtime relations (a cabal2nix file) speaks
+/// for them, else the first by file. A hash, relation list or license is kept
+/// only when no two pins give different ones.
+fn agreed(pins: &[OverlayPin]) -> Option<OverlayPin> {
+    fn unique<T: Clone + PartialEq>(values: impl Iterator<Item = Option<T>>) -> Option<T> {
+        let mut found: Option<T> = None;
+        for v in values.flatten() {
+            match &found {
+                Some(f) if *f != v => return None,
+                Some(_) => {}
+                None => found = Some(v),
+            }
+        }
+        found
+    }
+    let first = pins.first()?;
+    if !matches!(first.version, PinVersion::Literal(_))
+        || pins.iter().any(|p| p.version != first.version || p.src != first.src)
+    {
+        return None;
+    }
+    let lead = pins.iter().find(|p| p.relations.is_some()).unwrap_or(first);
+    let mut agreeing: Vec<String> = pins.iter().map(|p| p.file.clone()).filter(|f| *f != lead.file).collect();
+    agreeing.dedup();
+    Some(OverlayPin {
+        source_hash: unique(pins.iter().map(|p| p.source_hash.clone())),
+        relations: unique(pins.iter().map(|p| p.relations.clone())),
+        license: unique(pins.iter().map(|p| p.license.clone())),
+        agreeing,
+        ..lead.clone()
+    })
 }
 
 fn re(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
@@ -346,6 +390,7 @@ fn cabal2nix_file(root: &Path, path: &Path) -> Option<OverlayPin> {
         source_hash,
         relations: Some(package_set::runtime_relations_of(body)),
         license: attr(body, "license").and_then(|l| package_set::classify_license(&l)),
+        agreeing: Vec::new(),
     })
 }
 
@@ -425,6 +470,7 @@ fn pins_in(root: &Path, nix: &Path, text: &str) -> Vec<(String, OverlayPin)> {
         source_hash,
         relations: None,
         license: None,
+        agreeing: Vec::new(),
     };
     for c in call_hackage_re().captures_iter(text) {
         let (Some(m), Some(name_arg), Some(ver)) = (c.get(0), c.get(1), c.get(2)) else { continue };
