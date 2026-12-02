@@ -1927,6 +1927,10 @@ fn apply_resolved(
             if !o.agreeing.is_empty() {
                 map.insert("agreeing-pins".to_string(), o.agreeing.clone().into());
             }
+            // #1780 — the pin is the versioned alias's this name was rebound to.
+            if let Some(alias) = &o.rebound_from {
+                map.insert("rebound-from".to_string(), alias.clone().into());
+            }
         }
         // C169 W-2 (FR-007): an overlay bound this name, unreadably.
         if let Some(u) = overlay_unread {

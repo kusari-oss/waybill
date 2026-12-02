@@ -279,3 +279,50 @@ fn i1779_one_version_from_two_sources_is_still_several_pins() {
         Some(&PinVerdict::Unread { reason: UnreadReason::SeveralPins, files: vec!["r1.nix".into(), "r2.nix".into()] })
     );
 }
+
+/// #1780 — a vendored `<name>_<A>_<B>_<C>.nix` selected by a rebind in the
+/// overlay: the name gets the vendored file's pin.
+#[test]
+fn i1780_a_rebind_to_a_versioned_alias_takes_its_pin() {
+    let (_d, pins) = tree(&[
+        ("flake.nix", "{ o = final: prev: { hp = prev.haskellPackages.override { overrides = prev.lib.composeManyExtensions [ (prev.haskell.lib.packagesFromDirectory { directory = ./deps; }) (hfinal: hprev: { waybill-fixture-s = hfinal.waybill-fixture-s_0_3_2; }) ]; }; }; }"),
+        ("deps/waybill-fixture-s_0_3_2.nix", &cabal2nix("waybill-fixture-s", "\"0.3.2\"", &format!("sha256 = \"{SHA_B32}\";"))),
+    ]);
+    let p = applied(&pins, "waybill-fixture-s");
+    assert_eq!(p.version, PinVersion::Literal("0.3.2".into()));
+    assert_eq!((p.form, p.file.as_str()), (PinForm::PackagesFromDirectory, "deps/waybill-fixture-s_0_3_2.nix"));
+    assert_eq!(p.rebound_from.as_deref(), Some("waybill-fixture-s_0_3_2"));
+    assert_eq!(p.source_hash.as_deref(), Some(SHA_HEX));
+    assert_eq!(applied(&pins, "waybill-fixture-s_0_3_2").rebound_from, None, "the alias keeps its own pin");
+}
+
+/// #1780 — only a versioned alias of the same package is a pin; another name
+/// is an aliasing decision, and a rebind outside an overlay binds nothing.
+#[test]
+fn i1780_other_rebinds_are_not_followed() {
+    let (_d, pins) = tree(&[
+        ("flake.nix", "{ o = final: prev: { hp = prev.haskellPackages.override { overrides = prev.lib.composeManyExtensions [ (prev.haskell.lib.packagesFromDirectory { directory = ./deps; }) (hfinal: hprev: { waybill-fixture-t = hfinal.waybill-fixture-u_0_3_2; waybill-fixture-v = hfinal.waybill-fixture-v_next; }) ]; }; }; x = { waybill-fixture-w = y.waybill-fixture-w_0_3_2; }; }"),
+        ("deps/waybill-fixture-u_0_3_2.nix", &cabal2nix("waybill-fixture-u", "\"0.3.2\"", "")),
+        ("deps/waybill-fixture-v_next.nix", &cabal2nix("waybill-fixture-v", "\"0.4\"", "")),
+        ("deps/waybill-fixture-w_0_3_2.nix", &cabal2nix("waybill-fixture-w", "\"0.3.2\"", "")),
+    ]);
+    for name in ["waybill-fixture-t", "waybill-fixture-v", "waybill-fixture-w"] {
+        assert!(!pins.contains_key(name), "{name}: {:?}", pins.get(name));
+    }
+}
+
+/// #1780 — a rebind and a direct pin that disagree are two answers.
+#[test]
+fn i1780_a_rebind_and_a_direct_pin_that_disagree_are_several_pins() {
+    let (_d, pins) = tree(&[
+        ("flake.nix", "{ o = final: prev: { hp = prev.haskellPackages.override { overrides = prev.lib.composeManyExtensions [ (prev.haskell.lib.packagesFromDirectory { directory = ./deps; }) (hfinal: hprev: { waybill-fixture-x = hfinal.waybill-fixture-x_0_3_2; }) (hfinal: hprev: { waybill-fixture-x = hfinal.callHackage \"waybill-fixture-x\" \"0.4.0\" { }; }) ]; }; }; }"),
+        ("deps/waybill-fixture-x_0_3_2.nix", &cabal2nix("waybill-fixture-x", "\"0.3.2\"", "")),
+    ]);
+    assert_eq!(
+        pins.get("waybill-fixture-x"),
+        Some(&PinVerdict::Unread {
+            reason: UnreadReason::SeveralPins,
+            files: vec!["deps/waybill-fixture-x_0_3_2.nix".into(), "flake.nix".into()]
+        })
+    );
+}
