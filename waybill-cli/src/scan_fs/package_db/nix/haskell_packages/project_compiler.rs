@@ -57,6 +57,10 @@ pub(crate) enum NoCompilerReason {
     Offline,
     /// The evaluation tier degraded, or `ghc.version` failed to evaluate.
     EvaluationFailed,
+    /// `--nix-eval` was requested, and the pinned package set could not be
+    /// obtained, so the pass stopped before evaluating. The tier records the
+    /// same value (C181).
+    PackageSetUnavailable,
     /// `flake.nix` names neither `haskellPackages` nor `haskell.packages.<n>`.
     PackageSetNotNamed,
     /// `haskell.packages.${…}`.
@@ -82,6 +86,7 @@ impl NoCompilerReason {
             Self::NotRequested => "not-requested",
             Self::Offline => "offline",
             Self::EvaluationFailed => "evaluation-failed",
+            Self::PackageSetUnavailable => "package-set-unavailable",
             Self::PackageSetNotNamed => "package-set-not-named",
             Self::PackageSetNotLiteral => "package-set-not-literal",
             Self::SeveralPackageSets => "several-package-sets",
@@ -171,9 +176,7 @@ impl NonClosureCompilers {
             "system": null,
             "table": table_date,
         });
-        let Some(obj) = v.as_object_mut() else {
-            return None;
-        };
+        let obj = v.as_object_mut()?;
         match (established.first(), releases.len()) {
             (Some(c), 1) => {
                 obj.insert("project".into(), c.release.label.clone().into());
@@ -340,7 +343,7 @@ mod tests {
     fn s1678_every_reason_has_a_distinct_wire_value() {
         use NoCompilerReason::*;
         let all = [
-            NotRequested, Offline, EvaluationFailed, PackageSetNotNamed, PackageSetNotLiteral, SeveralPackageSets,
+            NotRequested, Offline, EvaluationFailed, PackageSetUnavailable, PackageSetNotNamed, PackageSetNotLiteral, SeveralPackageSets,
             NonStockPackageSet, ReleaseUnparseable, SnapshotUnreachable, SnapshotSha256Mismatch,
             SnapshotNamesNoCompiler,
         ];

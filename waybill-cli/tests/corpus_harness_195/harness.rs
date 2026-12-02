@@ -89,6 +89,10 @@ pub enum CorpusInfraError {
     /// Haskell package set hydrated, so the offline scan would resolve
     /// nothing and the assertions would be vacuous rather than failing.
     NixpkgsHydration { target: &'static str, stderr: String },
+    /// Spec 1678 — a locked Stack snapshot could not be fetched and verified
+    /// before the offline scan, which would then report an offline reason
+    /// instead of the boot-library versions an online scan gives.
+    StackSnapshotHydration { target: &'static str, stderr: String },
     /// A `ScanMode::NixClosure` target's flake inputs could not be put in
     /// the nix store before the scan, so the scan would fetch them itself —
     /// the network activity the pre-warm exists to keep out of the scan.
@@ -125,6 +129,12 @@ impl std::fmt::Display for CorpusInfraError {
                 writeln!(f, "invariant: nixpkgs-hydration")?;
                 writeln!(f, "target:    {target}")?;
                 writeln!(f, "next:      check network / verify the nixpkgs revision pinned by the target's flake.lock is still fetchable")?;
+                writeln!(f, "underlying error: {}", truncate_stderr(stderr))?;
+            }
+            CorpusInfraError::StackSnapshotHydration { target, stderr } => {
+                writeln!(f, "invariant: stack-snapshot-hydration")?;
+                writeln!(f, "target:    {target}")?;
+                writeln!(f, "next:      check network / verify the snapshot URL the target's stack.yaml.lock records is still fetchable and unchanged")?;
                 writeln!(f, "underlying error: {}", truncate_stderr(stderr))?;
             }
             CorpusInfraError::NixFlakeArchive { target, stderr } => {
@@ -234,6 +244,8 @@ pub fn scan_target(target: &CorpusTarget) -> Result<EmittedSboms, CorpusInfraErr
     // there could make a red run look green, and a corpus run must not write
     // to the machine's own cache.
     cmd.env("WAYBILL_NIXPKGS_CACHE", cache.nixpkgs_cache_dir());
+    // Spec 1678 — the corpus-owned Stack snapshot cache, hydrated above.
+    cmd.env("WAYBILL_STACK_SNAPSHOT_CACHE", cache.stack_snapshot_cache_dir());
     // Corpus scans MUST NOT hit the network from the waybill side —
     // network activity is confined to the cache-hydration step. The one
     // exception is `ScanMode::NixClosure`, whose tier `--offline` refuses;

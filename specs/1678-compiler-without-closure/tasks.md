@@ -278,13 +278,13 @@ all in three formats, with parity.
 
 ## Phase 6: Corpus goldens (SC-001, SC-002, SC-004, FR-010)
 
-- [ ] T039 Add `hydrate_stack_snapshots` to `waybill-cli/tests/corpus_harness_195/cache.rs`, beside `hydrate_nixpkgs`.
+- [X] T039 Add `hydrate_stack_snapshots` to `waybill-cli/tests/corpus_harness_195/cache.rs`, beside `hydrate_nixpkgs`.
   - For each `stack.yaml.lock` in the checkout, `curl -fsSL` its `completed.url`.
   - Verify the sha256 and size, and write `<corpus cache>/stack-snapshots/<sha256>.yaml`. A failure is a loud `CorpusInfraError`.
   - Call it wherever `hydrate_nixpkgs` is called (~lines 311, 368).
   - Set `WAYBILL_STACK_SNAPSHOT_CACHE` to that directory where `harness.rs` sets `WAYBILL_NIXPKGS_CACHE`.
-- [ ] T040 Grep `waybill-cli/tests/corpus_harness_195/expectations.rs` and `invariant-declarations.toml` for assertions on Stack boot libraries' `compiler-supplied`, C151 text or C219 presence. Update each with a comment citing this spec, or record "none found" with the grep's count in `measurements/after.md`.
-- [ ] T041 Run the full gate with no `+toolchain`:
+- [X] T040 Grep `waybill-cli/tests/corpus_harness_195/expectations.rs` and `invariant-declarations.toml` for assertions on Stack boot libraries' `compiler-supplied`, C151 text or C219 presence. Update each with a comment citing this spec, or record "none found" with the grep's count in `measurements/after.md`.
+- [X] T041 Run the full gate with no `+toolchain`:
 
   `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`
 

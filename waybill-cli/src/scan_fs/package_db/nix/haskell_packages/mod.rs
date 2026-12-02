@@ -929,11 +929,15 @@ pub(crate) fn enrich(
         PackageSetLoad::NoLockfile => return None,
         PackageSetLoad::Degraded(reason) => {
             let mut s = degrade_all(components, reason);
-            // Spec 1678 — the evaluation was never reached.
-            s.project_compiler = opts
-                .compilers
-                .is_none()
-                .then(|| Err(project_compiler::NoCompiler::new(eval_not_reached(&opts))));
+            // Spec 1678 — the evaluation was never reached: the set it would
+            // have evaluated against is unavailable.
+            let reason = match eval_not_reached(&opts) {
+                project_compiler::NoCompilerReason::EvaluationFailed => {
+                    project_compiler::NoCompilerReason::PackageSetUnavailable
+                }
+                other => other,
+            };
+            s.project_compiler = opts.compilers.is_none().then(|| Err(project_compiler::NoCompiler::new(reason)));
             // #1418 — a requested eval tier records why it contributed
             // nothing even when the pass stopped before reaching it. Under
             // `--offline` that is the refusal the tier records anyway.
@@ -2784,6 +2788,29 @@ mod enrich_tests {
             s.nix_eval.and_then(|n| n.degraded_reason).as_deref(),
             Some("offline-requested")
         );
+        std::env::remove_var(cache::CACHE_ENV);
+    }
+
+    /// Spec 1678 — when the package set is unavailable, the pass stops before
+    /// evaluating. The project compiler then says so, in step with the
+    /// tier's own C181 value, rather than claiming an evaluation failed. The
+    /// same stop offline, or without `--nix-eval`, gives those reasons.
+    #[test]
+    fn s1678_unavailable_package_set_reason() {
+        use project_compiler::NoCompilerReason as R;
+        let _g = EnvGuard::acquire();
+        let _c = isolated_cache();
+        let root = fixture_root(Some(LOCK), None);
+        let src = StubSource::failing(FetchError::Unauthorized);
+        let eval = || super::super::eval::TierConfig::from_flags(None, None, super::super::eval::preflight::IfdPolicy::Refuse);
+        let reason = |o: ResolveOptions| {
+            let mut comps = vec![comp("waybill-fixture-liba")];
+            let s = enrich(root.path(), &mut comps, o, &src).unwrap();
+            s.project_compiler.unwrap().unwrap_err().reason
+        };
+        assert_eq!(reason(ResolveOptions { nix_eval: Some(eval()), ..opts() }), R::PackageSetUnavailable);
+        assert_eq!(reason(ResolveOptions { nix_eval: Some(eval()), offline: true, ..opts() }), R::Offline);
+        assert_eq!(reason(opts()), R::NotRequested);
         std::env::remove_var(cache::CACHE_ENV);
     }
 

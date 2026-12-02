@@ -296,15 +296,26 @@ fn the_flag_off_path_emits_no_tier_metadata_at_all() {
 #[test]
 fn degraded_output_differs_from_flag_off_only_by_tier_metadata() {
     // SC-003. Strip the two fields that vary per run, then compare.
+    //
+    // Spec 1678: C219 says why the evaluation established no compiler, which
+    // is the tier's own metadata too. It is stripped here and asserted below,
+    // so each document's reason is checked positively.
+    let c219_reason = |d: &Value| -> Option<String> {
+        let v = d["metadata"]["properties"]
+            .as_array()?
+            .iter()
+            .find(|p| p["name"] == "waybill:ghc-boot-libraries")?["value"]
+            .as_str()?
+            .to_string();
+        serde_json::from_str::<Value>(&v).ok()?["reason"].as_str().map(str::to_string)
+    };
     let strip = |mut d: Value| {
         d.as_object_mut().map(|o| o.remove("serialNumber"));
         d["metadata"].as_object_mut().map(|o| o.remove("timestamp"));
         if let Some(props) = d["metadata"]["properties"].as_array_mut() {
             props.retain(|p| {
-                !p["name"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .starts_with("waybill:nix-eval")
+                let n = p["name"].as_str().unwrap_or_default();
+                !n.starts_with("waybill:nix-eval") && n != "waybill:ghc-boot-libraries"
             });
         }
         d
@@ -312,6 +323,8 @@ fn degraded_output_differs_from_flag_off_only_by_tier_metadata() {
     let off = scan(&fixture("ifd"), &[], false);
     let degraded = scan(&fixture("ifd"), &["--nix-eval"], true);
     assert!(off.ok && degraded.ok);
+    assert_eq!(c219_reason(off.doc.as_ref().unwrap()).as_deref(), Some("not-requested"));
+    assert_eq!(c219_reason(degraded.doc.as_ref().unwrap()).as_deref(), Some("evaluation-failed"), "no `nix`: the tier ran and failed");
     assert_eq!(
         strip(off.doc.unwrap()),
         strip(degraded.doc.unwrap()),
