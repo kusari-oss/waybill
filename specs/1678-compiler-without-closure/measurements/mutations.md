@@ -29,3 +29,16 @@ Same discipline as above. 43 `s1678_*` tests per run.
 | S8 | `scan_cmd`: the Stack pass runs under the closure | `s1678_closure_wins_over_stack` |
 
 S5 is caught only by the unit test. In the integration test, the tampered cache entry differs in length from the locked body, so the size check (still intact under S5) rejects it. That is a real second defence, not a gap in the test.
+
+## Invariant I9 (found by the first corpus dispatch, run 46786384112)
+
+The first regeneration failed I9 (`compiler-supplied-non-runtime`) on all four Stack-locked goldens:
+- `hpack-lootbox`: `exceptions@0.10.4`;
+- `hpack-hs-opentelemetry`: `deepseq@1.5.0.0` and one other;
+- and the two `-no-generated-cabal` variants of each.
+
+A boot library the Stack pass versioned (C218) still carried the reader's test-suite scope. On the Nix path, `enrich` hands its boot set to milestone 1276's exemption; the Stack pass handed nothing. Fixed by `StackApplied::boot_names`, which joins the exemption set in `scan_cmd`.
+
+| ID | Mutation | Failed |
+|---|---|---|
+| S9 | `scan_cmd`: the Stack pass's boot names do not join the exemption set | `s1678_stack_boot_library_keeps_runtime_scope` |

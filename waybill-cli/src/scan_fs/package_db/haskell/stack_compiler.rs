@@ -266,7 +266,19 @@ fn mark_compiler_supplied(c: &mut ResolvedComponent) {
         .insert("waybill:unresolved-reason".to_string(), serde_json::Value::String(REASON_STACK_BOOT.to_string()));
 }
 
-/// Version the boot libraries of every package a lock governs, and return
+/// What the pass did, for C219 and for milestone 1276's scope exemption.
+#[derive(Debug, Default)]
+pub(crate) struct StackApplied {
+    /// One per locked project, in `projects` order.
+    pub(crate) outcomes: Vec<CompilerOutcome>,
+    /// The names this pass classified as boot libraries, versioned or not.
+    /// They join the nixpkgs pass's `boot_libraries`, so a reader's
+    /// non-runtime scope on a library the compiler supplies is withdrawn here
+    /// as it is there (invariant I9).
+    pub(crate) boot_names: std::collections::BTreeSet<String>,
+}
+
+/// Version the boot libraries of every package a lock governs, and report
 /// each locked project's outcome for C219. Renames are recorded so edges
 /// can be rewritten (#980).
 pub(crate) fn apply(
@@ -276,8 +288,9 @@ pub(crate) fn apply(
     source: &dyn SnapshotSource,
     offline: bool,
     renames: &mut Vec<(String, String)>,
-) -> Vec<CompilerOutcome> {
+) -> StackApplied {
     let outcomes: Vec<CompilerOutcome> = projects.iter().map(|p| resolve(p, root, source, offline)).collect();
+    let mut boot_names = std::collections::BTreeSet::new();
     let table = boot_table::table();
     let union = table.all_names();
     let mut versioned = 0usize;
@@ -309,6 +322,7 @@ pub(crate) fn apply(
                 if !names.contains(&c.name) {
                     continue;
                 }
+                boot_names.insert(c.name.clone());
                 match table.version_of(&p.release.version, &c.name, &p.system) {
                     Some(v) => {
                         apply_compiler_version(c, &p.release, v, false, renames);
@@ -322,6 +336,7 @@ pub(crate) fn apply(
                 }
             }
             None if union.contains(&c.name) => {
+                boot_names.insert(c.name.clone());
                 mark_compiler_supplied(c);
                 supplied += 1;
             }
@@ -337,7 +352,7 @@ pub(crate) fn apply(
             "stack-compiler: boot libraries of Stack-locked packages (spec 1678)"
         );
     }
-    outcomes
+    StackApplied { outcomes, boot_names }
 }
 
 #[cfg(test)]

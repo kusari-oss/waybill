@@ -4844,13 +4844,13 @@ pub async fn execute(
     // `is_enrichable` there (FR-002: a lock outranks evaluation for the
     // packages it governs). Not under the closure, which is the only source
     // when present (FR-010).
-    let stack_compiler_outcomes = if matches!(nix_closure, Some(Ok(_))) {
-        Vec::new()
+    let stack_applied = if matches!(nix_closure, Some(Ok(_))) {
+        scan_fs::package_db::haskell::stack_compiler::StackApplied::default()
     } else {
         use scan_fs::package_db::haskell::{stack_compiler, stack_projects};
         let projects = stack_projects(&root_path, &exclude_set);
         let mut renames: Vec<(String, String)> = Vec::new();
-        let outcomes = stack_compiler::apply(
+        let applied = stack_compiler::apply(
             &mut components,
             &root_path,
             &projects,
@@ -4867,7 +4867,7 @@ pub async fn execute(
                 "stack-compiler: rewrote dependency-edge endpoints after version assignment"
             );
         }
-        outcomes
+        applied
     };
     let mut nixpkgs_haskell_summary = {
         use scan_fs::package_db::nix::haskell_packages as nhp;
@@ -4900,7 +4900,7 @@ pub async fn execute(
     // per locked Stack project.
     let non_closure_compilers = scan_fs::package_db::nix::haskell_packages::project_compiler::NonClosureCompilers {
         eval: nixpkgs_haskell_summary.as_ref().and_then(|s| s.project_compiler.clone()),
-        stack: stack_compiler_outcomes,
+        stack: stack_applied.outcomes.clone(),
     };
     // #980 (invariant I2): the pass assigns versions, which changes component
     // PURLs, and the dependency graph keys on PURLs. The edges were built
@@ -5497,11 +5497,17 @@ pub async fn execute(
         // exempts nothing (FR-005). Measured: `haskell-aeson` is exactly that
         // case, and one of its components would be wrongly exempted by a set
         // assembled any other way (findings F2).
+        //
+        // Spec 1678 — the boot libraries the Stack pass classified join it, so
+        // a Stack project's are exempt exactly as a Nix project's are
+        // (invariant I9).
         let boot_libraries: std::collections::HashSet<String> = nixpkgs_haskell_summary
             .as_ref()
             .and_then(|s| s.boot_libraries.clone())
-            .map(|b| b.into_iter().collect())
-            .unwrap_or_default();
+            .into_iter()
+            .flatten()
+            .chain(stack_applied.boot_names.iter().cloned())
+            .collect();
         // #1283 (invariant I9) — the direct origin milestone 1276 left open: a
         // reader's own non-runtime scope on a package the compiler supplies.
         // Before the propagation, so the withdrawn mark seeds nothing.

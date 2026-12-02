@@ -534,3 +534,35 @@ fn s1678_two_locks_two_compilers() {
     assert_eq!(v["projects"].as_array().map(Vec::len), Some(2), "{v}");
     assert!(v.get("reason").is_none(), "{v}");
 }
+
+/// Invariant I9 (milestone 1276 / #1283): a boot library the compiler
+/// supplies carries no non-runtime scope. On the corpus, `exceptions`
+/// declared only by a test suite failed I9 until the Stack pass's boot names
+/// joined the exemption.
+#[test]
+fn s1678_stack_boot_library_keeps_runtime_scope() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), "waybill-fixture-dep");
+    std::fs::write(
+        p.path().join("waybill-fixture-app.cabal"),
+        "cabal-version: 2.4\nname: waybill-fixture-app\nversion: 0.1.0.0\nlicense: BSD-3-Clause\n\n\
+         library\n    exposed-modules: Fixture\n    build-depends: waybill-fixture-dep\n    default-language: Haskell2010\n\n\
+         test-suite spec\n    type: exitcode-stdio-1.0\n    main-is: Spec.hs\n    build-depends: exceptions\n    default-language: Haskell2010\n",
+    )
+    .unwrap();
+    let cache = seeded(&body);
+    let d = scan_with(p.path(), None, &[], Some(cache.path()));
+    let e = hackage(&d, "exceptions");
+    assert_eq!(prop(e, C218).as_deref(), Some("ghc-9.10.3"), "CONTROL: the Stack pass versioned it");
+    assert_ne!(e["scope"], "excluded", "a compiler-supplied library is not absent from the artifact: {e:#}");
+    // CONTROL: a non-boot test-only dependency is still marked.
+    std::fs::write(
+        p.path().join("waybill-fixture-app.cabal"),
+        "cabal-version: 2.4\nname: waybill-fixture-app\nversion: 0.1.0.0\nlicense: BSD-3-Clause\n\n\
+         library\n    exposed-modules: Fixture\n    build-depends: waybill-fixture-dep\n    default-language: Haskell2010\n\n\
+         test-suite spec\n    type: exitcode-stdio-1.0\n    main-is: Spec.hs\n    build-depends: waybill-fixture-test-only\n    default-language: Haskell2010\n",
+    )
+    .unwrap();
+    let d = scan_with(p.path(), None, &[], Some(cache.path()));
+    assert_eq!(hackage(&d, "waybill-fixture-test-only")["scope"], "excluded", "CONTROL: test-only scope is emitted");
+}
