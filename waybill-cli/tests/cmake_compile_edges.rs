@@ -155,11 +155,11 @@ fn us3_same_named_declarations_pair_and_different_names_do_not() {
 }
 
 // ---------------------------------------------------------------------
-// Spec 1677 (#1757, contract C6): specs/1677-compile-edge-rule-rank/
+// Spec 1680 (#1757, contract C6): specs/1680-compile-edge-rule-rank/
 // measurements/us1-tie.md. A wrapper-named fetch survives beside a search
 // of the same name (R7.1 pairs by declared name); `b.c` includes only the
 // installed ZLIB prefix (rule 3), so its edge and C245 `compile-include`
-// belong to the search. Before 1677 they went to the fetch: FetchContent
+// belong to the search. Before 1680 they went to the fetch: FetchContent
 // ranks 0, and `pkg:generic/ZLib@1.3` sorts before `pkg:generic/zlib`.
 // ---------------------------------------------------------------------
 
@@ -196,8 +196,8 @@ fn settlement_basis(s: &Scan, purl: &str) -> BTreeSet<String> {
 /// The top project declares only the search and compiles only the installed
 /// prefix: it has no edge to the fetch its sub-project declares.
 #[test]
-fn us1677_an_installed_prefix_include_is_not_a_same_named_fetch() {
-    for (config, fetch) in [("c1677-fc-wrapper-split", "pkg:generic/zlib@1.3"), ("c1677-ep-case-split", "pkg:generic/ZLib@1.3")] {
+fn us1680_an_installed_prefix_include_is_not_a_same_named_fetch() {
+    for (config, fetch) in [("c1680-fc-wrapper-split", "pkg:generic/zlib@1.3"), ("c1680-ep-case-split", "pkg:generic/ZLib@1.3")] {
         let (_f, s) = scan_checked(config);
         assert!(cdx_dangling_targets(&s.cdx).is_empty(), "{config}");
         assert_eq!(names(&s, "zlib"), BTreeSet::from([fetch.to_string(), "pkg:generic/zlib".to_string()]), "{config}");
@@ -217,8 +217,8 @@ fn us1677_an_installed_prefix_include_is_not_a_same_named_fetch() {
 /// In `fc-wrapper-same` deduplication merges the search into the fetch, and the
 /// edge to the merged component is kept.
 #[test]
-fn us1677_same_owner_compile_include_stays_off_the_fetch() {
-    let (_f, s) = scan_checked("c1677-fc-wrapper-same");
+fn us1680_same_owner_compile_include_stays_off_the_fetch() {
+    let (_f, s) = scan_checked("c1680-fc-wrapper-same");
     assert!(cdx_dangling_targets(&s.cdx).is_empty());
     assert_eq!(names(&s, "zlib"), BTreeSet::from(["pkg:generic/zlib@1.3".to_string()]));
     assert!(depends_on(&s, "us1").contains("pkg:generic/zlib@1.3"));
@@ -226,7 +226,7 @@ fn us1677_same_owner_compile_include_stays_off_the_fetch() {
     let cov = coverage_bt(&s).unwrap();
     assert_eq!((cov["compile-edges"].clone(), cov["compile-edges-dropped"].clone()), (1.into(), 0.into()), "{cov}");
 
-    let (_f, s) = scan_checked("c1677-ep-case-same");
+    let (_f, s) = scan_checked("c1680-ep-case-same");
     assert!(cdx_dangling_targets(&s.cdx).is_empty());
     assert_eq!(
         names(&s, "zlib"),

@@ -467,7 +467,7 @@ fn build_only_entries(
 
 /// The declarations a compile include can name, by lower-cased name.
 ///
-/// Spec 1677 (#1757): the rule that resolved the include decides the kind of
+/// Spec 1680 (#1757): the rule that resolved the include decides the kind of
 /// declaration it names. Rules 1–2 look at a fetch's own source tree, and rule
 /// 3 at a package search's install prefix
 /// ([`build_tree::compile_db::RuleKind`]). Within a kind, FetchContent ranks 0,
@@ -480,7 +480,7 @@ fn build_only_entries(
 /// whose mixed-case archive name sorts first (`pkg:generic/ZLib@1.3` <
 /// `pkg:generic/zlib`). The include gave the project a false edge to the fetch,
 /// and put C245 `compile-include` on it. See
-/// specs/1677-compile-edge-rule-rank/measurements/us1-tie.md.
+/// specs/1680-compile-edge-rule-rank/measurements/us1-tie.md.
 struct Candidates {
     by_kind: BTreeMap<(String, build_tree::compile_db::RuleKind), (usize, String, usize)>,
     by_name: BTreeMap<String, (usize, String, usize)>,
@@ -1671,9 +1671,9 @@ fn build_cmake_entry(
 mod tests {
     use super::*;
 
-    /// Spec 1677 (#1757), contract C6: the rule that resolved an include picks
+    /// Spec 1680 (#1757), contract C6: the rule that resolved an include picks
     /// the declaration kind; rank then PURL break ties within it; a name with no
-    /// declaration of that kind keeps the pre-1677 choice.
+    /// declaration of that kind keeps the pre-1680 choice.
     #[test]
     fn compile_candidates_follow_the_rule_kind() {
         use build_tree::compile_db::RuleKind::{Fetch, Search};

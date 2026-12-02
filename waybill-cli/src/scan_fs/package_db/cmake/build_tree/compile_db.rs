@@ -243,7 +243,7 @@ pub(crate) fn canonical_lenient(p: &Path) -> PathBuf {
     }
 }
 
-/// Which kind of declaration a resolver rule identifies (spec 1677, #1757):
+/// Which kind of declaration a resolver rule identifies (spec 1680, #1757):
 /// rules 1–2 look at a fetch's own source tree, rule 3 at a package search's
 /// install prefix.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
