@@ -1,0 +1,13 @@
+cl-ninja-plain rc=0
+cl-ninja-launcher rc=0
+cl-ninja-system rc=0
+cl-nmakemakefiles-plain rc=0
+cl-nmakemakefiles-launcher rc=0
+cl-nmakemakefiles-system rc=0
+clang-cl-ninja-plain rc=0
+clang-cl-ninja-launcher rc=0
+clang-cl-ninja-system rc=0
+clang-cl-nmakemakefiles-plain rc=0
+clang-cl-nmakemakefiles-launcher rc=0
+clang-cl-nmakemakefiles-system rc=0
+cmake version 4.4.5

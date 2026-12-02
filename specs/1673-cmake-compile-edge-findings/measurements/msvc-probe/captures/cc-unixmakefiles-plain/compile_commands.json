@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/home/runner/work/waybill/waybill/out/_work/cc-unixmakefiles-plain",
+  "command": "/usr/bin/cc  -I/home/runner/work/waybill/waybill/specs/1673-cmake-compile-edge-findings/measurements/msvc-probe/project/inc -I/home/runner/work/waybill/waybill/specs/1673-cmake-compile-edge-findings/measurements/msvc-probe/prefix/include  -o CMakeFiles/app.dir/app.c.o -c /home/runner/work/waybill/waybill/specs/1673-cmake-compile-edge-findings/measurements/msvc-probe/project/app.c",
+  "file": "/home/runner/work/waybill/waybill/specs/1673-cmake-compile-edge-findings/measurements/msvc-probe/project/app.c",
+  "output": "CMakeFiles/app.dir/app.c.o"
+}
+]

@@ -1,0 +1,8 @@
+[
+{
+  "directory": "@BUILD@",
+  "command": "/usr/bin/cc -I@BUILD@/include -o CMakeFiles/app.dir/app.c.o -c @SRC@/app.c",
+  "file": "@SRC@/app.c",
+  "output": "@BUILD@/CMakeFiles/app.dir/app.c.o"
+}
+]
