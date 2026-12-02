@@ -737,6 +737,21 @@ pub struct ScanArgs {
     )]
     pub nix_closure_attr: Option<String>,
 
+    /// Wall-clock budget, in seconds, for acquiring and querying the
+    /// closure (#1785). Defaults to 300. Nix fetches while it evaluates, so
+    /// the budget covers both, and a first run with `--nix-allow-ifd` also
+    /// builds the import-from-derivation inputs inside it. A closure that
+    /// outlasts it degrades with C190 `budget-exceeded`.
+    ///
+    /// There is no unbounded setting; `0` is rejected.
+    #[arg(
+        long = "nix-closure-timeout-secs",
+        value_name = "SECS",
+        requires = "nix_closure",
+        value_parser = clap::value_parser!(u64).range(1..)
+    )]
+    pub nix_closure_timeout_secs: Option<u64>,
+
     /// Fail the scan when the closure root's built output could not be read.
     ///
     /// `--nix-closure` reads the outputs of closure members that are already
@@ -4763,7 +4778,7 @@ pub async fn execute(
                 let started = std::time::Instant::now();
                 let cfg = closure::ClosureConfig::from_flags(
                     args.nix_closure_attr.clone(),
-                    None,
+                    args.nix_closure_timeout_secs,
                     ifd_policy,
                 );
                 // The platform must be explicit for evaluation to stay pure;
@@ -9375,6 +9390,7 @@ mod tests {
             nix_eval_timeout_secs: None,
             nix_closure: false,
             nix_closure_attr: None,
+            nix_closure_timeout_secs: None,
             nix_closure_require_root_contents: false,
             nix_allow_ifd: false,
             no_nixpkgs_haskell: false,
