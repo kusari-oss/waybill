@@ -20,6 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **Linear cost.** The compile-edge pass took 51.9 s of a 52.5 s scan at 4,100 units and 1,000 packages. Install prefixes are now indexed once per build directory and each distinct include is resolved once: 0.018 / 0.109 / 1.007 s at 410 / 4,100 / 41,000 units, with output unchanged.
   - **MSVC system includes.** `cl`'s `-external:I<dir>` and clang-cl's `-imsvc<dir>` are now read as include directories.
   - Scans without `--cmake-build-tree` are unchanged. Zero new Cargo dependencies.
+- **`--cmake-build-tree`: a compile include names the declaration kind the rule that matched it identifies (#1757, spec 1680).** An include in a fetch's source tree (rules 1–2) names the fetch; one under a `<Name>_DIR` install prefix (rule 3) names the package search. Ranking by mechanism alone sent an installed prefix's include to a same-named fetch (a wrapper-named FetchContent, or an ExternalProject whose mixed-case name sorts first), giving the project a false compile edge and C245 `compile-include` on the fetch. Reproduced on four real CMake 3.31.6 and 4.4.5 trees; a name with no declaration of the matching kind keeps its earlier target, and every other build-tree fixture is byte-identical. Zero new Cargo dependencies.
 
 ## [0.19.0] - 2026-12-02
 

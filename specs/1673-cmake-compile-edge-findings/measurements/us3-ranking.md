@@ -90,6 +90,8 @@ rank by the resolution rule, not by mechanism: rules 1–2 identify a fetch, and
 rule 3 identifies a package search. That isn't reproduced, so FR-003 holds it
 back. Filed as #1757.
 
+*Follow-up (2026-12-01):* spec 1680 reproduced it with a wrapper-named FetchContent (rank 0) and a mixed-case archive-named ExternalProject beside `find_package(ZLIB)`. In the split-owner layouts the project got a false edge to the fetch. It now ranks by the matching rule; see `specs/1680-compile-edge-rule-rank/measurements/us1-tie.md`.
+
 ## Close (T031a)
 
 The `compile_edges` comment now states the ranks as they are and why. The tests
