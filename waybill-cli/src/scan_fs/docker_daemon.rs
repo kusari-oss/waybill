@@ -22,8 +22,10 @@ use anyhow::{bail, Context, Result};
 #[derive(Debug, PartialEq, Eq)]
 pub enum InspectOutcome {
     /// `docker image inspect <ref>` succeeded — the image is cached
-    /// locally and can be exported via [`save`].
-    Present,
+    /// locally and can be exported via [`save`]. `repo_digests` is the
+    /// image's `RepoDigests`: `<repository>@sha256:<hex>` for each
+    /// registry digest Docker recorded on pull or push.
+    Present { repo_digests: Vec<String> },
     /// `docker` ran but the image is not in the local cache (exit !=
     /// 0 from `docker image inspect`).
     Absent,
@@ -47,11 +49,25 @@ pub enum InspectOutcome {
 ///   command fails before exec).
 pub fn inspect(image_ref: &str) -> InspectOutcome {
     let mut cmd = Command::new("docker");
-    cmd.args(["image", "inspect", image_ref])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    match cmd.status() {
-        Ok(status) if status.success() => InspectOutcome::Present,
+    cmd.args([
+        "image",
+        "inspect",
+        "--format",
+        "{{json .RepoDigests}}",
+        image_ref,
+    ])
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null());
+    match cmd.output() {
+        Ok(out) if out.status.success() => {
+            // `null` for an image with none; an unparseable line is
+            // treated the same, since it only costs the digest.
+            let repo_digests = serde_json::from_slice::<Option<Vec<String>>>(&out.stdout)
+                .ok()
+                .flatten()
+                .unwrap_or_default();
+            InspectOutcome::Present { repo_digests }
+        }
         Ok(_) => InspectOutcome::Absent,
         Err(e) => {
             tracing::debug!(
@@ -61,6 +77,57 @@ pub fn inspect(image_ref: &str) -> InspectOutcome {
             );
             InspectOutcome::DockerUnavailable
         }
+    }
+}
+
+/// The registry digest (lowercase hex, no `sha256:`) of `image_ref`
+/// among its `RepoDigests`: the one entry whose repository is
+/// `image_ref`'s, both in Docker's normalized form (`alpine` is
+/// `docker.io/library/alpine`). `None` when no entry matches, or when
+/// several do, since nothing says which one the tag points at.
+pub fn registry_digest(image_ref: &str, repo_digests: &[String]) -> Option<String> {
+    let wanted = normalized_repository(image_ref)?;
+    let mut matches = repo_digests.iter().filter_map(|entry| {
+        let (repo, digest) = entry.split_once("@sha256:")?;
+        (normalized_repository(repo)? == wanted).then_some(digest)
+    });
+    let digest = matches.next()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    Some(digest.to_ascii_lowercase())
+}
+
+/// `<registry>/<repository>` of a reference, tag and digest dropped, as
+/// Docker normalizes it: no registry means `docker.io`, `index.docker.io`
+/// is `docker.io`, and a single-segment Docker Hub name gains `library/`.
+fn normalized_repository(reference: &str) -> Option<String> {
+    let head = reference.split_once('@').map_or(reference, |(h, _)| h);
+    let path = match (head.rfind('/'), head.rfind(':')) {
+        (Some(s), Some(c)) if c > s => &head[..c],
+        (None, Some(c)) => &head[..c],
+        _ => head,
+    };
+    if path.is_empty() {
+        return None;
+    }
+    let (registry, repository) = match path.split_once('/') {
+        Some((first, rest))
+            if first.contains('.') || first.contains(':') || first == "localhost" =>
+        {
+            (first, rest)
+        }
+        _ => ("docker.io", path),
+    };
+    let registry = if registry == "index.docker.io" {
+        "docker.io"
+    } else {
+        registry
+    };
+    if registry == "docker.io" && !repository.contains('/') {
+        Some(format!("docker.io/library/{repository}"))
+    } else {
+        Some(format!("{registry}/{repository}"))
     }
 }
 
@@ -158,6 +225,35 @@ mod tests {
             }
         }
         assert_eq!(outcome, InspectOutcome::DockerUnavailable);
+    }
+
+    /// Each row is a wrong rule the matcher must not follow:
+    /// comparing un-normalized names (`alpine` vs `docker.io/library/
+    /// alpine`), taking a digest from another repository the image was
+    /// retagged into, and guessing when the repository has two digests.
+    #[test]
+    fn registry_digest_matches_only_the_scanned_repository() {
+        let (y, z) = ("y".repeat(64), "z".repeat(64));
+        let cases: [(&str, Vec<String>, Option<&str>); 3] = [
+            (
+                "alpine:3.19",
+                vec![format!("ecr.example/alpine@sha256:{z}"), format!("alpine@sha256:{y}")],
+                Some(&y),
+            ),
+            ("acme/app:v1", vec![format!("acme/other@sha256:{z}")], None),
+            (
+                "docker.io/acme/app:v1",
+                vec![format!("acme/app@sha256:{y}"), format!("acme/app@sha256:{z}")],
+                None,
+            ),
+        ];
+        for (image_ref, repo_digests, want) in cases {
+            assert_eq!(
+                registry_digest(image_ref, &repo_digests).as_deref(),
+                want,
+                "{image_ref} {repo_digests:?}"
+            );
+        }
     }
 
     #[test]

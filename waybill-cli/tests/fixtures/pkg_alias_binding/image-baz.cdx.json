@@ -112,7 +112,7 @@
         {
           "comment": "auto-detected from resolved image reference",
           "type": "distribution",
-          "url": "waybill-test:latest@sha256:13883c6ca07b46d00f98f78f721e62c66bc9a4e8304e19d5a58cde73067bbcf0"
+          "url": "waybill-test:latest"
         },
         {
           "comment": "source-tier SBOM that produced this build/deployment",

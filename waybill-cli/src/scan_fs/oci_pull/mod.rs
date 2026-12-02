@@ -72,6 +72,18 @@ use anyhow::{bail, Context, Result};
 use registry::{ManifestOrIndex, RegistryClient};
 use tarball::PulledLayer;
 
+/// A pulled image: the tempdir holding `<tempdir>/image.tar`, and the
+/// registry digest of the reference as given.
+pub struct PulledImage {
+    /// Keep alive through the subsequent `docker_image::extract` call.
+    pub tempdir: tempfile::TempDir,
+    /// Lowercase hex SHA-256 of the manifest bytes the registry returned
+    /// for the reference as given: the index's when the reference
+    /// resolves to a multi-arch index, so `--image-platform` never
+    /// changes it.
+    pub registry_digest: String,
+}
+
 /// Pull an OCI image reference and write a docker-save-format
 /// tarball to a tempdir. Returns the TempDir handle so the
 /// caller can keep it alive through the subsequent
@@ -103,7 +115,7 @@ pub async fn pull_to_tarball(
     // matcher, additional CA bundle, skip-verify boolean). Passed
     // unmodified into `RegistryClient::new`. Zero-cost when default.
     tls_config: &RegistryTlsConfig,
-) -> Result<tempfile::TempDir> {
+) -> Result<PulledImage> {
     let mut reference = reference::parse_reference(image_ref)
         .with_context(|| format!("parsing OCI image reference `{image_ref}`"))?;
     // Resolve the target platform: explicit `--image-platform`
@@ -145,7 +157,8 @@ pub async fn pull_to_tarball(
     // (manifest list), resolve the platform-specific manifest and
     // re-fetch with the digest. Single-platform manifests are
     // returned directly.
-    let manifest = match client.fetch_manifest(&reference).await? {
+    let (fetched, registry_digest) = client.fetch_manifest(&reference).await?;
+    let manifest = match fetched {
         ManifestOrIndex::Manifest(m) => m,
         ManifestOrIndex::Index(idx) => {
             // oci-spec's Descriptor exposes platform / digest /
@@ -175,7 +188,7 @@ pub async fn pull_to_tarball(
             // Re-fetch with the platform-specific digest.
             reference.digest = Some(chosen_digest);
             reference.tag = None;
-            match client.fetch_manifest(&reference).await? {
+            match client.fetch_manifest(&reference).await?.0 {
                 ManifestOrIndex::Manifest(m) => m,
                 ManifestOrIndex::Index(_) => {
                     bail!("expected a single-platform manifest after resolving image index, got nested index")
@@ -218,7 +231,10 @@ pub async fn pull_to_tarball(
     let tarball_path = tempdir.path().join("image.tar");
     tarball::assemble_docker_save_tarball(&config_bytes, &layers, image_ref, &tarball_path)
         .context("assembling docker-save-format tarball from pulled image")?;
-    Ok(tempdir)
+    Ok(PulledImage {
+        tempdir,
+        registry_digest,
+    })
 }
 
 // -----------------------------------------------------------------
@@ -309,7 +325,7 @@ pub async fn try_fetch_referrer_sbom(
     let client = RegistryClient::new(&reference, None, creds_dir, tls_config)?;
 
     // Step 2: fetch manifest → resolve single-platform digest.
-    match client.fetch_manifest(&reference).await? {
+    match client.fetch_manifest(&reference).await?.0 {
         ManifestOrIndex::Manifest(_) => {
             // Reference was already a single-platform manifest; its digest is
             // whatever the operator supplied (or a tag we need to re-resolve).

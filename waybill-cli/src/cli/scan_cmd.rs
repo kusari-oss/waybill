@@ -2573,22 +2573,16 @@ fn assemble_manual_identifiers(args: &ScanArgs) -> Vec<waybill::binding::identif
 /// the canonical shape is `image:<registry>/<name>:<tag>@sha256:<digest>`
 /// with documented omissions when components are missing.
 ///
-/// This helper attempts:
-/// 1. If the user passed `--image <ref>` and `<ref>` is NOT a tarball
-///    file (i.e., an OCI ref like `docker.io/foo/bar:v1`), parse it
-///    and combine with the extracted manifest_digest to synthesize the
-///    full form.
-/// 2. If the user passed a tarball file, use the extracted `repo_tag`
-///    (typically `name:tag`) plus `manifest_digest`. The registry
-///    portion is omitted when not present in `repo_tag`.
-/// 3. If neither yields a usable shape, emit just the digest:
-///    `image:@sha256:<manifest_digest>` (rare — defensive fallback).
-///
-/// Returns `None` when neither field is populated — the scan still
-/// emits without the auto-detected `image:` identifier.
+/// The name part comes from the `--image` reference when it is not a
+/// file, else from the tarball's `RepoTags` (no `RepoTags`, no
+/// identifier). The digest is only ever a registry digest: the one
+/// pinned in the reference (`ref@sha256:<hex>`), else
+/// `registry_digest`, the one the image source observed. A tarball
+/// file has neither, so its identifier has no digest.
 fn image_auto_identifier(
     extracted: Option<&scan_fs::docker_image::ExtractedImage>,
     image_arg: Option<&Path>,
+    registry_digest: Option<&str>,
 ) -> Option<waybill::binding::identifiers::Identifier> {
     let extracted = extracted?;
     // Prefer the user-supplied reference when it's an OCI ref (not a
@@ -2613,31 +2607,19 @@ fn image_auto_identifier(
     } else {
         (None, String::new(), None)
     };
-    // The manifest digest is the SHA-256 of the docker-save manifest.json.
-    // It's a stable identifier for THIS specific image artifact even if
-    // it differs from the upstream registry's content digest. Operators
-    // who need the registry-side digest can pass `--image-id
-    // <ref>@sha256:<their-digest>` manually; auto-detection's job
-    // is to emit a maximally-informative identifier from what waybill
-    // can observe.
-    let digest = if extracted.manifest_digest.is_empty() {
-        None
-    } else {
-        Some(extracted.manifest_digest.as_str())
-    };
-    if name.is_empty() && digest.is_none() {
+    if name.is_empty() {
         return None;
     }
+    // Never a hash of the docker-save `manifest.json`: waybill writes
+    // that file itself for registry and podman sources, and it varies
+    // with the tag and the Docker version, so it matches no registry.
+    let digest = arg_str
+        .and_then(|s| s.split_once("@sha256:"))
+        .map(|(_, d)| d)
+        .or(registry_digest);
     waybill::binding::identifiers::auto_detect::image_reference_to_identifier(
         registry.as_deref(),
-        if name.is_empty() {
-            // Fall back to a name pulled from `target_name` (which the
-            // scan has access to elsewhere) — but the safest defensive
-            // choice when we can't extract a name is to skip emission.
-            return None;
-        } else {
-            &name
-        },
+        &name,
         tag.as_deref(),
         digest,
     )
@@ -2649,11 +2631,8 @@ fn image_auto_identifier(
 /// or is the literal `localhost`, it's a registry; otherwise the whole
 /// thing is the name. The tag is the LAST `:`-separated piece IF that
 /// piece contains no `/`. Digest portions (`@sha256:...`) are stripped
-/// before parsing — the digest is extracted from the docker-save
-/// manifest, not the user-supplied reference.
+/// before parsing; [`image_auto_identifier`] reads them separately.
 fn parse_image_ref_components(raw: &str) -> (Option<String>, String, Option<String>) {
-    // Strip any trailing `@sha256:...` portion — digest is sourced
-    // from the extracted-image state, not the reference string.
     let raw = match raw.find("@sha256:") {
         Some(i) => &raw[..i],
         None => raw,
@@ -3016,6 +2995,16 @@ fn canonicalize_for_collision(path: &Path) -> PathBuf {
     }
 }
 
+/// A `--image <ref>` resolved by one of the `--image-src` sources.
+struct ResolvedImage {
+    tarball: PathBuf,
+    /// The registry digest the source observed (lowercase hex, no
+    /// `sha256:`): the manifest or index digest the registry returned
+    /// for a pull, the matching `RepoDigests` entry for the docker
+    /// daemon, never one for podman.
+    registry_digest: Option<String>,
+}
+
 /// Resolve an `--image <ref>` OCI reference to a `docker save`-format
 /// tarball on disk by trying each source in `args.image_src` in order.
 /// First hit wins. The `tempdir` slot is populated with the holder
@@ -3029,7 +3018,7 @@ async fn resolve_image_ref(
     args: &ScanArgs,
     tempdir: &mut Option<tempfile::TempDir>,
     selected_source: &mut Option<ImageSource>,
-) -> anyhow::Result<PathBuf> {
+) -> anyhow::Result<ResolvedImage> {
     #[cfg(feature = "oci-registry")]
     {
         let archive_path = std::path::Path::new(arg_str);
@@ -3058,7 +3047,7 @@ async fn resolve_image_ref(
                     continue;
                 }
                 match scan_fs::docker_daemon::inspect(arg_str) {
-                    scan_fs::docker_daemon::InspectOutcome::Present => {
+                    scan_fs::docker_daemon::InspectOutcome::Present { repo_digests } => {
                         tracing::info!(
                             image_ref = arg_str,
                             "found image in local docker daemon; exporting via `docker save`"
@@ -3069,7 +3058,13 @@ async fn resolve_image_ref(
                         scan_fs::docker_daemon::save(arg_str, &tarball)?;
                         *tempdir = Some(td);
                         *selected_source = Some(ImageSource::Docker);
-                        return Ok(tarball);
+                        return Ok(ResolvedImage {
+                            tarball,
+                            registry_digest: scan_fs::docker_daemon::registry_digest(
+                                arg_str,
+                                &repo_digests,
+                            ),
+                        });
                     }
                     scan_fs::docker_daemon::InspectOutcome::Absent => {
                         tracing::info!(
@@ -3109,7 +3104,10 @@ async fn resolve_image_ref(
                         );
                         *tempdir = Some(td);
                         *selected_source = Some(ImageSource::Podman);
-                        return Ok(tarball);
+                        return Ok(ResolvedImage {
+                            tarball,
+                            registry_digest: None,
+                        });
                     }
                     Err(e) => {
                         tracing::info!(
@@ -3148,7 +3146,7 @@ async fn resolve_image_ref(
                         &args.registry_ca_cert,
                         args.insecure_tls_skip_verify,
                     )?;
-                    let td = scan_fs::oci_pull::pull_to_tarball(
+                    let pulled = scan_fs::oci_pull::pull_to_tarball(
                         arg_str,
                         args.image_platform.as_deref(),
                         cache_size_cap,
@@ -3156,10 +3154,13 @@ async fn resolve_image_ref(
                         &tls_config,
                     )
                     .await?;
-                    let tarball = td.path().join("image.tar");
-                    *tempdir = Some(td);
+                    let tarball = pulled.tempdir.path().join("image.tar");
+                    *tempdir = Some(pulled.tempdir);
                     *selected_source = Some(ImageSource::Remote);
-                    return Ok(tarball);
+                    return Ok(ResolvedImage {
+                        tarball,
+                        registry_digest: Some(pulled.registry_digest),
+                    });
                 }
                 #[cfg(not(feature = "oci-registry"))]
                 {
@@ -3822,6 +3823,9 @@ pub async fn execute(
     // dispatch, so the C124 `waybill:image-source` annotation
     // can be emitted (conditional per FR-005 byte-identity).
     let mut selected_image_source: Option<ImageSource> = None;
+    // The registry digest the winning source observed, for the
+    // auto-detected `image:` identifier.
+    let mut image_registry_digest: Option<String> = None;
 
     // #1170 — the operator naming `--image` IS naming the document's
     // subject, so the root selector must not let a package found inside
@@ -3860,8 +3864,15 @@ pub async fn execute(
                 let arg_str = archive.to_str().context(
                     "--image argument is not valid UTF-8 — required for OCI ref parsing",
                 )?;
-                resolve_image_ref(arg_str, &args, &mut _image_tempdir, &mut selected_image_source)
-                    .await?
+                let resolved = resolve_image_ref(
+                    arg_str,
+                    &args,
+                    &mut _image_tempdir,
+                    &mut selected_image_source,
+                )
+                .await?;
+                image_registry_digest = resolved.registry_digest;
+                resolved.tarball
             };
             tracing::info!(archive = %archive_path.display(), "extracting docker image");
             let extract_mode = if args.fast_container_extract {
@@ -4485,7 +4496,11 @@ pub async fn execute(
         if args.image.is_some() {
             // Image-tier auto-detection — synthesize the canonical
             // `image:` form from the resolved-image fields.
-            image_auto_identifier(_extracted.as_ref(), args.image.as_deref())
+            image_auto_identifier(
+                _extracted.as_ref(),
+                args.image.as_deref(),
+                image_registry_digest.as_deref(),
+            )
         } else {
             // Source-tier auto-detection — git-remote 3-step fallback.
             // Milestone 075 — `keep_credentials` boolean controls
@@ -10105,6 +10120,30 @@ mod tests {
     // ----------------------------------------------------------------
     // parse_image_ref_components — image-tier auto-detection helper
     // ----------------------------------------------------------------
+
+    /// A digest pinned in `--image ref@sha256:<hex>` is the
+    /// identifier's digest whatever the source observed. Catches the
+    /// pinned digest being stripped and replaced, as it used to be.
+    #[test]
+    fn image_auto_identifier_prefers_pinned_digest() {
+        let td = tempfile::tempdir().unwrap();
+        let extracted = scan_fs::docker_image::ExtractedImage {
+            rootfs: td.path().to_path_buf(),
+            tempdir: td,
+            repo_tag: None,
+            manifest_digest: "c".repeat(64),
+            distro_codename: None,
+            layer_path_map: Default::default(),
+        };
+        let pinned = format!("ghcr.io/acme/app:v1@sha256:{}", "a".repeat(64));
+        let id = image_auto_identifier(
+            Some(&extracted),
+            Some(Path::new(&pinned)),
+            Some(&"b".repeat(64)),
+        )
+        .unwrap();
+        assert_eq!(id.value.as_str(), pinned);
+    }
 
     #[test]
     fn parse_image_ref_full_form() {

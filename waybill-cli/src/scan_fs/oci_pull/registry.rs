@@ -136,29 +136,32 @@ impl RegistryClient {
     }
 
     /// Fetch the manifest for `reference`. Returns either a
-    /// single-platform manifest or a multi-platform index.
+    /// single-platform manifest or a multi-platform index, and the
+    /// lowercase hex SHA-256 of the bytes the registry returned: the
+    /// digest the registry knows that manifest or index by.
     /// Handles bearer-token retry transparently.
     pub(super) async fn fetch_manifest(
         &self,
         reference: &ImageReference,
-    ) -> Result<ManifestOrIndex> {
+    ) -> Result<(ManifestOrIndex, String)> {
         let url = manifest_url(reference, &self.tls_config);
         let body = self
             .fetch_with_auth_retry(&url, MANIFEST_MEDIA_TYPES, FetchTarget::Manifest)
             .await?;
         let content_type = body.content_type;
         let bytes = body.bytes;
+        let digest_hex = format!("{:x}", sha2::Sha256::digest(&bytes));
 
         // Dispatch on the response's content-type. Two flavors —
         // single manifest vs index/list.
         if is_index_media_type(&content_type) {
             let index: ImageIndex = serde_json::from_slice(&bytes)
                 .with_context(|| format!("parsing manifest list at {url}"))?;
-            return Ok(ManifestOrIndex::Index(index));
+            return Ok((ManifestOrIndex::Index(index), digest_hex));
         }
         let manifest: ImageManifest = serde_json::from_slice(&bytes)
             .with_context(|| format!("parsing manifest at {url}"))?;
-        Ok(ManifestOrIndex::Manifest(manifest))
+        Ok((ManifestOrIndex::Manifest(manifest), digest_hex))
     }
 
     /// Milestone 186 (#442) — fetch the raw manifest body (bytes only,

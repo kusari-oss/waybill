@@ -131,16 +131,10 @@ fn image_scan_auto_detects_image_identifier_in_canonical_shape() {
         .find(|r| r.get("type").and_then(|v| v.as_str()) == Some("distribution"))
         .expect("auto-detected image identifier rides type:distribution");
     let url = dist_entry["url"].as_str().expect("url present");
-    // Per Q3 canonical shape, the URL contains the registry/name:tag
-    // portion AND the @sha256:<digest> suffix.
-    assert!(
-        url.starts_with("docker.io/test/foo:v1"),
-        "expected canonical image: shape with registry/name:tag prefix; got {url}"
-    );
-    assert!(
-        url.contains("@sha256:"),
-        "expected @sha256:<digest> portion in canonical shape; got {url}"
-    );
+    // A tarball file has no registry digest, so `name:tag` from
+    // its RepoTags and no `@sha256:`. Catches a digest computed from the
+    // tarball's manifest.json creeping back in.
+    assert_eq!(url, "docker.io/test/foo:v1");
     assert_eq!(
         dist_entry["comment"].as_str(),
         Some("auto-detected from resolved image reference")

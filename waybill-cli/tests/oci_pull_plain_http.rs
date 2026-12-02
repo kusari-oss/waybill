@@ -325,3 +325,80 @@ async fn us1_url_scheme_in_image_does_not_imply_insecure() {
         "expected stderr to point at --insecure-registry. stderr:\n{stderr}",
     );
 }
+
+/// A tag that resolves to a multi-arch index gets the index's
+/// registry digest in the `image:` identifier, not the platform manifest
+/// waybill scanned, even under `--image-platform`. Catches hashing the
+/// scanned manifest, or the docker-save `manifest.json` waybill writes.
+#[tokio::test]
+async fn image_identifier_carries_index_digest() {
+    let server = MockServer::start().await;
+    let image = build_minimal_oci_image();
+    let repo = "acme/index-digest";
+    let manifest_digest = format!("sha256:{}", sha256_hex(&image.manifest_bytes));
+    // The platform manifest is served by digest, the index by tag.
+    mount_oci_endpoints(&server, repo, &manifest_digest, &image).await;
+    let entry = |arch: &str| {
+        json!({
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "size": image.manifest_bytes.len(),
+            "digest": manifest_digest,
+            "platform": {"architecture": arch, "os": "linux"},
+        })
+    };
+    let index_bytes = serde_json::to_vec(&json!({
+        "schemaVersion": 2,
+        "mediaType": "application/vnd.oci.image.index.v1+json",
+        "manifests": [entry("amd64"), entry("arm64")],
+    }))
+    .unwrap();
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/{repo}/manifests/v1")))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_bytes(index_bytes.clone())
+                .insert_header("content-type", "application/vnd.oci.image.index.v1+json"),
+        )
+        .mount(&server)
+        .await;
+
+    let uri = server.uri();
+    let hostport = uri.strip_prefix("http://").unwrap();
+    let tempdir = tempfile::tempdir().unwrap();
+    let output = tempdir.path().join("index.cdx.json");
+    let image_ref = format!("{hostport}/{repo}:v1");
+    let out = Command::new(mikebom_bin())
+        .args([
+            "sbom",
+            "scan",
+            "--image",
+            &image_ref,
+            "--image-src",
+            "remote",
+            "--image-platform",
+            "linux/arm64",
+            "--insecure-registry",
+            hostport,
+            "--format",
+            "cyclonedx-json",
+            "--output",
+            output.to_str().unwrap(),
+        ])
+        .output()
+        .expect("spawn waybill binary");
+    assert!(
+        out.status.success(),
+        "waybill stderr:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let cdx: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&output).unwrap()).unwrap();
+    let url = cdx["metadata"]["component"]["externalReferences"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["type"] == "distribution")
+        .and_then(|r| r["url"].as_str())
+        .expect("auto-detected image: identifier");
+    assert_eq!(url, format!("{image_ref}@sha256:{}", sha256_hex(&index_bytes)));
+}
