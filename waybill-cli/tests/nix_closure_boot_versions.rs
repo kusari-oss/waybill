@@ -285,7 +285,10 @@ fn bootstrap_member_edge_points_at_its_own_compilers_base() {
     let dep = depends_on(&s.cdx, DEP);
     assert!(dep.contains(&p10), "{DEP} -> {dep:?}");
     assert!(!dep.contains(&p8), "{DEP} -> {dep:?}");
-    // Nothing but the bootstrap-built member reaches the bootstrap's base.
+    // Nothing but the bootstrap-built member and the bootstrap compiler's own
+    // libraries reaches the bootstrap's base. Spec 1679 (#1759) adds the
+    // bootstrap compiler's whole set; 26 of its libraries depend on `base`
+    // (measured, specs/1679-bootstrap-boot-set/measurements/affected-tests.md).
     let into_p8: Vec<&str> = s.cdx["dependencies"]
         .as_array()
         .unwrap()
@@ -293,7 +296,12 @@ fn bootstrap_member_edge_points_at_its_own_compilers_base() {
         .filter(|d| d["dependsOn"].as_array().is_some_and(|t| t.iter().any(|x| x == &p8)))
         .filter_map(|d| d["ref"].as_str())
         .collect();
-    assert_eq!(into_p8, vec![BOOTTOOL]);
+    assert!(into_p8.contains(&BOOTTOOL), "{into_p8:?}");
+    let others: Vec<&str> = into_p8.iter().copied().filter(|r| *r != BOOTTOOL).collect();
+    assert_eq!(others.len(), 26, "{others:?}");
+    for r in others {
+        assert_eq!(prop(one(&s.cdx, r), C218).as_deref(), Some("ghc-binary-9.8.4"), "{r}");
+    }
 }
 
 #[test]

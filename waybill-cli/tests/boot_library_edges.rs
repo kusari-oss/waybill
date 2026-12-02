@@ -389,11 +389,29 @@ const ADDED_WITH_PRIM: &[&str] = &[
     "transformers@0.6.1.1", "unix@2.8.7.0", "ghc-prim@0.11.0",
 ];
 
+/// What spec 1679 (#1759) adds on this fixture: `ghc-binary-9.8.4`'s 37
+/// libraries for linux, less the 10 already held: `base@4.19.2.0` and
+/// `stm@2.5.3.1` (`PRESENT_BEFORE`), and 8 that spec 1655 adds (in
+/// `ADDED_WITH_PRIM`). Measured in
+/// `specs/1679-bootstrap-boot-set/measurements/affected-tests.md`.
+const SPEC_1679_ADDED: &[&str] = &[
+    "Cabal-syntax@3.10.3.0", "Cabal@3.10.3.0", "binary@0.8.9.1", "bytestring@0.12.1.0", "containers@0.6.8",
+    "deepseq@1.5.1.0", "exceptions@0.10.7", "filepath@1.4.301.0", "ghc-boot-th@9.8.4", "ghc-boot@9.8.4",
+    "ghc-compact@0.1.0.0", "ghc-heap@9.8.4", "ghc@9.8.4", "ghci@9.8.4", "haskeline@0.8.2.1", "hpc@0.7.0.0",
+    "integer-gmp@1.1", "parsec@3.1.17.0", "process@1.6.25.0", "semaphore-compat@1.0.0", "system-cxx-std-lib@1.0",
+    "template-haskell@2.21.0.0", "terminfo@0.4.1.6", "text@2.1.1", "transformers@0.6.1.0", "unix@2.8.6.0",
+    "xhtml@3000.2.2.1",
+];
+
+/// Spec 1655's additions: every boot library not present before, less
+/// spec 1679's.
 fn added(cdx: &Value, prim_declared: bool) -> BTreeSet<String> {
+    let bootstrap_set: BTreeSet<String> = SPEC_1679_ADDED.iter().map(|s| format!("pkg:hackage/{s}")).collect();
     boot_libraries(cdx)
         .into_values()
         .filter(|p| !PRESENT_BEFORE.contains(&p.as_str()))
         .filter(|p| !(prim_declared && p == DECLARED_PRIM))
+        .filter(|p| !bootstrap_set.contains(p))
         .collect()
 }
 
@@ -410,6 +428,16 @@ fn added_purls_match_the_measurement() {
     assert_eq!(added(&with_prim.scan.cdx, true), want(&[]));
     let plain = scan_with(&dir().join("project"), &closure_flags(), None);
     assert_eq!(added(&plain.scan.cdx, false), want(&["ghc-prim@0.12.0"]));
+    // Spec 1679: its set is present too, each under the bootstrap's label.
+    let libs = boot_libraries(&plain.scan.cdx);
+    for s in SPEC_1679_ADDED {
+        let (name, _) = s.split_once('@').unwrap();
+        assert_eq!(
+            libs.get(&("ghc-binary-9.8.4".to_string(), name.to_string())).map(String::as_str),
+            Some(format!("pkg:hackage/{s}").as_str()),
+            "{s}"
+        );
+    }
 }
 
 /// FR-007: no boot library is an orphan.
