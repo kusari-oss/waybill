@@ -10,6 +10,7 @@ use std::path::Path;
 
 use waybill_common::resolution::{EnrichmentProvenance, Relationship, RelationshipType, ResolvedComponent};
 
+use super::cmake_search_pair::SearchRewrites;
 use super::declared_attach::{relative, DeclaredAttachment, OwnerIndex};
 
 /// A CMake fetch, or (spec 1614, research R8) a CMake package search: both
@@ -78,40 +79,70 @@ pub(crate) fn attach(
 pub(crate) struct CompileAttach {
     pub(crate) edges: Vec<Relationship>,
     pub(crate) supported: usize,
+    /// Spec 1673 US1: distinct (owner, captured target) pairs whose target no
+    /// component stands for after pairing (C246 `compile-edges-dropped`).
+    pub(crate) dropped: usize,
+}
+
+/// The components a compile edge captured as `to` now lands on: the
+/// components that absorbed it when pairing removed it (spec 1673 US1), else
+/// itself; either way only components still present.
+fn compile_targets(to: &str, rewrites: &SearchRewrites, present: &HashSet<&str>) -> Vec<String> {
+    let candidates: Vec<String> = match rewrites.0.get(to) {
+        Some(targets) => targets.iter().cloned().collect(),
+        None => vec![to.to_string()],
+    };
+    candidates.into_iter().filter(|t| present.contains(t.as_str())).collect()
 }
 
 pub(crate) fn attach_compile(
+    components: &[ResolvedComponent],
     relationships: &[Relationship],
     compile_edges: &[(std::path::PathBuf, String)],
+    rewrites: &SearchRewrites,
     index: &OwnerIndex,
     scan_root: &Path,
 ) -> CompileAttach {
     let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
+    let present: HashSet<&str> = components.iter().map(|c| c.purl.as_str()).collect();
     let mut seen: HashSet<(String, String)> = relationships.iter().map(|r| (r.from.clone(), r.to.clone())).collect();
     let mut out = Vec::new();
     let mut supported: HashSet<(String, String)> = HashSet::new();
-    for (file, to) in compile_edges {
+    let mut dropped: HashSet<(String, String)> = HashSet::new();
+    for (file, captured) in compile_edges {
         let p = file.to_string_lossy();
         let Some(rel) = relative(&p, scan_root, &canonical_root) else { continue };
         let Some(owner) = index.owner_of(&rel) else { continue };
-        if owner == to {
+        let targets = compile_targets(captured, rewrites, &present);
+        if targets.is_empty() {
+            dropped.insert((owner.to_string(), captured.clone()));
             continue;
         }
-        supported.insert((owner.to_string(), to.clone()));
-        if seen.insert((owner.to_string(), to.clone())) {
-            out.push(Relationship {
-                from: owner.to_string(),
-                to: to.clone(),
-                relationship_type: RelationshipType::DependsOn,
-                provenance: EnrichmentProvenance {
-                    source: rel.to_string_lossy().into_owned(),
-                    data_type: "cmake-compile-include".to_string(),
-                },
-            });
+        for to in targets {
+            if owner == to {
+                continue;
+            }
+            supported.insert((owner.to_string(), to.clone()));
+            if seen.insert((owner.to_string(), to.clone())) {
+                out.push(Relationship {
+                    from: owner.to_string(),
+                    to,
+                    relationship_type: RelationshipType::DependsOn,
+                    provenance: EnrichmentProvenance {
+                        source: rel.to_string_lossy().into_owned(),
+                        data_type: "cmake-compile-include".to_string(),
+                    },
+                });
+            }
         }
     }
-    tracing::debug!(edges = out.len(), supported = supported.len(), "cmake compile includes: attached");
-    CompileAttach { edges: out, supported: supported.len() }
+    tracing::debug!(
+        edges = out.len(),
+        supported = supported.len(),
+        dropped = dropped.len(),
+        "cmake compile includes: attached"
+    );
+    CompileAttach { edges: out, supported: supported.len(), dropped: dropped.len() }
 }
 
 #[cfg(test)]
@@ -167,5 +198,55 @@ mod tests {
             d.root_anchors.into_iter().collect::<Vec<_>>(),
             vec!["pkg:generic/waybill-fixture-fp".to_string(), "pkg:generic/waybill-fixture-pc".to_string()]
         );
+    }
+
+    /// Spec 1673 US1: compile edges against `ROOT/app/CMakeLists.txt`, owned
+    /// by the `app` submodule.
+    fn compile(comps: &[ResolvedComponent], to: &str, rewrites: &SearchRewrites) -> CompileAttach {
+        let owner = "pkg:github/waybill-fixture/app@abc";
+        let dirs: BTreeMap<PathBuf, String> = [(Path::new(ROOT).join("app"), owner.to_string())].into();
+        let index = OwnerIndex::build(comps, &dirs, Path::new(ROOT), crate::scan_fs::ScanMode::Path);
+        let edges = vec![(Path::new(ROOT).join("app/CMakeLists.txt"), to.to_string())];
+        attach_compile(comps, &[], &edges, rewrites, &index, Path::new(ROOT))
+    }
+
+    fn targets(c: &CompileAttach) -> Vec<&str> {
+        c.edges.iter().map(|r| r.to.as_str()).collect()
+    }
+
+    /// A search pairing absorbed lands on the component that absorbed it.
+    #[test]
+    fn a_paired_search_target_is_rewritten_to_the_absorbing_component() {
+        let search = "pkg:generic/waybill-fixture-foo";
+        let record = "pkg:generic/waybill-fixture-foo@1.2.3";
+        let comps = [mk_component(record)];
+        let rewrites = SearchRewrites([(search.to_string(), [record.to_string()].into())].into());
+        let c = compile(&comps, search, &rewrites);
+        assert_eq!(targets(&c), vec![record]);
+        assert_eq!((c.supported, c.dropped), (1, 0));
+    }
+
+    /// Pairing case 4 (a name the tree builds itself) leaves no component.
+    #[test]
+    fn a_search_nothing_absorbed_is_dropped_and_counted() {
+        let search = "pkg:generic/waybill-fixture-intree";
+        let rewrites = SearchRewrites([(search.to_string(), Default::default())].into());
+        let c = compile(&[], search, &rewrites);
+        assert!(c.edges.is_empty());
+        assert_eq!((c.supported, c.dropped), (0, 1));
+    }
+
+    /// A captured target no component carries, for any other reason, is
+    /// dropped too; one that is present is kept unchanged.
+    #[test]
+    fn an_absent_target_is_dropped_and_a_present_one_kept() {
+        let kept = "pkg:generic/waybill-fixture-kept@1.0";
+        let comps = [mk_component(kept)];
+        let c = compile(&comps, "pkg:generic/waybill-fixture-gone@1.0", &SearchRewrites::default());
+        assert!(c.edges.is_empty());
+        assert_eq!(c.dropped, 1);
+        let c = compile(&comps, kept, &SearchRewrites::default());
+        assert_eq!(targets(&c), vec![kept]);
+        assert_eq!(c.dropped, 0);
     }
 }

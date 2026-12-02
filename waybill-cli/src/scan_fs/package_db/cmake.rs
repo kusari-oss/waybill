@@ -491,8 +491,16 @@ fn compile_edges(
     let mechanism = |e: &PackageDbEntry| {
         e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()).map(str::to_string).unwrap_or_default()
     };
-    // Lower-cased name → entry: fetches first, then package searches; ties
-    // by PURL so the choice is stable.
+    // Lower-cased name → entry. FetchContent ranks 0; ExternalProject and a
+    // package search both rank 1 (`.min(1)`), and a tie between them goes to
+    // the lower PURL so the choice is stable. Spec 1673 US3 (#1734) measured
+    // the tie (an ExternalProject whose component takes another name than its
+    // declaration, beside a search of that name): it is decided for the search,
+    // which is right for the include that reaches it (rule 3, the search's
+    // install prefix), and invisible in the output because both already have a
+    // declaration edge from the same project. Ranking the fetch first would
+    // attribute an installed prefix's include to the fetch. See
+    // specs/1673-cmake-compile-edge-findings/measurements/us3-ranking.md.
     let mut by_name: BTreeMap<String, (usize, String, usize)> = BTreeMap::new();
     for (i, e) in entries.iter().enumerate() {
         let m = mechanism(e);
@@ -507,24 +515,35 @@ fn compile_edges(
     let mut edges: BTreeSet<(PathBuf, String)> = BTreeSet::new();
     let mut compiled: BTreeSet<usize> = BTreeSet::new();
     let mut unresolved: BTreeSet<PathBuf> = BTreeSet::new();
+    // Spec 1673 US2: no build directory is an install prefix.
+    let build_roots: BTreeSet<PathBuf> = ev.dirs.iter().map(|d| canonical_lenient(&d.root)).collect();
+    let mut skipped_build_roots: BTreeSet<PathBuf> = BTreeSet::new();
     for d in &ev.dirs {
         let Some(home) = d.home.as_ref().filter(|h| h.starts_with(&canonical_root)) else { continue };
         let owner_file = home.join("CMakeLists.txt");
-        let r = Resolver {
-            deps: d.root.join("_deps"),
-            ep_sources: &d.ep_sources,
-            package_dirs: &d.package_dirs,
-            submodules: &ev.submodules,
-        };
+        let r = Resolver::new(d.root.join("_deps"), &d.ep_sources, &d.package_dirs, &ev.submodules, &build_roots);
         let own = |p: &Path| (p.starts_with(home) || p.starts_with(&d.root)) && !p.starts_with(r.deps.as_path());
+        // Spec 1673 US4 (#1734): the owner is fixed for this build directory
+        // and every effect below is a set insert, so an include already seen
+        // here, spelled the same way, changes nothing. Units repeat their
+        // target's include list: 16 M occurrences, ~1,000 distinct, on the
+        // 41,000-unit tree in measurements/us4-performance.md.
+        let mut seen: std::collections::HashSet<&std::ffi::OsStr> = std::collections::HashSet::new();
         for u in &d.units {
             let file = canonical_lenient(&u.file);
             if !own(&file) || r.resolve(&file).is_some_and(|t| matches!(t, Target::Name(_))) {
                 continue;
             }
-            for inc in &u.includes {
-                let inc = canonical_lenient(inc);
-                let to = match r.resolve(&inc) {
+            for raw in &u.includes {
+                if !seen.insert(raw.as_os_str()) {
+                    continue;
+                }
+                let inc = canonical_lenient(raw);
+                let (target, skipped) = r.resolve_noting(&inc);
+                if skipped && target.is_none() {
+                    skipped_build_roots.insert(inc.clone());
+                }
+                let to = match target {
                     Some(Target::Name(n)) => match by_name.get(&n.to_lowercase()) {
                         Some(&(_, ref purl, i)) => {
                             compiled.insert(i);
@@ -558,6 +577,7 @@ fn compile_edges(
     // `compile-edges` is set once owners are resolved, in
     // `scan_fs::cmake_fetch_attach::attach_compile` (#1717 review).
     bt.include_dirs_unresolved = unresolved.len();
+    bt.build_root_prefixes_skipped = skipped_build_roots.len();
     edges.into_iter().collect()
 }
 

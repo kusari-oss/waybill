@@ -1,0 +1,8 @@
+[
+{
+  "directory": "D:/a/waybill/waybill/out/_work/cl-ninja-plain",
+  "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Enterprise\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo -ID:\\a\\waybill\\waybill\\specs\\1673-cmake-compile-edge-findings\\measurements\\msvc-probe\\project\\inc -ID:\\a\\waybill\\waybill\\specs\\1673-cmake-compile-edge-findings\\measurements\\msvc-probe\\prefix\\include /DWIN32 /D_WINDOWS /Zi /Ob0 /Od /RTC1 -MDd /FoCMakeFiles\\app.dir\\app.c.obj /FdCMakeFiles\\app.dir\\app.pdb /FS -c D:\\a\\waybill\\waybill\\specs\\1673-cmake-compile-edge-findings\\measurements\\msvc-probe\\project\\app.c",
+  "file": "D:/a/waybill/waybill/specs/1673-cmake-compile-edge-findings/measurements/msvc-probe/project/app.c",
+  "output": "D:/a/waybill/waybill/out/_work/cl-ninja-plain/CMakeFiles/app.dir/app.c.obj"
+}
+]

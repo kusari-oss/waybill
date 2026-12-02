@@ -1,0 +1,8 @@
+[
+{
+  "directory": "D:/a/waybill/waybill/out/_work/clang-cl-nmakemakefiles-system",
+  "command": "\"C:\\Program Files\\LLVM\\bin\\clang-cl.exe\"  /nologo  -ID:\\a\\waybill\\waybill\\specs\\1673-cmake-compile-edge-findings\\measurements\\msvc-probe\\project\\inc -imsvcD:\\a\\waybill\\waybill\\specs\\1673-cmake-compile-edge-findings\\measurements\\msvc-probe\\prefix\\include /DWIN32 /D_WINDOWS /Zi /Ob0 /Od /RTC1 -MDd /FoCMakeFiles\\app.dir\\app.c.obj /FdCMakeFiles\\app.dir\\app.pdb -c -- D:\\a\\waybill\\waybill\\specs\\1673-cmake-compile-edge-findings\\measurements\\msvc-probe\\project\\app.c",
+  "file": "D:/a/waybill/waybill/specs/1673-cmake-compile-edge-findings/measurements/msvc-probe/project/app.c",
+  "output": "CMakeFiles/app.dir/app.c.obj"
+}
+]

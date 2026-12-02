@@ -8,7 +8,7 @@
 //! TheRock touches an empty one when CMake writes none
 //! (measurements/therock.md).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 
 /// One translation unit: its source file and include directories, both
@@ -77,7 +77,12 @@ pub(crate) fn fragment_include_dirs<'a>(fragments: impl Iterator<Item = &'a str>
 fn include_flags<'a>(args: impl Iterator<Item = &'a String>, msvc: bool) -> Vec<String> {
     let mut flags: Vec<&str> = vec!["-isystem", "-iquote", "-idirafter", "-I"];
     if msvc {
-        flags.push("/I");
+        // Spec 1673 US5 (#1734): CMake 4.4.5 writes a SYSTEM include as
+        // `-external:I<dir>` for `cl` and `-imsvc<dir>` for clang-cl, with
+        // Ninja and NMake Makefiles alike (msvc-probe run 46471122942). Only
+        // the spellings it was seen to write are read; `-external:W0`, which
+        // follows, is a warning level and matches none of these.
+        flags.extend(["/I", "-external:I", "-imsvc"]);
     }
     let mut out = Vec::new();
     let mut it = args;
@@ -254,60 +259,115 @@ pub(crate) struct Resolver<'a> {
     pub(crate) deps: PathBuf,
     /// ExternalProject source directory (sibling of its stamp directory) → name.
     pub(crate) ep_sources: &'a BTreeMap<PathBuf, String>,
-    /// `<name>_DIR` → its value, canonical.
-    pub(crate) package_dirs: &'a BTreeMap<String, PathBuf>,
     /// Git submodule directories, canonical → PURL.
     pub(crate) submodules: &'a BTreeMap<PathBuf, String>,
+    /// Spec 1673 US2: every configured build directory (each directory whose
+    /// `CMakeCache.txt` was read), canonical. Never an install prefix.
+    pub(crate) build_roots: &'a BTreeSet<PathBuf>,
+    /// Rule 3, indexed once (spec 1673 US4, #1734): each candidate
+    /// `<prefix>/include` → (package index in `package_dirs` order, its name,
+    /// walk position, prefix). Looking up a path's ancestors here costs its depth,
+    /// where comparing it with every package cost the package count: 52 s of a
+    /// 52.5 s scan at 4,100 units and 1,000 packages (measured).
+    prefixes: HashMap<PathBuf, Vec<PrefixCandidate<'a>>>,
 }
+
+/// One rule-3 candidate: (package index in `<name>_DIR` order, its name, walk
+/// position, prefix).
+type PrefixCandidate<'a> = (usize, &'a String, usize, PathBuf);
+
+/// Per package, its name and the candidates enclosing a path: (walk position, prefix).
+type Enclosing<'r> = BTreeMap<usize, (&'r String, Vec<(usize, &'r Path)>)>;
 
 /// How far above a `<name>_DIR` its install prefix may be:
 /// `<prefix>/lib/cmake/<name>`, `<prefix>/share/<name>/cmake`.
 const PREFIX_LEVELS: usize = 3;
 
-impl Resolver<'_> {
+impl<'a> Resolver<'a> {
+    /// `package_dirs`: `<name>_DIR` → its value, canonical; indexed here for rule 3.
+    pub(crate) fn new(
+        deps: PathBuf,
+        ep_sources: &'a BTreeMap<PathBuf, String>,
+        package_dirs: &'a BTreeMap<String, PathBuf>,
+        submodules: &'a BTreeMap<PathBuf, String>,
+        build_roots: &'a BTreeSet<PathBuf>,
+    ) -> Self {
+        let mut prefixes: HashMap<PathBuf, Vec<PrefixCandidate<'a>>> = HashMap::new();
+        for (i, (name, dir)) in package_dirs.iter().enumerate() {
+            for (pos, prefix) in dir.ancestors().skip(1).take(PREFIX_LEVELS).enumerate() {
+                prefixes.entry(prefix.join("include")).or_default().push((i, name, pos, prefix.to_path_buf()));
+            }
+        }
+        Resolver { deps, ep_sources, submodules, build_roots, prefixes }
+    }
+
     /// T029: the component an include directory (or a unit's source file)
     /// lies in, trying the rules in order. `None`: unresolved.
     pub(crate) fn resolve(&self, p: &Path) -> Option<Target> {
+        self.resolve_noting(p).0
+    }
+
+    /// [`Self::resolve`], and whether rule 3 skipped a prefix that is a
+    /// build root (spec 1673 US2, #1734): `Sub_DIR=<build>/lib/cmake/Sub`
+    /// walks up to `<build>`, whose `include/` holds the project's own
+    /// generated headers, not `Sub`'s.
+    pub(crate) fn resolve_noting(&self, p: &Path) -> (Option<Target>, bool) {
         // 1. A FetchContent population.
         if let Ok(rel) = p.strip_prefix(&self.deps) {
             if let Some(Component::Normal(first)) = rel.components().next() {
                 if let Some(n) = first.to_str().and_then(|s| s.strip_suffix("-src")).filter(|n| !n.is_empty()) {
-                    return Some(Target::Name(n.to_string()));
+                    return (Some(Target::Name(n.to_string())), false);
                 }
             }
         }
         // 2. An ExternalProject source directory (the deepest).
         if let Some((_, n)) = self.ep_sources.iter().filter(|(d, _)| p.starts_with(d)).max_by_key(|(d, _)| d.components().count()) {
-            return Some(Target::Name(n.clone()));
+            return (Some(Target::Name(n.clone())), false);
         }
         // 3. `<prefix>/include` of a `<name>_DIR`: the deepest prefix, and
         //    only when exactly one package names it.
+        //    A candidate prefix that is a build root is skipped and the
+        //    walk continues (spec 1673 US2, Clarifications option A).
+        let mut skipped = false;
+        // Per package, the candidates enclosing `p`, deepest prefix first (the
+        // order the walk up from its `<name>_DIR` meets them).
+        let mut per_package: Enclosing<'_> = BTreeMap::new();
+        for a in p.ancestors() {
+            for (i, name, pos, prefix) in self.prefixes.get(a).into_iter().flatten() {
+                per_package.entry(*i).or_insert_with(|| (*name, Vec::new())).1.push((*pos, prefix.as_path()));
+            }
+        }
         let mut best: Option<(usize, Vec<&String>)> = None;
-        for (name, dir) in self.package_dirs {
-            for prefix in dir.ancestors().skip(1).take(PREFIX_LEVELS) {
-                if p.starts_with(prefix.join("include")) {
-                    let depth = prefix.components().count();
-                    match &mut best {
-                        Some((d, names)) if *d == depth => names.push(name),
-                        Some((d, _)) if *d > depth => {}
-                        _ => best = Some((depth, vec![name])),
-                    }
-                    break;
+        for (_, (name, mut candidates)) in per_package {
+            candidates.sort_unstable_by_key(|(pos, _)| *pos);
+            for (_, prefix) in candidates {
+                if self.build_roots.contains(prefix) {
+                    skipped = true;
+                    continue;
                 }
+                let depth = prefix.components().count();
+                match &mut best {
+                    Some((d, ns)) if *d == depth => ns.push(name),
+                    Some((d, _)) if *d > depth => {}
+                    _ => best = Some((depth, vec![name])),
+                }
+                break;
             }
         }
         if let Some((_, names)) = best {
             return match names.as_slice() {
-                [one] => Some(Target::Name((*one).clone())),
-                _ => None,
+                [one] => (Some(Target::Name((*one).clone())), false),
+                _ => (None, false),
             };
         }
         // 4. A git submodule (the deepest).
-        self.submodules
+        let submodule = self
+            .submodules
             .iter()
             .filter(|(d, _)| p.starts_with(d))
             .max_by_key(|(d, _)| d.components().count())
-            .map(|(_, purl)| Target::Purl(purl.clone()))
+            .map(|(_, purl)| Target::Purl(purl.clone()));
+        (submodule, skipped)
     }
 }
 
@@ -322,6 +382,49 @@ mod tests {
         let args = split_command_windows(r#"C:\PROGRA~1\MICROS~1\cl.exe  /nologo /TP -IC:\src\include /I"C:\dep dir\include" /Fo x.obj /c C:\src\a.cpp"#);
         assert_eq!(args[0], r"C:\PROGRA~1\MICROS~1\cl.exe");
         assert_eq!(include_dirs(&args), [r"C:\src\include", r"C:\dep dir\include"]);
+    }
+
+    /// Spec 1673 US5 (#1734): what CMake 4.4.5 writes for a SYSTEM include on
+    /// Windows (msvc-probe run 46471122942, `windows-latest`): `cl` spells it
+    /// `-external:I<dir>` (followed by `-external:W0`, not an include) and
+    /// clang-cl `-imsvc<dir>`, with both Ninja and NMake Makefiles. Each must
+    /// give the same include directories as the plain capture.
+    #[test]
+    fn msvc_system_includes_read_as_the_plain_capture() {
+        let dirs = captured_include_dirs;
+        let plain = dirs(include_str!("testdata/msvc/cl-ninja-plain.json"));
+        assert_eq!(plain.len(), 2, "{plain:?}");
+        assert!(plain.iter().any(|d| d.ends_with("msvc-probe/prefix/include")), "{plain:?}");
+        for (name, json) in [
+            ("cl-ninja-system", include_str!("testdata/msvc/cl-ninja-system.json")),
+            ("cl-nmakemakefiles-system", include_str!("testdata/msvc/cl-nmakemakefiles-system.json")),
+            ("clang-cl-ninja-system", include_str!("testdata/msvc/clang-cl-ninja-system.json")),
+            ("clang-cl-nmakemakefiles-system", include_str!("testdata/msvc/clang-cl-nmakemakefiles-system.json")),
+        ] {
+            assert_eq!(dirs(json), plain, "{name}");
+        }
+    }
+
+    /// Spec 1673 US5: CMake writes no compiler launcher into the database
+    /// (any generator, Windows and Linux), so `cl` is still the first argument
+    /// when `CMAKE_C_COMPILER_LAUNCHER` is set.
+    #[test]
+    fn a_launcher_does_not_appear_in_the_captured_database() {
+        let json = include_str!("testdata/msvc/cl-ninja-launcher.json");
+        assert!(!json.contains("launch.cmd"), "the probe's launcher is absent");
+        assert_eq!(captured_include_dirs(json), captured_include_dirs(include_str!("testdata/msvc/cl-ninja-plain.json")));
+    }
+
+    /// A captured database's include directories, from the repository-relative
+    /// part on: each capture's unit directory differs, and on a POSIX host a
+    /// `D:\` path is joined to it rather than taken as absolute.
+    fn captured_include_dirs(json: &str) -> Vec<String> {
+        let u = units(json).unwrap();
+        u[0].includes
+            .iter()
+            .map(|i| i.to_string_lossy().replace('\\', "/").to_lowercase())
+            .map(|i| i.rsplit_once("/waybill/waybill/").map(|(_, r)| r.to_string()).unwrap_or(i))
+            .collect()
     }
 
     /// `CommandLineToArgvW`'s backslash-before-quote rules.
@@ -396,7 +499,8 @@ mod tests {
             ("b".to_string(), PathBuf::from("/shared/lib/cmake/b")),
         ]);
         let subs = BTreeMap::from([(PathBuf::from("/s/vendor/x"), "pkg:github/o/x@1".to_string())]);
-        let r = Resolver { deps: PathBuf::from("/b/_deps"), ep_sources: &ep, package_dirs: &pkgs, submodules: &subs };
+        let roots = BTreeSet::new();
+        let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
         let name = |n: &str| Some(Target::Name(n.to_string()));
         assert_eq!(r.resolve(Path::new("/b/_deps/hdronly-src/include")), name("hdronly"));
         assert_eq!(r.resolve(Path::new("/b/_deps/x-build")), None);
@@ -406,6 +510,45 @@ mod tests {
         assert_eq!(r.resolve(Path::new("/shared/include")), None, "two packages share the prefix");
         assert_eq!(r.resolve(Path::new("/s/vendor/x/include")), Some(Target::Purl("pkg:github/o/x@1".into())));
         assert_eq!(r.resolve(Path::new("/usr/include")), None);
+    }
+
+    /// Spec 1673 US2 (#1734, Clarifications option A): a prefix that is a
+    /// build root is skipped, a dedicated directory beneath one is not, and a
+    /// sub-build's own build directory is a build root too.
+    #[test]
+    fn a_build_root_is_never_an_install_prefix() {
+        let (ep, subs) = (BTreeMap::new(), BTreeMap::new());
+        let pkgs = BTreeMap::from([
+            ("sub".to_string(), PathBuf::from("/b/lib/cmake/Sub")),
+            ("staged".to_string(), PathBuf::from("/b/stage/staged/lib/cmake/Staged")),
+            ("inner".to_string(), PathBuf::from("/b/ext/sub-build/lib/cmake/Inner")),
+        ]);
+        let roots = BTreeSet::from([PathBuf::from("/b"), PathBuf::from("/b/ext/sub-build")]);
+        let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
+        // #1734: <build>/include is the project's own, and the skip is reported.
+        assert_eq!(r.resolve_noting(Path::new("/b/include/gen")), (None, true));
+        // TheRock's staging prefix still resolves, with nothing skipped.
+        assert_eq!(r.resolve_noting(Path::new("/b/stage/staged/include")), (Some(Target::Name("staged".into())), false));
+        // A sub-build's own build directory is a build root (scenario 4).
+        assert_eq!(r.resolve_noting(Path::new("/b/ext/sub-build/include")), (None, true));
+        // Without build roots, the old behaviour: rule 3 claims <build>/include.
+        let none = BTreeSet::new();
+        let old = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &none);
+        assert_eq!(old.resolve(Path::new("/b/include/gen")), Some(Target::Name("sub".into())));
+    }
+
+    /// A skipped build-root candidate does not hide another package's real
+    /// prefix, and is then not reported as skipped.
+    #[test]
+    fn a_skipped_build_root_leaves_other_prefixes_alone() {
+        let (ep, subs) = (BTreeMap::new(), BTreeMap::new());
+        let pkgs = BTreeMap::from([
+            ("sub".to_string(), PathBuf::from("/b/lib/cmake/Sub")),
+            ("deep".to_string(), PathBuf::from("/b/include/deep/lib/cmake/Deep")),
+        ]);
+        let roots = BTreeSet::from([PathBuf::from("/b")]);
+        let r = Resolver::new(PathBuf::from("/b/_deps"), &ep, &pkgs, &subs, &roots);
+        assert_eq!(r.resolve_noting(Path::new("/b/include/deep/include")), (Some(Target::Name("deep".into())), false));
     }
 
     #[test]

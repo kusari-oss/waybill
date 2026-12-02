@@ -159,13 +159,21 @@ fn conditions_of(c: &ResolvedComponent) -> BTreeSet<String> {
         .unwrap_or_default()
 }
 
+/// Spec 1673 US1 (#1734): each package-search PURL [`pair`] removed, and the
+/// components that now stand for it (none for a name the tree builds
+/// itself). Compile edges are resolved in the reader, before pairing, so
+/// `cmake_fetch_attach::attach_compile` rewrites their targets through this
+/// rather than emit an edge to a removed component.
+#[derive(Debug, Default)]
+pub(crate) struct SearchRewrites(pub(crate) BTreeMap<String, BTreeSet<String>>);
+
 /// Pair, drop and count, as the module describes. Returns the pairings for
-/// [`attach`] and [`record_scopes`].
+/// [`attach`] and [`record_scopes`], and the PURLs it removed.
 pub(crate) fn pair(
     components: &mut Vec<ResolvedComponent>,
     submodule_dirs: &SubmoduleDirs,
     cov: Option<&mut FindCoverage>,
-) -> Vec<Pairing> {
+) -> (Vec<Pairing>, SearchRewrites) {
     let mut records: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for c in components.iter() {
         if matches!(mechanism(c), Some("cmake-package-version" | "pkg-config")) {
@@ -212,7 +220,7 @@ pub(crate) fn pair(
             }
         }
     }
-    let Some(cov) = cov else { return Vec::new() };
+    let Some(cov) = cov else { return (Vec::new(), SearchRewrites::default()) };
     let mut projects: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for c in components.iter().filter(|c| is_cmake_project(c)) {
         projects.entry(c.name.to_lowercase()).or_default().push(c.purl.as_str().to_string());
@@ -238,6 +246,7 @@ pub(crate) fn pair(
     // Spec 1639 S9: the paired searches' annotations, by target.
     let mut absorbed_searches: BTreeMap<String, Vec<Annotations>> = BTreeMap::new();
     let mut gone: BTreeSet<String> = BTreeSet::new();
+    let mut rewrites = SearchRewrites::default();
     let mut outcome: BTreeMap<String, &'static str> = BTreeMap::new();
     for c in components.iter().filter(|c| is_search(c)) {
         let name = c.name.to_lowercase();
@@ -250,12 +259,14 @@ pub(crate) fn pair(
         } else if cov.built_in_tree.contains(&name) {
             outcome.insert(name, "in-tree");
             gone.insert(c.purl.as_str().to_string());
+            rewrites.0.entry(c.purl.as_str().to_string()).or_default();
             continue;
         } else {
             continue;
         };
         outcome.insert(name, if installed { "installed" } else if project { "project" } else { "submodule" });
         gone.insert(c.purl.as_str().to_string());
+        rewrites.0.entry(c.purl.as_str().to_string()).or_default().extend(targets.iter().cloned());
         for t in &targets {
             absorbed_searches.entry(t.clone()).or_default().push(c.extra_annotations.clone());
             for f in &c.evidence.source_file_paths {
@@ -303,7 +314,7 @@ pub(crate) fn pair(
     cov.components = remaining.len();
     cov.conditional = remaining.values().filter(|s| **s == Some(LifecycleScope::Optional)).count();
     cov.test = remaining.values().filter(|s| **s == Some(LifecycleScope::Test)).count();
-    pairings
+    (pairings, rewrites)
 }
 
 /// One edge from each pairing's declaring project to the component it
