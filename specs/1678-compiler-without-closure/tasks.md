@@ -313,7 +313,7 @@ all in three formats, with parity.
   - C218: tier `build` under `--nix-closure`, `source` otherwise.
   - C170: Stack boot libraries can carry `compiler-supplied`.
 - [X] T047 [P] Add `CHANGELOG.md` `[Unreleased]` and the `CLAUDE.md` "Recent Changes" entry for `1678-compiler-without-closure`: measured figures from `after.md`, "Zero new Cargo dependencies".
-- [ ] T048 Run the close-out verification (`feedback_a_task_can_be_unimplemented_not_unticked`):
+- [X] T048 Run the close-out verification (`feedback_a_task_can_be_unimplemented_not_unticked`):
   - For every ticked task, confirm its claim in the diff.
   - Confirm `git diff main -- Cargo.lock '**/Cargo.toml'` is empty (FR-012).
   - Run the private-identifier grep (the pattern is kept outside the repository, never written into it) over `git diff main`, every commit message and the PR body: it must give 0 hits.

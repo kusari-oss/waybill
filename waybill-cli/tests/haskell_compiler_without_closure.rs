@@ -566,3 +566,18 @@ fn s1678_stack_boot_library_keeps_runtime_scope() {
     let d = scan_with(p.path(), None, &[], Some(cache.path()));
     assert_eq!(hackage(&d, "waybill-fixture-test-only")["scope"], "excluded", "CONTROL: test-only scope is emitted");
 }
+
+/// Research R5 / Stack's documentation: only `stack.yaml` governs by default.
+/// An alternative `stack-ghc96.yaml` and its own lock, naming another
+/// compiler, change nothing.
+#[test]
+fn s1678_stack_alternative_files_are_not_read() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
+    std::fs::write(p.path().join("stack-ghc96.yaml"), "resolver: lts-22.44\ncompiler: ghc-9.6.6\n").unwrap();
+    std::fs::write(p.path().join("stack-ghc96.yaml.lock"), lock_for(&snapshot_body("ghc-9.6.6"))).unwrap();
+    let cache = seeded(&body);
+    let d = scan_with(p.path(), None, &[], Some(cache.path()));
+    assert_versioned(&d, "base", "9.10.3");
+    assert_eq!(c219(&d).unwrap()["evidence"], "stack.yaml.lock");
+}
