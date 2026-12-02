@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Added
+
+- **`--nix-closure-timeout-secs <N>` sets the closure tier's budget (#1785).**
+  `--nix-closure` ran under a fixed 300 s budget that no flag changed (`--nix-eval-timeout-secs` governs only the eval tier). A large closure, or a first run with `--nix-allow-ifd` that builds import-from-derivation inputs, degraded to manifest-only components with C190 `budget-exceeded` and no way to raise it. The new flag sets that budget; it requires `--nix-closure`, defaults to 300, and rejects `0`. Without it, documents are unchanged. Zero new Cargo dependencies.
+
 ## [0.19.0] - 2026-12-02
 
 A minor release. It adds document rows C248 and C249, new values for C203, new keys for C169 and C246, and compile evidence for `--cmake-build-tree`.

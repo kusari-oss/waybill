@@ -13,6 +13,7 @@ unchanged, and with the flag absent no `nix` process is started at all.
 | `--nix-eval-timeout-secs <N>` | Wall-clock budget for evaluation. `0` is rejected. Requires `--nix-eval`. | no |
 | `--nix-closure` | Read the **derivation closure** — everything Nix builds the project from, including the C toolchain and the patches applied to it. **Executes code.** | no (boolean) |
 | `--nix-closure-attr <ATTR>` | Which flake attribute's closure to take. Defaults to `default`. Requires `--nix-closure`. | no |
+| `--nix-closure-timeout-secs <N>` | Wall-clock budget for acquiring and querying the closure. Defaults to 300. `0` is rejected. Requires `--nix-closure`. | no |
 
 > **`--nix-eval` executes code.** Every other `sbom scan` flag reads
 > files. Run it inside a sandbox, or only against a flake you trust.
@@ -29,6 +30,7 @@ controlled by `--no-nixpkgs-haskell` and `--no-nixpkgs-haskell-closure`.
 | Evaluation is being killed by the default budget on a large flake | `--nix-eval-timeout-secs <n>` |
 | You want the components and patches Nix actually builds with, not only the ones the language manifest declares | `--nix-closure` |
 | The flake exposes several outputs and you want a specific one | `--nix-closure-attr <attr>` |
+| `--nix-closure` degrades with `budget-exceeded` on a large closure, or on a first run with `--nix-allow-ifd` | `--nix-closure-timeout-secs <n>` |
 | You cannot execute code from the scanned tree, or `nix` is unavailable | no flags — file parsing is the default |
 
 `--nix-eval` and `--offline` are mutually exclusive in effect. Evaluation
@@ -165,7 +167,7 @@ devShells.
 
 ### Case 8 — `budget-exceeded`
 
-Evaluation outlasted its budget. Raise `--nix-eval-timeout-secs`.
+Evaluation outlasted its budget. Raise `--nix-eval-timeout-secs`, or, for `--nix-closure`, `--nix-closure-timeout-secs`.
 
 ### Case 9 — `package-set-unavailable`
 
