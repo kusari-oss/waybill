@@ -221,6 +221,19 @@ impl NonClosureCompilers {
         }
         Some(v)
     }
+
+    /// The C249 value for a non-closure document (#1707): every release a
+    /// source established, or `None` when none did.
+    pub(crate) fn advisory_identity_value(&self) -> Option<serde_json::Value> {
+        let releases: BTreeSet<&str> = self
+            .stack
+            .iter()
+            .chain(self.eval.iter())
+            .filter_map(|o| o.as_ref().ok())
+            .map(|c| c.release.label.as_str())
+            .collect();
+        super::closure_compilers::advisory_identity(releases)
+    }
 }
 
 /// The scanning host as a Nix system double, for a Stack compiler's

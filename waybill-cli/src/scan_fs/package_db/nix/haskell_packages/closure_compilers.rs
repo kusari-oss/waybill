@@ -291,17 +291,22 @@ impl ClosureCompilers {
     /// The C249 value, or `None` when the closure named no GHC. Lists every
     /// compiler C219 keys on, the bootstrap ones included, sorted by label.
     pub(crate) fn advisory_identity_value(&self) -> Option<serde_json::Value> {
-        if self.seen.is_empty() {
-            return None;
-        }
-        let compilers: BTreeSet<&str> = self.seen.iter().map(|g| g.label.as_str()).collect();
-        Some(serde_json::json!({
-            "compilers": compilers,
-            "ecosystem": "GHC",
-            "reason": AdvisoryIdentityReason::NoPurlType.as_str(),
-            "schema": 1,
-        }))
+        advisory_identity(self.seen.iter().map(|g| g.label.as_str()).collect())
     }
+}
+
+/// C249 for the compilers a document names (spec 1670), or `None` when it
+/// names none. One shape whichever source named them (#1707).
+pub(crate) fn advisory_identity(compilers: BTreeSet<&str>) -> Option<serde_json::Value> {
+    if compilers.is_empty() {
+        return None;
+    }
+    Some(serde_json::json!({
+        "compilers": compilers,
+        "ecosystem": "GHC",
+        "reason": AdvisoryIdentityReason::NoPurlType.as_str(),
+        "schema": 1,
+    }))
 }
 
 #[cfg(test)]

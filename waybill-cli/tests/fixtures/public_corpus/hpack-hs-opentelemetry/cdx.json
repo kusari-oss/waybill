@@ -9834,6 +9834,10 @@
         "value": "{\"compilers\":{\"ghc-9.10.3\":\"in-table\"},\"evidence\":\"stack.yaml.lock\",\"project\":\"ghc-9.10.3\",\"schema\":1,\"source\":\"stack-snapshot\",\"system\":\"x86_64-linux\",\"table\":\"2026-11-12\"}"
       },
       {
+        "name": "waybill:compiler-advisory-identity",
+        "value": "{\"compilers\":[\"ghc-9.10.3\"],\"ecosystem\":\"GHC\",\"reason\":\"no-purl-type\",\"schema\":1}"
+      },
+      {
         "name": "waybill:git-submodule-coverage",
         "value": "{\"pinned\":1,\"skipped\":{\"git-refused\":0,\"git-unavailable\":0,\"no-gitlink\":0,\"no-repository-data\":0,\"no-url\":0,\"unsafe-path-or-url\":0}}"
       },
