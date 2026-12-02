@@ -12,7 +12,7 @@ Under `--nix-closure`, a bootstrap GHC's boot libraries become components only w
 - **How:** it builds each component exactly as spec 1674 does (`closure_identity::compiler_supplied_component`), which gives C218 = the bootstrap compiler's label and tier `build`.
 - **What existing passes do:**
   - spec 1653's edge step draws the components' dependency edges and C247;
-  - spec 1671's role pass marks them not in the artifact (`excluded`, C203 `bootstrap-compiler`);
+  - spec 1671's role pass marks them build-only (`excluded`, C203 `bootstrap-compiler`);
   - `type_artifact_absent_edges` types the edges into them as build dependencies.
 
 Nothing else changes.
@@ -35,7 +35,7 @@ Nothing else changes.
   - `closure_identity::compiler_supplied_component`.
   - `tracing`.
   - **Zero new Cargo dependencies** (FR-010).
-- **Storage**: N/A. Both tables are already embedded. There is no scan-time network, store or package-database read (Assumption 1).
+- **Storage**: N/A. Both tables are already embedded. There is no scan-time network, store or package-database read (spec Assumption A1).
 - **Testing**:
   - Unit tests in `boot_library_edges.rs`, beside spec 1674's `add_whole_set` tests, with synthetic `ClosureCompilers`.
   - One end-to-end test in the closure test family, with a stub `nix` serving a synthetic `waybill-fixture-*` closure that has a project and a bootstrap GHC. It checks parity across the three formats through `common::parity::assert_parity`.
