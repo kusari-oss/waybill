@@ -402,3 +402,41 @@ async fn image_identifier_carries_index_digest() {
         .expect("auto-detected image: identifier");
     assert_eq!(url, format!("{image_ref}@sha256:{}", sha256_hex(&index_bytes)));
 }
+
+/// A registry that serves other bytes for `ref@sha256:X` fails the scan,
+/// because the pinned X becomes the identifier's digest. Catches the
+/// manifest fetched by digest going unverified.
+#[tokio::test]
+async fn pinned_reference_rejects_manifest_with_another_digest() {
+    let server = MockServer::start().await;
+    let image = build_minimal_oci_image();
+    let repo = "acme/pinned";
+    let claimed = format!("sha256:{}", "0".repeat(64));
+    mount_oci_endpoints(&server, repo, &claimed, &image).await;
+
+    let uri = server.uri();
+    let hostport = uri.strip_prefix("http://").unwrap();
+    let tempdir = tempfile::tempdir().unwrap();
+    let output = tempdir.path().join("pinned.cdx.json");
+    let image_ref = format!("{hostport}/{repo}@{claimed}");
+    let out = Command::new(mikebom_bin())
+        .args([
+            "sbom",
+            "scan",
+            "--image",
+            &image_ref,
+            "--image-src",
+            "remote",
+            "--insecure-registry",
+            hostport,
+            "--format",
+            "cyclonedx-json",
+            "--output",
+            output.to_str().unwrap(),
+        ])
+        .output()
+        .expect("spawn waybill binary");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "scan should fail; stderr:\n{stderr}");
+    assert!(stderr.contains("not the requested"), "stderr:\n{stderr}");
+}

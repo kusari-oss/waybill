@@ -85,10 +85,7 @@ pub struct PulledImage {
 }
 
 /// Pull an OCI image reference and write a docker-save-format
-/// tarball to a tempdir. Returns the TempDir handle so the
-/// caller can keep it alive through the subsequent
-/// `docker_image::extract` call. The tarball lives at
-/// `<tempdir>/image.tar`.
+/// tarball to `<tempdir>/image.tar`; see [`PulledImage`].
 ///
 /// Multi-arch image indexes resolve to `linux/<host-arch>` by
 /// default. Pass `Some("linux/<arch>[/<variant>]")` via
@@ -158,6 +155,11 @@ pub async fn pull_to_tarball(
     // re-fetch with the digest. Single-platform manifests are
     // returned directly.
     let (fetched, registry_digest) = client.fetch_manifest(&reference).await?;
+    // A pinned reference becomes the identifier's digest, so the bytes
+    // must be the ones it names.
+    if let Some(pinned) = reference.digest.as_deref() {
+        check_manifest_digest(pinned, &registry_digest)?;
+    }
     let manifest = match fetched {
         ManifestOrIndex::Manifest(m) => m,
         ManifestOrIndex::Index(idx) => {
@@ -186,9 +188,11 @@ pub async fn pull_to_tarball(
                 target_variant.as_deref(),
             )?;
             // Re-fetch with the platform-specific digest.
-            reference.digest = Some(chosen_digest);
+            reference.digest = Some(chosen_digest.clone());
             reference.tag = None;
-            match client.fetch_manifest(&reference).await?.0 {
+            let (platform_manifest, platform_digest) = client.fetch_manifest(&reference).await?;
+            check_manifest_digest(&chosen_digest, &platform_digest)?;
+            match platform_manifest {
                 ManifestOrIndex::Manifest(m) => m,
                 ManifestOrIndex::Index(_) => {
                     bail!("expected a single-platform manifest after resolving image index, got nested index")
@@ -395,6 +399,18 @@ pub async fn try_fetch_referrer_sbom(
         descriptor_digest,
         media_type,
     }))
+}
+
+/// Fail when manifest bytes fetched by `expected` (`<algorithm>:<hex>`)
+/// do not hash to it. Only sha256 can be checked; `fetch_manifest`
+/// hashes with nothing else.
+fn check_manifest_digest(expected: &str, actual_hex: &str) -> Result<()> {
+    match expected.split_once(':') {
+        Some(("sha256", hex)) if !hex.eq_ignore_ascii_case(actual_hex) => bail!(
+            "registry returned a manifest whose digest is sha256:{actual_hex}, not the requested {expected}"
+        ),
+        _ => Ok(()),
+    }
 }
 
 /// SHA-256 hex digest of `bytes` for the manifest-digest derivation path.
