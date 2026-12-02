@@ -103,6 +103,9 @@ pub struct NixStub<'a> {
     /// Milestone 1283 — `derivation show` of [`Self::attr`] fails with this
     /// stderr instead of printing the closure.
     pub closure_stderr: Option<String>,
+    /// #1785 — seconds `derivation show` of [`Self::attr`] sleeps before it
+    /// answers, to exceed a closure budget.
+    pub closure_delay_secs: Option<u32>,
     /// #1436 — what the milestone-1050 declaration evaluation (the one that
     /// reads `meta.knownVulnerabilities`) prints: `{pname: [{setId, out,
     /// kv}]}`. `None`: it is unhandled and fails, as before, and the pass
@@ -139,6 +142,7 @@ impl Default for NixStub<'_> {
             ifd_required: false,
             json_miss_is_null: false,
             closure_stderr: None,
+            closure_delay_secs: None,
             declarations: None,
             hackage_url: None,
             bin: None,
@@ -273,6 +277,10 @@ impl NixStub<'_> {
         let closure_arm = match &self.closure_stderr {
             Some(_) => format!("cat '{}' >&2; exit 1", aux.join("closure.stderr").display()),
             None => format!("cat <<'CLOSUREEOF'\n{closure}\nCLOSUREEOF\n"),
+        };
+        let closure_arm = match self.closure_delay_secs {
+            Some(n) => format!("sleep {n}; {closure_arm}"),
+            None => closure_arm,
         };
         let verify = if self.verify_ok {
             "exit 0".to_string()
