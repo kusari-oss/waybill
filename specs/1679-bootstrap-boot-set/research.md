@@ -4,7 +4,7 @@ All measurements below are on main `21dbbe3b` (2026-12-02). Its closure goldens 
 
 ## R1. Which bootstrap boot libraries are missing (spec 1a): measured
 
-`measurements/boot_sets.py` produces `measurements/boot-sets.txt`.
+`measurements/boot_sets.py` produces `measurements/boot-sets.txt`. Every count in this section, and in R2, is a line of that output.
 - Every closure golden is on `x86_64-linux` and names one bootstrap compiler, which is in the table.
 - Of 183 table rows across the five targets:
   - 74 are components today, all `excluded` with C203 `bootstrap-compiler`. Spec 1671 counted the same 74.
@@ -25,7 +25,7 @@ On shellcheck and slacklinker, 4 of the libraries to add are versions the projec
 ## R3. Where the bootstrap compiler sits in the closure (spec 1b): measured
 
 - **Runtime closure:** no `ghc-binary-*` output is in any of the five runtime closures. Spec 1674 measured this on captures from run 46524391950 (`specs/1674-whole-boot-set/measurements/whole-set.md`, line 9); re-checked on the same artifacts for this spec.
-- **Which derivations take it as input:** read from the committed goldens, whose dependency edges project each derivation's `inputDrvs` (spec 1280). On every target, 22 to 27 components list `pkg:generic/ghc-binary@<v>` as a dependency:
+- **Which derivations take it as input:** `measurements/closure_inputs.py` produces `measurements/closure-inputs.txt`. It reads the committed goldens, whose dependency edges project each derivation's `inputDrvs` (spec 1280). On the five targets, 26, 22, 26, 27 and 26 components list `pkg:generic/ghc-binary@<v>` as a dependency:
   - the project GHC (`ghc@9.10.3` / `9.6.6`), `ghc-platform`, `ghc-toolchain` and `ghc-settings-edit`;
   - **hadrian** and its Haskell dependency tree: `shake`, `extra`, `unordered-containers`, `hashable`, `filepattern`, `heaps`, `clock`, `random`, `splitmix`, `primitive`, `utf8-string`, `os-string`, `base16-bytestring`, `cryptohash-sha256`, `js-*`;
   - GHC's build tools: `alex`, `happy` (`happy-lib`) and `hscolour`;
@@ -36,12 +36,12 @@ On shellcheck and slacklinker, 4 of the libraries to add are versions the projec
 
 - **Hadrian links it.**
   - `hadrian/hadrian.cabal` at tag `ghc-9.10.3-release` (sha256 `fad3513f…`) declares `build-depends: Cabal (>= 3.10 && < 3.11) || (>= 3.12.1 && < 3.13)`.
-  - R3 shows hadrian built by `ghc-binary-9.8.4`. Its inputs list no Cabal component, so `Cabal` comes from that compiler's global package database: `Cabal@3.10.3.0`, the version in the table.
+  - R3 shows hadrian built by `ghc-binary-9.8.4`. Its inputs list no Cabal component on any target (`closure-inputs.txt`), so `Cabal` comes from that compiler's global package database: `Cabal@3.10.3.0`, the version in the table.
   - Hadrian runs while the project GHC is built.
 - **It runs at configure time of every package the bootstrap compiler builds.**
-  - nixpkgs `pkgs/development/haskell-modules/generic-builder.nix` compiles each package's `Setup.hs` with `nativeGhc = buildHaskellPackages.ghc` (line 293). Read at nixos-unstable, fetched 2026-12-02, sha256 `2fd6f72a…`; **not** each target's pinned revision.
+  - nixpkgs `pkgs/development/haskell-modules/generic-builder.nix` compiles each package's `Setup.hs` with `nativeGhc = buildHaskellPackages.ghc` (line 293). Read at nixos-unstable; **not** each target's pinned revision. URLs, sha256s and the quoted lines are in `measurements/r4-sources.md`.
   - The default `Setup.hs` is `import Distribution.Simple` (line 307), and the builder then runs `./Setup configure`.
-  - With an empty `setupHaskellDepends` (R3: none of those packages has a Cabal input), `Distribution.Simple` is the compiling GHC's own `Cabal`.
+  - `closure-inputs.txt` shows that no package the bootstrap compiler builds has a `Cabal` input that no compiler supplies (a component without C218). The only `Cabal` inputs at all are `jailbreak-cabal`'s on slack-web, and both are compilers' boot libraries: `Cabal@3.10.3.0` (C218 `ghc-binary-9.8.4`) and `Cabal@3.12.1.0` (C218 `ghc-9.10.3`). So `Distribution.Simple` resolves to a compiler's own `Cabal`, the bootstrap compiler's for the packages it builds.
 - **Inference, not measured:** that each target's pinned nixpkgs builds `Setup.hs` the same way. The builder line is long-standing, but the five pinned revisions were not read.
 
 HSEC-2026-0006 describes Cabal deleting source files during `configure`, so it is relevant to the build: about twenty configure runs per closure use the bootstrap `Cabal`. None of this changes the behaviour, which marks these components build-only either way (FR-002). It is recorded so the documentation states the relevance accurately.

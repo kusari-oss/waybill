@@ -20,13 +20,14 @@ Standing rules for every task:
   - C203 `bootstrap-compiler`;
   - C247 present.
 
-  Also list the predicted document-scope changes:
-  - the C190 `boot-library-edges-incomplete` counts change;
-  - the added purls join the Hackage composition (spec 1677);
-  - every present component is byte-identical;
-  - every non-closure golden is byte-identical.
+  Also predict the document-scope changes as exact values, computed by a committed script `specs/1679-bootstrap-boot-set/measurements/predict.py` (`python3 -I -B`, stdlib, reading the goldens and both TSV tables as files), never by hand:
+  - **C247 per added library.** Take its dependencies from `ghc_boot_dependencies.tsv` at its release. A dependency resolves when a component carries the same C218 label and name, or else when any component holds `pkg:hackage/<dep>@<version its release ships>`, both evaluated over the golden's components plus all of that golden's added ones (spec 1653's `resolve_dependency`). A dependency that resolves nowhere goes in `absent`. The value is `{"source": …}` if none are absent, else `{"absent": [...], "source": …}`.
+  - **C190.** The golden's current `boot-library-edges-incomplete` `incomplete`/`unknown` counts, plus the added libraries with a non-empty `absent` (or with no dependency row, which is `unknown`). Give the exact predicted reason string. If the golden has no such reason today and nothing added is incomplete, predict "unchanged".
+  - **CycloneDX `compositions`.** The Hackage group's `assemblies` grows by exactly the added bom-refs, and its `aggregate` is unchanged.
+  - **Edges.** The `dependsOn` lists the added components gain, from the C247 resolution above. No present component's `dependsOn` changes (FR-003, FR-004).
+  - Every present component is byte-identical, and every non-closure golden is byte-identical.
 
-  Commit before any code change.
+  Commit `predict.py`, its output and `predictions.md` before any code change.
 - [ ] T002 [P] Record the pre-change state of the eight test files that scan a closure with a bootstrap GHC. In `specs/1679-bootstrap-boot-set/measurements/affected-tests.md`, record each test name and the assertion that pins an exact component set or count. The files:
   - `waybill-cli/tests/bootstrap_only_reach.rs`
   - `waybill-cli/tests/bootstrap_boot_scope.rs`
@@ -62,11 +63,12 @@ Standing rules for every task:
 - [ ] T006 [US1] In the same module, add two tests:
   - `s1679_a_release_absent_from_the_table_adds_nothing`: `seen` holds `ghc-binary-9.99.1`, and `bootstrap_set == 0` (FR-005).
   - `s1679_a_bootstrap_release_that_is_the_project_compiler_is_not_bootstrap`: `project` = `seen` = `ghc-binary-9.8.4` only, and nothing is added by this step (spec 1671's rule, data-model).
-- [ ] T007 [US1] Add an end-to-end test `s1679_the_bootstrap_set_is_build_only_in_all_formats` to `waybill-cli/tests/bootstrap_boot_scope.rs`, reusing that file's fixture and stub, or to a new `waybill-cli/tests/bootstrap_boot_set.rs` built on `common::nix_stub` if the existing fixture's closure lacks a project compiler. Scan with `--nix-closure`, then assert:
+- [ ] T007 [US1] Add an end-to-end test `s1679_the_bootstrap_set_is_build_only_in_all_formats` to `waybill-cli/tests/bootstrap_boot_scope.rs`, reusing that file's stub and its fixture `fixtures/nix_closure_boot_versions/`, whose closure holds both `ghc-9.10.3` and `ghc-binary-9.8.4` (checked at analysis). Scan with `--nix-closure`, then assert:
   - for a library of the bootstrap release that the fixture held no component for (`Cabal@3.10.3.0`), CycloneDX `scope: excluded` and C203 `bootstrap-compiler`;
   - in SPDX 2.3, a `BUILD_TOOL_OF` from it plus an incoming `BUILD_DEPENDENCY_OF`;
   - in SPDX 3, a `usesTool` relationship with `scope: build`;
   - `waybill sbom parity-check` passes;
+  - FR-004: every CycloneDX `dependencies` entry whose `dependsOn` names an added component (a component with C218 `ghc-binary-9.8.4` that was absent before T008) belongs to a component that is itself `scope: excluded`. Collect the added set by diffing against the CONTROL run's component list;
   - CONTROL: run the test once before T008. It must fail on the missing `Cabal@3.10.3.0`. Record that failure in `measurements/affected-tests.md`.
 
 ### Implementation for User Story 1
@@ -122,7 +124,7 @@ Standing rules for every task:
   - Write `measurements/golden_diff.py` (`python3 -I -B`, stdlib). Use it to compare the regenerated against the committed goldens per component purl and per document property, against `predictions.md`. Save its output as `measurements/golden-diff.txt`.
   - Require: exactly the 15 closure files change; 0 mismatches; 0 misses; every non-closure golden is byte-identical.
   - Commit the goldens with the run ID in the message.
-- [ ] T015 [US2] From the regenerated goldens, verify SC-002: a bootstrap `Cabal` component exists on all five closure goldens with `scope: excluded` in CycloneDX, and is build-marked in both SPDX files. Also verify SC-005: the I12, I13 and I16 cells pass in the corpus run's summary, and the count of orphans without a reason does not rise per golden versus main. Record both in `measurements/after.md`.
+- [ ] T015 [US2] From the regenerated goldens, verify SC-002: a bootstrap `Cabal` component exists on all five closure goldens with `scope: excluded` in CycloneDX, and is build-marked in both SPDX files. Also verify SC-005: the I12, I13 and I16 cells pass in the corpus run's summary, and the count of orphans without a reason does not rise per golden versus main. Also verify FR-004 on all five goldens: every `dependencies` entry whose `dependsOn` names an added purl (from `predictions.md`) belongs to a component with `scope: excluded`, with 0 exceptions. Record all three in `measurements/after.md`.
 
 **Checkpoint**: US2 complete. Goldens match the predictions, and every invariant passes.
 

@@ -1,0 +1,231 @@
+## nix-closure-moat (cdx.json sha256 aa1b1bc86eb42818c451e5b1fc4e2fef2b16eaeaf8161961cc2011f03373c5f2)
+bootstrap compiler component(s): ['pkg:generic/ghc-binary@9.8.4']
+components taking it as an input: 26
+  with a Cabal input a compiler supplies (C218): none
+  with a Cabal input no compiler supplies (no C218): none
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-settings-edit@0.1.0
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/hadrian@9.10.3
+  pkg:hackage/alex@3.5.4.2
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/clock@0.8.4
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8.1
+  pkg:hackage/filepattern@0.1.3
+  pkg:hackage/ghc@9.10.3
+  pkg:hackage/happy-lib@2.1.7
+  pkg:hackage/happy@2.1.7
+  pkg:hackage/hashable@1.5.1.0
+  pkg:hackage/heaps@0.4.1
+  pkg:hackage/hscolour@1.25
+  pkg:hackage/js-dgtable@0.5.2
+  pkg:hackage/js-flot@0.8.3
+  pkg:hackage/js-jquery@3.7.1
+  pkg:hackage/os-string@2.0.10
+  pkg:hackage/primitive@0.9.1.0
+  pkg:hackage/random@1.2.1.3
+  pkg:hackage/shake@0.19.9
+  pkg:hackage/splitmix@0.1.3.2
+  pkg:hackage/unordered-containers@0.2.20.1
+  pkg:hackage/utf8-string@1.0.2
+hadrian inputs: 14; Cabal components among them: none
+  pkg:generic/bash@5.3p9
+  pkg:generic/coreutils@9.11
+  pkg:generic/ghc-9.10.3-source-a66mxycf307g3ginfwim1hx4xwk90m13
+  pkg:generic/ghc-binary@9.8.4
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/glibc-locales@2.42-61
+  pkg:generic/remove-references-to-msxx3fjwf8cqfwbhpxrqlwmnb75v31w8
+  pkg:generic/stdenv-linux@26.05pre-git
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8.1
+  pkg:hackage/shake@0.19.9
+  pkg:hackage/unordered-containers@0.2.20.1
+
+## nix-closure-openai (cdx.json sha256 16b13dfc0fb9b47dc0cafd36178bfe336577528975e1bbf1887eb67e26db32e7)
+bootstrap compiler component(s): ['pkg:generic/ghc-binary@9.2.4']
+components taking it as an input: 22
+  with a Cabal input a compiler supplies (C218): none
+  with a Cabal input no compiler supplies (no C218): none
+  pkg:generic/ghc-settings-edit@0.1.0
+  pkg:generic/hadrian@9.6.6
+  pkg:hackage/alex@3.4.0.1
+  pkg:hackage/clock@0.8.4
+  pkg:hackage/data-array-byte@0.1.0.1
+  pkg:hackage/extra@1.7.16
+  pkg:hackage/filepattern@0.1.3
+  pkg:hackage/ghc@9.6.6
+  pkg:hackage/happy@1.20.1.1
+  pkg:hackage/hashable@1.4.4.0
+  pkg:hackage/heaps@0.4
+  pkg:hackage/hscolour@1.25
+  pkg:hackage/js-dgtable@0.5.2
+  pkg:hackage/js-flot@0.8.3
+  pkg:hackage/js-jquery@3.3.1
+  pkg:hackage/os-string@2.0.6
+  pkg:hackage/primitive@0.8.0.0
+  pkg:hackage/random@1.2.1.2
+  pkg:hackage/shake@0.19.8
+  pkg:hackage/splitmix@0.1.0.5
+  pkg:hackage/unordered-containers@0.2.20
+  pkg:hackage/utf8-string@1.0.2
+hadrian inputs: 12; Cabal components among them: none
+  pkg:generic/bash@5.2p37
+  pkg:generic/coreutils@9.5
+  pkg:generic/ghc-9.6.6-source-lm4qxwmwbb4krf3139a5wsys2kyxmv7c
+  pkg:generic/ghc-binary@9.2.4
+  pkg:generic/glibc-locales@2.40-36
+  pkg:generic/gnugrep@3.11
+  pkg:generic/remove-references-to-3bzfgljxhqx3iq2yc21gy47b6wn9q3w0
+  pkg:generic/stdenv-linux-85lazfv5243dxqph70ngxq2scm241qc6
+  pkg:generic/stdenv-linux-gzlzaavil7r2lpq8b3hyplgfgidf5jw4
+  pkg:hackage/extra@1.7.16
+  pkg:hackage/shake@0.19.8
+  pkg:hackage/unordered-containers@0.2.20
+
+## nix-closure-shellcheck (cdx.json sha256 3334c7240980bb4c745488695cf27335b11ef5614b91894dec05401066f39bed)
+bootstrap compiler component(s): ['pkg:generic/ghc-binary@9.8.4']
+components taking it as an input: 26
+  with a Cabal input a compiler supplies (C218): none
+  with a Cabal input no compiler supplies (no C218): none
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-settings-edit@0.1.0
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/hadrian@9.10.3
+  pkg:hackage/alex@3.5.4.2
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/clock@0.8.4
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8.1
+  pkg:hackage/filepattern@0.1.3
+  pkg:hackage/ghc@9.10.3
+  pkg:hackage/happy-lib@2.1.7
+  pkg:hackage/happy@2.1.7
+  pkg:hackage/hashable@1.5.1.0
+  pkg:hackage/heaps@0.4.1
+  pkg:hackage/hscolour@1.25
+  pkg:hackage/js-dgtable@0.5.2
+  pkg:hackage/js-flot@0.8.3
+  pkg:hackage/js-jquery@3.7.1
+  pkg:hackage/os-string@2.0.10
+  pkg:hackage/primitive@0.9.1.0
+  pkg:hackage/random@1.2.1.3
+  pkg:hackage/shake@0.19.9
+  pkg:hackage/splitmix@0.1.3.2
+  pkg:hackage/unordered-containers@0.2.20.1
+  pkg:hackage/utf8-string@1.0.2
+hadrian inputs: 14; Cabal components among them: none
+  pkg:generic/bash@5.3p9
+  pkg:generic/coreutils@9.11
+  pkg:generic/ghc-9.10.3-source-a66mxycf307g3ginfwim1hx4xwk90m13
+  pkg:generic/ghc-binary@9.8.4
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/glibc-locales@2.42-61
+  pkg:generic/remove-references-to-msxx3fjwf8cqfwbhpxrqlwmnb75v31w8
+  pkg:generic/stdenv-linux@26.05pre-git
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8.1
+  pkg:hackage/shake@0.19.9
+  pkg:hackage/unordered-containers@0.2.20.1
+
+## nix-closure-slack-web (cdx.json sha256 c87e47af0aae55c4c2d2ab8697191d07d9f16510d9cf8493a2f06a0dd88bc043)
+bootstrap compiler component(s): ['pkg:generic/ghc-binary@9.8.4']
+components taking it as an input: 27
+  with a Cabal input a compiler supplies (C218): {'pkg:hackage/jailbreak-cabal@1.4.1': ['pkg:hackage/Cabal@3.10.3.0(C218=ghc-binary-9.8.4)', 'pkg:hackage/Cabal@3.12.1.0(C218=ghc-9.10.3)']}
+  with a Cabal input no compiler supplies (no C218): none
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-settings-edit@0.1.0
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/hadrian@9.10.3
+  pkg:hackage/alex@3.5.4.0
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/clock@0.8.4
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8
+  pkg:hackage/filepattern@0.1.3
+  pkg:hackage/ghc@9.10.3
+  pkg:hackage/happy-lib@2.1.7
+  pkg:hackage/happy@2.1.7
+  pkg:hackage/hashable@1.5.0.0
+  pkg:hackage/heaps@0.4.1
+  pkg:hackage/hscolour@1.25
+  pkg:hackage/jailbreak-cabal@1.4.1
+  pkg:hackage/js-dgtable@0.5.2
+  pkg:hackage/js-flot@0.8.3
+  pkg:hackage/js-jquery@3.7.1
+  pkg:hackage/os-string@2.0.8
+  pkg:hackage/primitive@0.9.1.0
+  pkg:hackage/random@1.2.1.3
+  pkg:hackage/shake@0.19.8
+  pkg:hackage/splitmix@0.1.3.1
+  pkg:hackage/unordered-containers@0.2.20.1
+  pkg:hackage/utf8-string@1.0.2
+hadrian inputs: 15; Cabal components among them: none
+  pkg:generic/bash@5.3p3
+  pkg:generic/coreutils@9.8
+  pkg:generic/ghc-9.10.3-source-bf2x68nfmr878iqshhsqvsw644nmq7ps
+  pkg:generic/ghc-binary@9.8.4
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/glibc-locales@2.40-66
+  pkg:generic/remove-references-to-kckmysrndj342hjl5grsdvwq6dhx80fg
+  pkg:generic/stdenv-linux-dwp3wll5zvrx1qmjhg6fvrw89l9j55r9
+  pkg:generic/stdenv-linux-pnjvpwgka59d6fwpp9fnz42ll2ai4ffm
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8
+  pkg:hackage/shake@0.19.8
+  pkg:hackage/unordered-containers@0.2.20.1
+
+## nix-closure-slacklinker (cdx.json sha256 e5fac86ec54892fd9069efffbec8d6cf168480d3f94535953abca1e4789d059f)
+bootstrap compiler component(s): ['pkg:generic/ghc-binary@9.8.4']
+components taking it as an input: 26
+  with a Cabal input a compiler supplies (C218): none
+  with a Cabal input no compiler supplies (no C218): none
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-settings-edit@0.1.0
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/hadrian@9.10.3
+  pkg:hackage/alex@3.5.4.0
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/clock@0.8.4
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8.1
+  pkg:hackage/filepattern@0.1.3
+  pkg:hackage/ghc@9.10.3
+  pkg:hackage/happy-lib@2.1.7
+  pkg:hackage/happy@2.1.7
+  pkg:hackage/hashable@1.5.1.0
+  pkg:hackage/heaps@0.4.1
+  pkg:hackage/hscolour@1.25
+  pkg:hackage/js-dgtable@0.5.2
+  pkg:hackage/js-flot@0.8.3
+  pkg:hackage/js-jquery@3.7.1
+  pkg:hackage/os-string@2.0.10
+  pkg:hackage/primitive@0.9.1.0
+  pkg:hackage/random@1.2.1.3
+  pkg:hackage/shake@0.19.9
+  pkg:hackage/splitmix@0.1.3.2
+  pkg:hackage/unordered-containers@0.2.20.1
+  pkg:hackage/utf8-string@1.0.2
+hadrian inputs: 14; Cabal components among them: none
+  pkg:generic/bash@5.3p9
+  pkg:generic/coreutils@9.10
+  pkg:generic/ghc-9.10.3-source-x497w72v413a3y63xx2yijnmrcb2yzsb
+  pkg:generic/ghc-binary@9.8.4
+  pkg:generic/ghc-platform@9.10.3
+  pkg:generic/ghc-toolchain@9.10.3
+  pkg:generic/glibc-locales@2.42-51
+  pkg:generic/remove-references-to-5kys9m0czvq46jh31bv9i0ccn45vwa86
+  pkg:generic/stdenv-linux@26.05pre-git
+  pkg:hackage/base16-bytestring@1.0.2.0
+  pkg:hackage/cryptohash-sha256@0.11.102.1
+  pkg:hackage/extra@1.8.1
+  pkg:hackage/shake@0.19.9
+  pkg:hackage/unordered-containers@0.2.20.1
+

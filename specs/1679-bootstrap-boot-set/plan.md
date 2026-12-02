@@ -5,7 +5,7 @@
 
 ## Summary
 
-Under `--nix-closure`, a bootstrap GHC's boot libraries become components only when one is a closure member or a present one reaches it (specs 1671 and 1655). Its `Cabal` is in neither group, so it is absent from the inventory, along with 55 other libraries across the five closure goldens.
+Under `--nix-closure`, a bootstrap GHC's boot libraries become components only when one is a closure member or a present one reaches it (specs 1671 and 1655). Its `Cabal` is in neither group, so it is absent from the inventory along with 52 other libraries: 56 across the five closure goldens, a `Cabal` among them on four (slack-web already holds its own).
 
 **The change.** One step, `add_bootstrap_sets`, in `resolve::boot_library_edges`, after spec 1674's `add_whole_set`.
 - **What it adds:** for each bootstrap compiler C219 names that the table holds, every library of that release with a version for the closure's system, unless a component already holds its purl.
@@ -83,7 +83,10 @@ specs/1679-bootstrap-boot-set/
 ├── checklists/requirements.md
 ├── measurements/
 │   ├── boot_sets.py         # spec 1a probe (python3 -I -B)
-│   ├── boot-sets.txt        # its output, inputs pinned by sha256
+│   ├── boot-sets.txt        # its output, inputs pinned by sha256 (R1, R2)
+│   ├── closure_inputs.py    # spec 1b probe (python3 -I -B)
+│   ├── closure-inputs.txt   # its output (R3, R4)
+│   ├── r4-sources.md        # the two fetched files, sha256 and quoted lines (R4)
 │   └── (golden predictions and the regenerated diff, during implementation)
 └── tasks.md                 # /speckit-tasks
 ```
