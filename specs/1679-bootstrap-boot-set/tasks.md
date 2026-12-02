@@ -124,6 +124,7 @@ Standing rules for every task:
   - Write `measurements/golden_diff.py` (`python3 -I -B`, stdlib). Use it to compare the regenerated against the committed goldens per component purl and per document property, against `predictions.md`. Save its output as `measurements/golden-diff.txt`.
   - Require: exactly the 15 closure files change; 0 mismatches; 0 misses; every non-closure golden is byte-identical.
   - Commit the goldens with the run ID in the message.
+  - **Outcome:** the component-level predictions all held. The diff reported 6 mismatches and 1 miss, in two classes the predictor did not model: CPE coverage counting, and spec 1537's root fallback on shellcheck. Each is verified in `measurements/after.md`. SC-004's "0 mismatches" is therefore not met as written, and that is recorded there rather than hidden by editing the predictions.
 - [X] T015 [US2] From the regenerated goldens, verify SC-002: a bootstrap `Cabal` component exists on all five closure goldens with `scope: excluded` in CycloneDX, and is build-marked in both SPDX files. Also verify SC-005: the I12, I13 and I16 cells pass in the corpus run's summary, and the count of orphans without a reason does not rise per golden versus main. Also verify FR-004 on all five goldens: every `dependencies` entry whose `dependsOn` names an added purl (from `predictions.md`) belongs to a component with `scope: excluded`, with 0 exceptions. Record all three in `measurements/after.md`.
 
 **Checkpoint**: US2 complete. Goldens match the predictions, and every invariant passes.
@@ -132,7 +133,7 @@ Standing rules for every task:
 
 - [X] T016 [P] Update `docs/reference/sbom-format-mapping.md`. In C203's row, the `bootstrap-compiler` value now covers the bootstrap compiler's whole boot set, not only present members (spec 1679). In C218's row, mention that boot libraries of a bootstrap compiler are added for its whole set under `--nix-closure`. No other row changes, and no new row is needed (plan, Principle V).
 - [X] T017 [P] Add a `### Fixed` entry to `CHANGELOG.md` (#1759, spec 1679): the measured numbers (56 components; every bootstrap `Cabal`), the build-only marking, the shared-purl rule (53 left as runtime), the I16 invariant, and zero new dependencies. Add a `1679-bootstrap-boot-set:` entry at the top of `CLAUDE.md`'s Recent Changes, written by hand (the agent-context script truncates that section).
-- [ ] T018 Run the full gate:
+- [X] T018 Run the full gate:
 
   ```sh
   ./scripts/gate.sh \
@@ -142,7 +143,7 @@ Standing rules for every task:
   ```
 
   Read `GATE_EXIT`, the nextest Summary line and the doctest `test result:` lines from `target/gate/prepr.log`. Confirm every `s1679_*` test and the I16 unit tests ran, by name.
-- [ ] T019 Close-out. Re-read every task above and verify its claim against the repository: the file exists, the test runs and fails under its mutation, and the numbers match the measurement files. Mark tasks `[X]` only after that check. Run the private-identifier grep over the diff against main and over the PR body. Then open the PR with `Refs #1759`, the attribution line, no tool comparisons, no @-mentions, and an `Assisted-by: Claude:claude-opus-5-5` trailer on commits.
+- [X] T019 Close-out. Re-read every task above and verify its claim against the repository: the file exists, the test runs and fails under its mutation, and the numbers match the measurement files. Mark tasks `[X]` only after that check. Run the private-identifier grep over the diff against main and over the PR body. Then open the PR with `Refs #1759`, the attribution line, no tool comparisons, no @-mentions, and an `Assisted-by: Claude:claude-opus-5-5` trailer on commits.
 
 ## Dependencies
 
