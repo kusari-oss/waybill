@@ -47,7 +47,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -99,7 +99,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -151,7 +151,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -162,7 +162,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/array",
+      "bom-ref": "pkg:hackage/array@0.5.4.0",
       "evidence": {
         "identity": [
           {
@@ -195,27 +195,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:ghc-stdlib",
-          "value": "true"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/crypto\"]"
         }
       ],
-      "purl": "pkg:hackage/array",
-      "type": "library"
+      "purl": "pkg:hackage/array@0.5.4.0",
+      "type": "library",
+      "version": "0.5.4.0"
     },
     {
       "bom-ref": "pkg:hackage/async",
@@ -259,7 +260,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -335,7 +336,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -391,7 +392,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -562,7 +563,7 @@
       "version": "0.3.9.1"
     },
     {
-      "bom-ref": "pkg:hackage/bytestring",
+      "bom-ref": "pkg:hackage/bytestring@0.10.12.1",
       "evidence": {
         "identity": [
           {
@@ -603,27 +604,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:ghc-stdlib",
-          "value": "true"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/crypto\",\"code/log\",\"code/network\"]"
         }
       ],
-      "purl": "pkg:hackage/bytestring",
-      "type": "library"
+      "purl": "pkg:hackage/bytestring@0.10.12.1",
+      "type": "library",
+      "version": "0.10.12.1"
     },
     {
       "bom-ref": "pkg:hackage/caps",
@@ -671,7 +673,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -984,7 +986,7 @@
       "version": "0.0.0.2"
     },
     {
-      "bom-ref": "pkg:hackage/containers",
+      "bom-ref": "pkg:hackage/containers@0.6.4.1",
       "evidence": {
         "identity": [
           {
@@ -1017,27 +1019,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:ghc-stdlib",
-          "value": "true"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/network\"]"
         }
       ],
-      "purl": "pkg:hackage/containers",
-      "type": "library"
+      "purl": "pkg:hackage/containers@0.6.4.1",
+      "type": "library",
+      "version": "0.6.4.1"
     },
     {
       "bom-ref": "pkg:hackage/contiguous@0.6.3.0",
@@ -1134,7 +1137,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1190,7 +1193,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1242,7 +1245,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1294,7 +1297,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1346,7 +1349,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1357,7 +1360,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/exceptions",
+      "bom-ref": "pkg:hackage/exceptions@0.10.4",
       "evidence": {
         "identity": [
           {
@@ -1385,33 +1388,29 @@
           "value": "[\"code/crypto/package.yaml\"]"
         },
         {
-          "name": "waybill:lifecycle-scope",
-          "value": "development"
-        },
-        {
           "name": "waybill:source-type",
           "value": "hackage-cabal-design"
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/crypto\"]"
         }
       ],
-      "purl": "pkg:hackage/exceptions",
-      "scope": "excluded",
-      "type": "library"
+      "purl": "pkg:hackage/exceptions@0.10.4",
+      "type": "library",
+      "version": "0.10.4"
     },
     {
       "bom-ref": "pkg:hackage/fmt",
@@ -1463,7 +1462,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1531,7 +1530,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1584,7 +1583,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1640,7 +1639,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1693,7 +1692,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1745,7 +1744,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2216,7 +2215,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2272,7 +2271,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2324,7 +2323,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2376,7 +2375,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2387,7 +2386,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/mtl",
+      "bom-ref": "pkg:hackage/mtl@2.2.2",
       "evidence": {
         "identity": [
           {
@@ -2428,27 +2427,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:ghc-stdlib",
-          "value": "true"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/crypto\",\"code/log\",\"code/network\"]"
         }
       ],
-      "purl": "pkg:hackage/mtl",
-      "type": "library"
+      "purl": "pkg:hackage/mtl@2.2.2",
+      "type": "library",
+      "version": "2.2.2"
     },
     {
       "bom-ref": "pkg:hackage/network",
@@ -2492,7 +2492,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2544,7 +2544,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2649,7 +2649,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2701,7 +2701,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2810,7 +2810,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2911,7 +2911,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2963,7 +2963,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2974,7 +2974,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/stm",
+      "bom-ref": "pkg:hackage/stm@2.5.0.0",
       "evidence": {
         "identity": [
           {
@@ -3007,27 +3007,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:ghc-stdlib",
-          "value": "true"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/network\"]"
         }
       ],
-      "purl": "pkg:hackage/stm",
-      "type": "library"
+      "purl": "pkg:hackage/stm@2.5.0.0",
+      "type": "library",
+      "version": "2.5.0.0"
     },
     {
       "bom-ref": "pkg:hackage/tagged",
@@ -3075,7 +3076,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3147,7 +3148,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3220,7 +3221,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3289,7 +3290,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3346,7 +3347,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3411,7 +3412,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3476,7 +3477,7 @@
       "version": "0.5.0.1"
     },
     {
-      "bom-ref": "pkg:hackage/text",
+      "bom-ref": "pkg:hackage/text@1.2.5.0",
       "evidence": {
         "identity": [
           {
@@ -3517,27 +3518,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:ghc-stdlib",
-          "value": "true"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/config\",\"code/log\",\"code/network\"]"
         }
       ],
-      "purl": "pkg:hackage/text",
-      "type": "library"
+      "purl": "pkg:hackage/text@1.2.5.0",
+      "type": "library",
+      "version": "1.2.5.0"
     },
     {
       "bom-ref": "pkg:hackage/text-icu",
@@ -3581,7 +3583,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3592,7 +3594,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/time",
+      "bom-ref": "pkg:hackage/time@1.9.3",
       "evidence": {
         "identity": [
           {
@@ -3625,27 +3627,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:ghc-stdlib",
-          "value": "true"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.0.2"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"code/network\"]"
         }
       ],
-      "purl": "pkg:hackage/time",
-      "type": "library"
+      "purl": "pkg:hackage/time@1.9.3",
+      "type": "library",
+      "version": "1.9.3"
     },
     {
       "bom-ref": "pkg:hackage/typerep-map@0.5.0.0",
@@ -3742,7 +3745,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3802,7 +3805,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3854,7 +3857,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3906,7 +3909,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -3962,7 +3965,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4014,7 +4017,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4091,14 +4094,14 @@
         "pkg:hackage/aeson",
         "pkg:hackage/aeson-better-errors",
         "pkg:hackage/ansi-terminal",
-        "pkg:hackage/array",
+        "pkg:hackage/array@0.5.4.0",
         "pkg:hackage/async",
         "pkg:hackage/base-noprelude",
         "pkg:hackage/base16-bytestring",
         "pkg:hackage/bytebuild@0.3.12.0",
         "pkg:hackage/byteslice@0.2.9.0",
         "pkg:hackage/bytesmith@0.3.9.1",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/bytestring@0.10.12.1",
         "pkg:hackage/caps",
         "pkg:hackage/cborg@0.2.8.0",
         "pkg:hackage/chronos@1.1.5",
@@ -4106,14 +4109,14 @@
         "pkg:hackage/co-log-sys@0.1.1.0",
         "pkg:hackage/co-log@0.5.0.0",
         "pkg:hackage/componentm@0.0.0.2",
-        "pkg:hackage/containers",
+        "pkg:hackage/containers@0.6.4.1",
         "pkg:hackage/contiguous@0.6.3.0",
         "pkg:hackage/cryptonite",
         "pkg:hackage/data-default",
         "pkg:hackage/dependent-map",
         "pkg:hackage/dependent-sum",
         "pkg:hackage/dlist",
-        "pkg:hackage/exceptions",
+        "pkg:hackage/exceptions@0.10.4",
         "pkg:hackage/fmt",
         "pkg:hackage/hedgehog",
         "pkg:hackage/hslogger",
@@ -4131,7 +4134,7 @@
         "pkg:hackage/microlens",
         "pkg:hackage/microlens-th",
         "pkg:hackage/monad-control",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.2.2",
         "pkg:hackage/network",
         "pkg:hackage/optparse-applicative",
         "pkg:hackage/primitive@0.7.4.0",
@@ -4142,7 +4145,7 @@
         "pkg:hackage/serialise@0.2.6.0",
         "pkg:hackage/singletons",
         "pkg:hackage/singletons-base",
-        "pkg:hackage/stm",
+        "pkg:hackage/stm@2.5.0.0",
         "pkg:hackage/tagged",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-discover",
@@ -4150,9 +4153,9 @@
         "pkg:hackage/tasty-hspec",
         "pkg:hackage/tasty-hunit",
         "pkg:hackage/teardown@0.5.0.1",
-        "pkg:hackage/text",
+        "pkg:hackage/text@1.2.5.0",
         "pkg:hackage/text-icu",
-        "pkg:hackage/time",
+        "pkg:hackage/time@1.9.3",
         "pkg:hackage/typerep-map@0.5.0.0",
         "pkg:hackage/universum",
         "pkg:hackage/unordered-containers",
@@ -4170,14 +4173,14 @@
         "pkg:hackage/aeson",
         "pkg:hackage/aeson-better-errors",
         "pkg:hackage/ansi-terminal",
-        "pkg:hackage/array",
+        "pkg:hackage/array@0.5.4.0",
         "pkg:hackage/async",
         "pkg:hackage/base-noprelude",
         "pkg:hackage/base16-bytestring",
         "pkg:hackage/bytebuild@0.3.12.0",
         "pkg:hackage/byteslice@0.2.9.0",
         "pkg:hackage/bytesmith@0.3.9.1",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/bytestring@0.10.12.1",
         "pkg:hackage/caps",
         "pkg:hackage/cborg@0.2.8.0",
         "pkg:hackage/chronos@1.1.5",
@@ -4185,14 +4188,14 @@
         "pkg:hackage/co-log-sys@0.1.1.0",
         "pkg:hackage/co-log@0.5.0.0",
         "pkg:hackage/componentm@0.0.0.2",
-        "pkg:hackage/containers",
+        "pkg:hackage/containers@0.6.4.1",
         "pkg:hackage/contiguous@0.6.3.0",
         "pkg:hackage/cryptonite",
         "pkg:hackage/data-default",
         "pkg:hackage/dependent-map",
         "pkg:hackage/dependent-sum",
         "pkg:hackage/dlist",
-        "pkg:hackage/exceptions",
+        "pkg:hackage/exceptions@0.10.4",
         "pkg:hackage/fmt",
         "pkg:hackage/hedgehog",
         "pkg:hackage/hslogger",
@@ -4210,7 +4213,7 @@
         "pkg:hackage/microlens",
         "pkg:hackage/microlens-th",
         "pkg:hackage/monad-control",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.2.2",
         "pkg:hackage/network",
         "pkg:hackage/optparse-applicative",
         "pkg:hackage/primitive@0.7.4.0",
@@ -4221,7 +4224,7 @@
         "pkg:hackage/serialise@0.2.6.0",
         "pkg:hackage/singletons",
         "pkg:hackage/singletons-base",
-        "pkg:hackage/stm",
+        "pkg:hackage/stm@2.5.0.0",
         "pkg:hackage/tagged",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-discover",
@@ -4229,9 +4232,9 @@
         "pkg:hackage/tasty-hspec",
         "pkg:hackage/tasty-hunit",
         "pkg:hackage/teardown@0.5.0.1",
-        "pkg:hackage/text",
         "pkg:hackage/text-icu",
-        "pkg:hackage/time",
+        "pkg:hackage/text@1.2.5.0",
+        "pkg:hackage/time@1.9.3",
         "pkg:hackage/typerep-map@0.5.0.0",
         "pkg:hackage/universum",
         "pkg:hackage/unordered-containers",
@@ -4282,7 +4285,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/array"
+      "ref": "pkg:hackage/array@0.5.4.0"
     },
     {
       "dependsOn": [],
@@ -4310,7 +4313,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/bytestring"
+      "ref": "pkg:hackage/bytestring@0.10.12.1"
     },
     {
       "dependsOn": [],
@@ -4342,7 +4345,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/containers"
+      "ref": "pkg:hackage/containers@0.6.4.1"
     },
     {
       "dependsOn": [],
@@ -4370,7 +4373,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/exceptions"
+      "ref": "pkg:hackage/exceptions@0.10.4"
     },
     {
       "dependsOn": [],
@@ -4422,7 +4425,7 @@
         "pkg:hackage/tasty-discover",
         "pkg:hackage/tasty-hedgehog",
         "pkg:hackage/tasty-hunit",
-        "pkg:hackage/text",
+        "pkg:hackage/text@1.2.5.0",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/validation",
         "pkg:hackage/vinyl"
@@ -4431,16 +4434,16 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/array",
+        "pkg:hackage/array@0.5.4.0",
         "pkg:hackage/base-noprelude",
         "pkg:hackage/base16-bytestring",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/bytestring@0.10.12.1",
         "pkg:hackage/cryptonite",
-        "pkg:hackage/exceptions",
+        "pkg:hackage/exceptions@0.10.4",
         "pkg:hackage/hedgehog",
         "pkg:hackage/loot-prelude@0.0.0.0",
         "pkg:hackage/memory",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.2.2",
         "pkg:hackage/safe-exceptions",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-discover",
@@ -4467,7 +4470,7 @@
         "pkg:hackage/aeson",
         "pkg:hackage/ansi-terminal",
         "pkg:hackage/base-noprelude",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/bytestring@0.10.12.1",
         "pkg:hackage/caps",
         "pkg:hackage/co-log-core@0.3.2.0",
         "pkg:hackage/co-log-sys@0.1.1.0",
@@ -4482,13 +4485,13 @@
         "pkg:hackage/microlens",
         "pkg:hackage/microlens-th",
         "pkg:hackage/monad-control",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.2.2",
         "pkg:hackage/network",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-discover",
         "pkg:hackage/tasty-hedgehog",
         "pkg:hackage/tasty-hunit",
-        "pkg:hackage/text",
+        "pkg:hackage/text@1.2.5.0",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/yaml"
       ],
@@ -4498,8 +4501,8 @@
       "dependsOn": [
         "pkg:hackage/async",
         "pkg:hackage/base-noprelude",
-        "pkg:hackage/bytestring",
-        "pkg:hackage/containers",
+        "pkg:hackage/bytestring@0.10.12.1",
+        "pkg:hackage/containers@0.6.4.1",
         "pkg:hackage/data-default",
         "pkg:hackage/dependent-map",
         "pkg:hackage/dependent-sum",
@@ -4510,21 +4513,21 @@
         "pkg:hackage/loot-base@0.0.0.0",
         "pkg:hackage/loot-log@0.0.0.0",
         "pkg:hackage/loot-prelude@0.0.0.0",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.2.2",
         "pkg:hackage/random",
         "pkg:hackage/reflection",
         "pkg:hackage/safe-exceptions",
         "pkg:hackage/serialise@0.2.6.0",
         "pkg:hackage/singletons",
         "pkg:hackage/singletons-base",
-        "pkg:hackage/stm",
+        "pkg:hackage/stm@2.5.0.0",
         "pkg:hackage/tagged",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-discover",
         "pkg:hackage/tasty-hedgehog",
         "pkg:hackage/tasty-hspec",
-        "pkg:hackage/text",
-        "pkg:hackage/time",
+        "pkg:hackage/text@1.2.5.0",
+        "pkg:hackage/time@1.9.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/zeromq4-haskell"
       ],
@@ -4555,7 +4558,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/mtl"
+      "ref": "pkg:hackage/mtl@2.2.2"
     },
     {
       "dependsOn": [],
@@ -4599,7 +4602,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/stm"
+      "ref": "pkg:hackage/stm@2.5.0.0"
     },
     {
       "dependsOn": [],
@@ -4631,15 +4634,15 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/text"
-    },
-    {
-      "dependsOn": [],
       "ref": "pkg:hackage/text-icu"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/time"
+      "ref": "pkg:hackage/text@1.2.5.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:hackage/time@1.9.3"
     },
     {
       "dependsOn": [],
@@ -4721,6 +4724,14 @@
       {
         "name": "waybill:cpe-coverage",
         "value": "{\"addressable_without_cpe\":73,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:ghc-boot-libraries",
+        "value": "{\"compilers\":{\"ghc-9.0.2\":\"in-table\"},\"evidence\":\"stack.yaml.lock\",\"project\":\"ghc-9.0.2\",\"schema\":1,\"source\":\"stack-snapshot\",\"system\":\"x86_64-linux\",\"table\":\"2026-11-12\"}"
+      },
+      {
+        "name": "waybill:scope-exemptions",
+        "value": "{\"compiler-supplied\":8}"
       },
       {
         "name": "waybill:os-release-missing-fields",

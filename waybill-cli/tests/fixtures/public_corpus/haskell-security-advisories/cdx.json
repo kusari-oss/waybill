@@ -17270,6 +17270,10 @@
         "value": "{\"addressable_without_cpe\":248,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:ghc-boot-libraries",
+        "value": "{\"compilers\":{},\"project\":null,\"reason\":\"not-requested\",\"schema\":1,\"source\":null,\"system\":null,\"table\":\"2026-11-12\"}"
+      },
+      {
         "name": "waybill:nixpkgs-haskell-resolution",
         "value": "{\"disagreements\":0,\"optional-reconciliation\":{\"declined\":0,\"reviewed\":0,\"withdrawn\":[]},\"resolved\":39,\"revision\":\"567a49d1913ce81ac6e9582e3553dd90a955875f\",\"unresolved\":{\"compiler-supplied\":14}}"
       },

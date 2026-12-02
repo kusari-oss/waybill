@@ -13837,6 +13837,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-77CNUBYMV6LELBWE",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-boot-libraries\",\"value\":\"{\\\"compilers\\\":{},\\\"project\\\":null,\\\"reason\\\":\\\"not-requested\\\",\\\"schema\\\":1,\\\"source\\\":null,\\\"system\\\":null,\\\"table\\\":\\\"2026-11-12\\\"}\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-77QLCGXE2F7IWBWT",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-component-origin\",\"value\":\"transitive\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WXMCG77HXJBJ3NL2",

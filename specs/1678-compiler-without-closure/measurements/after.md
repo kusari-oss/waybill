@@ -43,3 +43,26 @@ osv-scanner 2.7.1, `scan source --offline --download-offline-databases --format 
 - HSEC-2023-0007 is reported on `base`.
 - No HSEC advisory is reported on any boot library whose range excludes its emitted version. HSEC-2024-0006 (`base` 4.15.0.0 only) is not reported.
 - The other 8 findings are identical in both arms.
+
+## SC-004 / FR-010: regenerated goldens against the prediction (T042, T043)
+
+The `public-corpus.yml` dispatch with `regen_goldens=true` is run 46789887419. Its log line `scanned commit: fa8048186a167b844814dcf2e7959791048e1251` is this branch's head; run 46786384112, the first dispatch, failed I9 (see `mutations.md`).
+
+The artifact `corpus-goldens-regen` holds 28 targets × 3 formats, every file present.
+- Compared byte for byte with the committed goldens, **21 files differ**: 7 targets × 3 formats, exactly the targets `probe-before.md` predicted to change.
+- **63 are identical, including all five `nix-closure-*` targets (FR-010).** `haskell-aeson` and both `hpack-ogmios` targets are also identical, as predicted.
+
+`golden_diff.py` (output in `golden-diff.txt`) compares the CycloneDX goldens against `probe-before.md`'s predictions:
+- 269 component changes and 7 C219 values. Each matches a predicted line, value included.
+- **0 mismatches, 0 misses.**
+
+Changes outside the probe's prediction, each explained:
+
+| Target | Change | Cause |
+|---|---|---|
+| hpack-hs-opentelemetry (×2) | C174 `unresolved.offline` 85 → 70 | The 15 boot libraries the Stack pass versioned are no longer left for the (offline-degraded) nixpkgs pass. 85 − 15 = 70. |
+| hpack-hs-opentelemetry (×2), hpack-lootbox (×2) | C202 `scope-exemptions` absent → `{"compiler-supplied":15}` / `{"compiler-supplied":8}` | Milestone 1276's exemption now covers the Stack pass's boot libraries (the I9 fix). The counts equal the boot libraries versioned (15 and 8). |
+| same | `scope: excluded` withdrawn on `deepseq` and `unix` (hs-opentelemetry), `exceptions` (lootbox) | Exactly the components run 46786384112's I9 failure named: boot libraries whose only declaration is a test suite. |
+| same | dependency entries: 67 (hs-opentelemetry), 20 (lootbox) refs changed, entry counts unchanged | Edges into the renamed purls (`base` → `base@4.20.2.0`, …), rewritten by `apply_renames` (#980). |
+
+For the three Nix-only targets (`haskell-security-advisories`, `haskell-language-server`, `hpack-hs-temporal-sdk`), the only change is C219 `{"reason":"not-requested",…}`. The corpus scans `--offline` without `--nix-eval` (research R10), and their dependency entries are unchanged.

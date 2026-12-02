@@ -289,30 +289,30 @@ all in three formats, with parity.
   `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`
 
   Record the Summary line and the doctest result lines. Enumerate the `s1678_*` tests that ran (`grep -oE 's1678_[a-z0-9_]+' <gate log> | sort -u`) and compare them with the list in this file. Every one must appear.
-- [ ] T042 Commit, push the branch, and dispatch: `gh workflow run public-corpus.yml -f branch=1678-compiler-without-closure -f regen_goldens=true`.
+- [X] T042 Commit, push the branch, and dispatch: `gh workflow run public-corpus.yml -f branch=1678-compiler-without-closure -f regen_goldens=true`.
   - Confirm the run checked out this branch's HEAD SHA (`feedback_a_green_run_can_report_an_untested_sha`).
   - Download the artifact and verify its file count against the corpus target count × 3.
-- [ ] T043 Compare each regenerated golden with the committed one, normalized and sorted (`feedback_verify_golden_churn_normalized`), then:
+- [X] T043 Compare each regenerated golden with the committed one, normalized and sorted (`feedback_verify_golden_churn_normalized`), then:
   - Every `nix-closure-*` golden is byte-identical (FR-010).
   - Every changed component matches a predicted line in `probe-before.md`, and every predicted line is present.
 
   Write `specs/1678-compiler-without-closure/measurements/after.md` with predicted vs actual and 0 mismatches. Any mismatch is explained or fixed before the goldens are committed.
-- [ ] T044 Measure SC-001 and SC-002 locally (research R10). Scan the `haskell-security-advisories` corpus checkout with `--nix-eval` (online, no `--offline`) and run osv-scanner 2.7.1 offline (`osv-scanner scan source --offline --download-offline-databases --format json -L bom.cdx.json`) on main's output and on this branch's. Record in `after.md`:
+- [X] T044 Measure SC-001 and SC-002 locally (research R10). Scan the `haskell-security-advisories` corpus checkout with `--nix-eval` (online, no `--offline`) and run osv-scanner 2.7.1 offline (`osv-scanner scan source --offline --download-offline-databases --format json -L bom.cdx.json`) on main's output and on this branch's. Record in `after.md`:
   - the 24 versioned boot libraries;
   - the three nixpkgs-versioned packages;
   - HSEC-2023-0007 on `base`;
   - no HSEC on a boot library whose range excludes the emitted version.
-- [ ] T045 Commit the verified goldens (from the dispatch artifact only, every file checked in T043) with a message naming the dispatch run id.
+- [X] T045 Commit the verified goldens (from the dispatch artifact only, every file checked in T043) with a message naming the dispatch run id.
 
 ---
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T046 [P] Update `docs/reference/sbom-format-mapping.md`. Read the C219 extractors (`waybill-cli/src/parity/extractors/{cdx.rs:988,spdx2.rs:721}`) first to confirm they compare the whole string; no extractor change is expected.
+- [X] T046 [P] Update `docs/reference/sbom-format-mapping.md`. Read the C219 extractors (`waybill-cli/src/parity/extractors/{cdx.rs:988,spdx2.rs:721}`) first to confirm they compare the whole string; no extractor change is expected.
   - C219: `source`, `reason`, `evidence`, `sets`, `projects`, applicability for non-closure documents, and "absent `source` means the closure".
   - C218: tier `build` under `--nix-closure`, `source` otherwise.
   - C170: Stack boot libraries can carry `compiler-supplied`.
-- [ ] T047 [P] Add `CHANGELOG.md` `[Unreleased]` and the `CLAUDE.md` "Recent Changes" entry for `1678-compiler-without-closure`: measured figures from `after.md`, "Zero new Cargo dependencies".
+- [X] T047 [P] Add `CHANGELOG.md` `[Unreleased]` and the `CLAUDE.md` "Recent Changes" entry for `1678-compiler-without-closure`: measured figures from `after.md`, "Zero new Cargo dependencies".
 - [ ] T048 Run the close-out verification (`feedback_a_task_can_be_unimplemented_not_unticked`):
   - For every ticked task, confirm its claim in the diff.
   - Confirm `git diff main -- Cargo.lock '**/Cargo.toml'` is empty (FR-012).

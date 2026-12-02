@@ -23,6 +23,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-boot-libraries\",\"value\":\"{\\\"compilers\\\":{\\\"ghc-9.10.3\\\":\\\"in-table\\\"},\\\"evidence\\\":\\\"stack.yaml.lock\\\",\\\"project\\\":\\\"ghc-9.10.3\\\",\\\"schema\\\":1,\\\"source\\\":\\\"stack-snapshot\\\",\\\"system\\\":\\\"x86_64-linux\\\",\\\"table\\\":\\\"2026-11-12\\\"}\"}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":128,\\\"excluded_files\\\":6,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":22,\\\"with_candidates\\\":0}\"}"
     },
     {
@@ -35,7 +41,13 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-haskell-resolution\",\"value\":\"{\\\"disagreements\\\":0,\\\"resolved\\\":0,\\\"revision\\\":null,\\\"unresolved\\\":{\\\"offline\\\":85}}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:nixpkgs-haskell-resolution\",\"value\":\"{\\\"disagreements\\\":0,\\\"resolved\\\":0,\\\"revision\\\":null,\\\"unresolved\\\":{\\\"offline\\\":70}}\"}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:scope-exemptions\",\"value\":\"{\\\"compiler-supplied\\\":15}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -203,7 +215,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -275,7 +287,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -503,7 +515,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -575,7 +587,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -599,7 +611,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "SPDXID": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -617,7 +629,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -647,19 +659,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -672,7 +678,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/base",
+          "referenceLocator": "pkg:hackage/base@4.20.2.0",
           "referenceType": "purl"
         }
       ],
@@ -680,10 +686,10 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "base",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "4.20.2.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "SPDXID": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -701,7 +707,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -725,19 +731,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -750,7 +750,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/bytestring",
+          "referenceLocator": "pkg:hackage/bytestring@0.12.2.0",
           "referenceType": "purl"
         }
       ],
@@ -758,7 +758,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "bytestring",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "0.12.2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-OU3RFNZ44OGQ2SKE",
@@ -809,7 +809,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -881,7 +881,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -959,7 +959,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1097,7 +1097,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1121,7 +1121,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-UYVEY7DDE5244QDF",
+      "SPDXID": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1139,7 +1139,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1163,19 +1163,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1188,7 +1182,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/containers",
+          "referenceLocator": "pkg:hackage/containers@0.7",
           "referenceType": "purl"
         }
       ],
@@ -1196,7 +1190,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "containers",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "0.7"
     },
     {
       "SPDXID": "SPDXRef-Package-I6AO2GBMGCYDWZHM",
@@ -1253,7 +1247,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1325,7 +1319,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1397,7 +1391,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1469,7 +1463,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1493,7 +1487,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-6UHHA44VGVVLXE6J",
+      "SPDXID": "SPDXRef-Package-DNRYL7SWPYIIBFZO",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1511,13 +1505,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"development\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1541,19 +1529,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1566,7 +1548,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/deepseq",
+          "referenceLocator": "pkg:hackage/deepseq@1.5.0.0",
           "referenceType": "purl"
         }
       ],
@@ -1574,10 +1556,10 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "deepseq",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.5.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-E7SIUDR3HH5TANDU",
+      "SPDXID": "SPDXRef-Package-J5OMHF2N5MQH7VI2",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1595,7 +1577,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1619,19 +1601,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1644,7 +1620,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/directory",
+          "referenceLocator": "pkg:hackage/directory@1.3.8.5",
           "referenceType": "purl"
         }
       ],
@@ -1652,7 +1628,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "directory",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.3.8.5"
     },
     {
       "SPDXID": "SPDXRef-Package-SBM57CQB47QY52P3",
@@ -1703,7 +1679,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1727,7 +1703,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-4KMKVQHNSZ5CVVGP",
+      "SPDXID": "SPDXRef-Package-ERYII37J2GCEM5AK",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1745,7 +1721,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1769,13 +1745,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1788,7 +1758,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/exceptions",
+          "referenceLocator": "pkg:hackage/exceptions@0.10.9",
           "referenceType": "purl"
         }
       ],
@@ -1796,7 +1766,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "exceptions",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "0.10.9"
     },
     {
       "SPDXID": "SPDXRef-Package-QG5NQEDAZN3YDNAU",
@@ -1847,7 +1817,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1871,7 +1841,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-6QLBIN4OMQGCVQVJ",
+      "SPDXID": "SPDXRef-Package-KN464EDB7OD4E2OP",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1889,7 +1859,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1913,19 +1883,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -1938,7 +1902,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/filepath",
+          "referenceLocator": "pkg:hackage/filepath@1.5.4.0",
           "referenceType": "purl"
         }
       ],
@@ -1946,7 +1910,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "filepath",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.5.4.0"
     },
     {
       "SPDXID": "SPDXRef-Package-X24IRMBIVPQAFXKC",
@@ -2003,7 +1967,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -2087,7 +2051,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -2159,7 +2123,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -2237,7 +2201,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -4577,7 +4541,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -4655,7 +4619,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -4739,7 +4703,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -4883,7 +4847,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -4955,7 +4919,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5027,7 +4991,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5099,7 +5063,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5171,7 +5135,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5243,7 +5207,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5381,7 +5345,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5459,7 +5423,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5537,7 +5501,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5609,7 +5573,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5687,7 +5651,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5711,7 +5675,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-4SHN7RVJVZLXAJLA",
+      "SPDXID": "SPDXRef-Package-OZEJQ6EUOXPOE4ZI",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -5729,7 +5693,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5753,19 +5717,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5778,7 +5736,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/mtl",
+          "referenceLocator": "pkg:hackage/mtl@2.3.1",
           "referenceType": "purl"
         }
       ],
@@ -5786,7 +5744,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "mtl",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2.3.1"
     },
     {
       "SPDXID": "SPDXRef-Package-JWPFTRGYGYCVMAQS",
@@ -5837,7 +5795,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5909,7 +5867,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -5981,7 +5939,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6125,7 +6083,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6197,7 +6155,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6275,7 +6233,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6347,7 +6305,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6419,7 +6377,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6491,7 +6449,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6569,7 +6527,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6641,7 +6599,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6665,7 +6623,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-ELTNZIKSEHMERLE3",
+      "SPDXID": "SPDXRef-Package-FSFV4PWDVLSRPTS5",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -6683,7 +6641,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6707,19 +6665,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6732,7 +6684,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/process",
+          "referenceLocator": "pkg:hackage/process@1.6.26.1",
           "referenceType": "purl"
         }
       ],
@@ -6740,7 +6692,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "process",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.6.26.1"
     },
     {
       "SPDXID": "SPDXRef-Package-4GNUTJRZW7X7L5NH",
@@ -6917,7 +6869,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -6989,7 +6941,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7061,7 +7013,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7133,7 +7085,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7157,7 +7109,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-3K6ZS66S4D7YZH6Q",
+      "SPDXID": "SPDXRef-Package-FCHWR5GDRQWKRTYX",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -7175,7 +7127,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7199,19 +7151,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7224,7 +7170,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/stm",
+          "referenceLocator": "pkg:hackage/stm@2.5.3.1",
           "referenceType": "purl"
         }
       ],
@@ -7232,7 +7178,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "stm",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2.5.3.1"
     },
     {
       "SPDXID": "SPDXRef-Package-BXPQR7GZHSUUIGDO",
@@ -7289,7 +7235,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7367,7 +7313,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7445,7 +7391,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7523,7 +7469,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7547,7 +7493,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-6QWPEZAAEUBBUPY4",
+      "SPDXID": "SPDXRef-Package-ER2HKNXTU3OASOFC",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -7565,7 +7511,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7589,19 +7535,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7614,7 +7554,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/template-haskell",
+          "referenceLocator": "pkg:hackage/template-haskell@2.22.0.0",
           "referenceType": "purl"
         }
       ],
@@ -7622,10 +7562,10 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "template-haskell",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2.22.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "SPDXID": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -7643,7 +7583,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7667,19 +7607,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7692,7 +7626,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/text",
+          "referenceLocator": "pkg:hackage/text@2.1.3",
           "referenceType": "purl"
         }
       ],
@@ -7700,7 +7634,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "text",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2.1.3"
     },
     {
       "SPDXID": "SPDXRef-Package-6CEPNPL25YYIPT6I",
@@ -7829,7 +7763,7 @@
       "versionInfo": "0.1.1.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-Y2XG3P7JIRI2DCD4",
+      "SPDXID": "SPDXRef-Package-ZSP73HPSSZGJ72BN",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -7847,7 +7781,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7871,19 +7805,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7896,7 +7824,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/time",
+          "referenceLocator": "pkg:hackage/time@1.12.2",
           "referenceType": "purl"
         }
       ],
@@ -7904,7 +7832,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "time",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "1.12.2"
     },
     {
       "SPDXID": "SPDXRef-Package-HROXUH4G5BQMW2BT",
@@ -7955,7 +7883,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -7979,7 +7907,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-SKZ7EN7ALZJSMRAA",
+      "SPDXID": "SPDXRef-Package-RER4NFMH2DTYYAP5",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -7997,7 +7925,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8021,19 +7949,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8046,7 +7968,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/transformers",
+          "referenceLocator": "pkg:hackage/transformers@0.6.1.1",
           "referenceType": "purl"
         }
       ],
@@ -8054,7 +7976,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "transformers",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "0.6.1.1"
     },
     {
       "SPDXID": "SPDXRef-Package-RNCHRZQWYYLGZW33",
@@ -8105,7 +8027,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8129,7 +8051,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-TI3DFPLS4EPKDAJM",
+      "SPDXID": "SPDXRef-Package-5WPB47D7D4XY72XQ",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -8147,13 +8069,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"development\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8177,19 +8093,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:boot-library-compiler\",\"value\":\"ghc-9.10.3\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:ghc-stdlib\",\"value\":\"true\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:haskell-version-unresolved-reason\",\"value\":\"offline\"}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8202,7 +8112,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:hackage/unix",
+          "referenceLocator": "pkg:hackage/unix@2.8.7.0",
           "referenceType": "purl"
         }
       ],
@@ -8210,7 +8120,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "unix",
-      "versionInfo": "NOASSERTION"
+      "versionInfo": "2.8.7.0"
     },
     {
       "SPDXID": "SPDXRef-Package-3ZRKAO247OVVLOOU",
@@ -8321,7 +8231,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8393,7 +8303,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8465,7 +8375,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8609,7 +8519,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8681,7 +8591,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8753,7 +8663,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8825,7 +8735,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8903,7 +8813,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -8975,7 +8885,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -9053,7 +8963,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -9125,7 +9035,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -9263,7 +9173,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -9335,7 +9245,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in stack.yaml / .cabal; no stack.yaml.lock fallback\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read\"}"
         },
         {
           "annotationDate": "<masked>",
@@ -9551,16 +9461,6 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4KMKVQHNSZ5CVVGP",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
@@ -9571,12 +9471,22 @@
       "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-ERYII37J2GCEM5AK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
     },
@@ -9596,7 +9506,7 @@
       "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
     },
@@ -9611,7 +9521,7 @@
       "spdxElementId": "SPDXRef-Package-26PO5GVBOZ3TW5CC"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-2IKDVF3OULTJFN67"
     },
@@ -9621,17 +9531,17 @@
       "spdxElementId": "SPDXRef-Package-2IKDVF3OULTJFN67"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-2IKDVF3OULTJFN67"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-2IKDVF3OULTJFN67"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-2IKDVF3OULTJFN67"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-UYVEY7DDE5244QDF",
+      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-2IKDVF3OULTJFN67"
     },
@@ -9651,14 +9561,9 @@
       "spdxElementId": "SPDXRef-Package-4RMAPVWYQ7TUGYLE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-4RMAPVWYQ7TUGYLE"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
@@ -9666,7 +9571,17 @@
       "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
     },
@@ -9686,11 +9601,6 @@
       "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-SWENFJKVOSML7T3D",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
@@ -9706,27 +9616,27 @@
       "spdxElementId": "SPDXRef-Package-5NN2A66KVULDMGTE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4SHN7RVJVZLXAJLA",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-OZEJQ6EUOXPOE4ZI",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
     },
@@ -9741,22 +9651,7 @@
       "spdxElementId": "SPDXRef-Package-6KNX5DH4C4OVN7GD"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-XZK47SAORM6DGDH6",
-      "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-6UHHA44VGVVLXE6J"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-2YMQ3BGJ44XS34A2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-6QWPEZAAEUBBUPY4",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
     },
@@ -9766,7 +9661,22 @@
       "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-ER2HKNXTU3OASOFC",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
     },
@@ -9782,11 +9692,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-7PCIVAM45SP5AZVH"
     },
@@ -9811,11 +9716,6 @@
       "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
@@ -9831,7 +9731,7 @@
       "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
     },
@@ -9842,6 +9742,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IRYGUT665NVDV74H",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
     },
@@ -9871,7 +9776,7 @@
       "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-AB5EMVNIFQTGDVFD"
     },
@@ -9891,11 +9796,6 @@
       "spdxElementId": "SPDXRef-Package-AT6VUERG5ZSHAFZM"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-BBTCEIWPUFMYNKRZ"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-BC7GROBXQTIPW4HQ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BBTCEIWPUFMYNKRZ"
@@ -9907,6 +9807,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BBTCEIWPUFMYNKRZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BBTCEIWPUFMYNKRZ"
     },
@@ -9956,22 +9861,12 @@
       "spdxElementId": "SPDXRef-Package-BX4G2IITQAGVPW5V"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4SHN7RVJVZLXAJLA",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-6NXDMS4BY4AWXXQ4",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
     },
@@ -9981,7 +9876,22 @@
       "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-JUNGBB7P72ULF3R7",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-OZEJQ6EUOXPOE4ZI",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-RER4NFMH2DTYYAP5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
     },
@@ -9991,22 +9901,22 @@
       "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SKZ7EN7ALZJSMRAA",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-ZSP73HPSSZGJ72BN",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-Y2XG3P7JIRI2DCD4",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-BY5YXSTNTY7HTY3M"
+      "spdxElementId": "SPDXRef-Package-CFBRV7I7R5ZALMHB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CFBRV7I7R5ZALMHB"
     },
@@ -10026,19 +9936,9 @@
       "spdxElementId": "SPDXRef-Package-CFBRV7I7R5ZALMHB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-CFBRV7I7R5ZALMHB"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-U4EFFUBPOXZJP5UH",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CFBRV7I7R5ZALMHB"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
@@ -10056,12 +9956,17 @@
       "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
@@ -10081,12 +9986,12 @@
       "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TMF33ICAS3AXTVY7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-TMF33ICAS3AXTVY7",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
@@ -10101,12 +10006,12 @@
       "spdxElementId": "SPDXRef-Package-CSBO44Q7RPGCV6ZK"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CX4Y322GU5W6HAEZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CX4Y322GU5W6HAEZ"
     },
@@ -10121,7 +10026,7 @@
       "spdxElementId": "SPDXRef-Package-CX4Y322GU5W6HAEZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-CX4Y322GU5W6HAEZ"
     },
@@ -10129,11 +10034,6 @@
       "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
       "relationshipType": "DEV_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-DGZ6Q4XZ7TOGSRE2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
@@ -10146,7 +10046,17 @@
       "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
     },
@@ -10171,11 +10081,6 @@
       "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-Y4T4ST6KAFMQXHVY",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
@@ -10186,27 +10091,27 @@
       "spdxElementId": "SPDXRef-Package-DOK5TNFZ4CECAUZN"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-ELTNZIKSEHMERLE3",
+      "relatedSpdxElement": "SPDXRef-Package-FSFV4PWDVLSRPTS5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
     },
@@ -10231,19 +10136,14 @@
       "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-UYVEY7DDE5244QDF",
+      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-DZCARNSAGXFJCJK5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
@@ -10261,7 +10161,17 @@
       "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
     },
@@ -10286,11 +10196,6 @@
       "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-YQ46JYVNXDFUOLHZ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-FD4TIIGNKQWBZNHO"
@@ -10311,22 +10216,22 @@
       "spdxElementId": "SPDXRef-Package-G4IY4M3GUES2VXGD"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-GR7ASCS3AMBLLCQU"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-GR7ASCS3AMBLLCQU"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-E7SIUDR3HH5TANDU",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-GR7ASCS3AMBLLCQU"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-J5OMHF2N5MQH7VI2",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-GR7ASCS3AMBLLCQU"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-GR7ASCS3AMBLLCQU"
     },
@@ -10341,7 +10246,7 @@
       "spdxElementId": "SPDXRef-Package-GR7ASCS3AMBLLCQU"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-GR7ASCS3AMBLLCQU"
     },
@@ -10396,17 +10301,22 @@
       "spdxElementId": "SPDXRef-Package-I6AO2GBMGCYDWZHM"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-BXPQR7GZHSUUIGDO",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-FFC22WJET2NJEVTP",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
     },
@@ -10426,27 +10336,22 @@
       "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-UYVEY7DDE5244QDF",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-IHS66WIMZDQ6QHRT"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-ER2HKNXTU3OASOFC",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-ITIBJ6ZX66IFOHPW"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-6QWPEZAAEUBBUPY4",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-ITIBJ6ZX66IFOHPW"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-ITIBJ6ZX66IFOHPW"
     },
@@ -10481,17 +10386,17 @@
       "spdxElementId": "SPDXRef-Package-JTWBN6PK63Q573U7"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-JUQHBH7G7EPNO2PM"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-DZCARNSAGXFJCJK5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-JUQHBH7G7EPNO2PM"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-JUQHBH7G7EPNO2PM"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-JUQHBH7G7EPNO2PM"
     },
@@ -10511,7 +10416,7 @@
       "spdxElementId": "SPDXRef-Package-JUQHBH7G7EPNO2PM"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-JUQHBH7G7EPNO2PM"
     },
@@ -10521,12 +10426,7 @@
       "spdxElementId": "SPDXRef-Package-JUQHBH7G7EPNO2PM"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-JYT3BBLMCLJS5RPY"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-JYT3BBLMCLJS5RPY"
     },
@@ -10536,17 +10436,22 @@
       "spdxElementId": "SPDXRef-Package-JYT3BBLMCLJS5RPY"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-JYT3BBLMCLJS5RPY"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-JYT3BBLMCLJS5RPY"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-JYT3BBLMCLJS5RPY"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-MJWMOZ5SNAKZPWWY"
     },
@@ -10556,12 +10461,12 @@
       "spdxElementId": "SPDXRef-Package-MJWMOZ5SNAKZPWWY"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-MJWMOZ5SNAKZPWWY"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-MJWMOZ5SNAKZPWWY"
     },
@@ -10571,12 +10476,17 @@
       "spdxElementId": "SPDXRef-Package-MJWMOZ5SNAKZPWWY"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NEKUSPNRDUIFHKKT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-NEKUSPNRDUIFHKKT"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NEKUSPNRDUIFHKKT"
     },
@@ -10592,11 +10502,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-SIFB6VRHFSTA3RD2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NEKUSPNRDUIFHKKT"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NEKUSPNRDUIFHKKT"
     },
@@ -10621,17 +10526,12 @@
       "spdxElementId": "SPDXRef-Package-NMFDUFG3FQ6NLNAZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NSSCTBDAMQXE3K5J"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-GWDCI4PCSKXG7YHI",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-NSSCTBDAMQXE3K5J"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NSSCTBDAMQXE3K5J"
     },
@@ -10642,6 +10542,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IRYGUT665NVDV74H",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-NSSCTBDAMQXE3K5J"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NSSCTBDAMQXE3K5J"
     },
@@ -10666,7 +10571,7 @@
       "spdxElementId": "SPDXRef-Package-NSSCTBDAMQXE3K5J"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-NSSCTBDAMQXE3K5J"
     },
@@ -10681,22 +10586,12 @@
       "spdxElementId": "SPDXRef-Package-O4PMD6GR4DFMLWMG"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-6QLBIN4OMQGCVQVJ",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-E7SIUDR3HH5TANDU",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-FODJPBZOJ7B6YP5X",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
     },
@@ -10711,12 +10606,22 @@
       "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-RI6CJK3L3YV4XICN",
+      "relatedSpdxElement": "SPDXRef-Package-J5OMHF2N5MQH7VI2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-KN464EDB7OD4E2OP",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-RI6CJK3L3YV4XICN",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
     },
@@ -10726,17 +10631,17 @@
       "spdxElementId": "SPDXRef-Package-PERKNR2EQVO3TUQB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-R4J24LTQI6TWVEPL"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-R4J24LTQI6TWVEPL"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-R4J24LTQI6TWVEPL"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-R4J24LTQI6TWVEPL"
     },
@@ -10751,14 +10656,9 @@
       "spdxElementId": "SPDXRef-Package-R4J24LTQI6TWVEPL"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-R4J24LTQI6TWVEPL"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-6CEPNPL25YYIPT6I",
@@ -10766,12 +10666,12 @@
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-6QWPEZAAEUBBUPY4",
+      "relatedSpdxElement": "SPDXRef-Package-ER2HKNXTU3OASOFC",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
@@ -10782,6 +10682,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-ITIBJ6ZX66IFOHPW",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
@@ -10801,17 +10706,17 @@
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-RER4NFMH2DTYYAP5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-RQUM26TV4T3GBV5A",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SKZ7EN7ALZJSMRAA",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
@@ -10826,14 +10731,9 @@
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-UYVEY7DDE5244QDF",
+      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-RIYFYITFQENWPOQI"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-ROICZA5YYJ7HQPH5"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-6KNX5DH4C4OVN7GD",
@@ -10841,7 +10741,17 @@
       "spdxElementId": "SPDXRef-Package-ROICZA5YYJ7HQPH5"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-ROICZA5YYJ7HQPH5"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-IRYGUT665NVDV74H",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-ROICZA5YYJ7HQPH5"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-ROICZA5YYJ7HQPH5"
     },
@@ -10852,11 +10762,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-ROICZA5YYJ7HQPH5"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-ROICZA5YYJ7HQPH5"
     },
@@ -10881,11 +10786,6 @@
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
@@ -10896,17 +10796,22 @@
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-GYWRJIUFSMPKWNT6",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
@@ -10946,7 +10851,7 @@
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
@@ -10966,22 +10871,27 @@
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-Y2XG3P7JIRI2DCD4",
+      "relatedSpdxElement": "SPDXRef-Package-ZSP73HPSSZGJ72BN",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SAWEZTWD6TNGI4GE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4KMKVQHNSZ5CVVGP",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-ERYII37J2GCEM5AK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
     },
@@ -10991,27 +10901,12 @@
       "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-YQ46JYVNXDFUOLHZ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-T56XKPJLB3PB7PQV"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-6QWPEZAAEUBBUPY4",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
     },
@@ -11026,7 +10921,17 @@
       "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-ER2HKNXTU3OASOFC",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-EWPT6MKX4FHT45AB",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
     },
@@ -11037,6 +10942,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IRYGUT665NVDV74H",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
     },
@@ -11061,27 +10971,12 @@
       "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-YQ46JYVNXDFUOLHZ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-T6FHCAG7C2O2RYUV"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-YQ46JYVNXDFUOLHZ",
-      "relationshipType": "DEV_DEPENDENCY_OF",
-      "spdxElementId": "SPDXRef-Package-TI3DFPLS4EPKDAJM"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-TUOV5ED6I27WNHRH"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-TUOV5ED6I27WNHRH"
     },
@@ -11091,12 +10986,17 @@
       "spdxElementId": "SPDXRef-Package-TUOV5ED6I27WNHRH"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-TUOV5ED6I27WNHRH"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-RIYFYITFQENWPOQI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-TUOV5ED6I27WNHRH"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-TUOV5ED6I27WNHRH"
     },
@@ -11107,11 +11007,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-5NN2A66KVULDMGTE",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
@@ -11136,6 +11031,11 @@
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-GR7ASCS3AMBLLCQU",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
@@ -11146,12 +11046,12 @@
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-IRYGUT665NVDV74H",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-IRYGUT665NVDV74H",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
@@ -11176,17 +11076,17 @@
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-SWENFJKVOSML7T3D",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-T6FHCAG7C2O2RYUV",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-UHDJK2EZIBMRXNUB"
     },
@@ -11366,11 +11266,6 @@
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-6MOUEMDCMKZEI4RS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
@@ -11381,12 +11276,17 @@
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
     },
@@ -11411,7 +11311,7 @@
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
     },
@@ -11421,14 +11321,9 @@
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-UYVEY7DDE5244QDF",
+      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-VUBICR7IVHIQOVRS"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-CFBRV7I7R5ZALMHB",
@@ -11441,7 +11336,17 @@
       "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-IHYDHZQNLV2VJ4OZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
     },
@@ -11461,11 +11366,6 @@
       "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-U4EFFUBPOXZJP5UH",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
@@ -11476,7 +11376,7 @@
       "spdxElementId": "SPDXRef-Package-XI6OWSNMNT5545UU"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-DNRYL7SWPYIIBFZO",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-XZK47SAORM6DGDH6"
     },
@@ -11486,7 +11386,7 @@
       "spdxElementId": "SPDXRef-Package-XZK47SAORM6DGDH6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-XZK47SAORM6DGDH6"
     },
@@ -11496,9 +11396,9 @@
       "spdxElementId": "SPDXRef-Package-XZK47SAORM6DGDH6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-3K6ZS66S4D7YZH6Q",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
+      "spdxElementId": "SPDXRef-Package-XZK47SAORM6DGDH6"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-3ZRKAO247OVVLOOU",
@@ -11506,7 +11406,7 @@
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-5WPB47D7D4XY72XQ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
@@ -11536,12 +11436,7 @@
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-E7SIUDR3HH5TANDU",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-ELTNZIKSEHMERLE3",
+      "relatedSpdxElement": "SPDXRef-Package-FCHWR5GDRQWKRTYX",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
@@ -11551,17 +11446,22 @@
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-FSFV4PWDVLSRPTS5",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-GINR3VBNXSPBALO2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-HROXUH4G5BQMW2BT",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-I6KMKSF2R7I3TODX",
+      "relatedSpdxElement": "SPDXRef-Package-HROXUH4G5BQMW2BT",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
@@ -11572,6 +11472,16 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-J3LAF5GX52RX3ZYZ",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-J5OMHF2N5MQH7VI2",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
@@ -11646,7 +11556,7 @@
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
+      "relatedSpdxElement": "SPDXRef-Package-TP6EVEFMISYCCFYP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
@@ -11671,11 +11581,6 @@
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-UYVEY7DDE5244QDF",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-VREGFWPDMVK62BVJ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
@@ -11691,17 +11596,17 @@
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-Y2XG3P7JIRI2DCD4",
+      "relatedSpdxElement": "SPDXRef-Package-YJZR7SIQ73GMQGH5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4SHN7RVJVZLXAJLA",
+      "relatedSpdxElement": "SPDXRef-Package-ZSP73HPSSZGJ72BN",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
+      "spdxElementId": "SPDXRef-Package-YQ46JYVNXDFUOLHZ"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-5TQBM62ZJVNBEKVK",
+      "relatedSpdxElement": "SPDXRef-Package-GQCQYX37YEOQ72ZK",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
     },
@@ -11716,7 +11621,17 @@
       "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-JNIJE2O7SAYXJ4PS",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-K56Q5W3J3AWTQFEK",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-OZEJQ6EUOXPOE4ZI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
     },
@@ -11732,11 +11647,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-SIFB6VRHFSTA3RD2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-SNFSSWGYUZTK2KW3",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-Z63IV2PSEA43YE4W"
     }
