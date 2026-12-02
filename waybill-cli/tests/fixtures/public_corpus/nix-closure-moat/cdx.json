@@ -1070,7 +1070,7 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
@@ -110141,9 +110141,6 @@
         "phase": "build"
       },
       {
-        "phase": "design"
-      },
-      {
         "phase": "pre-build"
       }
     ],
@@ -110226,7 +110223,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 501 component(s) not reachable from root; transitive-edges-unresolvable: hackage; closure-declarations-unconsulted: 211 declaration(s) in 16 derivation(s); closure-contents-unread: 1087 of 1590 member(s)"
+        "value": "orphaned-components-detected: 501 component(s) not reachable from root; closure-declarations-unconsulted: 211 declaration(s) in 16 derivation(s); closure-contents-unread: 1087 of 1590 member(s)"
       },
       {
         "name": "waybill:workspaces-detected",

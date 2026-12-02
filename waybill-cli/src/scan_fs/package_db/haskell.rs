@@ -1384,17 +1384,11 @@ pub(crate) fn finalize(
         let governing_pins: Option<&HashSet<String>> =
             cabal_dir.as_ref().and_then(|d| pins_by_dir.get(d));
         let stack_locked = cabal_dir.as_ref().is_some_and(|d| stack_locked_dirs.contains(d));
-        let has_local_successful_lockfile = governing_pins.is_some();
         let union_dep_names = collect_design_tier_deps(manifest)
             .into_iter()
             .map(|(dep, _scope)| dep.name.clone())
             .collect::<Vec<_>>();
-        if let Some(main) = build_main_module(
-            manifest,
-            cabal_path,
-            has_local_successful_lockfile,
-            &union_dep_names,
-        ) {
+        if let Some(main) = build_main_module(manifest, cabal_path, &union_dep_names) {
             let purl_key = main.purl.as_str().to_string();
             if seen_purls.insert(purl_key) {
                 out.push(main);
@@ -2851,7 +2845,6 @@ fn build_snapshot_placeholder(snapshot: &StackSnapshot) -> PackageDbEntry {
 fn build_main_module(
     manifest: &CabalManifest,
     cabal_path: &Path,
-    has_lockfile: bool,
     union_dep_names: &[String],
 ) -> Option<PackageDbEntry> {
     let name = manifest
@@ -2901,7 +2894,10 @@ fn build_main_module(
         "waybill:source-type".to_string(),
         serde_json::Value::String("hackage-main-module".to_string()),
     );
-    let sbom_tier = if has_lockfile { "source" } else { "design" };
+    // #1786 — the project's own manifest establishes its version, with or
+    // without a lockfile, as Cargo, pip and npm main modules are `source`.
+    // Its dependencies keep their own tier.
+    let sbom_tier = "source";
 
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),

@@ -12,7 +12,7 @@
 //! | case | component | before | after |
 //! |---|---|---|---|
 //! | P2 | `waybill-fixture-app` (C203, C214 `absent`) | `design` | `build` |
-//! | P3 | `waybill-fixture-extra`, a second repository package the closure does not evaluate | `design` | `design` |
+//! | P3 | `waybill-fixture-extra`, a second repository package the closure does not evaluate | `design` | `design` (`source` since #1786, from its manifest) |
 //! | B1 | `base@<9.10.3's>`, `process` (declared, C218 `ghc-9.10.3`) | `design` | `build` |
 //! | B2 | `stm` (undeclared, synthesised by the closure, C218 `ghc-9.10.3`) | `build` | `build` |
 //! | B3 | `Win32` (no version from any source, no C218) | `design` | `design` |
@@ -218,14 +218,15 @@ fn p2_evaluated_package_is_build_whatever_c214_says() {
     assert_eq!(prop(c, TIER).as_deref(), Some("build"));
 }
 
-/// P3: a repository package the closure does not evaluate keeps `design`.
+/// P3: a repository package the closure does not evaluate is not lifted to
+/// `build`; it keeps the tier its manifest gives it, `source` since #1786.
 #[test]
-fn p3_unevaluated_repository_package_stays_design() {
+fn p3_unevaluated_repository_package_is_not_lifted() {
     let t = project_with_extra();
     let r = scan_project(&t.path().join("project"), &closure_flags(ROOT), None);
     let extra = hackage("waybill-fixture-extra", "0.2.0");
     assert_eq!(prop(one(&r.scan.cdx, &extra), C203), None);
-    assert_eq!(tier(&r.scan.cdx, &extra).as_deref(), Some("design"));
+    assert_eq!(tier(&r.scan.cdx, &extra).as_deref(), Some("source"));
     assert_eq!(tier(&r.scan.cdx, &app()).as_deref(), Some("build"));
 }
 
