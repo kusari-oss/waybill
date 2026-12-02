@@ -187,6 +187,13 @@ impl BootLibraryTable {
             .map(|r| r.version.as_str())
     }
 
+    /// Spec 1678 (research R11) — every library any release ships. The boot
+    /// test for a Stack-locked package when no release could be established,
+    /// mirroring `boot_set`'s union fallback from the committed table.
+    pub(crate) fn all_names(&self) -> BTreeSet<String> {
+        self.rows.values().flat_map(|libs| libs.keys().cloned()).collect()
+    }
+
     /// Every release the table has. Test-only: spec 1653's dependency table
     /// asserts it covers exactly these (SC-002b).
     #[cfg(test)]

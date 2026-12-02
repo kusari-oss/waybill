@@ -1432,6 +1432,10 @@ pub struct ScanArgs {
     ///
     /// Exceeding the budget is not an error: the scan completes with
     /// the affected dependencies versionless and a recorded reason.
+    ///
+    /// Spec 1678: it also bounds retrieving a Stack project's locked
+    /// snapshot (one file, about 0.7 MB, cached by its sha256 after the
+    /// first fetch).
     #[arg(long, value_name = "SECS", default_value_t = 30)]
     pub nixpkgs_timeout_secs: u64,
 
@@ -4835,6 +4839,36 @@ pub async fn execute(
         }
         _ => None,
     };
+    // Spec 1678 (#1790) — the Stack source of the project compiler, ahead of
+    // the nixpkgs pass so a Stack-versioned boot library is no longer
+    // `is_enrichable` there (FR-002: a lock outranks evaluation for the
+    // packages it governs). Not under the closure, which is the only source
+    // when present (FR-010).
+    let stack_applied = if matches!(nix_closure, Some(Ok(_))) {
+        scan_fs::package_db::haskell::stack_compiler::StackApplied::default()
+    } else {
+        use scan_fs::package_db::haskell::{stack_compiler, stack_projects};
+        let projects = stack_projects(&root_path, &exclude_set);
+        let mut renames: Vec<(String, String)> = Vec::new();
+        let applied = stack_compiler::apply(
+            &mut components,
+            &root_path,
+            &projects,
+            &stack_compiler::HttpSnapshotSource::new(args.nixpkgs_timeout_secs),
+            offline,
+            &mut renames,
+        );
+        let rewritten =
+            scan_fs::package_db::nix::haskell_packages::apply_renames(&renames, &mut relationships);
+        if rewritten > 0 {
+            tracing::info!(
+                renamed_components = renames.len(),
+                rewritten_endpoints = rewritten,
+                "stack-compiler: rewrote dependency-edge endpoints after version assignment"
+            );
+        }
+        applied
+    };
     let mut nixpkgs_haskell_summary = {
         use scan_fs::package_db::nix::haskell_packages as nhp;
         let source = nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs);
@@ -4860,6 +4894,13 @@ pub async fn execute(
             },
             &source,
         )
+    };
+    // Spec 1678 — every non-closure source's conclusion about the project
+    // compiler, for C219: evaluation's from the nixpkgs-Haskell pass, and one
+    // per locked Stack project.
+    let non_closure_compilers = scan_fs::package_db::nix::haskell_packages::project_compiler::NonClosureCompilers {
+        eval: nixpkgs_haskell_summary.as_ref().and_then(|s| s.project_compiler.clone()),
+        stack: stack_applied.outcomes.clone(),
     };
     // #980 (invariant I2): the pass assigns versions, which changes component
     // PURLs, and the dependency graph keys on PURLs. The edges were built
@@ -5456,11 +5497,17 @@ pub async fn execute(
         // exempts nothing (FR-005). Measured: `haskell-aeson` is exactly that
         // case, and one of its components would be wrongly exempted by a set
         // assembled any other way (findings F2).
+        //
+        // Spec 1678 — the boot libraries the Stack pass classified join it, so
+        // a Stack project's are exempt exactly as a Nix project's are
+        // (invariant I9).
         let boot_libraries: std::collections::HashSet<String> = nixpkgs_haskell_summary
             .as_ref()
             .and_then(|s| s.boot_libraries.clone())
-            .map(|b| b.into_iter().collect())
-            .unwrap_or_default();
+            .into_iter()
+            .flatten()
+            .chain(stack_applied.boot_names.iter().cloned())
+            .collect();
         // #1283 (invariant I9) — the direct origin milestone 1276 left open: a
         // reader's own non-runtime scope on a package the compiler supplies.
         // Before the propagation, so the withdrawn mark seeds nothing.
@@ -6194,13 +6241,21 @@ pub async fn execute(
     // closure, or with one that holds no Haskell, are byte-identical
     // (FR-011). Built from `closure_compilers`, never from the enrichment
     // summary, which a closure-only scan does not have.
-    let ghc_boot_libraries_json: Option<String> = closure_compilers
-        .as_ref()
-        .filter(|cc| nixpkgs_haskell_summary.is_some() || !cc.seen.is_empty())
-        .map(|cc| {
+    let ghc_boot_libraries_json: Option<String> = match &closure_compilers {
+        Some(cc) => (nixpkgs_haskell_summary.is_some() || !cc.seen.is_empty()).then(|| {
             let table = scan_fs::package_db::nix::haskell_packages::boot_table::table();
             cc.document_value(table.observed()).to_string()
-        });
+        }),
+        // Spec 1678 (FR-008, research R9) — without a closure, the same row
+        // says which non-closure source established the project compiler, or
+        // why none did. Applicable when the nixpkgs-Haskell pass ran or a
+        // Stack lock governs a Haskell component. The closure branch above
+        // is unchanged, so closure documents are byte-identical (FR-010).
+        None => {
+            let table = scan_fs::package_db::nix::haskell_packages::boot_table::table();
+            non_closure_compilers.document_value(table.observed()).map(|v| v.to_string())
+        }
+    };
     // C249 (spec 1670, #1707) — every compiler C219 names, whose advisories
     // OSV publishes in an ecosystem no identity here reaches. Same
     // applicability as C219, and `None` when the closure named no GHC.

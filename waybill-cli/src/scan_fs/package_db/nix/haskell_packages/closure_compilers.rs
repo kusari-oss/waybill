@@ -80,6 +80,25 @@ impl GhcRelease {
     /// `ghc-settings-edit`).
     pub(crate) fn from_store_path(path: &str) -> Option<Self> {
         let (bootstrap, version) = ghc_name(path)?;
+        Self::release(version, bootstrap)
+    }
+
+    /// Spec 1678 — a release as Nix evaluation reports it (`9.10.3`), the
+    /// value of `<package set>.ghc.version`. Never a bootstrap compiler.
+    pub(crate) fn from_version(version: &str) -> Option<Self> {
+        Self::release(version, false)
+    }
+
+    /// Spec 1678 — a release as Stack names it (`ghc-9.10.3`): a snapshot's
+    /// `resolver.compiler`, a `compiler:` key, or a compiler-only snapshot.
+    /// `ghc-binary-*` is not a name Stack uses, and is refused.
+    pub(crate) fn from_label(label: &str) -> Option<Self> {
+        Self::release(label.strip_prefix("ghc-")?, false)
+    }
+
+    /// The one `X.Y.Z` rule every constructor shares, so the closure, the
+    /// evaluation and Stack cannot disagree about what a release is.
+    fn release(version: &str, bootstrap: bool) -> Option<Self> {
         let parts: Vec<&str> = version.split('.').collect();
         if parts.len() != 3 || !parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) {
             return None;
@@ -293,6 +312,22 @@ mod tests {
     fn seen(paths: &[&str]) -> ClosureCompilers {
         let seen = paths.iter().filter_map(|p| GhcRelease::from_store_path(p)).collect();
         ClosureCompilers { system: "x86_64-linux".to_string(), seen, ..Default::default() }
+    }
+
+    #[test]
+    fn s1678_release_parsing() {
+        let g = GhcRelease::from_version("9.10.3").unwrap();
+        assert_eq!((g.version.as_str(), g.bootstrap, g.label.as_str()), ("9.10.3", false, "ghc-9.10.3"));
+        assert_eq!(GhcRelease::from_label("ghc-9.6.6"), GhcRelease::from_version("9.6.6"));
+        for bad in ["9.10", "9.13.20250101.1", "", "9.10.x", "ghc-9.10.3", " 9.10.3"] {
+            assert_eq!(GhcRelease::from_version(bad), None, "{bad:?}");
+        }
+        // ghcHEAD's version has three parts but is not a release the table
+        // could hold; it is refused by the table lookup, not here.
+        assert!(GhcRelease::from_version("9.13.20250101").is_some());
+        for bad in ["ghc-binary-9.8.4", "9.10.3", "ghc-9.10", "lts-24.35", "ghc-"] {
+            assert_eq!(GhcRelease::from_label(bad), None, "{bad:?}");
+        }
     }
 
     #[test]

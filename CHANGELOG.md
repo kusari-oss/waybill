@@ -9,6 +9,15 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Haskell boot libraries (`base`, `process`, …) carry the project compiler's versions without `--nix-closure` (#1789, #1790, spec 1678).**
+  Before, only the derivation closure established the project's GHC. Every other scan left boot libraries versionless, and a scanner then either skipped them or had to assume any version.
+  - **`--nix-eval`:** the evaluation the tier already runs also returns `<set>.ghc.version` for the package set `flake.nix` names: `haskellPackages`, or one literal `haskell.packages.<name>` the pinned nixpkgs defines. A set the pinned nixpkgs lacks (an overlay's) establishes nothing, and its release is not inferred from its name.
+  - **Stack:** for a `stack.yaml` with a `stack.yaml.lock`, the compiler comes from a `compiler:` key, a compiler-only snapshot, a local custom snapshot's `compiler:`, or the locked snapshot. That snapshot is fetched over https, accepted only if its sha256 and size match the lock, and cached by digest (`WAYBILL_STACK_SNAPSHOT_CACHE`; `--offline` reads only the cache).
+  - **Versions and tier:** the release narrows the boot set and versions boot libraries from milestone 966's table at tier `source` (not `build`: no compiler is held). Under `--nix-closure` nothing changes.
+  - **C219:** now present on such documents. It gives `source`, or a closed-enum `reason` when no compiler was established.
+  - **Reason text:** a package a Stack lock governs is no longer told there is no `stack.yaml.lock`.
+  - **Measured:** `haskell-security-advisories` with `--nix-eval` goes from 27 versionless boot libraries to 0 (24 at ghc-9.10.3, 3 at nixpkgs' versions), and osv-scanner 2.7.1 adds HSEC-2023-0007 on `base`. 21 of 84 corpus golden files changed, all predicted (0 mismatches); the five closure goldens are byte-identical. Zero new Cargo dependencies.
+
 - **Under `--nix-closure`, graph completeness (C104) no longer reads `complete` when the closure read was partial (#1720, spec 1656).**
   CycloneDX `compositions[]` and SPDX already withheld their root claim when the closure reader left store-path declarations unconsulted or members' contents unread. C104 had no reason for either, so `nix-closure-shellcheck` read `complete` beside native fields that said otherwise.
   - **Two new C105 codes, counts only:** `closure-declarations-unconsulted: <N> declaration(s) in <M> derivation(s)` and `closure-contents-unread: <U> of <T> member(s)`. They are appended after every other code and degrade no ecosystem.

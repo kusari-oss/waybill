@@ -138,6 +138,65 @@ impl CorpusCacheDir {
         self.root.join("corpus-nixpkgs")
     }
 
+    /// Spec 1678 — the corpus-owned Stack snapshot cache, for the reason
+    /// `nixpkgs_cache_dir` gives.
+    pub fn stack_snapshot_cache_dir(&self) -> PathBuf {
+        self.root.join("corpus-stack-snapshots")
+    }
+
+    /// Spec 1678 (research R10) — fetch every snapshot a locked Stack project
+    /// in the checkout pins, so the offline scan reads what an online one
+    /// would. Only a `stack.yaml.lock` with a `stack.yaml` beside it, as
+    /// waybill reads them. Each file is checked against the lock's sha256
+    /// and size before it is stored under its digest. A failure is loud,
+    /// like the nixpkgs package set's: a missing snapshot would turn the
+    /// target's boot-library versions into an offline reason.
+    fn hydrate_stack_snapshots(&self, target: &CorpusTarget, repo_dir: &Path) -> Result<(), CorpusInfraError> {
+        let dest = self.stack_snapshot_cache_dir();
+        std::fs::create_dir_all(&dest).map_err(|e| CorpusInfraError::CacheIo { path: dest.clone(), kind: e.kind() })?;
+        let fail = |stderr: String| CorpusInfraError::StackSnapshotHydration { target: target.name, stderr };
+        for lock in stack_locks(repo_dir) {
+            let text = std::fs::read_to_string(&lock).map_err(|e| fail(format!("{}: {e}", lock.display())))?;
+            let doc: serde_yaml::Value =
+                serde_yaml::from_str(&text).map_err(|e| fail(format!("{}: {e}", lock.display())))?;
+            let snapshots = doc.get("snapshots").and_then(serde_yaml::Value::as_sequence).cloned().unwrap_or_default();
+            for snap in snapshots {
+                let completed = snap.get("completed");
+                let field = |k: &str| completed.and_then(|c| c.get(k));
+                let (Some(url), Some(sha)) =
+                    (field("url").and_then(serde_yaml::Value::as_str), field("sha256").and_then(serde_yaml::Value::as_str))
+                else {
+                    continue;
+                };
+                let size = field("size").and_then(serde_yaml::Value::as_u64);
+                let out = dest.join(format!("{}.yaml", sha.to_ascii_lowercase()));
+                let verified = |bytes: &[u8]| {
+                    data_encoding::HEXLOWER.encode(&Sha256::digest(bytes)) == sha.to_ascii_lowercase()
+                        && size.is_none_or(|n| bytes.len() as u64 == n)
+                };
+                if std::fs::read(&out).is_ok_and(|b| verified(&b)) {
+                    continue;
+                }
+                let res = std::process::Command::new("curl")
+                    .args(["-fsSL", "--retry", "3", url])
+                    .output()
+                    .map_err(|e| fail(format!("curl spawn failed: {e}")))?;
+                if !res.status.success() {
+                    return Err(fail(format!(
+                        "could not fetch {url}: exit {:?}: {}",
+                        res.status.code(),
+                        String::from_utf8_lossy(&res.stderr)
+                    )));
+                }
+                if !verified(&res.stdout) {
+                    return Err(fail(format!("{url} does not match the sha256 and size {} records", lock.display())));
+                }
+                std::fs::write(&out, &res.stdout).map_err(|e| CorpusInfraError::CacheIo { path: out.clone(), kind: e.kind() })?;
+            }
+        }
+        Ok(())
+    }
+
     /// Fetch the nixpkgs artifacts a target's pinned revision needs.
     ///
     /// No-op unless the checked-out tree has a `flake.lock` naming a nixpkgs
@@ -309,6 +368,7 @@ impl CorpusCacheDir {
             // free once hydrated.
             let work = work_dir_for(&dir, target);
             self.hydrate_nixpkgs(target, &work)?;
+            self.hydrate_stack_snapshots(target, &work)?;
             // Every run, not once: the nix store is not part of the corpus
             // cache, and CI's starts empty even when this cache is restored.
             prewarm_nix_closure(target, &work)?;
@@ -366,6 +426,7 @@ impl CorpusCacheDir {
                 // passes vacuously. Hydration is the sanctioned place for
                 // network activity; the scan itself stays offline.
                 self.hydrate_nixpkgs(target, &repo_dir)?;
+                self.hydrate_stack_snapshots(target, &repo_dir)?;
                 prewarm_nix_closure(target, &repo_dir)?;
                 std::fs::write(&marker, hex).map_err(|e| CorpusInfraError::CacheIo {
                     path: marker.clone(),
@@ -565,4 +626,27 @@ pub(crate) fn work_dir_for(cache_dir: &Path, target: &CorpusTarget) -> PathBuf {
         SourceKind::Git { .. } => cache_dir.join("repo"),
         SourceKind::OciImage { .. } => cache_dir.to_path_buf(),
     }
+}
+
+/// Spec 1678 — every `stack.yaml.lock` with a `stack.yaml` beside it, under
+/// `root`. The same pairing waybill's Stack pass requires.
+fn stack_locks(root: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = e.file_name();
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                if !matches!(name.to_str(), Some(".git" | "node_modules" | ".stack-work" | "dist-newstyle")) {
+                    stack.push(p);
+                }
+            } else if name == "stack.yaml.lock" && dir.join("stack.yaml").is_file() {
+                out.push(p);
+            }
+        }
+    }
+    out.sort();
+    out
 }

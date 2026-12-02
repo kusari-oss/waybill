@@ -30,7 +30,6 @@ pub(crate) mod stderr;
 pub(crate) mod result;
 pub(crate) mod licenses;
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use reason::DegradationReason;
@@ -98,6 +97,7 @@ pub(crate) type TierRun = (
 pub(crate) fn run(
     revision: &str,
     names: &[String],
+    query: Option<&result::CompilerQuery>,
     cfg: &TierConfig,
     evaluator: &dyn Evaluator,
 ) -> TierRun {
@@ -106,7 +106,7 @@ pub(crate) fn run(
     match evaluator.verify_ifd_policy(cfg.ifd_policy, cfg.budget) {
         Ok((ifd, env)) => (
             NixEvaluationPolicy::verified(&ifd, &env),
-            run_verified(revision, names, cfg, evaluator, ifd),
+            run_verified(revision, names, query, cfg, evaluator, ifd),
         ),
         Err(reason) => (NixEvaluationPolicy::unverified(cfg.ifd_policy), Err(reason)),
     }
@@ -116,6 +116,7 @@ pub(crate) fn run(
 fn run_verified(
     revision: &str,
     names: &[String],
+    query: Option<&result::CompilerQuery>,
     cfg: &TierConfig,
     evaluator: &dyn Evaluator,
     ifd: result::IfdPolicyVerified,
@@ -131,18 +132,19 @@ fn run_verified(
         return Ok(EvaluationOutcome::new(
             revision.to_string(),
             system,
-            BTreeMap::new(),
+            result::EvaluatedSet::default(),
             ifd,
         ));
     }
 
-    // Gate 3 -- the evaluation itself, pure and bounded.
-    let versions = evaluator.evaluate_versions(revision, &system, names, &ifd, cfg.budget)?;
+    // Gate 3 -- the evaluation itself, pure and bounded. Spec 1678: the
+    // compiler is read in this same evaluation (FR-005), not a second one.
+    let evaluated = evaluator.evaluate_versions(revision, &system, names, query, &ifd, cfg.budget)?;
 
     Ok(EvaluationOutcome::new(
         revision.to_string(),
         system,
-        versions,
+        evaluated,
         ifd,
     ))
 }
@@ -164,9 +166,10 @@ pub(crate) trait Evaluator {
         revision: &str,
         system: &NixSystem,
         names: &[String],
+        query: Option<&result::CompilerQuery>,
         ifd: &result::IfdPolicyVerified,
         budget: Duration,
-    ) -> Result<BTreeMap<String, Option<String>>, DegradationReason>;
+    ) -> Result<result::EvaluatedSet, DegradationReason>;
 }
 
 #[cfg(test)]
@@ -225,15 +228,16 @@ mod tests {
             _r: &str,
             _s: &NixSystem,
             names: &[String],
+            query: Option<&result::CompilerQuery>,
             ifd: &result::IfdPolicyVerified,
             _b: Duration,
-        ) -> Result<BTreeMap<String, Option<String>>, DegradationReason> {
+        ) -> Result<result::EvaluatedSet, DegradationReason> {
             self.calls.borrow_mut().push("evaluate");
             self.evaluated_under.borrow_mut().push(ifd.policy());
-            Ok(names
-                .iter()
-                .map(|n| (n.clone(), Some("1.0.0".to_string())))
-                .collect())
+            Ok(result::EvaluatedSet {
+                versions: names.iter().map(|n| (n.clone(), Some("1.0.0".to_string()))).collect(),
+                compiler: query.map(|_| result::SetCompiler::Version("9.10.3".to_string())),
+            })
         }
     }
 
@@ -247,7 +251,7 @@ mod tests {
         // afterwards would be indistinguishable in every output the tier
         // produces, and wrong.
         let spy = SpyEvaluator::new(false);
-        let (record, out) = run("a".repeat(40).as_str(), &["aeson".to_string()], &cfg(), &spy);
+        let (record, out) = run("a".repeat(40).as_str(), &["aeson".to_string()], None, &cfg(), &spy);
         let out = out.unwrap();
         assert_eq!(spy.calls(), vec!["preflight", "detect_system", "evaluate"]);
         assert_eq!(out.versions.len(), 1);
@@ -257,7 +261,7 @@ mod tests {
     #[test]
     fn a_failed_preflight_stops_before_evaluating() {
         let spy = SpyEvaluator::new(true);
-        let (record, out) = run("a".repeat(40).as_str(), &["aeson".to_string()], &cfg(), &spy);
+        let (record, out) = run("a".repeat(40).as_str(), &["aeson".to_string()], None, &cfg(), &spy);
         let err = out.unwrap_err();
         assert_eq!(err.wire(), "ifd-refusal-unverified");
         assert_eq!(
@@ -276,7 +280,7 @@ mod tests {
     fn the_requested_policy_is_verified_and_passed_on() {
         let spy = SpyEvaluator::new(false);
         let cfg = TierConfig::from_flags(None, Some(30), preflight::IfdPolicy::Allow);
-        let (record, out) = run("d".repeat(40).as_str(), &["aeson".to_string()], &cfg, &spy);
+        let (record, out) = run("d".repeat(40).as_str(), &["aeson".to_string()], None, &cfg, &spy);
         out.unwrap();
         assert_eq!(*spy.evaluated_under.borrow(), vec![preflight::IfdPolicy::Allow]);
         assert_eq!(record.import_from_derivation, preflight::IfdPolicy::Allow);
@@ -294,15 +298,28 @@ mod tests {
             Some(30),
             preflight::IfdPolicy::Refuse,
         );
-        let out = run("b".repeat(40).as_str(), &["text".to_string()], &cfg, &spy).1.unwrap();
+        let out = run("b".repeat(40).as_str(), &["text".to_string()], None, &cfg, &spy).1.unwrap();
         assert_eq!(spy.calls(), vec!["preflight", "evaluate"]);
         assert_eq!(out.system.as_str(), "aarch64-darwin");
+    }
+
+    /// Spec 1678 (FR-005): the compiler query rides the one evaluation, and
+    /// its answer reaches the outcome. Without a query there is no answer.
+    #[test]
+    fn s1678_the_compiler_query_rides_the_same_evaluation() {
+        let spy = SpyEvaluator::new(false);
+        let q = result::CompilerQuery::Named("ghc96".to_string());
+        let out = run("e".repeat(40).as_str(), &["text".to_string()], Some(&q), &cfg(), &spy).1.unwrap();
+        assert_eq!(spy.calls(), vec!["preflight", "detect_system", "evaluate"], "one evaluation, not two");
+        assert_eq!(out.compiler, Some(result::SetCompiler::Version("9.10.3".to_string())));
+        let out = run("e".repeat(40).as_str(), &["text".to_string()], None, &cfg(), &spy).1.unwrap();
+        assert_eq!(out.compiler, None);
     }
 
     #[test]
     fn an_empty_name_set_still_passes_the_safety_gate_but_does_not_evaluate() {
         let spy = SpyEvaluator::new(false);
-        let out = run("c".repeat(40).as_str(), &[], &cfg(), &spy).1.unwrap();
+        let out = run("c".repeat(40).as_str(), &[], Some(&result::CompilerQuery::HaskellPackages), &cfg(), &spy).1.unwrap();
         assert_eq!(spy.calls(), vec!["preflight", "detect_system"]);
         assert!(out.versions.is_empty());
     }

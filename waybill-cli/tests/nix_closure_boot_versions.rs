@@ -439,7 +439,9 @@ fn without_a_closure_the_union_rule_still_applies() {
     assert_eq!(os[0]["purl"], "pkg:hackage/os-string");
     assert_eq!(prop(os[0], C170).as_deref(), Some("compiler-supplied"));
     assert!(c218_by_purl(&s).is_empty(), "no C218 without a closure");
-    assert_eq!(doc_row(&s, C219), None);
+    // Spec 1678 (FR-008): without the closure, C219 says why no project
+    // compiler was established, and names none.
+    assert_c219_not_requested(&s);
 
     let s = scan_with("project", &read("closure.json"), NO_CLOSURE_FLAGS);
     let base = named(&s.cdx, "base");
@@ -485,10 +487,22 @@ fn c219_names_both_compilers_and_the_table_date() {
 
 #[test]
 fn no_c219_without_a_closure() {
+    // Spec 1678 (FR-008) replaces milestone 966's "no C219 without a
+    // closure": the row is present, names no compiler and no `source`, and
+    // gives the reason. The closure shape (no `source` key) is unchanged.
     let s = scan_with("project", &read("closure.json"), NO_CLOSURE_FLAGS);
-    assert_eq!(doc_row(&s, C219), None);
-    // CONTROL: the scan ran the Haskell pass, so absence is the gate.
+    assert_c219_not_requested(&s);
+    // CONTROL: the scan ran the Haskell pass, which is what makes C219
+    // applicable without a closure.
     assert!(doc_row(&s, C174).is_some());
+}
+
+/// Spec 1678 — the non-closure C219 when `--nix-eval` was not passed.
+fn assert_c219_not_requested(s: &Scan) {
+    let v: Value = serde_json::from_str(&doc_row(s, C219).expect("C219 without a closure (spec 1678)")).unwrap();
+    assert_eq!(v["reason"], "not-requested", "{v}");
+    assert!(v["project"].is_null() && v["source"].is_null(), "{v}");
+    assert_eq!(v["compilers"], serde_json::json!({}), "{v}");
 }
 
 #[test]

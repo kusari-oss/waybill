@@ -5811,6 +5811,10 @@
         "value": "{\"addressable_without_cpe\":73,\"excluded_files\":6,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":12,\"with_candidates\":354}"
       },
       {
+        "name": "waybill:ghc-boot-libraries",
+        "value": "{\"compilers\":{},\"project\":null,\"reason\":\"not-requested\",\"schema\":1,\"source\":null,\"system\":null,\"table\":\"2026-11-12\"}"
+      },
+      {
         "name": "waybill:nixpkgs-haskell-resolution",
         "value": "{\"disagreements\":0,\"resolved\":0,\"revision\":null,\"unresolved\":{\"offline\":66}}"
       },

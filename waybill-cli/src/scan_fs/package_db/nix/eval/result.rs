@@ -133,6 +133,37 @@ impl IfdPolicyVerified {
     }
 }
 
+/// Spec 1678 (FR-005) — which package set's compiler the same evaluation
+/// also reports. Read from `flake.nix` by the caller; the name has passed
+/// `is_safe_attribute_name` before it reaches an expression.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CompilerQuery {
+    /// `pkgs.haskellPackages`.
+    HaskellPackages,
+    /// `pkgs.haskell.packages.<name>`, if the pinned nixpkgs defines it.
+    Named(String),
+}
+
+/// What the evaluation said about the queried set's compiler.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SetCompiler {
+    /// `<set>.ghc.version`, as Nix reported it.
+    Version(String),
+    /// The pinned nixpkgs defines no such set (FR-006): an overlay's.
+    Absent,
+    /// The set exists and its `ghc.version` did not evaluate.
+    Failed,
+}
+
+/// The evaluation's answer: per-name versions, and the compiler when one
+/// was queried.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct EvaluatedSet {
+    pub(crate) versions: BTreeMap<String, Option<String>>,
+    /// `None` when not queried, or when the output carried no answer.
+    pub(crate) compiler: Option<SetCompiler>,
+}
+
 /// What one successful evaluation produced.
 ///
 /// Holding [`IfdPolicyVerified`] by value rather than a `bool` is what makes
@@ -148,6 +179,9 @@ pub(crate) struct EvaluationOutcome {
     /// attribute was absent or `tryEval` caught it — not an error, and not a
     /// version.
     pub(crate) versions: BTreeMap<String, Option<String>>,
+    /// Spec 1678 — the queried set's compiler. `None`: not queried, or the
+    /// evaluation returned no answer for it.
+    pub(crate) compiler: Option<SetCompiler>,
 }
 
 impl EvaluationOutcome {
@@ -162,13 +196,14 @@ impl EvaluationOutcome {
     pub(crate) fn new(
         revision: String,
         system: NixSystem,
-        versions: BTreeMap<String, Option<String>>,
+        evaluated: EvaluatedSet,
         _ifd: IfdPolicyVerified,
     ) -> Self {
         Self {
             revision,
             system,
-            versions,
+            versions: evaluated.versions,
+            compiler: evaluated.compiler,
         }
     }
 }

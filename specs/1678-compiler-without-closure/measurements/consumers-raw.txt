@@ -1,0 +1,239 @@
+## compilers (135)
+waybill-cli/src/resolve/scope_propagation.rs:239              is_haskell_purl(c.purl.as_str()) && boot.contains(c.name.as_str()) && is_the_compilers_copy(c)
+waybill-cli/src/resolve/scope_propagation.rs:251  fn is_the_compilers_copy(c: &ResolvedComponent) -> bool {
+waybill-cli/src/resolve/scope_propagation.rs:693      fn compilers_copy(mut c: ResolvedComponent) -> ResolvedComponent {
+waybill-cli/src/resolve/scope_propagation.rs:732              compilers_copy(mk_component("pkg:hackage/pretty@1.1.3.6")),
+waybill-cli/src/resolve/scope_propagation.rs:766              compilers_copy(mk_component("pkg:hackage/pretty@1.1.3.6")),
+waybill-cli/src/resolve/scope_propagation.rs:834              compilers_copy(mk_component("pkg:hackage/pretty@1.1.3.6")),
+waybill-cli/src/resolve/scope_propagation.rs:884          let comps = vec![compilers_copy(mk_component("pkg:hackage/pretty@1.1.3.6"))];
+waybill-cli/src/resolve/scope_propagation.rs:919          let comps = vec![compilers_copy(mk_component("pkg:hackage/pretty@1.1.3.6"))];
+waybill-cli/src/resolve/scope_propagation.rs:1594              compilers_copy(mk_component("pkg:hackage/os-string@2.0.7")),
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:26  use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers;
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:36  pub(crate) fn apply(components: &mut [ResolvedComponent], compilers: Option<&ClosureCompilers>) -> usize {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:37      let Some(compilers) = compilers else {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:42      let project = compilers.project.as_ref().map(|r| r.label.as_str());
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:43      let bootstrap: std::collections::HashSet<&str> = compilers
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:74      use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::GhcRelease;
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:84      fn compilers(project: Option<&str>, seen: &[&str]) -> ClosureCompilers {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:106      fn m1671_a_bootstrap_compilers_library_is_not_in_the_artifact() {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:108          let cc = compilers(Some("ghc-9.10.3"), &["ghc-9.10.3", "ghc-binary-9.8.4"]);
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:114      fn m1671_a_project_compilers_library_is_left_alone() {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:116          let cc = compilers(Some("ghc-9.10.3"), &["ghc-9.10.3", "ghc-binary-9.8.4"]);
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:127          let cc = compilers(Some("ghc-binary-9.8.4"), &["ghc-binary-9.8.4"]);
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:137          let cc = compilers(Some("ghc-9.10.3"), &["ghc-9.10.3", "ghc-binary-9.8.4"]);
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:144      fn m1671_without_compilers_or_c218_nothing_is_marked() {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:147          let cc = compilers(Some("ghc-9.10.3"), &["ghc-9.10.3", "ghc-binary-9.8.4"]);
+waybill-cli/src/resolve/boot_library_edges.rs:37  use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::{ClosureCompilers, GhcRelease};
+waybill-cli/src/resolve/boot_library_edges.rs:87      compilers: Option<&ClosureCompilers>,
+waybill-cli/src/resolve/boot_library_edges.rs:90          let cc = compilers?;
+waybill-cli/src/resolve/boot_library_edges.rs:93      apply_with(boot_dependencies::table(), &versions, compilers, components, relationships)
+waybill-cli/src/resolve/boot_library_edges.rs:239      compilers: Option<&ClosureCompilers>,
+waybill-cli/src/resolve/boot_library_edges.rs:247      if let Some(cc) = compilers {
+waybill-cli/src/resolve/boot_library_edges.rs:431      fn compilers(project: Option<&str>) -> ClosureCompilers {
+waybill-cli/src/resolve/boot_library_edges.rs:454          apply(&mut c, &mut r, Some(&compilers(Some("ghc-9.10.3"))));
+waybill-cli/src/resolve/boot_library_edges.rs:467          let s = apply(&mut c, &mut r, Some(&compilers(Some("ghc-9.10.3"))));
+waybill-cli/src/resolve/boot_library_edges.rs:495          apply(&mut c, &mut r, Some(&compilers(Some("ghc-9.10.3"))));
+waybill-cli/src/resolve/boot_library_edges.rs:509          apply(&mut c, &mut Vec::new(), Some(&compilers(Some("ghc-9.10.3"))));
+waybill-cli/src/resolve/boot_library_edges.rs:519          apply(&mut c, &mut Vec::new(), Some(&compilers(Some("ghc-9.10.3"))));
+waybill-cli/src/resolve/boot_library_edges.rs:530          let s = apply(&mut c, &mut r, Some(&compilers(Some("ghc-9.10.3"))));
+waybill-cli/src/resolve/boot_library_edges.rs:545          let cc = compilers(Some("ghc-9.10.3"));
+waybill-cli/src/resolve/boot_library_edges.rs:555      fn none_compilers_is_todays_behaviour() {
+waybill-cli/src/resolve/boot_library_edges.rs:569          apply(&mut c, &mut Vec::new(), Some(&compilers(None)));
+waybill-cli/src/resolve/boot_library_edges.rs:605          let mut cc = compilers(Some("ghc-9.10.3"));
+waybill-cli/src/resolve/boot_library_edges.rs:685          let (_, s) = run(member(None, Some(ScopeEvidence::RuntimeClosure)), &compilers(None));
+waybill-cli/src/resolve/closure_role_scope.rs:570          && is_the_compilers_copy(component)
+waybill-cli/src/resolve/closure_role_scope.rs:576  fn is_the_compilers_copy(component: &ResolvedComponent) -> bool {
+waybill-cli/src/resolve/closure_role_scope.rs:591      fn compilers_copy(mut c: ResolvedComponent) -> ResolvedComponent {
+waybill-cli/src/resolve/closure_role_scope.rs:755          let mut c = vec![compilers_copy(component("pkg:hackage/containers@0.6.7", Some("build-tooling")))];
+waybill-cli/src/resolve/closure_role_scope.rs:788          let mut c = vec![compilers_copy(component("pkg:hackage/containers@0.6.7", Some("build-tooling")))];
+waybill-cli/src/resolve/closure_role_scope.rs:804              compilers_copy(component("pkg:hackage/containers@0.6.7", Some("build-tooling"))),
+waybill-cli/src/resolve/closure_role_scope.rs:830          let mut c = vec![compilers_copy(component("pkg:hackage/containers@0.6.7", Some("build-tooling")))];
+waybill-cli/src/resolve/closure_role_scope.rs:958              compilers_copy(component("pkg:hackage/containers@0.6.7", Some("artifact-input"))),
+waybill-cli/src/resolve/closure_role_scope.rs:1007              compilers_copy(component("pkg:hackage/containers@0.6.7", Some("artifact-input"))),
+waybill-cli/src/resolve/closure_role_scope.rs:1274              compilers_copy(component("pkg:hackage/os-string@2.0.7", Some("build-tooling"))),
+waybill-cli/src/parity/extractors/cdx.rs:946  cdx_anno!(c171_cdx, "waybill:nixpkgs-candidate-compilers", component);
+waybill-cli/src/parity/extractors/spdx3.rs:763  pdx3_anno!(c171_spdx3, "waybill:nixpkgs-candidate-compilers", component);
+waybill-cli/src/parity/extractors/mod.rs:670      ParityExtractor { row_id: "C171", label: "waybill:nixpkgs-candidate-compilers", cdx: c171_cdx, spdx23: c171_spdx23, spdx
+waybill-cli/src/parity/extractors/mod.rs:1014          let c219 = r#"{"compilers":{"ghc-9.10.3":"in-table"},"project":"ghc-9.10.3","schema":1,"system":"x86_64-linux","tab
+waybill-cli/src/parity/extractors/mod.rs:1015          let c249 = r#"{"compilers":["ghc-9.10.3"],"ecosystem":"GHC","reason":"no-purl-type","schema":1}"#;
+waybill-cli/src/parity/extractors/spdx2.rs:686  pdx23_anno!(c171_spdx23, "waybill:nixpkgs-candidate-compilers", component);
+waybill-cli/src/cli/scan_cmd.rs:4820      let closure_compilers: Option<
+waybill-cli/src/cli/scan_cmd.rs:4821          scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers,
+waybill-cli/src/cli/scan_cmd.rs:4824              let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
+waybill-cli/src/cli/scan_cmd.rs:4830                  compilers = cc.seen.len(),
+waybill-cli/src/cli/scan_cmd.rs:4832                  "nix-closure: GHC compilers identified"
+waybill-cli/src/cli/scan_cmd.rs:4852                  compilers: closure_compilers.clone(),
+waybill-cli/src/cli/scan_cmd.rs:5125              let exact_boot = closure_compilers.as_ref().and_then(|cc| {
+waybill-cli/src/cli/scan_cmd.rs:5161                  closure_compilers.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:5650              crate::resolve::boot_library_edges::apply(&mut components, &mut relationships, closure_compilers.as_ref())
+waybill-cli/src/cli/scan_cmd.rs:5671              let marked = crate::resolve::bootstrap_boot_scope::apply(&mut components, closure_compilers.as_ref());
+waybill-cli/src/cli/scan_cmd.rs:6197      let ghc_boot_libraries_json: Option<String> = closure_compilers
+waybill-cli/src/cli/scan_cmd.rs:6207      let compiler_advisory_identity_json: Option<String> = closure_compilers
+waybill-cli/src/generate/cyclonedx/metadata.rs:509              "name": crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_GHC_BOOT_LIBRARIES,
+waybill-cli/src/generate/cyclonedx/metadata.rs:517              "name": crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_COMPILER_ADVISORY_IDENTI
+waybill-cli/src/generate/spdx/annotations.rs:657              crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_GHC_BOOT_LIBRARIES,
+waybill-cli/src/generate/spdx/annotations.rs:665              crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_COMPILER_ADVISORY_IDENTITY,
+waybill-cli/src/generate/spdx/v3_annotations.rs:670              crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_GHC_BOOT_LIBRARIES,
+waybill-cli/src/generate/spdx/v3_annotations.rs:678              crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_COMPILER_ADVISORY_IDENTITY,
+waybill-cli/src/scan_fs/package_db/nix/closure/static_link.rs:61  use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::compiler_of;
+waybill-cli/src/scan_fs/package_db/nix/closure/static_link.rs:622      fn m1672_a_declared_edge_lands_only_on_the_same_compilers_build() {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:182      super::closure_compilers::ghc_name(path).is_some()
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:984      compilers: Option<&super::closure_compilers::ClosureCompilers>,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1099      emit_declared_edges(components, relationships, set, boot, &haskell_builds, compilers
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1118      compilers: Option<&super::closure_compilers::ClosureCompilers>,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1210          let built_by: Vec<&super::closure_compilers::GhcRelease> =
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1211              compilers.map(|cc| cc.members_in_table(name, version)).unwrap_or_default();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1212          let system = compilers.map(|cc| cc.system.as_str()).unwrap_or_default();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1213          let project = compilers.and_then(|cc| cc.project_in_table());
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1343      shipped: Option<(&super::closure_compilers::GhcRelease, &str)>,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:195              "nixpkgs-haskell: candidate compilers disagree on an alias target; not resolvin
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:255          let compilers: serde_json::Map<String, serde_json::Value> = self
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:264              "compilers": compilers,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:278          let compilers: BTreeSet<&str> = self.seen.iter().map(|g| g.label.as_str()).colle
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:280              "compilers": compilers,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:309              serde_json::json!({"compilers": ["ghc-9.4.2", "ghc-binary-9.2.4"], "ecosyste
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:311          let c219: BTreeSet<String> = cc.document_value("t")["compilers"].as_object().unw
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:313              v["compilers"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_str
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:314          assert_eq!(c219, c249, "C249 lists exactly C219's compilers");
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:459      fn the_document_value_says_which_compilers_the_table_has() {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:465              r#"{"compilers":{"ghc-9.10.3":"in-table","ghc-99.0.1":"absent-from-table"},"
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:486      fn m1674_the_project_compilers_member_is_the_derivation_producing_its_path() {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:25  pub(crate) mod closure_compilers;
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:489  pub(crate) const ANN_CANDIDATE_COMPILERS: &str = "waybill:nixpkgs-candidate-compilers";
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:521      pub(crate) compilers: Option<closure_compilers::ClosureCompilers>,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1117      let project_compiler: Option<(closure_compilers::GhcRelease, String)> = opts
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1118          .compilers
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1125      let compiler_version = |name: &str| -> Option<(&closure_compilers::GhcRelease, &'static str)> {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1920      compiler: &closure_compilers::GhcRelease,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:2399              compilers: None,
+## ClosureCompilers (37)
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:26  use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers;
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:36  pub(crate) fn apply(components: &mut [ResolvedComponent], compilers: Option<&ClosureCompilers>) -> usize {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:84      fn compilers(project: Option<&str>, seen: &[&str]) -> ClosureCompilers {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:85          ClosureCompilers {
+waybill-cli/src/resolve/boot_library_edges.rs:37  use crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::{ClosureCompilers, GhcRelease};
+waybill-cli/src/resolve/boot_library_edges.rs:87      compilers: Option<&ClosureCompilers>,
+waybill-cli/src/resolve/boot_library_edges.rs:138      cc: &ClosureCompilers,
+waybill-cli/src/resolve/boot_library_edges.rs:193  fn project_compiler_ships(cc: &ClosureCompilers, components: &[ResolvedComponent]) -> bool {
+waybill-cli/src/resolve/boot_library_edges.rs:212      cc: &ClosureCompilers,
+waybill-cli/src/resolve/boot_library_edges.rs:239      compilers: Option<&ClosureCompilers>,
+waybill-cli/src/resolve/boot_library_edges.rs:431      fn compilers(project: Option<&str>) -> ClosureCompilers {
+waybill-cli/src/resolve/boot_library_edges.rs:432          ClosureCompilers { system: "x86_64-linux".to_string(), project: project.map(release), ..Default::default() }
+waybill-cli/src/resolve/boot_library_edges.rs:604      fn joined() -> ClosureCompilers {
+waybill-cli/src/resolve/boot_library_edges.rs:621      fn run(member_c: ResolvedComponent, cc: &ClosureCompilers) -> (Vec<ResolvedComponent>, BootEdgeSummary) {
+waybill-cli/src/cli/scan_cmd.rs:4821          scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers,
+waybill-cli/src/cli/scan_cmd.rs:4824              let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:984      compilers: Option<&super::closure_compilers::ClosureCompilers>,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1118      compilers: Option<&super::closure_compilers::ClosureCompilers>,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:521      pub(crate) compilers: Option<closure_compilers::ClosureCompilers>,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:132  pub(crate) struct ClosureCompilers {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:160  impl ClosureCompilers {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:293      fn seen(paths: &[&str]) -> ClosureCompilers {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:295          ClosureCompilers { system: "x86_64-linux".to_string(), seen, ..Default::default(
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:363          let cc = ClosureCompilers::from_derivations([&lib, &tool].into_iter(), None, "x8
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:374          let cc = ClosureCompilers::from_derivations([&both].into_iter(), None, "x86_64-l
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:384          let cc = ClosureCompilers::from_derivations([&a, &b].into_iter(), None, "x86_64-
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:399              let cc = ClosureCompilers::from_derivations(order.into_iter(), None, "x86_64
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:408          let cc = ClosureCompilers::from_derivations([&a, &b].into_iter(), None, "x86_64-
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:416          let cc = ClosureCompilers::from_derivations([&app, &tool].into_iter(), Some(&app
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:425          let cc = ClosureCompilers::from_derivations([&app].into_iter(), Some(&app), "aar
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:427          let cc = ClosureCompilers::from_derivations([&app].into_iter(), None, "aarch64-d
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:436          let cc = ClosureCompilers::from_derivations([&wrapper, &lib, &tool].into_iter(),
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:444          let cc = ClosureCompilers::from_derivations([&a, &b].into_iter(), None, "x86_64-
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:453          let cc = ClosureCompilers::from_derivations([&a, &b, &t].into_iter(), Some(&a), 
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:462          let cc = ClosureCompilers::from_derivations([&a, &z].into_iter(), Some(&a), "x86
+## project_in_table (6)
+waybill-cli/src/resolve/boot_library_edges.rs:143      let project = cc.project_in_table();
+waybill-cli/src/resolve/boot_library_edges.rs:215      let Some(project) = cc.project_in_table() else { return 0 };
+waybill-cli/src/cli/scan_cmd.rs:5126                  let g = cc.project_in_table()?;
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1213          let project = compilers.and_then(|cc| cc.project_in_table());
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1120          .and_then(|cc| cc.project_in_table().map(|g| (g.clone(), cc.system.clone())));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:231      pub(crate) fn project_in_table(&self) -> Option<&GhcRelease> {
+## boot_set( (16)
+waybill-cli/src/resolve/scope_propagation.rs:713      fn boot_set(names: &[&str]) -> HashSet<String> {
+waybill-cli/src/resolve/scope_propagation.rs:743              &boot_set(&["pretty"]),
+waybill-cli/src/resolve/scope_propagation.rs:777              &boot_set(&["pretty"]),
+waybill-cli/src/resolve/scope_propagation.rs:811              &boot_set(&["pretty"]),
+waybill-cli/src/resolve/scope_propagation.rs:838          let exempt = compiler_supplied(&comps, &boot_set(&["pretty"]));
+waybill-cli/src/resolve/scope_propagation.rs:885          let exempt = compiler_supplied(&comps, &boot_set(&["pretty"]));
+waybill-cli/src/resolve/scope_propagation.rs:893          assert!(compiler_supplied(&comps, &boot_set(&["pretty"])).is_empty());
+waybill-cli/src/resolve/scope_propagation.rs:909              compiler_supplied(&comps, &boot_set(&["pretty", "directory", "binary"])).is_empty(),
+waybill-cli/src/resolve/scope_propagation.rs:930          let exempt = compiler_supplied(&comps, &boot_set(&["directory"]));
+waybill-cli/src/resolve/scope_propagation.rs:1554          let n = withdraw_compiler_supplied_scope(&mut comps, &mut rels, &boot_set(&["template-haskell"]));
+waybill-cli/src/resolve/scope_propagation.rs:1572          assert_eq!(withdraw_compiler_supplied_scope(&mut comps, &mut rels, &boot_set(&[])), 0);
+waybill-cli/src/resolve/scope_propagation.rs:1584              withdraw_compiler_supplied_scope(&mut comps, &mut rels, &boot_set(&["template-haskell"])),
+waybill-cli/src/resolve/scope_propagation.rs:1597          let exempt = compiler_supplied(&comps, &boot_set(&["os-string"]));
+waybill-cli/src/cli/scan_cmd.rs:5132                      nhp::PackageSetLoad::Loaded(l) => nhp::boot_set(
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1089          match boot_set(source, &location, &pinned.revision, scan_root, opts.offline) {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:2129  pub(crate) fn boot_set(
+## candidate_series (6)
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:2136      let candidates = candidate_series(scan_root);
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:2181  fn candidate_series(scan_root: &Path) -> Vec<String> {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:2218      fn m1276_candidate_series_narrows_to_what_the_flake_names() {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:2226          let named = candidate_series(dir.path());
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:2236          let fallback = candidate_series(empty.path());
+## boot_table::table (14)
+waybill-cli/src/resolve/boot_library_edges.rs:91          boot_table::table().version_of(release, name, &cc.system).map(str::to_string)
+waybill-cli/src/resolve/boot_library_edges.rs:541          let real = |r: &str, n: &str| boot_table::table().version_of(r, n, "x86_64-linux").map(str::to_string);
+waybill-cli/src/resolve/boot_library_edges.rs:616                  boot_table::table().version_of("9.10.3", n, "x86_64-linux").map(|v| format!("pkg:hackage/{n}@{v}"))
+waybill-cli/src/cli/scan_cmd.rs:5127                  nhp::boot_table::table().names(&g.version)
+waybill-cli/src/cli/scan_cmd.rs:6201              let table = scan_fs::package_db::nix::haskell_packages::boot_table::table();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1193      let table = super::boot_table::table();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:234              .filter(|g| super::boot_table::table().has_release(&g.version))
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:243          let table = super::boot_table::table();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:254          let table = super::boot_table::table();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1122          Some((g, _)) => boot_table::table().names(&g.version).unwrap_or(boot),
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1127          boot_table::table().version_of(&g.version, name, system).map(|v| (g, v))
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_dependencies.rs:165          assert_eq!(table().releases(), boot_table::table().releases());
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_dependencies.rs:175              let m966 = boot_table::table().ships(release, LINUX).unwrap();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_dependencies.rs:179                  let theirs = boot_table::table().version_of(release, lib, LINUX);
+## ANN_GHC_BOOT_LIBRARIES (4)
+waybill-cli/src/generate/spdx/annotations.rs:657              crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_GHC_BOOT_LIBRARIES,
+waybill-cli/src/generate/spdx/v3_annotations.rs:670              crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_GHC_BOOT_LIBRARIES,
+waybill-cli/src/generate/cyclonedx/metadata.rs:509              "name": crate::scan_fs::package_db::nix::haskell_packages::closure_compilers::ANN_GHC_BOOT_LIBRARIES,
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:19  pub(crate) const ANN_GHC_BOOT_LIBRARIES: &str = "waybill:ghc-boot-libraries";
+## ANN_BOOT_LIBRARY_COMPILER (20)
+waybill-cli/src/resolve/scope_propagation.rs:254              crate::scan_fs::package_db::nix::haskell_packages::ANN_BOOT_LIBRARY_COMPILER,
+waybill-cli/src/resolve/scope_propagation.rs:695              crate::scan_fs::package_db::nix::haskell_packages::ANN_BOOT_LIBRARY_COMPILER.to_string(),
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:27  use crate::scan_fs::package_db::nix::haskell_packages::ANN_BOOT_LIBRARY_COMPILER;
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:57          let Some(label) = c.extra_annotations.get(ANN_BOOT_LIBRARY_COMPILER).and_then(|v| v.as_str()) else {
+waybill-cli/src/resolve/bootstrap_boot_scope.rs:95              c.extra_annotations.insert(ANN_BOOT_LIBRARY_COMPILER.to_string(), serde_json::json!(l));
+waybill-cli/src/resolve/boot_library_edges.rs:39      boot_dependencies, boot_table, closure_identity, ANN_BOOT_LIBRARY_COMPILER,
+waybill-cli/src/resolve/boot_library_edges.rs:100          if let Some(compiler) = c.extra_annotations.get(ANN_BOOT_LIBRARY_COMPILER).and_then(|v| v.as_str()) {
+waybill-cli/src/resolve/boot_library_edges.rs:244      if !components.iter().any(|c| c.extra_annotations.contains_key(ANN_BOOT_LIBRARY_COMPILER)) {
+waybill-cli/src/resolve/boot_library_edges.rs:264              .get(ANN_BOOT_LIBRARY_COMPILER)
+waybill-cli/src/resolve/boot_library_edges.rs:325              .insert(ANN_BOOT_LIBRARY_COMPILER.to_string(), serde_json::json!(compiler));
+waybill-cli/src/resolve/boot_library_edges.rs:440          c.extra_annotations[ANN_BOOT_LIBRARY_COMPILER].as_str().unwrap()
+waybill-cli/src/resolve/boot_library_edges.rs:649              .filter(|c| c.extra_annotations.get(ANN_BOOT_LIBRARY_COMPILER).and_then(|v| v.as_str()) == Some("ghc-9.10.3
+waybill-cli/src/resolve/closure_role_scope.rs:579              crate::scan_fs::package_db::nix::haskell_packages::ANN_BOOT_LIBRARY_COMPILER,
+waybill-cli/src/resolve/closure_role_scope.rs:593              crate::scan_fs::package_db::nix::haskell_packages::ANN_BOOT_LIBRARY_COMPILER.to_string(),
+waybill-cli/src/resolve/closure_resolved_tier.rs:50  use crate::scan_fs::package_db::nix::haskell_packages::ANN_BOOT_LIBRARY_COMPILER;
+waybill-cli/src/resolve/closure_resolved_tier.rs:75          } else if c.extra_annotations.contains_key(ANN_BOOT_LIBRARY_COMPILER) {
+waybill-cli/src/resolve/closure_resolved_tier.rs:106              .insert(ANN_BOOT_LIBRARY_COMPILER.to_string(), serde_json::json!(compiler));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1398              super::ANN_BOOT_LIBRARY_COMPILER.to_string(),
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:493  pub(crate) const ANN_BOOT_LIBRARY_COMPILER: &str = "waybill:boot-library-compiler";
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1929          ANN_BOOT_LIBRARY_COMPILER.to_string(),
+## apply_compiler_version (3)
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1175              apply_compiler_version(c, g, v, &mut summary.renames);
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1316                      apply_compiler_version(&mut c, g, v, &mut summary.renames);
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1918  pub(crate) fn apply_compiler_version(
+## members_in_table (4)
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1211              compilers.map(|cc| cc.members_in_table(name, version)).unwrap_or_default();
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:242      pub(crate) fn members_in_table(&self, pname: &str, version: &str) -> Vec<&GhcRelease
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:391          assert_eq!(cc.members_in_table("waybill-fixture-lib", "1.0").len(), 2);
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs:409          assert!(cc.members_in_table("waybill-fixture-lib", "1.0").is_empty());
+## is_boot_library (14)
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_identity.rs:1269                      if !super::boot_libraries::is_boot_library(&target, boot) {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:298      if boot_libraries::is_boot_library(name, boot) {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1150          if boot_libraries::is_boot_library(&c.name, &boot) || is_main_module(c) {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs:1294          let is_boot = |n: &str| boot_libraries::is_boot_library(n, &boot);
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:207  pub(crate) fn is_boot_library(name: &str, nulled: &BTreeSet<String>) -> bool {
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:245          assert!(is_boot_library("base", &n));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:246          assert!(is_boot_library("text", &n));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:258              is_boot_library("directory-ospath-streaming", &n),
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:277              is_boot_library("rts", &n),
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:305          assert!(is_boot_library("alpha", &u));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:306          assert!(is_boot_library("beta", &u));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:312          assert!(!is_boot_library("aeson", &n));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:320          assert!(is_boot_library("alpha", &n));
+waybill-cli/src/scan_fs/package_db/nix/haskell_packages/boot_libraries.rs:321          assert!(is_boot_library("beta", &n));
