@@ -401,15 +401,16 @@ pub async fn try_fetch_referrer_sbom(
     }))
 }
 
-/// Fail when manifest bytes fetched by `expected` (`<algorithm>:<hex>`)
-/// do not hash to it. Only sha256 can be checked; `fetch_manifest`
-/// hashes with nothing else.
+/// Fail unless manifest bytes fetched by `expected` (`<algorithm>:<hex>`)
+/// hash to it. A digest that cannot be checked fails too: `fetch_manifest`
+/// hashes with sha256 only.
 fn check_manifest_digest(expected: &str, actual_hex: &str) -> Result<()> {
     match expected.split_once(':') {
-        Some(("sha256", hex)) if !hex.eq_ignore_ascii_case(actual_hex) => bail!(
+        Some(("sha256", hex)) if hex.eq_ignore_ascii_case(actual_hex) => Ok(()),
+        Some(("sha256", _)) => bail!(
             "registry returned a manifest whose digest is sha256:{actual_hex}, not the requested {expected}"
         ),
-        _ => Ok(()),
+        _ => bail!("cannot verify manifest digest `{expected}`: only sha256 digests are supported"),
     }
 }
 
@@ -489,6 +490,16 @@ pub fn host_oci_arch() -> Result<&'static str> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Catches a digest waybill cannot check (any algorithm but sha256)
+    /// passing as verified.
+    #[test]
+    fn check_manifest_digest_rejects_unverifiable_algorithms() {
+        let hex = "a".repeat(64);
+        assert!(check_manifest_digest(&format!("sha256:{hex}"), &hex).is_ok());
+        let err = check_manifest_digest(&format!("sha512:{}", "a".repeat(128)), &hex).unwrap_err();
+        assert!(err.to_string().contains("only sha256"), "{err}");
+    }
 
     #[test]
     fn host_oci_arch_returns_a_known_value_for_typical_hosts() {

@@ -343,7 +343,7 @@ from depends on the `--image-src` source that resolved the image:
 
 | Source | Digest |
 |---|---|
-| `--image ref@sha256:<hex>` (any source) | `<hex>`, the pinned digest. A registry pull fails if the manifest it returns does not hash to it. |
+| `--image ref@sha256:<hex>` (any source) | `<hex>`, the pinned digest. A registry pull fails if the manifest it returns does not hash to it, or if the digest is not sha256. |
 | `remote` (registry pull) | SHA-256 of the manifest bytes the registry returned for the reference as given. For a tag that points at a multi-arch index this is the **index** digest, not the platform manifest waybill scanned, so `--image-platform` does not change it. |
 | `docker` (local daemon) | The `RepoDigests` entry from `docker image inspect` whose repository is the scanned reference's, compared in Docker's normalized form (`alpine` is `docker.io/library/alpine`). No digest when no entry matches (built locally on the classic image store and never pushed, or recorded only under another repository) or when more than one does. |
 | `podman` (c/storage) | None |
