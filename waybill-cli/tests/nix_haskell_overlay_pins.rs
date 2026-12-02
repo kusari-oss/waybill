@@ -360,6 +360,61 @@ fn s1675_several_pins_are_disclosed_not_used() {
     assert_eq!(c169(c)["overlay-unread"], serde_json::json!({"reason": "several-pins", "files": ["nix/a.nix", "nix/b.nix"]}));
 }
 
+/// #1779 — a shared overlay and the project's own overlay pin the same
+/// version: that version is built, and the document says so, naming both.
+#[test]
+fn i1779_pins_that_agree_set_the_version() {
+    control_without_overlay();
+    let p = project(
+        "waybill-fixture-liba",
+        &[
+            ("nix/a.nix", overlay("          waybill-fixture-liba = hprev.callHackage \"waybill-fixture-liba\" \"1.5.0\" { };")),
+            ("nix/b.nix", overlay("          waybill-fixture-liba = hfinal.callPackage ./deps/liba.nix { };")),
+            ("nix/deps/liba.nix", cabal2nix("\"1.5.0\"", &format!("sha256 = \"{SHA_B32}\";"))),
+        ],
+    );
+    let d = scan(p.path(), None, &[]);
+    let c = liba(&d);
+    assert_eq!(c["purl"], "pkg:hackage/waybill-fixture-liba@1.5.0");
+    let via = c169(c);
+    assert_eq!(via["source"], "repository-overlay");
+    assert_eq!(via["form"], "cabal2nix-file");
+    assert_eq!(via["file"], "nix/deps/liba.nix");
+    assert_eq!(via["agreeing-pins"], serde_json::json!(["nix/a.nix"]));
+    assert_eq!(via["superseded"], "1.2.3");
+    assert!(via.get("overlay-unread").is_none());
+    assert_eq!(sha256(c).as_deref(), Some(SHA_HEX), "the inline pin names no hash, so the file's stands");
+    assert!(component(&d.cdx, "waybill-fixture-leaf").is_some(), "the walk follows the file's relations");
+}
+
+/// #1780 — a project vendoring one version per compiler selects it with a
+/// rebind; the document carries the vendored version and names its file.
+#[test]
+fn i1780_a_rebind_to_a_vendored_version_sets_it() {
+    control_without_overlay();
+    let p = project(
+        "waybill-fixture-liba",
+        &[
+            ("nix/overlay.nix", overlay("          ").replace(
+                "overrides = hfinal: hprev: {\n          \n        };",
+                "overrides = final.lib.composeManyExtensions [ (hlib.packagesFromDirectory { directory = ./deps; }) (hfinal: hprev: { waybill-fixture-liba = hfinal.waybill-fixture-liba_1_5_0; }) ];",
+            )),
+            ("nix/deps/waybill-fixture-liba_1_5_0.nix", cabal2nix("\"1.5.0\"", &format!("sha256 = \"{SHA_B32}\";"))),
+        ],
+    );
+    let d = scan(p.path(), None, &[]);
+    let c = liba(&d);
+    assert_eq!(c["purl"], "pkg:hackage/waybill-fixture-liba@1.5.0");
+    let via = c169(c);
+    assert_eq!(via["source"], "repository-overlay");
+    assert_eq!(via["form"], "packages-from-directory");
+    assert_eq!(via["file"], "nix/deps/waybill-fixture-liba_1_5_0.nix");
+    assert_eq!(via["rebound-from"], "waybill-fixture-liba_1_5_0");
+    assert_eq!(via["superseded"], "1.2.3");
+    assert_eq!(sha256(c).as_deref(), Some(SHA_HEX));
+    assert!(component(&d.cdx, "waybill-fixture-leaf").is_some(), "the walk follows the vendored file's relations");
+}
+
 /// The document with the two fields that legitimately differ between runs
 /// removed.
 fn canonical(v: &Value) -> String {

@@ -12,7 +12,7 @@
 //! | case | component | before | after |
 //! |---|---|---|---|
 //! | P2 | `waybill-fixture-app` (C203, C214 `absent`) | `design` | `build` |
-//! | P3 | `waybill-fixture-extra`, a second repository package the closure does not evaluate | `design` | `design` |
+//! | P3 | `waybill-fixture-extra`, a second repository package the closure does not evaluate | `design` | `design` (`source` since #1786, from its manifest) |
 //! | B1 | `base@<9.10.3's>`, `process` (declared, C218 `ghc-9.10.3`) | `design` | `build` |
 //! | B2 | `stm` (undeclared, synthesised by the closure, C218 `ghc-9.10.3`) | `build` | `build` |
 //! | B3 | `Win32` (no version from any source, no C218) | `design` | `design` |
@@ -218,14 +218,15 @@ fn p2_evaluated_package_is_build_whatever_c214_says() {
     assert_eq!(prop(c, TIER).as_deref(), Some("build"));
 }
 
-/// P3: a repository package the closure does not evaluate keeps `design`.
+/// P3: a repository package the closure does not evaluate is not lifted to
+/// `build`; it keeps the tier its manifest gives it, `source` since #1786.
 #[test]
-fn p3_unevaluated_repository_package_stays_design() {
+fn p3_unevaluated_repository_package_is_not_lifted() {
     let t = project_with_extra();
     let r = scan_project(&t.path().join("project"), &closure_flags(ROOT), None);
     let extra = hackage("waybill-fixture-extra", "0.2.0");
     assert_eq!(prop(one(&r.scan.cdx, &extra), C203), None);
-    assert_eq!(tier(&r.scan.cdx, &extra).as_deref(), Some("design"));
+    assert_eq!(tier(&r.scan.cdx, &extra).as_deref(), Some("source"));
     assert_eq!(tier(&r.scan.cdx, &app()).as_deref(), Some("build"));
 }
 
@@ -281,6 +282,67 @@ fn b1_declared_boot_library_is_build() {
         assert_eq!(prop(c, C218).as_deref(), Some("ghc-9.10.3"), "{p}");
         assert_eq!(prop(c, TIER).as_deref(), Some("build"), "{p}");
     }
+}
+
+/// Spec 1678 (FR-002, FR-010): under the closure, `--nix-eval` adds no
+/// compiler source. C219 is the closure's, with no `source` key, and the
+/// boot libraries stay `build`, the closure's tier, not the evaluation's
+/// `source`.
+#[test]
+fn s1678_closure_wins_over_eval() {
+    let c219 = |cdx: &Value| -> Option<String> {
+        cdx["metadata"]["properties"]
+            .as_array()?
+            .iter()
+            .find(|p| p["name"] == "waybill:ghc-boot-libraries")
+            .and_then(|p| p["value"].as_str())
+            .map(str::to_string)
+    };
+    let closure_only = scan(&closure_flags(&[]));
+    let with_eval = scan(&closure_flags(&["--nix-eval"]));
+    let v = c219(&closure_only.scan.cdx).unwrap();
+    assert!(!v.contains("\"source\""), "a closure C219 carries no source: {v}");
+    assert_eq!(c219(&with_eval.scan.cdx), Some(v), "--nix-eval changes nothing under the closure");
+    for lib in ["base", "process"] {
+        let p = hackage(lib, &boot_version("9.10.3", lib));
+        assert_eq!(tier(&with_eval.scan.cdx, &p).as_deref(), Some("build"), "{p}");
+    }
+}
+
+/// Spec 1678 (FR-002, FR-010): under the closure, a Stack lock is no source
+/// either. Its `compiler:` names another release; the boot libraries keep
+/// the closure's, at `build`, and C219 carries no `source`.
+#[test]
+fn s1678_closure_wins_over_stack() {
+    let t = tempfile::tempdir().unwrap();
+    let dst = t.path().join("project");
+    std::fs::create_dir_all(&dst).unwrap();
+    for e in std::fs::read_dir(dir().join("project")).unwrap() {
+        let e = e.unwrap();
+        std::fs::copy(e.path(), dst.join(e.file_name())).unwrap();
+    }
+    std::fs::write(dst.join("stack.yaml"), "resolver: lts-22.44\ncompiler: ghc-9.6.6\n").unwrap();
+    std::fs::write(
+        dst.join("stack.yaml.lock"),
+        "snapshots:\n- completed:\n    sha256: 0000000000000000000000000000000000000000000000000000000000000000\n    size: 1\n    url: https://waybill-fixture.invalid/x.yaml\n  original: lts-22.44\npackages: []\n",
+    )
+    .unwrap();
+    let r = scan_project(&dst, &closure_flags(&[]), None);
+    for lib in ["base", "process"] {
+        let p = hackage(lib, &boot_version("9.10.3", lib));
+        let c = one(&r.scan.cdx, &p);
+        assert_eq!(prop(c, C218).as_deref(), Some("ghc-9.10.3"), "{p}");
+        assert_eq!(prop(c, TIER).as_deref(), Some("build"), "{p}");
+    }
+    let c219 = r.scan.cdx["metadata"]["properties"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "waybill:ghc-boot-libraries")
+        .and_then(|p| p["value"].as_str())
+        .unwrap()
+        .to_string();
+    assert!(!c219.contains("\"source\"") && !c219.contains("9.6.6"), "{c219}");
 }
 
 /// B2: one the manifest does not declare, synthesised by the closure, stays

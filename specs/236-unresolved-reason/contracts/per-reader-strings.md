@@ -35,7 +35,9 @@ Locked reason strings per reader. Byte-stable within a waybill build. Display-on
 | **dart** | `no matching entry in pubspec.lock` |
 | **elixir** | `no matching entry in mix.lock` |
 | **erlang** | `no matching entry in rebar.lock` |
-| **haskell** (Stack-governed) | `declared in stack.yaml / .cabal; no stack.yaml.lock fallback` |
+| **haskell** (Stack-governed, no `stack.yaml.lock` governs it) | `declared in stack.yaml / .cabal; no stack.yaml.lock fallback` |
+| **haskell** (a `stack.yaml.lock` governs it; spec 1678, #1790) | `declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read` |
+| **haskell** (boot library under a lock whose compiler could not be established; spec 1678) | `supplied by the GHC the Stack snapshot names; compiler not established` |
 | **haskell** (cabal-only) | `declared in .cabal / package.yaml; no cabal.project.freeze fallback` |
 | **haskell** (freeze gave a range) | `declared in cabal.project.freeze as a version range, not a pin` |
 | **pants_shell** | `pants shell tool pin without version specifier` |
