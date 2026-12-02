@@ -317,7 +317,7 @@ all in three formats, with parity.
   - For every ticked task, confirm its claim in the diff.
   - Confirm `git diff main -- Cargo.lock '**/Cargo.toml'` is empty (FR-012).
   - Run the private-identifier grep (the pattern is kept outside the repository, never written into it) over `git diff main`, every commit message and the PR body: it must give 0 hits.
-- [ ] T049 Open the PR (title `Spec 1678: the project's GHC without the closure, from Nix evaluation and the Stack snapshot (#1789, #1790)`). The body:
+- [X] T049 Open the PR (title `Spec 1678: the project's GHC without the closure, from Nix evaluation and the Stack snapshot (#1789, #1790)`). The body:
   - covers summary, measurements and golden churn;
   - uses `Refs #1789, #1790, #1707`;
   - makes no tool comparisons;
