@@ -102,7 +102,7 @@ A maintainer regenerates the corpus goldens. The only changes are the added comp
   - C203 `bootstrap-compiler`;
   - the same tier as a present bootstrap boot library.
 - **FR-003**: A boot library whose purl a component already holds MUST add nothing, and that component MUST be unchanged, whatever its compiler, scope or source (measured: 53 such cases on the corpus, all held by the project compiler's runtime boot libraries).
-- **FR-004**: No dependency relationship MUST exist between an added component and a component not marked build-only, in either direction.
+- **FR-004**: No component that is not marked build-only MUST gain a dependency on an added component. An added component's own dependencies resolve as a present bootstrap boot library's do (spec 1655 R1: one version is one component, so a dependency on a version the project compiler also ships points at that component). *(Amended in planning, research R6: the earlier "in either direction" contradicted spec 1655's existing outward edges, which this feature does not change.)*
 - **FR-005**: A bootstrap release absent from the table MUST add nothing. C219 already reports it as `absent-from-table`, and no release MUST be guessed.
 - **FR-006**: Output MUST be unchanged:
   - without `--nix-closure`;
@@ -135,5 +135,5 @@ A maintainer regenerates the corpus goldens. The only changes are the added comp
 
 - Milestone 966's table is the authority on what a release ships (FR-005). Nothing is read from the bootstrap compiler's store path at scan time.
 - A component at the same purl is the same identity whichever compiler built it. FR-003 keeps the existing component, so a runtime component is never demoted.
-- Boot-library dependency edges among the added components follow what spec 1674 does for the project compiler's whole set. They stay within the build-only set (FR-004). The plan confirms this against spec 1653's table.
+- Boot-library dependency edges for added components are drawn by spec 1653's existing step from its committed table, as for every boot library (research R5, R6).
 - Waybill does no vulnerability matching. HSEC-2026-0006 motivates the inventory change but is not encoded anywhere.
