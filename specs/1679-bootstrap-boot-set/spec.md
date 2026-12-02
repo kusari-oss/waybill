@@ -19,6 +19,8 @@ What happens to a compiler's boot libraries depends on which compiler it is:
   - SPDX 3: `usesTool` with `scope: build`.
   - C203: `bootstrap-compiler`.
 
+  This spec calls a component carrying these four marks **build-only**. Invariants I12 and I16 call the same marks the non-runtime marker.
+
   The bootstrap compiler's other boot libraries are not components at all. Spec 1655 adds only those that a present boot library reaches.
 
 So a bootstrap compiler's `Cabal` is absent from the inventory:
@@ -54,7 +56,7 @@ The behaviour below does not depend on (c): either way these components are buil
 
 ### User Story 1 - A bootstrap compiler's boot set is in the inventory, build-only (Priority: P1)
 
-A security engineer scans a Nix-built Haskell project with `--nix-closure`. The closure builds GHC from source with a `ghc-binary-*` bootstrap compiler. The document lists every boot library of that bootstrap compiler, each marked as not in the artifact. A scanner that reads build-only components can therefore match an advisory such as HSEC-2026-0006 against the bootstrap `Cabal`, and a scanner that ignores build-only components sees no new findings.
+A security engineer scans a Nix-built Haskell project with `--nix-closure`. The closure builds GHC from source with a `ghc-binary-*` bootstrap compiler. The document lists every boot library of that bootstrap compiler, each marked build-only. A scanner that reads build-only components can therefore match an advisory such as HSEC-2026-0006 against the bootstrap `Cabal`, and a scanner that ignores build-only components sees no new findings.
 
 **Why this priority**: it closes #1759, and it makes the closure document's build-time inventory complete for the compiler that built the project's compiler.
 
@@ -95,7 +97,7 @@ A maintainer regenerates the corpus goldens. The only changes are the added comp
 ### Functional Requirements
 
 - **FR-001**: Under `--nix-closure`, for every bootstrap compiler (`ghc-binary-*`) that C219 names and that milestone 966's table holds, every boot library in that release's rows for the closure's system (`all` plus the system's family) MUST become a component, unless a component already holds its purl. The added component is versioned from the table and carries C218 = the bootstrap compiler's label: the identity a present bootstrap boot library has today.
-- **FR-002**: Each added component MUST be marked not in the artifact by compiler role, exactly as spec 1671 marks a present one:
+- **FR-002**: Each added component MUST be marked build-only by compiler role, exactly as spec 1671 marks a present one:
   - CycloneDX `excluded`;
   - SPDX 2.3 `BUILD_TOOL_OF` plus incoming `BUILD_DEPENDENCY_OF`;
   - SPDX 3 `usesTool` with `scope: build`;
@@ -133,7 +135,7 @@ A maintainer regenerates the corpus goldens. The only changes are the added comp
 
 ## Assumptions
 
-- Milestone 966's table is the authority on what a release ships (FR-005). Nothing is read from the bootstrap compiler's store path at scan time.
-- A component at the same purl is the same identity whichever compiler built it. FR-003 keeps the existing component, so a runtime component is never demoted.
-- Boot-library dependency edges for added components are drawn by spec 1653's existing step from its committed table, as for every boot library (research R5, R6).
-- Waybill does no vulnerability matching. HSEC-2026-0006 motivates the inventory change but is not encoded anywhere.
+- **A1.** Milestone 966's table is the authority on what a release ships (FR-005). Nothing is read from the bootstrap compiler's store path at scan time.
+- **A2.** A component at the same purl is the same identity whichever compiler built it. FR-003 keeps the existing component, so a runtime component is never demoted.
+- **A3.** Boot-library dependency edges for added components are drawn by spec 1653's existing step from its committed table, as for every boot library (research R5, R6).
+- **A4.** Waybill does no vulnerability matching. HSEC-2026-0006 motivates the inventory change but is not encoded anywhere.
