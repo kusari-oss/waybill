@@ -589,6 +589,10 @@ pub(crate) struct EnrichmentSummary {
     /// `None` when this pass did not run or degraded, which exempts nothing
     /// (FR-005). Unearned immunity is the dangerous default.
     pub(crate) boot_libraries: Option<BTreeSet<String>>,
+    /// Spec 1678 — what the evaluation source concluded about the project
+    /// compiler. `None` under `--nix-closure`, where the closure is the only
+    /// source (FR-010), and when the pass did not run.
+    pub(crate) project_compiler: Option<project_compiler::CompilerOutcome>,
     /// Milestone 1275 — the parsed package set this pass loaded, handed on to
     /// the closure-identity pass so the scan parses it once.
     ///
@@ -925,6 +929,11 @@ pub(crate) fn enrich(
         PackageSetLoad::NoLockfile => return None,
         PackageSetLoad::Degraded(reason) => {
             let mut s = degrade_all(components, reason);
+            // Spec 1678 — the evaluation was never reached.
+            s.project_compiler = opts
+                .compilers
+                .is_none()
+                .then(|| Err(project_compiler::NoCompiler::new(eval_not_reached(&opts))));
             // #1418 — a requested eval tier records why it contributed
             // nothing even when the pass stopped before reaching it. Under
             // `--offline` that is the refusal the tier records anyway.
@@ -961,6 +970,11 @@ pub(crate) fn enrich(
     // Captured where the tier finishes rather than read off `nix_eval_summary`,
     // which is moved into the summary struct further down.
     let mut nix_eval_ran_early = false;
+    // Spec 1678 — the package set `flake.nix` names, and what evaluation
+    // concluded about its compiler. Overwritten only by a successful run.
+    let set_ref = package_set_ref(scan_root);
+    let mut eval_compiler: project_compiler::CompilerOutcome =
+        Err(project_compiler::NoCompiler::new(eval_not_reached(&opts)));
     if opts.nix_eval.is_some() && opts.offline {
         // `--offline` promises no outbound network calls. Evaluation resolves
         // the pinned revision through `getFlake`, which fetches when the nix
@@ -997,10 +1011,14 @@ pub(crate) fn enrich(
             .collect();
         nix_eval_asked = names.iter().cloned().collect();
         let evaluator = super::eval::invoke::NixEvaluator;
-        let (policy, ran) = super::eval::run(&pinned.revision, &names, cfg, &evaluator);
+        // Spec 1678 (FR-005) — the compiler of the set the flake names, read
+        // in this same evaluation. Not asked under the closure, which wins.
+        let query = if opts.compilers.is_none() { set_ref.query() } else { None };
+        let (policy, ran) = super::eval::run(&pinned.revision, &names, query.as_ref(), cfg, &evaluator);
         match ran {
             Ok(outcome) => {
                 nix_eval_ran_early = true;
+                eval_compiler = compiler_outcome_from(&set_ref, &outcome);
                 nix_eval_divergences = packages.apply_evaluated_versions(&outcome.versions);
                 nix_eval_summary = Some(NixEvalSummary {
                     system: Some(outcome.system.as_str().to_string()),
@@ -1076,6 +1094,7 @@ pub(crate) fn enrich(
         // about an evaluation that actually happened.
         let mut s = degrade_all(components, UnresolvedReason::SourceUnreachable);
         s.nix_eval = nix_eval_summary;
+        s.project_compiler = opts.compilers.is_none().then(|| eval_compiler.clone());
         if nix_eval_ran_early {
             annotate_nix_eval_provenance(components, &nix_eval_asked, &nix_eval_divergences);
         }
@@ -1101,6 +1120,7 @@ pub(crate) fn enrich(
                 // about an evaluation that actually happened.
                 let mut s = degrade_all(components, reason);
                 s.nix_eval = nix_eval_summary;
+                s.project_compiler = opts.compilers.is_none().then(|| eval_compiler.clone());
                 if nix_eval_ran_early {
                     annotate_nix_eval_provenance(components, &nix_eval_asked, &nix_eval_divergences);
                 }
@@ -1115,10 +1135,20 @@ pub(crate) fn enrich(
     // configurations, is then resolved like any other dependency. `aliases`
     // and the offline-degradation rule above still come from the
     // configurations. Absent from the table, the union stands (FR-008).
-    let project_compiler: Option<(closure_compilers::GhcRelease, String)> = opts
-        .compilers
-        .as_ref()
-        .and_then(|cc| cc.project_in_table().map(|g| (g.clone(), cc.system.clone())));
+    //
+    // Spec 1678 (FR-002, FR-003) — without the closure, the release the
+    // evaluation established narrows the set the same way. The closure, when
+    // present, is the only source: its absence from the table does not let
+    // the evaluation in.
+    let from_closure = opts.compilers.is_some();
+    let project_compiler: Option<(closure_compilers::GhcRelease, String)> = match &opts.compilers {
+        Some(cc) => cc.project_in_table().map(|g| (g.clone(), cc.system.clone())),
+        None => eval_compiler
+            .as_ref()
+            .ok()
+            .filter(|c| boot_table::table().has_release(&c.release.version))
+            .map(|c| (c.release.clone(), c.system.clone())),
+    };
     let boot = match &project_compiler {
         Some((g, _)) => boot_table::table().names(&g.version).unwrap_or(boot),
         None => boot,
@@ -1132,6 +1162,7 @@ pub(crate) fn enrich(
     let mut summary = EnrichmentSummary {
         revision: Some(pinned.revision.clone()),
         nix_eval: nix_eval_summary,
+        project_compiler: (!from_closure).then(|| eval_compiler.clone()),
         ..Default::default()
     };
     let candidate_note = (candidates.len() > 1).then(|| {
@@ -1173,7 +1204,7 @@ pub(crate) fn enrich(
         // ships this library; its version is the table's. Ahead of
         // `classify`, which could only say "compiler-supplied".
         if let Some((g, v)) = compiler_version(&c.name) {
-            apply_compiler_version(c, g, v, true, &mut summary.renames);
+            apply_compiler_version(c, g, v, from_closure, &mut summary.renames);
             summary.resolved_from_compiler += 1;
             continue;
         }
@@ -1314,7 +1345,7 @@ pub(crate) fn enrich(
                 // project compiler's version too (FR-005: every boot-library
                 // component).
                 if let Some((g, v)) = compiler_version(&c.name) {
-                    apply_compiler_version(&mut c, g, v, true, &mut summary.renames);
+                    apply_compiler_version(&mut c, g, v, from_closure, &mut summary.renames);
                     summary.resolved_from_compiler += 1;
                     components.push(c);
                     continue;
@@ -1477,7 +1508,7 @@ pub(crate) fn enrich(
                 // The first pass's C217 record stands: this pass evaluates
                 // only with its own verified token, under the same policy,
                 // and a failed pre-flight here evaluates nothing.
-                match super::eval::run(&pinned.revision, &unasked, cfg, &evaluator).1 {
+                match super::eval::run(&pinned.revision, &unasked, None, cfg, &evaluator).1 {
                     Ok(outcome) => {
                         let mut corrected = 0usize;
                         // Spec 1675: an overlay pin outranks evaluation here too.
@@ -2182,6 +2213,126 @@ pub(crate) struct BootSet {
     pub(crate) candidates: Vec<String>,
 }
 
+/// Spec 1678 (research R3) — the package set `flake.nix` builds with, read
+/// as text. `flake.nix` is a program, and evaluating the repository's own
+/// expressions is what `--nix-eval` never does (FR-005), so the literal
+/// reference is the available signal. The same file `candidate_series` reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum PackageSetRef {
+    /// `haskellPackages` and no `haskell.packages.<name>`.
+    HaskellPackages,
+    /// Exactly one literal `haskell.packages.<name>`.
+    Named(String),
+    /// `haskell.packages.${…}`: chosen by an expression.
+    NotLiteral,
+    /// More than one literal name.
+    Several(Vec<String>),
+    /// Neither, or no `flake.nix`.
+    NotNamed,
+}
+
+impl PackageSetRef {
+    /// The compiler query for the evaluation, when the reference names one
+    /// set.
+    fn query(&self) -> Option<super::eval::result::CompilerQuery> {
+        use super::eval::result::CompilerQuery;
+        match self {
+            Self::HaskellPackages => Some(CompilerQuery::HaskellPackages),
+            Self::Named(n) => Some(CompilerQuery::Named(n.clone())),
+            _ => None,
+        }
+    }
+
+    /// The names C219 reports (`sets`).
+    fn sets(&self) -> Vec<String> {
+        match self {
+            Self::HaskellPackages => vec!["haskellPackages".to_string()],
+            Self::Named(n) => vec![n.clone()],
+            Self::Several(v) => v.clone(),
+            Self::NotLiteral | Self::NotNamed => Vec::new(),
+        }
+    }
+}
+
+/// The package-set reference in `<scan_root>/flake.nix`.
+pub(crate) fn package_set_ref(scan_root: &Path) -> PackageSetRef {
+    std::fs::read_to_string(scan_root.join("flake.nix"))
+        .map(|t| package_set_ref_of(&t))
+        .unwrap_or(PackageSetRef::NotNamed)
+}
+
+fn package_set_ref_of(text: &str) -> PackageSetRef {
+    use std::sync::OnceLock;
+    static NON_LITERAL: OnceLock<Option<regex::Regex>> = OnceLock::new();
+    static LITERAL: OnceLock<Option<regex::Regex>> = OnceLock::new();
+    static HP: OnceLock<Option<regex::Regex>> = OnceLock::new();
+    let non_literal = NON_LITERAL.get_or_init(|| regex::Regex::new(r#"haskell\.packages\.("?\$\{)"#).ok());
+    let literal = LITERAL
+        .get_or_init(|| regex::Regex::new(r#"haskell\.packages\.(?:"([A-Za-z0-9_.-]+)"|([A-Za-z0-9_-]+))"#).ok());
+    let hp = HP.get_or_init(|| regex::Regex::new(r"\bhaskellPackages\b").ok());
+    let (Some(non_literal), Some(literal), Some(hp)) = (non_literal, literal, hp) else {
+        return PackageSetRef::NotNamed;
+    };
+    if non_literal.is_match(text) {
+        return PackageSetRef::NotLiteral;
+    }
+    let names: BTreeSet<String> = literal
+        .captures_iter(text)
+        .filter_map(|c| c.get(1).or_else(|| c.get(2)).map(|m| m.as_str().to_string()))
+        .collect();
+    match names.len() {
+        0 if hp.is_match(text) => PackageSetRef::HaskellPackages,
+        0 => PackageSetRef::NotNamed,
+        1 => names.into_iter().next().map(PackageSetRef::Named).unwrap_or(PackageSetRef::NotNamed),
+        _ => PackageSetRef::Several(names.into_iter().collect()),
+    }
+}
+
+/// Spec 1678 — why the evaluation established nothing when it did not run.
+fn eval_not_reached(opts: &ResolveOptions) -> project_compiler::NoCompilerReason {
+    use project_compiler::NoCompilerReason as R;
+    match (&opts.nix_eval, opts.offline) {
+        (None, _) => R::NotRequested,
+        (Some(_), true) => R::Offline,
+        // Requested and online: the tier degraded, or the pass stopped
+        // before reaching it. C181 / C174 carry the tier's own detail.
+        (Some(_), false) => R::EvaluationFailed,
+    }
+}
+
+/// Spec 1678 (FR-005, FR-006) — the compiler a successful evaluation
+/// established, or why it did not.
+fn compiler_outcome_from(
+    set_ref: &PackageSetRef,
+    outcome: &super::eval::result::EvaluationOutcome,
+) -> project_compiler::CompilerOutcome {
+    use super::eval::result::SetCompiler;
+    use project_compiler::{CompilerSource, NoCompiler, NoCompilerReason as R, ProjectCompiler};
+    let no = |reason| Err(NoCompiler { reason, sets: set_ref.sets() });
+    match set_ref {
+        PackageSetRef::NotNamed => return no(R::PackageSetNotNamed),
+        PackageSetRef::NotLiteral => return no(R::PackageSetNotLiteral),
+        PackageSetRef::Several(_) => return no(R::SeveralPackageSets),
+        PackageSetRef::HaskellPackages | PackageSetRef::Named(_) => {}
+    }
+    match &outcome.compiler {
+        Some(SetCompiler::Version(v)) => match closure_compilers::GhcRelease::from_version(v) {
+            Some(release) => Ok(ProjectCompiler {
+                release,
+                source: CompilerSource::NixEval,
+                system: outcome.system.as_str().to_string(),
+                evidence: None,
+                sets: set_ref.sets(),
+            }),
+            None => no(R::ReleaseUnparseable),
+        },
+        // FR-006: a set the pinned nixpkgs does not define is the
+        // repository's own. Its release is not inferred from its name.
+        Some(SetCompiler::Absent) => no(R::NonStockPackageSet),
+        Some(SetCompiler::Failed) | None => no(R::EvaluationFailed),
+    }
+}
+
 /// Which compiler package sets the project might build against.
 ///
 /// Scans the flake textually for `haskell.packages.ghc<NN>`. `flake.nix` is a
@@ -2225,6 +2376,33 @@ mod enrich_tests {
     /// that silently unioned would exempt up to **15** packages a given
     /// compiler does not ship — over-exemption, which is the defect milestone
     /// 1276 fixes pointing the other way.
+    /// Spec 1678 (research R3): the textual package-set reference.
+    #[test]
+    fn s1678_package_set_ref_cases() {
+        use PackageSetRef as R;
+        assert_eq!(package_set_ref_of("x = pkgs.haskellPackages.callCabal2nix"), R::HaskellPackages);
+        assert_eq!(
+            package_set_ref_of("a = pkgs.haskellPackages; b = pkgs.haskell.packages.ghc96.override { };"),
+            R::Named("ghc96".into()),
+            "a literal set outranks a haskellPackages mention"
+        );
+        assert_eq!(
+            package_set_ref_of("a = haskell.packages.ghc96; b = haskell.packages.ghc98;"),
+            R::Several(vec!["ghc96".into(), "ghc98".into()])
+        );
+        assert_eq!(package_set_ref_of("a = pkgs.haskell.packages.${compiler};"), R::NotLiteral);
+        assert_eq!(package_set_ref_of(r#"a = pkgs.haskell.packages."${c}";"#), R::NotLiteral);
+        assert_eq!(package_set_ref_of("{ outputs = _: { }; }"), R::NotNamed);
+        assert_eq!(
+            package_set_ref_of("a = pkgs.haskell.packages.ghc9122-patched;"),
+            R::Named("ghc9122-patched".into()),
+            "a fork's name is one literal name, never its ghc912 prefix"
+        );
+        assert_eq!(package_set_ref_of(r#"a = pkgs.haskell.packages."ghc9.6";"#), R::Named("ghc9.6".into()));
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(package_set_ref(dir.path()), R::NotNamed, "no flake.nix");
+    }
+
     #[test]
     fn m1276_candidate_series_narrows_to_what_the_flake_names() {
         let dir = tempfile::tempdir().unwrap();

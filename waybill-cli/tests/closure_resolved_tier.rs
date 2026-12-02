@@ -283,6 +283,31 @@ fn b1_declared_boot_library_is_build() {
     }
 }
 
+/// Spec 1678 (FR-002, FR-010): under the closure, `--nix-eval` adds no
+/// compiler source. C219 is the closure's, with no `source` key, and the
+/// boot libraries stay `build`, the closure's tier, not the evaluation's
+/// `source`.
+#[test]
+fn s1678_closure_wins_over_eval() {
+    let c219 = |cdx: &Value| -> Option<String> {
+        cdx["metadata"]["properties"]
+            .as_array()?
+            .iter()
+            .find(|p| p["name"] == "waybill:ghc-boot-libraries")
+            .and_then(|p| p["value"].as_str())
+            .map(str::to_string)
+    };
+    let closure_only = scan(&closure_flags(&[]));
+    let with_eval = scan(&closure_flags(&["--nix-eval"]));
+    let v = c219(&closure_only.scan.cdx).unwrap();
+    assert!(!v.contains("\"source\""), "a closure C219 carries no source: {v}");
+    assert_eq!(c219(&with_eval.scan.cdx), Some(v), "--nix-eval changes nothing under the closure");
+    for lib in ["base", "process"] {
+        let p = hackage(lib, &boot_version("9.10.3", lib));
+        assert_eq!(tier(&with_eval.scan.cdx, &p).as_deref(), Some("build"), "{p}");
+    }
+}
+
 /// B2: one the manifest does not declare, synthesised by the closure, stays
 /// `build`.
 #[test]

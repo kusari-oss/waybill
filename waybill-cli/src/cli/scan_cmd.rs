@@ -4861,6 +4861,13 @@ pub async fn execute(
             &source,
         )
     };
+    // Spec 1678 — every non-closure source's conclusion about the project
+    // compiler, for C219. Evaluation's comes from the nixpkgs-Haskell pass;
+    // Stack's (US3) is added beside it.
+    let non_closure_compilers = scan_fs::package_db::nix::haskell_packages::project_compiler::NonClosureCompilers {
+        eval: nixpkgs_haskell_summary.as_ref().and_then(|s| s.project_compiler.clone()),
+        stack: Vec::new(),
+    };
     // #980 (invariant I2): the pass assigns versions, which changes component
     // PURLs, and the dependency graph keys on PURLs. The edges were built
     // above, so rewrite their endpoints now -- otherwise every component this
@@ -6194,13 +6201,21 @@ pub async fn execute(
     // closure, or with one that holds no Haskell, are byte-identical
     // (FR-011). Built from `closure_compilers`, never from the enrichment
     // summary, which a closure-only scan does not have.
-    let ghc_boot_libraries_json: Option<String> = closure_compilers
-        .as_ref()
-        .filter(|cc| nixpkgs_haskell_summary.is_some() || !cc.seen.is_empty())
-        .map(|cc| {
+    let ghc_boot_libraries_json: Option<String> = match &closure_compilers {
+        Some(cc) => (nixpkgs_haskell_summary.is_some() || !cc.seen.is_empty()).then(|| {
             let table = scan_fs::package_db::nix::haskell_packages::boot_table::table();
             cc.document_value(table.observed()).to_string()
-        });
+        }),
+        // Spec 1678 (FR-008, research R9) — without a closure, the same row
+        // says which non-closure source established the project compiler, or
+        // why none did. Applicable when the nixpkgs-Haskell pass ran or a
+        // Stack lock governs a Haskell component. The closure branch above
+        // is unchanged, so closure documents are byte-identical (FR-010).
+        None => {
+            let table = scan_fs::package_db::nix::haskell_packages::boot_table::table();
+            non_closure_compilers.document_value(table.observed()).map(|v| v.to_string())
+        }
+    };
     // C249 (spec 1670, #1707) — every compiler C219 names, whose advisories
     // OSV publishes in an ecosystem no identity here reaches. Same
     // applicability as C219, and `None` when the closure named no GHC.

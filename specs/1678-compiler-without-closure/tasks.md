@@ -88,7 +88,7 @@
   - Update both existing callers (`mod.rs` enrich, and `closure_identity.rs` if it calls it) to pass `closure = true`.
   - Unit test `s1678_off_closure_compiler_version_is_source`.
 - [X] T012 [P] Add unit test `s1678_source_boot_library_is_not_lifted` to `waybill-cli/src/resolve/closure_resolved_tier.rs`. A component with C218, tier `source` and no C203 goes through `retier` unchanged, and the `RetierSummary` is all zero (research R8). This must pass with no code change; it pins the interaction.
-- [ ] T013 In `waybill-cli/src/cli/scan_cmd.rs`, render C219 for non-closure documents.
+- [X] T013 In `waybill-cli/src/cli/scan_cmd.rs`, render C219 for non-closure documents.
   - Keep the closure branch at ~line 6197 byte-identical.
   - Add an `else` branch that renders `NonClosureCompilers::document_value` under the applicability rule (contract: the nixpkgs-Haskell pass ran, or a lock governs a Haskell component).
   - C249 stays closure-only.
@@ -111,21 +111,21 @@ all in three formats, with parity.
 
 ### Tests for User Story 2 (write first; each must fail before T019–T022)
 
-- [ ] T014 [P] [US2] In `waybill-cli/src/scan_fs/package_db/nix/eval/invoke.rs` `expr_tests`, add `s1678_expr_*`:
+- [X] T014 [P] [US2] In `waybill-cli/src/scan_fs/package_db/nix/eval/invoke.rs` `expr_tests`, add `s1678_expr_*`:
   - the expression for `HaskellPackages` contains `hp.ghc.version` under `tryEval`;
   - for `Named("ghc96")` it contains `pkgs.haskell.packages ? ghc96` and `pkgs.haskell.packages.ghc96.ghc.version`;
   - it stays pinned (`github:NixOS/nixpkgs/<rev>`) and literal in the system;
   - an unsafe set name (`a"b`, `${x}`) is refused before interpolation;
   - `resolving_argv` still passes `argv_is_safe`.
-- [ ] T015 [P] [US2] In `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs` `enrich_tests`, add `s1678_package_set_ref_*` for the textual reader:
+- [X] T015 [P] [US2] In `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs` `enrich_tests`, add `s1678_package_set_ref_*` for the textual reader:
   - `pkgs.haskellPackages` gives `HaskellPackages`;
   - one `haskell.packages.ghc96` gives `Named("ghc96")`, even when `haskellPackages` also appears;
   - two distinct names give `Several`;
   - `haskell.packages.${compiler}` and `haskell.packages."${c}"` give `NotLiteral`;
   - neither gives `None`;
   - a name like `ghc9122-patched` is read as one literal name, not as `ghc912`.
-- [ ] T016 [US2] Extend the stub `nix` used by `waybill-cli/tests/nix_haskell_overlay_pins.rs` (or `waybill-cli/tests/common/nix_stub.rs` if it is shared there) so the resolving evaluation returns `{ "versions": {…}, "compiler": <configurable> }`. The configurable values are a version string, `"absent"`, or failure. Keep the existing callers' answers unchanged.
-- [ ] T017 [US2] Create `waybill-cli/tests/haskell_compiler_without_closure.rs` (`#![cfg(unix)]`, `#![allow(clippy::unwrap_used)]`). Build the fixtures in tempdirs with a seeded `WAYBILL_NIXPKGS_CACHE`, following `nix_haskell_overlay_pins.rs` `seed_cache`/`project`/`scan`. Scan all three formats, then `common::parity::assert_parity`. Tests:
+- [X] T016 [US2] A stub `nix` in `waybill-cli/tests/haskell_compiler_without_closure.rs` answers the resolving evaluation with the versions plus `_waybill_compiler: {defined, version}`, configurable as a version, an absent set, or a failure. The compiler answer is a reserved key in the same map, not a wrapper, so every existing stub's plain `{name: version}` answer still parses (as "no compiler answer").
+- [X] T017 [US2] Create `waybill-cli/tests/haskell_compiler_without_closure.rs` (`#![cfg(unix)]`, `#![allow(clippy::unwrap_used)]`). Build the fixtures in tempdirs with a seeded `WAYBILL_NIXPKGS_CACHE`, following `nix_haskell_overlay_pins.rs` `seed_cache`/`project`/`scan`. Scan all three formats, then `common::parity::assert_parity`. Tests:
   - `s1678_eval_versions_boot_libraries`: stub release `9.10.3`. `base@4.20.2.0` and `process@1.6.26.1` carry C218 `ghc-9.10.3`, tier `source`, and no C170/C171/C151. C219 is `{"source":"nix-eval","project":"ghc-9.10.3",…}`.
   - `s1678_eval_drops_other_series_boot_names`: `file-io` (in the seeded configuration of another series only) takes the seeded package-set version (acceptance 2).
   - `s1678_eval_named_set_is_used`: the flake names `haskell.packages.ghc96`, and the stub answers `9.6.6` for that set and `9.10.3` for `haskellPackages`. Versions are 9.6.6's (acceptance 3).
@@ -138,23 +138,23 @@ all in three formats, with parity.
   - `s1678_eval_win32_only_on_windows`: `Win32` declared, eval system `x86_64-linux`, so `Win32` is not versioned.
 
   Confirm every test fails now, and record which assertion fails.
-- [ ] T018 [US2] Add `s1678_closure_wins_over_eval` to `waybill-cli/tests/haskell_compiler_without_closure.rs`, using `common::nix_stub` with `--nix-closure --nix-eval`.
+- [X] T018 [US2] Add `s1678_closure_wins_over_eval` to `waybill-cli/tests/closure_resolved_tier.rs` (whose closure-stub helpers it reuses), using `common::nix_stub` with `--nix-closure --nix-eval`.
   - The emitted CDX equals the same scan without `--nix-eval` after normalization (`common::normalize`).
   - C219 has no `source` key.
   - The boot libraries' tier is `build`.
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] In `waybill-cli/src/scan_fs/package_db/nix/eval/mod.rs` and `result.rs`:
+- [X] T019 [US2] In `waybill-cli/src/scan_fs/package_db/nix/eval/mod.rs` and `result.rs`:
   - Add `SetCompiler { Version(String), Absent { set: String }, Failed }` and `EvaluatedSet { versions, compiler: Option<SetCompiler> }`.
   - Change `Evaluator::evaluate_versions` to take `set: Option<&PackageSetRef>` and return `EvaluatedSet`.
   - Thread `compiler` into `EvaluationOutcome`.
   - Update `SpyEvaluator` and the `names.is_empty()` early return (no names means no compiler query).
-- [ ] T020 [US2] In `waybill-cli/src/scan_fs/package_db/nix/eval/invoke.rs`, extend `versions_expr`. The output is `{ versions = <today's attrset>; compiler = <query or null>; }`, and `NixEvaluator::evaluate_versions` parses it.
+- [X] T020 [US2] In `waybill-cli/src/scan_fs/package_db/nix/eval/invoke.rs`, extend `versions_expr`. The output is `{ versions = <today's attrset>; compiler = <query or null>; }`, and `NixEvaluator::evaluate_versions` parses it.
   - A set name failing `is_safe_attribute_name` gives `compiler: None` with a `tracing::warn!`.
   - T014 now passes.
-- [ ] T021 [US2] In `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs`, add `PackageSetRef` and `package_set_ref(scan_root)` beside `candidate_series` (research R3 decision 1), reading `flake.nix` only. Pass it to both `super::eval::run` calls (~lines 999 and 1479). T015 now passes.
-- [ ] T022 [US2] In `enrich` (`mod.rs` ~lines 1117–1128), set `project_compiler` as follows:
+- [X] T021 [US2] In `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs`, add `PackageSetRef` and `package_set_ref(scan_root)` beside `candidate_series` (research R3 decision 1), reading `flake.nix` only. Pass it to both `super::eval::run` calls (~lines 999 and 1479). T015 now passes.
+- [X] T022 [US2] In `enrich` (`mod.rs` ~lines 1117–1128), set `project_compiler` as follows:
   1. `opts.compilers.project_in_table()` (the closure), unchanged;
   2. otherwise the eval outcome's `SetCompiler::Version` parsed by `GhcRelease::from_version`, when it is in the table, with `system = outcome.system`.
 
@@ -162,7 +162,7 @@ all in three formats, with parity.
   - Record a `NonClosureCompilers.eval` outcome on `EnrichmentSummary` (new field `project_compiler`), with reasons per research R3 decision 5.
   - In `scan_cmd.rs`, feed it to T013's renderer. Leave it `None` whenever the closure tier ran, so closure documents are untouched.
   - T017 and T018 now pass.
-- [ ] T023 [US2] Mutation-test the eval source and record each run in `specs/1678-compiler-without-closure/measurements/mutations.md`:
+- [X] T023 [US2] Mutation-test the eval source and record each run in `specs/1678-compiler-without-closure/measurements/mutations.md`:
   - (a) force the eval compiler to `None`;
   - (b) ignore `Named` and always query `haskellPackages`;
   - (c) drop the off-closure tier change;
