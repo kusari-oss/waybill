@@ -131,6 +131,15 @@ jobs:
           rm -f "$HOME/.cargo/bin/rustup-init" "$HOME/.cargo/bin/rustup-init.exe"
           cargo --version
 
+      # #1799: release-bump.sh regenerates goldens with `cargo test
+      # --workspace`, which includes release_gates.rs; spec 1658's gate tests
+      # there run nextest on a scratch crate. Same pin as ci.yml.
+      - name: Install cargo-nextest
+        if: steps.plan.outputs.proceed == 'true'
+        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        with:
+          tool: cargo-nextest@0.9.152
+
       - name: Bump, regenerate goldens, check the diff is version-only
         if: steps.plan.outputs.proceed == 'true'
         run: ./scripts/release-bump.sh "${{ steps.plan.outputs.next }}"
