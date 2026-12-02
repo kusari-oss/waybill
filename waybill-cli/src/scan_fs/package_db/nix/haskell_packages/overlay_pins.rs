@@ -15,7 +15,9 @@
 //! sha256; }`; and a string value in `packageSourceOverrides { … }`. A version
 //! that is not a string literal, or a name two pins bind with different
 //! versions or sources, yields no version (FR-007). Pins that agree on both
-//! are one answer, not an ambiguity (#1779).
+//! are one answer, not an ambiguity (#1779). A binding in an overlay that
+//! rebinds a name to a versioned alias of itself (`name = hfinal.name_1_2;`)
+//! gives the name the alias's pins (#1780).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -92,6 +94,9 @@ pub(crate) struct OverlayPin {
     pub(crate) license: Option<DeclaredLicense>,
     /// #1779 — the other files whose pins bind the same version and source.
     pub(crate) agreeing: Vec<String>,
+    /// #1780 — the versioned alias whose pin this is, when the attribute was
+    /// rebound to it (`name = hfinal.name_1_2;`).
+    pub(crate) rebound_from: Option<String>,
 }
 
 /// Why a pin yields no version (C169 `overlay-unread.reason`).
@@ -113,7 +118,8 @@ impl UnreadReason {
 /// What the repository's overlays say about one attribute.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PinVerdict {
-    Apply(OverlayPin),
+    /// Boxed: a pin is far larger than the other variant.
+    Apply(Box<OverlayPin>),
     Unread { reason: UnreadReason, files: Vec<String> },
 }
 
@@ -123,11 +129,25 @@ pub(crate) type OverlayPins = BTreeMap<String, PinVerdict>;
 /// Read every overlay pin under `root` from the given `.nix` files.
 pub(crate) fn read(root: &Path, nix_files: &[PathBuf]) -> OverlayPins {
     let mut found: BTreeMap<String, Vec<OverlayPin>> = BTreeMap::new();
+    let mut rebinds: Vec<(String, String)> = Vec::new();
     for nix in nix_files {
         let Ok(raw) = std::fs::read_to_string(nix) else { continue };
-        for (attribute, pin) in pins_in(root, nix, &nix_refs::strip_comments(&raw)) {
+        let text = nix_refs::strip_comments(&raw);
+        for (attribute, pin) in pins_in(root, nix, &text) {
             found.entry(attribute).or_default().push(pin);
         }
+        rebinds.extend(rebinds_in(&text));
+    }
+    // #1780 — a rebound name builds what its alias's pins build. The alias's
+    // pins join the name's own, so a rebind and a direct pin that disagree
+    // are `several-pins`, as two direct pins are. One level: an alias that is
+    // itself rebound is not followed.
+    rebinds.sort();
+    rebinds.dedup();
+    for (name, alias) in rebinds {
+        let Some(alias_pins) = found.get(&alias).cloned() else { continue };
+        let carried = alias_pins.into_iter().map(|p| OverlayPin { rebound_from: Some(alias.clone()), ..p });
+        found.entry(name).or_default().extend(carried);
     }
     found
         .into_iter()
@@ -139,9 +159,9 @@ pub(crate) fn read(root: &Path, nix_files: &[PathBuf]) -> OverlayPins {
                     reason: UnreadReason::NonLiteralVersion,
                     files: vec![p.file.clone()],
                 },
-                [p] => PinVerdict::Apply(p.clone()),
+                [p] => PinVerdict::Apply(Box::new(p.clone())),
                 several => match agreed(several) {
-                    Some(pin) => PinVerdict::Apply(pin),
+                    Some(pin) => PinVerdict::Apply(Box::new(pin)),
                     None => PinVerdict::Unread {
                         reason: UnreadReason::SeveralPins,
                         files: several.iter().map(|p| p.file.clone()).collect(),
@@ -391,6 +411,7 @@ fn cabal2nix_file(root: &Path, path: &Path) -> Option<OverlayPin> {
         relations: Some(package_set::runtime_relations_of(body)),
         license: attr(body, "license").and_then(|l| package_set::classify_license(&l)),
         agreeing: Vec::new(),
+        rebound_from: None,
     })
 }
 
@@ -419,6 +440,34 @@ fn src_of(body: &str) -> PinSrc {
         return PinSrc::Hackage;
     }
     PinSrc::Other
+}
+
+fn rebind_re() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    re(
+        &R,
+        r#"(?:^|[{;\s])"?([A-Za-z_][\w'-]*)"?\s*=\s*(?:doDistribute\s+)?[A-Za-z_][\w']*\.([A-Za-z_][\w'-]*)\s*;"#,
+    )
+}
+
+/// #1780 — `name = <arg>.<alias>;` inside an overlay, where `<alias>` is a
+/// versioned alias of the same package (`name_1_2_3`), the rule issue #1033
+/// applies to the package set. Any other `a = b.c;` is an aliasing decision,
+/// not a version pin, and is left alone.
+fn rebinds_in(text: &str) -> Vec<(String, String)> {
+    let spans = overlay_spans(text);
+    rebind_re()
+        .captures_iter(text)
+        .filter_map(|c| {
+            let (m, name, alias) = (c.get(0)?, c.get(1)?.as_str(), c.get(2)?.as_str());
+            if !in_spans(m.start(), &spans) {
+                return None;
+            }
+            let suffix = alias.strip_prefix(name)?.strip_prefix('_')?;
+            let versioned = !suffix.is_empty() && suffix.split('_').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
+            versioned.then(|| (name.to_string(), alias.to_string()))
+        })
+        .collect()
 }
 
 /// Every pin one `.nix` file binds, keyed by attribute.
@@ -471,6 +520,7 @@ fn pins_in(root: &Path, nix: &Path, text: &str) -> Vec<(String, OverlayPin)> {
         relations: None,
         license: None,
         agreeing: Vec::new(),
+        rebound_from: None,
     };
     for c in call_hackage_re().captures_iter(text) {
         let (Some(m), Some(name_arg), Some(ver)) = (c.get(0), c.get(1), c.get(2)) else { continue };

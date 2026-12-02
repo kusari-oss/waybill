@@ -207,6 +207,8 @@ pub(crate) struct OverlayOrigin {
     pub(crate) superseded: Option<String>,
     /// #1779 — other files whose pins bind the same version and source.
     pub(crate) agreeing: Vec<String>,
+    /// #1780 — the versioned alias the attribute was rebound to.
+    pub(crate) rebound_from: Option<String>,
 }
 
 /// Spec 1675 (FR-007) — why an overlay pin yielded no version, and where.
@@ -924,6 +926,7 @@ impl PackageSet {
                             src: pin.src.clone(),
                             superseded,
                             agreeing: pin.agreeing.clone(),
+                            rebound_from: pin.rebound_from.clone(),
                         }),
                         overlay_unread: None,
                     };
@@ -1333,6 +1336,7 @@ mod overlay_tests {
             relations: relations.map(|r| r.into_iter().map(String::from).collect()),
             license: None,
             agreeing: Vec::new(),
+            rebound_from: None,
         }
     }
 
@@ -1343,7 +1347,7 @@ mod overlay_tests {
     #[test]
     fn s1675_a_pin_replaces_version_relations_and_hash_and_keeps_the_superseded_version() {
         let mut s = set();
-        let done = s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(pin("1.5.0", Some(vec!["waybill-fixture-leaf"])))));
+        let done = s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(Box::new(pin("1.5.0", Some(vec!["waybill-fixture-leaf"]))))));
         assert_eq!(done, OverlayApplied { replaced: 1, inserted: 0, unread: 0 });
         let e = s.get("waybill-fixture-liba").unwrap();
         assert_eq!(e.version, "1.5.0");
@@ -1357,7 +1361,7 @@ mod overlay_tests {
     #[test]
     fn s1675_an_inline_pin_keeps_the_sets_relations_and_a_same_version_pin_supersedes_nothing() {
         let mut s = set();
-        s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(pin("1.2.3", None))));
+        s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(Box::new(pin("1.2.3", None)))));
         let e = s.get("waybill-fixture-liba").unwrap();
         assert_eq!(e.runtime_relations, vec!["waybill-fixture-mid"]);
         assert_eq!(e.origin.as_ref().unwrap().superseded, None);
@@ -1366,7 +1370,7 @@ mod overlay_tests {
     #[test]
     fn s1675_a_pin_for_an_absent_name_inserts_it() {
         let mut s = set();
-        let done = s.apply_overlay_pins(&pins("waybill-fixture-overlayonly", PinVerdict::Apply(pin("0.1", Some(vec![])))));
+        let done = s.apply_overlay_pins(&pins("waybill-fixture-overlayonly", PinVerdict::Apply(Box::new(pin("0.1", Some(vec![]))))));
         assert_eq!(done.inserted, 1);
         assert_eq!(s.get("waybill-fixture-overlayonly").unwrap().version, "0.1");
     }
@@ -1390,7 +1394,7 @@ mod overlay_tests {
         let mut s = set();
         let evaluated = [("waybill-fixture-liba".to_string(), Some("1.3.0".to_string()))].into_iter().collect();
         s.apply_evaluated_versions(&evaluated);
-        s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(pin("1.5.0", None))));
+        s.apply_overlay_pins(&pins("waybill-fixture-liba", PinVerdict::Apply(Box::new(pin("1.5.0", None)))));
         let e = s.get("waybill-fixture-liba").unwrap();
         assert_eq!(e.version, "1.5.0");
         assert_eq!(e.origin.as_ref().unwrap().superseded.as_deref(), Some("1.3.0"));

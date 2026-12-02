@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Haskell overlays: a rebind to a vendored version is followed (#1780).**
+  Projects that vendor one version per compiler as `<name>_<A>_<B>_<C>.nix` (read through `packagesFromDirectory`) select one with `name = hfinal.name_A_B_C;`. The rebind was not followed, so the package set's version was emitted. Inside an overlay, a rebind to a versioned alias of the same package now gives the name the alias's pins; C169 names the vendored file and adds `rebound-from`. A rebind to another name, or outside an overlay, is not a pin. A rebind and a direct pin that disagree are `several-pins`. Zero new Cargo dependencies.
 - **Haskell overlays: pins that agree on a version set it (#1779).**
   Two overlay pins for one package at the same literal version and source (a shared overlay and the project's own, say) were declined as `several-pins`, and the package set's version was emitted instead of the one built. They now apply as one pin. C169 names the cabal2nix file (or the first by file) and lists the others in `agreeing-pins`; a hash, relation list or license is kept only when no two pins contradict it. Pins that disagree on the version or the source stay `several-pins`. Zero new Cargo dependencies.
 - **Haskell boot libraries (`base`, `process`, …) carry the project compiler's versions without `--nix-closure` (#1789, #1790, spec 1678).**
