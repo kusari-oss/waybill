@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Closure documents list a bootstrap GHC's whole boot set, build-only (#1759, spec 1679).**
+  Under `--nix-closure`, a closure that builds GHC from source also holds the `ghc-binary-*` compiler that built it. That compiler builds the project GHC, hadrian and about twenty Hackage packages, and its `Cabal` runs their `configure`; none of its output ships. Only the boot libraries a closure member or another boot library reached were components, so its `Cabal` was missing, and a scanner reading build-only components could not match HSEC-2026-0006 against it.
+  - **Now:** every library of the bootstrap release (milestone 966's table, the closure's system) that no component holds is added under that compiler's C218 label, tier `build`, marked as spec 1671 marks the rest: CycloneDX `excluded`, SPDX 2.3 `BUILD_TOOL_OF`, SPDX 3 `usesTool`, C203 `bootstrap-compiler`.
+  - **Unchanged:** a purl a component already holds; on the corpus all 53 such are the project compiler's runtime boot libraries at the same version. Documents without `--nix-closure`, or with no bootstrap compiler, are byte-identical.
+  - **Measured (`specs/1679-bootstrap-boot-set/measurements/`):** 56 components added across the five closure goldens (moat 10, openai 13, shellcheck 13, slack-web 6, slacklinker 14), a `Cabal` among them on four. New invariant I16. Zero new Cargo dependencies.
 - **C249 (`waybill:compiler-advisory-identity`) is emitted whenever a GHC is named, not only under `--nix-closure` (#1707).**
   Since spec 1678, a `--nix-eval` or Stack document names its project's GHC in C219, but it did not say that GHC's own advisories are in OSV's `GHC` ecosystem, which no purl reaches. It now carries C249 for every release those sources established, in the same shape as a closure document's. Closure documents are unchanged. Corpus: the four Stack-locked hpack goldens gain the row. Zero new Cargo dependencies.
 - **Haskell overlays: a rebind to a vendored version is followed (#1780).**

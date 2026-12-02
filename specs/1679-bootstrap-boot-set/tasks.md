@@ -84,7 +84,7 @@ Standing rules for every task:
 - [ ] T009 [US1] Mutation tests (record each in `specs/1679-bootstrap-boot-set/measurements/mutations.md`, with the tests that fail). Before each mutation, save a copy of the file with `cp`. Afterwards restore it with `cp` and `touch`, then confirm it is byte-identical with `cmp`.
   - M1: the step adds nothing (`return 0` first). Expect T004 and T007 to fail.
   - M2: drop the `held` check. Expect T005 to fail.
-  - M3: drop the bootstrap filter (all of `seen`). Expect T006's second test and/or spec 1674's tests to fail.
+  - M3: drop the bootstrap filter (all of `seen`). Expect `s1679_a_non_bootstrap_compiler_is_not_given_its_set` to fail (a non-bootstrap, non-project GHC in `seen`; added at T009, analysis U3).
   - M4: drop the `!= project` exclusion. Expect T006's second test to fail.
 
 **Checkpoint**: US1 tests pass, and every mutation is caught.

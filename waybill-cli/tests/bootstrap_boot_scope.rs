@@ -325,3 +325,51 @@ fn the_edge_set_is_the_same_in_every_format() {
     assert_eq!(cdx, spdx23, "CycloneDX vs SPDX 2.3");
     assert_eq!(cdx, spdx3, "CycloneDX vs SPDX 3");
 }
+
+/// The bootstrap compiler's components this fixture held before spec 1679,
+/// measured on the binary before the step existed (spec 1679 T007 CONTROL,
+/// `measurements/affected-tests.md`).
+const BOOTSTRAP_BEFORE_1679: &[&str] = &["pkg:hackage/base@4.19.2.0", "pkg:hackage/ghc-prim@0.11.0"];
+
+/// Spec 1679 (#1759): the bootstrap compiler's whole set is in the document,
+/// build-only in every format, and no component that is not build-only
+/// depends on one it added (FR-001, FR-002, FR-004).
+#[test]
+fn s1679_the_bootstrap_set_is_build_only_in_all_formats() {
+    let r = closure_scan();
+    let cdx = &r.scan.cdx;
+    let boot = boot_of(cdx, BOOTSTRAP);
+    let added: BTreeSet<&str> =
+        boot.keys().map(String::as_str).filter(|p| !BOOTSTRAP_BEFORE_1679.contains(p)).collect();
+    let cabal = "pkg:hackage/Cabal@3.10.3.0";
+    assert!(added.contains(cabal), "{cabal} is added: {added:?}");
+
+    let c = boot[cabal];
+    assert_eq!(c["scope"], "excluded");
+    assert_eq!(prop(c, C203).as_deref(), Some("bootstrap-compiler"));
+    assert_eq!(prop(c, "waybill:sbom-tier").as_deref(), Some("build"));
+
+    let root = root_purl(cdx);
+    let rels = spdx23_rels(&r.scan.spdx23);
+    assert!(rels.iter().any(|(t, s, o)| t == "BUILD_TOOL_OF" && s == cabal && *o == root), "SPDX 2.3 BUILD_TOOL_OF");
+    let doc3 = spdx3(&r.scan.spdx3);
+    assert!(
+        doc3.rels.iter().any(|(t, sc, f, to)| t == "usesTool" && sc == "build" && *f == root && to == cabal),
+        "SPDX 3 usesTool, scope build"
+    );
+
+    // FR-004: whoever depends on an added component is itself build-only.
+    let by_ref: BTreeMap<&str, &Value> =
+        components(cdx).into_iter().filter_map(|c| Some((c["bom-ref"].as_str()?, c))).collect();
+    let mut checked = 0;
+    for d in cdx["dependencies"].as_array().into_iter().flatten() {
+        let Some(from) = by_ref.get(d["ref"].as_str().unwrap_or("")) else { continue };
+        for to in d["dependsOn"].as_array().into_iter().flatten().filter_map(|t| by_ref.get(t.as_str()?)) {
+            if added.contains(to["purl"].as_str().unwrap_or("")) {
+                checked += 1;
+                assert_eq!(from["scope"], "excluded", "{} -> {} (FR-004)", from["purl"], to["purl"]);
+            }
+        }
+    }
+    assert!(checked > 0, "CONTROL: an added component is depended on by another added one");
+}

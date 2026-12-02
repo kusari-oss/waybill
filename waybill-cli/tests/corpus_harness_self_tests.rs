@@ -37,6 +37,8 @@ mod invariants_checks_bootstrap_only_build_tests;
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 #[path = "corpus_harness_self_tests/invariants/checks/whole_boot_set/tests.rs"]
 mod invariants_checks_whole_boot_set_tests;
+#[path = "corpus_harness_self_tests/invariants/checks/bootstrap_boot_set/tests.rs"]
+mod invariants_checks_bootstrap_boot_set_tests;
 
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 #[path = "corpus_harness_self_tests/invariants/checks/compositions_honesty/tests.rs"]
