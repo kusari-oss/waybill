@@ -84,6 +84,7 @@
 // boot libraries each own a file under one module.
 mod hpack;
 pub(crate) mod nix_refs;
+pub(crate) mod stack_compiler;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1107,6 +1108,9 @@ pub(crate) fn finalize(
     let mut stack_lock_entries: Vec<StackLockEntry> = Vec::new();
     let mut stack_snapshots: Vec<StackSnapshot> = Vec::new();
     let mut stack_lock_dirs: HashSet<PathBuf> = HashSet::new();
+    // Spec 1678 (FR-009) — every directory a Stack lock governs, so the
+    // reader never tells a package there that no `stack.yaml.lock` exists.
+    let mut stack_locked_dirs: HashSet<PathBuf> = HashSet::new();
     for path in &stack_lock_paths {
         match parse_stack_lock(path) {
             Ok((entries, snapshots)) => {
@@ -1119,20 +1123,8 @@ pub(crate) fn finalize(
                     // emitted a versionless `co-log` that the edges reached
                     // AND an unreachable, unexplained `co-log@0.6.1.2` (22
                     // I7 failures across hs-opentelemetry and lootbox).
-                    let stack_yaml = dir.join("stack.yaml");
-                    let members: Vec<PathBuf> = if stack_yaml.is_file() {
-                        stack_yaml_packages(&stack_yaml)
-                            .unwrap_or_default()
-                            .iter()
-                            .map(|entry| match normalise_member_entry(entry).as_str() {
-                                "." => dir.to_path_buf(),
-                                e => dir.join(e),
-                            })
-                            .collect()
-                    } else {
-                        Vec::new()
-                    };
-                    for g in lock_governed_dirs(dir, members) {
+                    for g in lock_governed_dirs(dir, stack_lock_members(dir)) {
+                        stack_locked_dirs.insert(g.clone());
                         let slot = pins_by_dir.entry(g).or_default();
                         for e in &entries {
                             // Stack lockfile entries are always exact versions.
@@ -1391,6 +1383,7 @@ pub(crate) fn finalize(
         // The pins supplied by the lockfile governing THIS `*.cabal`, if any.
         let governing_pins: Option<&HashSet<String>> =
             cabal_dir.as_ref().and_then(|d| pins_by_dir.get(d));
+        let stack_locked = cabal_dir.as_ref().is_some_and(|d| stack_locked_dirs.contains(d));
         let has_local_successful_lockfile = governing_pins.is_some();
         let union_dep_names = collect_design_tier_deps(manifest)
             .into_iter()
@@ -1414,6 +1407,7 @@ pub(crate) fn finalize(
                     cabal_path,
                     &local_package_names,
                     &stack_yaml_paths,
+                    stack_locked,
                 )
             {
                 // A dependency keeps its design-tier entry unless the
@@ -1635,6 +1629,88 @@ fn lock_governed_dirs(lock_dir: &Path, members: impl IntoIterator<Item = PathBuf
         if !out.contains(&d) {
             out.push(d);
         }
+    }
+    out
+}
+
+/// The package directories the `stack.yaml` beside a lock in `dir` lists
+/// (`.` for `dir` itself). The one place Stack membership is read, shared by
+/// the reader's pins and spec 1678's compiler pass.
+fn stack_lock_members(dir: &Path) -> Vec<PathBuf> {
+    let stack_yaml = dir.join("stack.yaml");
+    if !stack_yaml.is_file() {
+        return Vec::new();
+    }
+    stack_yaml_packages(&stack_yaml)
+        .unwrap_or_default()
+        .iter()
+        .map(|entry| match normalise_member_entry(entry).as_str() {
+            "." => dir.to_path_buf(),
+            e => dir.join(e),
+        })
+        .collect()
+}
+
+/// Spec 1678 — a remote snapshot a `stack.yaml.lock` records.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LockedSnapshot {
+    pub(crate) url: String,
+    pub(crate) sha256: String,
+    pub(crate) size: Option<u64>,
+}
+
+/// Spec 1678 (research R5) — what the Stack compiler pass needs from one
+/// `stack.yaml` with a `stack.yaml.lock` beside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StackProjectView {
+    /// The governing `stack.yaml` (never a `stack-*.yaml` alternative).
+    pub(crate) stack_yaml: PathBuf,
+    pub(crate) lock: PathBuf,
+    /// `compiler:`.
+    pub(crate) compiler_key: Option<String>,
+    /// `snapshot:`, or its deprecated synonym `resolver:`, when a string.
+    pub(crate) snapshot: Option<String>,
+    /// The first snapshot layer the lock completed with a URL and sha256.
+    pub(crate) remote: Option<LockedSnapshot>,
+    /// Canonical directories the lock governs (spec 1668).
+    pub(crate) governed_dirs: Vec<PathBuf>,
+}
+
+/// Spec 1678 — every locked Stack project under `rootfs`. A `stack.yaml`
+/// without a lock beside it is not one (out of scope), and neither is a lock
+/// without a `stack.yaml`.
+pub(crate) fn stack_projects(rootfs: &Path, exclude_set: &ExclusionSet) -> Vec<StackProjectView> {
+    let mut out = Vec::new();
+    let mut yamls = discover_stack_yamls(rootfs, exclude_set);
+    yamls.sort();
+    for stack_yaml in yamls {
+        let Some(dir) = stack_yaml.parent() else { continue };
+        let lock = dir.join("stack.yaml.lock");
+        if !lock.is_file() {
+            continue;
+        }
+        let yaml: serde_yaml::Value = std::fs::read_to_string(&stack_yaml)
+            .ok()
+            .and_then(|t| serde_yaml::from_str(&t).ok())
+            .unwrap_or(serde_yaml::Value::Null);
+        let key = |k: &str| yaml.get(k).and_then(serde_yaml::Value::as_str).map(|v| v.trim().to_string());
+        let remote = std::fs::read_to_string(&lock)
+            .ok()
+            .and_then(|t| serde_yaml::from_str::<StackYamlLock>(&t).ok())
+            .and_then(|l| {
+                l.snapshots.into_iter().find_map(|s| {
+                    let c = s.completed?;
+                    Some(LockedSnapshot { url: c.url?, sha256: c.sha256?, size: c.size })
+                })
+            });
+        out.push(StackProjectView {
+            compiler_key: key("compiler"),
+            snapshot: key("snapshot").or_else(|| key("resolver")),
+            remote,
+            governed_dirs: lock_governed_dirs(dir, stack_lock_members(dir)),
+            lock,
+            stack_yaml: stack_yaml.clone(),
+        });
     }
     out
 }
@@ -2909,6 +2985,12 @@ fn names_in_default_build(manifest: &CabalManifest) -> Option<HashSet<String>> {
 /// one, and would not gain versions by acquiring one. Its actual remedy is
 /// `cabal freeze`, which the message did not mention.
 const REASON_STACK_NO_LOCK: &str = "declared in stack.yaml / .cabal; no stack.yaml.lock fallback";
+/// Spec 1678 (FR-009): a `stack.yaml.lock` governs this package, and does not
+/// pin this dependency because the snapshot sets its version. The lock is
+/// present, so the string above would be false. Non-boot snapshot versions
+/// are out of the spec's scope, and the string says so.
+pub(crate) const REASON_STACK_SNAPSHOT: &str =
+    "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read";
 const REASON_CABAL_NO_FREEZE: &str =
     "declared in .cabal / package.yaml; no cabal.project.freeze fallback";
 /// A freeze file exists and named this package, but with a range rather than a
@@ -2939,8 +3021,11 @@ fn build_design_tier_components(
     cabal_path: &Path,
     local_package_names: &HashSet<String>,
     stack_yaml_paths: &[PathBuf],
+    stack_locked: bool,
 ) -> Vec<PackageDbEntry> {
-    let reason = if stack_governs(cabal_path, stack_yaml_paths) {
+    let reason = if stack_locked {
+        REASON_STACK_SNAPSHOT
+    } else if stack_governs(cabal_path, stack_yaml_paths) {
         REASON_STACK_NO_LOCK
     } else {
         REASON_CABAL_NO_FREEZE
@@ -3700,6 +3785,7 @@ version: 0.1.0
             cabal,
             &HashSet::new(),
             /* no stack.yaml anywhere */ &[],
+            false,
         );
         // Control: if the manifest declares nothing, the assertions below
         // would pass by examining nothing at all.
@@ -3730,6 +3816,7 @@ version: 0.1.0
             cabal,
             &HashSet::new(),
             &[PathBuf::from("/repo/stack.yaml")],
+            false,
         );
         assert!(!comps.is_empty(), "fixture declares no dependencies");
         for c in &comps {
@@ -3742,6 +3829,27 @@ version: 0.1.0
                 c.name
             );
         }
+    }
+
+    /// Spec 1678 (FR-009, SC-003): a package a `stack.yaml.lock` governs is
+    /// never told the lock is missing. The same manifest without the lock
+    /// keeps the old string, so the change is the lock's.
+    #[test]
+    fn s1678_reason_lock_governed_says_snapshot() {
+        let manifest = manifest_with_deps("thing");
+        let cabal = Path::new("/repo/thing.cabal");
+        let stack = [PathBuf::from("/repo/stack.yaml")];
+        let locked = build_design_tier_components(&manifest, cabal, &HashSet::new(), &stack, true);
+        assert!(!locked.is_empty(), "fixture declares no dependencies");
+        for c in &locked {
+            let got = c.extra_annotations["waybill:unresolved-reason"].as_str().unwrap();
+            assert_eq!(got, REASON_STACK_SNAPSHOT, "component {}", c.name);
+            assert!(!got.contains("no stack.yaml.lock"), "{got}");
+        }
+        let unlocked = build_design_tier_components(&manifest, cabal, &HashSet::new(), &stack, false);
+        assert!(unlocked
+            .iter()
+            .all(|c| c.extra_annotations["waybill:unresolved-reason"] == REASON_STACK_NO_LOCK));
     }
 
     /// A component that came out of a freeze file was being told there was no
@@ -3812,7 +3920,7 @@ executable slack-web-cli
 
     fn components(text: &str) -> Vec<PackageDbEntry> {
         let m = manifest_from(text);
-        build_design_tier_components(&m, Path::new("/repo/slack-web.cabal"), &HashSet::new(), &[])
+        build_design_tier_components(&m, Path::new("/repo/slack-web.cabal"), &HashSet::new(), &[], false)
     }
 
     #[test]

@@ -186,7 +186,7 @@ all in three formats, with parity.
 
 ### Tests for User Story 3 (write first; each must fail before T031–T036)
 
-- [ ] T024 [P] [US3] Add unit tests `s1678_snapshot_*` in the new `waybill-cli/src/scan_fs/package_db/haskell/stack_compiler.rs` test module, against a `SnapshotSource` trait stub (contracts/stack-snapshot-retrieval.md):
+- [X] T024 [P] [US3] Add unit tests `s1678_snapshot_*` in the new `waybill-cli/src/scan_fs/package_db/haskell/stack_compiler.rs` test module, against a `SnapshotSource` trait stub (contracts/stack-snapshot-retrieval.md):
   - a verified body is cached and parsed;
   - a wrong digest gives `snapshot-sha256-mismatch`, with nothing cached;
   - a wrong length gives the same reason;
@@ -198,7 +198,7 @@ all in three formats, with parity.
   - a lock with no URL or sha256 gives `snapshot-unreachable` (`lock-incomplete`).
 
   Route env vars through `crate::testing::EnvGuard`. There is no local HTTP server: the https-only rule refuses `http://127.0.0.1`. The real `HttpSnapshotSource` is covered by the https refusal and by unit tests of its capped body reader over an in-memory `Read`; its GET, timeout and redirect handling are `reqwest`'s, exercised once by T039's corpus hydration against the real snapshot host.
-- [ ] T025 [P] [US3] Add unit tests `s1678_stack_order_*` in `stack_compiler.rs`:
+- [X] T025 [P] [US3] Add unit tests `s1678_stack_order_*` in `stack_compiler.rs`:
   - `compiler:` wins over everything;
   - `resolver: ghc-9.8.4` and `snapshot: ghc-9.8.4` give `stack-compiler-resolver` with no fetch;
   - a local `resolver: snapshot.yaml` whose file has `compiler: ghc-9.6.6` gives `stack-compiler-key` with `evidence` = that file;
@@ -206,13 +206,13 @@ all in three formats, with parity.
   - the snapshot YAML's `resolver.compiler`, then top-level `compiler`, is read; neither gives `snapshot-names-no-compiler`;
   - `ghc-9.13.20250101` gives `release-unparseable`;
   - `stack-ghc96.yaml` beside `stack.yaml` is ignored.
-- [ ] T026 [P] [US3] In `waybill-cli/src/scan_fs/package_db/haskell.rs` tests, add `s1678_reason_*` (contracts/reasons.md):
+- [X] T026 [P] [US3] In `waybill-cli/src/scan_fs/package_db/haskell.rs` tests, add `s1678_reason_*` (contracts/reasons.md):
   - With a lock governing the manifest, a dependency not pinned by the lock carries the new snapshot string, never `no stack.yaml.lock fallback`.
   - Without a lock, the old string is unchanged.
   - A cabal-only project is unchanged.
 
   Update the existing assertion near line 3761 if its premise changes.
-- [ ] T027 [US3] Add integration tests to `waybill-cli/tests/haskell_compiler_without_closure.rs`:
+- [X] T027 [US3] Add integration tests to `waybill-cli/tests/haskell_compiler_without_closure.rs`:
   - The fixture is built in a tempdir: `stack.yaml` (`resolver: lts-24.35`), a `.cabal` or `package.yaml` declaring `base, process, waybill-fixture-dep`, and a `stack.yaml.lock`.
   - The lock's `completed.url` is `https://waybill-fixture.invalid/lts/24/35.yaml`, with the sha256 and size of a synthetic snapshot body whose `resolver.compiler` is `ghc-9.10.3`.
   - That body is seeded into `WAYBILL_STACK_SNAPSHOT_CACHE` as `<sha256>.yaml`, so no network is used; the `.invalid` host guarantees that a request would fail.
@@ -228,40 +228,40 @@ all in three formats, with parity.
   - `s1678_stack_never_says_no_lock_when_locked`. This one walks every component's C151 in every format.
 
   Confirm each fails now.
-- [ ] T028 [US3] Add `s1678_stack_and_eval_disagree` to `waybill-cli/tests/haskell_compiler_without_closure.rs`.
+- [X] T028 [US3] Add `s1678_stack_and_eval_disagree` to `waybill-cli/tests/haskell_compiler_without_closure.rs`.
   - The project has `flake.nix`/`flake.lock` (stub `nix` answering `9.10.3`) and a Stack lock whose snapshot names `ghc-9.6.6`, with `--nix-eval`.
   - Boot libraries governed by the lock carry 9.6.6's versions.
   - C219 has `project: null`, `projects` listing both releases with their sources, and no `reason` (FR-007, contracts/c219-project-compiler.md).
   - Boot libraries not governed by the lock carry 9.10.3's versions.
-- [ ] T029 [US3] Add `s1678_two_locks_two_compilers` to `waybill-cli/tests/haskell_compiler_without_closure.rs`. Two Stack projects in one scan both declare `base`; their locks name different releases. `base` is versionless with C170 `compiler-supplied`, and C219 lists both releases in `projects`, with no `reason` (research R11).
-- [ ] T030 [US3] Add `s1678_closure_wins_over_stack` to `waybill-cli/tests/haskell_compiler_without_closure.rs`. A `--nix-closure` stub scan of a project that also has a Stack lock is identical to the same scan with the lock removed, apart from the lock's own components. No new C219 keys appear.
+- [X] T029 [US3] Add `s1678_two_locks_two_compilers` to `waybill-cli/tests/haskell_compiler_without_closure.rs`. Two Stack projects in one scan both declare `base`; their locks name different releases. `base` is versionless with C170 `compiler-supplied`, and C219 lists both releases in `projects`, with no `reason` (research R11).
+- [X] T030 [US3] Add `s1678_closure_wins_over_stack` to `waybill-cli/tests/closure_resolved_tier.rs` (closure-stub helpers). A `--nix-closure` stub scan of a project that also has a Stack lock is identical to the same scan with the lock removed, apart from the lock's own components. No new C219 keys appear.
 
 ### Implementation for User Story 3
 
-- [ ] T031 [US3] In `waybill-cli/src/scan_fs/package_db/haskell.rs`:
+- [X] T031 [US3] In `waybill-cli/src/scan_fs/package_db/haskell.rs`:
   - `StackSnapshot` gains `url` and `size` from `completed`.
   - Expose `pub(crate) fn stack_projects(root, exclusions) -> Vec<StackProjectView>`, giving the `stack.yaml`, the lock beside it, `compiler:`, `resolver:`/`snapshot:`, the snapshot entries, and `lock_governed_dirs`. Reuse the reader's existing parsers; do not add a second YAML model.
   - Reader output stays byte-identical.
-- [ ] T032 [US3] In `haskell.rs` `build_design_tier_components` (~line 2938):
+- [X] T032 [US3] In `haskell.rs` `build_design_tier_components` (~line 2938):
   - Choose the new C151 string when a `stack.yaml.lock` governs the manifest's directory (via `lock_governed_dirs`). Add the constants per contracts/reasons.md.
   - T026 now passes.
   - Add the two strings to C151's locked string list in `docs/reference/sbom-format-mapping.md` in the same commit (`feedback_sbom_format_mapping_extractor_gate`: the doc gate is in the lib target).
-- [ ] T033 [US3] Create `waybill-cli/src/scan_fs/package_db/haskell/stack_compiler.rs` (register the module beside `hpack`/`nix_refs`) with:
+- [X] T033 [US3] Create `waybill-cli/src/scan_fs/package_db/haskell/stack_compiler.rs` (register the module beside `hpack`/`nix_refs`) with:
   - `SnapshotSource` trait;
   - `HttpSnapshotSource`: `reqwest` blocking, https only, timeout from `--nixpkgs-timeout-secs`, and the body read through a capped reader;
   - the cache: root `WAYBILL_STACK_SNAPSHOT_CACHE` or `~/.cache/waybill/stack-snapshots`, entries `<sha256>.yaml`, atomic temp+rename write, digest re-verified on read;
   - verification through `waybill_common::types::hash::ContentHash` (SHA-256).
 
   T024's retrieval tests now pass.
-- [ ] T034 [US3] In `stack_compiler.rs`, add `resolve(project, source, offline) -> Result<ProjectCompiler, NoCompilerReason>` with the research R5 order and the snapshot YAML read (`resolver.compiler`, then `compiler`; `serde_yaml` into a struct with only those keys). The system is `host_system()`. T025 now passes.
-- [ ] T035 [US3] In `stack_compiler.rs`, add `apply(components, projects, source, offline) -> Vec<Result<ProjectCompiler, NoCompilerReason>>`:
+- [X] T034 [US3] In `stack_compiler.rs`, add `resolve(project, source, offline) -> Result<ProjectCompiler, NoCompilerReason>` with the research R5 order and the snapshot YAML read (`resolver.compiler`, then `compiler`; `serde_yaml` into a struct with only those keys). The system is `host_system()`. T025 now passes.
+- [X] T035 [US3] In `stack_compiler.rs`, add `apply(components, projects, source, offline) -> Vec<Result<ProjectCompiler, NoCompilerReason>>`:
   - Govern each component through `waybill:source-files` under the lock's governed dirs.
   - Boot membership: with a release, `boot_table::table().names(release)`; without one, the union over `releases()`.
   - Version through `boot_table::version_of(…, system)` and `apply_compiler_version(closure = false)`.
   - A library governed by locks that disagree stays versionless.
   - A boot library left unversioned gets C170 `compiler-supplied` and the boot C151 string.
   - Record the renames, so edges are rewritten (#980).
-- [ ] T036 [US3] In `waybill-cli/src/cli/scan_cmd.rs`:
+- [X] T036 [US3] In `waybill-cli/src/cli/scan_cmd.rs`:
   - Call `stack_compiler::apply` before `nhp::enrich` (~line 4838) only when the closure tier did not produce a closure.
   - Pass `offline` and `args.nixpkgs_timeout_secs`.
   - Apply its renames to `relationships` (as `apply_renames` does after `enrich`).
@@ -269,8 +269,8 @@ all in three formats, with parity.
   - Merge with the eval outcome for C219 (several established releases → `projects`, no `reason`).
 
   T027–T030 now pass.
-- [ ] T037 [P] [US3] Widen `--nixpkgs-timeout-secs`'s help text in the scan args (`waybill-cli/src/cli/scan_cmd.rs` ~line 1436) to say it also bounds the Stack snapshot retrieval. Update any CLI help golden or doc that quotes it (grep for the old text first).
-- [ ] T038 [US3] Mutation-test each Stack source (research R5 steps 1–4), the sha256 comparison, the size cap and the reader's lock-governed reason branch, appending to `measurements/mutations.md`. Each mutation must fail a named `s1678_*` test. Use the same `cp`/`touch`/rebuild discipline as T023.
+- [X] T037 [P] [US3] Widen `--nixpkgs-timeout-secs`'s help text in the scan args (`waybill-cli/src/cli/scan_cmd.rs` ~line 1436) to say it also bounds the Stack snapshot retrieval. Update any CLI help golden or doc that quotes it (grep for the old text first).
+- [X] T038 [US3] Mutation-test each Stack source (research R5 steps 1–4), the sha256 comparison, the size cap and the reader's lock-governed reason branch, appending to `measurements/mutations.md`. Each mutation must fail a named `s1678_*` test. Use the same `cp`/`touch`/rebuild discipline as T023.
 
 **Checkpoint**: US3 is complete. Commit.
 

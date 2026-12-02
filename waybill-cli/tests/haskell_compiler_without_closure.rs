@@ -118,8 +118,14 @@ struct Docs {
 
 /// Scan `root` in three formats, assert parity and CycloneDX validity.
 fn scan(root: &Path, stub_nix: Option<&str>, extra: &[&str]) -> Docs {
+    scan_with(root, stub_nix, extra, None)
+}
+
+/// As `scan`, with the Stack snapshot cache seeded from `snapshots`.
+fn scan_with(root: &Path, stub_nix: Option<&str>, extra: &[&str], snapshots: Option<&Path>) -> Docs {
     let cache = seed_cache();
-    let snapshots = tempfile::tempdir().unwrap();
+    let empty = tempfile::tempdir().unwrap();
+    let snapshots = snapshots.unwrap_or(empty.path());
     let out = tempfile::tempdir().unwrap();
     let f = |n: &str| out.path().join(n);
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_waybill"));
@@ -134,7 +140,7 @@ fn scan(root: &Path, stub_nix: Option<&str>, extra: &[&str]) -> Docs {
         .arg(format!("spdx-3-json={}", f("waybill.spdx3.json").display()))
         .args(extra)
         .env("WAYBILL_NIXPKGS_CACHE", cache.path())
-        .env("WAYBILL_STACK_SNAPSHOT_CACHE", snapshots.path())
+        .env("WAYBILL_STACK_SNAPSHOT_CACHE", snapshots)
         .env("WAYBILL_HACKAGE_URL", "http://127.0.0.1:9");
     let stub_dir = tempfile::tempdir().unwrap();
     // Without a stub, `nix` is kept off PATH so nothing real is evaluated.
@@ -317,4 +323,214 @@ fn s1678_eval_win32_only_on_windows() {
     let d = scan(p.path(), Some(&stub(Some(&compiler("9.10.3")))), &["--nix-eval"]);
     assert_versioned(&d, "base", "9.10.3");
     assert_compiler_supplied(&d, "Win32");
+}
+
+// ---------------------------------------------------------------------
+// User Story 3 — Stack
+// ---------------------------------------------------------------------
+
+const C151_SNAPSHOT: &str =
+    "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read";
+const C151_BOOT: &str = "supplied by the GHC the Stack snapshot names; compiler not established";
+const C151_NO_LOCK: &str = "declared in stack.yaml / .cabal; no stack.yaml.lock fallback";
+
+/// A synthetic snapshot file, as stackage-snapshots lays one out.
+fn snapshot_body(compiler: &str) -> String {
+    format!("packages:\n- hackage: waybill-fixture-snap-1.0.0@sha256:00,1\nresolver:\n  compiler: {compiler}\n  name: waybill-fixture\n")
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// A `stack.yaml.lock` pinning `body` at an unresolvable URL, so the only
+/// way a test sees the snapshot is the seeded cache.
+fn lock_for(body: &str) -> String {
+    format!(
+        "snapshots:\n- completed:\n    sha256: {}\n    size: {}\n    url: https://waybill-fixture.invalid/lts/24/35.yaml\n  original: lts-24.35\npackages: []\n",
+        sha256(body.as_bytes()),
+        body.len()
+    )
+}
+
+/// A snapshot cache holding `body` under its digest.
+fn seeded(body: &str) -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::write(d.path().join(format!("{}.yaml", sha256(body.as_bytes()))), body).unwrap();
+    d
+}
+
+fn cabal_file(name: &str, deps: &str) -> String {
+    format!(
+        "cabal-version: 2.4\nname: {name}\nversion: 0.1.0.0\nlicense: BSD-3-Clause\n\n\
+         library\n    exposed-modules: Fixture\n    build-depends: {deps}\n    default-language: Haskell2010\n"
+    )
+}
+
+/// A Stack project at the root: `stack.yaml`, optionally its lock, and a
+/// `.cabal` declaring `deps`.
+fn stack_project(stack_yaml: &str, lock: Option<&str>, deps: &str) -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::write(d.path().join("stack.yaml"), stack_yaml).unwrap();
+    if let Some(l) = lock {
+        std::fs::write(d.path().join("stack.yaml.lock"), l).unwrap();
+    }
+    std::fs::write(d.path().join("waybill-fixture-app.cabal"), cabal_file("waybill-fixture-app", deps)).unwrap();
+    d
+}
+
+const STACK_DEPS: &str = "base, process, waybill-fixture-dep";
+
+/// No component in a locked project is told the lock is missing (SC-003).
+fn assert_never_no_lock(d: &Docs) {
+    for c in components(&d.cdx) {
+        if let Some(r) = prop(c, C151) {
+            assert!(!r.contains("no stack.yaml.lock"), "{}: {r}", c["name"]);
+        }
+    }
+}
+
+#[test]
+fn s1678_stack_snapshot_versions_boot_libraries() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
+    let cache = seeded(&body);
+    let d = scan_with(p.path(), None, &[], Some(cache.path()));
+    assert_versioned(&d, "base", "9.10.3");
+    assert_versioned(&d, "process", "9.10.3");
+    assert_eq!(hackage(&d, "base")["version"], "4.20.2.0", "SC-003");
+    assert_eq!(hackage(&d, "process")["version"], "1.6.26.1", "SC-003");
+    assert_eq!(prop(hackage(&d, "waybill-fixture-dep"), C151).as_deref(), Some(C151_SNAPSHOT));
+    assert_never_no_lock(&d);
+    let v = c219(&d).unwrap();
+    assert_eq!(v["source"], "stack-snapshot");
+    assert_eq!(v["project"], "ghc-9.10.3");
+    assert_eq!(v["evidence"], "stack.yaml.lock");
+    assert!(v["system"].as_str().unwrap().contains('-'), "{v}");
+}
+
+#[test]
+fn s1678_stack_offline_empty_cache_gives_reason() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
+    let d = scan(p.path(), None, &["--offline"]);
+    for lib in ["base", "process"] {
+        assert_compiler_supplied(&d, lib);
+        assert_eq!(prop(hackage(&d, lib), C151).as_deref(), Some(C151_BOOT), "{lib}");
+    }
+    assert_never_no_lock(&d);
+    assert_eq!(c219(&d).unwrap()["reason"], "offline");
+}
+
+#[test]
+fn s1678_stack_offline_seeded_cache_matches_online() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
+    let cache = seeded(&body);
+    let online = scan_with(p.path(), None, &[], Some(cache.path()));
+    let offline = scan_with(p.path(), None, &["--offline"], Some(cache.path()));
+    for lib in ["base", "process"] {
+        assert_eq!(hackage(&online, lib)["purl"], hackage(&offline, lib)["purl"], "{lib}");
+    }
+    assert_eq!(c219(&online), c219(&offline));
+}
+
+/// FR-007 step 1: `compiler:` wins, and nothing is read from the snapshot
+/// (the cache is empty and the scan offline).
+#[test]
+fn s1678_stack_compiler_key_wins() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\ncompiler: ghc-9.6.6\n", Some(&lock_for(&body)), STACK_DEPS);
+    let d = scan(p.path(), None, &["--offline"]);
+    assert_versioned(&d, "base", "9.6.6");
+    let v = c219(&d).unwrap();
+    assert_eq!((v["source"].as_str(), v["evidence"].as_str()), (Some("stack-compiler-key"), Some("stack.yaml")));
+}
+
+/// FR-007 step 2: a compiler-only resolver.
+#[test]
+fn s1678_stack_compiler_only_resolver() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: ghc-9.8.4\n", Some(&lock_for(&body)), STACK_DEPS);
+    let d = scan(p.path(), None, &["--offline"]);
+    assert_versioned(&d, "base", "9.8.4");
+    assert_eq!(c219(&d).unwrap()["source"], "stack-compiler-resolver");
+}
+
+/// A cached file that does not match the lock is discarded, not used.
+#[test]
+fn s1678_stack_mismatched_cache_entry_is_not_trusted() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
+    let cache = tempfile::tempdir().unwrap();
+    std::fs::write(cache.path().join(format!("{}.yaml", sha256(body.as_bytes()))), snapshot_body("ghc-9.6.6")).unwrap();
+    let d = scan_with(p.path(), None, &["--offline"], Some(cache.path()));
+    assert_compiler_supplied(&d, "base");
+    assert_eq!(c219(&d).unwrap()["reason"], "offline");
+}
+
+/// Without a lock nothing changes: no C219, today's reason text.
+#[test]
+fn s1678_stack_no_lock_is_unchanged() {
+    let p = stack_project("resolver: lts-24.35\n", None, STACK_DEPS);
+    let d = scan(p.path(), None, &[]);
+    assert_eq!(c219(&d), None);
+    for lib in ["base", "process", "waybill-fixture-dep"] {
+        let c = hackage(&d, lib);
+        assert_eq!(prop(c, C151).as_deref(), Some(C151_NO_LOCK), "{lib}");
+        assert_eq!(prop(c, C170), None, "{lib}");
+    }
+}
+
+/// FR-007, last paragraph: evaluation and a Stack lock disagree. The lock's
+/// compiler versions the package it governs, evaluation's the other, and
+/// C219 lists both.
+#[test]
+fn s1678_stack_and_eval_disagree() {
+    let body = snapshot_body("ghc-9.6.6");
+    let p = flake_project(HP, "process");
+    std::fs::remove_file(p.path().join("waybill-fixture-app.cabal")).unwrap();
+    std::fs::write(p.path().join("cabal.project"), "packages: app other\n").unwrap();
+    std::fs::write(p.path().join("stack.yaml"), "resolver: lts-22.44\npackages:\n- app\n").unwrap();
+    std::fs::write(p.path().join("stack.yaml.lock"), lock_for(&body)).unwrap();
+    for (dir, deps) in [("app", "base"), ("other", "process")] {
+        std::fs::create_dir_all(p.path().join(dir)).unwrap();
+        std::fs::write(p.path().join(dir).join(format!("waybill-fixture-{dir}.cabal")), cabal_file(&format!("waybill-fixture-{dir}"), deps)).unwrap();
+    }
+    let cache = seeded(&body);
+    let d = scan_with(p.path(), Some(&stub(Some(&compiler("9.10.3")))), &["--nix-eval"], Some(cache.path()));
+    assert_versioned(&d, "base", "9.6.6");
+    assert_versioned(&d, "process", "9.10.3");
+    let v = c219(&d).unwrap();
+    assert!(v["project"].is_null() && v.get("reason").is_none(), "{v}");
+    let projects: Vec<(String, String)> = v["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["source"].as_str().unwrap().to_string(), p["release"].as_str().unwrap().to_string()))
+        .collect();
+    assert_eq!(
+        projects,
+        vec![("stack-snapshot".to_string(), "ghc-9.6.6".to_string()), ("nix-eval".to_string(), "ghc-9.10.3".to_string())]
+    );
+}
+
+/// Research R11: one library under two locks naming different releases is
+/// left versionless, and both releases are listed.
+#[test]
+fn s1678_two_locks_two_compilers() {
+    let d0 = tempfile::tempdir().unwrap();
+    for (dir, ghc) in [("a", "ghc-9.6.6"), ("b", "ghc-9.10.3")] {
+        let p = d0.path().join(dir);
+        std::fs::create_dir_all(&p).unwrap();
+        std::fs::write(p.join("stack.yaml"), format!("resolver: lts-24.35\ncompiler: {ghc}\n")).unwrap();
+        std::fs::write(p.join("stack.yaml.lock"), lock_for(&snapshot_body(ghc))).unwrap();
+        std::fs::write(p.join(format!("waybill-fixture-{dir}.cabal")), cabal_file(&format!("waybill-fixture-{dir}"), "base")).unwrap();
+    }
+    let d = scan(d0.path(), None, &["--offline"]);
+    assert_compiler_supplied(&d, "base");
+    let v = c219(&d).unwrap();
+    assert_eq!(v["projects"].as_array().map(Vec::len), Some(2), "{v}");
+    assert!(v.get("reason").is_none(), "{v}");
 }

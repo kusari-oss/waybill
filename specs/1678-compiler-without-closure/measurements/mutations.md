@@ -12,3 +12,20 @@ Each mutation is one exact-string replacement, applied to a `cp` backup and rest
 | Md | Two edits: `enrich` reports an evaluation outcome under the closure, and `scan_cmd` renders C219 from it whenever one exists | `s1678_closure_wins_over_eval` |
 
 The first form of Md (`Some(cc) if false`) did not compile (non-exhaustive match), so it tested nothing; it was replaced by the two-edit form above.
+
+## User Story 3 (Stack), 2026-12-01
+
+Same discipline as above. 43 `s1678_*` tests per run.
+
+| ID | Mutation | Failed (all others passed) |
+|---|---|---|
+| S1 | `resolve`: the `compiler:` key ignored | `s1678_stack_compiler_key_wins`, `s1678_stack_order`, `s1678_two_locks_two_compilers` |
+| S2 | `resolve`: a compiler-only snapshot ignored | `s1678_stack_compiler_only_resolver`, `s1678_stack_order` |
+| S3 | `resolve`: a custom snapshot file's `compiler:` ignored | `s1678_stack_order` |
+| S4 | `resolve`: the locked remote snapshot ignored | `s1678_stack_snapshot_versions_boot_libraries`, `s1678_stack_offline_empty_cache_gives_reason`, `s1678_stack_mismatched_cache_entry_is_not_trusted`, `s1678_stack_and_eval_disagree`, `s1678_stack_order` |
+| S5 | `matches`: the sha256 comparison always true | `s1678_snapshot_wrong_digest_or_length_is_refused_and_not_cached` |
+| S6 | `read_capped`: the cap never enforced | `s1678_snapshot_body_over_the_cap_is_aborted`, `s1678_snapshot_wrong_digest_or_length_is_refused_and_not_cached` |
+| S7 | reader: the lock-governed C151 branch never taken | `s1678_reason_lock_governed_says_snapshot`, `s1678_stack_snapshot_versions_boot_libraries`, `s1678_stack_offline_empty_cache_gives_reason` |
+| S8 | `scan_cmd`: the Stack pass runs under the closure | `s1678_closure_wins_over_stack` |
+
+S5 is caught only by the unit test. In the integration test, the tampered cache entry differs in length from the locked body, so the size check (still intact under S5) rejects it. That is a real second defence, not a gap in the test.

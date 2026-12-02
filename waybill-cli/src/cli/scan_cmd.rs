@@ -1432,6 +1432,10 @@ pub struct ScanArgs {
     ///
     /// Exceeding the budget is not an error: the scan completes with
     /// the affected dependencies versionless and a recorded reason.
+    ///
+    /// Spec 1678: it also bounds retrieving a Stack project's locked
+    /// snapshot (one file, about 0.7 MB, cached by its sha256 after the
+    /// first fetch).
     #[arg(long, value_name = "SECS", default_value_t = 30)]
     pub nixpkgs_timeout_secs: u64,
 
@@ -4835,6 +4839,36 @@ pub async fn execute(
         }
         _ => None,
     };
+    // Spec 1678 (#1790) — the Stack source of the project compiler, ahead of
+    // the nixpkgs pass so a Stack-versioned boot library is no longer
+    // `is_enrichable` there (FR-002: a lock outranks evaluation for the
+    // packages it governs). Not under the closure, which is the only source
+    // when present (FR-010).
+    let stack_compiler_outcomes = if matches!(nix_closure, Some(Ok(_))) {
+        Vec::new()
+    } else {
+        use scan_fs::package_db::haskell::{stack_compiler, stack_projects};
+        let projects = stack_projects(&root_path, &exclude_set);
+        let mut renames: Vec<(String, String)> = Vec::new();
+        let outcomes = stack_compiler::apply(
+            &mut components,
+            &root_path,
+            &projects,
+            &stack_compiler::HttpSnapshotSource::new(args.nixpkgs_timeout_secs),
+            offline,
+            &mut renames,
+        );
+        let rewritten =
+            scan_fs::package_db::nix::haskell_packages::apply_renames(&renames, &mut relationships);
+        if rewritten > 0 {
+            tracing::info!(
+                renamed_components = renames.len(),
+                rewritten_endpoints = rewritten,
+                "stack-compiler: rewrote dependency-edge endpoints after version assignment"
+            );
+        }
+        outcomes
+    };
     let mut nixpkgs_haskell_summary = {
         use scan_fs::package_db::nix::haskell_packages as nhp;
         let source = nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs);
@@ -4862,11 +4896,11 @@ pub async fn execute(
         )
     };
     // Spec 1678 — every non-closure source's conclusion about the project
-    // compiler, for C219. Evaluation's comes from the nixpkgs-Haskell pass;
-    // Stack's (US3) is added beside it.
+    // compiler, for C219: evaluation's from the nixpkgs-Haskell pass, and one
+    // per locked Stack project.
     let non_closure_compilers = scan_fs::package_db::nix::haskell_packages::project_compiler::NonClosureCompilers {
         eval: nixpkgs_haskell_summary.as_ref().and_then(|s| s.project_compiler.clone()),
-        stack: Vec::new(),
+        stack: stack_compiler_outcomes,
     };
     // #980 (invariant I2): the pass assigns versions, which changes component
     // PURLs, and the dependency graph keys on PURLs. The edges were built
