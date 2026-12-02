@@ -55,7 +55,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -124,7 +124,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -320,7 +320,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -380,7 +380,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -391,7 +391,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/base",
+      "bom-ref": "pkg:hackage/base@4.20.2.0",
       "evidence": {
         "identity": [
           {
@@ -564,34 +564,31 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"api\",\"api-types\",\"examples/hspec\",\"examples/hw-kafka-client-example\",\"examples/otlp-demo\",\"examples/yesod-minimal\",\"exporters/handle\",\"exporters/in-memory\",\"exporters/otlp\",\"exporters/prometheus\",\"instrumentation/amazonka\",\"instrumentation/cloudflare\",\"instrumentation/co-log\",\"instrumentation/conduit\",\"instrumentation/ghc-metrics\",\"instrumentation/gogol\",\"instrumentation/hspec\",\"instrumentation/http-client\",\"instrumentation/hw-kafka-client\",\"instrumentation/katip\",\"instrumentation/monad-logger\",\"instrumentation/persistent\",\"instrumentation/postgresql-simple\",\"instrumentation/tasty\",\"instrumentation/wai\",\"instrumentation/yesod\",\"otlp\",\"propagators/b3\",\"propagators/jaeger\",\"propagators/w3c\",\"propagators/xray\",\"sdk\",\"semantic-conventions\",\"utils/exceptions\",\"vendors/honeycomb\"]"
         }
       ],
-      "purl": "pkg:hackage/base",
-      "type": "library"
+      "purl": "pkg:hackage/base@4.20.2.0",
+      "type": "library",
+      "version": "4.20.2.0"
     },
     {
-      "bom-ref": "pkg:hackage/bytestring",
+      "bom-ref": "pkg:hackage/bytestring@0.12.2.0",
       "evidence": {
         "identity": [
           {
@@ -692,31 +689,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"api\",\"examples/hw-kafka-client-example\",\"examples/yesod-minimal\",\"exporters/otlp\",\"exporters/prometheus\",\"instrumentation/amazonka\",\"instrumentation/ghc-metrics\",\"instrumentation/gogol\",\"instrumentation/http-client\",\"instrumentation/hw-kafka-client\",\"instrumentation/postgresql-simple\",\"propagators/b3\",\"propagators/datadog\",\"propagators/jaeger\",\"propagators/w3c\",\"propagators/xray\",\"sdk\",\"vendors/honeycomb\"]"
         }
       ],
-      "purl": "pkg:hackage/bytestring",
-      "type": "library"
+      "purl": "pkg:hackage/bytestring@0.12.2.0",
+      "type": "library",
+      "version": "0.12.2.0"
     },
     {
       "bom-ref": "pkg:hackage/case-insensitive",
@@ -784,7 +778,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -840,7 +834,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -900,7 +894,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1025,7 +1019,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1036,7 +1030,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/containers",
+      "bom-ref": "pkg:hackage/containers@0.7",
       "evidence": {
         "identity": [
           {
@@ -1089,31 +1083,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"api\",\"examples/otlp-demo\",\"exporters/prometheus\",\"instrumentation/hw-kafka-client\",\"instrumentation/tasty\",\"sdk\"]"
         }
       ],
-      "purl": "pkg:hackage/containers",
-      "type": "library"
+      "purl": "pkg:hackage/containers@0.7",
+      "type": "library",
+      "version": "0.7"
     },
     {
       "bom-ref": "pkg:hackage/criterion",
@@ -1165,7 +1156,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1222,7 +1213,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1278,7 +1269,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1334,7 +1325,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1345,7 +1336,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/deepseq",
+      "bom-ref": "pkg:hackage/deepseq@1.5.0.0",
       "evidence": {
         "identity": [
           {
@@ -1373,44 +1364,36 @@
           "value": "[\"propagators/datadog/hs-opentelemetry-propagator-datadog.cabal\"]"
         },
         {
-          "name": "waybill:lifecycle-scope",
-          "value": "development"
-        },
-        {
           "name": "waybill:source-type",
           "value": "hackage-cabal-design"
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "cabal-pkg-descriptor"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"propagators/datadog\"]"
         }
       ],
-      "purl": "pkg:hackage/deepseq",
-      "scope": "excluded",
-      "type": "library"
+      "purl": "pkg:hackage/deepseq@1.5.0.0",
+      "type": "library",
+      "version": "1.5.0.0"
     },
     {
-      "bom-ref": "pkg:hackage/directory",
+      "bom-ref": "pkg:hackage/directory@1.3.8.5",
       "evidence": {
         "identity": [
           {
@@ -1451,31 +1434,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "cabal-pkg-descriptor"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"instrumentation/ghc-metrics\",\"sdk\",\"semantic-conventions\"]"
         }
       ],
-      "purl": "pkg:hackage/directory",
-      "type": "library"
+      "purl": "pkg:hackage/directory@1.3.8.5",
+      "type": "library",
+      "version": "1.3.8.5"
     },
     {
       "bom-ref": "pkg:hackage/either",
@@ -1523,7 +1503,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1534,7 +1514,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/exceptions",
+      "bom-ref": "pkg:hackage/exceptions@0.10.9",
       "evidence": {
         "identity": [
           {
@@ -1571,27 +1551,24 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"instrumentation/gogol\",\"utils/exceptions\"]"
         }
       ],
-      "purl": "pkg:hackage/exceptions",
-      "type": "library"
+      "purl": "pkg:hackage/exceptions@0.10.9",
+      "type": "library",
+      "version": "0.10.9"
     },
     {
       "bom-ref": "pkg:hackage/fast-logger",
@@ -1639,7 +1616,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1650,7 +1627,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/filepath",
+      "bom-ref": "pkg:hackage/filepath@1.5.4.0",
       "evidence": {
         "identity": [
           {
@@ -1683,31 +1660,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "cabal-pkg-descriptor"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"semantic-conventions\"]"
         }
       ],
-      "purl": "pkg:hackage/filepath",
-      "type": "library"
+      "purl": "pkg:hackage/filepath@1.5.4.0",
+      "type": "library",
+      "version": "1.5.4.0"
     },
     {
       "bom-ref": "pkg:hackage/gogol-core",
@@ -1759,7 +1733,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1823,7 +1797,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1888,7 +1862,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -1948,7 +1922,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -2379,7 +2353,7 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
@@ -3845,7 +3819,7 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
@@ -4034,7 +4008,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4095,7 +4069,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4175,7 +4149,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4289,7 +4263,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4362,7 +4336,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4418,7 +4392,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4478,7 +4452,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4566,7 +4540,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4626,7 +4600,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4751,7 +4725,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4811,7 +4785,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4871,7 +4845,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4931,7 +4905,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -4999,7 +4973,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5010,7 +4984,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/mtl",
+      "bom-ref": "pkg:hackage/mtl@2.3.1",
       "evidence": {
         "identity": [
           {
@@ -5051,31 +5025,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"instrumentation/hspec\",\"instrumentation/persistent\",\"vendors/honeycomb\"]"
         }
       ],
-      "purl": "pkg:hackage/mtl",
-      "type": "library"
+      "purl": "pkg:hackage/mtl@2.3.1",
+      "type": "library",
+      "version": "2.3.1"
     },
     {
       "bom-ref": "pkg:hackage/mysql",
@@ -5123,7 +5094,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5187,7 +5158,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5243,7 +5214,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5364,7 +5335,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5420,7 +5391,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5480,7 +5451,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5536,7 +5507,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5592,7 +5563,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5648,7 +5619,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5708,7 +5679,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5765,7 +5736,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -5776,7 +5747,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/process",
+      "bom-ref": "pkg:hackage/process@1.6.26.1",
       "evidence": {
         "identity": [
           {
@@ -5813,31 +5784,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "cabal-pkg-descriptor"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"instrumentation/hw-kafka-client\",\"sdk\"]"
         }
       ],
-      "purl": "pkg:hackage/process",
-      "type": "library"
+      "purl": "pkg:hackage/process@1.6.26.1",
+      "type": "library",
+      "version": "1.6.26.1"
     },
     {
       "bom-ref": "pkg:hackage/proto-lens-runtime@0.7.0.7",
@@ -5991,7 +5959,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6051,7 +6019,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6115,7 +6083,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6171,7 +6139,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6182,7 +6150,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/stm",
+      "bom-ref": "pkg:hackage/stm@2.5.3.1",
       "evidence": {
         "identity": [
           {
@@ -6215,31 +6183,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"sdk\"]"
         }
       ],
-      "purl": "pkg:hackage/stm",
-      "type": "library"
+      "purl": "pkg:hackage/stm@2.5.3.1",
+      "type": "library",
+      "version": "2.5.3.1"
     },
     {
       "bom-ref": "pkg:hackage/tagged",
@@ -6291,7 +6256,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6351,7 +6316,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6411,7 +6376,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6472,7 +6437,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6484,7 +6449,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/template-haskell",
+      "bom-ref": "pkg:hackage/template-haskell@2.22.0.0",
       "evidence": {
         "identity": [
           {
@@ -6529,34 +6494,31 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"api\",\"api-types\",\"instrumentation/katip\",\"instrumentation/yesod\"]"
         }
       ],
-      "purl": "pkg:hackage/template-haskell",
-      "type": "library"
+      "purl": "pkg:hackage/template-haskell@2.22.0.0",
+      "type": "library",
+      "version": "2.22.0.0"
     },
     {
-      "bom-ref": "pkg:hackage/text",
+      "bom-ref": "pkg:hackage/text@2.1.3",
       "evidence": {
         "identity": [
           {
@@ -6729,31 +6691,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"api\",\"api-types\",\"examples/hspec\",\"examples/hw-kafka-client-example\",\"examples/otlp-demo\",\"examples/yesod-minimal\",\"exporters/handle\",\"exporters/in-memory\",\"exporters/otlp\",\"exporters/prometheus\",\"instrumentation/amazonka\",\"instrumentation/cloudflare\",\"instrumentation/co-log\",\"instrumentation/conduit\",\"instrumentation/ghc-metrics\",\"instrumentation/gogol\",\"instrumentation/hspec\",\"instrumentation/http-client\",\"instrumentation/hw-kafka-client\",\"instrumentation/katip\",\"instrumentation/monad-logger\",\"instrumentation/persistent\",\"instrumentation/persistent-mysql\",\"instrumentation/postgresql-simple\",\"instrumentation/tasty\",\"instrumentation/wai\",\"instrumentation/yesod\",\"propagators/b3\",\"propagators/datadog\",\"propagators/jaeger\",\"propagators/w3c\",\"propagators/xray\",\"sdk\",\"semantic-conventions\",\"utils/exceptions\",\"vendors/honeycomb\"]"
         }
       ],
-      "purl": "pkg:hackage/text",
-      "type": "library"
+      "purl": "pkg:hackage/text@2.1.3",
+      "type": "library",
+      "version": "2.1.3"
     },
     {
       "bom-ref": "pkg:hackage/thread-utils-context@0.4.1.0",
@@ -6858,7 +6817,7 @@
       "version": "0.1.1.0"
     },
     {
-      "bom-ref": "pkg:hackage/time",
+      "bom-ref": "pkg:hackage/time@1.12.2",
       "evidence": {
         "identity": [
           {
@@ -6899,31 +6858,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"exporters/otlp\",\"sdk\",\"vendors/honeycomb\"]"
         }
       ],
-      "purl": "pkg:hackage/time",
-      "type": "library"
+      "purl": "pkg:hackage/time@1.12.2",
+      "type": "library",
+      "version": "1.12.2"
     },
     {
       "bom-ref": "pkg:hackage/tls",
@@ -6971,7 +6927,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -6982,7 +6938,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/transformers",
+      "bom-ref": "pkg:hackage/transformers@0.6.1.1",
       "evidence": {
         "identity": [
           {
@@ -7019,31 +6975,28 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"api\",\"vendors/honeycomb\"]"
         }
       ],
-      "purl": "pkg:hackage/transformers",
-      "type": "library"
+      "purl": "pkg:hackage/transformers@0.6.1.1",
+      "type": "library",
+      "version": "0.6.1.1"
     },
     {
       "bom-ref": "pkg:hackage/unagi-chan",
@@ -7091,7 +7044,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7102,7 +7055,7 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:hackage/unix",
+      "bom-ref": "pkg:hackage/unix@2.8.7.0",
       "evidence": {
         "identity": [
           {
@@ -7130,41 +7083,33 @@
           "value": "[\"sdk/package.yaml\"]"
         },
         {
-          "name": "waybill:lifecycle-scope",
-          "value": "development"
-        },
-        {
           "name": "waybill:source-type",
           "value": "hackage-cabal-design"
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "source"
         },
         {
           "name": "waybill:evidence-kind",
           "value": "hpack-manifest"
         },
         {
+          "name": "waybill:boot-library-compiler",
+          "value": "ghc-9.10.3"
+        },
+        {
           "name": "waybill:ghc-stdlib",
           "value": "true"
-        },
-        {
-          "name": "waybill:haskell-version-unresolved-reason",
-          "value": "offline"
-        },
-        {
-          "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
         },
         {
           "name": "waybill:workspace-member",
           "value": "[\"sdk\"]"
         }
       ],
-      "purl": "pkg:hackage/unix",
-      "scope": "excluded",
-      "type": "library"
+      "purl": "pkg:hackage/unix@2.8.7.0",
+      "type": "library",
+      "version": "2.8.7.0"
     },
     {
       "bom-ref": "pkg:hackage/unix-compat@0.7.1",
@@ -7281,7 +7226,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7349,7 +7294,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7497,7 +7442,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7625,7 +7570,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7725,7 +7670,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7785,7 +7730,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7857,7 +7802,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7917,7 +7862,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -7982,7 +7927,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -8046,7 +7991,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -8106,7 +8051,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -8215,7 +8160,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -8271,7 +8216,7 @@
         },
         {
           "name": "waybill:unresolved-reason",
-          "value": "declared in stack.yaml / .cabal; no stack.yaml.lock fallback"
+          "value": "declared in .cabal / package.yaml; the Stack snapshot sets its version, and snapshot package lists are not read"
         },
         {
           "name": "waybill:workspace-member",
@@ -8335,24 +8280,24 @@
         "pkg:hackage/amazonka-core",
         "pkg:hackage/async",
         "pkg:hackage/attoparsec",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/clock",
         "pkg:hackage/co-log-core",
         "pkg:hackage/co-log@0.6.1.2",
         "pkg:hackage/conduit",
-        "pkg:hackage/containers",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/criterion",
         "pkg:hackage/crypton-connection",
         "pkg:hackage/crypton-x509",
         "pkg:hackage/crypton-x509-store",
-        "pkg:hackage/deepseq",
-        "pkg:hackage/directory",
+        "pkg:hackage/deepseq@1.5.0.0",
+        "pkg:hackage/directory@1.3.8.5",
         "pkg:hackage/either",
-        "pkg:hackage/exceptions",
+        "pkg:hackage/exceptions@0.10.9",
         "pkg:hackage/fast-logger",
-        "pkg:hackage/filepath",
+        "pkg:hackage/filepath@1.5.4.0",
         "pkg:hackage/gogol-core",
         "pkg:hackage/grapesy",
         "pkg:hackage/hashable",
@@ -8407,7 +8352,7 @@
         "pkg:hackage/libyaml",
         "pkg:hackage/microlens",
         "pkg:hackage/monad-logger",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.3.1",
         "pkg:hackage/mysql",
         "pkg:hackage/network",
         "pkg:hackage/network-bsd",
@@ -8420,27 +8365,27 @@
         "pkg:hackage/postgresql-simple",
         "pkg:hackage/pretty-hex",
         "pkg:hackage/primitive",
-        "pkg:hackage/process",
+        "pkg:hackage/process@1.6.26.1",
         "pkg:hackage/proto-lens-runtime@0.7.0.7",
         "pkg:hackage/proto-lens@0.7.1.6",
         "pkg:hackage/random",
         "pkg:hackage/resource-pool",
         "pkg:hackage/resourcet",
         "pkg:hackage/scientific",
-        "pkg:hackage/stm",
+        "pkg:hackage/stm@2.5.3.1",
         "pkg:hackage/tagged",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-bench",
         "pkg:hackage/tasty-hunit",
-        "pkg:hackage/template-haskell",
-        "pkg:hackage/text",
+        "pkg:hackage/template-haskell@2.22.0.0",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/thread-utils-context@0.4.1.0",
         "pkg:hackage/thread-utils-finalizers@0.1.1.0",
-        "pkg:hackage/time",
+        "pkg:hackage/time@1.12.2",
         "pkg:hackage/tls",
-        "pkg:hackage/transformers",
+        "pkg:hackage/transformers@0.6.1.1",
         "pkg:hackage/unagi-chan",
-        "pkg:hackage/unix",
+        "pkg:hackage/unix@2.8.7.0",
         "pkg:hackage/unix-compat@0.7.1",
         "pkg:hackage/unliftio",
         "pkg:hackage/unliftio-core",
@@ -8496,24 +8441,24 @@
         "pkg:hackage/amazonka-core",
         "pkg:hackage/async",
         "pkg:hackage/attoparsec",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/clock",
         "pkg:hackage/co-log-core",
         "pkg:hackage/co-log@0.6.1.2",
         "pkg:hackage/conduit",
-        "pkg:hackage/containers",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/criterion",
         "pkg:hackage/crypton-connection",
         "pkg:hackage/crypton-x509",
         "pkg:hackage/crypton-x509-store",
-        "pkg:hackage/deepseq",
-        "pkg:hackage/directory",
+        "pkg:hackage/deepseq@1.5.0.0",
+        "pkg:hackage/directory@1.3.8.5",
         "pkg:hackage/either",
-        "pkg:hackage/exceptions",
+        "pkg:hackage/exceptions@0.10.9",
         "pkg:hackage/fast-logger",
-        "pkg:hackage/filepath",
+        "pkg:hackage/filepath@1.5.4.0",
         "pkg:hackage/gogol-core",
         "pkg:hackage/grapesy",
         "pkg:hackage/hashable",
@@ -8568,7 +8513,7 @@
         "pkg:hackage/libyaml",
         "pkg:hackage/microlens",
         "pkg:hackage/monad-logger",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.3.1",
         "pkg:hackage/mysql",
         "pkg:hackage/network",
         "pkg:hackage/network-bsd",
@@ -8581,28 +8526,28 @@
         "pkg:hackage/postgresql-simple",
         "pkg:hackage/pretty-hex",
         "pkg:hackage/primitive",
-        "pkg:hackage/process",
+        "pkg:hackage/process@1.6.26.1",
         "pkg:hackage/proto-lens-runtime@0.7.0.7",
         "pkg:hackage/proto-lens@0.7.1.6",
         "pkg:hackage/random",
         "pkg:hackage/resource-pool",
         "pkg:hackage/resourcet",
         "pkg:hackage/scientific",
-        "pkg:hackage/stm",
+        "pkg:hackage/stm@2.5.3.1",
         "pkg:hackage/tagged",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-bench",
         "pkg:hackage/tasty-hunit",
-        "pkg:hackage/template-haskell",
-        "pkg:hackage/text",
+        "pkg:hackage/template-haskell@2.22.0.0",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/thread-utils-context@0.4.1.0",
         "pkg:hackage/thread-utils-finalizers@0.1.1.0",
-        "pkg:hackage/time",
+        "pkg:hackage/time@1.12.2",
         "pkg:hackage/tls",
-        "pkg:hackage/transformers",
+        "pkg:hackage/transformers@0.6.1.1",
         "pkg:hackage/unagi-chan",
-        "pkg:hackage/unix",
         "pkg:hackage/unix-compat@0.7.1",
+        "pkg:hackage/unix@2.8.7.0",
         "pkg:hackage/unliftio",
         "pkg:hackage/unliftio-core",
         "pkg:hackage/unordered-containers",
@@ -8702,11 +8647,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/base"
+      "ref": "pkg:hackage/base@4.20.2.0"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/bytestring"
+      "ref": "pkg:hackage/bytestring@0.12.2.0"
     },
     {
       "dependsOn": [],
@@ -8730,7 +8675,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/containers"
+      "ref": "pkg:hackage/containers@0.7"
     },
     {
       "dependsOn": [],
@@ -8750,11 +8695,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/deepseq"
+      "ref": "pkg:hackage/deepseq@1.5.0.0"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/directory"
+      "ref": "pkg:hackage/directory@1.3.8.5"
     },
     {
       "dependsOn": [],
@@ -8762,7 +8707,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/exceptions"
+      "ref": "pkg:hackage/exceptions@0.10.9"
     },
     {
       "dependsOn": [],
@@ -8770,7 +8715,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/filepath"
+      "ref": "pkg:hackage/filepath@1.5.4.0"
     },
     {
       "dependsOn": [],
@@ -8794,19 +8739,19 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hashable",
-        "pkg:hackage/template-haskell",
-        "pkg:hackage/text"
+        "pkg:hackage/template-haskell@2.22.0.0",
+        "pkg:hackage/text@2.1.3"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-api-types@1.0.0.0"
     },
     {
       "dependsOn": [
         "pkg:hackage/async",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
-        "pkg:hackage/containers",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/hashable",
         "pkg:hackage/hedgehog",
         "pkg:hackage/hs-opentelemetry-api-types@1.0.0.0",
@@ -8814,10 +8759,10 @@
         "pkg:hackage/hspec",
         "pkg:hackage/hspec-hedgehog",
         "pkg:hackage/tasty-bench",
-        "pkg:hackage/template-haskell",
-        "pkg:hackage/text",
+        "pkg:hackage/template-haskell@2.22.0.0",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/thread-utils-context@0.4.1.0",
-        "pkg:hackage/transformers",
+        "pkg:hackage/transformers@0.6.1.1",
         "pkg:hackage/unliftio-core",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vault",
@@ -8828,10 +8773,10 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector"
       ],
@@ -8840,10 +8785,10 @@
     {
       "dependsOn": [
         "pkg:hackage/async",
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unagi-chan",
         "pkg:hackage/vector"
       ],
@@ -8852,8 +8797,8 @@
     {
       "dependsOn": [
         "pkg:hackage/async",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/conduit",
         "pkg:hackage/grapesy",
@@ -8867,8 +8812,8 @@
         "pkg:hackage/microlens",
         "pkg:hackage/proto-lens@0.7.1.6",
         "pkg:hackage/random",
-        "pkg:hackage/text",
-        "pkg:hackage/time",
+        "pkg:hackage/text@2.1.3",
+        "pkg:hackage/time@1.12.2",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector",
         "pkg:hackage/wai",
@@ -8880,15 +8825,15 @@
     {
       "dependsOn": [
         "pkg:hackage/async",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
-        "pkg:hackage/containers",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/http-client",
         "pkg:hackage/http-types",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector",
         "pkg:hackage/wai",
@@ -8901,8 +8846,8 @@
       "dependsOn": [
         "pkg:hackage/amazonka",
         "pkg:hackage/amazonka-core",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
@@ -8911,14 +8856,14 @@
         "pkg:hackage/hspec",
         "pkg:hackage/http-client",
         "pkg:hackage/http-types",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-instrumentation-amazonka@1.0.0.0"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
@@ -8928,7 +8873,7 @@
         "pkg:hackage/hspec",
         "pkg:hackage/http-types",
         "pkg:hackage/network",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vault",
         "pkg:hackage/wai"
@@ -8937,7 +8882,7 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/co-log-core",
         "pkg:hackage/co-log@0.6.1.2",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
@@ -8945,7 +8890,7 @@
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector"
       ],
@@ -8953,7 +8898,7 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/conduit",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
@@ -8961,31 +8906,31 @@
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/resourcet",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/vector"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-instrumentation-conduit@1.0.0.0"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
-        "pkg:hackage/directory",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
+        "pkg:hackage/directory@1.3.8.5",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/vector"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-instrumentation-ghc-metrics@1.0.0.1"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
-        "pkg:hackage/exceptions",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
+        "pkg:hackage/exceptions@0.10.9",
         "pkg:hackage/gogol-core",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
@@ -8994,29 +8939,29 @@
         "pkg:hackage/hspec",
         "pkg:hackage/http-types",
         "pkg:hackage/resourcet",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-instrumentation-gogol@1.0.0.0"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/hspec-core",
-        "pkg:hackage/mtl",
-        "pkg:hackage/text"
+        "pkg:hackage/mtl@2.3.1",
+        "pkg:hackage/text@2.1.3"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-instrumentation-hspec@1.0.0.0"
     },
     {
       "dependsOn": [
         "pkg:hackage/aeson",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/conduit",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
@@ -9028,7 +8973,7 @@
         "pkg:hackage/http-client",
         "pkg:hackage/http-conduit",
         "pkg:hackage/http-types",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio",
         "pkg:hackage/unordered-containers"
       ],
@@ -9036,16 +8981,16 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
-        "pkg:hackage/containers",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/hw-kafka-client",
-        "pkg:hackage/process",
-        "pkg:hackage/text",
+        "pkg:hackage/process@1.6.26.1",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio-core",
         "pkg:hackage/unordered-containers"
       ],
@@ -9054,15 +8999,15 @@
     {
       "dependsOn": [
         "pkg:hackage/aeson",
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/katip",
-        "pkg:hackage/template-haskell",
-        "pkg:hackage/text",
+        "pkg:hackage/template-haskell@2.22.0.0",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector"
       ],
@@ -9070,7 +9015,7 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/fast-logger",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
@@ -9078,7 +9023,7 @@
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/monad-logger",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector"
       ],
@@ -9095,7 +9040,7 @@
         "pkg:hackage/persistent",
         "pkg:hackage/persistent-mysql",
         "pkg:hackage/resource-pool",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio-core",
         "pkg:hackage/unordered-containers"
       ],
@@ -9103,14 +9048,14 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/mtl",
+        "pkg:hackage/mtl@2.3.1",
         "pkg:hackage/persistent",
         "pkg:hackage/resourcet",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vault"
@@ -9119,15 +9064,15 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/iproute",
         "pkg:hackage/postgresql-libpq",
         "pkg:hackage/postgresql-simple",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio",
         "pkg:hackage/unliftio-core",
         "pkg:hackage/unordered-containers"
@@ -9137,20 +9082,20 @@
     {
       "dependsOn": [
         "pkg:hackage/async",
-        "pkg:hackage/base",
-        "pkg:hackage/containers",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-semantic-conventions@1.45.0.0",
         "pkg:hackage/tagged",
         "pkg:hackage/tasty",
         "pkg:hackage/tasty-hunit",
-        "pkg:hackage/text"
+        "pkg:hackage/text@2.1.3"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-instrumentation-tasty@1.0.0.1"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
@@ -9160,7 +9105,7 @@
         "pkg:hackage/http-types",
         "pkg:hackage/iproute",
         "pkg:hackage/network",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vault",
         "pkg:hackage/wai"
@@ -9169,7 +9114,7 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-instrumentation-wai@1.0.0.0",
@@ -9179,8 +9124,8 @@
         "pkg:hackage/http-types",
         "pkg:hackage/microlens",
         "pkg:hackage/network",
-        "pkg:hackage/template-haskell",
-        "pkg:hackage/text",
+        "pkg:hackage/template-haskell@2.22.0.0",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vault",
@@ -9191,7 +9136,7 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/proto-lens-runtime@0.7.0.7"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-otlp@1.0.0.0"
@@ -9199,37 +9144,37 @@
     {
       "dependsOn": [
         "pkg:hackage/attoparsec",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text"
+        "pkg:hackage/text@2.1.3"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-propagator-b3@1.0.0.0"
     },
     {
       "dependsOn": [
         "pkg:hackage/QuickCheck",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/criterion",
-        "pkg:hackage/deepseq",
+        "pkg:hackage/deepseq@1.5.0.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/hspec-discover",
         "pkg:hackage/pretty-hex",
         "pkg:hackage/primitive",
-        "pkg:hackage/text"
+        "pkg:hackage/text@2.1.3"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-propagator-datadog@1.0.0.0"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/hspec-discover",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-propagator-jaeger@1.0.0.0"
@@ -9238,24 +9183,24 @@
       "dependsOn": [
         "pkg:hackage/QuickCheck",
         "pkg:hackage/attoparsec",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/hspec-discover",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-propagator-w3c@1.0.0.0"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/hspec-discover",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-propagator-xray@1.0.0.0"
@@ -9264,16 +9209,16 @@
       "dependsOn": [
         "pkg:hackage/aeson",
         "pkg:hackage/async",
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/case-insensitive",
         "pkg:hackage/clock",
         "pkg:hackage/conduit",
-        "pkg:hackage/containers",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/crypton-connection",
         "pkg:hackage/crypton-x509",
         "pkg:hackage/crypton-x509-store",
-        "pkg:hackage/directory",
+        "pkg:hackage/directory@1.3.8.5",
         "pkg:hackage/hashable",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-handle@1.0.0.0",
@@ -9291,15 +9236,15 @@
         "pkg:hackage/http-types",
         "pkg:hackage/libyaml",
         "pkg:hackage/network-bsd",
-        "pkg:hackage/process",
+        "pkg:hackage/process@1.6.26.1",
         "pkg:hackage/random",
         "pkg:hackage/scientific",
-        "pkg:hackage/stm",
-        "pkg:hackage/text",
-        "pkg:hackage/time",
+        "pkg:hackage/stm@2.5.3.1",
+        "pkg:hackage/text@2.1.3",
+        "pkg:hackage/time@1.12.2",
         "pkg:hackage/tls",
-        "pkg:hackage/unix",
         "pkg:hackage/unix-compat@0.7.1",
+        "pkg:hackage/unix@2.8.7.0",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector",
         "pkg:hackage/vector-builder",
@@ -9310,12 +9255,12 @@
     {
       "dependsOn": [
         "pkg:hackage/aeson",
-        "pkg:hackage/base",
-        "pkg:hackage/directory",
-        "pkg:hackage/filepath",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/directory@1.3.8.5",
+        "pkg:hackage/filepath@1.5.4.0",
         "pkg:hackage/hs-opentelemetry-api-types@1.0.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/vector",
         "pkg:hackage/yaml"
@@ -9324,28 +9269,28 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/exceptions",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/exceptions@0.10.9",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-in-memory@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text"
+        "pkg:hackage/text@2.1.3"
       ],
       "ref": "pkg:hackage/hs-opentelemetry-utils-exceptions@1.0.0.0"
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/honeycomb",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hspec",
         "pkg:hackage/hspec-discover",
-        "pkg:hackage/mtl",
-        "pkg:hackage/text",
-        "pkg:hackage/time",
-        "pkg:hackage/transformers",
+        "pkg:hackage/mtl@2.3.1",
+        "pkg:hackage/text@2.1.3",
+        "pkg:hackage/time@1.12.2",
+        "pkg:hackage/transformers@0.6.1.1",
         "pkg:hackage/unordered-containers",
         "pkg:hackage/uri-bytestring"
       ],
@@ -9365,13 +9310,13 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
+        "pkg:hackage/base@4.20.2.0",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-exporter-handle@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-instrumentation-hspec@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
         "pkg:hackage/hspec",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio"
       ],
       "ref": "pkg:hackage/hspec-example"
@@ -9402,14 +9347,14 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/either",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-instrumentation-hw-kafka-client@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
         "pkg:hackage/hw-kafka-client",
-        "pkg:hackage/text"
+        "pkg:hackage/text@2.1.3"
       ],
       "ref": "pkg:hackage/hw-kafka-client-example@1.0.0.0"
     },
@@ -9435,7 +9380,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/mtl"
+      "ref": "pkg:hackage/mtl@2.3.1"
     },
     {
       "dependsOn": [],
@@ -9451,11 +9396,11 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/containers",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/containers@0.7",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-sdk@1.0.0.0",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unordered-containers"
       ],
       "ref": "pkg:hackage/otlp-demo"
@@ -9494,7 +9439,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/process"
+      "ref": "pkg:hackage/process@1.6.26.1"
     },
     {
       "dependsOn": [],
@@ -9522,7 +9467,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/stm"
+      "ref": "pkg:hackage/stm@2.5.3.1"
     },
     {
       "dependsOn": [],
@@ -9542,11 +9487,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/template-haskell"
+      "ref": "pkg:hackage/template-haskell@2.22.0.0"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/text"
+      "ref": "pkg:hackage/text@2.1.3"
     },
     {
       "dependsOn": [],
@@ -9558,7 +9503,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/time"
+      "ref": "pkg:hackage/time@1.12.2"
     },
     {
       "dependsOn": [],
@@ -9566,7 +9511,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/transformers"
+      "ref": "pkg:hackage/transformers@0.6.1.1"
     },
     {
       "dependsOn": [],
@@ -9574,11 +9519,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/unix"
+      "ref": "pkg:hackage/unix-compat@0.7.1"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:hackage/unix-compat@0.7.1"
+      "ref": "pkg:hackage/unix@2.8.7.0"
     },
     {
       "dependsOn": [],
@@ -9630,8 +9575,8 @@
     },
     {
       "dependsOn": [
-        "pkg:hackage/base",
-        "pkg:hackage/bytestring",
+        "pkg:hackage/base@4.20.2.0",
+        "pkg:hackage/bytestring@0.12.2.0",
         "pkg:hackage/conduit",
         "pkg:hackage/hs-opentelemetry-api@1.0.0.0",
         "pkg:hackage/hs-opentelemetry-instrumentation-ghc-metrics@1.0.0.1",
@@ -9647,7 +9592,7 @@
         "pkg:hackage/persistent-postgresql",
         "pkg:hackage/persistent-qq",
         "pkg:hackage/resource-pool",
-        "pkg:hackage/text",
+        "pkg:hackage/text@2.1.3",
         "pkg:hackage/unliftio",
         "pkg:hackage/warp",
         "pkg:hackage/yesod-core",
@@ -9717,12 +9662,24 @@
         "value": "{\"addressable_without_cpe\":128,\"excluded_files\":6,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":22,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:ghc-boot-libraries",
+        "value": "{\"compilers\":{\"ghc-9.10.3\":\"in-table\"},\"evidence\":\"stack.yaml.lock\",\"project\":\"ghc-9.10.3\",\"schema\":1,\"source\":\"stack-snapshot\",\"system\":\"x86_64-linux\",\"table\":\"2026-11-12\"}"
+      },
+      {
+        "name": "waybill:compiler-advisory-identity",
+        "value": "{\"compilers\":[\"ghc-9.10.3\"],\"ecosystem\":\"GHC\",\"reason\":\"no-purl-type\",\"schema\":1}"
+      },
+      {
         "name": "waybill:git-submodule-coverage",
         "value": "{\"pinned\":1,\"skipped\":{\"git-refused\":0,\"git-unavailable\":0,\"no-gitlink\":0,\"no-repository-data\":0,\"no-url\":0,\"unsafe-path-or-url\":0}}"
       },
       {
         "name": "waybill:nixpkgs-haskell-resolution",
-        "value": "{\"disagreements\":0,\"resolved\":0,\"revision\":null,\"unresolved\":{\"offline\":85}}"
+        "value": "{\"disagreements\":0,\"resolved\":0,\"revision\":null,\"unresolved\":{\"offline\":70}}"
+      },
+      {
+        "name": "waybill:scope-exemptions",
+        "value": "{\"compiler-supplied\":15}"
       },
       {
         "name": "waybill:file-inventory-skipped-build-dirs",

@@ -7,9 +7,10 @@
 //! path emitted it first, not by what resolved it
 //! (`specs/1650-closure-resolved-tier/research.md` R1, `measurements/census.md`):
 //!
-//! - **The project's own package** is the reader's `design` main module. The
-//!   closure scope pass marks it as the evaluated package (C203
-//!   `exempt-evaluated-package`) and leaves its tier alone.
+//! - **The project's own package** is the reader's main module, `source`
+//!   since #1786 (`design` before it). The closure scope pass marks it as the
+//!   evaluated package (C203 `exempt-evaluated-package`) and leaves its tier
+//!   alone.
 //! - **A boot library of the closure's compiler** keeps `design` when the
 //!   project's reader declared it, or when milestone 985's transitive walk
 //!   reached it first. Milestone 966 versions it from the compiler without
@@ -24,14 +25,16 @@
 //!
 //! # The rule
 //!
-//! A `design` component becomes `build` when the closure is evidence that it
-//! is in the build graph:
+//! A component becomes `build` when the closure is evidence that it is in the
+//! build graph:
 //!
-//! - **C203 `exempt-evaluated-package`** (FR-002): the closure evaluated it.
+//! - **C203 `exempt-evaluated-package`** (FR-002), from `design` or `source`:
+//!   the closure evaluated it. FR-002 rejects `source` for it, and since #1786
+//!   a main module starts there.
 //!   C214 (`closure-contents`) does not enter into it. C214 records only
 //!   whether a member's outputs were examined, and every closure member is
 //!   `build` whatever its value.
-//! - **C218 `boot-library-compiler`** (FR-003): its version came from a
+//! - **C218 `boot-library-compiler`** (FR-003), from `design` only: its version came from a
 //!   compiler the closure holds, inside which it ships. This is the tier the
 //!   same library already has when the closure synthesises it.
 //!
@@ -52,13 +55,13 @@ use crate::scan_fs::package_db::nix::haskell_packages::ANN_BOOT_LIBRARY_COMPILER
 /// What [`retier`] changed, for the INFO line.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct RetierSummary {
-    /// FR-002: evaluated packages moved from `design` to `build`.
+    /// FR-002: evaluated packages moved from `design` or `source` to `build`.
     pub(crate) evaluated_package: usize,
     /// FR-003: compiler-supplied boot libraries moved from `design` to `build`.
     pub(crate) compiler_supplied: usize,
 }
 
-/// Re-tier every `design` component the closure resolved (FR-002, FR-003).
+/// Re-tier every component the closure resolved (FR-002, FR-003).
 ///
 /// Runs after `closure_role_scope::assign_role_scope`, which records the
 /// evaluated package, and above the second `--tier` filter, so that filter
@@ -66,13 +69,13 @@ pub(crate) struct RetierSummary {
 pub(crate) fn retier(components: &mut [ResolvedComponent]) -> RetierSummary {
     let mut summary = RetierSummary::default();
     for c in components.iter_mut() {
-        if c.sbom_tier.as_deref() != Some("design") {
-            continue;
-        }
+        let tier = c.sbom_tier.as_deref();
         if c.artifact_presence == Some(ArtifactPresence::ExemptEvaluatedPackage) {
-            c.sbom_tier = Some("build".to_string());
-            summary.evaluated_package += 1;
-        } else if c.extra_annotations.contains_key(ANN_BOOT_LIBRARY_COMPILER) {
+            if matches!(tier, Some("design" | "source")) {
+                c.sbom_tier = Some("build".to_string());
+                summary.evaluated_package += 1;
+            }
+        } else if tier == Some("design") && c.extra_annotations.contains_key(ANN_BOOT_LIBRARY_COMPILER) {
             c.sbom_tier = Some("build".to_string());
             summary.compiler_supplied += 1;
         }
@@ -146,16 +149,39 @@ mod tests {
         assert_eq!(tiers(&c), vec!["design", "design"]);
     }
 
-    /// Only `design` moves: a `source` resolution keeps its tier, even with
-    /// the same evidence.
+    /// A boot library moves only from `design`: a `source` resolution keeps
+    /// its tier, even with the same evidence.
     #[test]
     fn s1650_other_tiers_are_untouched() {
         let mut c = vec![
-            evaluated("pkg:hackage/waybill-fixture-a@1.0", "source", "read"),
             boot("pkg:hackage/stm@2.5.3.1", "build", "ghc-9.10.3"),
             boot("pkg:hackage/text@2.1.3", "source", "ghc-9.10.3"),
         ];
         assert_eq!(retier(&mut c), RetierSummary::default());
-        assert_eq!(tiers(&c), vec!["source", "build", "source"]);
+        assert_eq!(tiers(&c), vec!["build", "source"]);
+    }
+
+    /// #1786: the evaluated package is `build` from `source` too, the tier a
+    /// main module now starts at (FR-002). A `build` one is not counted.
+    #[test]
+    fn i1786_evaluated_source_main_module_becomes_build() {
+        let mut c = vec![
+            evaluated("pkg:hackage/waybill-fixture-a@1.0", "source", "read"),
+            evaluated("pkg:hackage/waybill-fixture-b@1.0", "build", "read"),
+        ];
+        assert_eq!(retier(&mut c), RetierSummary { evaluated_package: 1, compiler_supplied: 0 });
+        assert_eq!(tiers(&c), vec!["build", "build"]);
+    }
+
+    /// Spec 1678 (research R8): a boot library versioned without the closure
+    /// is `source`, carries C218 and no C203. `retier` lifts only `design`
+    /// C218 components, so it is left alone. That keeps "the closure holds
+    /// the compiler" (`build`) apart from "the pinned set or lock names it"
+    /// (`source`).
+    #[test]
+    fn s1678_source_boot_library_is_not_lifted() {
+        let mut c = vec![boot("pkg:hackage/base@4.20.2.0", "source", "ghc-9.10.3")];
+        assert_eq!(retier(&mut c), RetierSummary::default());
+        assert_eq!(tiers(&c), vec!["source"]);
     }
 }

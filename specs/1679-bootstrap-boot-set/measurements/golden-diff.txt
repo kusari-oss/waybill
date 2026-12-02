@@ -1,0 +1,19 @@
+## nix-closure-moat
+  MISMATCH: document property changed: waybill:cpe-coverage
+  added 10, predicted 10
+## nix-closure-openai
+  MISMATCH: document property changed: waybill:cpe-coverage
+  added 13, predicted 13
+## nix-closure-shellcheck
+  MISMATCH: present component's dependsOn changed: nix-closure-shellcheck@dc4e450
+  MISMATCH: document property changed: waybill:cpe-coverage
+  MISS: C190 did not change
+  added 13, predicted 13
+## nix-closure-slack-web
+  MISMATCH: document property changed: waybill:cpe-coverage
+  added 6, predicted 6
+## nix-closure-slacklinker
+  MISMATCH: document property changed: waybill:cpe-coverage
+  added 14, predicted 14
+
+TOTAL mismatches: 6; misses: 1

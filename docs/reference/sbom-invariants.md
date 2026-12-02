@@ -98,6 +98,19 @@ For the per-annotation wire shapes these invariants read, see
 | I13 | A package only a bootstrap compiler built carries a non-runtime marker in every format | at least one Haskell component depends on a bootstrap boot library and on no project-compiler boot library | `bootstrap-only-build-read-as-runtime` | Active |
 | I14 | When the project compiler's output ships, its whole boot-library set is in the document, and what was added for it reads as installed in every format | C219 names an in-table project compiler that is a closure member | `whole-boot-set-incomplete`, `compiler-output-present-misplaced` | Active |
 | I15 | Every component is in a composition, and no ecosystem's `assemblies` is `complete` while the document's completeness reason says members may be missing | the CycloneDX document has `compositions` and a component besides the root | `component-in-no-composition`, `assemblies-complete-over-unresolved` | Active |
+| I16 | Every library of a bootstrap compiler's set (milestone 966's table, the closure's system) is a component of the closure document | the document is a closure document whose C219 names a `ghc-binary-*` compiler, other than the project's, that the table holds | `bootstrap-boot-set-incomplete` | Active |
+
+### I16
+
+**Catches**: in a `--nix-closure` document, a library of a bootstrap compiler's set (a `ghc-binary-*` that built the project's compiler) that no component holds. Spec 1679 (#1759).
+
+**Identified** independently of the producer: the bootstrap compilers are C219's `compilers` keys with the `ghc-binary-` prefix, marked `in-table`, other than C219's `project`, on a document whose C219 has no `source` (a closure document). The set comes from the two committed tables, read as files through I14's `table_set` for C219's `system`. A library is present when any component holds its purl, whatever its C218 label, because one version is one component (spec 1655 R1).
+
+**Why it matters.** The bootstrap compiler builds the project GHC, hadrian and about twenty Hackage packages, and its `Cabal` runs their `configure` (`specs/1679-bootstrap-boot-set/research.md`, R3 and R4, from committed probes). Measured before the spec, 56 of its libraries were not components on the five closure goldens, `Cabal@3.10.3.0` / `Cabal@3.6.3.0` among them on four. So a scanner reading build-only components could not match HSEC-2026-0006 (Cabal >=2.2, <3.18.1.0) against it.
+
+**Boundary with I12 and I14:** I12 asserts that every component labelled with a bootstrap compiler reads as build-only in all three formats, so this row does not repeat it. I14 asserts the project compiler's set is complete when its output ships. This row asserts the bootstrap compiler's set is complete, unconditionally, since none of it ships.
+
+**When it fires:** check that `resolve::boot_library_edges::add_bootstrap_sets` still runs, in `apply_with`, after `add_whole_set` (closure-only, `cli/scan_cmd.rs`), and that `ClosureCompilers.seen` still marks the bootstrap release `bootstrap`.
 
 ### I15
 

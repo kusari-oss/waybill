@@ -7,7 +7,101 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-02
+
+A minor release. It adds document rows C248 and C249, new values for C203, new keys for C169 and C246, and compile evidence for `--cmake-build-tree`.
+
+Most of this release is Haskell and Nix closure work. Many entries filed as fixes change what a document says on the wire. What a consumer will notice:
+
+- **Under `--nix-closure`, GHC's boot libraries are complete and carry their role:**
+  - a bootstrap GHC's (`ghc-binary-*`) whole set is listed, its `Cabal` included, and every one of them is build-only: CycloneDX `excluded`, SPDX 2.3 `BUILD_TOOL_OF`, SPDX 3 `usesTool`, C203 `bootstrap-compiler`;
+  - when the project GHC's own output ships, its whole set is listed as `required`, C203 `compiler-output-present`;
+  - every boot library another boot library depends on is a component, so boot-library edges have targets.
+- **Haskell boot libraries are versioned without `--nix-closure`**, from `--nix-eval` or the Stack snapshot, and C219 appears on those documents.
+- **Haskell versions follow the repository's overlays** (C169 `source: repository-overlay`), and a project's own package is `source`, not `design`.
+- **CycloneDX `compositions` cover every ecosystem.** `assemblies: complete` now needs whole-inventory evidence; the SPDX `compositions` annotation and SPDX 3 dependency claims follow the same decision.
+- **Dependency names resolve within the lockfile that declared them**, and names that differ only in case (`QuickCheck`, `quickcheck`) keep separate edges in Hackage, Maven, Go and npm.
+- **New rows:** C248 `waybill:membership-source` says why a package counts as first-party; C249 `waybill:compiler-advisory-identity` says no purl reaches GHC's own advisories.
+
+### Added
+
+- **C249 (`waybill:compiler-advisory-identity`): a document that names a GHC says no identity reaches its compiler advisories (#1707, spec 1670).**
+  OSV publishes GHC compiler advisories (HSEC-2024-0007, HSEC-2024-0008, HSEC-2025-0001) in its own `GHC` ecosystem, keyed on the name `ghc` with no purl. A query by `pkg:hackage/ghc`, `pkg:generic/ghc` or any other purl reaches none of them, and neither does osv-scanner 2.7.1 given a purl, a CPE or a property (measured, `specs/1670-ghc-compiler-identity/measurements/probe.sh`). No compiler identity is emitted. Instead the document carries C249, document-scope in all three formats, for example `{"compilers":["ghc-9.6.6","ghc-binary-9.2.4"],"ecosystem":"GHC","reason":"no-purl-type","schema":1}`.
+  - **When:** a `--nix-closure` document whose C219 names a GHC (bootstrap compilers included), and a `--nix-eval` or Stack document whose project GHC spec 1678 established. The four Stack-locked hpack goldens gain the row.
+  - **Unchanged:** no component's purl, CPE or annotations. Documents that name no GHC are byte-identical.
+- **`--cmake-build-tree` reads compile evidence (#1535, spec 1653 US3 and US4).**
+  - **`compile_commands.json`:** a translation unit's include directories tie its owning project to the packages whose directories they name, as compile edges. Only a `find_package` result's own `<Name>_DIR` cache entry counts as a package directory. Windows compilation databases are split by Windows command-line rules.
+  - **The CMake file API:** a reply, when present, is preferred to the compilation database, with include flags read from its command fragments too. A reply whose cache disagrees with `CMakeCache.txt` (left over from a failed generate) is set aside.
+  - **C246 gains** `compile-edges` (edges compile evidence supports) and `file-api-stale-replies`.
+
+### Changed
+
+- **Tests run under cargo-nextest (spec 1658).** `scripts/pre-pr.sh` refuses to run without it; doctests are a separate `cargo test --workspace --doc` step. Local pre-PR time went from 383 s to 143 s (median of 3).
+
 ### Fixed
+
+- **Closure documents list a bootstrap GHC's whole boot set, build-only (#1759, spec 1679).**
+  Under `--nix-closure`, a closure that builds GHC from source also holds the `ghc-binary-*` compiler that built it. That compiler builds the project GHC, hadrian and about twenty Hackage packages, and its `Cabal` runs their `configure`; none of its output ships. Only the boot libraries a closure member or another boot library reached were components, so its `Cabal` was missing, and a scanner reading build-only components could not match HSEC-2026-0006 against it.
+  - **Now:** every library of the bootstrap release (milestone 966's table, the closure's system) that no component holds is added under that compiler's C218 label, tier `build`, marked as spec 1671 marks the rest: CycloneDX `excluded`, SPDX 2.3 `BUILD_TOOL_OF`, SPDX 3 `usesTool`, C203 `bootstrap-compiler`.
+  - **Unchanged:** a purl a component already holds; on the corpus all 53 such are the project compiler's runtime boot libraries at the same version. Documents without `--nix-closure`, or with no bootstrap compiler, are byte-identical.
+  - **Measured (`specs/1679-bootstrap-boot-set/measurements/`):** 56 components added across the five closure goldens (moat 10, openai 13, shellcheck 13, slack-web 6, slacklinker 14), a `Cabal` among them on four. New invariant I16. Zero new Cargo dependencies.
+- **Haskell overlays: a rebind to a vendored version is followed (#1780).**
+  Projects that vendor one version per compiler as `<name>_<A>_<B>_<C>.nix` (read through `packagesFromDirectory`) select one with `name = hfinal.name_A_B_C;`. The rebind was not followed, so the package set's version was emitted. Inside an overlay, a rebind to a versioned alias of the same package now gives the name the alias's pins; C169 names the vendored file and adds `rebound-from`. A rebind to another name, or outside an overlay, is not a pin. A rebind and a direct pin that disagree are `several-pins`. Zero new Cargo dependencies.
+- **Haskell overlays: pins that agree on a version set it (#1779).**
+  Two overlay pins for one package at the same literal version and source (a shared overlay and the project's own, say) were declined as `several-pins`, and the package set's version was emitted instead of the one built. They now apply as one pin. C169 names the cabal2nix file (or the first by file) and lists the others in `agreeing-pins`; a hash, relation list or license is kept only when no two pins contradict it. Pins that disagree on the version or the source stay `several-pins`. Zero new Cargo dependencies.
+- **Haskell boot libraries (`base`, `process`, …) carry the project compiler's versions without `--nix-closure` (#1789, #1790, spec 1678).**
+  Before, only the derivation closure established the project's GHC. Every other scan left boot libraries versionless, and a scanner then either skipped them or had to assume any version.
+  - **`--nix-eval`:** the evaluation the tier already runs also returns `<set>.ghc.version` for the package set `flake.nix` names: `haskellPackages`, or one literal `haskell.packages.<name>` the pinned nixpkgs defines. A set the pinned nixpkgs lacks (an overlay's) establishes nothing, and its release is not inferred from its name.
+  - **Stack:** for a `stack.yaml` with a `stack.yaml.lock`, the compiler comes from a `compiler:` key, a compiler-only snapshot, a local custom snapshot's `compiler:`, or the locked snapshot. That snapshot is fetched over https, accepted only if its sha256 and size match the lock, and cached by digest (`WAYBILL_STACK_SNAPSHOT_CACHE`; `--offline` reads only the cache).
+  - **Versions and tier:** the release narrows the boot set and versions boot libraries from milestone 966's table at tier `source` (not `build`: no compiler is held). Under `--nix-closure` nothing changes.
+  - **C219:** now present on such documents. It gives `source`, or a closed-enum `reason` when no compiler was established.
+  - **Reason text:** a package a Stack lock governs is no longer told there is no `stack.yaml.lock`.
+  - **Measured:** `haskell-security-advisories` with `--nix-eval` goes from 27 versionless boot libraries to 0 (24 at ghc-9.10.3, 3 at nixpkgs' versions), and osv-scanner 2.7.1 adds HSEC-2023-0007 on `base`. 21 of 84 corpus golden files changed, all predicted (0 mismatches); the five closure goldens are byte-identical. Zero new Cargo dependencies.
+
+- **Under `--nix-closure`, the project GHC's whole boot set is listed when its output ships (#1709, spec 1674).**
+  When the project compiler's own closure member ships (no absent mark, decided by the runtime closure, static linking or the walk), every library of its set that no component holds is added. It has no CycloneDX scope (so `required`, as the 1.6 schema scopes an installed component), no non-runtime marker in SPDX, and C203 `compiler-output-present`: the files ship, and nothing was shown to link them. The member is joined to C219's project compiler by store path, never by name. Corpus: nix-closure-moat +8, -openai +6, -slack-web +7; shellcheck and slacklinker, whose compiler output is `excluded`, are unchanged.
+- **Under `--nix-closure`, a bootstrap GHC's boot libraries are build-only (#1708, spec 1671).**
+  A boot library whose C218 compiler is a bootstrap release (`ghc-binary-*`, the compiler that built the project's) had no scope, which reads as `required`. It is now marked by compiler role: CycloneDX `excluded`, SPDX 2.3 `BUILD_TOOL_OF` plus incoming `BUILD_DEPENDENCY_OF`, SPDX 3 `usesTool` and `scope: build`, and C203 `bootstrap-compiler`. The project compiler's boot libraries keep milestone 1276's exemption. 74 components across the five closure goldens.
+- **Under `--nix-closure`, a declared relation lands only on the build its own compiler made (#1751, spec 1672).**
+  Static linking lifted each declared package relation onto every build of the target, so the project's packages were treated as linking the bootstrap compiler's build of `hashable` too, which reached `os-string@2.0.10`, a version only the bootstrap compiler built. On nix-closure-moat and -shellcheck that component is now `excluded` and the edge into it is build-typed; nothing else moves.
+- **Under `--nix-closure`, a Hackage member with a namesake in another ecosystem is kept, and a relative `--path` works (#1764, #1762).**
+  The runtime-closure walk checked "already a component" by bare name across every ecosystem, so an npm or cargo package of the same name dropped the Hackage member and its incoming edges. The check now covers `pkg:hackage` components only. Flakerefs are built from an absolute scan root, so a relative `--path` is no longer read as a registry name. A listing failure that is not the attribute's absence degrades as `evaluation-failed` with nix's own message, not `no-evaluable-attribute`.
+- **Haskell versions come from the repository's overlay pins, without `--nix-closure` (#1763, spec 1675).**
+  A Nix-built dependency was reported at the pinned package set's version even when the repository's own overlay replaces it, which is the version the build uses. Overlay pins under the scan root are now applied after the package set's rebinds and `--nix-eval`: cabal2nix files reached by `callPackage` or `packagesFromDirectory`, inline `callHackage`/`callHackageDirect`, and string `packageSourceOverrides`, each only inside an overlay binding.
+  - **C169** gains `source: repository-overlay`, `form`, `file`, `src` and `superseded`. A pin that cannot be read statically changes no version and adds `overlay-unread`.
+  - **Identity:** a git-sourced pin gets the `vcs_url` qualifier and no source hash; under `--nix-closure`, a built member a pin holds is C201 `confirmed-repository-overlay`.
+  - **Measured:** of 2 comparable pins in 12 public Haskell repositories, the overlay's version agrees with the build 2 of 2 and the package set's 0 of 2.
+- **A Haskell project's own package is `source`, not `design` (#1786).**
+  A Haskell main module was `design` unless a freeze file or Stack lock governed it, and nothing explained why. It is now `source`, as Cargo, pip and npm main modules already are; its dependencies keep their own tiers. Under `--nix-closure` the evaluated package is still `build`. Corpus: 44 main modules in 9 targets.
+- **A `cabal.project.freeze` governs every package its `cabal.project` lists (#1744, spec 1668).**
+  It governed only its own directory, so with `packages: app` the member's pinned dependency was a versionless twin and the pin an unreachable `edgeless-lock-pin`. It is now one pinned component, reached from the member. A governed member's main module is `source`.
+- **Haskell pin annotations say what is true (#1682, #1741, spec 1666).**
+  C172 `waybill:nixpkgs-version-disagreement` names the file that produced the emitted version (the Stack lock or the freeze file) instead of a fixed string. Main modules carry no C172. After a design/build merge, an `"emitted": null` value is removed when the closure built nixpkgs' own version (C221 keeps the range violation) or rewritten to the built version. C174 `disagreements` counts what remains. An unreachable freeze pin is `edgeless-lock-pin`, as a Stack lock pin is.
+- **Haskell lock-file packages record their lock file (#1736, spec 1665).**
+  Packages pinned by `stack.yaml.lock` or `cabal.project.freeze` had `waybill:source-files` `[""]`. They now list the file, and one purl pinned by several files is one component listing all of them.
+- **A Haskell package that Nix builds is a project member (#1731, spec 1664).**
+  A `callCabal2nix "<name>" <literal ./ or ../ path>` in any `.nix` file now admits a package that neither `cabal.project` nor `stack.yaml` names. The member lists the `.nix` files in `waybill:source-files` and carries the new row C248 `waybill:membership-source = nix-callcabal2nix`. No Nix is evaluated. Corpus: hs-temporal-sdk regains `tix-to-markdown`, `hpc` and `filepath`.
+- **Every Stack snapshot is named, and string-form lock files are read (#1678, spec 1663).**
+  Stack writes `original: lts-24.35` as a string; waybill accepted only a map, so the whole `stack.yaml.lock`, packages included, was skipped. A snapshot pinned by URL takes its resolver name from the stackage layout (`…/lts/18/8.yaml` → `lts-18.8`) or keeps its URL as `pkg:generic/stack-snapshot@<sha>?download_url=`, never `unknown`. Every snapshot records the file that named it, and an unreachable one is `build-toolchain`.
+- **`cabal.project` membership applies to `package.yaml` (#1685, spec 1662).**
+  An hpack manifest is matched as the `.cabal` hpack would generate, and a package is a member if `cabal.project` or a `stack.yaml` beside it lists it, for both readers. ogmios no longer emits `json-via-show`, which its `cabal.project` does not build.
+- **Haskell paths have the right shape (#1463, #1691, spec 1667).**
+  C200 `waybill:hpack-read-outcome` names manifests and include files relative to the scan root, `/`-separated, instead of as absolute host paths. `--split`'s `source_dir` is a directory for Haskell subprojects, so `--split=directory` groups a `package.yaml` with a `.cabal` beside it.
+- **CycloneDX `compositions` cover every ecosystem and agree with graph completeness (#1765, #1766, spec 1677).**
+  Only nine ecosystems were ever covered, so Hackage and the rest were in no composition (10,899 components across 25 of 28 corpus documents), and a first-party main module counted as proof of a whole inventory (`npm-express` claimed npm `complete` over 43 unresolved declarations). One decision per document now feeds CycloneDX `compositions`, the SPDX 2.3/3 `compositions` annotation (row E1) and SPDX 3 dependency claims.
+  - **Coverage:** every ecosystem present; file-tier components are their own `unknown` group.
+  - **`assemblies: complete`** needs whole-inventory evidence and no reason code saying the ecosystem may be missing members; otherwise `incomplete` or `unknown`. A closure read gap withholds both claims for every ecosystem.
+  - **Corpus:** 67 of 84 goldens change, only in those fields; SPDX 3 grows by at most 7.3%.
+- **Dependency names resolve within the lockfile that declared them (#1761, spec 1676).**
+  When one scan read two lockfiles of an ecosystem pinning a shared package at different versions, a dependent's edge could land on the other lockfile's version, leaving its own version labelled `dead-lockfile-entry`. A lock entry's names now resolve first within its own lockfile, then scan-wide; a main module takes the single lockfile of its ecosystem in its directory. The npm, cargo, composer, dart, cocoapods, elixir and gem readers keep one entry per purl per lockfile until edges are drawn.
+- **Dependency edges keep names that differ only in case (#1686, spec 1669).**
+  Edge resolution lowercased every non-PyPI name, so `QuickCheck` and `quickcheck`, or Maven `Lib` and `lib`, collided. Names are now keyed by each ecosystem's rule: exact for Hackage, Maven, Go and npm; PEP 503 for PyPI; folded for the rest. A folded lookup is used only after an exact miss, so a name that resolved only by folding still resolves.
+- **A `Cargo.lock` with no `Cargo.toml` has roots (#1778).**
+  A lock with no manifest beside it, such as a Nix build's vendored `cargoLock.lockFile`, had no main module, so its tree was unreachable or absorbed by the root-edge fallback. Its sourceless members that no other member depends on are now main modules, with C248 `waybill:membership-source = cargo-lock-without-manifest`.
+- **`pyproject.toml`: an exact `==` pin gives the version (#1767).**
+  Without a lockfile, `requests==2.32.3` in PEP 621 `dependencies`, `optional-dependencies` or a PEP 735 group was `pkg:pypi/requests@unresolved`, while the same pin in `requirements.txt` resolved. It now gives the version at tier `source`. A wildcard (`==2.*`) and `===` stay unresolved.
+- **A Cargo main module's crates.io website is consistent across formats, and absent when it cannot be published (#1748).**
+  CycloneDX's promoted `metadata.component` dropped the main module's external references, which SPDX kept. It now carries them. A crate whose manifest rules out publishing (`publish = false`, `publish = []`, or either inherited) gets no crates.io website in any format.
 
 - **Under `--nix-closure`, graph completeness (C104) no longer reads `complete` when the closure read was partial (#1720, spec 1656).**
   CycloneDX `compositions[]` and SPDX already withheld their root claim when the closure reader left store-path declarations unconsulted or members' contents unread. C104 had no reason for either, so `nix-closure-shellcheck` read `complete` beside native fields that said otherwise.

@@ -238,6 +238,15 @@ pub static REGISTRY: &[Invariant] = &[
         kinds: checks::compositions_honesty::KINDS,
         checker: checks::compositions_honesty::check,
     },
+    Invariant {
+        id: "I16",
+        statement: "Every library of a bootstrap compiler's set (milestone 966's table, the closure's system) \
+                    is a component of the closure document",
+        precondition: "the document is a closure document whose C219 names a `ghc-binary-*` compiler, other than \
+                       the project's, that the table holds",
+        kinds: checks::bootstrap_boot_set::KINDS,
+        checker: checks::bootstrap_boot_set::check,
+    },
 ];
 
 pub fn invariant(id: &str) -> Option<&'static Invariant> {

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use super::preflight::{self, IfdPolicy, NixEnvironment};
 use super::reason::DegradationReason;
 use super::stderr::{classify_failure, salient_stderr};
-use super::result::{IfdPolicyVerified, NixSystem};
+use super::result::{CompilerQuery, EvaluatedSet, IfdPolicyVerified, NixSystem, SetCompiler};
 
 /// How often the budget is checked while waiting.
 const POLL: Duration = Duration::from_millis(50);
@@ -330,14 +330,42 @@ pub(crate) fn is_valid_revision(rev: &str) -> bool {
     rev.len() == 40 && rev.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
 }
 
+/// Spec 1678 — the key the compiler answer is returned under, beside the
+/// per-name versions. A Hackage package name has no underscore, so it cannot
+/// collide with one, and an output without it is the pre-1678 shape.
+pub(crate) const COMPILER_KEY: &str = "_waybill_compiler";
+
+/// The compiler query's Nix: `{ defined; version; }` for the set, with
+/// `defined = false` when the pinned nixpkgs has no such set (FR-006).
+fn compiler_attr(query: &CompilerQuery) -> Option<String> {
+    let version = |set: &str| {
+        format!("let r = builtins.tryEval {set}.ghc.version; in if r.success then r.value else null")
+    };
+    match query {
+        CompilerQuery::HaskellPackages => Some(format!("{{ defined = true; version = {}; }}", version("hp"))),
+        CompilerQuery::Named(name) if is_safe_attribute_name(name) => Some(format!(
+            "if pkgs.haskell.packages ? \"{name}\" then {{ defined = true; version = {}; }} \
+             else {{ defined = false; version = null; }}",
+            version(&format!("pkgs.haskell.packages.\"{name}\""))
+        )),
+        CompilerQuery::Named(_) => None,
+    }
+}
+
 /// Build the resolving expression: pinned revision, literal system, one
 /// `tryEval` per attribute so a single broken one cannot abort the whole run.
-fn versions_expr(revision: &str, system: &NixSystem, names: &[&str]) -> String {
+/// Spec 1678: with a query, the same expression also returns the set's
+/// compiler under [`COMPILER_KEY`].
+fn versions_expr(revision: &str, system: &NixSystem, names: &[&str], query: Option<&CompilerQuery>) -> String {
     let list = names
         .iter()
         .map(|n| format!("\"{n}\""))
         .collect::<Vec<_>>()
         .join(" ");
+    let compiler = query
+        .and_then(compiler_attr)
+        .map(|q| format!(" // {{ {COMPILER_KEY} = {q}; }}"))
+        .unwrap_or_default();
     format!(
         r#"let
   pkgs = (builtins.getFlake "github:NixOS/nixpkgs/{revision}").legacyPackages.{system};
@@ -345,8 +373,38 @@ fn versions_expr(revision: &str, system: &NixSystem, names: &[&str]) -> String {
   ver = n:
     let r = builtins.tryEval (if hp ? ${{n}} then (hp.${{n}}.version or null) else null);
     in if r.success then r.value else null;
-in builtins.listToAttrs (map (n: {{ name = n; value = ver n; }}) [ {list} ])"#
+in builtins.listToAttrs (map (n: {{ name = n; value = ver n; }}) [ {list} ]){compiler}"#
     )
+}
+
+/// Split the evaluation's JSON into versions and the compiler answer.
+fn parse_evaluated(stdout: &str) -> Result<EvaluatedSet, DegradationReason> {
+    let mut raw: std::collections::BTreeMap<String, serde_json::Value> = serde_json::from_str(stdout)
+        .map_err(|e| DegradationReason::EvaluationFailed(format!("unparseable json: {e}")))?;
+    let compiler = raw.remove(COMPILER_KEY).map(|v| {
+        if v.get("defined").and_then(serde_json::Value::as_bool) == Some(false) {
+            SetCompiler::Absent
+        } else {
+            match v.get("version").and_then(serde_json::Value::as_str) {
+                Some(s) => SetCompiler::Version(s.to_string()),
+                None => SetCompiler::Failed,
+            }
+        }
+    });
+    let mut versions = std::collections::BTreeMap::new();
+    for (name, v) in raw {
+        let version = match v {
+            serde_json::Value::String(s) => Some(s),
+            serde_json::Value::Null => None,
+            other => {
+                return Err(DegradationReason::EvaluationFailed(format!(
+                    "unparseable json: `{name}` is {other}, not a version"
+                )))
+            }
+        };
+        versions.insert(name, version);
+    }
+    Ok(EvaluatedSet { versions, compiler })
 }
 
 /// The argv for the resolving call.
@@ -406,9 +464,10 @@ impl super::Evaluator for NixEvaluator {
         revision: &str,
         system: &NixSystem,
         names: &[String],
+        query: Option<&CompilerQuery>,
         ifd: &IfdPolicyVerified,
         budget: Duration,
-    ) -> Result<std::collections::BTreeMap<String, Option<String>>, DegradationReason> {
+    ) -> Result<EvaluatedSet, DegradationReason> {
         let safe: Vec<&str> = names
             .iter()
             .map(String::as_str)
@@ -422,7 +481,12 @@ impl super::Evaluator for NixEvaluator {
             );
         }
         if safe.is_empty() {
-            return Ok(std::collections::BTreeMap::new());
+            return Ok(EvaluatedSet::default());
+        }
+        if let Some(CompilerQuery::Named(n)) = query {
+            if !is_safe_attribute_name(n) {
+                tracing::warn!("nix-eval: refusing to place a package-set name with unexpected characters into a Nix expression");
+            }
         }
 
         if !is_valid_revision(revision) {
@@ -433,7 +497,7 @@ impl super::Evaluator for NixEvaluator {
                     .to_string(),
             });
         }
-        let expr = versions_expr(revision, system, &safe);
+        let expr = versions_expr(revision, system, &safe, query);
         let argv = resolving_argv(&expr, ifd);
         if !argv_is_safe(&argv) {
             // Unreachable unless someone edits `resolving_argv`. That is
@@ -479,8 +543,7 @@ impl super::Evaluator for NixEvaluator {
             // two paths cannot disagree about the same stderr (FR-008).
             return Err(classify_failure(stderr, ifd.policy()));
         }
-        serde_json::from_str(&out.stdout)
-            .map_err(|e| DegradationReason::EvaluationFailed(format!("unparseable json: {e}")))
+        parse_evaluated(&out.stdout)
     }
 }
 
@@ -569,10 +632,52 @@ mod expr_tests {
         }
     }
 
+    /// Spec 1678 (FR-005): the compiler is asked in the same expression,
+    /// stays pure and pinned, and an unsafe set name never reaches it.
+    #[test]
+    fn s1678_expr_compiler_query() {
+        let sys: NixSystem = "x86_64-linux".parse().unwrap();
+        let none = versions_expr("abc123", &sys, &["aeson"], None);
+        assert!(!none.contains(COMPILER_KEY), "no query, no compiler attribute");
+
+        let hp = versions_expr("abc123", &sys, &["aeson"], Some(&CompilerQuery::HaskellPackages));
+        assert!(hp.contains(&format!("// {{ {COMPILER_KEY} = {{ defined = true; version = let r = builtins.tryEval hp.ghc.version;")));
+        assert!(hp.contains("github:NixOS/nixpkgs/abc123") && hp.contains("legacyPackages.x86_64-linux"));
+        assert!(!hp.contains("currentSystem") && !hp.contains("getFlake \"path:") && !hp.contains("self"));
+
+        let named = versions_expr("abc123", &sys, &["aeson"], Some(&CompilerQuery::Named("ghc96".into())));
+        assert!(named.contains("if pkgs.haskell.packages ? \"ghc96\" then"));
+        assert!(named.contains("builtins.tryEval pkgs.haskell.packages.\"ghc96\".ghc.version"));
+        assert!(named.contains("else { defined = false; version = null; }"));
+
+        for evil in ["a\"b", "${x}", "a b", ""] {
+            let e = versions_expr("abc123", &sys, &["aeson"], Some(&CompilerQuery::Named(evil.into())));
+            assert!(!e.contains(COMPILER_KEY), "{evil:?} must not reach a Nix expression");
+        }
+        let ifd = IfdPolicyVerified::assumed_for_test(IfdPolicy::Refuse);
+        assert!(argv_is_safe(&resolving_argv(&named, &ifd)));
+    }
+
+    #[test]
+    fn s1678_parse_evaluated_splits_versions_and_compiler() {
+        let v = parse_evaluated(r#"{"aeson":"2.2.3.0","gone":null,"_waybill_compiler":{"defined":true,"version":"9.10.3"}}"#).unwrap();
+        assert_eq!(v.versions.len(), 2, "the compiler key is not a component");
+        assert_eq!(v.versions["aeson"].as_deref(), Some("2.2.3.0"));
+        assert_eq!(v.compiler, Some(SetCompiler::Version("9.10.3".into())));
+        let absent = parse_evaluated(r#"{"_waybill_compiler":{"defined":false,"version":null}}"#).unwrap();
+        assert_eq!(absent.compiler, Some(SetCompiler::Absent));
+        let failed = parse_evaluated(r#"{"_waybill_compiler":{"defined":true,"version":null}}"#).unwrap();
+        assert_eq!(failed.compiler, Some(SetCompiler::Failed));
+        // The pre-1678 shape still parses, with no answer.
+        let old = parse_evaluated(r#"{"aeson":"2.2.3.0"}"#).unwrap();
+        assert_eq!(old.compiler, None);
+        assert!(parse_evaluated(r#"{"aeson":3}"#).is_err());
+    }
+
     #[test]
     fn expression_is_pure_pinned_and_literal_in_the_system() {
         let sys: NixSystem = "x86_64-linux".parse().unwrap();
-        let e = versions_expr("abc123", &sys, &["aeson", "text"]);
+        let e = versions_expr("abc123", &sys, &["aeson", "text"], None);
         assert!(e.contains("github:NixOS/nixpkgs/abc123"));
         assert!(e.contains("legacyPackages.x86_64-linux"));
         assert!(e.contains("tryEval"));

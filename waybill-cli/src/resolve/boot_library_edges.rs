@@ -15,6 +15,14 @@
 //! compiler's set is added too, C203 `compiler-output-present`: its files
 //! ship, and whether anything links them was not established.
 //!
+//! Spec 1679 (#1759): every library of a bootstrap compiler's set (a
+//! `ghc-binary-*` that built the project's compiler) is added too, under that
+//! compiler's label. The bootstrap compiler builds the project GHC, hadrian
+//! and about twenty Hackage packages, and its `Cabal` runs their `configure`,
+//! but none of its output is in the runtime closure. Spec 1671's role pass,
+//! which runs next, marks them not in the artifact, as it marks present ones.
+//! A purl a component already holds is never added again.
+//!
 //! Every boot library gets C247 `waybill:boot-library-dependencies`, saying
 //! where its dependencies came from and which of them are not components of
 //! the document (`rts` and `ghc-internal` never are; research R3). The
@@ -61,6 +69,9 @@ pub(crate) struct BootEdgeSummary {
     /// Boot libraries added because the project compiler's output ships
     /// (spec 1674).
     pub(crate) whole_set: usize,
+    /// Boot libraries added because a bootstrap compiler ships them
+    /// (spec 1679).
+    pub(crate) bootstrap_set: usize,
 }
 
 /// `ghc-9.10.3` -> `9.10.3`; `ghc-binary-9.8.4` -> `9.8.4`.
@@ -233,6 +244,43 @@ fn add_whole_set(
     added
 }
 
+/// Spec 1679 (#1759): add every library of each bootstrap compiler's set
+/// that no component holds, labelled with that compiler, tier `build`.
+///
+/// A bootstrap compiler is one the closure names with `bootstrap` set and that
+/// is not also the project's compiler (spec 1671's rule). The set is the
+/// release's libraries with a version for the closure's system, as spec
+/// 1674's `add_whole_set` reads it. Neither scope nor evidence is set here:
+/// `bootstrap_boot_scope::apply` assigns both, after the edges are drawn, by
+/// the same rule it applies to present ones (research R5). A version the
+/// project compiler also ships is labelled with the bootstrap compiler: had
+/// the project's copy been shown to ship, spec 1674's step would already
+/// hold the purl (research R2).
+fn add_bootstrap_sets(
+    table: &boot_dependencies::BootDependencyTable,
+    versions: &dyn Fn(&str, &str) -> Option<String>,
+    cc: &ClosureCompilers,
+    components: &mut Vec<ResolvedComponent>,
+) -> usize {
+    let project = cc.project.as_ref().map(|p| p.label.as_str());
+    let mut held: HashSet<String> = components.iter().map(|c| c.purl.as_str().to_string()).collect();
+    let mut added = 0;
+    for release in cc.seen.iter().filter(|r| r.bootstrap && Some(r.label.as_str()) != project) {
+        for name in table.libraries(&release.version) {
+            let Some(version) = versions(&release.version, name) else { continue };
+            let Some(c) = closure_identity::compiler_supplied_component(name, Some((release, &version))) else {
+                continue;
+            };
+            if !held.insert(c.purl.as_str().to_string()) {
+                continue;
+            }
+            components.push(c);
+            added += 1;
+        }
+    }
+    added
+}
+
 fn apply_with(
     table: &boot_dependencies::BootDependencyTable,
     versions: &dyn Fn(&str, &str) -> Option<String>,
@@ -247,6 +295,7 @@ fn apply_with(
     if let Some(cc) = compilers {
         summary.added = close_reachable_set(table, versions, cc, components);
         summary.whole_set = add_whole_set(table, versions, cc, components);
+        summary.bootstrap_set = add_bootstrap_sets(table, versions, cc, components);
     }
 
     let by_compiler = index_by_label(components);
@@ -382,7 +431,7 @@ mod tests {
         assert_eq!(c245(&c[0])["absent"], serde_json::json!(["ghc-internal"]));
         assert_eq!(c245(&c[1])["absent"], serde_json::json!(["rts"]));
         assert_eq!(c245(&c[2])["absent"], serde_json::json!(["ghc-bignum", "ghc-prim", "rts"]));
-        assert_eq!(s, BootEdgeSummary { edges: 1, complete: 0, incomplete: 3, unknown: 0, added: 0, whole_set: 0 });
+        assert_eq!(s, BootEdgeSummary { edges: 1, complete: 0, incomplete: 3, unknown: 0, added: 0, whole_set: 0, bootstrap_set: 0 });
     }
 
     #[test]
@@ -650,8 +699,12 @@ mod tests {
             .map(|c| c.purl.as_str().to_string())
             .collect();
         assert_eq!(project, want, "the project compiler's components are exactly its set");
-        // The bootstrap compiler's set is not added: 9.8.4's Cabal is not here.
-        assert!(by_purl(&c, "pkg:hackage/Cabal@3.10.3.0").is_empty());
+        // Spec 1679 (#1759): the bootstrap compiler's set is added by its own
+        // step, under its own label, never as `compiler-output-present`.
+        let cabal_98 = by_purl(&c, "pkg:hackage/Cabal@3.10.3.0");
+        assert_eq!(cabal_98.len(), 1);
+        assert_eq!(label(cabal_98[0]), "ghc-binary-9.8.4");
+        assert_eq!(cabal_98[0].scope_evidence, None);
         // The walk is evidence too.
         let (_, s) = run(member(None, Some(ScopeEvidence::ReachabilityWalk)), &joined());
         assert_eq!(s.whole_set, marked);
@@ -684,5 +737,112 @@ mod tests {
         assert_eq!(s.whole_set, 0);
         let (_, s) = run(member(None, Some(ScopeEvidence::RuntimeClosure)), &compilers(None));
         assert_eq!(s.whole_set, 0, "no project compiler");
+    }
+
+    // ------------------------------------------------------------------
+    // Spec 1679 (#1759): the bootstrap compiler's whole set
+    // ------------------------------------------------------------------
+
+    /// `pkg:hackage/<name>@<version>` for every library of `release` with a
+    /// version on `x86_64-linux`, read from both tables.
+    fn table_set(release: &str) -> BTreeSet<String> {
+        boot_dependencies::table()
+            .libraries(release)
+            .into_iter()
+            .filter_map(|n| {
+                boot_table::table().version_of(release, n, "x86_64-linux").map(|v| format!("pkg:hackage/{n}@{v}"))
+            })
+            .collect()
+    }
+
+    /// A closure with the project's 9.10.3 and the bootstrap 9.8.4, and no
+    /// project member joined (so spec 1674's step adds nothing).
+    fn with_bootstrap() -> ClosureCompilers {
+        let mut cc = compilers(Some("ghc-9.10.3"));
+        cc.seen = BTreeSet::from([release("ghc-9.10.3"), release("ghc-binary-9.8.4")]);
+        cc
+    }
+
+    /// FR-001: every library of the bootstrap release is a component, the
+    /// absent ones added with its label and tier `build`; no presence yet,
+    /// which spec 1671's later pass assigns (research R5).
+    #[test]
+    fn s1679_a_bootstrap_compiler_brings_its_whole_set() {
+        let mut c = vec![boot(BASE_98, "ghc-binary-9.8.4"), boot(BASE_910, "ghc-9.10.3")];
+        let s = apply(&mut c, &mut Vec::new(), Some(&with_bootstrap()));
+        let purls: BTreeSet<String> = c.iter().map(|c| c.purl.as_str().to_string()).collect();
+        let want = table_set("9.8.4");
+        assert_eq!(want.len(), 37, "9.8.4's linux set (research R1)");
+        assert!(want.is_subset(&purls), "missing: {:?}", want.difference(&purls).collect::<Vec<_>>());
+        let cabal = by_purl(&c, "pkg:hackage/Cabal@3.10.3.0");
+        assert_eq!(cabal.len(), 1);
+        assert_eq!(label(cabal[0]), "ghc-binary-9.8.4");
+        assert_eq!(cabal[0].sbom_tier.as_deref(), Some("build"));
+        assert_eq!((cabal[0].artifact_presence, cabal[0].scope_evidence), (None, None));
+        assert!(s.bootstrap_set > 0);
+        assert_eq!(s.whole_set, 0);
+        assert_eq!(c.len() - 2, s.added + s.bootstrap_set, "every added component is counted once");
+        assert!(!purls.iter().any(|p| p.starts_with("pkg:hackage/Win32@")), "Windows-only rows are not linux rows");
+    }
+
+    /// FR-003: a purl a component already holds adds nothing and that
+    /// component is unchanged. 9.8.4 and 9.10.3 both ship `mtl@2.3.1`.
+    #[test]
+    fn s1679_a_held_purl_is_not_duplicated_or_changed() {
+        let mut mtl = boot("pkg:hackage/mtl@2.3.1", "ghc-9.10.3");
+        mtl.extra_annotations.insert("waybill:test-sentinel".to_string(), serde_json::json!("kept"));
+        let mut c = vec![boot(BASE_98, "ghc-binary-9.8.4"), boot(BASE_910, "ghc-9.10.3"), mtl];
+        apply(&mut c, &mut Vec::new(), Some(&with_bootstrap()));
+        let held = by_purl(&c, "pkg:hackage/mtl@2.3.1");
+        assert_eq!(held.len(), 1);
+        assert_eq!(label(held[0]), "ghc-9.10.3");
+        assert_eq!(held[0].extra_annotations.get("waybill:test-sentinel"), Some(&serde_json::json!("kept")));
+        assert_eq!(held[0].artifact_presence, None);
+    }
+
+    /// FR-005: a bootstrap release the table lacks adds nothing.
+    #[test]
+    fn s1679_a_release_absent_from_the_table_adds_nothing() {
+        let mut cc = compilers(Some("ghc-9.10.3"));
+        cc.seen = BTreeSet::from([release("ghc-9.10.3"), release("ghc-binary-9.99.1")]);
+        let mut c = vec![boot(BASE_910, "ghc-9.10.3")];
+        let s = apply(&mut c, &mut Vec::new(), Some(&cc));
+        assert_eq!(s.bootstrap_set, 0);
+    }
+
+    /// Spec 1671's rule: a bootstrap release that is the project's compiler
+    /// builds the project, so it is not treated as a bootstrap compiler.
+    #[test]
+    fn s1679_a_bootstrap_release_that_is_the_project_compiler_is_not_bootstrap() {
+        let mut cc = compilers(Some("ghc-binary-9.8.4"));
+        cc.seen = BTreeSet::from([release("ghc-binary-9.8.4")]);
+        let mut c = vec![boot(BASE_98, "ghc-binary-9.8.4")];
+        let s = apply(&mut c, &mut Vec::new(), Some(&cc));
+        assert_eq!(s.bootstrap_set, 0);
+        assert!(by_purl(&c, "pkg:hackage/Cabal@3.10.3.0").is_empty());
+    }
+
+    /// FR-006 (T011): no bootstrap compiler, nothing added.
+    #[test]
+    fn s1679_without_a_bootstrap_compiler_nothing_is_added() {
+        let mut cc = compilers(Some("ghc-9.10.3"));
+        cc.seen = BTreeSet::from([release("ghc-9.10.3")]);
+        let mut c = vec![boot(BASE_910, "ghc-9.10.3")];
+        let s = apply(&mut c, &mut Vec::new(), Some(&cc));
+        assert_eq!(s.bootstrap_set, 0);
+        assert!(by_purl(&c, "pkg:hackage/Cabal@3.10.3.0").is_empty());
+    }
+
+    /// Only bootstrap compilers get a set from this step: a second,
+    /// non-bootstrap GHC in the closure that is not the project's (a
+    /// tool built with another compiler) is left to spec 1655's rule.
+    #[test]
+    fn s1679_a_non_bootstrap_compiler_is_not_given_its_set() {
+        let mut cc = compilers(Some("ghc-9.10.3"));
+        cc.seen = BTreeSet::from([release("ghc-9.10.3"), release("ghc-9.8.4")]);
+        let mut c = vec![boot(BASE_910, "ghc-9.10.3")];
+        let s = apply(&mut c, &mut Vec::new(), Some(&cc));
+        assert_eq!(s.bootstrap_set, 0);
+        assert!(by_purl(&c, "pkg:hackage/Cabal@3.10.3.0").is_empty());
     }
 }

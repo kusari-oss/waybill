@@ -80,6 +80,25 @@ impl GhcRelease {
     /// `ghc-settings-edit`).
     pub(crate) fn from_store_path(path: &str) -> Option<Self> {
         let (bootstrap, version) = ghc_name(path)?;
+        Self::release(version, bootstrap)
+    }
+
+    /// Spec 1678 — a release as Nix evaluation reports it (`9.10.3`), the
+    /// value of `<package set>.ghc.version`. Never a bootstrap compiler.
+    pub(crate) fn from_version(version: &str) -> Option<Self> {
+        Self::release(version, false)
+    }
+
+    /// Spec 1678 — a release as Stack names it (`ghc-9.10.3`): a snapshot's
+    /// `resolver.compiler`, a `compiler:` key, or a compiler-only snapshot.
+    /// `ghc-binary-*` is not a name Stack uses, and is refused.
+    pub(crate) fn from_label(label: &str) -> Option<Self> {
+        Self::release(label.strip_prefix("ghc-")?, false)
+    }
+
+    /// The one `X.Y.Z` rule every constructor shares, so the closure, the
+    /// evaluation and Stack cannot disagree about what a release is.
+    fn release(version: &str, bootstrap: bool) -> Option<Self> {
         let parts: Vec<&str> = version.split('.').collect();
         if parts.len() != 3 || !parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) {
             return None;
@@ -272,17 +291,22 @@ impl ClosureCompilers {
     /// The C249 value, or `None` when the closure named no GHC. Lists every
     /// compiler C219 keys on, the bootstrap ones included, sorted by label.
     pub(crate) fn advisory_identity_value(&self) -> Option<serde_json::Value> {
-        if self.seen.is_empty() {
-            return None;
-        }
-        let compilers: BTreeSet<&str> = self.seen.iter().map(|g| g.label.as_str()).collect();
-        Some(serde_json::json!({
-            "compilers": compilers,
-            "ecosystem": "GHC",
-            "reason": AdvisoryIdentityReason::NoPurlType.as_str(),
-            "schema": 1,
-        }))
+        advisory_identity(self.seen.iter().map(|g| g.label.as_str()).collect())
     }
+}
+
+/// C249 for the compilers a document names (spec 1670), or `None` when it
+/// names none. One shape whichever source named them (#1707).
+pub(crate) fn advisory_identity(compilers: BTreeSet<&str>) -> Option<serde_json::Value> {
+    if compilers.is_empty() {
+        return None;
+    }
+    Some(serde_json::json!({
+        "compilers": compilers,
+        "ecosystem": "GHC",
+        "reason": AdvisoryIdentityReason::NoPurlType.as_str(),
+        "schema": 1,
+    }))
 }
 
 #[cfg(test)]
@@ -293,6 +317,22 @@ mod tests {
     fn seen(paths: &[&str]) -> ClosureCompilers {
         let seen = paths.iter().filter_map(|p| GhcRelease::from_store_path(p)).collect();
         ClosureCompilers { system: "x86_64-linux".to_string(), seen, ..Default::default() }
+    }
+
+    #[test]
+    fn s1678_release_parsing() {
+        let g = GhcRelease::from_version("9.10.3").unwrap();
+        assert_eq!((g.version.as_str(), g.bootstrap, g.label.as_str()), ("9.10.3", false, "ghc-9.10.3"));
+        assert_eq!(GhcRelease::from_label("ghc-9.6.6"), GhcRelease::from_version("9.6.6"));
+        for bad in ["9.10", "9.13.20250101.1", "", "9.10.x", "ghc-9.10.3", " 9.10.3"] {
+            assert_eq!(GhcRelease::from_version(bad), None, "{bad:?}");
+        }
+        // ghcHEAD's version has three parts but is not a release the table
+        // could hold; it is refused by the table lookup, not here.
+        assert!(GhcRelease::from_version("9.13.20250101").is_some());
+        for bad in ["ghc-binary-9.8.4", "9.10.3", "ghc-9.10", "lts-24.35", "ghc-"] {
+            assert_eq!(GhcRelease::from_label(bad), None, "{bad:?}");
+        }
     }
 
     #[test]

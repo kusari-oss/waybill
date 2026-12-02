@@ -208,6 +208,11 @@ fn non_closure_scan_has_no_c249() {
     assert_eq!(c249(&s), None);
 }
 
+/// Spec 1679 (#1759): the components its step adds on this fixture
+/// (`ghc-binary-9.2.4`'s set less what the closure already holds), measured
+/// in `specs/1679-bootstrap-boot-set/measurements/affected-tests.md`.
+const SPEC_1679_ADDED_942: usize = 26;
+
 /// C249 is the only difference from the baseline recorded on main before it
 /// was emitted. Regenerate with `WAYBILL_UPDATE_C249_BASELINE=1` only from a
 /// tree that does not emit C249.
@@ -237,6 +242,29 @@ fn component_identities_unchanged() {
         }
     }
     assert!(bootstrap > 0, "CONTROL: the baseline holds no bootstrap boot library");
+    // Spec 1679 (#1759): the bootstrap compiler's whole set is added, each a
+    // bootstrap-labelled, build-only boot library. A present component that
+    // changed instead would leave its baseline entry unmatched below.
+    let had: BTreeSet<String> = want["cdx_components"].as_array().unwrap().iter().map(|c| c.to_string()).collect();
+    let extras: Vec<Value> =
+        got["cdx_components"].as_array().unwrap().iter().filter(|c| !had.contains(&c.to_string())).cloned().collect();
+    for e in &extras {
+        let p = &e["properties"];
+        assert!(p["waybill:boot-library-compiler"].as_str().is_some_and(|l| l == "ghc-binary-9.2.4"), "{e}");
+        assert_eq!(p["waybill:scope-classification-source"], "bootstrap-compiler", "{e}");
+        assert_eq!(p["waybill:sbom-tier"], "build", "{e}");
+    }
+    assert_eq!(extras.len(), SPEC_1679_ADDED_942, "{extras:#?}");
+    for e in &extras {
+        let purl = e["purl"].clone();
+        want["cdx_components"].as_array_mut().unwrap().push(e.clone());
+        for f in ["spdx23_purls", "spdx3_purls"] {
+            want[f].as_array_mut().unwrap().push(purl.clone());
+        }
+    }
+    for f in ["spdx23_purls", "spdx3_purls"] {
+        want[f].as_array_mut().unwrap().sort_by_key(|p| p.as_str().unwrap_or("").to_string());
+    }
     want["cdx_components"].as_array_mut().unwrap().sort_by_key(|c| c.to_string());
     assert_eq!(got, want);
 }
