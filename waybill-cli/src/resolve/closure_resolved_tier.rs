@@ -158,4 +158,16 @@ mod tests {
         assert_eq!(retier(&mut c), RetierSummary::default());
         assert_eq!(tiers(&c), vec!["source", "build", "source"]);
     }
+
+    /// Spec 1678 (research R8): a boot library versioned without the closure
+    /// is `source`, carries C218 and no C203. `retier` lifts only `design`
+    /// C218 components, so it is left alone. That keeps "the closure holds
+    /// the compiler" (`build`) apart from "the pinned set or lock names it"
+    /// (`source`).
+    #[test]
+    fn s1678_source_boot_library_is_not_lifted() {
+        let mut c = vec![boot("pkg:hackage/base@4.20.2.0", "source", "ghc-9.10.3")];
+        assert_eq!(retier(&mut c), RetierSummary::default());
+        assert_eq!(tiers(&c), vec!["source"]);
+    }
 }

@@ -30,6 +30,7 @@ pub(crate) mod hackage;
 pub(crate) mod nix_base32;
 pub(crate) mod overlay_pins;
 pub(crate) mod package_set;
+pub(crate) mod project_compiler;
 pub(crate) mod twin_merge;
 pub(crate) mod version_range;
 
@@ -1172,7 +1173,7 @@ pub(crate) fn enrich(
         // ships this library; its version is the table's. Ahead of
         // `classify`, which could only say "compiler-supplied".
         if let Some((g, v)) = compiler_version(&c.name) {
-            apply_compiler_version(c, g, v, &mut summary.renames);
+            apply_compiler_version(c, g, v, true, &mut summary.renames);
             summary.resolved_from_compiler += 1;
             continue;
         }
@@ -1313,7 +1314,7 @@ pub(crate) fn enrich(
                 // project compiler's version too (FR-005: every boot-library
                 // component).
                 if let Some((g, v)) = compiler_version(&c.name) {
-                    apply_compiler_version(&mut c, g, v, &mut summary.renames);
+                    apply_compiler_version(&mut c, g, v, true, &mut summary.renames);
                     summary.resolved_from_compiler += 1;
                     components.push(c);
                     continue;
@@ -1915,13 +1916,23 @@ fn apply_resolved(
 /// C170 and C171 are never written on this path, and the reader's C151
 /// ("no freeze file") is withdrawn because the version it was missing is now
 /// present, for the reason `apply_resolved` gives.
+///
+/// Spec 1678 (FR-004): a release established without the closure (from
+/// evaluation or a Stack lock) makes the component `source`, the tier of a
+/// version taken from the project's pinned package set or lock. A closure
+/// release leaves the tier alone; spec 1650's `retier` lifts it to `build`,
+/// because the closure holds the compiler.
 pub(crate) fn apply_compiler_version(
     c: &mut ResolvedComponent,
     compiler: &closure_compilers::GhcRelease,
     version: &str,
+    from_closure: bool,
     renames: &mut Vec<(String, String)>,
 ) {
     correct_version_in_place(c, version, renames);
+    if !from_closure {
+        c.sbom_tier = Some("source".to_string());
+    }
     c.extra_annotations.remove("waybill:unresolved-reason");
     c.extra_annotations.remove(ANN_UNRESOLVED_REASON);
     c.extra_annotations.remove(ANN_CANDIDATE_COMPILERS);
@@ -2302,6 +2313,30 @@ mod enrich_tests {
                 Ok(self.config.clone())
             }
         }
+    }
+
+    /// Spec 1678 (FR-004): a release established without the closure makes
+    /// the boot library `source`; a closure release leaves the reader's tier
+    /// for spec 1650's `retier`.
+    #[test]
+    fn s1678_off_closure_compiler_version_is_source() {
+        let g = closure_compilers::GhcRelease::from_version("9.10.3").unwrap();
+        let mut renames = Vec::new();
+        let mut off = comp("base");
+        off.sbom_tier = Some("design".to_string());
+        off.extra_annotations.insert("waybill:unresolved-reason".into(), "x".into());
+        off.extra_annotations.insert(ANN_UNRESOLVED_REASON.into(), "compiler-supplied".into());
+        apply_compiler_version(&mut off, &g, "4.20.2.0", false, &mut renames);
+        assert_eq!(off.version, "4.20.2.0");
+        assert_eq!(off.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(off.extra_annotations.get(ANN_BOOT_LIBRARY_COMPILER), Some(&serde_json::json!("ghc-9.10.3")));
+        assert!(!off.extra_annotations.contains_key("waybill:unresolved-reason"));
+        assert!(!off.extra_annotations.contains_key(ANN_UNRESOLVED_REASON));
+
+        let mut on = comp("base");
+        on.sbom_tier = Some("design".to_string());
+        apply_compiler_version(&mut on, &g, "4.20.2.0", true, &mut renames);
+        assert_eq!(on.sbom_tier.as_deref(), Some("design"), "the closure path keeps the reader's tier");
     }
 
     /// A design-tier Haskell dependency: named, versionless, no hash.

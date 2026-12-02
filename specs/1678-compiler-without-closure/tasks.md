@@ -70,9 +70,9 @@
 
 ## Phase 3: Foundational (blocks US2 and US3)
 
-- [ ] T008 [P] Add `GhcRelease::from_version("9.10.3")` and `GhcRelease::from_label("ghc-9.10.3")` in `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs`, sharing `from_store_path`'s `X.Y.Z` rule (one parser, not two).
+- [X] T008 [P] Add `GhcRelease::from_version("9.10.3")` and `GhcRelease::from_label("ghc-9.10.3")` in `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs`, sharing `from_store_path`'s `X.Y.Z` rule (one parser, not two).
   - Unit tests `s1678_release_parsing`: `9.10.3` is accepted; `9.10`, `9.13.20250101` (ghcHEAD), `ghc-binary-9.8.4` (for `from_label`: non-bootstrap only) and the empty string are refused.
-- [ ] T009 Create `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/project_compiler.rs` and register it in `mod.rs`. Contents:
+- [X] T009 Create `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/project_compiler.rs` and register it in `mod.rs`. Contents:
   - `ProjectCompiler { release, source, system, evidence }`.
   - `CompilerSource` (`NixEval`, `StackSnapshot`, `StackCompilerKey`, `StackCompilerResolver`, each with `as_str`).
   - `NoCompilerReason` (the 11 values of data-model.md, each with `as_str`).
@@ -82,12 +82,12 @@
   Unit tests `s1678_c219_*` cover one test per shape, plus:
   - the "absent-from-table" compiler, which has `project` set and no `reason`;
   - `None` when there is nothing to report.
-- [ ] T010 [P] Add `host_system()` to `project_compiler.rs`, mapping `std::env::consts::{ARCH, OS}` to a Nix double (`x86_64-linux`, `aarch64-darwin`, `x86_64-windows`) per research R7. Unit test `s1678_host_system_is_a_nix_double` checks the shape `^[a-z0-9_]+-(linux|darwin|windows)$`.
-- [ ] T011 Change `apply_compiler_version` in `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs` (~line 1918) to take whether the release came from the closure.
+- [X] T010 [P] Add `host_system()` to `project_compiler.rs`, mapping `std::env::consts::{ARCH, OS}` to a Nix double (`x86_64-linux`, `aarch64-darwin`, `x86_64-windows`) per research R7. Unit test `s1678_host_system_is_a_nix_double` checks the shape `^[a-z0-9_]+-(linux|darwin|windows)$`.
+- [X] T011 Change `apply_compiler_version` in `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/mod.rs` (~line 1918) to take whether the release came from the closure.
   - Off the closure it sets `c.sbom_tier = Some("source")`; on the closure it leaves the tier as today.
   - Update both existing callers (`mod.rs` enrich, and `closure_identity.rs` if it calls it) to pass `closure = true`.
   - Unit test `s1678_off_closure_compiler_version_is_source`.
-- [ ] T012 [P] Add unit test `s1678_source_boot_library_is_not_lifted` to `waybill-cli/src/resolve/closure_resolved_tier.rs`. A component with C218, tier `source` and no C203 goes through `retier` unchanged, and the `RetierSummary` is all zero (research R8). This must pass with no code change; it pins the interaction.
+- [X] T012 [P] Add unit test `s1678_source_boot_library_is_not_lifted` to `waybill-cli/src/resolve/closure_resolved_tier.rs`. A component with C218, tier `source` and no C203 goes through `retier` unchanged, and the `RetierSummary` is all zero (research R8). This must pass with no code change; it pins the interaction.
 - [ ] T013 In `waybill-cli/src/cli/scan_cmd.rs`, render C219 for non-closure documents.
   - Keep the closure branch at ~line 6197 byte-identical.
   - Add an `else` branch that renders `NonClosureCompilers::document_value` under the applicability rule (contract: the nixpkgs-Haskell pass ran, or a lock governs a Haskell component).
