@@ -581,3 +581,64 @@ fn s1678_stack_alternative_files_are_not_read() {
     assert_versioned(&d, "base", "9.10.3");
     assert_eq!(c219(&d).unwrap()["evidence"], "stack.yaml.lock");
 }
+
+const C249: &str = "waybill:compiler-advisory-identity";
+
+fn c249(d: &Docs) -> Option<Value> {
+    d.cdx["metadata"]["properties"]
+        .as_array()?
+        .iter()
+        .find(|p| p["name"] == C249)
+        .and_then(|p| p["value"].as_str())
+        .map(|s| serde_json::from_str(s).unwrap())
+}
+
+fn c249_naming(compilers: &[&str]) -> Value {
+    serde_json::json!({"compilers": compilers, "ecosystem": "GHC", "reason": "no-purl-type", "schema": 1})
+}
+
+/// #1707: a compiler established without the closure is disclosed the way a
+/// closure's is: its advisories are in OSV's `GHC` ecosystem, which no purl
+/// reaches.
+#[test]
+fn i1707_c249_names_the_evaluated_compiler() {
+    let p = flake_project(HP, DEPS);
+    let d = scan(p.path(), Some(&stub(Some(&compiler("9.10.3")))), &["--nix-eval"]);
+    assert_eq!(c249(&d), Some(c249_naming(&["ghc-9.10.3"])));
+}
+
+#[test]
+fn i1707_c249_names_the_stack_compiler() {
+    let body = snapshot_body("ghc-9.10.3");
+    let p = stack_project("resolver: lts-24.35\n", Some(&lock_for(&body)), STACK_DEPS);
+    let cache = seeded(&body);
+    let d = scan_with(p.path(), None, &[], Some(cache.path()));
+    assert_eq!(c249(&d), Some(c249_naming(&["ghc-9.10.3"])));
+}
+
+/// Every release established, as C219's `projects` lists them.
+#[test]
+fn i1707_c249_names_every_established_release() {
+    let d0 = tempfile::tempdir().unwrap();
+    for (dir, ghc) in [("a", "ghc-9.6.6"), ("b", "ghc-9.10.3")] {
+        let p = d0.path().join(dir);
+        std::fs::create_dir_all(&p).unwrap();
+        std::fs::write(p.join("stack.yaml"), format!("resolver: lts-24.35\ncompiler: {ghc}\n")).unwrap();
+        std::fs::write(p.join("stack.yaml.lock"), lock_for(&snapshot_body(ghc))).unwrap();
+        std::fs::write(p.join(format!("waybill-fixture-{dir}.cabal")), cabal_file(&format!("waybill-fixture-{dir}"), "base")).unwrap();
+    }
+    let d = scan(d0.path(), None, &["--offline"]);
+    assert_eq!(c249(&d), Some(c249_naming(&["ghc-9.10.3", "ghc-9.6.6"])));
+}
+
+/// CONTROL: no source established a compiler, so C219 carries a reason and
+/// there is no C249: nothing is named.
+#[test]
+fn i1707_no_compiler_no_c249() {
+    let p = flake_project(HP, DEPS);
+    for (extra, stub_nix) in [(&[][..], None), (&["--nix-eval"][..], Some(stub(None)))] {
+        let d = scan(p.path(), stub_nix.as_deref(), extra);
+        assert!(c219(&d).unwrap().get("reason").is_some(), "CONTROL: C219 is present, with a reason");
+        assert_eq!(c249(&d), None, "{extra:?}");
+    }
+}

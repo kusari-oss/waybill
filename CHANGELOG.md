@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **C249 (`waybill:compiler-advisory-identity`) is emitted whenever a GHC is named, not only under `--nix-closure` (#1707).**
+  Since spec 1678, a `--nix-eval` or Stack document names its project's GHC in C219, but it did not say that GHC's own advisories are in OSV's `GHC` ecosystem, which no purl reaches. It now carries C249 for every release those sources established, in the same shape as a closure document's. Closure documents are unchanged. Corpus: the four Stack-locked hpack goldens gain the row. Zero new Cargo dependencies.
 - **Haskell overlays: a rebind to a vendored version is followed (#1780).**
   Projects that vendor one version per compiler as `<name>_<A>_<B>_<C>.nix` (read through `packagesFromDirectory`) select one with `name = hfinal.name_A_B_C;`. The rebind was not followed, so the package set's version was emitted. Inside an overlay, a rebind to a versioned alias of the same package now gives the name the alias's pins; C169 names the vendored file and adds `rebound-from`. A rebind to another name, or outside an overlay, is not a pin. A rebind and a direct pin that disagree are `several-pins`. Zero new Cargo dependencies.
 - **Haskell overlays: pins that agree on a version set it (#1779).**

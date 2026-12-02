@@ -6258,12 +6258,15 @@ pub async fn execute(
     };
     // C249 (spec 1670, #1707) — every compiler C219 names, whose advisories
     // OSV publishes in an ecosystem no identity here reaches. Same
-    // applicability as C219, and `None` when the closure named no GHC.
-    let compiler_advisory_identity_json: Option<String> = closure_compilers
-        .as_ref()
-        .filter(|cc| nixpkgs_haskell_summary.is_some() || !cc.seen.is_empty())
-        .and_then(|cc| cc.advisory_identity_value())
-        .map(|v| v.to_string());
+    // applicability as C219, and `None` when no GHC was named. Without a
+    // closure, the releases spec 1678's sources established (#1707).
+    let compiler_advisory_identity_json: Option<String> = match &closure_compilers {
+        Some(cc) => (nixpkgs_haskell_summary.is_some() || !cc.seen.is_empty())
+            .then(|| cc.advisory_identity_value())
+            .flatten(),
+        None => non_closure_compilers.advisory_identity_value(),
+    }
+    .map(|v| v.to_string());
     // C208 (m1366, #1365) — rendered beside C190 because the two answer
     // adjacent questions about the same tier: C190 says the closure was not
     // taken, C208 says what the ecosystem identity pass did with the one that
