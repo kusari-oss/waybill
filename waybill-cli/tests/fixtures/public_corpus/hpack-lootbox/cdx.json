@@ -4730,6 +4730,10 @@
         "value": "{\"compilers\":{\"ghc-9.0.2\":\"in-table\"},\"evidence\":\"stack.yaml.lock\",\"project\":\"ghc-9.0.2\",\"schema\":1,\"source\":\"stack-snapshot\",\"system\":\"x86_64-linux\",\"table\":\"2026-11-12\"}"
       },
       {
+        "name": "waybill:compiler-advisory-identity",
+        "value": "{\"compilers\":[\"ghc-9.0.2\"],\"ecosystem\":\"GHC\",\"reason\":\"no-purl-type\",\"schema\":1}"
+      },
+      {
         "name": "waybill:scope-exemptions",
         "value": "{\"compiler-supplied\":8}"
       },
