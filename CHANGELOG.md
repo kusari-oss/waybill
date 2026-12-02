@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Haskell overlays: pins that agree on a version set it (#1779).**
+  Two overlay pins for one package at the same literal version and source (a shared overlay and the project's own, say) were declined as `several-pins`, and the package set's version was emitted instead of the one built. They now apply as one pin. C169 names the cabal2nix file (or the first by file) and lists the others in `agreeing-pins`; a hash, relation list or license is kept only when no two pins contradict it. Pins that disagree on the version or the source stay `several-pins`. Zero new Cargo dependencies.
 - **Haskell boot libraries (`base`, `process`, …) carry the project compiler's versions without `--nix-closure` (#1789, #1790, spec 1678).**
   Before, only the derivation closure established the project's GHC. Every other scan left boot libraries versionless, and a scanner then either skipped them or had to assume any version.
   - **`--nix-eval`:** the evaluation the tier already runs also returns `<set>.ghc.version` for the package set `flake.nix` names: `haskellPackages`, or one literal `haskell.packages.<name>` the pinned nixpkgs defines. A set the pinned nixpkgs lacks (an overlay's) establishes nothing, and its release is not inferred from its name.

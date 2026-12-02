@@ -1923,6 +1923,10 @@ fn apply_resolved(
             if let Some(old) = &o.superseded {
                 map.insert("superseded".to_string(), old.clone().into());
             }
+            // #1779 — the other overlays that pin the same version.
+            if !o.agreeing.is_empty() {
+                map.insert("agreeing-pins".to_string(), o.agreeing.clone().into());
+            }
         }
         // C169 W-2 (FR-007): an overlay bound this name, unreadably.
         if let Some(u) = overlay_unread {
