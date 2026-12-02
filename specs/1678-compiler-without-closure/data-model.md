@@ -24,11 +24,12 @@ Invariant: constructed only from a parsed `GhcRelease`, never from a series or a
 | `not-requested` | eval | The nixpkgs-Haskell pass ran without `--nix-eval`. |
 | `offline` | eval / stack | `--offline`; for Stack, also no cached snapshot. |
 | `evaluation-failed` | eval | The tier degraded, or `ghc.version` failed to evaluate. |
+| `package-set-unavailable` | eval | `--nix-eval` was requested and the pinned package set could not be obtained, so the pass stopped before evaluating. This is the tier's own C181 value (added at T041). |
 | `package-set-not-named` | eval | The flake text names neither `haskellPackages` nor `haskell.packages.<name>`. |
 | `package-set-not-literal` | eval | `haskell.packages.${…}`. |
 | `several-package-sets` | eval | More than one literal set. |
 | `non-stock-package-set` | eval | The pinned nixpkgs has no such set (FR-006); `sets` names it. |
-| `release-unparseable` | eval / stack | The compiler string is not `X.Y.Z` (`ghcHEAD`). |
+| `release-unparseable` | eval / stack | The compiler string is not `X.Y.Z` (`9.10`, `9.13.20250101.1`). `ghcHEAD`'s `9.13.20250101` has three parts, so it parses as a release and is reported `absent-from-table` (implementation finding, T008). |
 | `snapshot-unreachable` | stack | Non-https, HTTP error, timeout, or body over the cap. |
 | `snapshot-sha256-mismatch` | stack | The digest or size differs from the lock's. |
 | `snapshot-names-no-compiler` | stack | A verified snapshot with neither `resolver.compiler` nor `compiler`. |

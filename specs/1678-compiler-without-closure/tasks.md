@@ -71,11 +71,11 @@
 ## Phase 3: Foundational (blocks US2 and US3)
 
 - [X] T008 [P] Add `GhcRelease::from_version("9.10.3")` and `GhcRelease::from_label("ghc-9.10.3")` in `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/closure_compilers.rs`, sharing `from_store_path`'s `X.Y.Z` rule (one parser, not two).
-  - Unit tests `s1678_release_parsing`: `9.10.3` is accepted; `9.10`, `9.13.20250101` (ghcHEAD), `ghc-binary-9.8.4` (for `from_label`: non-bootstrap only) and the empty string are refused.
+  - Unit tests `s1678_release_parsing`: `9.10.3` is accepted; `9.10`, `9.13.20250101.1`, `ghc-binary-9.8.4` (for `from_label`: non-bootstrap only) and the empty string are refused.
 - [X] T009 Create `waybill-cli/src/scan_fs/package_db/nix/haskell_packages/project_compiler.rs` and register it in `mod.rs`. Contents:
   - `ProjectCompiler { release, source, system, evidence }`.
   - `CompilerSource` (`NixEval`, `StackSnapshot`, `StackCompilerKey`, `StackCompilerResolver`, each with `as_str`).
-  - `NoCompilerReason` (the 11 values of data-model.md, each with `as_str`).
+  - `NoCompilerReason` (the 12 values of data-model.md, each with `as_str`).
   - `NonClosureCompilers { eval: Option<Result<ProjectCompiler, (NoCompilerReason, Vec<String>)>>, stack: Vec<Result<ProjectCompiler, NoCompilerReason>> }`, the `Vec<String>` holding `sets` for the eval reasons.
   - `NonClosureCompilers::document_value(table_date) -> Option<serde_json::Value>`, producing exactly the four shapes in contracts/c219-project-compiler.md (established eval, established Stack with `evidence`, not established with `reason`/`sets`, several established with `projects`). Keys are sorted; exactly one of `project`, `projects` or `reason` carries the outcome, and `projects` is sorted by `(source, evidence)`.
 
@@ -204,7 +204,7 @@ all in three formats, with parity.
   - a local `resolver: snapshot.yaml` whose file has `compiler: ghc-9.6.6` gives `stack-compiler-key` with `evidence` = that file;
   - a local file without `compiler:` falls through to the locked snapshot;
   - the snapshot YAML's `resolver.compiler`, then top-level `compiler`, is read; neither gives `snapshot-names-no-compiler`;
-  - `ghc-9.13.20250101` gives `release-unparseable`;
+  - `ghc-9.13.20250101.1` gives `release-unparseable`;
   - `stack-ghc96.yaml` beside `stack.yaml` is ignored.
 - [X] T026 [P] [US3] In `waybill-cli/src/scan_fs/package_db/haskell.rs` tests, add `s1678_reason_*` (contracts/reasons.md):
   - With a lock governing the manifest, a dependency not pinned by the lock carries the new snapshot string, never `no stack.yaml.lock fallback`.
