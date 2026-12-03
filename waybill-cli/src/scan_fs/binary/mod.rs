@@ -334,6 +334,9 @@ pub fn read(
     let mut out = Vec::new();
     let mut owned_out: Vec<owned::OwnedBinary> = Vec::new();
     let mut linkage_agg = linkage::LinkageAggregator::new();
+    // Spec 1681: (needing binary, soname) pairs that resolved to a binary in
+    // the tree, applied after the loop once every target's PURL is known.
+    let mut resolved_links: Vec<ResolvedLink> = Vec::new();
     let mut python_collapser = python_collapse::PythonStdlibCollapser::default();
     let mut jdk_collapser = jdk_collapse::JdkCollapser::default();
     let rootfs_kind = detect_rootfs_kind(rootfs);
@@ -424,7 +427,18 @@ pub fn read(
     // scan. Wall time per stage, summed over binaries.
     let mut timing = TierTiming::default();
     let t_discover = std::time::Instant::now();
-    let candidates = discover_binaries(rootfs, claimed_paths, exclude_set, test_inputs);
+    let discovered = discover_binaries(rootfs, claimed_paths, exclude_set, test_inputs);
+    // Spec 1681: links to a binary under the root, by the target's path.
+    let aliases = discovered.aliases;
+    let candidates = discovered.paths;
+    timing.aliases_folded = aliases.values().map(|s| s.len()).sum();
+    // Spec 1681: every discovered binary and every link to one, by its
+    // reported path, to the path of the file it is.
+    let in_tree: std::collections::BTreeMap<std::path::PathBuf, std::path::PathBuf> = candidates
+        .iter()
+        .map(|p| (p.clone(), p.clone()))
+        .chain(aliases.iter().flat_map(|(t, links)| links.iter().map(move |l| (l.clone(), t.clone()))))
+        .collect();
     timing.discover = t_discover.elapsed();
     timing.candidates = candidates.len();
     let t_loop = std::time::Instant::now();
@@ -607,6 +621,12 @@ pub fn read(
             && !rpm_dir_heuristic
             && !go_in_linux
             && python_collapser.try_collapse(&path, rootfs);
+        // Spec 1681: a link's path goes wherever its target's goes.
+        if collapsed_by_python {
+            for alias in aliases.get(&path).into_iter().flatten() {
+                python_collapser.try_collapse(alias, rootfs);
+            }
+        }
 
         // v5 Phase C: JDK umbrella collapse. Same pattern as Python —
         // one `pkg:generic/openjdk@<major>` umbrella per unique Java
@@ -618,6 +638,11 @@ pub fn read(
             && !go_in_linux
             && !collapsed_by_python
             && jdk_collapser.try_collapse(&path, rootfs);
+        if collapsed_by_jdk {
+            for alias in aliases.get(&path).into_iter().flatten() {
+                jdk_collapser.try_collapse(alias, rootfs);
+            }
+        }
 
         // v4 Fix 3 — object files (.o) and static archives (.a) are
         // compilation intermediates, not runtime components. After the
@@ -728,6 +753,13 @@ pub fn read(
                 entry::rename_file_level(&mut file_level, &name);
             }
         }
+        // Spec 1681: the links that lead to this file are its other paths.
+        file_level.extra_source_paths = aliases
+            .get(&path)
+            .into_iter()
+            .flatten()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
         let file_level_purl = file_level.purl.clone();
         // Spec 1536: what an owned binary links and identifies, for
         // `owned::attach`. Unused for every other binary.
@@ -802,6 +834,33 @@ pub fn read(
                             continue;
                         }
                     }
+                    // Spec 1681 (#1805): a library the tree ships is an edge
+                    // to its file, not a soname component. A claimed path
+                    // keeps its pre-1681 handling (FR-008).
+                    let claimed = linkage::soname_resolves_to_claimed(
+                        soname,
+                        rootfs,
+                        claimed_paths,
+                        #[cfg(unix)]
+                        claimed_inodes,
+                    );
+                    if !claimed {
+                        if let Some((target, route)) =
+                            linkage::resolve_in_tree(soname, &path, &scan.runpath, rootfs, &in_tree)
+                        {
+                            match route {
+                                linkage::Route::Standard => timing.sonames_resolved_standard += 1,
+                                linkage::Route::Runpath => timing.sonames_resolved_runpath += 1,
+                            }
+                            resolved_links.push(ResolvedLink {
+                                binary: path.clone(),
+                                target,
+                                soname: soname.clone(),
+                                parent_bom_ref: parent_bom_ref.clone(),
+                            });
+                            continue;
+                        }
+                    }
                     let linked = linkage_agg.add_with_claim_check(
                         soname,
                         &path,
@@ -811,6 +870,9 @@ pub fn read(
                         #[cfg(unix)]
                         claimed_inodes,
                     );
+                    if linked.is_some() {
+                        timing.sonames_unresolved += 1;
+                    }
                     if let (Some(_), Some(purl)) = (owner.as_ref(), linked) {
                         owned_links.insert(purl);
                     }
@@ -1048,6 +1110,7 @@ pub fn read(
         }
     }
 
+    apply_resolved_links(resolved_links, &mut out, &mut owned_out, &mut linkage_agg, &mut timing);
     timing.loop_total = t_loop.elapsed();
     timing.log();
     out.extend(linkage_agg.into_entries());
@@ -1222,12 +1285,74 @@ fn prepare_chunk(
     done.into_iter().map(|(_, p)| p).collect()
 }
 
+/// Spec 1681: a soname one binary needs, resolved to a binary in the tree.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct ResolvedLink {
+    binary: std::path::PathBuf,
+    target: std::path::PathBuf,
+    soname: String,
+    parent_bom_ref: String,
+}
+
+/// Spec 1681 (#1805): each resolved pair becomes a runtime dependency edge
+/// from the needing binary's file component to the target's, through the
+/// exact-PURL `depends` path (`resolve_exact_purl_dep`). An owned binary
+/// (spec 1536) also lists the target among its links. A target that got no
+/// file component (dropped by `read` after discovery) falls back to the
+/// pre-1681 soname component, so nothing is lost (FR-007). Sorted first, so
+/// the order the parallel stage finished in cannot show.
+fn apply_resolved_links(
+    mut links: Vec<ResolvedLink>,
+    out: &mut [PackageDbEntry],
+    owned_out: &mut [owned::OwnedBinary],
+    linkage_agg: &mut linkage::LinkageAggregator,
+    timing: &mut TierTiming,
+) {
+    links.sort();
+    let file_level = |e: &PackageDbEntry| e.purl.as_str().contains("?file-sha256=") && e.parent_purl.is_none();
+    let by_path: std::collections::HashMap<String, usize> = out
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| file_level(e))
+        .map(|(i, e)| (e.source_path.clone(), i))
+        .collect();
+    for link in links {
+        let binary = link.binary.to_string_lossy().into_owned();
+        let target = by_path.get(link.target.to_string_lossy().as_ref()).map(|&i| out[i].purl.as_str().to_string());
+        let owned = owned_out.iter_mut().find(|o| o.path == link.binary);
+        match (target, by_path.get(&binary)) {
+            (Some(target), Some(&i)) => {
+                if out[i].purl.as_str() != target && !out[i].depends.contains(&target) {
+                    out[i].depends.push(target.clone());
+                }
+                if let Some(o) = owned {
+                    o.links.insert(target);
+                }
+            }
+            _ => {
+                let purl = linkage_agg.add(&link.soname, &link.binary, &link.parent_bom_ref);
+                timing.sonames_unresolved += 1;
+                if let Some(o) = owned {
+                    o.links.insert(purl);
+                }
+            }
+        }
+    }
+}
+
 /// Where the binary tier's time goes, one INFO line per scan. Worker stages
 /// are summed over binaries (CPU-like, across threads); `prepare_wall` is
 /// the parallel stage's elapsed time and `serial_ms` the rest of the loop.
 #[derive(Default)]
 struct TierTiming {
     candidates: usize,
+    /// Spec 1681: file links folded into their target's component.
+    aliases_folded: usize,
+    /// Spec 1681: (binary, soname) pairs resolved in the tree, by route,
+    /// and pairs left to a soname component.
+    sonames_resolved_standard: usize,
+    sonames_resolved_runpath: usize,
+    sonames_unresolved: usize,
     bytes: u64,
     discover: std::time::Duration,
     read: std::time::Duration,
@@ -1252,6 +1377,10 @@ impl TierTiming {
         let ms = |d: std::time::Duration| d.as_millis() as u64;
         tracing::info!(
             candidates = self.candidates,
+            aliases_folded = self.aliases_folded,
+            sonames_resolved_standard = self.sonames_resolved_standard,
+            sonames_resolved_runpath = self.sonames_resolved_runpath,
+            sonames_unresolved = self.sonames_unresolved,
             mib_read = self.bytes / (1024 * 1024),
             discover_ms = ms(self.discover),
             prepare_wall_ms = ms(self.prepare_wall),

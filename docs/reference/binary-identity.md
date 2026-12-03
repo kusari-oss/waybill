@@ -42,6 +42,23 @@ and SPDX 3, making cross-image binary dedup, debug-symbol
 correlation, and signing-identity provenance a direct lookup
 regardless of OS.
 
+## Shared-library files and the libraries they need
+
+Spec 1681 (#1805). On an installed tree, a shared library usually ships as a symlink chain: `libx.so -> libx.so.1 -> libx.so.1.2.3`.
+
+- **One component per file.** A file symlink whose target is a binary under the scan root is not a component of its own.
+  - The target's `pkg:generic/<file name>?file-sha256=…` component lists every link path that leads to it, beside its own path: CycloneDX `evidence.occurrences`, and C18 `waybill:source-files` in all three formats.
+  - A link's path goes wherever its target's goes. That includes a collapsed CPython or OpenJDK runtime component. If the target produces no component, neither does the link.
+  - **Unchanged:** a link to a file outside the root, or to a file a package database claims. A dangling or looping link produces nothing. Directory links keep #1056's handling.
+- **A needed library that ships in the tree is an edge.**
+  - **Resolution:** a library a binary imports by a bare name (an ELF `DT_NEEDED` soname, or a bare Mach-O load name) is looked up in the tree. The standard library directories are tried first, then the binary's own `RUNPATH`/`RPATH`, with `$ORIGIN` as the binary's directory and only under the root.
+  - **When it resolves:** the binary gets a runtime dependency edge to that file's component (CycloneDX `dependsOn`, SPDX 2.3 `DEPENDS_ON`, SPDX 3 `dependsOn`), and no `pkg:generic/<soname>` component is made.
+  - **Per binary:** resolution is per needing binary. A soname that resolves for one binary and not another stays a `dynamic-linkage` component that lists only the binaries it does not resolve for.
+  - **Unchanged:** a load path containing `/` (`@rpath/…`, `/usr/lib/…`), and a soname that resolves to a claimed path.
+- **Versions from file names are not used.** On a ROCm SDK, the file name disagreed with the release version in 12 of 40 comparable cases, because it carries the shared-library ABI version (`libMIOpen.so.1.0` for MIOpen 3.5.2).
+
+The binary tier's INFO line `binary tier timing` reports `aliases_folded`, `sonames_resolved_standard`, `sonames_resolved_runpath` and `sonames_unresolved`.
+
 ## Go VCS provenance
 
 Waybill extracts `vcs.revision` (commit SHA), `vcs.time` (RFC 3339
@@ -195,7 +212,7 @@ package management system".
 | Evidence kind | Technique | Why |
 |---|---|---|
 | `embedded-version-string`, `symbol-fingerprint` | `binary-analysis` | read from the binary's bytes or exported symbols |
-| `dynamic-linkage` | `binary-analysis` | a library another binary imports, read from its import list |
+| `dynamic-linkage` | `binary-analysis` | a library another binary imports, read from its import list, that does not resolve to a file in the tree (spec 1681) |
 | `embedded-source-path` | `binary-analysis` | source paths compiled into the binary, attributed to a package |
 | `cargo-auditable`, `elf-note-package`, Go BuildInfo | `manifest-analysis` | a manifest the build toolchain wrote into the binary |
 | `jdk-runtime-collapsed`, `python-stdlib-collapsed` | `manifest-analysis` | identified by the files' install paths; whether `filename` fits better is open |

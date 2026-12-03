@@ -691,41 +691,29 @@ pub(crate) fn names_library(file_name: &str, lname: &str) -> bool {
 /// Live-record index → matched shared-library paths, sorted. A binary is
 /// considered against the records of the deepest prefix holding it, and is
 /// listed only when exactly one library name matches it (FR-010).
+///
+/// Spec 1681 (#1805): a shared-library file component carries the links that
+/// lead to it in `extra_source_paths`. Each of those names is tried too,
+/// after the file's own: a renamed bundled library
+/// (`librocm_sysdeps_drm.so.2`) is named only by its development link
+/// (`libdrm.so`). A match records the file's path, which spec 1645's
+/// `library_identity` compares, and the link path that matched.
 fn match_binaries(live: &[Live], binaries: &[PackageDbEntry]) -> BTreeMap<usize, Vec<String>> {
     let mut out: BTreeMap<usize, Vec<String>> = BTreeMap::new();
     for b in binaries {
         if b.binary_role != Some(BinaryRole::SharedLibrary) {
             continue;
         }
-        let path = Path::new(&b.source_path);
-        let Some(file_name) = path.file_name().and_then(|s| s.to_str()) else {
-            continue;
-        };
-        let Some(deepest) = live
-            .iter()
-            .filter(|l| path.starts_with(&l.prefix))
-            .map(|l| l.prefix.components().count())
-            .max()
-        else {
-            continue;
-        };
-        let in_prefix: Vec<(usize, &Live)> = live
-            .iter()
-            .enumerate()
-            .filter(|(_, l)| path.starts_with(&l.prefix) && l.prefix.components().count() == deepest)
-            .collect();
-        let names: BTreeSet<&str> = in_prefix
-            .iter()
-            .filter(|(_, l)| names_library(file_name, &l.lname))
-            .map(|(_, l)| l.lname.as_str())
-            .collect();
-        if names.len() != 1 {
-            continue;
-        }
-        for (i, l) in &in_prefix {
-            if names.contains(l.lname.as_str()) {
-                out.entry(*i).or_default().push(b.source_path.clone());
+        for candidate in std::iter::once(&b.source_path).chain(&b.extra_source_paths) {
+            let Some(matched) = match_one(live, Path::new(candidate)) else { continue };
+            for i in matched {
+                let paths = out.entry(i).or_default();
+                paths.push(b.source_path.clone());
+                if candidate != &b.source_path {
+                    paths.push(candidate.clone());
+                }
             }
+            break;
         }
     }
     for v in out.values_mut() {
@@ -733,6 +721,31 @@ fn match_binaries(live: &[Live], binaries: &[PackageDbEntry]) -> BTreeMap<usize,
         v.dedup();
     }
     out
+}
+
+/// Spec 1681: the live records `path`'s file name names, within the deepest
+/// prefix holding `path`, when exactly one library name matches (FR-010).
+fn match_one(live: &[Live], path: &Path) -> Option<Vec<usize>> {
+    let file_name = path.file_name().and_then(|s| s.to_str())?;
+    let deepest = live
+        .iter()
+        .filter(|l| path.starts_with(&l.prefix))
+        .map(|l| l.prefix.components().count())
+        .max()?;
+    let in_prefix: Vec<(usize, &Live)> = live
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| path.starts_with(&l.prefix) && l.prefix.components().count() == deepest)
+        .collect();
+    let names: BTreeSet<&str> = in_prefix
+        .iter()
+        .filter(|(_, l)| names_library(file_name, &l.lname))
+        .map(|(_, l)| l.lname.as_str())
+        .collect();
+    if names.len() != 1 {
+        return None;
+    }
+    Some(in_prefix.iter().filter(|(_, l)| names.contains(l.lname.as_str())).map(|(i, _)| *i).collect())
 }
 
 fn entry(l: &Live, depends: Vec<String>, private_only: Vec<String>, binaries: Vec<String>) -> PackageDbEntry {

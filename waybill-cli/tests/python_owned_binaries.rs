@@ -745,8 +745,10 @@ fn us2_owned_go_binary_gets_no_second_diagnostic_component() {
 }
 
 /// Research R1, accepted: a binary the package does not own, linking a
-/// pip-installed library on a standard search path, gets a linkage
-/// component (the pip claim no longer hides it).
+/// pip-installed library on a standard search path, reports the linkage
+/// (the pip claim no longer hides it). Since spec 1681 (#1805) the library
+/// ships in the tree, so the linkage is a dependency edge to its file
+/// component rather than a separate soname component.
 #[test]
 fn us2_unowned_binary_linking_a_pip_library_reports_linkage() {
     let dir = tempfile::tempdir().unwrap();
@@ -758,7 +760,11 @@ fn us2_unowned_binary_linking_a_pip_library_reports_linkage() {
     std::fs::write(&rec, body).unwrap();
     plant(dir.path(), "usr/bin/waybill-fixture-app", &macho_dylib(&["libwaybill-fixture-shared.dylib"], b"\0app\0"));
     let docs = scan(dir.path());
-    assert_eq!(purls_with_prefix(&docs.cdx, "pkg:generic/libwaybill-fixture-shared.dylib").iter().filter(|p| !p.contains("file-sha256")).count(), 1);
+    let cdx = &docs.cdx;
+    assert_eq!(purls_with_prefix(cdx, "pkg:generic/libwaybill-fixture-shared.dylib").iter().filter(|p| !p.contains("file-sha256")).count(), 0);
+    let lib = bom_ref_of(cdx, "pkg:generic/libwaybill-fixture-shared.dylib?file-sha256=");
+    let app = bom_ref_of(cdx, "pkg:generic/waybill-fixture-app?file-sha256=");
+    assert!(depends_on_refs(cdx, app).iter().any(|d| d == lib), "the app depends on the library's file");
 }
 
 // ---------------------------------------------------------------------

@@ -34,7 +34,7 @@ const STANDARD_LIBRARY_DIRS: &[&str] = &[
 /// Check whether `soname` resolves to a path claimed by a package-db
 /// reader. Probes the standard library search paths; returns `true`
 /// at the first claimed hit.
-fn soname_resolves_to_claimed(
+pub(super) fn soname_resolves_to_claimed(
     soname: &str,
     rootfs: &Path,
     claimed: &std::collections::HashSet<PathBuf>,
@@ -52,6 +52,73 @@ fn soname_resolves_to_claimed(
         }
     }
     false
+}
+
+/// How a soname resolved in the scanned tree (spec 1681).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Route {
+    /// Through [`STANDARD_LIBRARY_DIRS`] under the root.
+    Standard,
+    /// Through the needing binary's `RUNPATH`/`RPATH`.
+    Runpath,
+}
+
+/// Spec 1681 (#1805): the binary under the root that `soname`, needed by
+/// `binary`, resolves to, and the route that found it.
+///
+/// `index` maps the absolute reported path of every discovered binary, and
+/// of every link to one, to its target's reported path. The candidates are
+/// tried in order: `<root>/<dir>/<soname>` for each of
+/// [`STANDARD_LIBRARY_DIRS`], then each of `runpath` with `$ORIGIN` (or
+/// `${ORIGIN}`) as `binary`'s directory, kept only when it is absolute and
+/// under the root. The first candidate in `index` wins.
+///
+/// A soname containing `/` is never resolved: that is a Mach-O path load
+/// (`@rpath/…`, `/usr/lib/…`), whose handling is unchanged.
+pub(super) fn resolve_in_tree(
+    soname: &str,
+    binary: &Path,
+    runpath: &[String],
+    root: &Path,
+    index: &std::collections::BTreeMap<PathBuf, PathBuf>,
+) -> Option<(PathBuf, Route)> {
+    if soname.is_empty() || soname.contains('/') {
+        return None;
+    }
+    for dir in STANDARD_LIBRARY_DIRS {
+        if let Some(t) = index.get(&root.join(dir).join(soname)) {
+            return Some((t.clone(), Route::Standard));
+        }
+    }
+    let origin = binary.parent()?.to_string_lossy().into_owned();
+    for entry in runpath {
+        let expanded = entry.replace("${ORIGIN}", &origin).replace("$ORIGIN", &origin);
+        let dir = normalize(Path::new(&expanded));
+        if !dir.is_absolute() || !dir.starts_with(root) {
+            continue;
+        }
+        if let Some(t) = index.get(&dir.join(soname)) {
+            return Some((t.clone(), Route::Runpath));
+        }
+    }
+    None
+}
+
+/// Lexical `.`/`..` removal, without touching the filesystem: the index is
+/// keyed by the walk's reported paths, which are already resolved.
+fn normalize(p: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for c in p.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
 }
 
 /// Accumulates linkage evidence across a scan. Each unique soname
@@ -358,5 +425,46 @@ mod tests {
         let entries = agg.into_entries();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].name, "libmycustom.so.1");
+    }
+
+    // ---- spec 1681: resolve_in_tree ----
+
+    fn index(root: &Path, pairs: &[(&str, &str)]) -> std::collections::BTreeMap<PathBuf, PathBuf> {
+        pairs.iter().map(|(k, v)| (root.join(k), root.join(v))).collect()
+    }
+
+    #[test]
+    fn s1681_standard_dirs_come_first_and_resolve_a_link_to_its_target() {
+        let root = Path::new("/r");
+        let idx = index(root, &[("lib/libx.so.1", "lib/libx.so.1.2.3"), ("opt/app/lib/libx.so.1", "opt/app/lib/libx.so.1")]);
+        let got = resolve_in_tree("libx.so.1", &root.join("opt/app/bin/tool"), &["$ORIGIN/../lib".into()], root, &idx);
+        assert_eq!(got, Some((root.join("lib/libx.so.1.2.3"), Route::Standard)));
+    }
+
+    #[test]
+    fn s1681_runpath_expands_origin_and_stays_under_the_root() {
+        let root = Path::new("/r");
+        let idx = index(root, &[("opt/app/lib/liby.so.2", "opt/app/lib/liby.so.2")]);
+        let tool = root.join("opt/app/bin/tool");
+        assert_eq!(
+            resolve_in_tree("liby.so.2", &tool, &["$ORIGIN/../lib".into()], root, &idx),
+            Some((root.join("opt/app/lib/liby.so.2"), Route::Runpath))
+        );
+        assert_eq!(
+            resolve_in_tree("liby.so.2", &tool, &["${ORIGIN}/../lib".into()], root, &idx),
+            Some((root.join("opt/app/lib/liby.so.2"), Route::Runpath))
+        );
+        assert_eq!(resolve_in_tree("liby.so.2", &tool, &["$ORIGIN/../../../../elsewhere".into()], root, &idx), None);
+        assert_eq!(resolve_in_tree("liby.so.2", &tool, &["relative/lib".into()], root, &idx), None);
+    }
+
+    #[test]
+    fn s1681_absent_and_path_shaped_sonames_do_not_resolve() {
+        let root = Path::new("/r");
+        let idx = index(root, &[("lib/libz.so", "lib/libz.so")]);
+        let b = root.join("bin/b");
+        assert_eq!(resolve_in_tree("libc.so.6", &b, &[], root, &idx), None);
+        assert_eq!(resolve_in_tree("/usr/lib/libz.so", &b, &[], root, &idx), None);
+        assert_eq!(resolve_in_tree("@rpath/libz.so", &b, &["/r/lib".into()], root, &idx), None);
     }
 }

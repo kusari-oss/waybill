@@ -4,8 +4,38 @@
 //! match a known binary magic (ELF / Mach-O / PE). Skips hidden
 //! and build directories; ignores files outside the size envelope.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
+
+/// What [`discover_binaries`] found.
+///
+/// Spec 1681 (#1805): a file symlink whose canonical target is an
+/// unclaimed regular file under the root is not a binary of its own. It is
+/// recorded here as an alias of its target's reported path, and its path
+/// goes wherever the target's goes (the target's component, or a collapsed
+/// runtime's). On a ROCm SDK, 265 components existed only through such
+/// links, as `libx.so -> libx.so.1 -> libx.so.1.2.3`.
+#[derive(Debug, Default)]
+pub(crate) struct Discovered {
+    /// Binaries to analyse, each at its resolved location (#1056).
+    pub(crate) paths: Vec<PathBuf>,
+    /// Reported target path -> reported link paths that lead to it. Only
+    /// targets in `paths`: a link to a target the walk did not return (a
+    /// test input, excluded) is dropped with it.
+    pub(crate) aliases: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
+}
+
+impl Discovered {
+    /// Every path the walk reached, links included: the set
+    /// `discover_binaries` returned before spec 1681. For readers outside
+    /// the binary tier's components (`embedded::embedded_contents`), whose
+    /// documents this spec does not change.
+    pub(crate) fn every_path(self) -> Vec<PathBuf> {
+        let mut out = self.paths;
+        out.extend(self.aliases.into_values().flatten());
+        out
+    }
+}
 
 /// Milestone 054 FR-003: max recursion depth for the `walk_dir`
 /// filesystem traversal. Default ceiling per the spec; not tightened
@@ -55,13 +85,13 @@ pub(super) fn discover_binaries(
     claimed_paths: &HashSet<PathBuf>,
     exclude_set: &crate::scan_fs::package_db::exclude_path::ExclusionSet,
     mut test_inputs: Option<TestInputs<'_>>,
-) -> Vec<PathBuf> {
+) -> Discovered {
     let mut out = Vec::new();
     if root.is_file() {
         if !claimed_paths.contains(root) && is_supported_binary(root) {
             out.push(root.to_path_buf());
         }
-        return out;
+        return Discovered { paths: out, aliases: BTreeMap::new() };
     }
     // Milestone 114: delegates to scan_fs::walk::safe_walk.
     // Milestone 118 (issue #343 / FR-002): thread the operator's
@@ -85,6 +115,10 @@ pub(super) fn discover_binaries(
     // root-relative normalisation still strips the prefix the caller
     // passed.
     let mut resolved = crate::scan_fs::walk::ResolvedPaths::new(root);
+    let canonical_root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    // Spec 1681: (target, link), both as reported, kept below only when the
+    // walk returns the target.
+    let mut links: Vec<(PathBuf, PathBuf)> = Vec::new();
     crate::scan_fs::walk::safe_walk(root, &cfg, |path| {
         // Fast-path skip: claimed by an OS-package reader ⇒ definitely
         // not an unattributed binary. Saves the file-open + magic-byte
@@ -101,6 +135,10 @@ pub(super) fn discover_binaries(
             if claimed_paths.contains(&reported) {
                 return;
             }
+            if let Some(target) = in_root_link_target(path, root, &canonical_root, claimed_paths) {
+                links.push((target, reported));
+                return;
+            }
             if let (Some(t), Some(rel)) = (test_inputs.as_mut(), rel) {
                 let installed = t
                     .installed_prefixes
@@ -114,7 +152,39 @@ pub(super) fn discover_binaries(
             out.push(reported);
         }
     });
-    out
+    let returned: HashSet<&PathBuf> = out.iter().collect();
+    let mut aliases: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
+    for (target, link) in links {
+        if returned.contains(&target) {
+            aliases.entry(target).or_default().insert(link);
+        }
+    }
+    Discovered { paths: out, aliases }
+}
+
+/// Spec 1681: the reported path of the file `path` leads to, when `path` is
+/// a symlink to an unclaimed regular file under the root. `None` for a
+/// regular file, and for a link that leads outside the root or to a claimed
+/// file: those keep their pre-1681 handling (FR-003, FR-008). A dangling or
+/// looping link never gets here (`is_file()` is false).
+fn in_root_link_target(
+    path: &Path,
+    root: &Path,
+    canonical_root: &Path,
+    claimed_paths: &HashSet<PathBuf>,
+) -> Option<PathBuf> {
+    if !std::fs::symlink_metadata(path).ok()?.file_type().is_symlink() {
+        return None;
+    }
+    let canonical = std::fs::canonicalize(path).ok()?;
+    if !canonical.is_file() {
+        return None;
+    }
+    let target = root.join(canonical.strip_prefix(canonical_root).ok()?);
+    if claimed_paths.contains(&target) || claimed_paths.contains(&canonical) {
+        return None;
+    }
+    Some(target)
 }
 
 /// #1524 — directory names that hold toolchain test inputs: core dumps,
@@ -209,7 +279,8 @@ mod tests {
             &std::collections::HashSet::new(),
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             None,
-        );
+        )
+        .paths;
         assert!(result.is_empty());
     }
 
@@ -235,7 +306,8 @@ mod tests {
             &std::collections::HashSet::new(),
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             None,
-        );
+        )
+        .paths;
         assert_eq!(result, vec![tmp.path().join("usr/lib/app/tool")]);
     }
 }
@@ -272,7 +344,8 @@ mod test_input_tests {
             &HashSet::new(),
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             skip.then_some(TestInputs { skipped: &mut skipped, installed_prefixes }),
-        );
+        )
+        .paths;
         found.sort();
         skipped.sort();
         (found, skipped)

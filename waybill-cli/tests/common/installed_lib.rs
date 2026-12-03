@@ -330,6 +330,156 @@ pub fn elf_shared_lib_with_dynsym(rodata: &[u8], defined: &[&str], undefined: &[
     f
 }
 
+/// Spec 1681: an ELF64 file of type `e_type` (2 = `ET_EXEC`, 3 = `ET_DYN`)
+/// whose dynamic linking names libraries the way waybill reads them.
+///
+/// `object`'s ELF `imports()` names a library only through symbol
+/// versioning, not through `DT_NEEDED` alone. So each library in `needed`
+/// gets one undefined `.dynsym` symbol whose `.gnu.version` index points at
+/// a `.gnu.version_r` entry naming the library file. `.dynamic` carries
+/// `DT_NEEDED` for each library, `DT_SONAME` when `soname` is given, and one
+/// `DT_RUNPATH` holding `runpath` joined by `:`. `.rodata` holds `rodata`,
+/// padded to 1024 bytes so the file passes the binary tier's size floor.
+pub fn elf_with_dynamic(e_type: u16, soname: Option<&str>, needed: &[&str], runpath: &[&str], rodata: &[u8]) -> Vec<u8> {
+    const SHT_DYNAMIC: u32 = 6;
+    const SHT_GNU_VERNEED: u32 = 0x6fff_fffe;
+    const SHT_GNU_VERSYM: u32 = 0x6fff_ffff;
+
+    let mut dynstr = vec![0u8];
+    let mut s = |v: &str| {
+        let off = dynstr.len() as u32;
+        dynstr.extend_from_slice(v.as_bytes());
+        dynstr.push(0);
+        off
+    };
+    let libs: Vec<u32> = needed.iter().map(|n| s(n)).collect();
+    let syms: Vec<u32> = (0..needed.len()).map(|i| s(&format!("waybill_fixture_import_{i}"))).collect();
+    let version = s("WAYBILL_FIXTURE_1");
+    let soname_off = soname.map(&mut s);
+    let runpath_off = (!runpath.is_empty()).then(|| s(&runpath.join(":")));
+
+    // .dynsym: the null symbol, then one undefined global function per library.
+    let mut dynsym = vec![0u8; 24];
+    for &name in &syms {
+        dynsym.extend_from_slice(&name.to_le_bytes());
+        dynsym.push(0x12); // STB_GLOBAL << 4 | STT_FUNC
+        dynsym.push(0);
+        dynsym.extend_from_slice(&0u16.to_le_bytes()); // SHN_UNDEF
+        dynsym.extend_from_slice(&0u64.to_le_bytes());
+        dynsym.extend_from_slice(&0u64.to_le_bytes());
+    }
+    // .gnu.version: one index per .dynsym entry; library i is version i + 2.
+    let mut versym = 0u16.to_le_bytes().to_vec();
+    for i in 0..needed.len() {
+        versym.extend_from_slice(&((i + 2) as u16).to_le_bytes());
+    }
+    // .gnu.version_r: one Verneed with one Vernaux per library.
+    let mut verneed = Vec::new();
+    for (i, &file) in libs.iter().enumerate() {
+        let last = i + 1 == libs.len();
+        verneed.extend_from_slice(&1u16.to_le_bytes()); // vn_version
+        verneed.extend_from_slice(&1u16.to_le_bytes()); // vn_cnt
+        verneed.extend_from_slice(&file.to_le_bytes()); // vn_file
+        verneed.extend_from_slice(&16u32.to_le_bytes()); // vn_aux
+        verneed.extend_from_slice(&(if last { 0u32 } else { 32 }).to_le_bytes()); // vn_next
+        verneed.extend_from_slice(&0u32.to_le_bytes()); // vna_hash
+        verneed.extend_from_slice(&0u16.to_le_bytes()); // vna_flags
+        verneed.extend_from_slice(&((i + 2) as u16).to_le_bytes()); // vna_other
+        verneed.extend_from_slice(&version.to_le_bytes()); // vna_name
+        verneed.extend_from_slice(&0u32.to_le_bytes()); // vna_next
+    }
+    // .dynamic
+    let mut dynamic = Vec::new();
+    let mut d = |tag: u64, val: u64| {
+        dynamic.extend_from_slice(&tag.to_le_bytes());
+        dynamic.extend_from_slice(&val.to_le_bytes());
+    };
+    for &lib in &libs {
+        d(1, u64::from(lib)); // DT_NEEDED
+    }
+    if let Some(off) = soname_off {
+        d(14, u64::from(off)); // DT_SONAME
+    }
+    if let Some(off) = runpath_off {
+        d(29, u64::from(off)); // DT_RUNPATH
+    }
+    d(0, 0); // DT_NULL
+
+    let mut shstrtab = vec![0u8];
+    let mut name = |n: &str| {
+        let off = shstrtab.len() as u32;
+        shstrtab.extend_from_slice(n.as_bytes());
+        shstrtab.push(0);
+        off
+    };
+    let names = [".rodata", ".dynsym", ".dynstr", ".gnu.version", ".gnu.version_r", ".dynamic", ".shstrtab"].map(&mut name);
+
+    let align8 = |v: usize| (v + 7) & !7;
+    let mut off = 64usize;
+    let mut place = |len: usize| {
+        let at = off;
+        off = align8(at + len);
+        at
+    };
+    let rodata_len = rodata.len().max(1024);
+    let offs = [
+        place(rodata_len),
+        place(dynsym.len()),
+        place(dynstr.len()),
+        place(versym.len()),
+        place(verneed.len()),
+        place(dynamic.len()),
+        place(shstrtab.len()),
+    ];
+    let shoff = off;
+
+    let mut f = Vec::new();
+    f.extend_from_slice(b"\x7fELF");
+    f.extend_from_slice(&[2, 1, 1, 0]);
+    f.extend_from_slice(&[0u8; 8]);
+    f.extend_from_slice(&e_type.to_le_bytes());
+    f.extend_from_slice(&62u16.to_le_bytes()); // x86_64
+    f.extend_from_slice(&1u32.to_le_bytes());
+    f.extend_from_slice(&0u64.to_le_bytes());
+    f.extend_from_slice(&0u64.to_le_bytes());
+    f.extend_from_slice(&(shoff as u64).to_le_bytes());
+    f.extend_from_slice(&0u32.to_le_bytes());
+    f.extend_from_slice(&64u16.to_le_bytes());
+    f.extend_from_slice(&0u16.to_le_bytes());
+    f.extend_from_slice(&0u16.to_le_bytes());
+    f.extend_from_slice(&64u16.to_le_bytes());
+    f.extend_from_slice(&8u16.to_le_bytes()); // e_shnum
+    f.extend_from_slice(&7u16.to_le_bytes()); // e_shstrndx
+    let contents: [&[u8]; 7] = [rodata, &dynsym, &dynstr, &versym, &verneed, &dynamic, &shstrtab];
+    for (at, bytes) in offs.iter().zip(contents) {
+        f.resize(*at, 0);
+        f.extend_from_slice(bytes);
+    }
+    f.resize(shoff, 0);
+    #[allow(clippy::too_many_arguments)]
+    let mut sh = |name: u32, ty: u32, flags: u64, off: usize, size: usize, link: u32, info: u32, entsize: u64| {
+        f.extend_from_slice(&name.to_le_bytes());
+        f.extend_from_slice(&ty.to_le_bytes());
+        f.extend_from_slice(&flags.to_le_bytes());
+        f.extend_from_slice(&0u64.to_le_bytes());
+        f.extend_from_slice(&(off as u64).to_le_bytes());
+        f.extend_from_slice(&(size as u64).to_le_bytes());
+        f.extend_from_slice(&link.to_le_bytes());
+        f.extend_from_slice(&info.to_le_bytes());
+        f.extend_from_slice(&8u64.to_le_bytes());
+        f.extend_from_slice(&entsize.to_le_bytes());
+    };
+    sh(0, 0, 0, 0, 0, 0, 0, 0);
+    sh(names[0], 1, 2, offs[0], rodata_len, 0, 0, 0); // .rodata
+    sh(names[1], 11, 2, offs[1], dynsym.len(), 3, 1, 24); // .dynsym → .dynstr
+    sh(names[2], 3, 2, offs[2], dynstr.len(), 0, 0, 0); // .dynstr
+    sh(names[3], SHT_GNU_VERSYM, 2, offs[3], versym.len(), 2, 0, 2); // → .dynsym
+    sh(names[4], SHT_GNU_VERNEED, 2, offs[4], verneed.len(), 3, libs.len() as u32, 0); // → .dynstr
+    sh(names[5], SHT_DYNAMIC, 3, offs[5], dynamic.len(), 3, 0, 16); // → .dynstr
+    sh(names[6], 3, 0, offs[6], shstrtab.len(), 0, 0, 0); // .shstrtab
+    f
+}
+
 /// Spec 1647: an ELF64 file of type `e_type` (2 = `ET_EXEC`, 3 = `ET_DYN`)
 /// whose `.rodata` holds `rodata` and whose static symbol table (`.symtab`
 /// with `.strtab`) lists `defined` as global functions in `.rodata` and
