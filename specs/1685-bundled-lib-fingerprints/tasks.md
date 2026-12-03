@@ -142,7 +142,7 @@
   - `CHANGELOG.md`: an Unreleased entry;
   - `CLAUDE.md`: a Recent Changes line, added by hand.
 - [X] T019 Check that `git diff main -- Cargo.lock` adds no package (FR-011). Then run the full gate (`./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`, both `--expect` patterns). Require `GATE_RESULT=pass` and the `Summary` line.
-- [ ] T020 Privacy-grep the diff, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
+- [X] T020 Privacy-grep the diff, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1685-bundled-lib-fingerprints` and `base_ref=main`.
   - **Join:** write `M/join_after.py` (`sdk.json` against `branch.cdx.json`).
   - **Record in `M/after.md`:**
@@ -152,8 +152,8 @@
     - SC-005: the bound, using the `symbols_ms` change. Record whether `symbols_ms` is wall time or summed across threads, and report the wall-clock difference beside it;
     - SC-006: three branch runs identical once serial and timestamp are masked;
     - the counters line.
-- [ ] T021 Dispatch `public-corpus.yml` with `branch=1685-bundled-lib-fingerprints` and `regen_goldens=true`. Verify the log's `scanned commit:` is the branch head, and compare every regenerated golden with T007's predictions (SC-004, 0 mismatches). The predictions contain only matches `M/precision.md` classifies as true, so 0 mismatches is also SC-002's corpus side, and every golden with no predicted change being byte-identical is FR-009. Commit the regenerated goldens only if they differ, and record the result in `M/after.md`.
-- [ ] T022 Close-out:
+- [X] T021 Dispatch `public-corpus.yml` with `branch=1685-bundled-lib-fingerprints` and `regen_goldens=true`. Verify the log's `scanned commit:` is the branch head, and compare every regenerated golden with T007's predictions (SC-004, 0 mismatches). The predictions contain only matches `M/precision.md` classifies as true, so 0 mismatches is also SC-002's corpus side, and every golden with no predicted change being byte-identical is FR-009. Commit the regenerated goldens only if they differ, and record the result in `M/after.md`.
+- [X] T022 Close-out:
   - **Follow-up issues, only where measured:**
     - the existing 7's import-only matches, if T004 found any (FR-012);
     - `libcurl` vs `curl`, if a measured tree shows the pair (research R6).
