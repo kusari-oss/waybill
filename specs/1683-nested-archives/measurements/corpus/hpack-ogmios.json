@@ -1,0 +1,52 @@
+{
+ "records": [
+  {
+   "class_bytes": {
+    "other": 271558
+   },
+   "classes": {
+    "other": 32
+   },
+   "compression": "gzip",
+   "depth": 1,
+   "error": null,
+   "format": "tar",
+   "largest_member": 57204,
+   "members": 32,
+   "nested": [],
+   "path": "clients/TypeScript/docs/ogmios-typedoc-theme.tar.gz",
+   "peak_rss_kib": 23166976,
+   "seconds": 0.001,
+   "size": 77026,
+   "special": {},
+   "uncompressed_bytes": 271558,
+   "unsafe_names": 0
+  }
+ ],
+ "summary": {
+  "by_kind": {
+   "tar/gzip": 1
+  },
+  "depth": {
+   "1": 1
+  },
+  "files": 1181,
+  "largest": {
+   "compression": "gzip",
+   "format": "tar",
+   "members": 32,
+   "path": "clients/TypeScript/docs/ogmios-typedoc-theme.tar.gz",
+   "peak_rss_kib": 23166976,
+   "seconds": 0.001,
+   "size": 77026,
+   "uncompressed_bytes": 271558
+  },
+  "member_class_bytes": {
+   "other": 271558
+  },
+  "member_classes": {
+   "other": 32
+  },
+  "records": 1
+ }
+}

@@ -530,6 +530,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - N/A. In process per scan. (1681-symlinked-library-identity)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `object` 0.36 (ELF header, `.hip_fatbin`), `serde_json` (C250/C251), `tracing`. The LLVM bitstream and offload-bundle readers are std byte parsing. **Zero new Cargo dependencies** (FR-011). (1682-gpu-device-code)
 - N/A. In process per scan. (1682-gpu-device-code)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `tar` 0.4, `flate2` (gzip), `tempfile` (scratch), `sha2`, `serde_json`, `tracing`, `clap`; the scan pipeline itself (`scan_fs::scan_path`) for each opened archive. Probe: Python 3 stdlib, `-I -B`; the SDK and wheel census runs only in the fixture repository's CI. **Zero new Cargo dependencies** (R3). (1683-nested-archives)
+- Per-scan scratch directory (`tempfile::TempDir`), one archive extracted at a time, removed on drop. (1683-nested-archives)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
