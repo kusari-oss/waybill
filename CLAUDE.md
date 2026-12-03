@@ -526,6 +526,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - N/A. Both tables are already embedded; no scan-time network, store or package-database read. (1679-bootstrap-boot-set)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `serde_json`, `tracing`; spec 1653's `build_tree::compile_db::{Resolver, Target}`, spec 1539's wrapper binding and `name_from_archive`, spec 1673's test harness. **Zero new Cargo dependencies** (FR-008). (1680-compile-edge-rule-rank)
 - N/A. All state is in process per scan. (1680-compile-edge-rule-rank)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `scan_fs::walk::{safe_walk, ResolvedPaths}`, `binary::scan::BinaryScan` (`imports`, `runpath`), `binary::linkage::LinkageAggregator`, `binary::owned` (spec 1536), `std::fs::{symlink_metadata, canonicalize}`, `tracing`. Probe: Python 3 stdlib, `-I -B`; the SDK census runs only in the fixture repository's CI. **Zero new Cargo dependencies** (FR-012). (1681-symlinked-library-identity)
+- N/A. In process per scan. (1681-symlinked-library-identity)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
