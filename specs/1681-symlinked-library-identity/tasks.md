@@ -157,7 +157,7 @@ Standing rules for every task:
   ./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh
   ```
   - If an in-repo golden changed, regenerate it with `./scripts/regen-goldens.sh` only after explaining every change against T001.
-- [ ] T023 [US3] Push the branch. Dispatch `measure-full` in `kusari-sandbox/waybill-fixture-therock-sdk` with `waybill_ref=1681-symlinked-library-identity` and `base_ref=main`. Download its artifact, then run:
+- [X] T023 [US3] Push the branch. Dispatch `measure-full` in `kusari-sandbox/waybill-fixture-therock-sdk` with `waybill_ref=1681-symlinked-library-identity` and `base_ref=main`. Download its artifact, then run:
   ```sh
   python3 -I -B measurements/analyze.py <census linkage.json> <branch.cdx.json>
   ```
