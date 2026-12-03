@@ -74,12 +74,11 @@ fn in_read_order(mut binaries: Vec<PathBuf>) -> Vec<PathBuf> {
 pub(crate) fn embedded_contents(path: &Path) -> EmbeddedContents {
     let mut out = EmbeddedContents::default();
     let mut seen: HashSet<String> = HashSet::new();
-    let binaries = in_read_order(super::discover::discover_binaries(
-        path,
-        &HashSet::new(),
-        &ExclusionSet::new_empty(),
-        None,
-    ));
+    // Spec 1681: every path the walk reached, links included, as before;
+    // folding links is the binary tier's concern, not this reader's.
+    let binaries = in_read_order(
+        super::discover::discover_binaries(path, &HashSet::new(), &ExclusionSet::new_empty(), None).every_path(),
+    );
 
     for binary in binaries {
         out.binaries_examined += 1;

@@ -172,7 +172,12 @@ fn d1_symlink_chains_to_different_bytes_stay_apart() {
     d1_tree(dir.path());
     let docs = scan_n(dir.path(), SCANS, &[]);
     for d in &docs {
-        assert_eq!(file_components(d, G).len(), 2, "one file component per hash: {:?}", file_components(d, G));
+        // Spec 1681: each chain is one component, named for the file its
+        // links lead to; none is named for the head link.
+        assert!(file_components(d, G).is_empty(), "no component for the head link: {:?}", file_components(d, G));
+        for real in [format!("{G}.3.0.0"), format!("{G}.2.4.2")] {
+            assert_eq!(file_components(d, &real).len(), 1, "one file component per chain: {real}");
+        }
         assert_nested(d, "pkg:generic/waybill-fixture-gotcha");
         assert_nested(d, "pkg:generic/waybill-fixture-timemory");
     }

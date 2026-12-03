@@ -76,7 +76,7 @@ Standing rules for every task:
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] In `waybill-cli/src/scan_fs/binary/discover.rs`, change `discover_binaries` to return `Discovered { paths: Vec<PathBuf>, aliases: BTreeMap<PathBuf, BTreeSet<PathBuf>> }` (data-model.md).
+- [X] T010 [US1] In `waybill-cli/src/scan_fs/binary/discover.rs`, change `discover_binaries` to return `Discovered { paths: Vec<PathBuf>, aliases: BTreeMap<PathBuf, BTreeSet<PathBuf>> }` (data-model.md).
   - **Classification:** in the `safe_walk` callback, for a path whose `symlink_metadata` is a symlink and which `is_file()`, canonicalize it.
     - **Regular file under the canonical root:** compute the target's reported path the way `ResolvedPaths::relative` reports a file (canonical parent joined with the target's own name, rebased onto `root`).
     - **Claimed target:** keep today's path (FR-008).
@@ -84,13 +84,13 @@ Standing rules for every task:
   - **After the walk:** drop alias entries whose target is not in `paths`.
   - **Not touched:** `walk::ResolvedPaths`.
   - **Callers:** update every caller of `discover_binaries`, and keep the single-file `root.is_file()` path returning no aliases. `binary/embedded.rs::embedded_contents` (the closure tier's binary-contents reader) gets `paths` plus every alias link, the same set as today, so closure documents cannot move (affected-tests.md).
-- [ ] T011 [US1] In `waybill-cli/src/scan_fs/binary/mod.rs::read`, take `Discovered`. A link's path goes wherever its target's goes (spec edge case, data-model.md):
+- [X] T011 [US1] In `waybill-cli/src/scan_fs/binary/mod.rs::read`, take `Discovered`. A link's path goes wherever its target's goes (spec edge case, data-model.md):
   - **File-level entry:** where `make_file_level_component_hashed(&path, …)` builds one, set `extra_source_paths` to the aliases of `path`, as `String`s in the same absolute form as `source_path`, so #1060's normalisation applies.
   - **Collapsed target:** where the CPython or OpenJDK collapser takes `path`, hand it each alias too, through the same call it makes for `path`, so the runtime component's paths keep the link as today.
   - **Dropped target:** for a target dropped in `read` (size bounds, build intermediate, a parse failure, claimed by inode), the aliases produce nothing.
   - **Summary:** count `aliases_folded` for the tier's INFO summary (`TierTiming` or its sibling summary).
-- [ ] T012 [US1] Run `cargo nextest run -p waybill --test binary_symlink_identity` until T005–T009 pass. Run T003's control again.
-- [ ] T013 [US1] Mutations, each must fail at least one US1 test. Record them in `measurements/mutations.md`:
+- [X] T012 [US1] Run `cargo nextest run -p waybill --test binary_symlink_identity` until T005–T009 pass. Run T003's control again.
+- [X] T013 [US1] Mutations, each must fail at least one US1 test. Record them in `measurements/mutations.md`:
   - M1: no folding (push every link);
   - M2: fold without dropping aliases of an unreturned target;
   - M3: order aliases by walk order instead of sorting.

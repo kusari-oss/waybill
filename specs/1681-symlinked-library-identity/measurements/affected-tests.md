@@ -27,4 +27,10 @@ Survey (2026-12-03, branch base `f7c7c35e`): every test that creates a symlink, 
 
 ## Outcomes
 
-*(recorded after T013 and T022)*
+### After US1 (T012)
+
+- **`scan_binary.rs::python_collapse_catches_unversioned_symlink`:** passes, as predicted. The links are handed to the CPython collapser with their target (T011).
+- **`scan_determinism.rs::d1_symlink_chains_to_different_bytes_stay_apart`:** failed, as predicted (0 components named for the head link). Its filter now checks that no component is named for the head link and that there is one component per chain under the real file names. The intent (two chains, two components, both identifications nested) is kept. All 8 `scan_determinism` tests pass.
+- **`binary/discover.rs` and `binary/embedded.rs` unit tests:** 23 of 23 pass.
+
+*(The rest is recorded after T022.)*

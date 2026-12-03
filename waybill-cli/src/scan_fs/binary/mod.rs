@@ -424,7 +424,11 @@ pub fn read(
     // scan. Wall time per stage, summed over binaries.
     let mut timing = TierTiming::default();
     let t_discover = std::time::Instant::now();
-    let candidates = discover_binaries(rootfs, claimed_paths, exclude_set, test_inputs);
+    let discovered = discover_binaries(rootfs, claimed_paths, exclude_set, test_inputs);
+    // Spec 1681: links to a binary under the root, by the target's path.
+    let aliases = discovered.aliases;
+    let candidates = discovered.paths;
+    timing.aliases_folded = aliases.values().map(|s| s.len()).sum();
     timing.discover = t_discover.elapsed();
     timing.candidates = candidates.len();
     let t_loop = std::time::Instant::now();
@@ -607,6 +611,12 @@ pub fn read(
             && !rpm_dir_heuristic
             && !go_in_linux
             && python_collapser.try_collapse(&path, rootfs);
+        // Spec 1681: a link's path goes wherever its target's goes.
+        if collapsed_by_python {
+            for alias in aliases.get(&path).into_iter().flatten() {
+                python_collapser.try_collapse(alias, rootfs);
+            }
+        }
 
         // v5 Phase C: JDK umbrella collapse. Same pattern as Python —
         // one `pkg:generic/openjdk@<major>` umbrella per unique Java
@@ -618,6 +628,11 @@ pub fn read(
             && !go_in_linux
             && !collapsed_by_python
             && jdk_collapser.try_collapse(&path, rootfs);
+        if collapsed_by_jdk {
+            for alias in aliases.get(&path).into_iter().flatten() {
+                jdk_collapser.try_collapse(alias, rootfs);
+            }
+        }
 
         // v4 Fix 3 — object files (.o) and static archives (.a) are
         // compilation intermediates, not runtime components. After the
@@ -728,6 +743,13 @@ pub fn read(
                 entry::rename_file_level(&mut file_level, &name);
             }
         }
+        // Spec 1681: the links that lead to this file are its other paths.
+        file_level.extra_source_paths = aliases
+            .get(&path)
+            .into_iter()
+            .flatten()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
         let file_level_purl = file_level.purl.clone();
         // Spec 1536: what an owned binary links and identifies, for
         // `owned::attach`. Unused for every other binary.
@@ -1228,6 +1250,13 @@ fn prepare_chunk(
 #[derive(Default)]
 struct TierTiming {
     candidates: usize,
+    /// Spec 1681: file links folded into their target's component.
+    aliases_folded: usize,
+    /// Spec 1681: (binary, soname) pairs resolved in the tree, by route,
+    /// and pairs left to a soname component.
+    sonames_resolved_standard: usize,
+    sonames_resolved_runpath: usize,
+    sonames_unresolved: usize,
     bytes: u64,
     discover: std::time::Duration,
     read: std::time::Duration,
@@ -1252,6 +1281,10 @@ impl TierTiming {
         let ms = |d: std::time::Duration| d.as_millis() as u64;
         tracing::info!(
             candidates = self.candidates,
+            aliases_folded = self.aliases_folded,
+            sonames_resolved_standard = self.sonames_resolved_standard,
+            sonames_resolved_runpath = self.sonames_resolved_runpath,
+            sonames_unresolved = self.sonames_unresolved,
             mib_read = self.bytes / (1024 * 1024),
             discover_ms = ms(self.discover),
             prepare_wall_ms = ms(self.prepare_wall),
