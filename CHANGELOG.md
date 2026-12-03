@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Fixed
+
+- **A symlinked shared library is one component, and a needed library that ships in the tree is a dependency edge (#1805, spec 1681).** An installed tree ships a library as a chain (`libx.so -> libx.so.1 -> libx.so.1.2.3`), and each link was its own `pkg:generic/<link name>?file-sha256=` component. Separately, every library a binary imports became a versionless `pkg:generic/<soname>` component, even when the tree ships that library.
+  - **Links:** a link to a binary under the root is now another path of its target's component (occurrences and C18 `waybill:source-files`). Links out of the root, to a claimed file, dangling or looping are unchanged.
+  - **Needed libraries:** a soname that resolves in the tree, through the standard library directories or the binary's `RUNPATH`/`RPATH` with `$ORIGIN`, becomes a runtime `DependsOn` edge to that file's component in all three formats. Resolution is per needing binary. An unresolved soname keeps its `dynamic-linkage` component, listing only the binaries it does not resolve for.
+  - **Versions:** file-name versions are not used. On the ROCm SDK they disagreed with the release version in 12 of 40 comparable cases.
+  - **Measured** on the ROCm SDK fixture (CI only; `specs/1681-symlinked-library-identity/measurements/`): before, 265 components existed only through links, and 25 of 49 soname components resolve in the tree for every binary that needs them (17 only through `RUNPATH`). Corpus goldens are not predicted to change.
+  - Zero new Cargo dependencies.
+
 ### Added
 
 - **`--nix-closure-timeout-secs <N>` sets the closure tier's budget (#1785).**

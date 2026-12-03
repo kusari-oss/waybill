@@ -152,7 +152,7 @@ Standing rules for every task:
 
 **Independent Test**: the regenerated corpus goldens match `corpus-predict.md` (no change), the in-repo goldens move only as T001 predicted, and the SDK re-measurement meets SC-001 to SC-003.
 
-- [ ] T022 [US3] Run the full gate:
+- [X] T022 [US3] Run the full gate:
   ```sh
   ./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh
   ```
@@ -173,8 +173,8 @@ Standing rules for every task:
 
 ## Phase 6: Polish
 
-- [ ] T025 [P] Document links as occurrences and resolved needed libraries as edges in the binary-tier section of `docs/reference/` that describes linkage components (find it with `grep -rln 'linkage' docs/reference/`).
-- [ ] T026 [P] Add a CHANGELOG `[Unreleased]` entry under Fixed, with the SDK before/after numbers from `measurements/after.md`, and a CLAUDE.md Recent Changes line written by hand. Do not run the agent-context script; it truncates CLAUDE.md.
+- [X] T025 [P] Document links as occurrences and resolved needed libraries as edges in the binary-tier section of `docs/reference/` that describes linkage components (find it with `grep -rln 'linkage' docs/reference/`).
+- [X] T026 [P] Add a CHANGELOG `[Unreleased]` entry under Fixed, with the SDK before/after numbers from `measurements/after.md`, and a CLAUDE.md Recent Changes line written by hand. Do not run the agent-context script; it truncates CLAUDE.md.
 - [ ] T027 Close-out: verify each task's claim against the code and measurements, and mark tasks `[X]` only when done. Run the privacy grep over the diff as counts, then open the PR with "Refs #1805".
 
 ## Dependencies & Execution Order

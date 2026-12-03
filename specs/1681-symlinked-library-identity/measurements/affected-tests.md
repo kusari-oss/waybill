@@ -41,4 +41,6 @@ Survey (2026-12-03, branch base `f7c7c35e`): every test that creates a symlink, 
   - **Test change:** the test now asserts the edge, and no soname component. Its intent (the pip claim no longer hides the linkage) is kept.
   - The other 21 `python_owned_binaries` tests pass unchanged.
 
-*(The gate outcome is recorded after T022.)*
+### Gate (T022)
+
+`./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` reported `GATE_RESULT=pass` and `9667 tests run: 9667 passed (1 slow), 56 skipped`. No in-repo golden changed, so no regeneration was needed.
