@@ -534,6 +534,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - Per-scan scratch directory (`tempfile::TempDir`), one archive extracted at a time, removed on drop. (1683-nested-archives)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + One new dependency: `ruzstd` 0.9.1 (`default-features = false, features = ["std"]`; pure Rust, MIT, zero transitive dependencies), for compressed offload bundles and zstd archive streams. Existing: `object`, `serde_json`, `tracing`, `flate2`. Probe: Python 3 stdlib plus `readelf`/`zstd`, `-I -B`, CI only for the SDK. (1684-zstd-offload-bundles)
 - N/A. In process per scan; payloads are read only as far as their entry table (≤ 64 KiB). (1684-zstd-offload-bundles)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only: `object` (`.dynsym`, Mach-O symbols, PE exports), `serde_json`, `tracing`; spec 1645's `library_identity` reconciliation. Measurement only: Python 3 stdlib with `-I -B`, binutils `readelf` (CI, and a `debian` container locally). **Zero new Cargo dependencies** (FR-011). (1685-bundled-lib-fingerprints)
+- N/A. The fingerprint table is `const` data; everything else is in process per scan. (1685-bundled-lib-fingerprints)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
