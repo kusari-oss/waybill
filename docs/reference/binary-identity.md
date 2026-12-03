@@ -59,6 +59,37 @@ Spec 1681 (#1805). On an installed tree, a shared library usually ships as a sym
 
 The binary tier's INFO line `binary tier timing` reports `aliases_folded`, `sonames_resolved_standard`, `sonames_resolved_runpath` and `sonames_unresolved`.
 
+## GPU device code
+
+Spec 1682 (#1533). GPU SDKs ship code that runs on the GPU beside the host binaries. Waybill records it as device code, with the GPU it targets. It does no identity matching for it: this is a vendor's own build output, so the goal is an accurate inventory.
+
+- **AMDGPU code objects** (ELF `e_machine` 224, usually `.hsaco`):
+  - **Type:** the one the ELF header gives, as for any binary (A13; `ET_DYN` is `library`).
+  - **No host linkage:** no `waybill:linkage-kind` (C12), and no linkage observations, so no soname components or edges come from it.
+  - **Target:** C250 `waybill:device-code` names it.
+    - **From the note:** the target ID as the compiler wrote it in the file's `NT_AMDGPU_METADATA` note (`amdhsa.target`), feature suffixes included. A new GPU needs no waybill change.
+    - **Fallback, from the flags:** without a note, `EF_AMDGPU_MACH` (`e_flags & 0xff`) is looked up in LLVM's table, which also keeps the retired `gfx940` and `gfx941`. An unknown value is `unknown-mach-0x<hex>`, never guessed. For the HSA OS ABI, `:sramecc±` / `:xnack±` is added only when a feature is explicitly on or off.
+    - **The table's future home:** the canonical identity dataset (#1667).
+- **LLVM bitcode** (`BC\xC0\xDE`, raw or wrapped):
+  - **What counts:** only a module whose triple names a GPU architecture (`amdgcn`, `r600`, `nvptx`, `nvptx64`, `spirv64`). The triple is read from the module's `MODULE_CODE_TRIPLE` record by a bounded bitstream reader.
+  - **Host bitcode** (such as PostgreSQL's JIT bitcode) is not device code and stays absent.
+  - **Representation:** a `file` component with C10 `llvm-bitcode` and C250 holding the triple.
+- **Clang offload bundles** (`__CLANG_OFFLOAD_BUNDLE__`, or compressed `CCOB`):
+  - **Representation:** a `file` component with C10 `clang-offload-bundle`.
+  - **Uncompressed:** C250 lists every entry ID, the host entry included, and the device targets.
+  - **Compressed:** C250 records the header (version, method, sizes) and `"entries-read": false`. The SDKs measured use zstd, and no decoder is bundled (#1808).
+- **Device code inside a host binary:** a host ELF whose `.hip_fatbin` section holds a bundle gains C251 `waybill:embedded-device-code` (section, size, and entries and targets, or the compressed header). The host is otherwise unchanged. Embedded images are not components.
+- **Not done:**
+  - **Versions:** none comes from a file name or a target.
+  - **Ownership:** device code is not tied to the package that ships it (#1807).
+  - **NVIDIA device code** (`EM_CUDA`): not read. None was found on the SDK measured.
+- **Scope:** device code under a test directory of an installed tree is test-scoped by the existing rules (spec 1533).
+
+The binary tier's INFO line `binary tier device code` counts:
+- `device_code_objects`, `targets_from_note`, `targets_from_flags`, `device_bitcode`, `device_bundles`, `device_bundles_compressed`;
+- `hosts_embedding`, `hosts_embedding_unreadable`;
+- `device_skipped_host_bitcode`, `device_skipped_unreadable`.
+
 ## Go VCS provenance
 
 Waybill extracts `vcs.revision` (commit SHA), `vcs.time` (RFC 3339

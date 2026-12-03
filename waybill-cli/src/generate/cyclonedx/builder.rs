@@ -1577,8 +1577,8 @@ impl CycloneDxBuilder {
         }
         if let Some(ref class) = component.binary_class {
             debug_assert!(
-                matches!(class.as_str(), "elf" | "macho" | "pe"),
-                "waybill:binary-class value '{class}' is not in {{elf, macho, pe}}"
+                matches!(class.as_str(), "elf" | "macho" | "pe" | "llvm-bitcode" | "clang-offload-bundle"),
+                "waybill:binary-class value '{class}' is not in {{elf, macho, pe, llvm-bitcode, clang-offload-bundle}}"
             );
             properties.push(json!({
                 "name": "waybill:binary-class",

@@ -599,6 +599,13 @@ pub(crate) struct BinaryScan {
     /// Spec 1647 census: `exec`, `dyn`, `rel` or `other` for an ELF file;
     /// `None` otherwise. Never emitted.
     pub elf_type: Option<&'static str>,
+    /// Spec 1682: `Some` when the file is an AMDGPU code object. Such a
+    /// file has no host linkage, so `imports` is empty.
+    pub device: Option<(super::device_code::DeviceCode, super::device_code::TargetSource)>,
+    /// Spec 1682: a host ELF's `.hip_fatbin` section, as (section size,
+    /// what it holds). `Err(size)` when the section parses as neither
+    /// bundle form.
+    pub embedded_device: Option<Result<(u64, super::device_code::DeviceCode), u64>>,
     /// ELF `.comment` section's NUL-delimited compiler stamps per
     /// milestone-098 FR-001. Within-binary deduped; per-entry length
     /// capped at 4 KiB; total length capped at 64 KiB with a final
@@ -736,7 +743,8 @@ pub(super) fn make_file_level_component_hashed(
         evidence_kind: None,
         binary_class: Some(scan.binary_class.to_string()),
         binary_stripped: Some(scan.stripped),
-        linkage_kind: Some(linkage),
+        // Spec 1682 FR-002: a GPU code object has no host linkage.
+        linkage_kind: if scan.device.is_some() { None } else { Some(linkage) },
         // G1: milestone 004 US2 R8 cross-link — set when the same
         // bytes carry `runtime/debug.BuildInfo` so downstream
         // consumers can pair the file-level `pkg:generic/<name>`
@@ -761,10 +769,82 @@ pub(super) fn make_file_level_component_hashed(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        extra_annotations: build_binary_identity_annotations(scan),
+        extra_annotations: device_code_annotations(scan, build_binary_identity_annotations(scan)),
         // Milestone 104 — every file-level binary component carries
         // the role classified from the format header.
         binary_role: Some(scan.binary_role),
+    }
+    .with_sha256_placeholder(hash)
+}
+
+/// Spec 1682: C250 on a GPU code object, C251 on a host carrying device
+/// code in `.hip_fatbin`.
+fn device_code_annotations(
+    scan: &BinaryScan,
+    mut bag: std::collections::BTreeMap<String, serde_json::Value>,
+) -> std::collections::BTreeMap<String, serde_json::Value> {
+    use super::device_code::{embedded_wire, DEVICE_CODE_KEY, EMBEDDED_DEVICE_CODE_KEY, HIP_FATBIN_SECTION};
+    if let Some((d, _)) = &scan.device {
+        bag.insert(DEVICE_CODE_KEY.to_string(), d.to_wire());
+    }
+    if let Some(Ok((size, d))) = &scan.embedded_device {
+        bag.insert(EMBEDDED_DEVICE_CODE_KEY.to_string(), embedded_wire(HIP_FATBIN_SECTION, *size, d));
+    }
+    bag
+}
+
+/// Spec 1682: the file-level component of a bitcode file or an offload
+/// bundle. It is a file (role `Object`), has no linkage and no version, and
+/// carries C250; its identity has the same form as every file-level binary.
+pub(super) fn make_device_code_component(
+    path: &Path,
+    sha256: &str,
+    code: &super::device_code::DeviceCode,
+) -> PackageDbEntry {
+    let hash = ContentHash::sha256(sha256).expect("Sha256 hex is always well-formed");
+    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("unknown").to_string();
+    let encoded_filename = waybill_common::types::purl::encode_purl_segment(&filename);
+    let purl = Purl::new(&format!("pkg:generic/{encoded_filename}?file-sha256={sha256}")).unwrap_or_else(|_| {
+        Purl::new(&format!("pkg:generic/binary?file-sha256={sha256}")).expect("bare pkg:generic must parse")
+    });
+    let class = match code.kind {
+        super::device_code::DeviceCodeKind::LlvmBitcode => "llvm-bitcode",
+        _ => "clang-offload-bundle",
+    };
+    let mut extra_annotations = std::collections::BTreeMap::new();
+    extra_annotations.insert(super::device_code::DEVICE_CODE_KEY.to_string(), code.to_wire());
+    PackageDbEntry {
+        extra_source_paths: Vec::new(),
+        depends_ecosystem: None,
+        build_inclusion: None,
+        purl,
+        name: filename,
+        version: String::new(),
+        arch: None,
+        source_path: path.to_string_lossy().into_owned(),
+        depends: Vec::new(),
+        maintainer: None,
+        licenses: vec![],
+        lifecycle_scope: None,
+        requirement_ranges: Vec::new(),
+        source_type: None,
+        sbom_tier: Some("analyzed".to_string()),
+        shade_relocation: None,
+        buildinfo_status: None,
+        evidence_kind: None,
+        binary_class: Some(class.to_string()),
+        binary_stripped: None,
+        linkage_kind: None,
+        detected_go: None,
+        confidence: None,
+        binary_packed: None,
+        raw_version: None,
+        parent_purl: None,
+        npm_role: None,
+        co_owned_by: None,
+        hashes: Vec::new(),
+        extra_annotations,
+        binary_role: Some(waybill_common::resolution::BinaryRole::Object),
     }
     .with_sha256_placeholder(hash)
 }
@@ -1397,6 +1477,8 @@ mod tests {
             symbol_names: Vec::new(),
             anchor_symbols: Vec::new(),
             elf_type: None,
+            device: None,
+            embedded_device: None,
             comment_stamps: Vec::new(),
             macho_build_version: None,
             pe_linker_version: None,

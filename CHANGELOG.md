@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **GPU device code is recorded as device code, with its target (#1533, spec 1682).** On the ROCm SDK fixture (CI only; `specs/1682-gpu-device-code/measurements/`):
+  - **Before:** 433 AMDGPU code objects were host shared libraries with `waybill:linkage-kind=dynamic` and no GPU target. 97 LLVM bitcode device libraries and 109 offload bundles were missing. 713 host binaries' embedded device code was not recorded.
+  - **Code objects:** now carry new row C250 `waybill:device-code` with their GPU target, and no linkage kind. The target comes from the file's own AMDGPU metadata note, so a new GPU needs no waybill change. Without a note it comes from the ELF flags, using a table taken from LLVM.
+  - **Bitcode and bundles:** GPU-triple bitcode and offload bundles are `file` components with C10 `llvm-bitcode` / `clang-offload-bundle` and C250.
+  - **Embedded device code:** hosts with a `.hip_fatbin` section gain new row C251 `waybill:embedded-device-code`.
+  - **Compressed bundles** record header facts only (#1808). Host-triple bitcode stays absent.
+  - Corpus goldens are predicted unchanged. Zero new Cargo dependencies.
 - **A symlinked shared library is one component, and a needed library that ships in the tree is a dependency edge (#1805, spec 1681).** An installed tree ships a library as a chain (`libx.so -> libx.so.1 -> libx.so.1.2.3`), and each link was its own `pkg:generic/<link name>?file-sha256=` component. Separately, every library a binary imports became a versionless `pkg:generic/<soname>` component, even when the tree ships that library.
   - **Links:** a link to a binary under the root is now another path of its target's component (occurrences and C18 `waybill:source-files`). Links out of the root, to a claimed file, dangling or looping are unchanged.
   - **Needed libraries:** a soname that resolves in the tree, through the standard library directories or the binary's `RUNPATH`/`RPATH` with `$ORIGIN`, becomes a runtime `DependsOn` edge to that file's component in all three formats. Resolution is per needing binary. An unresolved soname keeps its `dynamic-linkage` component, listing only the binaries it does not resolve for.
