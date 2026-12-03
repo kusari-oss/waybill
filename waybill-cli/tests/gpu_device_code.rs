@@ -14,7 +14,7 @@ use std::path::Path;
 use std::process::Command;
 
 use common::installed_lib::{
-    amdgpu_code_object, ccob_header, elf_with_dynamic, host_with_hip_fatbin, llvm_bitcode, offload_bundle,
+    amdgpu_code_object, amdgpu_code_object_with_note, ccob_header, elf_with_dynamic, host_with_hip_fatbin, llvm_bitcode, offload_bundle,
     offload_bundle_unpadded, row_all_formats, Docs,
 };
 use corpus_harness_195::layer2_golden::mask_nondeterministic;
@@ -164,6 +164,24 @@ fn us1_code_object_is_device_code_with_its_target() {
     assert_eq!(spdx3_purpose(&s.docs.spdx3, K), Some("library"));
     assert_eq!(row_all_formats(&s.docs, "C250").len(), 1);
     assert_eq!(counter(&s.docs.stderr, "device_code_objects"), 1);
+}
+
+#[test]
+fn us1_the_metadata_note_names_the_target() {
+    // The flags say gfx1150; the note, which the compiler wrote, says
+    // gfx942 with SRAMECC on. The note is used as written.
+    let s = scan_tree(&[(&format!("lib/{K}"), amdgpu_code_object_with_note(0x43, "gfx942:sramecc+"))]);
+    let c = by_name(&s.docs.cdx, K).unwrap();
+    assert_eq!(json_prop(c, C250).unwrap()["targets"], serde_json::json!(["gfx942:sramecc+"]));
+    assert_eq!(counter(&s.docs.stderr, "targets_from_note"), 1);
+    assert_eq!(counter(&s.docs.stderr, "targets_from_flags"), 0);
+}
+
+#[test]
+fn us1_without_a_note_the_flags_name_the_target() {
+    let s = scan_tree(&[(&format!("lib/{K}"), amdgpu_code_object(0x43, 2))]);
+    assert_eq!(counter(&s.docs.stderr, "targets_from_flags"), 1);
+    assert_eq!(counter(&s.docs.stderr, "targets_from_note"), 0);
 }
 
 #[test]

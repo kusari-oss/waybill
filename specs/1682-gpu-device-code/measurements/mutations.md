@@ -17,3 +17,12 @@ Run 2026-12-03 by a script that applies each mutation, runs `cargo nextest run -
 **Not run, equivalent on real data:** M5 ("bundle targets include the host entry"). A host entry ID (`host-x86_64-unknown-linux-gnu-`) has no `--<processor>` part, so even without the `host-` check it contributes no target. The census's 40 host entries all have this form.
 
 **Replaced:** M7 ("`test_scope::kind` ignores C250") targeted code T020 did not need. M7′ (discovery ignores the device-code magics) takes its place.
+
+## Added at review: the metadata note (research R3, revised)
+
+The same filter now runs 34 tests (19 unit and 15 integration), and all 34 pass on the unmutated tree.
+
+| Mutation | Result | Tests that failed |
+|---|---|---|
+| M9 the note is never read | caught (1 failed of 34) | `us1_the_metadata_note_names_the_target` |
+| M10 the flags win over the note | caught (2 failed of 34) | `the_note_is_preferred_and_the_flags_are_the_fallback`, `us1_the_metadata_note_names_the_target` |

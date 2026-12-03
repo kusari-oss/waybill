@@ -262,12 +262,186 @@ pub(crate) fn code_object_target(e_flags: u32, os_abi: u8, abi_version: u8) -> S
     id
 }
 
+/// Where a code object's target came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TargetSource {
+    /// The `amdhsa.target` string of the `NT_AMDGPU_METADATA` note.
+    Note,
+    /// `EF_AMDGPU_MACH` looked up in [`AMDGPU_MACH`], because no note named it.
+    Flags,
+}
+
+/// The target ID an `NT_AMDGPU_METADATA` note names, if any.
+///
+/// `notes` is the content of an ELF `SHT_NOTE` section. Each note is
+/// `namesz`, `descsz`, `type` (little-endian `u32`), the name and the
+/// descriptor, each padded to 4 bytes. The AMDGPU metadata note (name
+/// `AMDGPU`, type 32) holds a msgpack map whose `amdhsa.target` value is
+/// `amdgcn-amd-amdhsa--<target ID>`, the target ID with its feature
+/// suffixes (`gfx90a:sramecc+:xnack-`), as LLVM writes it.
+pub(crate) fn note_target(notes: &[u8]) -> Option<String> {
+    const NT_AMDGPU_METADATA: u32 = 32;
+    let pad4 = |n: usize| n.checked_add(3).map(|v| v & !3);
+    let mut at = 0usize;
+    while at.checked_add(12)? <= notes.len() {
+        let namesz = usize::try_from(u32_at(notes, at)?).ok()?;
+        let descsz = usize::try_from(u32_at(notes, at + 4)?).ok()?;
+        let kind = u32_at(notes, at + 8)?;
+        let name_at = at + 12;
+        let desc_at = name_at.checked_add(pad4(namesz)?)?;
+        let next = desc_at.checked_add(pad4(descsz)?)?;
+        let name = notes.get(name_at..name_at.checked_add(namesz)?)?;
+        if kind == NT_AMDGPU_METADATA && name.strip_suffix(b"\0").unwrap_or(name) == b"AMDGPU" {
+            let desc = notes.get(desc_at..desc_at.checked_add(descsz)?)?;
+            let full = msgpack::map_str(desc, b"amdhsa.target")?;
+            let (_, id) = full.split_once("--")?;
+            return (!id.is_empty()).then(|| id.to_string());
+        }
+        at = next;
+    }
+    None
+}
+
+/// Just enough msgpack to find one string value in a top-level map.
+///
+/// Format: <https://github.com/msgpack/msgpack/blob/master/spec.md>. Every
+/// other value is skipped by its encoded length; nesting is bounded.
+mod msgpack {
+    const MAX_DEPTH: u32 = 32;
+
+    struct Cursor<'a> {
+        b: &'a [u8],
+        at: usize,
+    }
+
+    impl Cursor<'_> {
+        fn byte(&mut self) -> Option<u8> {
+            let v = *self.b.get(self.at)?;
+            self.at += 1;
+            Some(v)
+        }
+        fn uint(&mut self, n: usize) -> Option<usize> {
+            let bytes = self.b.get(self.at..self.at.checked_add(n)?)?;
+            self.at += n;
+            Some(bytes.iter().fold(0usize, |v, &x| (v << 8) | usize::from(x)))
+        }
+        fn take(&mut self, n: usize) -> Option<&[u8]> {
+            let s = self.b.get(self.at..self.at.checked_add(n)?)?;
+            self.at += n;
+            Some(s)
+        }
+
+        /// A string's bytes, or `None` when the next value is not a string.
+        fn str(&mut self) -> Option<&[u8]> {
+            let len = match self.byte()? {
+                t @ 0xa0..=0xbf => usize::from(t & 0x1f),
+                0xd9 => self.uint(1)?,
+                0xda => self.uint(2)?,
+                0xdb => self.uint(4)?,
+                _ => return None,
+            };
+            self.take(len)
+        }
+
+        /// Skips one value of any type.
+        fn skip(&mut self, depth: u32) -> Option<()> {
+            if depth > MAX_DEPTH {
+                return None;
+            }
+            let (items, bytes) = match self.byte()? {
+                0x00..=0x7f | 0xe0..=0xff | 0xc0 | 0xc2 | 0xc3 => (0, 0),
+                t @ 0x80..=0x8f => (2 * usize::from(t & 0x0f), 0),
+                t @ 0x90..=0x9f => (usize::from(t & 0x0f), 0),
+                t @ 0xa0..=0xbf => (0, usize::from(t & 0x1f)),
+                0xc4 | 0xd9 => (0, self.uint(1)?),
+                0xc5 | 0xda => (0, self.uint(2)?),
+                0xc6 | 0xdb => (0, self.uint(4)?),
+                0xc7 => (0, self.uint(1)?.checked_add(1)?),
+                0xc8 => (0, self.uint(2)?.checked_add(1)?),
+                0xc9 => (0, self.uint(4)?.checked_add(1)?),
+                0xca => (0, 4),
+                0xcb => (0, 8),
+                0xcc | 0xd0 => (0, 1),
+                0xcd | 0xd1 => (0, 2),
+                0xce | 0xd2 => (0, 4),
+                0xcf | 0xd3 => (0, 8),
+                0xd4 => (0, 2),
+                0xd5 => (0, 3),
+                0xd6 => (0, 5),
+                0xd7 => (0, 9),
+                0xd8 => (0, 17),
+                0xdc => (self.uint(2)?, 0),
+                0xdd => (self.uint(4)?, 0),
+                0xde => (2 * self.uint(2)?, 0),
+                0xdf => (2usize.checked_mul(self.uint(4)?)?, 0),
+                0xc1 => return None,
+            };
+            self.take(bytes)?;
+            if items > self.b.len() {
+                return None;
+            }
+            for _ in 0..items {
+                self.skip(depth + 1)?;
+            }
+            Some(())
+        }
+    }
+
+    /// The string value of `key` in the top-level map of `b`.
+    pub(super) fn map_str(b: &[u8], key: &[u8]) -> Option<String> {
+        let mut c = Cursor { b, at: 0 };
+        let n = match c.byte()? {
+            t @ 0x80..=0x8f => usize::from(t & 0x0f),
+            0xde => c.uint(2)?,
+            0xdf => c.uint(4)?,
+            _ => return None,
+        };
+        for _ in 0..n {
+            let start = c.at;
+            match c.str() {
+                Some(k) if k == key => return std::str::from_utf8(c.str()?).ok().map(str::to_string),
+                Some(_) => {}
+                // A key that is not a string: skip it whole.
+                None => {
+                    c.at = start;
+                    c.skip(0)?;
+                }
+            }
+            c.skip(0)?;
+        }
+        None
+    }
+}
+
 /// The device code an ELF file *is*: `Some` for an AMDGPU code object.
 ///
 /// Reads `e_machine`, `e_flags`, `EI_OSABI` and `EI_ABIVERSION` from the
-/// raw header, in the file's own class and byte order.
-pub(crate) fn elf_device_code(bytes: &[u8]) -> Option<DeviceCode> {
-    if !bytes.starts_with(b"\x7fELF") {
+/// raw header, in the file's own class and byte order. `note` is the target
+/// ID from the file's `NT_AMDGPU_METADATA` note ([`note_target`]); when
+/// present it is used as written, and the flags are the fallback.
+pub(crate) fn elf_device_code(bytes: &[u8], note: Option<String>) -> Option<(DeviceCode, TargetSource)> {
+    let (machine, flags) = elf_machine_flags(bytes)?;
+    if machine != EM_AMDGPU {
+        return None;
+    }
+    Some(match note {
+        Some(id) => {
+            let mut d = DeviceCode::new(DeviceCodeKind::CodeObject);
+            d.targets.push(id);
+            (d, TargetSource::Note)
+        }
+        None => (code_object(flags, bytes[7], bytes[8]), TargetSource::Flags),
+    })
+}
+
+/// Whether an ELF header names an AMD GPU, so its notes are worth reading.
+pub(crate) fn is_amdgpu_elf(bytes: &[u8]) -> bool {
+    elf_machine_flags(bytes).is_some_and(|(m, _)| m == EM_AMDGPU)
+}
+
+/// `e_machine` and `e_flags`, in the file's own class and byte order.
+fn elf_machine_flags(bytes: &[u8]) -> Option<(u16, u32)> {
+    if !bytes.starts_with(b"\x7fELF") || bytes.len() < 9 {
         return None;
     }
     let (class, data) = (*bytes.get(4)?, *bytes.get(5)?);
@@ -278,12 +452,11 @@ pub(crate) fn elf_device_code(bytes: &[u8]) -> Option<DeviceCode> {
         2 => 48,
         _ => return None,
     };
-    let (machine, flags) = match data {
-        1 => (u16_at(bytes, 18)?, u32_at(bytes, flags_at)?),
-        2 => (u16_be(18)?, u32_be(flags_at)?),
-        _ => return None,
-    };
-    (machine == EM_AMDGPU).then(|| code_object(flags, bytes[7], bytes[8]))
+    match data {
+        1 => Some((u16_at(bytes, 18)?, u32_at(bytes, flags_at)?)),
+        2 => Some((u16_be(18)?, u32_be(flags_at)?)),
+        _ => None,
+    }
 }
 
 /// The device code in an AMDGPU code object's header.
@@ -1008,6 +1181,112 @@ pub(crate) mod tests {
         }
         assert_eq!(bitcode(b"BC\xC0\xDE"), Err(BitcodeSkip::Unreadable));
         assert_eq!(bitcode(b"nonsense"), Err(BitcodeSkip::Unreadable));
+    }
+
+    /// A msgpack string.
+    fn mp_str(out: &mut Vec<u8>, s: &str) {
+        let n = s.len();
+        if n < 32 {
+            out.push(0xa0 | n as u8);
+        } else {
+            out.push(0xd9);
+            out.push(n as u8);
+        }
+        out.extend(s.as_bytes());
+    }
+
+    /// The msgpack LLVM writes for a code object's metadata: the keys in
+    /// sorted order, so `amdhsa.kernels` (with assorted value types) comes
+    /// before `amdhsa.target`.
+    pub(crate) fn amdgpu_metadata(target: &str) -> Vec<u8> {
+        let mut m = vec![0x83];
+        mp_str(&mut m, "amdhsa.kernels");
+        m.push(0x91); // one kernel
+        m.push(0x84); // a map of four
+        mp_str(&mut m, ".name");
+        mp_str(&mut m, "waybill_fixture_kernel");
+        mp_str(&mut m, ".sgpr_count");
+        m.extend([0xcd, 0x01, 0x2c]); // uint16 300
+        mp_str(&mut m, ".uses_dynamic_stack");
+        m.push(0xc2); // false
+        mp_str(&mut m, ".args");
+        m.extend([0x92, 0x81]); // [ {".size": 8}, nil ]
+        mp_str(&mut m, ".size");
+        m.push(0x08);
+        m.push(0xc0);
+        mp_str(&mut m, "amdhsa.target");
+        mp_str(&mut m, target);
+        mp_str(&mut m, "amdhsa.version");
+        m.extend([0x92, 0x01, 0x02]);
+        m
+    }
+
+    /// One ELF note record.
+    pub(crate) fn note(name: &[u8], kind: u32, desc: &[u8]) -> Vec<u8> {
+        let mut v = Vec::new();
+        v.extend((name.len() as u32).to_le_bytes());
+        v.extend((desc.len() as u32).to_le_bytes());
+        v.extend(kind.to_le_bytes());
+        v.extend(name);
+        v.resize(v.len().div_ceil(4) * 4, 0);
+        v.extend(desc);
+        v.resize(v.len().div_ceil(4) * 4, 0);
+        v
+    }
+
+    #[test]
+    fn the_metadata_note_names_the_target_with_its_features() {
+        let mut notes = note(b"GNU\0", 3, &[0xab; 20]); // a build-id note first
+        notes.extend(note(b"AMDGPU\0", 32, &amdgpu_metadata("amdgcn-amd-amdhsa--gfx90a:sramecc+:xnack-")));
+        assert_eq!(note_target(&notes).as_deref(), Some("gfx90a:sramecc+:xnack-"));
+    }
+
+    #[test]
+    fn a_note_that_names_no_target_gives_none() {
+        let wrong_owner = note(b"AMD\0", 32, &amdgpu_metadata("amdgcn-amd-amdhsa--gfx90a"));
+        assert_eq!(note_target(&wrong_owner), None);
+        let wrong_type = note(b"AMDGPU\0", 11, &amdgpu_metadata("amdgcn-amd-amdhsa--gfx90a"));
+        assert_eq!(note_target(&wrong_type), None);
+        let no_id = note(b"AMDGPU\0", 32, &amdgpu_metadata("amdgcn-amd-amdhsa"));
+        assert_eq!(note_target(&no_id), None);
+        let mut cut = amdgpu_metadata("amdgcn-amd-amdhsa--gfx90a");
+        cut.truncate(40);
+        assert_eq!(note_target(&note(b"AMDGPU\0", 32, &cut)), None, "truncated msgpack");
+        assert_eq!(note_target(&[1, 2, 3]), None);
+    }
+
+    #[test]
+    fn deep_msgpack_nesting_is_bounded() {
+        let mut m = vec![0x81];
+        mp_str(&mut m, "amdhsa.kernels");
+        m.extend(std::iter::repeat_n(0x91, 10_000)); // arrays nested 10,000 deep
+        m.push(0xc0);
+        assert_eq!(note_target(&note(b"AMDGPU\0", 32, &m)), None);
+    }
+
+    fn header(e_flags: u32) -> Vec<u8> {
+        let mut h = vec![0u8; 64];
+        h[..4].copy_from_slice(b"\x7fELF");
+        h[4] = 2;
+        h[5] = 1;
+        h[7] = 64;
+        h[8] = 2;
+        h[18..20].copy_from_slice(&EM_AMDGPU.to_le_bytes());
+        h[48..52].copy_from_slice(&e_flags.to_le_bytes());
+        h
+    }
+
+    #[test]
+    fn the_note_is_preferred_and_the_flags_are_the_fallback() {
+        // Flags say gfx1150; the note says gfx942. The note is used as written.
+        let (d, src) = elf_device_code(&header(0x43), Some("gfx942".into())).unwrap();
+        assert_eq!((d.targets, src), (vec!["gfx942".to_string()], TargetSource::Note));
+        let (d, src) = elf_device_code(&header(0x43), None).unwrap();
+        assert_eq!((d.targets, src), (vec!["gfx1150".to_string()], TargetSource::Flags));
+        let mut x86 = header(0);
+        x86[18..20].copy_from_slice(&62u16.to_le_bytes());
+        assert!(elf_device_code(&x86, None).is_none());
+        assert!(!is_amdgpu_elf(&x86));
     }
 
     #[test]

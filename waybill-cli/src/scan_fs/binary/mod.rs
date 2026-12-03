@@ -805,8 +805,12 @@ pub fn read(
             // (milestone 004 US2 R8 flat cross-link).
             let parent_bom_ref = file_level.purl.as_str().to_string();
             // Spec 1682 counters.
-            if let Some(d) = &scan.device {
+            if let Some((d, source)) = &scan.device {
                 timing.count_device(d);
+                match source {
+                    device_code::TargetSource::Note => timing.targets_from_note += 1,
+                    device_code::TargetSource::Flags => timing.targets_from_flags += 1,
+                }
             }
             match &scan.embedded_device {
                 Some(Ok(_)) => timing.hosts_embedding += 1,
@@ -1428,6 +1432,9 @@ struct TierTiming {
     /// Spec 1682: device code recorded, and files with a device-code
     /// magic that were not (FR-008).
     device_code_objects: usize,
+    /// Spec 1682: where each code object's target came from.
+    targets_from_note: usize,
+    targets_from_flags: usize,
     device_bitcode: usize,
     device_bundles: usize,
     device_bundles_compressed: usize,
@@ -1471,6 +1478,8 @@ impl TierTiming {
         let ms = |d: std::time::Duration| d.as_millis() as u64;
         tracing::info!(
             device_code_objects = self.device_code_objects,
+            targets_from_note = self.targets_from_note,
+            targets_from_flags = self.targets_from_flags,
             device_bitcode = self.device_bitcode,
             device_bundles = self.device_bundles,
             device_bundles_compressed = self.device_bundles_compressed,

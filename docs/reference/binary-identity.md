@@ -66,7 +66,10 @@ Spec 1682 (#1533). GPU SDKs ship code that runs on the GPU beside the host binar
 - **AMDGPU code objects** (ELF `e_machine` 224, usually `.hsaco`):
   - **Type:** the one the ELF header gives, as for any binary (A13; `ET_DYN` is `library`).
   - **No host linkage:** no `waybill:linkage-kind` (C12), and no linkage observations, so no soname components or edges come from it.
-  - **Target:** C250 `waybill:device-code` names it, from `EF_AMDGPU_MACH` (`e_flags & 0xff`) in LLVM's table. The table also keeps the retired `gfx940` and `gfx941`, which SDKs still ship. An unknown value is `unknown-mach-0x<hex>`, never guessed. For the HSA OS ABI, `:sramecc±` / `:xnack±` is added only when a feature is explicitly on or off.
+  - **Target:** C250 `waybill:device-code` names it.
+    - **From the note:** the target ID as the compiler wrote it in the file's `NT_AMDGPU_METADATA` note (`amdhsa.target`), feature suffixes included. A new GPU needs no waybill change.
+    - **Fallback, from the flags:** without a note, `EF_AMDGPU_MACH` (`e_flags & 0xff`) is looked up in LLVM's table, which also keeps the retired `gfx940` and `gfx941`. An unknown value is `unknown-mach-0x<hex>`, never guessed. For the HSA OS ABI, `:sramecc±` / `:xnack±` is added only when a feature is explicitly on or off.
+    - **The table's future home:** the canonical identity dataset (#1667).
 - **LLVM bitcode** (`BC\xC0\xDE`, raw or wrapped):
   - **What counts:** only a module whose triple names a GPU architecture (`amdgcn`, `r600`, `nvptx`, `nvptx64`, `spirv64`). The triple is read from the module's `MODULE_CODE_TRIPLE` record by a bounded bitstream reader.
   - **Host bitcode** (such as PostgreSQL's JIT bitcode) is not device code and stays absent.
@@ -83,7 +86,7 @@ Spec 1682 (#1533). GPU SDKs ship code that runs on the GPU beside the host binar
 - **Scope:** device code under a test directory of an installed tree is test-scoped by the existing rules (spec 1533).
 
 The binary tier's INFO line `binary tier device code` counts:
-- `device_code_objects`, `device_bitcode`, `device_bundles`, `device_bundles_compressed`;
+- `device_code_objects`, `targets_from_note`, `targets_from_flags`, `device_bitcode`, `device_bundles`, `device_bundles_compressed`;
 - `hosts_embedding`, `hosts_embedding_unreadable`;
 - `device_skipped_host_bitcode`, `device_skipped_unreadable`.
 

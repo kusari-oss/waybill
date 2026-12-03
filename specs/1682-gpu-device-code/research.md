@@ -70,9 +70,13 @@ From `analyze.py` against run 47027100226:
 
 **Prediction:** all 84 golden files byte-identical. The dispatch verifies it (SC-004).
 
-## R3: GPU target from a code object's ELF header
+## R3: GPU target of a code object: the metadata note first, the ELF flags as fallback
+
+**Revised 2026-12-03, at review.** The first decision read only the flags through a compiled-in table. Every GPU newer than that table would come out as `unknown-mach-0x…` until the table was updated, so the target now comes from what the file says about itself.
 
 **Decision:**
+- **Primary source, the note:** the `amdhsa.target` string of the file's `NT_AMDGPU_METADATA` note (ELF note type 32, owner `AMDGPU`, a msgpack map). The text after `amdgcn-amd-amdhsa--` is the target ID exactly as the compiler wrote it, feature suffixes included (`gfx90a:sramecc+:xnack-`). A new GPU needs no change to waybill. The msgpack reader finds that one key and skips every other value by its encoded length. It is bounded at 32 levels of nesting, and any inconsistency gives no note target.
+- **Fallback, the flags:** used only when no note names a target. That is code object V2, a stripped note, or the one SDK file without the string. The flags are read as follows.
 - **Processor:** from `EF_AMDGPU_MACH = e_flags & 0xff`, looked up in a table embedded in the binary:
   - LLVM's `AMDGPU_MACH_LIST` at the commit above (78 rows, 62 `amdgcn`, including 9 `-generic` targets);
   - plus the two rows LLVM removed in `8615f9aaffd4` (2025-02-19, "Replace gfx940 and gfx941 with gfx942"): `0x40 gfx940` and `0x4b gfx941`, added in `2e2e64df4a4f` and `1fc70210a6a5`. Machine values are never reused, so keeping retired rows is safe.
@@ -80,12 +84,16 @@ From `analyze.py` against run 47027100226:
 - **Features:** with `EI_ABIVERSION` ≥ 2 (V4+), XNACK is `e_flags & 0x300` (0x000 unsupported, 0x100 any, 0x200 off, 0x300 on) and SRAMECC is `e_flags & 0xc00` (0x000, 0x400, 0x800, 0xc00 likewise). `:xnack+` / `:xnack-` / `:sramecc+` / `:sramecc-` is appended only for on or off, in LLVM target-ID order (`sramecc` before `xnack`). With V3 (`EI_ABIVERSION` 1), bits `0x100` (xnack) and `0x200` (sramecc) mean *on*; no "off" is encodable. Older versions get no suffix.
 
 **Rationale:**
+- **A table goes stale; the note does not:** LLVM assigns a new MACH value for every new GPU.
+- **The table's long-term home:** it is identity data, and belongs in the canonical identity dataset (#1667) with the other tables compiled into waybill. Until that exists it stays in code, which matches the plan for #1667 and #1545.
+- **Measured:** the INFO line counts `targets_from_note` and `targets_from_flags`. The SDK re-measure records which source named each target (`measurements/after.md`).
 - **Flags agree with the target strings:** the census found 39 distinct MACH values. All 39 agree with the target string in the same file, and 37 with LLVM's current table; the other 2 are the retired rows.
 - **Every file has flags:** the flags are present in all 433 files, while the string is missing from one.
 - **Features:** none of the SDK's files sets on or off, so the suffix never appears there. It exists so a code object built for `xnack+` is not recorded as the generic processor.
 
 **Alternatives rejected:**
-- **The note metadata** (`NT_AMDGPU_METADATA`, msgpack `amdhsa.target`): it needs a msgpack reader, and it duplicates the flags in every file the census saw.
+- **Flags only** (the first decision): stale for every GPU newer than the table. It was rejected at review.
+- **Reporting a disagreement between note and flags:** the note is the compiler's own statement, and the census found no disagreement in 432 files. A disagreement would show up as a C250 target that differs from the flags, which `after.py` checks against the census.
 - **A raw byte search for the target string:** the string can be absent (1 of 433) and could appear inside any data section.
 
 ## R4: LLVM bitcode, and which bitcode is device code

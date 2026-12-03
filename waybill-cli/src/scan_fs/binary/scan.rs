@@ -407,7 +407,18 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // Spec 1682: an AMDGPU code object is device code. It has no host
     // linkage, so its imports never become linkage observations, soname
     // components or spec 1681 edges.
-    let device = if class == "elf" { super::device_code::elf_device_code(bytes) } else { None };
+    let device = if class == "elf" && super::device_code::is_amdgpu_elf(bytes) {
+        use object::{Object, ObjectSection};
+        // The metadata note names the target as the compiler wrote it; the
+        // header's flags are the fallback (spec 1682 research R3).
+        let note = file
+            .sections()
+            .filter(|s| s.kind() == object::SectionKind::Note)
+            .find_map(|s| s.data().ok().and_then(super::device_code::note_target));
+        super::device_code::elf_device_code(bytes, note)
+    } else {
+        None
+    };
     if device.is_some() {
         imports.clear();
     }

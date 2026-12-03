@@ -756,7 +756,8 @@ fn pad_to_floor(mut v: Vec<u8>) -> Vec<u8> {
 
 /// Spec 1682: a little-endian ELF64 whose header carries `e_type`,
 /// `e_machine`, `e_flags`, `EI_OSABI` and `EI_ABIVERSION`, with the given
-/// sections (all `SHT_PROGBITS`) and a `.shstrtab`.
+/// sections and a `.shstrtab`. A section named `.note*` is `SHT_NOTE`, every
+/// other one `SHT_PROGBITS`.
 pub fn elf_with_sections(e_type: u16, e_machine: u16, e_flags: u32, os_abi: u8, abi_version: u8, sections: &[(&str, &[u8])]) -> Vec<u8> {
     let mut shstrtab = vec![0u8];
     let mut names = Vec::new();
@@ -813,8 +814,8 @@ pub fn elf_with_sections(e_type: u16, e_machine: u16, e_flags: u32, os_abi: u8, 
         f.extend_from_slice(&1u64.to_le_bytes());
         f.extend_from_slice(&0u64.to_le_bytes());
     };
-    for (i, (_, b)) in sections.iter().enumerate() {
-        sh(names[i], 1, offs[i], b.len());
+    for (i, (n, b)) in sections.iter().enumerate() {
+        sh(names[i], if n.starts_with(".note") { 7 } else { 1 }, offs[i], b.len());
     }
     sh(names[sections.len()], 3, offs[sections.len()], shstrtab.len());
     f
@@ -823,6 +824,26 @@ pub fn elf_with_sections(e_type: u16, e_machine: u16, e_flags: u32, os_abi: u8, 
 /// Spec 1682: an AMDGPU code object (`ET_DYN`, `EM_AMDGPU`, HSA OS ABI).
 pub fn amdgpu_code_object(e_flags: u32, abi_version: u8) -> Vec<u8> {
     elf_with_sections(3, 224, e_flags, 64, abi_version, &[(".text", &[0u8; BINARY_SIZE_FLOOR])])
+}
+
+/// Spec 1682: an AMDGPU code object whose `NT_AMDGPU_METADATA` note names
+/// `target_id` (as `amdgcn-amd-amdhsa--<target_id>`), with `e_flags` beside
+/// it, so a test can make the two disagree.
+pub fn amdgpu_code_object_with_note(e_flags: u32, target_id: &str) -> Vec<u8> {
+    let full = format!("amdgcn-amd-amdhsa--{target_id}");
+    let mut meta = vec![0x81, 0xad];
+    meta.extend(b"amdhsa.target");
+    meta.push(0xd9);
+    meta.push(full.len() as u8);
+    meta.extend(full.as_bytes());
+    let mut note = Vec::new();
+    note.extend(7u32.to_le_bytes());
+    note.extend((meta.len() as u32).to_le_bytes());
+    note.extend(32u32.to_le_bytes());
+    note.extend(b"AMDGPU\0\0");
+    note.extend(&meta);
+    note.resize(note.len().div_ceil(4) * 4, 0);
+    elf_with_sections(3, 224, e_flags, 64, 2, &[(".note", &note), (".text", &[0u8; BINARY_SIZE_FLOOR])])
 }
 
 /// Spec 1682: an x86_64 shared library carrying `payload` in `.hip_fatbin`.

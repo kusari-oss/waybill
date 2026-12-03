@@ -18,7 +18,8 @@
 
 **One new module, three hooks:**
 1. **`binary/device_code.rs`:** pure functions over bytes.
-   - `code_object(e_flags, abi_version) -> DeviceCode`, using an embedded MACH table;
+   - `note_target(notes)`: the `amdhsa.target` of the `NT_AMDGPU_METADATA` note, the primary source of a code object's target (R3, revised at review);
+   - `code_object(e_flags, abi_version) -> DeviceCode`, the fallback, using an embedded MACH table (which belongs in #1667);
    - `bitcode(bytes) -> Option<DeviceCode>`, a bounded bitstream reader for `MODULE_CODE_TRIPLE`;
    - `bundle(bytes) -> Option<DeviceCode>`, both forms;
    - a wire encoder for C250 and C251.

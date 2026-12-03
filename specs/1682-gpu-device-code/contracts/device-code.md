@@ -34,6 +34,7 @@ An AMDGPU code object is `elf`.
 **Field rules:**
 - **`kind`:** required: `code-object`, `llvm-bitcode` or `offload-bundle`.
 - **`targets`:** sorted and deduplicated. Omitted when empty. Never derived from a file name.
+  - **Code objects:** the target ID as the file's `NT_AMDGPU_METADATA` note writes it (`amdhsa.target`, after `amdgcn-amd-amdhsa--`). Without a note, it comes from `e_flags` and the embedded table, and an unknown value is `unknown-mach-0x<hex>`.
 - **`triple`:** bitcode only.
 - **`entries`:** an uncompressed bundle's entry IDs, in file order, including the host entry.
 - **`compressed`:** present only for `CCOB`. `size` is absent for version 1, and `method` is `zlib`, `zstd` or `unknown-<n>`.

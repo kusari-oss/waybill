@@ -15,7 +15,7 @@ What one file, or one host binary's embedded section, says about the device code
 | `compressed` | `Option<CompressedHeader>` | `CCOB` header | When set, `entries` and `targets` are empty and `entries_read = false`. |
 
 **Targets, by kind:**
-- **Code object:** one target ID from `e_flags`. The processor is looked up from `EF_AMDGPU_MACH` (`e_flags & 0xff`) in the embedded table (R3). The `:xnack±` / `:sramecc±` suffix comes from the feature bits, only when the value is *on* or *off* (code-object V4+ encoding; V3 bits per R3). An unknown MACH value gives `unknown-mach-0x<hex>`, never a guess.
+- **Code object:** one target ID. It is taken as written from the `amdhsa.target` string of the `NT_AMDGPU_METADATA` note when there is one (R3). Otherwise it comes from `e_flags`: the processor is looked up from `EF_AMDGPU_MACH` (`e_flags & 0xff`) in the embedded table. The `:xnack±` / `:sramecc±` suffix comes from the feature bits, only when the value is *on* or *off* (code-object V4+ encoding; V3 bits per R3). An unknown MACH value gives `unknown-mach-0x<hex>`, never a guess.
 - **Bundle:** the processor part of each device entry's triple (`hipv4-amdgcn-amd-amdhsa--gfx90a` → `gfx90a`). Entries without a `--<processor>` part contribute none.
 - **Bitcode:** none. A module has a triple, not a processor (R4).
 
@@ -59,4 +59,4 @@ What one file, or one host binary's embedded section, says about the device code
 
 Host bitcode is counted separately from unreadable files because it is out of scope, not malformed.
 
-`device_code_objects`, `device_bitcode`, `device_bundles`, `device_bundles_compressed`, `hosts_embedding`, `device_skipped_host_bitcode`, `device_skipped_unreadable`, with the reason counts.
+`device_code_objects`, `targets_from_note`, `targets_from_flags`, `device_bitcode`, `device_bundles`, `device_bundles_compressed`, `hosts_embedding`, `device_skipped_host_bitcode`, `device_skipped_unreadable`, with the reason counts.

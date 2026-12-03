@@ -601,7 +601,7 @@ pub(crate) struct BinaryScan {
     pub elf_type: Option<&'static str>,
     /// Spec 1682: `Some` when the file is an AMDGPU code object. Such a
     /// file has no host linkage, so `imports` is empty.
-    pub device: Option<super::device_code::DeviceCode>,
+    pub device: Option<(super::device_code::DeviceCode, super::device_code::TargetSource)>,
     /// Spec 1682: a host ELF's `.hip_fatbin` section, as (section size,
     /// what it holds). `Err(size)` when the section parses as neither
     /// bundle form.
@@ -784,7 +784,7 @@ fn device_code_annotations(
     mut bag: std::collections::BTreeMap<String, serde_json::Value>,
 ) -> std::collections::BTreeMap<String, serde_json::Value> {
     use super::device_code::{embedded_wire, DEVICE_CODE_KEY, EMBEDDED_DEVICE_CODE_KEY, HIP_FATBIN_SECTION};
-    if let Some(d) = &scan.device {
+    if let Some((d, _)) = &scan.device {
         bag.insert(DEVICE_CODE_KEY.to_string(), d.to_wire());
     }
     if let Some(Ok((size, d))) = &scan.embedded_device {

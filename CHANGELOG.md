@@ -11,7 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 - **GPU device code is recorded as device code, with its target (#1533, spec 1682).** On the ROCm SDK fixture (CI only; `specs/1682-gpu-device-code/measurements/`):
   - **Before:** 433 AMDGPU code objects were host shared libraries with `waybill:linkage-kind=dynamic` and no GPU target. 97 LLVM bitcode device libraries and 109 offload bundles were missing. 713 host binaries' embedded device code was not recorded.
-  - **Code objects:** now carry new row C250 `waybill:device-code` with their GPU target, read from the ELF flags, and no linkage kind.
+  - **Code objects:** now carry new row C250 `waybill:device-code` with their GPU target, and no linkage kind. The target comes from the file's own AMDGPU metadata note, so a new GPU needs no waybill change. Without a note it comes from the ELF flags, using a table taken from LLVM.
   - **Bitcode and bundles:** GPU-triple bitcode and offload bundles are `file` components with C10 `llvm-bitcode` / `clang-offload-bundle` and C250.
   - **Embedded device code:** hosts with a `.hip_fatbin` section gain new row C251 `waybill:embedded-device-code`.
   - **Compressed bundles** record header facts only (#1808). Host-triple bitcode stays absent.
