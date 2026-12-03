@@ -448,7 +448,7 @@ pub fn read(
         }
         match entry::sha256_file(&candidate.path) {
             Ok(sha256) => {
-                out.push(entry::make_archive_component(&candidate.path, &sha256));
+                archive_findings.components.push(entry::make_archive_component(&candidate.path, &sha256));
                 archive_findings.candidates.push(candidate);
             }
             Err(e) => tracing::warn!(path = %candidate.path.display(), error = %e, "archive unreadable; not reported"),

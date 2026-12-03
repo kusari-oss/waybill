@@ -130,6 +130,10 @@ pub struct ArchiveFindings {
     pub(crate) candidates: Vec<ArchiveCandidate>,
     pub(crate) not_opened: Vec<NotOpened>,
     pub(crate) counters: Counters,
+    /// The archives' own file components, kept out of the binary entries
+    /// so that passes over those (the installed-library resolver's
+    /// embedded-path count) do not see them; `scan_path` adds them after.
+    pub(crate) components: Vec<crate::scan_fs::package_db::PackageDbEntry>,
 }
 
 /// A scan of one directory with the parent scan's flags (research R8):

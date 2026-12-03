@@ -104,6 +104,15 @@ fn archive_component<'a>(docs: &'a Docs, path: &str) -> &'a Value {
     let purl = c["purl"].as_str().unwrap();
     let roles = row_all_formats(docs, "A13");
     assert!(roles.contains(&format!("{purl}=archive")), "A13: {roles:?}");
+    // Invariant I8: the empty version is explained (C197).
+    assert_eq!(prop(c, "waybill:version-absence"), Some("by-construction"));
+    assert!(row_all_formats(docs, "C197").iter().any(|v| v.contains("by-construction")), "C197 in every format");
+    // Research R9: when it is unreachable, why. (A directory scan's root
+    // reaches these fixtures' top-level files, so it is usually absent here;
+    // the classifier is unit-tested in `orphan_reason.rs`.)
+    if let Some(reason) = prop(c, "waybill:orphan-reason") {
+        assert_eq!(reason, "unowned-archive", "{c}");
+    }
     c
 }
 
@@ -186,6 +195,33 @@ fn coverage_is_capped() {
             assert_eq!(v["complete_ecosystems"], serde_json::json!([]), "{v}");
         }
     }
+}
+
+/// FR-012: an archive is a component, not a binary; passes over the binary
+/// entries (the installed-library resolver's embedded-path count) must not
+/// see it. Measured on the ROCm SDK: `embedded-paths.read` rose by the four
+/// archives until they were added after those passes.
+#[test]
+fn archives_do_not_move_other_coverage() {
+    // A second library whose compiled-in source paths make the resolver
+    // emit its `embedded-paths` counts.
+    let other = common::installed_lib::elf_shared_lib(b"/build/waybill-fixture-1.2.3/src/waybill_fixture.c\0");
+    let base = vec![
+        ("lib/pkgconfig/waybill-fixture.pc", common::archives::PC.as_bytes().to_vec()),
+        ("lib/libwaybill-fixture.so.1", common::archives::elf()),
+        ("lib/libwaybill-fixture-other.so", other),
+    ];
+    let mut with = base.clone();
+    with.push(("lib/waybill-fixture.xz", xz_stream()));
+    let a = scan_tree(&base, &[]);
+    let b = scan_tree(&with, &[]);
+    let cov = |d: &Docs| common::installed_lib::coverage(d);
+    assert!(
+        cov(&a.docs).is_some_and(|c| c.get("embedded-paths").is_some()),
+        "control: the embedded-path counts are emitted: {:?}",
+        cov(&a.docs)
+    );
+    assert_eq!(cov(&a.docs), cov(&b.docs));
 }
 
 /// Spec Edge Cases: an archive an OS package owns is not reported.
@@ -313,6 +349,23 @@ fn members_equal_extracted_scan() {
     let extracted = set(&b.docs, &|p| p);
     assert!(!from_archive.is_empty());
     assert_eq!(from_archive, extracted);
+}
+
+/// The file tier runs in `scan_cmd`, not `scan_path`: a script inside a tar
+/// must still reach it (measured on the ROCm devel wheel: three scripts
+/// were missing until the archive's sub-scan ran it too).
+#[test]
+fn file_tier_sees_members() {
+    let script = b"#!/bin/sh\necho waybill-fixture\n".to_vec();
+    let archive = tar(&[file("bin/waybill-fixture-run", &script)]);
+    let a = scan_tree(&[("pkg/waybill-fixture-tools.tar", archive)], &[]);
+    let c = component_by_source(&a.docs.cdx, "pkg/waybill-fixture-tools.tar!/bin/waybill-fixture-run").expect("file-tier member");
+    assert_eq!(prop(c, "waybill:component-tier"), Some("file"));
+    let dir = tempfile::tempdir().unwrap();
+    put(&dir.path().join(ROOT), "bin/waybill-fixture-run", &script);
+    let b = scan_args(dir.path(), &[], None);
+    let d = component_by_source(&b.docs.cdx, "bin/waybill-fixture-run").expect("file-tier file");
+    assert_eq!(c["purl"], d["purl"], "the same identity as the extracted file");
 }
 
 // ---------------------------------------------------------------- US3

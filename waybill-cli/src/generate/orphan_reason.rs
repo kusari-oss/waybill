@@ -550,10 +550,13 @@ pub fn classify_orphans(
                 && !c
                     .extra_annotations
                     .contains_key("waybill:closure-member-role"))
-            || c.extra_annotations
+            // Spec 1683: an archive's C197 says why it has no version, not
+            // why nothing reaches it; it takes `unowned-archive` below.
+            || (c.extra_annotations
                 .get("waybill:version-absence")
                 .and_then(|v| v.as_str())
                 == Some("by-construction")
+                && c.binary_role != Some(waybill_common::resolution::BinaryRole::Archive))
             || c.extra_annotations
                 .get("waybill:component-tier")
                 .and_then(|v| v.as_str())
@@ -1779,6 +1782,27 @@ mod tests {
         assert_eq!(code_for(c).as_deref(), Some("unowned-binary"));
         let c = analyzed("pkg:generic/waybill-fixture-z@1", &[]);
         assert_eq!(code_for(c).as_deref(), Some("unowned-binary"), "no files is not all-under");
+    }
+
+    /// Spec 1683 (research R9): an unreachable archive is `unowned-archive`,
+    /// its C197 notwithstanding (C197 explains the version, not the
+    /// reachability); under test data it is `test-data-binary`, as a binary is.
+    #[test]
+    fn s1683_an_archive_is_unowned_archive() {
+        let archive = |files: &[&str]| {
+            let mut c = analyzed("pkg:generic/waybill-fixture.tar?file-sha256=00", files);
+            c.binary_role = Some(waybill_common::resolution::BinaryRole::Archive);
+            c.extra_annotations.insert(
+                "waybill:version-absence".to_string(),
+                serde_json::Value::String("by-construction".to_string()),
+            );
+            c
+        };
+        assert_eq!(code_for(archive(&["pkg/waybill-fixture.tar"])).as_deref(), Some("unowned-archive"));
+        assert_eq!(code_for(archive(&["tests/waybill-fixture.tar"])).as_deref(), Some("test-data-binary"));
+        let mut binary = archive(&["pkg/waybill-fixture.so"]);
+        binary.binary_role = Some(waybill_common::resolution::BinaryRole::SharedLibrary);
+        assert_eq!(code_for(binary).as_deref(), None, "C197 still explains a non-archive");
     }
 
     /// O-7: an earlier code wins by position.

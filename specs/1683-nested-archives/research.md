@@ -83,6 +83,15 @@ Whether #1530 measured another release or counted by name is not known (inferenc
 | `rust-ripgrep` | 5 compressed single files (`bz2`, `gz`, `lz4`, `xz`, `zst`), all under `tests/data/` | none (test-input directory) |
 | the other 23 targets | none | none: byte-identical |
 
+**Correction (measured after the change, `measure-full` run 47159482493): the SDK prediction was wrong.** The SDK's four bzip2 files under `tests/` are not skipped. The test-input rule applies only outside an installed library's prefix, the SDK root is one (spec 1531's records), and binaries under `tests/` are scanned there too.
+
+The branch therefore adds four archive components to the SDK document:
+- each is test-scoped (C62 `test`, test-scope coverage `test-directory` 89 → 93);
+- each appears in C252 as `unsupported-compression`;
+- the cap turns one `complete` assemblies record (2 refs) into `incomplete`.
+
+Every component from `main` is present and unchanged (SC-003), and CPE coverage's `unaddressable` rises by the same four. One count also moved that should not have: installed-library coverage's `embedded-paths.read` rose by four, because the archive components sat among the binary entries the resolver counts. Archive components are now added after that pass (`archives_do_not_move_other_coverage`, mutation M6).
+
 ## R2a: Discovery shares the binary walk
 
 **Decision:** `binary/discover.rs::discover_binaries` also returns archive candidates from the same walk and the same `is_supported_binary` read of the first bytes, extended to 1 KiB for the tar magic at offset 257. A candidate therefore obeys every exclusion a binary does:
@@ -136,7 +145,8 @@ Whether #1530 measured another release or counted by name is not known (inferenc
 **SC-005, as ratios:**
 - **Trees with no archive to open** (the SDK, the corpus but ogmios): scan time stays within the run-to-run spread of `base`. The SDK's three runs gave 22.6, 23.1 and 33.8 s; the first includes cold caches.
 - **The devel wheel:**
-  - **Bound:** median scan time ≤ median(extraction time) + median(scan of the extracted `_devel` tree as a directory) + the spread (max − min) of that directory scan's three runs.
+  - **Bound, revised 2026-12-03 before its second measurement:** median scan time ≤ median(extraction) + median(SHA-256 of the archive) + median(scan of the extracted `_devel` tree as a directory) + the spread (max − min) of that directory scan's runs.
+  - **Why it was revised:** the first bound left out the archive's own hash, which FR-002 requires. That omission was found when the first measurement exceeded it: 12.1 s against 8.1 s, run 47159475013. That run also kept the branch's scratch on the runner's root disk while the baseline extracted to `/mnt`. The second run puts both on the same disk and times the hash alone.
   - **Baseline:** every term is measured by the post-change task (T037) in the same run, three times each. No factor is chosen in advance: the tolerance is the run-to-run spread measured there.
   - **Extraction alone:** 2.85 s median with GNU tar (R1).
   - **The directory scan of the extracted tree:** not yet measured.
@@ -225,6 +235,8 @@ A sub-scan value dropped under "parent only" is counted in the FR-014 line as `s
   - the legacy `waybill:source-files` annotation.
 - **Not rewritten:** paths that a reader embeds inside other annotation values (for example C200's manifest names) stay relative to the archive's root. This is a known limit.
 
+**The file tier.** It runs in `scan_cmd`, not in `scan_path`. The first after-measurement found 3 file-tier components (scripts) inside the devel tar that the archive scan missed: 179 components against the extracted directory's 182, run 47159475013. So each archive's sub-scan now also runs the file-tier walker, with the parent's mode and size limit, deduplicated against that archive's own components (`file_tier_sees_members`, mutation M5). The walker's statistics are not merged into the parent's.
+
 **Known limit:** a binary inside the archive and a library outside it (or the reverse) do not resolve to each other under spec 1681's in-tree linkage. That would need the combined walk rejected above. The devel tar is a self-contained prefix (`lib/`, `include/`, `lib/cmake`, `lib/pkgconfig`; R1), so its own links resolve inside the sub-scan.
 
 **Deduplication:** a member identical to a file elsewhere (US2 AS3) has the same purl and hash. `scan_cmd`'s `deduplicate` already folds such components, so it is one component with both paths. Two identical members in different archives fold the same way (spec Edge Cases).
@@ -234,3 +246,7 @@ A sub-scan value dropped under "parent only" is counted in the FR-014 line as `s
 An archive component has no package that owns it and no edge, so it is unreachable, and invariant I7 requires a reason. The binary-file branch of `orphan_reason.rs` would call it `unowned-binary`, which misnames it.
 
 **Decision:** a new code, `unowned-archive`, in that branch, chosen by `BinaryRole::Archive`. The test-data rule is unchanged: an archive whose every path is under a test-data directory is `test-data-binary`, as a binary there is.
+
+**Invariant I8 (found by the first corpus dispatch, run 47159487257).** The archive component has an empty version and nothing explained it. `hpack-ogmios` failed I8; on `image-postgres16` the same gap was hidden by an existing I8 declaration. An archive has no version to find (FR-011), so it now carries C197 `waybill:version-absence` = `by-construction`.
+
+C197 is also on the orphan classifier's "already explained" list. On an archive it is exempted there: C197 explains the empty version, not why nothing reaches the archive, so an unreachable archive still takes `unowned-archive`.

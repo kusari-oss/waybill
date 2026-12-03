@@ -900,7 +900,12 @@ pub(crate) fn make_archive_component(path: &Path, sha256: &str) -> PackageDbEntr
         npm_role: None,
         co_owned_by: None,
         hashes: vec![hash],
-        extra_annotations: Default::default(),
+        // C197: an archive has no version to find (FR-011: none is taken
+        // from its name), so its empty version is explained (invariant I8).
+        extra_annotations: std::collections::BTreeMap::from([(
+            crate::scan_fs::package_db::pants_resolve::VERSION_ABSENCE_KEY.to_string(),
+            serde_json::Value::String(crate::scan_fs::package_db::pants_resolve::BY_CONSTRUCTION.to_string()),
+        )]),
         binary_role: Some(waybill_common::resolution::BinaryRole::Archive),
     }
 }

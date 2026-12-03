@@ -709,6 +709,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         );
         db_entries.extend(binary_entries);
         archives = archive_findings;
+        let archive_entries = std::mem::take(&mut archives.components);
         // Spec 1534 FR-006: C228, from the findings the binary scan reported.
         {
             let binaries = embedded_findings.values().filter(|f| !f.bundled.is_empty()).count();
@@ -763,6 +764,9 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                 include_test_binaries,
             };
         }
+        // Spec 1683: the archives' own file components, after every pass
+        // over the binary entries above.
+        db_entries.extend(archive_entries);
 
         // Spec 1677 (#1765, #1766): the ecosystems with whole-inventory
         // evidence. CycloneDX `compositions` marks `assemblies` `complete` only

@@ -4023,8 +4023,15 @@ pub async fn execute(
             max_depth: args.archive_max_depth,
         };
         let no_exclusions = scan_fs::package_db::exclude_path::ExclusionSet::default();
+        // The file tier runs in this function, not in `scan_path`, so each
+        // extracted archive gets its own pass, with the parent's mode and
+        // size limit, deduplicated against that archive's own components
+        // (measured on the ROCm devel wheel: 3 file-tier components were
+        // otherwise missing from the archive's members).
+        let file_tier_mode = scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
+            .filter(|m| *m != scan_fs::file_tier::FileInventoryMode::Off);
         let rescan = |dir: &std::path::Path| {
-            scan_fs::scan_path(
+            let mut result = scan_fs::scan_path(
                 dir,
                 effective_codename,
                 args.max_file_size,
@@ -4039,7 +4046,32 @@ pub async fn execute(
                 args.rpm_distro.as_deref(),
                 &no_exclusions,
                 args.no_binary_scan,
-            )
+            )?;
+            if let Some(mode) = &file_tier_mode {
+                let globs = scan_fs::file_tier::content_shape::build_orphan_exclusion_globs();
+                let dedupe = match mode {
+                    scan_fs::file_tier::FileInventoryMode::Full => scan_fs::file_tier::dedupe::DedupeIndex::default(),
+                    _ => scan_fs::file_tier::dedupe::DedupeIndex::build(&result.components)
+                        .with_claimed_paths(&result.binary_test_inputs_skipped),
+                };
+                let restriction = match mode {
+                    scan_fs::file_tier::FileInventoryMode::SourceTree { .. } => {
+                        Some(args.file_inventory_source_shapes.as_ref())
+                    }
+                    _ => None,
+                };
+                let cfg = scan_fs::file_tier::walker::WalkerConfig {
+                    size_limit_bytes: args.file_inventory_size_limit,
+                    exclusion_globs: &globs,
+                    dedupe_index: &dedupe,
+                    exclude_set: &no_exclusions,
+                    source_tree_restriction: restriction,
+                    skip_build_dirs: args.image.is_none(),
+                };
+                let (entries, _stats) = scan_fs::file_tier::walker::walk_file_tier(dir, &cfg);
+                result.components.extend(entries.into_iter().map(|e| e.into_resolved_component()));
+            }
+            Ok(result)
         };
         scan_fs::archive::descend(&mut scan_result, &root_path, &budget, &rescan);
     }

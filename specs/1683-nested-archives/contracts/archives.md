@@ -10,6 +10,10 @@ These catalog changes go in `docs/reference/sbom-format-mapping.md`, and their p
 
 CycloneDX 1.6 has no archive type, so `file` is the closest. Both SPDX versions have a native archive purpose (research R6). The A13 extractor reads an archive from C10 `archive` on the CycloneDX side.
 
+## C197 `waybill:version-absence` (extended)
+
+Every archive component carries `by-construction`. An archive is never versioned from its name (FR-011), so there is no version to find. On an archive, C197 does not count as an orphan explanation: an unreachable archive takes C45 `unowned-archive`.
+
 ## C10 `waybill:binary-class` (extended)
 
 | Value | Meaning |

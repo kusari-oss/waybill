@@ -38,6 +38,8 @@ A `ResolvedComponent` built like a binary file-level component (`entry.rs::make_
 - **evidence:** `source_file_paths = [rel]`;
 - **`binary_role`:** `Archive`, a new `BinaryRole` variant. Through row A13 it gives CycloneDX `file`, SPDX 2.3 `ARCHIVE` and SPDX 3 `archive` (research R6);
 - **C10 `waybill:binary-class`:** `archive`, the CycloneDX-side signal the A13 extractor reads (R6).
+- **C197 `waybill:version-absence`:** `by-construction`, because no version exists to find (invariant I8, R9).
+- **Placement:** added to the scan after the passes over binary entries, so those passes (the installed-library resolver's embedded-path count) never see archives.
 
 Every candidate gets one, opened or not (US2 AS4, FR-002).
 

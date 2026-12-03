@@ -35,7 +35,8 @@ Every archive found is a component:
 | CycloneDX `type` | `file`, with `waybill:binary-class: archive` (C10) |
 | SPDX 2.3 `primaryPackagePurpose` | `ARCHIVE` |
 | SPDX 3 `software_primaryPurpose` | `archive` |
-| `waybill:orphan-reason` | `unowned-archive` (C45), because nothing depends on a file |
+| `waybill:version-absence` | `by-construction` (C197): an archive has no version to find |
+| `waybill:orphan-reason` | `unowned-archive` (C45) when nothing reaches it |
 
 Every archive that is **not** opened is listed at document scope in `waybill:archives-not-opened` (C252), with one of these reasons:
 
@@ -65,6 +66,8 @@ What it holds is merged into the document:
 - A member whose name is absolute or contains `..` is skipped and counted.
 - Links are created only after every file, and only if they resolve inside the archive. On Windows they are not created.
 - Devices and FIFOs are never created.
+
+The file tier (`--file-inventory`) also runs over each opened archive, with the parent's mode.
 
 **Known limit:** a binary inside the archive and a library outside it do not resolve to each other.
 
