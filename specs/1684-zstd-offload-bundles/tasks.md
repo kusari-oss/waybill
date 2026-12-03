@@ -135,14 +135,14 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 - [X] T024 Mutations (SC-007, quickstart table). For each: copy the file aside, apply the mutation, run the named test, restore with `cp`, and check with `cmp`. Never use `git checkout`. Record the results in `specs/1684-zstd-offload-bundles/measurements/mutations.md`.
 - [X] T025 [P] Add a `CHANGELOG.md` entry under Unreleased, covering the compressed-bundle targets, the multi-bundle sections (spec 1682 correction), zstd archives, and the one new dependency. Add a "Recent Changes" line for 1684 to `CLAUDE.md` by hand.
 - [X] T026 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the log's `GATE_RESULT=` and Summary line.
-- [ ] T027 Push the branch and dispatch `measure-full` (`waybill_ref` = the branch, `base_ref` = main) in the fixture repository. Record in `measurements/after.md`:
+- [X] T027 Push the branch and dispatch `measure-full` (`waybill_ref` = the branch, `base_ref` = main) in the fixture repository. Record in `measurements/after.md`:
   - **SC-001:** C250/C251 entries and targets for all 2,785 bundles, checked against `ccob.json`. Write a join script beside the spec, run with `python3 -I -B`, over `ccob.json` and `branch.cdx.json`.
   - **SC-003:** components unchanged apart from C250/C251.
   - **SC-005:** branch median ≤ `base` median + `base` spread + median `head_read_seconds`. Take the last term from the branch runs' INFO lines in the `measure-full` logs.
   - **SC-006:** the three branch runs' CycloneDX documents are identical after masking (the same normalised diff the corpus uses).
-- [ ] T028 Dispatch `public-corpus.yml` with `branch=` the branch and `regen_goldens=true`. Verify the log's `scanned commit:`. Expect 84 of 84 golden files byte-identical (research R2); any difference is a finding to explain, not to accept.
-- [ ] T029 Run the privacy check on every new or changed file and on the fixture-repository commits. Count matches with `grep -c` against the private-repository pattern list held outside the repository, plus tool names. Expect 0.
-- [ ] T030 Close out:
+- [X] T028 Dispatch `public-corpus.yml` with `branch=` the branch and `regen_goldens=true`. Verify the log's `scanned commit:`. Expect 84 of 84 golden files byte-identical (research R2); any difference is a finding to explain, not to accept.
+- [X] T029 Run the privacy check on every new or changed file and on the fixture-repository commits. Count matches with `grep -c` against the private-repository pattern list held outside the repository, plus tool names. Expect 0.
+- [X] T030 Close out:
   - verify each task's claim against the code;
   - tick `checklists/requirements.md`;
   - open the PR, its body ending with the attribution line; `Refs #1808, #1533, #1530, #1543`.
