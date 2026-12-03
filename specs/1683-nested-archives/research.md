@@ -92,6 +92,8 @@ The branch therefore adds four archive components to the SDK document:
 
 Every component from `main` is present and unchanged (SC-003), and CPE coverage's `unaddressable` rises by the same four. One count also moved that should not have: installed-library coverage's `embedded-paths.read` rose by four, because the archive components sat among the binary entries the resolver counts. Archive components are now added after that pass (`archives_do_not_move_other_coverage`, mutation M6).
 
+**Correction for `hpack-ogmios` (corpus run 47165375771):** its tarball was already an anonymous file-tier component. The archive component replaces it, moving it from the file-tier composition group to its own `generic` group, and `waybill:graph-completeness-reason` gains `generic` (one more unreachable component). The predicted set of changed goldens held exactly (9 of 84). See `measurements/after.md`.
+
 ## R2a: Discovery shares the binary walk
 
 **Decision:** `binary/discover.rs::discover_binaries` also returns archive candidates from the same walk and the same `is_supported_binary` read of the first bytes, extended to 1 KiB for the tar magic at offset 257. A candidate therefore obeys every exclusion a binary does:

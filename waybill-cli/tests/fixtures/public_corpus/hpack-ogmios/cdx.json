@@ -5682,7 +5682,6 @@
       "aggregate": "unknown",
       "assemblies": [
         "pkg:generic/file-tier?content-sha256=1e42c2230245b72fa7c34c76555e43cae89677d40bedfdeb5830570cabfe2adb",
-        "pkg:generic/file-tier?content-sha256=28411ca245d3239250692a4e5751dedf13c802872dcb35d7cb6c1ad7574d0107",
         "pkg:generic/file-tier?content-sha256=347d8b1144ac51e1714b99fe439c4115f2c1659a1b459fe3ad7f39418c707299",
         "pkg:generic/file-tier?content-sha256=65bc5e812c951b63d2f091e463553ed72c4a0b36b4415fcc0b43e45250ba00db",
         "pkg:generic/file-tier?content-sha256=6ed85109325267e8cd9c8fb60f6848fb1c2b4a031ac6fb19fcc23f5ae3d17a4e",
@@ -5691,6 +5690,12 @@
         "pkg:generic/file-tier?content-sha256=d56585f800720f6d81a410618c7efa0a39aab2df66f2736f1a363fc71d9bca4a",
         "pkg:generic/file-tier?content-sha256=ed149209f4e817bdd02636250a5753de61aa93f7638d00164fecfb5038239cf0",
         "pkg:generic/file-tier?content-sha256=fa6cf83bf01abd4bf0fc6c01dcd58f286a4bf30b497fe311d7f5023981e0e108"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/ogmios-typedoc-theme.tar.gz?file-sha256=28411ca245d3239250692a4e5751dedf13c802872dcb35d7cb6c1ad7574d0107"
       ]
     },
     {
@@ -6857,7 +6862,6 @@
       "aggregate": "unknown",
       "dependencies": [
         "pkg:generic/file-tier?content-sha256=1e42c2230245b72fa7c34c76555e43cae89677d40bedfdeb5830570cabfe2adb",
-        "pkg:generic/file-tier?content-sha256=28411ca245d3239250692a4e5751dedf13c802872dcb35d7cb6c1ad7574d0107",
         "pkg:generic/file-tier?content-sha256=347d8b1144ac51e1714b99fe439c4115f2c1659a1b459fe3ad7f39418c707299",
         "pkg:generic/file-tier?content-sha256=65bc5e812c951b63d2f091e463553ed72c4a0b36b4415fcc0b43e45250ba00db",
         "pkg:generic/file-tier?content-sha256=6ed85109325267e8cd9c8fb60f6848fb1c2b4a031ac6fb19fcc23f5ae3d17a4e",
@@ -6866,6 +6870,7 @@
         "pkg:generic/file-tier?content-sha256=d56585f800720f6d81a410618c7efa0a39aab2df66f2736f1a363fc71d9bca4a",
         "pkg:generic/file-tier?content-sha256=ed149209f4e817bdd02636250a5753de61aa93f7638d00164fecfb5038239cf0",
         "pkg:generic/file-tier?content-sha256=fa6cf83bf01abd4bf0fc6c01dcd58f286a4bf30b497fe311d7f5023981e0e108",
+        "pkg:generic/ogmios-typedoc-theme.tar.gz?file-sha256=28411ca245d3239250692a4e5751dedf13c802872dcb35d7cb6c1ad7574d0107",
         "pkg:hackage/QuickCheck",
         "pkg:hackage/aeson",
         "pkg:hackage/aeson-pretty",
@@ -8621,6 +8626,9 @@
         "phase": "design"
       },
       {
+        "phase": "post-build"
+      },
+      {
         "phase": "pre-build"
       }
     ],
@@ -8635,7 +8643,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":102,\"excluded_files\":10,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":5,\"with_candidates\":1031}"
+        "value": "{\"addressable_without_cpe\":102,\"excluded_files\":9,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":6,\"with_candidates\":1031}"
       },
       {
         "name": "waybill:git-submodule-coverage",
@@ -8671,7 +8679,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 173 component(s) not reachable from root; transitive-edges-unresolvable: hackage"
+        "value": "orphaned-components-detected: 174 component(s) not reachable from root; transitive-edges-unresolvable: generic, hackage"
       },
       {
         "name": "waybill:workspaces-detected",

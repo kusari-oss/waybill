@@ -86,7 +86,7 @@ A string, not a type: `<rel>!/<member path>`, and for a nested archive `<a>!/<b>
 
 - **Location:** a scratch root from `tempfile::TempDir`, one per scan. It is removed on drop, which covers both success and error paths (FR-009). Each archive gets its own numbered subdirectory, removed as soon as its sub-scan has been merged, so peak disk use is the largest open archive chain, not the sum of all of them.
 - **Members written:**
-  - **Regular files:** created with `create_new`, under a path validated lexically: relative, no `..`, no root or prefix component.
+  - **Regular files:** created (or, for a repeated member name, replaced, as `tar` does) under a path validated lexically: relative, no `..`, no root or prefix component. No link exists under the destination yet, so no write can pass through one.
   - **Directories:** created as needed.
 - **Members not written:**
   - an absolute or escaping name (counted `unsafe-name`);

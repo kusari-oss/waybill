@@ -235,7 +235,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
   Link it from `docs/reference/sbom-format-mapping.md` C252 and from the docs index.
 - [X] T035 [P] Add a `CHANGELOG.md` entry under the unreleased section. Add a "Recent Changes" line for 1683 to `CLAUDE.md` by hand, not with the agent-context script, which truncates the file.
 - [X] T036 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the log's `GATE_RESULT=` and the Summary line.
-- [ ] T037 In the fixture repository's `census-containers.yml`, add a step after extraction: scan the extracted largest archive's tree as a directory with the waybill under test, three times, recording times. This gives R4's SC-005 baseline in the same run. Commit with the `Assisted-by` trailer, then dispatch:
+- [X] T037 In the fixture repository's `census-containers.yml`, add a step after extraction: scan the extracted largest archive's tree as a directory with the waybill under test, three times, recording times. This gives R4's SC-005 baseline in the same run. Commit with the `Assisted-by` trailer, then dispatch:
   - `census-containers` with `base_ref` set to the pushed branch and `devel_sha256=05ae5a21df8909c37e692dd74477ce58b083a740be8b3d857b43ab0808ef4a1a`;
   - `measure-full` with `waybill_ref` set to the branch.
 
@@ -244,9 +244,9 @@ Paths are relative to the repository root. `[P]` means a different file with no 
   - **SC-002:** the wheel's member components equal the extracted-directory scan's.
   - **SC-003:** the SDK's components are unchanged; diff against `measure-full`'s `base`.
   - **SC-005:** the three terms of R4's bound (medians and the directory scan's spread), and whether the wheel's median scan time is within it.
-- [ ] T038 Regenerate the corpus goldens only through the `public-corpus.yml` dispatch at the branch head, and verify the log's `scanned commit:`. Diff with masking and sorting, per the memory note on golden churn. Confirm 0 mismatches against R2's prediction (`hpack-ogmios` ×2 and `image-postgres16` change; the other 75 files are byte-identical). Commit the regenerated goldens.
-- [ ] T039 Privacy check on every new or changed file in the branch and in the fixture-repository commits. Grep, counting with `grep -c`, for the private-repository pattern list held outside the repository, and for tool names. Expect 0, apart from known pre-existing hits. Never write the pattern list into a file.
-- [ ] T040 Close out:
+- [X] T038 Regenerate the corpus goldens only through the `public-corpus.yml` dispatch at the branch head, and verify the log's `scanned commit:`. Diff with masking and sorting, per the memory note on golden churn. Confirm 0 mismatches against R2's prediction (`hpack-ogmios` ×2 and `image-postgres16` change; the other 75 files are byte-identical). Commit the regenerated goldens.
+- [X] T039 Privacy check on every new or changed file in the branch and in the fixture-repository commits. Grep, counting with `grep -c`, for the private-repository pattern list held outside the repository, and for tool names. Expect 0, apart from known pre-existing hits. Never write the pattern list into a file.
+- [X] T040 Close out:
   - verify every task's claim against the code, not only its checkbox;
   - tick `specs/1683-nested-archives/checklists/requirements.md`;
   - open the PR (body ends with the attribution line; `Refs #1530, #1543`).

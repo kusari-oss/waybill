@@ -49720,6 +49720,60 @@
       "version": "1.5.7+dfsg-1"
     },
     {
+      "bom-ref": "pkg:generic/eipp.log.xz?file-sha256=32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "var/log/apt/eipp.log.xz"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7"
+        }
+      ],
+      "name": "eipp.log.xz",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"var/log/apt/eipp.log.xz\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "archive"
+        },
+        {
+          "name": "waybill:layer-digest",
+          "value": "sha256:38b0c48689f9f82863a9e82c853364cbd0f90f3139aad0b0f9ef5f0510eff7bb"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "by-construction"
+        }
+      ],
+      "purl": "pkg:generic/eipp.log.xz?file-sha256=32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7",
+      "type": "file"
+    },
+    {
       "bom-ref": "pkg:generic/gosu?file-sha256=52c8749d0142edd234e9d6bd5237dff2d81e71f43537e2f4f66f75dd4b243dd0",
       "evidence": {
         "identity": [
@@ -54612,7 +54666,7 @@
   ],
   "compositions": [
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "assemblies": [
         "pkg:deb/debian/adduser@3.152?arch=all&distro=debian-13",
         "pkg:deb/debian/apt@3.0.3?arch=amd64&distro=debian-13",
@@ -54756,7 +54810,10 @@
         "pkg:deb/debian/xz-utils@5.8.1-1%2Bdeb13u1?arch=amd64&distro=debian-13",
         "pkg:deb/debian/zlib1g@1.3.dfsg%2Breally1.3.1-1%2Bb1?arch=amd64&distro=debian-13&epoch=1",
         "pkg:deb/debian/zstd@1.5.7%2Bdfsg-1?arch=amd64&distro=debian-13"
-      ],
+      ]
+    },
+    {
+      "aggregate": "complete",
       "dependencies": [
         "pkg:deb/debian/adduser@3.152?arch=all&distro=debian-13",
         "pkg:deb/debian/apt@3.0.3?arch=amd64&distro=debian-13",
@@ -55027,11 +55084,12 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
+        "pkg:generic/eipp.log.xz?file-sha256=32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7",
         "pkg:generic/gosu?file-sha256=52c8749d0142edd234e9d6bd5237dff2d81e71f43537e2f4f66f75dd4b243dd0"
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "assemblies": [
         "pkg:golang/github.com/moby/sys/user@v0.1.0",
         "pkg:golang/golang.org/x/sys@v0.1.0",
@@ -55041,6 +55099,7 @@
     {
       "aggregate": "unknown",
       "dependencies": [
+        "pkg:generic/eipp.log.xz?file-sha256=32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7",
         "pkg:generic/file-tier?content-sha256=01d0ce8ac3b7cd30e42d588bddf13c3cede1c6c696550295bc83922a32938630",
         "pkg:generic/file-tier?content-sha256=03f4a74e0fbd8b7d3e142640464b4c39e92821abb6bf14880fa3c1f43b89ba5a",
         "pkg:generic/file-tier?content-sha256=06f8919ea007066aafcea57d3f89efbbeec10fc3b346cace209ca80eb8576e40",
@@ -55208,6 +55267,7 @@
         "pkg:deb/debian/util-linux@2.41-5?arch=amd64&distro=debian-13",
         "pkg:deb/debian/xz-utils@5.8.1-1%2Bdeb13u1?arch=amd64&distro=debian-13",
         "pkg:deb/debian/zstd@1.5.7%2Bdfsg-1?arch=amd64&distro=debian-13",
+        "pkg:generic/eipp.log.xz?file-sha256=32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7",
         "pkg:generic/file-tier?content-sha256=01d0ce8ac3b7cd30e42d588bddf13c3cede1c6c696550295bc83922a32938630",
         "pkg:generic/file-tier?content-sha256=03f4a74e0fbd8b7d3e142640464b4c39e92821abb6bf14880fa3c1f43b89ba5a",
         "pkg:generic/file-tier?content-sha256=06f8919ea007066aafcea57d3f89efbbeec10fc3b346cace209ca80eb8576e40",
@@ -56373,6 +56433,10 @@
     },
     {
       "dependsOn": [],
+      "ref": "pkg:generic/eipp.log.xz?file-sha256=32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7"
+    },
+    {
+      "dependsOn": [],
       "ref": "pkg:generic/file-tier?content-sha256=01d0ce8ac3b7cd30e42d588bddf13c3cede1c6c696550295bc83922a32938630"
     },
     {
@@ -56902,11 +56966,15 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":117,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":145}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":117,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":145}"
       },
       {
         "name": "waybill:installed-library-coverage",
         "value": "{\"cmake-version\":{\"emitted\":0,\"read\":1},\"pkg-config\":{\"emitted\":0,\"read\":1},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":2,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+      },
+      {
+        "name": "waybill:archives-not-opened",
+        "value": "[{\"compression\":\"xz\",\"format\":\"stream\",\"path\":\"var/log/apt/eipp.log.xz\",\"reason\":\"unsupported-compression\"}]"
       },
       {
         "name": "waybill:file-inventory-skipped-oversize",
