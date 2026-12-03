@@ -60,16 +60,16 @@
 
 ## Phase 2: Foundation
 
-- [ ] T008 [P] Add `defined_symbols: Vec<String>` to `BinaryScan` (`B/entry.rs`) and fill it in `B/scan.rs` beside `symbol_names` (research R3): ELF `.dynsym` entries that are not undefined. It stays empty for Mach-O and PE.
+- [X] T008 [P] Add `defined_symbols: Vec<String>` to `BinaryScan` (`B/entry.rs`) and fill it in `B/scan.rs` beside `symbol_names` (research R3): ELF `.dynsym` entries that are not undefined. It stays empty for Mach-O and PE.
 
   Unit tests `s1685_defined_symbols_*` in `B/scan.rs` cover:
   - defined vs. undefined on an ELF built with `elf_shared_lib_with_dynsym`;
   - that `symbol_names` is unchanged;
   - that a Mach-O file's `defined_symbols` is empty.
-- [ ] T009 [P] Create `B/bundled_fingerprints.rs` with `BundledFingerprint`, `Provenance` and `BUNDLED_LIBRARIES`, filled from `M/selection.md` and `M/api-sources.md`, and register it in `B/mod.rs`.
+- [X] T009 [P] Create `B/bundled_fingerprints.rs` with `BundledFingerprint`, `Provenance` and `BUNDLED_LIBRARIES`, filled from `M/selection.md` and `M/api-sources.md`, and register it in `B/mod.rs`.
   - **Table tests (`s1685_table_*`):** symbols sorted, unique and at most 12; `6 ≤ required ≤ symbols.len()`; `record_names` non-empty; `library` equals `CuratedLibrary::slug()` where `CuratedLibrary::from_slug(library)` exists; provenance fields non-empty, with each `sha256` 64 hex digits.
   - **Guard:** a count test whose comment names spec 1685 and says what a new entry needs.
-- [ ] T010 [P] Add `elf_bundled_lib(soname, defined, undefined, private_version)` to `waybill-cli/tests/common/installed_lib.rs` (research R10). It produces an ELF shared library with a `.dynamic` `DT_SONAME`, a `.dynsym`/`.dynstr`, and a `.gnu.version_d` defining the private version.
+- [X] T010 [P] Add `elf_bundled_lib(soname, defined, undefined, private_version)` to `waybill-cli/tests/common/installed_lib.rs` (research R10). It produces an ELF shared library with a `.dynamic` `DT_SONAME`, a `.dynsym`/`.dynstr`, and a `.gnu.version_d` defining the private version.
   - **Built from:** `elf_with_tables` and `elf_with_dynamic`.
   - **Self-test:** a test reading it back through `object` checks the soname, the defined and undefined counts, and the version-definition name.
 
@@ -78,18 +78,18 @@
 **Goal**: a file defining at least `required` of a bundled library's symbols is identified as `pkg:generic/<library>`, with no version.
 **Independent test**: a `libwaybill-fixture_<x>.so.N` with a private symbol version, exporting one library's selected symbols, yields that component in all three formats.
 
-- [ ] T011 [US1] Implement `match_defined(defined: &[String]) -> Vec<SymbolFingerprintMatch>` in `B/bundled_fingerprints.rs`:
+- [X] T011 [US1] Implement `match_defined(defined: &[String]) -> Vec<SymbolFingerprintMatch>` in `B/bundled_fingerprints.rs`:
   - `target_purl = pkg:generic/<library>`, `corpus_sha_annotation: None`;
   - `also_matched` among this table's matches on overlapping symbols, using the existing FR-013 rule, sorted;
   - output in table order.
 
   Unit tests `s1685_match_*` cover: at the required count; one below it; two libraries in one file; and that the output is independent of the input symbol order.
-- [ ] T012 [US1] Wire it into `B/mod.rs`, after the existing fingerprint scan, at the `symbol_matches` loop (`B/mod.rs:1024`):
+- [X] T012 [US1] Wire it into `B/mod.rs`, after the existing fingerprint scan, at the `symbol_matches` loop (`B/mod.rs:1024`):
   - the table is matched on `scan.defined_symbols` regardless of `external_corpus`;
   - each match goes through the existing `by_library` corroboration, then `symbol_match_to_entry`.
 
   Add the INFO line `binary tier bundled-library fingerprints` (`matched`, `corroborated`, `per_library`) to `TierTiming`. Its `merged` / `name_unrelated` / `ambiguous` counts are filled by T016.
-- [ ] T013 [US1] Write integration tests in `waybill-cli/tests/bundled_fingerprints.rs` (`s1685_us1_*`):
+- [X] T013 [US1] Write integration tests in `waybill-cli/tests/bundled_fingerprints.rs` (`s1685_us1_*`):
   - **Identification, for every selected library:** a fixture built with T010's helper (renamed soname, private version, the selected symbols) gives one `pkg:generic/<library>` component with no version, `waybill:fingerprint-symbols-matched` = `n/n`, and `assert_parity` across CycloneDX, SPDX 2.3 and SPDX 3.
   - **Corroboration:** a fixture also carrying liblzma's curated version string gives one versioned `liblzma` component carrying `waybill:fingerprint-symbols-matched`, not two components.
   - **The external corpus:** with the external corpus opted in, the new table still applies (FR-005). Use `WAYBILL_FINGERPRINTS_CORPUS=1` with `--offline` and a cache miss, through the shared `EnvGuard`. Before writing it, verify the variable names in `B/fingerprints/mod.rs` and `B/fingerprints/cache.rs`; only `WAYBILL_FINGERPRINTS_CORPUS` (`mod.rs:140`) has been seen so far.
@@ -102,7 +102,7 @@
 **Goal**: no identification from too few symbols, from imports, or from another library.
 **Independent test**: the fixtures below produce no component for the target library.
 
-- [ ] T014 [US3] Write integration tests in `waybill-cli/tests/bundled_fingerprints.rs` (`s1685_us3_*`):
+- [X] T014 [US3] Write integration tests in `waybill-cli/tests/bundled_fingerprints.rs` (`s1685_us3_*`):
   - **Below the required count:** a file defining `required − 1` of a library's symbols gives no component.
   - **Imports only (FR-012):** a program importing every selected symbol and defining none gives no component.
   - **The existing 7 unchanged:** a program importing zlib's 10 symbols still yields `pkg:generic/zlib`, as today.
@@ -114,13 +114,13 @@
 **Goal**: a fingerprint match on a file an installed-library record lists becomes evidence on the record's component.
 **Independent test**: a bundled libdrm with a pkg-config record listing the file gives exactly one libdrm component, with the record's version.
 
-- [ ] T015 [US2] Extend `waybill-cli/src/scan_fs/library_identity.rs` (research R7). `findings()` also yields a finding for each entry with `evidence_kind = "symbol-fingerprint"` whose `name` is a `BUNDLED_LIBRARIES` library, matched against the records that list its file and qualifying by `record_names`.
+- [X] T015 [US2] Extend `waybill-cli/src/scan_fs/library_identity.rs` (research R7). `findings()` also yields a finding for each entry with `evidence_kind = "symbol-fingerprint"` whose `name` is a `BUNDLED_LIBRARIES` library, matched against the records that list its file and qualifying by `record_names`.
   - **`reconcile()` on `merge`:** the fingerprint entry takes the record's purl, name and version. `depends` are rewritten as for curated merges.
   - **Other verdicts:** no change.
   - **`renamed` (FR-013):** exactly one record lists the file, its `extra_source_paths` are that file alone, and its name is not in `record_names`. The record's purl and name become `pkg:generic/<library>@<record version>`, C253 `waybill:record-declared-name` holds its old name, and the fingerprint entry takes the same purl.
   - **Return:** the counts for T012's line.
   - **Unit tests `s1685_reconcile_*`:** merge; renamed; a record matching two library files is not renamed; `name-unrelated`; `ambiguous`; no record; and that existing curated findings are unchanged.
-- [ ] T016 [US2] Write integration tests in `waybill-cli/tests/bundled_fingerprints.rs` (`s1685_us2_*`), with a `libdrm.pc` record (spec 1531 fixture helpers) whose library files include a fingerprinted `libwaybill-fixture_drm.so.2`:
+- [X] T016 [US2] Write integration tests in `waybill-cli/tests/bundled_fingerprints.rs` (`s1685_us2_*`), with a `libdrm.pc` record (spec 1531 fixture helpers) whose library files include a fingerprinted `libwaybill-fixture_drm.so.2`:
   - **Merge:** exactly one libdrm component; its purl and version are the record's; it carries `waybill:fingerprint-symbols-matched` and the record's `waybill:source-mechanism`; `assert_parity` holds.
   - **Two qualifying records:** two components (`ambiguous`).
   - **A renamed record (FR-013):** a `waybill-fixture_blkid.pc` record (declared name not `blkid`) listing only the fingerprinted file gives one `pkg:generic/libblkid@<record version>` component, with C253 holding the declared name and `assert_parity` holding.
@@ -130,18 +130,18 @@
 
 ## Phase 6: Polish and verification
 
-- [ ] T016a [US2] Add catalog row C253 `waybill:record-declared-name` (component scope, string, `SymmetricEqual`) in `docs/reference/sbom-format-mapping.md`, with its parity extractor in the same change (the gate is in the lib target), and its emission in all three formats through the existing annotation channel.
-- [ ] T017 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and `cmp`, never `git checkout`, and the build is redone afterwards.
+- [X] T016a [US2] Add catalog row C253 `waybill:record-declared-name` (component scope, string, `SymmetricEqual`) in `docs/reference/sbom-format-mapping.md`, with its parity extractor in the same change (the gate is in the lib target), and its emission in all three formats through the existing annotation channel.
+- [X] T017 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and `cmp`, never `git checkout`, and the build is redone afterwards.
   - **M1:** `required` compared with `>` instead of `>=`. Expect T013's identification tests to fail.
   - **M2:** the new table matched on `symbol_names` instead of `defined_symbols`. Expect T014's imports-only test to fail.
   - **M3:** the `merge` branch in `reconcile()` skipped for fingerprint entries. Expect T016's merge test to fail.
   - **M4:** `by_library` corroboration skipped for the new table. Expect T013's corroboration test to fail.
   - **M5:** the `renamed` guard (matched library files are that file alone) removed. Expect T016's two-file record test to fail.
-- [ ] T018 [P] Docs:
+- [X] T018 [P] Docs:
   - `docs/reference/binary-identity.md`: the bundled-library table, the defined-symbol rule, reconciliation, the counters line;
   - `CHANGELOG.md`: an Unreleased entry;
   - `CLAUDE.md`: a Recent Changes line, added by hand.
-- [ ] T019 Check that `git diff main -- Cargo.lock` adds no package (FR-011). Then run the full gate (`./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`, both `--expect` patterns). Require `GATE_RESULT=pass` and the `Summary` line.
+- [X] T019 Check that `git diff main -- Cargo.lock` adds no package (FR-011). Then run the full gate (`./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`, both `--expect` patterns). Require `GATE_RESULT=pass` and the `Summary` line.
 - [ ] T020 Privacy-grep the diff, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1685-bundled-lib-fingerprints` and `base_ref=main`.
   - **Join:** write `M/join_after.py` (`sdk.json` against `branch.cdx.json`).

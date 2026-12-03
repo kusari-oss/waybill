@@ -263,3 +263,33 @@ with `waybill:evidence-kind = "embedded-version-string"` and
 (Vex / OSV / NVD / Kusari Inspector) have pre-resolved coordinates
 to query against — no need to know in advance which libraries a
 binary statically links.
+
+## Bundled-library symbol fingerprints
+
+**What they identify** (spec 1685, #1527). Projects often ship private copies of common C libraries, renamed: a project prefix on the file name and soname, and a private symbol version (`librocm_sysdeps_cap.so.2`). The public API names stay the same. So a second built-in fingerprint table, beside the 7 described under the external corpus, identifies such copies by the API they define.
+
+**The libraries:** zstd, expat, liblzma, libelf, libdw, libdrm, numactl, ncurses, gmp, mpfr, libnl, libcap, libblkid, libmount and libva.
+
+**How a fingerprint is built:**
+- Each has up to 12 core API symbols and a required count of at least 6.
+- Each symbol comes from the library's own export list or header at a pinned upstream tag; the code records the project, tag, file and sha256.
+- Each is defined by every copy of the library measured on the ROCm SDK, a full Ubuntu distribution and the `postgres:16` image.
+- The required count is the smallest at which every one of those copies matched and no other file did (0 false matches; `specs/1685-bundled-lib-fingerprints/measurements/`).
+
+**Rules:**
+- **Defined symbols only.** A file matches only on ELF `.dynsym` symbols it *defines*, so a program that imports a library's API is not identified as that library.
+  - The 7-entry table keeps matching every `.dynsym` entry, imports included.
+  - Mach-O and PE files are not matched against this table.
+- **Every scan.** The table applies whether or not `--fingerprints-corpus` is in use. The external corpus replaces only the 7-entry table.
+- **No version.** A match gives `pkg:generic/<library>` with `waybill:evidence-kind = "symbol-fingerprint"` and `waybill:fingerprint-symbols-matched = "<n>/<total>"`. A version comes only from the embedded-version-string scanner or an installed-library record.
+
+**When something else already identifies the library:**
+- **A curated version string on the same file:** the match becomes `waybill:fingerprint-symbols-matched` on that versioned component. No second component.
+- **An installed-library record (pkg-config, CMake package version) listing the file:**
+  - When exactly one such record carries one of the library's names, the match joins the record's component.
+  - When the record carries an unrelated name (a renamed `.pc` such as `rocm_sysdeps_blkid.pc`), lists only this file, and is the only record listing it, the component is renamed `pkg:generic/<library>@<record version>`. The declared name is kept in `waybill:record-declared-name` (C253).
+  - Otherwise (several records, or a record covering several library files), nothing is merged or renamed.
+
+**Logs:**
+- the INFO line `binary tier bundled-library fingerprints (spec 1685)` (`matched`, `corroborated`, `per_library`);
+- `bundled-library fingerprint reconciliation (spec 1685)` (`merged`, `renamed`, `name_unrelated`, `ambiguous`).

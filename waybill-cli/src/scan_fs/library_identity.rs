@@ -189,6 +189,120 @@ pub(crate) fn reconcile(entries: &mut [PackageDbEntry], log_only: bool) -> usize
     merged
 }
 
+/// Spec 1685 (research R7, FR-003, FR-013): C253, a renamed record's
+/// declared name.
+pub(crate) const RECORD_DECLARED_NAME: &str = "waybill:record-declared-name";
+const FINGERPRINT_EVIDENCE: &str = "symbol-fingerprint";
+
+/// Spec 1685: what [`reconcile_fingerprints`] did, for its INFO line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FingerprintOutcome {
+    pub(crate) merged: usize,
+    pub(crate) renamed: usize,
+    pub(crate) name_unrelated: usize,
+    pub(crate) ambiguous: usize,
+}
+
+/// Spec 1685 (research R7): a bundled-library fingerprint entry on a file an
+/// installed-library record lists becomes part of that record's component.
+///
+/// For each entry from `bundled_fingerprints::BUNDLED_LIBRARIES` (evidence
+/// `symbol-fingerprint`, a table library, no version), the records whose
+/// matched library files (`extra_source_paths`) include its file:
+/// - **merge:** exactly one carries one of the library's `record_names`. The
+///   fingerprint entry takes its purl, name and version.
+/// - **renamed (FR-013):** none qualifies, exactly one record lists the file,
+///   and that record's matched library files are that file alone. The record
+///   becomes `pkg:generic/<library>@<record version>`, keeps its declared
+///   name in C253, and the fingerprint entry takes the same purl.
+/// - **ambiguous:** two or more qualify. **name-unrelated:** otherwise.
+///   Neither changes anything.
+///
+/// The deduplicator then merges equal purls, as for spec 1645's pairs.
+pub(crate) fn reconcile_fingerprints(entries: &mut [PackageDbEntry]) -> FingerprintOutcome {
+    use crate::scan_fs::binary::bundled_fingerprints::by_library;
+    let mut out = FingerprintOutcome::default();
+    let mut renamed: BTreeMap<String, Purl> = BTreeMap::new();
+    for fi in 0..entries.len() {
+        let f = &entries[fi];
+        if f.evidence_kind.as_deref() != Some(FINGERPRINT_EVIDENCE) || !f.version.is_empty() {
+            continue;
+        }
+        let Some(fp) = by_library(&f.name) else { continue };
+        let file = f.source_path.clone();
+        let records: Vec<usize> = entries
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| record_mechanism(r).is_some() && r.extra_source_paths.contains(&file))
+            .map(|(i, _)| i)
+            .collect();
+        if records.is_empty() {
+            continue;
+        }
+        let named: Vec<usize> =
+            records.iter().copied().filter(|&i| fp.record_names.contains(&entries[i].name.as_str())).collect();
+        let target = match (named.as_slice(), records.as_slice()) {
+            ([r], _) => {
+                out.merged += 1;
+                *r
+            }
+            ([], [r]) if entries[*r].extra_source_paths.iter().all(|p| *p == file) => {
+                let r = *r;
+                let version = entries[r].version.clone();
+                let raw = if version.is_empty() {
+                    format!("pkg:generic/{}", encode_purl_segment(fp.library))
+                } else {
+                    format!("pkg:generic/{}@{}", encode_purl_segment(fp.library), encode_purl_segment(&version))
+                };
+                let Ok(purl) = Purl::new(&raw) else {
+                    tracing::warn!(purl = %raw, "spec 1685: unparseable renamed PURL; record left as it was");
+                    out.name_unrelated += 1;
+                    continue;
+                };
+                let declared = std::mem::replace(&mut entries[r].name, fp.library.to_string());
+                entries[r]
+                    .extra_annotations
+                    .insert(RECORD_DECLARED_NAME.to_string(), serde_json::Value::String(declared));
+                renamed.insert(entries[r].purl.as_str().to_string(), purl.clone());
+                entries[r].purl = purl;
+                out.renamed += 1;
+                r
+            }
+            ([], _) => {
+                out.name_unrelated += 1;
+                continue;
+            }
+            _ => {
+                out.ambiguous += 1;
+                continue;
+            }
+        };
+        let (purl, name, version) =
+            (entries[target].purl.clone(), entries[target].name.clone(), entries[target].version.clone());
+        let f = &mut entries[fi];
+        f.purl = purl;
+        f.name = name;
+        f.version = version;
+    }
+    if !renamed.is_empty() {
+        for e in entries.iter_mut() {
+            for d in e.depends.iter_mut() {
+                if let Some(p) = renamed.get(d.as_str()) {
+                    *d = p.as_str().to_string();
+                }
+            }
+        }
+    }
+    tracing::info!(
+        merged = out.merged,
+        renamed = out.renamed,
+        name_unrelated = out.name_unrelated,
+        ambiguous = out.ambiguous,
+        "bundled-library fingerprint reconciliation (spec 1685)"
+    );
+    out
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
@@ -362,5 +476,97 @@ mod tests {
         ] {
             assert!(j.contains(needle), "{needle} not in {j}");
         }
+    }
+
+    // ---------------------------------------------------------------- spec 1685
+
+    const BLKID: &str = "/t/lib/libwaybill-fixture_blkid.so.1";
+
+    fn fingerprint(library: &str, file: &str) -> PackageDbEntry {
+        let mut e = entry(&format!("pkg:generic/{library}"), library, "", file);
+        e.evidence_kind = Some(FINGERPRINT_EVIDENCE.into());
+        e
+    }
+
+    fn purls(entries: &[PackageDbEntry]) -> Vec<&str> {
+        entries.iter().map(|e| e.purl.as_str()).collect()
+    }
+
+    #[test]
+    fn s1685_reconcile_merge_takes_the_records_identity() {
+        let mut v = vec![record("pkg-config", "blkid", "2.42.1", &[BLKID]), fingerprint("libblkid", BLKID)];
+        let out = reconcile_fingerprints(&mut v);
+        assert_eq!(out, FingerprintOutcome { merged: 1, ..Default::default() });
+        assert_eq!(purls(&v), ["pkg:generic/blkid@2.42.1", "pkg:generic/blkid@2.42.1"]);
+        assert_eq!((v[1].name.as_str(), v[1].version.as_str()), ("blkid", "2.42.1"));
+        assert!(!v[0].extra_annotations.contains_key(RECORD_DECLARED_NAME));
+    }
+
+    #[test]
+    fn s1685_reconcile_renamed_record_takes_the_library_name() {
+        let mut v = vec![
+            record("pkg-config", "waybill-fixture_blkid", "2.42.1", &[BLKID]),
+            fingerprint("libblkid", BLKID),
+        ];
+        let mut user = entry("pkg:generic/app@1", "app", "1", "/t/bin/app");
+        user.depends = vec!["pkg:generic/waybill-fixture_blkid@2.42.1".into()];
+        v.push(user);
+        let out = reconcile_fingerprints(&mut v);
+        assert_eq!(out, FingerprintOutcome { renamed: 1, ..Default::default() });
+        assert_eq!(purls(&v)[..2], ["pkg:generic/libblkid@2.42.1", "pkg:generic/libblkid@2.42.1"]);
+        assert_eq!(v[0].name, "libblkid");
+        assert_eq!(v[0].extra_annotations.get(RECORD_DECLARED_NAME), Some(&serde_json::json!("waybill-fixture_blkid")));
+        assert_eq!(v[2].depends, ["pkg:generic/libblkid@2.42.1"]);
+    }
+
+    #[test]
+    fn s1685_reconcile_record_of_several_files_is_not_renamed() {
+        let other = "/t/lib/libwaybill-fixture_other.so.1";
+        let mut v = vec![
+            record("pkg-config", "waybill-fixture_pkg", "1.0", &[BLKID, other]),
+            fingerprint("libblkid", BLKID),
+        ];
+        let out = reconcile_fingerprints(&mut v);
+        assert_eq!(out, FingerprintOutcome { name_unrelated: 1, ..Default::default() });
+        assert_eq!(purls(&v), ["pkg:generic/waybill-fixture_pkg@1.0", "pkg:generic/libblkid"]);
+        assert!(!v[0].extra_annotations.contains_key(RECORD_DECLARED_NAME));
+    }
+
+    #[test]
+    fn s1685_reconcile_two_unrelated_records_are_name_unrelated() {
+        let mut v = vec![
+            record("pkg-config", "waybill-fixture_a", "1.0", &[BLKID]),
+            record("cmake-package-version", "waybill-fixture_b", "1.0", &[BLKID]),
+            fingerprint("libblkid", BLKID),
+        ];
+        assert_eq!(reconcile_fingerprints(&mut v), FingerprintOutcome { name_unrelated: 1, ..Default::default() });
+        assert_eq!(v[2].purl.as_str(), "pkg:generic/libblkid");
+    }
+
+    #[test]
+    fn s1685_reconcile_two_qualifying_records_are_ambiguous() {
+        let mut v = vec![
+            record("pkg-config", "blkid", "2.42.1", &[BLKID]),
+            record("cmake-package-version", "blkid", "2.41", &[BLKID]),
+            fingerprint("libblkid", BLKID),
+        ];
+        assert_eq!(reconcile_fingerprints(&mut v), FingerprintOutcome { ambiguous: 1, ..Default::default() });
+        assert_eq!(v[2].purl.as_str(), "pkg:generic/libblkid");
+    }
+
+    #[test]
+    fn s1685_reconcile_without_a_record_changes_nothing() {
+        let mut v = vec![fingerprint("libblkid", BLKID), record("pkg-config", "blkid", "2.42.1", &["/t/lib/elsewhere.so"])];
+        assert_eq!(reconcile_fingerprints(&mut v), FingerprintOutcome::default());
+        assert_eq!(v[0].purl.as_str(), "pkg:generic/libblkid");
+    }
+
+    #[test]
+    fn s1685_reconcile_ignores_the_existing_seven_and_curated_entries() {
+        let mut zlib = fingerprint("zlib", BLKID);
+        zlib.purl = Purl::new("pkg:generic/zlib").unwrap();
+        let mut v = vec![record("pkg-config", "waybill-fixture_z", "1.0", &[BLKID]), zlib, curated("liblzma", "5.8.1", BLKID)];
+        assert_eq!(reconcile_fingerprints(&mut v), FingerprintOutcome::default());
+        assert_eq!(purls(&v), ["pkg:generic/waybill-fixture_z@1.0", "pkg:generic/zlib", "pkg:generic/liblzma@5.8.1"]);
     }
 }

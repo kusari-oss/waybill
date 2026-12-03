@@ -591,6 +591,11 @@ pub(crate) struct BinaryScan {
     /// non-ELF binaries, ELF binaries with no `.dynsym`, and ELF
     /// binaries whose dynamic-symbol set is fully stripped.
     pub symbol_names: Vec<String>,
+    /// Spec 1685 (research R3): the ELF `.dynsym` entries this file
+    /// DEFINES (not undefined). The bundled-library fingerprints match
+    /// these only, so a program importing a library's API never matches
+    /// it (FR-012). Empty for Mach-O, PE and fat Mach-O.
+    pub defined_symbols: Vec<String>,
     /// Spec 1644 FR-003: the symbols named in `version_strings::ANCHOR_SYMBOLS`
     /// this binary defines (ELF `.dynsym` and, since spec 1647, `.symtab`;
     /// Mach-O globals that are not undefined; PE exports), each with its
@@ -1539,6 +1544,7 @@ mod tests {
             string_region: Vec::new(),
             packer: None,
             symbol_names: Vec::new(),
+            defined_symbols: Vec::new(),
             anchor_symbols: Vec::new(),
             elf_type: None,
             device: None,

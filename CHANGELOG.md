@@ -40,6 +40,12 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **Bundled copies of 15 common C libraries are identified by the API they define (#1527, spec 1685).**
+  - **Before:** on the ROCm SDK fixture (CI only; `specs/1685-bundled-lib-fingerprints/measurements/`), the private copies `librocm_sysdeps_cap.so.2` and `librocm_sysdeps_nl_3.so.200` had no identity. libblkid and libmount were identified only under the renamed records `pkg:generic/rocm_sysdeps_blkid@2.42.1` and `rocm_sysdeps_mount@2.42.1`, which no advisory matches.
+  - **Added:** a second built-in fingerprint table for zstd, expat, liblzma, libelf, libdw, libdrm, numactl, ncurses, gmp, mpfr, libnl, libcap, libblkid, libmount and libva. Each symbol is pinned to the library's upstream source by tag and sha256, and every measured copy of each library is matched with 0 false matches across the SDK, a full Ubuntu distribution and `postgres:16`.
+  - **Rules:** a file matches only on ELF `.dynsym` symbols it defines, so a program that imports a library is not identified as it. The table applies with or without `--fingerprints-corpus`. A match gives `pkg:generic/<library>` with no version.
+  - **No duplicates:** a match on a file a curated version string or an installed-library record already identifies joins that component. A record renamed by the project, which is the only record listing the file and lists only that file, becomes `pkg:generic/<library>@<record version>`, and its declared name is kept in the new C253 `waybill:record-declared-name`.
+  - **Unchanged:** the existing 7 fingerprints and the external corpus. On the public corpus no golden changes: the 7 matching files are OS-owned.
 - **`--nix-closure-timeout-secs <N>` sets the closure tier's budget (#1785).**
   `--nix-closure` ran under a fixed 300 s budget that no flag changed (`--nix-eval-timeout-secs` governs only the eval tier). A large closure, or a first run with `--nix-allow-ifd` that builds import-from-derivation inputs, degraded to manifest-only components with C190 `budget-exceeded` and no way to raise it. The new flag sets that budget; it requires `--nix-closure`, defaults to 300, and rejects `0`. Without it, documents are unchanged. Zero new Cargo dependencies.
 

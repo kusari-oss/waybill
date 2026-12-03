@@ -3123,6 +3123,13 @@ the sibling repo
 [`kusari-sandbox/waybill-fingerprints`](https://github.com/kusari-sandbox/waybill-fingerprints)
 and grows independently of Waybill releases.
 
+A second built-in table (spec 1685) identifies 15 commonly bundled C
+libraries (zstd, expat, liblzma, libelf, libdw, libdrm, numactl,
+ncurses, gmp, mpfr, libnl, libcap, libblkid, libmount, libva) by the
+public API a file *defines*. It applies on every scan, with or without
+the external corpus. See
+[`reference/binary-identity.md`](reference/binary-identity.md#bundled-library-symbol-fingerprints).
+
 Operators opt into the external corpus per scan via
 `--fingerprints-corpus` (or `WAYBILL_FINGERPRINTS_CORPUS=1`):
 

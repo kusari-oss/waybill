@@ -29,6 +29,7 @@ pub mod pe;
 pub mod python_collapse;
 pub mod role;
 pub mod symbol_fingerprint;
+pub(crate) mod bundled_fingerprints;
 pub(crate) mod owned;
 pub mod version_strings;
 
@@ -1077,6 +1078,31 @@ pub fn read(
                 }
             }
 
+            // Spec 1685 (#1527): the bundled-library fingerprints, matched on
+            // the symbols this file DEFINES (FR-012), on every scan whether
+            // or not the external corpus is in use (FR-005, research R4). A
+            // library already on this file (a curated version string, or the
+            // table above) takes the match as corroboration (research R6).
+            let t = std::time::Instant::now();
+            let bundled_matches = bundled_fingerprints::match_defined(&scan.defined_symbols);
+            timing.symbols += t.elapsed();
+            for m in bundled_matches {
+                timing.bundled_matched += 1;
+                *timing.bundled_per_library.entry(m.library.clone()).or_default() += 1;
+                if let Some(existing) = by_library.get_mut(&m.library) {
+                    existing.extra_annotations.insert(
+                        "waybill:fingerprint-symbols-matched".to_string(),
+                        serde_json::Value::String(format!("{}/{}", m.matched_count, m.total_count)),
+                    );
+                    timing.bundled_corroborated += 1;
+                    continue;
+                }
+                let library_key = m.library.clone();
+                if let Some(entry) = symbol_match_to_entry(&m, &path) {
+                    by_library.insert(library_key, entry);
+                }
+            }
+
             // Milestone 110 Phase 4 Slice B-2 — v2 matcher pass.
             //
             // After the v1 path has settled, run the v2 matcher against
@@ -1482,6 +1508,12 @@ struct TierTiming {
     head_read: std::time::Duration,
     device_skipped_host_bitcode: usize,
     device_skipped_unreadable: usize,
+    /// Spec 1685: bundled-library fingerprint matches, those taken as
+    /// corroboration of an entry already on the file, and matches per
+    /// library.
+    bundled_matched: usize,
+    bundled_corroborated: usize,
+    bundled_per_library: std::collections::BTreeMap<String, usize>,
     bytes: u64,
     discover: std::time::Duration,
     read: std::time::Duration,
@@ -1540,6 +1572,18 @@ impl TierTiming {
             bundle_trailing_bytes = self.bundle_trailing_bytes,
             head_read_seconds = self.head_read.as_secs_f64(),
             "binary tier compressed offload bundles (spec 1684)"
+        );
+        let per_library = self
+            .bundled_per_library
+            .iter()
+            .map(|(l, n)| format!("{l}={n}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        tracing::info!(
+            matched = self.bundled_matched,
+            corroborated = self.bundled_corroborated,
+            per_library = %per_library,
+            "binary tier bundled-library fingerprints (spec 1685)"
         );
         tracing::info!(
             device_code_objects = self.device_code_objects,
