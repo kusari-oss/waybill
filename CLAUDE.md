@@ -528,6 +528,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - N/A. All state is in process per scan. (1680-compile-edge-rule-rank)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `scan_fs::walk::{safe_walk, ResolvedPaths}`, `binary::scan::BinaryScan` (`imports`, `runpath`), `binary::linkage::LinkageAggregator`, `binary::owned` (spec 1536), `std::fs::{symlink_metadata, canonicalize}`, `tracing`. Probe: Python 3 stdlib, `-I -B`; the SDK census runs only in the fixture repository's CI. **Zero new Cargo dependencies** (FR-012). (1681-symlinked-library-identity)
 - N/A. In process per scan. (1681-symlinked-library-identity)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + Existing only: `object` 0.36 (ELF header, `.hip_fatbin`), `serde_json` (C250/C251), `tracing`. The LLVM bitstream and offload-bundle readers are std byte parsing. **Zero new Cargo dependencies** (FR-011). (1682-gpu-device-code)
+- N/A. In process per scan. (1682-gpu-device-code)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 

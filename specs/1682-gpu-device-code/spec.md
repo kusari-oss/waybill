@@ -19,14 +19,14 @@ This is the vendor's own output, not third-party code. So the goal is an accurat
 
 The data is the ROCm SDK fixture (`kusari-sandbox/waybill-fixture-therock-sdk`, `measure-full` run 47027100226), measured in CI only. These counts come from the fixture's file listing and waybill's output. FR-001 commits the probe that reproduces and extends them.
 
-- **`.hsaco` code objects (432):** recorded as ordinary ELF binaries, type `library` (432) or `application` (3). Each is unversioned, with `waybill:linkage-kind=dynamic`, no GPU target, and the compiler stamps waybill already reads. Nothing in the binary tier reads the ELF machine or the target in the ELF flags.
+- **AMDGPU code objects (433: 430 `.hsaco`, 2 `.bin`, 1 `.co`; census, research R1–R2):** recorded as ordinary ELF binaries, all type `library`. Each is unversioned, with `waybill:linkage-kind=dynamic`, no GPU target, and the compiler stamps waybill already reads. 3 are test-scoped. An earlier reading of "432 `.hsaco`, 3 `application`" was wrong: 2 of the 432 `.hsaco` names are offload bundles. Nothing in the binary tier reads the ELF machine or the target in the ELF flags.
 - **Missing entirely:**
   - **`.bc` files (97):** 70 of them under `lib/llvm/amdgcn`.
-  - **`.co` files (68):** rocBLAS and hipBLASLt.
-  - **`.hipfb` files (2).**
+  - **Offload bundles (109):** 40 uncompressed (`.code` 35, `.hipfb` 2, `.hsaco` 2, `.spv` 1) and 69 compressed (`.co` 67, `.code` 2). All 69 compressed bundles are zstd.
+  - **Host binaries embedding device code (713):** present as components, but the device code in their `.hip_fatbin` sections is not recorded.
 
-  Bitcode has no ELF magic, so discovery never returns it. That the `.co` files are offload bundles is inferred, not measured.
-- **Test kernels:** per-GPU test kernels look like product code. 297 of the 432 `.hsaco` files are under `share/rocrtst`.
+  Bitcode and bundles have no ELF magic, so discovery never returns them. The census (research R1) replaced the earlier guess that the `.co` files are bundles: 67 of the 68 are.
+- **Test kernels:** per-GPU test kernels look like product code. 297 of the 433 code objects are under `share/rocrtst`.
 - **Where the rest sits:** in package directories: `lib/rocblas` (75), `lib/hipblaslt` (50), `lib/rdc` (48), `lib/llvm` (70 bitcode files), `share/hsa-amd-aqlprofile` (27). Directly in `lib/` there are 27 per-target `librocshmem_device_gfx*.bc` files.
 - **Not device code:** the tree also holds 125 `.dat` files under the same library directories. Whether any of those are device code is unmeasured.
 
@@ -49,7 +49,7 @@ Not yet measured, and required before design (FR-001):
 
 A security engineer scans an installed GPU SDK. Each AMDGPU code object appears as device code with its GPU target, for example `gfx1150`, not as a host shared library with dynamic linkage. Someone asking "what runs on the GPU, and on which GPUs" gets an answer from the document.
 
-**Why this priority**: the 432 code objects are already in the document, labelled wrongly. Fixing the label and adding the target is the largest correction for the least change.
+**Why this priority**: the 433 code objects are already in the document, labelled wrongly. Fixing the label and adding the target is the largest correction for the least change.
 
 **Independent Test**: scan a synthetic tree holding an AMDGPU code object with a known target. Its component is classified as device code with that target, has no host linkage kind or host role, and agrees across the three formats.
 
@@ -64,7 +64,7 @@ A security engineer scans an installed GPU SDK. Each AMDGPU code object appears 
 
 The same engineer finds the LLVM bitcode device libraries and the offload bundles in the document, each recorded as device code with the targets it holds. A bundle lists its entries.
 
-**Why this priority**: about 165 device-code files are missing from the document entirely today.
+**Why this priority**: 206 device-code files (97 bitcode, 109 bundles) are missing from the document entirely today.
 
 **Independent Test**: scan a synthetic tree holding a bitcode file, an uncompressed offload bundle with one host and two device entries, and a compressed bundle. Each appears with its kind and targets; the uncompressed bundle lists its three entries.
 
@@ -123,7 +123,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
   - (b) per offload bundle: its entries (host and device triples, targets), and whether it is compressed;
   - (c) host binaries embedding device code: which, how many, how large;
   - (d) what waybill emits today for each, by joining with `measure-full`'s output, and which public-corpus goldens contain any device code, as churn predictions written before any code change.
-- **FR-002**: A device-code ELF (AMDGPU; NVIDIA if FR-001 finds any) MUST be classified as device code. It has no host linkage kind and no host role, and it records its GPU target(s).
+- **FR-002**: A device-code ELF (AMDGPU; NVIDIA if FR-001 finds any, and the census found none) MUST be classified as device code. It has no host linkage kind and contributes no host linkage observations, and it records its GPU target(s). Its type is the native one its ELF header gives (research R6: a code object is a loadable shared object, `library`).
 - **FR-003**: The representation of FR-002 in CycloneDX, SPDX 2.3 and SPDX 3 MUST be decided in research against what each specification offers natively. A native field is preferred to a new `waybill:` row (Principle V). All three formats MUST agree (`assert_parity`).
 - **FR-004**: LLVM bitcode files and offload bundles MUST be discovered and recorded as device code with their targets. An uncompressed bundle lists its entries. A compressed bundle records the facts its header gives, and is marked as not read beyond them.
 - **FR-005**: A host binary that embeds device code MUST record, at minimum, the embedded targets and size. Whether embedded images become their own components is decided in research from FR-001(c), and the decision is recorded with its numbers.
@@ -145,8 +145,8 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
 
 ### Measurable Outcomes
 
-- **SC-001**: On the SDK fixture, every AMDGPU code object FR-001(a) finds is recorded as device code with its target(s): today 0 of 432.
-- **SC-002**: On the SDK fixture, every bitcode file and offload bundle FR-001(a) finds is in the document as device code: today 0 of about 165.
+- **SC-001**: On the SDK fixture, every AMDGPU code object FR-001(a) finds is recorded as device code with its target(s): today 0 of 433.
+- **SC-002**: On the SDK fixture, every GPU-triple bitcode file and every offload bundle FR-001(a) finds is in the document as device code: today 0 of 206.
 - **SC-003**: No device-code component carries a host linkage kind or a version.
 - **SC-004**: Regenerated corpus goldens match FR-001(d)'s predictions, with 0 mismatches and 0 misses.
 - **SC-005**: Documents of trees with no device code are byte-identical, and host components are unchanged on the SDK fixture.
