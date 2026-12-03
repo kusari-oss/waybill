@@ -36,10 +36,10 @@ Standing rules for every task:
 
 ## Phase 2: Foundational (shared test helpers)
 
-- [ ] T003 Add an ELF builder to `waybill-cli/tests/common/installed_lib.rs`: `elf_shared_lib_with_dynamic(soname: Option<&str>, needed: &[&str], runpath: &[&str], rodata: &[u8]) -> Vec<u8>`.
+- [X] T003 Add an ELF builder to `waybill-cli/tests/common/installed_lib.rs`: `elf_shared_lib_with_dynamic(soname: Option<&str>, needed: &[&str], runpath: &[&str], rodata: &[u8]) -> Vec<u8>`.
   - It writes a minimal ELF64 little-endian `ET_DYN` with `.dynstr` and `.dynamic`, carrying `DT_SONAME`, one `DT_NEEDED` per name and one `DT_RUNPATH` (entries joined by `:`).
   - Prove that waybill reads it with a unit-style test in `tests/binary_symlink_identity.rs`: a scan of the builder's output yields a soname component for each needed name that resolves nowhere. This is the control that the builder produces what `BinaryScan.imports` and `runpath` read.
-- [ ] T004 Add a fixture builder in `waybill-cli/tests/binary_symlink_identity.rs` (new file, `#![cfg(unix)]`, `#![allow(clippy::unwrap_used)]`), following `quickstart.md`. Under a tempdir it plants:
+- [X] T004 Add a fixture builder in `waybill-cli/tests/binary_symlink_identity.rs` (new file, `#![cfg(unix)]`, `#![allow(clippy::unwrap_used)]`), following `quickstart.md`. Under a tempdir it plants:
   - `lib/libwaybill-fixture-x.so.1.2.3` (SONAME `libwaybill-fixture-x.so.1`), with the links `libwaybill-fixture-x.so.1 → libwaybill-fixture-x.so.1.2.3` and `libwaybill-fixture-x.so → libwaybill-fixture-x.so.1`;
   - `lib/out.so → <a file outside the root>`, `lib/gone.so → nowhere`, and `lib/loopa ⇄ lib/loopb`;
   - `opt/app/lib/libwaybill-fixture-y.so.2`;
@@ -58,21 +58,21 @@ Standing rules for every task:
 
 ### Tests for User Story 1 (write first; they must fail before T010)
 
-- [ ] T005 [P] [US1] In `tests/binary_symlink_identity.rs`, `us1_a_chain_is_one_component`:
+- [X] T005 [P] [US1] In `tests/binary_symlink_identity.rs`, `us1_a_chain_is_one_component`:
   - exactly one component whose PURL starts with `pkg:generic/libwaybill-fixture-x.so.1.2.3?file-sha256=`, and none starting with `pkg:generic/libwaybill-fixture-x.so?` or `pkg:generic/libwaybill-fixture-x.so.1?`;
   - its CycloneDX `evidence.occurrences` are exactly `lib/libwaybill-fixture-x.so`, `lib/libwaybill-fixture-x.so.1`, `lib/libwaybill-fixture-x.so.1.2.3`, in that lexicographic order (spec 148 sorts them);
   - its `version` is empty: no filename version is used (FR-010);
   - C18 `waybill:source-files` lists the same set in all three formats;
   - `assert_parity` passes.
-- [ ] T006 [P] [US1] `us1_links_out_of_the_root_dangling_and_looping_are_as_today`:
+- [X] T006 [P] [US1] `us1_links_out_of_the_root_dangling_and_looping_are_as_today`:
   - `lib/out.so` is reported as today, a component named `out.so` if its outside target is a binary (make it one);
   - `gone.so`, `loopa` and `loopb` produce no component;
   - the scan finishes.
-- [ ] T007 [P] [US1] `us1_a_link_to_a_claimed_file_is_as_today`: with a package-db claim on the target (reuse the claimed-path setup from `tests/scan_binary.rs`, or a dpkg `status` plus `.list` fixture), the link's result equals main's (FR-008). Record main's result in the test's comment.
-- [ ] T008 [P] [US1] `us1_a_link_follows_its_target`:
+- [X] T007 [P] [US1] `us1_a_link_to_a_claimed_file_is_as_today`: with a package-db claim on the target (reuse the claimed-path setup from `tests/scan_binary.rs`, or a dpkg `status` plus `.list` fixture), the link's result equals main's (FR-008). Record main's result in the test's comment.
+- [X] T008 [P] [US1] `us1_a_link_follows_its_target`:
   - **Skipped target:** a link outside a test-input directory points to a binary under `tests/` in a directory scan. Neither produces a component (the test-input skip, #1524).
   - **Collapsed target:** `usr/local/bin/python3 → python3.11` with a CPython install. The link's path is among the collapsed runtime component's paths, exactly as `scan_binary::python_collapse_catches_unversioned_symlink` expects today.
-- [ ] T009 [P] [US1] `us1_three_scans_and_reordered_entries_are_identical`. Scan T004's tree three times, and once more after creating the links in the reverse order. The documents are identical, masking only serial number and timestamp with the existing harness helpers.
+- [X] T009 [P] [US1] `us1_three_scans_and_reordered_entries_are_identical`. Scan T004's tree three times, and once more after creating the links in the reverse order. The documents are identical, masking only serial number and timestamp with the existing harness helpers.
 
 ### Implementation for User Story 1
 
@@ -109,15 +109,15 @@ Standing rules for every task:
 
 ### Tests for User Story 2 (write first; they must fail before T018)
 
-- [ ] T014 [P] [US2] `us2_a_resolved_soname_is_an_edge_in_every_format`:
+- [X] T014 [P] [US2] `us2_a_resolved_soname_is_an_edge_in_every_format`:
   - CycloneDX: `tool`'s `dependsOn` contains the `x` and `y` file components;
   - SPDX 2.3: `DEPENDS_ON`;
   - SPDX 3: a `dependsOn` relationship;
   - edges are compared across formats with `assert_parity`;
   - no `pkg:generic/libwaybill-fixture-x.so.1` component.
-- [ ] T015 [P] [US2] `us2_partial_resolution_keeps_the_soname_for_the_rest` (FR-007, US2 scenario 4): `pkg:generic/libwaybill-fixture-y.so.2` exists, with `tool2` its only occurrence, and `tool2` has no edge to the `y` file component. `tool`, for which it resolves, has the edge.
-- [ ] T016 [P] [US2] `us2_library_occurrences_are_only_its_own_paths`: the `x` component's occurrences and C18 entries are exactly its file and link paths.
-- [ ] T017 [P] [US2] `us2_unresolved_and_claimed_sonames_are_as_today`:
+- [X] T015 [P] [US2] `us2_partial_resolution_keeps_the_soname_for_the_rest` (FR-007, US2 scenario 4): `pkg:generic/libwaybill-fixture-y.so.2` exists, with `tool2` its only occurrence, and `tool2` has no edge to the `y` file component. `tool`, for which it resolves, has the edge.
+- [X] T016 [P] [US2] `us2_library_occurrences_are_only_its_own_paths`: the `x` component's occurrences and C18 entries are exactly its file and link paths.
+- [X] T017 [P] [US2] `us2_unresolved_and_claimed_sonames_are_as_today`:
   - `libc.so.6` is one soname component listing `tool` and `tool2`;
   - a soname resolving to a claimed path produces no component, as today.
   - Also confirm `python_owned_binaries`' existing tests stay green, which are spec 1536's by-name internal links (FR-009).
