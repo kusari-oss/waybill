@@ -849,6 +849,65 @@ pub(super) fn make_device_code_component(
     .with_sha256_placeholder(hash)
 }
 
+/// Spec 1683 (#1530): SHA-256 of a file, streamed, since an archive can be
+/// gigabytes (the ROCm devel wheel's tar is 3.1 GB).
+pub(crate) fn sha256_file(path: &Path) -> std::io::Result<String> {
+    let mut hasher = Sha256::new();
+    let mut file = std::fs::File::open(path)?;
+    std::io::copy(&mut file, &mut hasher)?;
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+/// Spec 1683 (data-model "Archive component"): the file-level component of
+/// an archive the binary walk found, opened or not. Its identity has the
+/// same form as every file-level binary, with no version (FR-011); unlike
+/// a binary's, it carries its content hash (FR-002). Role `Archive`, C10
+/// `archive`.
+pub(crate) fn make_archive_component(path: &Path, sha256: &str) -> PackageDbEntry {
+    let hash = ContentHash::sha256(sha256).expect("Sha256 hex is always well-formed");
+    let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("unknown").to_string();
+    let encoded_filename = waybill_common::types::purl::encode_purl_segment(&filename);
+    let purl = Purl::new(&format!("pkg:generic/{encoded_filename}?file-sha256={sha256}")).unwrap_or_else(|_| {
+        Purl::new(&format!("pkg:generic/archive?file-sha256={sha256}")).expect("bare pkg:generic must parse")
+    });
+    PackageDbEntry {
+        extra_source_paths: Vec::new(),
+        depends_ecosystem: None,
+        build_inclusion: None,
+        purl,
+        name: filename,
+        version: String::new(),
+        arch: None,
+        source_path: path.to_string_lossy().into_owned(),
+        depends: Vec::new(),
+        maintainer: None,
+        licenses: vec![],
+        lifecycle_scope: None,
+        requirement_ranges: Vec::new(),
+        source_type: None,
+        sbom_tier: Some("analyzed".to_string()),
+        shade_relocation: None,
+        buildinfo_status: None,
+        evidence_kind: None,
+        binary_class: Some(ARCHIVE_CLASS.to_string()),
+        binary_stripped: None,
+        linkage_kind: None,
+        detected_go: None,
+        confidence: None,
+        binary_packed: None,
+        raw_version: None,
+        parent_purl: None,
+        npm_role: None,
+        co_owned_by: None,
+        hashes: vec![hash],
+        extra_annotations: Default::default(),
+        binary_role: Some(waybill_common::resolution::BinaryRole::Archive),
+    }
+}
+
+/// Spec 1683: C10's value for an archive.
+pub(crate) const ARCHIVE_CLASS: &str = "archive";
+
 /// Merge per-format identity annotations into a single bag. ELF,
 /// Mach-O, and PE fields are mutually exclusive in practice (a
 /// `BinaryScan` has one binary_class), so the bags don't overlap; the

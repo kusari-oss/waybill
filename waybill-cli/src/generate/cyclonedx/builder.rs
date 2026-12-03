@@ -208,6 +208,8 @@ pub struct CycloneDxBuilder {
     test_scope_coverage: Option<String>,
     /// C228 (spec 1534).
     bundled_source_trees: Option<String>,
+    /// C252 (spec 1683).
+    archives_not_opened: Option<String>,
     /// C229 (spec 1535).
     declared_downloads: Option<String>,
     cmake_fetch_coverage: Option<String>,
@@ -318,6 +320,7 @@ impl CycloneDxBuilder {
             installed_library_coverage: None,
             test_scope_coverage: None,
             bundled_source_trees: None,
+            archives_not_opened: None,
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,
@@ -491,6 +494,11 @@ impl CycloneDxBuilder {
     /// C228 (spec 1534).
     pub fn with_bundled_source_trees(mut self, value: Option<String>) -> Self {
         self.bundled_source_trees = value;
+        self
+    }
+    /// C252 (spec 1683).
+    pub fn with_archives_not_opened(mut self, value: Option<String>) -> Self {
+        self.archives_not_opened = value;
         self
     }
     /// C229 (spec 1535).
@@ -1037,6 +1045,7 @@ impl CycloneDxBuilder {
                 installed_library_coverage: self.installed_library_coverage.as_deref(),
                 test_scope_coverage: self.test_scope_coverage.as_deref(),
                 bundled_source_trees: self.bundled_source_trees.as_deref(),
+                archives_not_opened: self.archives_not_opened.as_deref(),
                 declared_downloads: self.declared_downloads.as_deref(),
                 cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
                 cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),
@@ -1126,6 +1135,8 @@ impl CycloneDxBuilder {
                 self.nix_closure_contents_unread,
             )
             .any(),
+            // Spec 1683 (FR-004): an archive was not descended into.
+            self.archives_not_opened.is_some(),
         );
         let compositions = build_compositions(integrity, &target_ref, &coverage);
         // Milestone 084 — when override has dropped main-module components,
@@ -1577,8 +1588,8 @@ impl CycloneDxBuilder {
         }
         if let Some(ref class) = component.binary_class {
             debug_assert!(
-                matches!(class.as_str(), "elf" | "macho" | "pe" | "llvm-bitcode" | "clang-offload-bundle"),
-                "waybill:binary-class value '{class}' is not in {{elf, macho, pe, llvm-bitcode, clang-offload-bundle}}"
+                matches!(class.as_str(), "elf" | "macho" | "pe" | "llvm-bitcode" | "clang-offload-bundle" | "archive"),
+                "waybill:binary-class value '{class}' is not in {{elf, macho, pe, llvm-bitcode, clang-offload-bundle, archive}}"
             );
             properties.push(json!({
                 "name": "waybill:binary-class",
@@ -2294,7 +2305,7 @@ pub(super) fn binary_role_to_cdx_type(role: Option<BinaryRole>) -> &'static str 
     match role {
         Some(BinaryRole::Application) => "application",
         Some(BinaryRole::SharedLibrary) => "library",
-        Some(BinaryRole::Object) => "file",
+        Some(BinaryRole::Object) | Some(BinaryRole::Archive) => "file",
         Some(BinaryRole::Other) | None => "library",
     }
 }

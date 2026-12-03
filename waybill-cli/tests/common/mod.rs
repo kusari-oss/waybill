@@ -38,6 +38,7 @@
 
 #![allow(dead_code)]
 
+pub mod archives;
 pub mod cdx_schema;
 pub mod cmake_fetch;
 pub mod endpoints;

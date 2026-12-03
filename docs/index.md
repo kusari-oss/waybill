@@ -42,6 +42,7 @@ the way it did, or contribute to the pipeline.
 - [SBOM scopes](reference/sbom-scopes.md) — what kind of SBOM Waybill
   emits: artifact vs manifest scope, per-component lifecycle tiers, and
   the terminology bridge to other scanners.
+- [Archives inside a scanned tree](reference/archives.md) — which archives are reported, which tar archives are opened, and the budget flags (spec 1683)
 - [Binary identity](reference/binary-identity.md) — ELF / Mach-O / PE
   identity annotations, Go VCS provenance, cargo-auditable crate
   closures, and embedded-version-string detection.

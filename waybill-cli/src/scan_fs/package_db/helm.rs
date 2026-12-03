@@ -703,6 +703,18 @@ fn process_subchart_tgz(
 
 /// Find the single top-level directory under `extracted` containing
 /// `Chart.yaml`. Returns `None` if there are 0 or 2+ candidates.
+/// Spec 1683 (research R2a): a subchart tarball the Helm reader opens
+/// itself, `<chart>/charts/*.tgz` beside a `Chart.yaml`. The archive pass
+/// leaves it to this reader.
+pub(crate) fn is_subchart_archive(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()) == Some("tgz")
+        && path
+            .parent()
+            .filter(|d| d.file_name().and_then(|n| n.to_str()) == Some("charts"))
+            .and_then(Path::parent)
+            .is_some_and(|chart| chart.join("Chart.yaml").is_file())
+}
+
 fn find_subchart_root(extracted: &Path) -> Option<std::path::PathBuf> {
     let entries = std::fs::read_dir(extracted).ok()?;
     let mut chart_dirs: Vec<std::path::PathBuf> = Vec::new();

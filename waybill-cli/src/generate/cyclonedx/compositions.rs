@@ -209,6 +209,9 @@ pub(crate) fn coverage(
     integrity: &TraceIntegrity,
     // Milestone 1278 (#1348): the root claim's own input, unchanged.
     closure_read_partial: bool,
+    // Spec 1683 (FR-004, research R6): an archive was not descended into, so
+    // what it holds is unknown and no ecosystem's inventory can be complete.
+    opaque_archives: bool,
 ) -> Coverage {
     let signal = graph.map(inventory_signal).unwrap_or_default();
     let degraded = graph.map(degraded_ecosystems).unwrap_or_default();
@@ -240,9 +243,12 @@ pub(crate) fn coverage(
             let others: Vec<&&ResolvedComponent> = members.iter().filter(|c| !is_project(c)).collect();
             let inventory_degraded = signal.every || signal.named.contains(&key);
             let evidence = inventory_evidence.iter().any(|e| e == &key);
-            let assemblies = if !inventory_degraded && (others.is_empty() || evidence) {
+            // Spec 1683 (FR-004): an archive not opened turns what would be
+            // `complete` into `incomplete`.
+            let complete = !inventory_degraded && (others.is_empty() || evidence);
+            let assemblies = if complete && !opaque_archives {
                 Aggregate::Complete
-            } else if others.iter().any(|c| is_resolved(c)) {
+            } else if complete || others.iter().any(|c| is_resolved(c)) {
                 Aggregate::Incomplete
             } else {
                 Aggregate::Unknown
@@ -470,7 +476,7 @@ mod tests {
         let reach = all_reached(cs);
         let reach: Vec<&str> = reach.iter().map(String::as_str).collect();
         let ev: Vec<String> = evidence.iter().map(|s| s.to_string()).collect();
-        coverage(cs, &ev, Some(&gc_with(codes, &reach)), &clean_integrity(), false)
+        coverage(cs, &ev, Some(&gc_with(codes, &reach)), &clean_integrity(), false, false)
     }
 
     fn of<'a>(c: &'a Coverage, eco: &str) -> &'a EcosystemCoverage {
@@ -687,7 +693,7 @@ mod tests {
             for partial in [false, true] {
                 let reach = all_reached(cs);
                 let reach: Vec<&str> = reach.iter().map(String::as_str).collect();
-                let c = coverage(cs, &ecos, Some(&gc_with(codes.clone(), &reach)), &clean_integrity(), partial);
+                let c = coverage(cs, &ecos, Some(&gc_with(codes.clone(), &reach)), &clean_integrity(), partial, false);
                 let emitted = build_compositions(&clean_integrity(), "root", &c);
                 let any_complete = emitted.as_array().unwrap().iter().any(|r| r["aggregate"] == "complete");
                 assert_eq!(c.has_complete_record(), any_complete, "{cs:?} {ecos:?} partial={partial}: {emitted}");
@@ -695,10 +701,25 @@ mod tests {
         }
     }
 
+    /// Spec 1683 (FR-004, research R6): an archive not descended into caps a
+    /// `complete` inventory at `incomplete`; `dependencies` is unchanged.
+    #[test]
+    fn an_unopened_archive_caps_complete_inventory() {
+        let cs = [make_component("pkg:cargo/a@1")];
+        let gc = gc_with(vec![], &["pkg:cargo/a@1"]);
+        let closed = coverage(&cs, &["cargo".into()], Some(&gc), &clean_integrity(), false, false);
+        let opaque = coverage(&cs, &["cargo".into()], Some(&gc), &clean_integrity(), false, true);
+        assert_eq!(closed.ecosystems["cargo"].assemblies, Aggregate::Complete);
+        assert_eq!(opaque.ecosystems["cargo"].assemblies, Aggregate::Incomplete);
+        assert_eq!(closed.dependency_claims().complete, opaque.dependency_claims().complete);
+        assert!(closed.complete_ecosystems().contains(&"cargo".to_string()));
+        assert!(!opaque.complete_ecosystems().contains(&"cargo".to_string()));
+    }
+
     #[test]
     fn a_resolved_ecosystem_is_complete() {
         let cs = [make_component("pkg:cargo/a@1"), make_component("pkg:cargo/b@1")];
-        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1", "pkg:cargo/b@1"])), &clean_integrity(), false)
+        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1", "pkg:cargo/b@1"])), &clean_integrity(), false, false)
             .dependency_claims();
         assert_eq!(c.complete, set(&["pkg:cargo/a@1", "pkg:cargo/b@1"]));
         assert!(c.unknown.is_empty());
@@ -707,7 +728,7 @@ mod tests {
     #[test]
     fn one_unreachable_component_makes_the_whole_ecosystem_unknown() {
         let cs = [make_component("pkg:cargo/a@1"), make_component("pkg:cargo/b@1")];
-        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1"])), &clean_integrity(), false)
+        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1"])), &clean_integrity(), false, false)
             .dependency_claims();
         assert!(c.complete.is_empty());
         assert_eq!(c.unknown, set(&["pkg:cargo/a@1", "pkg:cargo/b@1"]));
@@ -719,7 +740,7 @@ mod tests {
         let gc = gc_with(vec![ReasonCode::GoTransitiveCoverageDegraded { missing_count: 1 }], &["pkg:golang/example.com/m@v1.0.0"]);
         assert_eq!(degraded_ecosystems(&gc), set(&["golang"]));
         let cs = [make_component("pkg:golang/example.com/m@v1.0.0")];
-        let c = coverage(&cs, &["golang".into()], Some(&gc), &clean_integrity(), false).dependency_claims();
+        let c = coverage(&cs, &["golang".into()], Some(&gc), &clean_integrity(), false, false).dependency_claims();
         assert!(c.complete.is_empty());
         assert_eq!(c.unknown.len(), 1);
     }
@@ -760,16 +781,16 @@ mod tests {
     #[test]
     fn the_root_claim_follows_trace_integrity_and_needs_components() {
         let cs = [make_component("pkg:cargo/a@1")];
-        assert!(coverage(&cs, &[], None, &clean_integrity(), false).root_complete);
-        assert!(!coverage(&[], &[], None, &clean_integrity(), false).root_complete);
-        assert!(!coverage(&cs, &[], None, &clean_integrity(), true).root_complete);
+        assert!(coverage(&cs, &[], None, &clean_integrity(), false, false).root_complete);
+        assert!(!coverage(&[], &[], None, &clean_integrity(), false, false).root_complete);
+        assert!(!coverage(&cs, &[], None, &clean_integrity(), true, false).root_complete);
         let mut failed = clean_integrity();
         failed.uprobe_attach_failures.push("libssl.so:SSL_write".to_string());
-        assert!(!coverage(&cs, &[], None, &failed, false).root_complete);
+        assert!(!coverage(&cs, &[], None, &failed, false, false).root_complete);
     }
 
     fn compositions_of(integrity: &TraceIntegrity, components: &[ResolvedComponent], ecosystems: &[String]) -> serde_json::Value {
-        build_compositions(integrity, "myapp@0.1.0", &coverage(components, ecosystems, None, integrity, false))
+        build_compositions(integrity, "myapp@0.1.0", &coverage(components, ecosystems, None, integrity, false, false))
     }
 
     #[test]

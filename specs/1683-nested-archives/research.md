@@ -206,6 +206,25 @@ Its result is merged into the parent's `ScanResult` before `scan_cmd` runs `dedu
 
 A sub-scan value dropped under "parent only" is counted in the FR-014 line as `summaries_not_merged`, so the loss is visible.
 
+**Verified (T023, against each row's documented wire in `docs/reference/sbom-format-mapping.md`):**
+- **Pure count objects** (every leaf a number), summed:
+  - `git-submodule-coverage`;
+  - `declared-downloads`;
+  - `cmake-fetch-coverage`;
+  - `python-owned-binaries`;
+  - `bundled-source-trees`.
+- **Count objects whose keys can differ between scans**, summed when the key sets match:
+  - `installed-library-coverage`: `exported-targets` and `embedded-paths` appear only when used;
+  - `cmake-build-tree-coverage`.
+- **Not purely counts:** `cmake-find-coverage` carries an `in-tree` list of names, and `paired.project` appears only when non-zero.
+- **Fallback:** `sum_counts` refuses arrays and differing key sets. In those cases the parent's value is kept and counted in `summaries_not_merged`; a parent with no value takes the sub-scan's. No field had to move rows.
+- **`os_release_missing_fields`:** dropped, not counted. A directory scan with no `/etc/os-release` always reports its fields missing, and a scan of the tree with the archive extracted would never read one below the root.
+- **Path fields rewritten** (component paths):
+  - `evidence.source_file_paths`;
+  - `occurrences[].location`;
+  - the legacy `waybill:source-files` annotation.
+- **Not rewritten:** paths that a reader embeds inside other annotation values (for example C200's manifest names) stay relative to the archive's root. This is a known limit.
+
 **Known limit:** a binary inside the archive and a library outside it (or the reverse) do not resolve to each other under spec 1681's in-tree linkage. That would need the combined walk rejected above. The devel tar is a self-contained prefix (`lib/`, `include/`, `lib/cmake`, `lib/pkgconfig`; R1), so its own links resolve inside the sub-scan.
 
 **Deduplication:** a member identical to a file elsewhere (US2 AS3) has the same purl and hash. `scan_cmd`'s `deduplicate` already folds such components, so it is one component with both paths. Two identical members in different archives fold the same way (spec Edge Cases).

@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Archives inside a scanned tree are reported, and tar members are scanned (#1530, spec 1683).** A package that ships its content as an archive inside itself produced a document with no trace of it. The ROCm devel wheel's 3.09 GB `_devel.tar` gave 0 components (CI only; `specs/1683-nested-archives/measurements/`).
+  - **Reported:** every archive the binary walk finds (tar, zip, 7z, or a gzip/xz/zstd/bzip2/lz4/lzip stream) is a `file` component with its hash. It has CycloneDX C10 `archive`, SPDX `ARCHIVE` / `archive`, and orphan reason `unowned-archive`.
+  - **Not opened:** each archive not opened is listed in new row C252 `waybill:archives-not-opened` with its reason. When C252 is present, no ecosystem's CycloneDX `assemblies` is claimed `complete`.
+  - **Opened:** tar archives, plain or gzip, are extracted to scratch and scanned as if extracted, with paths `<archive>!/<member>`. This is bounded by `--archive-max-bytes` (8 GiB), `--archive-max-members` (65,536) and `--archive-max-depth` (3), sized from the measured devel wheel.
+  - **Not changed:** OS-owned paths, test-input directories and archives other readers open (jars, Helm subcharts, `.ipk`, `.rpm`, `ar`).
+  - **Corpus:** goldens are predicted to change on `hpack-ogmios` (and its twin) and `image-postgres16` only.
+  - Zero new Cargo dependencies.
 - **GPU device code is recorded as device code, with its target (#1533, spec 1682).** On the ROCm SDK fixture (CI only; `specs/1682-gpu-device-code/measurements/`):
   - **Before:** 433 AMDGPU code objects were host shared libraries with `waybill:linkage-kind=dynamic` and no GPU target. 97 LLVM bitcode device libraries and 109 offload bundles were missing. 713 host binaries' embedded device code was not recorded.
   - **Code objects:** now carry new row C250 `waybill:device-code` with their GPU target, and no linkage kind. The target comes from the file's own AMDGPU metadata note, so a new GPU needs no waybill change. Without a note it comes from the ELF flags, using a table taken from LLVM.

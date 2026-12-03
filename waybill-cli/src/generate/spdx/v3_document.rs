@@ -708,6 +708,7 @@ pub fn build_document(
         // Milestone 1278 (#1348) / 1378 (#1396): the same root-claim input
         // CycloneDX applies; `m1280_t056` caught the formats diverging on it.
         scan.closure_read_partial(),
+        scan.archives_not_opened.is_some(),
     )
     .dependency_claims();
 

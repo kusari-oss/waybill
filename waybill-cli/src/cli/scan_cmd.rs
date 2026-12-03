@@ -1021,6 +1021,24 @@ pub struct ScanArgs {
     #[arg(long, default_value_t = scan_fs::walker::DEFAULT_SIZE_CAP_BYTES)]
     pub max_file_size: u64,
 
+    /// Spec 1683: member bytes the scan may extract from tar archives in
+    /// the tree, summed over every archive it opens. An archive that would
+    /// pass it is not opened and is listed as `over-budget` in
+    /// `waybill:archives-not-opened`. `0` opens nothing.
+    #[arg(long, default_value_t = scan_fs::archive::Budget::default().max_bytes, value_name = "BYTES")]
+    pub archive_max_bytes: u64,
+
+    /// Spec 1683: members (files and links) the scan may extract from tar
+    /// archives, summed over every archive it opens.
+    #[arg(long, default_value_t = scan_fs::archive::Budget::default().max_members, value_name = "COUNT")]
+    pub archive_max_members: u64,
+
+    /// Spec 1683: the deepest archive the scan opens; 1 is an archive in
+    /// the tree, 2 an archive inside it. Deeper ones are listed as
+    /// `nesting-depth`.
+    #[arg(long, default_value_t = scan_fs::archive::Budget::default().max_depth, value_name = "DEPTH")]
+    pub archive_max_depth: u8,
+
     /// Milestone 144 — per-file size cap for standalone `.rpm` files,
     /// in bytes. Files exceeding the cap are skipped with a structured
     /// WARN log (`reason="size-cap-exceeded"`). Useful for Yocto debug
@@ -3965,6 +3983,66 @@ pub async fn execute(
             );
         }
     }
+    // Spec 1683: `archive::descend` merges each opened archive's contents
+    // into this result before it is taken apart.
+    let mut scan_result = scan_fs::scan_path(
+
+        &root_path,
+        effective_codename,
+        args.max_file_size,
+        !args.no_package_db,
+        !args.no_deep_hash,
+        true, // include_dev — see comment above the scan_path call site
+        include_legacy_rpmdb,
+        scan_mode,
+        effective_include_declared_deps,
+        // Scan-target filter: the Maven walker uses this to skip
+        // emitting the scan target's own primary coord as a component
+        // (it represents the SBOM subject, not a dependency). See
+        // `maven::read_with_claims` and docs/reference/sbom-scopes.md ("Scan
+        // target identity" for rationale.
+        Some(&target_name),
+        // Milestone 144: pass `--max-rpm-bytes` + `--rpm-distro` through
+        // to the rpm-file reader. `scan_path` sets the corresponding
+        // env vars before calling `package_db::read_all`, which builds
+        // the per-scan `RpmReaderConfig` from them.
+        args.max_rpm_bytes,
+        args.rpm_distro.as_deref(),
+        &exclude_set,
+        args.no_binary_scan,
+    )
+    .with_context(|| format!("scan failed for {}", root_path.display()))?;
+    // Spec 1683 (research R8): each opened archive is scanned by `scan_path`
+    // with this scan's flags, except that the archive is not the subject
+    // (no scan-target name) and `--exclude-path` patterns, relative to the
+    // scan root, have nothing inside it to match.
+    {
+        let budget = scan_fs::archive::Budget {
+            max_bytes: args.archive_max_bytes,
+            max_members: args.archive_max_members,
+            max_depth: args.archive_max_depth,
+        };
+        let no_exclusions = scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let rescan = |dir: &std::path::Path| {
+            scan_fs::scan_path(
+                dir,
+                effective_codename,
+                args.max_file_size,
+                !args.no_package_db,
+                !args.no_deep_hash,
+                true,
+                include_legacy_rpmdb,
+                scan_mode,
+                effective_include_declared_deps,
+                None,
+                args.max_rpm_bytes,
+                args.rpm_distro.as_deref(),
+                &no_exclusions,
+                args.no_binary_scan,
+            )
+        };
+        scan_fs::archive::descend(&mut scan_result, &root_path, &budget, &rescan);
+    }
     let scan_fs::ScanResult {
         mut components,
         mut relationships,
@@ -3997,33 +4075,10 @@ pub async fn execute(
         divergence_records,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
-    } = scan_fs::scan_path(
-
-        &root_path,
-        effective_codename,
-        args.max_file_size,
-        !args.no_package_db,
-        !args.no_deep_hash,
-        true, // include_dev — see comment above the scan_path call site
-        include_legacy_rpmdb,
-        scan_mode,
-        effective_include_declared_deps,
-        // Scan-target filter: the Maven walker uses this to skip
-        // emitting the scan target's own primary coord as a component
-        // (it represents the SBOM subject, not a dependency). See
-        // `maven::read_with_claims` and docs/reference/sbom-scopes.md ("Scan
-        // target identity" for rationale.
-        Some(&target_name),
-        // Milestone 144: pass `--max-rpm-bytes` + `--rpm-distro` through
-        // to the rpm-file reader. `scan_path` sets the corresponding
-        // env vars before calling `package_db::read_all`, which builds
-        // the per-scan `RpmReaderConfig` from them.
-        args.max_rpm_bytes,
-        args.rpm_distro.as_deref(),
-        &exclude_set,
-        args.no_binary_scan,
-    )
-    .with_context(|| format!("scan failed for {}", root_path.display()))?;
+        archives: archive_findings,
+    } = scan_result;
+    // Spec 1683 (C252): the archives not descended into, with their reasons.
+    let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
 
     // Milestone 113 FR-014 / Constitution Principle X: when any
     // exclusion entry is active, install its snapshot via the
@@ -6331,6 +6386,7 @@ pub async fn execute(
         installed_library_coverage: installed_library_coverage.as_deref(),
         test_scope_coverage: test_scope_coverage.as_deref(),
         bundled_source_trees: bundled_source_trees.as_deref(),
+        archives_not_opened: archives_not_opened.as_deref(),
         declared_downloads: declared_downloads.as_deref(),
         cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
         cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),
@@ -9448,6 +9504,9 @@ mod tests {
             output: vec![],
             format: vec![],
             max_file_size: 256 * 1024 * 1024,
+            archive_max_bytes: scan_fs::archive::Budget::default().max_bytes,
+            archive_max_members: scan_fs::archive::Budget::default().max_members,
+            archive_max_depth: scan_fs::archive::Budget::default().max_depth,
             // Milestone 144 — test helper preserves default-cap behavior
             // (RpmReaderConfig::default() at 512 MiB) and no distro
             // override; equivalent to operator omitting both flags.

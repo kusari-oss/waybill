@@ -257,6 +257,10 @@ pub enum OrphanReasonCode {
     /// prebuilt binary committed to the tree (212 GPU code objects on
     /// TheRock), or one in an install tree nothing owns.
     UnownedBinary,
+    /// Spec 1683 (#1530, research R9) — an archive the binary tier's walk
+    /// found (role `Archive`), not every source file under a test-data
+    /// directory. No package owns it and nothing depends on a file.
+    UnownedArchive,
     /// Spec 1663 (#1678) — pinned by a lock file that records no dependency
     /// edges (`stack.yaml.lock`), and no package the scan declares depends on
     /// it. Almost always a transitive dependency the resolver needs: hs-
@@ -287,6 +291,7 @@ impl OrphanReasonCode {
             Self::ClosureMemberNotAnEdgeEndpoint => "closure-member-not-an-edge-endpoint",
             Self::TestDataBinary => "test-data-binary",
             Self::UnownedBinary => "unowned-binary",
+            Self::UnownedArchive => "unowned-archive",
             Self::EdgelessLockPin => "edgeless-lock-pin",
         }
     }
@@ -309,6 +314,7 @@ pub struct OrphanReasonCounts {
     pub closure_member_not_an_edge_endpoint: usize,
     pub test_data_binary: usize,
     pub unowned_binary: usize,
+    pub unowned_archive: usize,
     pub edgeless_lock_pin: usize,
 }
 
@@ -340,6 +346,7 @@ impl OrphanReasonCounts {
             }
             OrphanReasonCode::TestDataBinary => self.test_data_binary += 1,
             OrphanReasonCode::UnownedBinary => self.unowned_binary += 1,
+            OrphanReasonCode::UnownedArchive => self.unowned_archive += 1,
             OrphanReasonCode::EdgelessLockPin => self.edgeless_lock_pin += 1,
         }
     }
@@ -771,6 +778,8 @@ pub fn classify_orphans(
                     // position (FR-006).
                     if all_under_test_data_dirs(&c.evidence.source_file_paths) {
                         OrphanReasonCode::TestDataBinary
+                    } else if c.binary_role == Some(waybill_common::resolution::BinaryRole::Archive) {
+                        OrphanReasonCode::UnownedArchive
                     } else {
                         OrphanReasonCode::UnownedBinary
                     }
@@ -858,6 +867,7 @@ pub fn classify_orphans_pre_emit(
         orphan_reason_unreferenced_lock_node = counts.unreferenced_lock_node,
         orphan_reason_test_data_binary = counts.test_data_binary,
         orphan_reason_unowned_binary = counts.unowned_binary,
+        orphan_reason_unowned_archive = counts.unowned_archive,
         orphan_reason_edgeless_lock_pin = counts.edgeless_lock_pin,
         "orphan-reason classification complete"
     );

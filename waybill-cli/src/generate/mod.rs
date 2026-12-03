@@ -171,6 +171,8 @@ pub struct ScanArtifacts<'a> {
     pub test_scope_coverage: Option<&'a str>,
     /// Spec 1534 (C228): bundled trees named by binaries' embedded paths.
     pub bundled_source_trees: Option<&'a str>,
+    /// Spec 1683 (C252): archives not descended into, with their reasons.
+    pub archives_not_opened: Option<&'a str>,
     /// Spec 1535 (C229): declared CMake downloads.
     pub declared_downloads: Option<&'a str>,
     /// Spec 1538 (C231): CMake fetch-declaration counts.
@@ -615,6 +617,7 @@ impl<'a> ScanArtifacts<'a> {
             Some(graph),
             self.integrity,
             self.closure_read_partial(),
+            self.archives_not_opened.is_some(),
         )
     }
 

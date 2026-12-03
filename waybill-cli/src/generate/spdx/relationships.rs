@@ -704,6 +704,7 @@ mod tests {
             installed_library_coverage: None,
             test_scope_coverage: None,
             bundled_source_trees: None,
+            archives_not_opened: None,
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,
