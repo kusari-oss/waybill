@@ -751,6 +751,9 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             // Spec 1645 (#1662): a curated match and a record naming one
             // library differently become one component.
             library_identity::reconcile(&mut db_entries, false);
+            // Spec 1685 (#1527): a bundled-library fingerprint on a file a
+            // record lists joins the record's component (FR-003, FR-013).
+            library_identity::reconcile_fingerprints(&mut db_entries);
             // Spec 1536 (#1567): each binary only a `RECORD` claims goes under
             // its package, with its identifications and edges (C230).
             python_owned_binaries =

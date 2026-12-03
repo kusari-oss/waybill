@@ -1071,6 +1071,8 @@ cdx_anno!(c250_cdx, "waybill:device-code", component);
 cdx_anno!(c251_cdx, "waybill:embedded-device-code", component);
 // Spec 1683 (#1530): archives not descended into, with their reasons.
 cdx_anno!(c252_cdx, "waybill:archives-not-opened", document);
+// Spec 1685 (#1527): C253 — a record renamed after the library its file is.
+cdx_anno!(c253_cdx, "waybill:record-declared-name", component);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

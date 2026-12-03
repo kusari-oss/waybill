@@ -784,6 +784,8 @@ spdx23_anno!(c250_spdx23, "waybill:device-code", component);
 spdx23_anno!(c251_spdx23, "waybill:embedded-device-code", component);
 // Spec 1683 (#1530): archives not descended into, with their reasons.
 spdx23_anno!(c252_spdx23, "waybill:archives-not-opened", document);
+// Spec 1685 (#1527): C253.
+spdx23_anno!(c253_spdx23, "waybill:record-declared-name", component);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
 spdx23_anno!(c194_spdx23_raw, "waybill:derivation", document);
 spdx23_anno!(c195_spdx23, "waybill:go-mod-why", document);

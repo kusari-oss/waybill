@@ -334,6 +334,20 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         Vec::new()
     };
 
+    // Spec 1685 (research R3): the `.dynsym` names this ELF file defines,
+    // for the bundled-library fingerprints (FR-012). ELF only.
+    let defined_symbols: Vec<String> = if class == "elf" {
+        use object::Object;
+        use object::ObjectSymbol;
+        file.dynamic_symbols()
+            .filter(|s| !s.is_undefined())
+            .filter_map(|s| s.name().ok().map(str::to_string))
+            .filter(|s| !s.is_empty())
+            .collect()
+    } else {
+        Vec::new()
+    };
+
     // Spec 1644 FR-003 (research R3): the anchor symbols this binary
     // DEFINES. `symbol_names` above keeps imports too (an ELF `.dynsym`
     // lists both), and it feeds the fingerprint, so it is left as it is; a
@@ -491,6 +505,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         string_region,
         packer: packer_kind,
         symbol_names,
+        defined_symbols,
         anchor_symbols,
         elf_type,
         device,
@@ -695,6 +710,7 @@ fn scan_fat_macho(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         packer: packer::detect(bytes),
         // Fat Mach-O has no `.dynsym`; symbol fingerprinting is ELF-only in v1.
         symbol_names: Vec::new(),
+        defined_symbols: Vec::new(),
         // Spec 1644: fat Mach-O symbols are not read (as `symbol_names`), so
         // liblzma in a fat binary has no anchor and gets no version.
         anchor_symbols: Vec::new(),
