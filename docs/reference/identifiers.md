@@ -343,8 +343,8 @@ from depends on the `--image-src` source that resolved the image:
 
 | Source | Digest |
 |---|---|
-| `--image ref@sha256:<hex>` (any source) | `<hex>`, the pinned digest. A registry pull fails if the manifest it returns does not hash to it, or if the digest is not sha256. |
-| `remote` (registry pull) | SHA-256 of the manifest bytes the registry returned for the reference as given. For a tag that points at a multi-arch index this is the **index** digest, not the platform manifest waybill scanned, so `--image-platform` does not change it. |
+| `--image ref@sha256:<hex>` (any source) | `<hex>`, the pinned digest, in lowercase. A pin that is not 64 hex characters is ignored, and the digest comes from the source's row below. A registry pull fails if the manifest it returns does not hash to the pin, or if the digest is not sha256. |
+| `remote` (registry pull) | SHA-256 of the manifest bytes the registry returned for the reference as given. For a tag that points at a multi-arch index this is the **index** digest, not the platform manifest waybill scanned, so `--image-platform` does not change it. The document still describes one platform of that index: the one `--image-platform` names, or the host's architecture without it. Nothing in the document records which platform manifest was scanned. |
 | `docker` (local daemon) | The `RepoDigests` entry from `docker image inspect` whose repository is the scanned reference's, compared in Docker's normalized form (`alpine` is `docker.io/library/alpine`). No digest when no entry matches (built locally on the classic image store and never pushed, or recorded only under another repository) or when more than one does. |
 | `podman` (c/storage) | None |
 | Tarball file | None |
@@ -353,7 +353,7 @@ With Docker's containerd image store, `RepoDigests` holds an image's
 own index or manifest digest as soon as it is built or tagged, before
 any push; pushing it unchanged reports that same digest.
 
-Versions of waybill before this rule wrote the SHA-256 of the
+Versions of waybill before 0.20.0 wrote the SHA-256 of the
 docker-save `manifest.json` here. That value matches no registry and
 changes with the scanned tag and the Docker version, so do not use the
 digest of an `image:` identifier from those versions to look an image

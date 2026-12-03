@@ -2613,10 +2613,14 @@ fn image_auto_identifier(
     // Never a hash of the docker-save `manifest.json`: waybill writes
     // that file itself for registry and podman sources, and it varies
     // with the tag and the Docker version, so it matches no registry.
-    let digest = arg_str
+    // A pin is lowercased so every source emits the same hex, and one
+    // that isn't 64 hex characters is ignored.
+    let pinned = arg_str
         .and_then(|s| s.split_once("@sha256:"))
         .map(|(_, d)| d)
-        .or(registry_digest);
+        .filter(|d| d.len() == 64 && d.bytes().all(|b| b.is_ascii_hexdigit()))
+        .map(str::to_ascii_lowercase);
+    let digest = pinned.as_deref().or(registry_digest);
     waybill::binding::identifiers::auto_detect::image_reference_to_identifier(
         registry.as_deref(),
         &name,
@@ -10135,14 +10139,27 @@ mod tests {
             distro_codename: None,
             layer_path_map: Default::default(),
         };
-        let pinned = format!("ghcr.io/acme/app:v1@sha256:{}", "a".repeat(64));
-        let id = image_auto_identifier(
-            Some(&extracted),
-            Some(Path::new(&pinned)),
-            Some(&"b".repeat(64)),
-        )
-        .unwrap();
-        assert_eq!(id.value.as_str(), pinned);
+        let (a, b) = ("a".repeat(64), "b".repeat(64));
+        // (pin, emitted digest). Rows 2 and 3 catch a pin emitted as typed.
+        let cases = [
+            (a.clone(), a.clone()),
+            ("A".repeat(64), a.clone()),
+            ("a".repeat(12), b.clone()),
+        ];
+        for (pin, want) in cases {
+            let image_arg = format!("ghcr.io/acme/app:v1@sha256:{pin}");
+            let id = image_auto_identifier(
+                Some(&extracted),
+                Some(Path::new(&image_arg)),
+                Some(&b),
+            )
+            .unwrap();
+            assert_eq!(
+                id.value.as_str(),
+                format!("ghcr.io/acme/app:v1@sha256:{want}"),
+                "pin {pin}"
+            );
+        }
     }
 
     #[test]
