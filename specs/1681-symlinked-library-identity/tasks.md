@@ -167,7 +167,7 @@ Standing rules for every task:
   - SC-003: the soname components that fully resolve are gone (was 25), and partial ones list only unresolved binaries;
   - SC-006: the three runs are identical;
   - the scan-time ratio.
-- [ ] T024 [US3] Dispatch the corpus with `gh workflow run public-corpus.yml -f branch=1681-symlinked-library-identity -f regen_goldens=false`, and check the log's `scanned commit:` against the branch head.
+- [X] T024 [US3] Dispatch the corpus with `gh workflow run public-corpus.yml -f branch=1681-symlinked-library-identity -f regen_goldens=false`, and check the log's `scanned commit:` against the branch head.
   - **Expected:** all targets pass with no golden change (research R3).
   - **If any golden drifts,** explain it against `corpus-predict.md` before regenerating with `-f regen_goldens=true`.
 
@@ -175,7 +175,7 @@ Standing rules for every task:
 
 - [X] T025 [P] Document links as occurrences and resolved needed libraries as edges in the binary-tier section of `docs/reference/` that describes linkage components (find it with `grep -rln 'linkage' docs/reference/`).
 - [X] T026 [P] Add a CHANGELOG `[Unreleased]` entry under Fixed, with the SDK before/after numbers from `measurements/after.md`, and a CLAUDE.md Recent Changes line written by hand. Do not run the agent-context script; it truncates CLAUDE.md.
-- [ ] T027 Close-out: verify each task's claim against the code and measurements, and mark tasks `[X]` only when done. Run the privacy grep over the diff as counts, then open the PR with "Refs #1805".
+- [X] T027 Close-out: verify each task's claim against the code and measurements, and mark tasks `[X]` only when done. Run the privacy grep over the diff as counts, then open the PR with "Refs #1805".
 
 ## Dependencies & Execution Order
 
