@@ -13,6 +13,7 @@
 **Measured** (research R1–R2; census runs 47046339379, 47047143408 and 47047603116, joined with `measure-full` run 47027100226):
 - **Targets:** every code object's target is recoverable from its ELF flags. 39 distinct values all agree with the files' own target strings, and with LLVM's table once two retired rows are restored.
 - **Compression:** every compressed bundle (69 files, 543 sections) is zstd, which no dependency can decode, so its entries stay unread (#1808).
+- **Bitcode triples:** all 97 SDK bitcode files are `amdgcn-amd-amdhsa` (census run 47048016793).
 - **Bitcode is not all device code:** the corpus's only bitcode, in the postgres16 image, is host JIT code. A bitcode file is device code only by its triple.
 
 **One new module, three hooks:**
@@ -64,7 +65,7 @@
 | IV. Type-driven correctness | Pass: `DeviceCodeKind` and the compression method are enums; the readers are total functions returning `Option`. |
 | V. Specification compliance | Pass, with audit: research R6 audits all three formats. Native `type` / `primaryPackagePurpose` / `software_primaryPurpose` carry what the file is. The two new `waybill:` rows carry only the target and contents, for which no format has a field, and the justification is written into each row. |
 | VII. Test isolation | Pass: synthetic fixtures built at test time, `waybill-fixture-*` names, no SDK bytes in the repository. |
-| VIII. Completeness | Improved: 206 files that were absent are now present (97 bitcode, if R4's triples hold, plus 109 bundles). |
+| VIII. Completeness | Improved: 206 files that were absent are now present (97 bitcode, all with GPU triples per R4, plus 109 bundles). |
 | IX. Accuracy | Improved: 433 code objects lose a false `linkage-kind`; host bitcode is never mislabelled. |
 | X. Transparency | Pass: a compressed bundle says `"entries-read": false`, so the document never claims to have read what it could not. |
 

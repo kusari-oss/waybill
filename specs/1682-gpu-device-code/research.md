@@ -9,7 +9,8 @@ All measured in CI on `kusari-sandbox/waybill-fixture-therock-sdk`, never locall
 | SDK tarball | `sdk.tar.gz` sha256 `efeb6b07211030d0dea0f89e15017fe269f80c8811e22b61799bfb32b0c8bc5a` |
 | Census, first run (2026-12-03, fixture `d2ec1fe`) | run 47046339379; `devicecode.json` sha256 `4504ce4d59e39b961683b7a847d9935c7be7e09ae7323a769e01e5eb5507cba5` |
 | Census, second run (fixture `404a54b`: `llvm-dis` triples, ABI version, ctest references) | run 47047143408; sha256 `6ab3d94c8ab17381618eba55f86f160119ac0fcb78074633ea094ccede6d2764` |
-| Census, third run (`llvm-bcanalyzer` triples) | run 47047603116; see R4 |
+| Census, third run (`llvm-bcanalyzer`, no string extracted) | run 47047603116 |
+| Census, fourth run (`llvm-bcanalyzer` operands decoded) | run 47048016793; sha256 `97408a682fcfed8b0a3440c01ceb985546d3acb3a02eb7bb2660048a41ef2321` |
 | Today's output | `measure-full` run 47027100226, `branch.cdx.json` (waybill at spec 1681, now main `2a898cb`) |
 | LLVM `llvm/include/llvm/BinaryFormat/ELF.h` | commit `44c81b66d0fd` (2026-12-01); sha256 `3bfb981ad57954770fa4e71cd6447b5174316a62d306aee696b86cd7df1a6c8a` |
 | LLVM `llvm/lib/Object/OffloadBundle.cpp` | latest commit `274a34579ffd` |
@@ -102,7 +103,8 @@ From `analyze.py` against run 47027100226:
 
 **Census, bitcode triples:**
 - `llvm-dis`: `amdgcn-amd-amdhsa` 66, failed 31.
-- `llvm-bcanalyzer`: see the third run (filled in from run 47047603116 below).
+- `llvm-bcanalyzer` (fourth run, 47048016793, fixture `census/devicecode.py` decoding the record's operands; `devicecode.json` sha256 `97408a682fcfed8b0a3440c01ceb985546d3acb3a02eb7bb2660048a41ef2321`): `amdgcn-amd-amdhsa` for all 97. It agrees with `llvm-dis` on the 66 that `llvm-dis` read. The third run (47047603116) found the record in all 97 but extracted no string, because LLVM 18 prints operands, not a `record string`.
+- **Result:** all 97 SDK bitcode files are GPU device code, so SC-002's 206 is confirmed.
 
 **Alternatives rejected:**
 - **Calling `llvm-dis` or `llvm-bcanalyzer` at scan time:** an external tool on the scan path, and version-dependent.

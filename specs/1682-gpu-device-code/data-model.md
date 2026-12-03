@@ -57,4 +57,6 @@ What one file, or one host binary's embedded section, says about the device code
 
 ## Counters (one INFO line, FR-008)
 
+Host bitcode is counted separately from unreadable files because it is out of scope, not malformed.
+
 `device_code_objects`, `device_bitcode`, `device_bundles`, `device_bundles_compressed`, `hosts_embedding`, `device_skipped_host_bitcode`, `device_skipped_unreadable`, with the reason counts.

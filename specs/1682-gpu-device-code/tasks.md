@@ -7,7 +7,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 ## Phase 1: Setup (measurement record)
 
-- [ ] T001 Record the fourth census run (47048016793, `llvm-bcanalyzer` operand decoding) in `specs/1682-gpu-device-code/research.md` R4: the triple per bitcode file, its sha256 and fixture commit. If any of the 97 is not a GPU triple, update the counts in R1, the plan Summary and SC-002 in `spec.md`.
+- [X] T001 Record the fourth census run (47048016793, `llvm-bcanalyzer` operand decoding) in `specs/1682-gpu-device-code/research.md` R4: the triple per bitcode file, its sha256 and fixture commit. If any of the 97 is not a GPU triple, update the counts in R1, the plan Summary and SC-002 in `spec.md`.
 - [ ] T002 [P] Commit `specs/1682-gpu-device-code/measurements/devicecode.py` as the fixture repository's current `census/devicecode.py` (byte-identical, compared with `cmp`), and run `measurements/analyze.py` on the final census plus `branch.cdx.json` of run 47027100226. Save the output to `specs/1682-gpu-device-code/measurements/census.md`, with the date and input sha256s.
 
 ## Phase 2: Foundational (readers; blocks every story)
@@ -92,8 +92,10 @@ Paths are relative to the repository root. `[P]` means a different file with no 
   - `pub fn llvm_bitcode(triple: &str) -> Vec<u8>`, a minimal bitstream with the module block and an unabbreviated `MODULE_CODE_TRIPLE` (the same encoder T008 uses; share it through a `#[cfg(test)]`-free helper only if the lib needs it, otherwise duplicate in tests);
   - `pub fn offload_bundle(entries: &[&str]) -> Vec<u8>`;
   - `pub fn ccob_header(version: u16, method: u16, size: u64, uncompressed: u64) -> Vec<u8>`.
+
+  Every builder pads its output to at least 1,024 bytes, because discovery drops smaller files before the magic check (`elf::MIN_BINARY_SIZE_BYTES`, `binary/mod.rs:461`). Without the padding, a fixture would vanish at the size gate and its test would pass without reaching the parser. `amdgpu_code_object` (T009) and `host_with_hip_fatbin` (T022) obey the same floor.
 - [ ] T016 [US2] In `waybill-cli/src/scan_fs/binary/discover.rs` `detect_format`, accept `BC\xC0\xDE`, `\xDE\xC0\x17\x0B`, `__CLANG_OFFLOAD_BUNDLE__` (read 24 bytes for it) and `CCOB`. The claim skip stays before the magic check, unchanged. Grep every caller of `detect_format` and `is_supported_binary` for a format assumption, such as a match on `"elf" | "macho" | "pe"`.
-- [ ] T017 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs` `prepare_held`: when `scan_binary` returns `None` and the magic is a bitcode or bundle form, set `Prepared.device_file: Option<DeviceCode>` from `device_code::bitcode` or `device_code::bundle`, plus `sha256`. A `None` result is counted by reason (`host-bitcode`, `unreadable`) for T026.
+- [ ] T017 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs` `prepare_held`: when `scan_binary` returns `None` and the magic is a bitcode or bundle form, set `Prepared.device_file: Option<DeviceCode>` from `device_code::bitcode` or `device_code::bundle`, plus `sha256`. A `None` result increments `device_skipped_host_bitcode` or `device_skipped_unreadable` (data-model.md counters) for T026.
 - [ ] T018 [US2] In `waybill-cli/src/scan_fs/binary/entry.rs`, add `make_device_code_component(path, sha256, &DeviceCode) -> PackageDbEntry`:
   - purl `pkg:generic/<file name>?file-sha256=<hex>`, the same form as `make_file_level_component_hashed` (reuse its PURL code);
   - `binary_class` `llvm-bitcode` or `clang-offload-bundle`;
@@ -114,7 +116,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
   - `us2_host_bitcode_is_not_recorded`;
   - `us2_bundle_lists_its_entries_and_targets`;
   - `us2_compressed_bundle_records_its_header_only`;
-  - `us2_truncated_bundle_keeps_todays_treatment` (absent, scan succeeds).
+  - `us2_truncated_bundle_keeps_todays_treatment`: absent, and the scan succeeds. The file is padded past 1,024 bytes and the test asserts that the `unreadable` counter goes 0 → 1, which proves the parser rejected it rather than the size gate (U1).
 
 **Checkpoint:** US1 and US2 work independently.
 
@@ -152,7 +154,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 - [ ] T031 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_RESULT`, and the doctest `ok. N passed; 0 failed` lines.
 - [ ] T032 Push the branch, then:
   1. Dispatch `measure-full` in `kusari-sandbox/waybill-fixture-therock-sdk` (`waybill_ref=<branch>`, `base_ref=main`).
-  2. Run `measurements/analyze.py` on the census JSON and `branch.cdx.json`.
+  2. Run `measurements/analyze.py` on the census JSON and `branch.cdx.json`. Also compare, file by file, each component's C250 against the census: the code-object targets against the census's MACH-derived target, and each bitcode triple against `bcanalyzer_triple` (run 47048016793). Both must have 0 mismatches and 0 misses (C1).
   3. Write `specs/1682-gpu-device-code/measurements/after.md`:
      - SC-001 (433 with targets equal to the census);
      - SC-002 (GPU bitcode plus 109 bundles present);

@@ -70,9 +70,10 @@ The same engineer finds the LLVM bitcode device libraries and the offload bundle
 
 **Acceptance Scenarios**:
 
-1. **Given** an LLVM bitcode file, **When** scanned, **Then** it is a component recorded as device code, with its target triple if the bitcode header gives one.
-2. **Given** an uncompressed offload bundle with a host entry and two `gfx` entries, **When** scanned, **Then** its component lists the three entries and the two device targets.
-3. **Given** a compressed bundle, **When** scanned, **Then** its component records at least the facts its header gives, and the document does not claim to have read entries it could not.
+1. **Given** an LLVM bitcode file whose module triple names a GPU architecture, **When** scanned, **Then** it is a component recorded as device code, with that triple.
+2. **Given** an LLVM bitcode file with a host triple, **When** scanned, **Then** it is absent, as today.
+3. **Given** an uncompressed offload bundle with a host entry and two `gfx` entries, **When** scanned, **Then** its component lists the three entries and the two device targets.
+4. **Given** a compressed bundle, **When** scanned, **Then** its component records at least the facts its header gives, and the document does not claim to have read entries it could not.
 
 ---
 
@@ -125,7 +126,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
   - (d) what waybill emits today for each, by joining with `measure-full`'s output, and which public-corpus goldens contain any device code, as churn predictions written before any code change.
 - **FR-002**: A device-code ELF (AMDGPU; NVIDIA if FR-001 finds any, and the census found none) MUST be classified as device code. It has no host linkage kind and contributes no host linkage observations, and it records its GPU target(s). Its type is the native one its ELF header gives (research R6: a code object is a loadable shared object, `library`).
 - **FR-003**: The representation of FR-002 in CycloneDX, SPDX 2.3 and SPDX 3 MUST be decided in research against what each specification offers natively. A native field is preferred to a new `waybill:` row (Principle V). All three formats MUST agree (`assert_parity`).
-- **FR-004**: LLVM bitcode files and offload bundles MUST be discovered and recorded as device code with their targets. An uncompressed bundle lists its entries. A compressed bundle records the facts its header gives, and is marked as not read beyond them.
+- **FR-004**: LLVM bitcode files whose module triple names a GPU architecture, and offload bundles, MUST be discovered and recorded as device code with their targets. Bitcode with a host triple is not device code and stays absent (research R4: the corpus's only bitcode, in the postgres16 image, is host JIT code). An uncompressed bundle lists its entries. A compressed bundle records the facts its header gives, and is marked as not read beyond them.
 - **FR-005**: A host binary that embeds device code MUST record, at minimum, the embedded targets and size. Whether embedded images become their own components is decided in research from FR-001(c), and the decision is recorded with its numbers.
 - **FR-006**: Per-GPU test kernels get the test scope only when FR-001(a)'s data shows an existing rule (#1564) or a stated directory fact identifies them. The decision is recorded.
 - **FR-007**: No device code is versioned from a file name or a target.
@@ -149,7 +150,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
 - **SC-002**: On the SDK fixture, every GPU-triple bitcode file and every offload bundle FR-001(a) finds is in the document as device code: today 0 of 206.
 - **SC-003**: No device-code component carries a host linkage kind or a version.
 - **SC-004**: Regenerated corpus goldens match FR-001(d)'s predictions, with 0 mismatches and 0 misses.
-- **SC-005**: Documents of trees with no device code are byte-identical, and host components are unchanged on the SDK fixture.
+- **SC-005**: Documents of trees with no device code are byte-identical. On the SDK fixture, host components differ only by C251: their identity, type, linkage and edges are unchanged.
 - **SC-006**: Three repeated scans of the synthetic fixtures and of the SDK fixture give identical documents.
 
 ## Assumptions
