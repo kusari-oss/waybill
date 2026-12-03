@@ -26,7 +26,8 @@ The data is the ROCm SDK fixture (`kusari-sandbox/waybill-fixture-therock-sdk`, 
   - **`.hipfb` files (2).**
 
   Bitcode has no ELF magic, so discovery never returns it. That the `.co` files are offload bundles is inferred, not measured.
-- **Test kernels:** per-GPU test kernels (`share/rocrtst/gfx*/`, 11 per target) look like product code.
+- **Test kernels:** per-GPU test kernels look like product code. 297 of the 432 `.hsaco` files are under `share/rocrtst`.
+- **Where the rest sits:** in package directories: `lib/rocblas` (75), `lib/hipblaslt` (50), `lib/rdc` (48), `lib/llvm` (70 bitcode files), `share/hsa-amd-aqlprofile` (27). Directly in `lib/` there are 27 per-target `librocshmem_device_gfx*.bc` files.
 - **Not device code:** the tree also holds 125 `.dat` files under the same library directories. Whether any of those are device code is unmeasured.
 
 Not yet measured, and required before design (FR-001):
@@ -35,6 +36,12 @@ Not yet measured, and required before design (FR-001):
 - how much device code sits inside host binaries;
 - what waybill emits today for each kind;
 - which public-corpus goldens contain any device code.
+
+## Clarifications
+
+### Session 2026-12-03
+
+- Q: Does device code get tied to the package that ships it (containment or an edge from the host library)? → A: No. Ownership is out of scope; device-code components stand alone, as today. Tracked in #1807 with the measured counts of device code under each package directory.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -126,6 +133,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
 - **FR-009**: Host binaries' identity, linkage and spec 1681's edges are unchanged. Documents of trees with no device code are byte-identical.
 - **FR-010**: No identity matching is attempted for device code.
 - **FR-011**: No new Cargo dependencies.
+- **FR-012**: Ownership is out of scope (2026-12-03 clarification). A device-code component is not tied to the package that ships it, by containment or by an edge. Today's lack of a relationship is unchanged. #1807 tracks it.
 
 ### Key Entities
 

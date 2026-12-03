@@ -38,4 +38,5 @@
   - FR-006: whether test kernels get the test scope, decided by FR-001(a) against #1564's existing rules.
 
   None is an open clarification.
+- **Scope settled in clarification (2026-12-03):** device-code ownership is out of scope (FR-012), and #1807 tracks it.
 - **Measured basis.** The Context's counts come from the fixture's file listing and `measure-full` run 47027100226. That the `.co` files are offload bundles is labelled as inference until FR-001(a) measures it.
