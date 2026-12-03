@@ -151,7 +151,7 @@ Paths are relative to the repository root. `[P]` means a different file with no 
 
 - [X] T029 [P] Add a "GPU device code" section to `docs/reference/binary-identity.md`: the kinds, targets from flags (with the retired rows), the bitcode triple rule, compressed bundles not read (#1808), ownership out of scope (#1807).
 - [X] T030 [P] Add a Fixed (or Added) entry to `CHANGELOG.md` `[Unreleased]`, citing #1533 and the SDK numbers. Add a Recent Changes entry to `CLAUDE.md` by hand. Never run the agent-context script on it again; it truncates the file.
-- [ ] T031 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_RESULT`, and the doctest `ok. N passed; 0 failed` lines.
+- [X] T031 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_RESULT`, and the doctest `ok. N passed; 0 failed` lines.
 - [ ] T032 Push the branch, then:
   1. Dispatch `measure-full` in `kusari-sandbox/waybill-fixture-therock-sdk` (`waybill_ref=<branch>`, `base_ref=main`).
   2. Run `measurements/analyze.py` on the census JSON and `branch.cdx.json`. Also compare, file by file, each component's C250 against the census: the code-object targets against the census's MACH-derived target, and each bitcode triple against `bcanalyzer_triple` (run 47048016793). Both must have 0 mismatches and 0 misses (C1).

@@ -889,7 +889,7 @@ pub fn llvm_bitcode(triple: &str) -> Vec<u8> {
             self.fixed(v, width);
         }
         fn align32(&mut self) {
-            while self.bit % 32 != 0 {
+            while !self.bit.is_multiple_of(32) {
                 self.fixed(0, 1);
             }
         }
