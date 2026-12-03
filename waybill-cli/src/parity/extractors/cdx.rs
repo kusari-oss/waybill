@@ -1053,6 +1053,10 @@ cdx_anno!(c247_cdx, "waybill:boot-library-dependencies", component);
 // Spec 1664: C248 — a Haskell package Nix admitted as a project member.
 cdx_anno!(c248_cdx, "waybill:membership-source", component);
 cdx_anno!(c249_cdx, "waybill:compiler-advisory-identity", document);
+// Spec 1682: C250 — a component that is GPU device code; C251 — device
+// code a host binary embeds.
+cdx_anno!(c250_cdx, "waybill:device-code", component);
+cdx_anno!(c251_cdx, "waybill:embedded-device-code", component);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

@@ -17,6 +17,7 @@
 //! this module.
 
 pub mod cargo_auditable;
+pub(crate) mod device_code;
 pub mod elf;
 pub(crate) mod fingerprints;
 pub(crate) mod source_binding;
@@ -520,6 +521,35 @@ pub fn read(
             continue;
         };
         timing.add(&prep);
+        // Spec 1682: a bitcode file or an offload bundle. It has no host
+        // linkage and no secondary evidence; claimed paths are skipped as
+        // for any binary.
+        if let Some(found) = prep.device_file.take() {
+            let claimed = is_path_claimed(
+                &path,
+                claimed_paths,
+                #[cfg(unix)]
+                claimed_inodes,
+            ) || (rootfs_kind == RootfsKind::Linux && has_rpmdb && is_os_managed_directory(rootfs, &path));
+            match found {
+                _ if claimed => {}
+                Ok(code) => {
+                    timing.count_device(&code);
+                    let mut c = entry::make_device_code_component(&path, &prep.sha256, &code);
+                    // Spec 1681: the links that lead to this file are its other paths.
+                    c.extra_source_paths = aliases
+                        .get(&path)
+                        .into_iter()
+                        .flatten()
+                        .map(|p| p.to_string_lossy().into_owned())
+                        .collect();
+                    out.push(c);
+                }
+                Err(DeviceSkip::HostBitcode) => timing.device_skipped_host_bitcode += 1,
+                Err(DeviceSkip::Unreadable) => timing.device_skipped_unreadable += 1,
+            }
+            continue;
+        }
         let Some(scan) = prep.scan.take() else {
             if walker_debug {
                 eprintln!(
@@ -774,6 +804,15 @@ pub fn read(
             // that `go_binary.rs` emits for the same bytes
             // (milestone 004 US2 R8 flat cross-link).
             let parent_bom_ref = file_level.purl.as_str().to_string();
+            // Spec 1682 counters.
+            if let Some(d) = &scan.device {
+                timing.count_device(d);
+            }
+            match &scan.embedded_device {
+                Some(Ok(_)) => timing.hosts_embedding += 1,
+                Some(Err(_)) => timing.hosts_embedding_unreadable += 1,
+                None => {}
+            }
             out.push(file_level);
 
             // Spec 1534 (#1532): the source paths embedded in this binary.
@@ -1172,6 +1211,9 @@ struct Prepared {
     sha256: String,
     version_matches: Vec<version_strings::EmbeddedVersionMatch>,
     embedded: Option<embedded_paths::EmbeddedPathFinding>,
+    /// Spec 1682: a bitcode file or an offload bundle, which `object` does
+    /// not parse. `Err` says why a file with such a magic is not recorded.
+    device_file: Option<Result<device_code::DeviceCode, DeviceSkip>>,
     read: std::time::Duration,
     parse: std::time::Duration,
     hash: std::time::Duration,
@@ -1210,8 +1252,18 @@ fn prepare_held(path: &std::path::Path, names: Option<&std::collections::BTreeSe
         parse,
         hash: std::time::Duration::ZERO,
         strings: std::time::Duration::ZERO,
+        device_file: None,
     };
-    let Some(scan) = scan else { return Some(p) };
+    let Some(scan) = scan else {
+        // Spec 1682: bitcode and offload bundles are read here, whole.
+        if device_code::has_device_magic(&bytes) {
+            p.device_file = Some(device_file(&bytes));
+            if matches!(p.device_file, Some(Ok(_))) {
+                p.sha256 = sha256_hex(&bytes);
+            }
+        }
+        return Some(p);
+    };
     p.is_go = is_go_binary(&bytes);
     let t = std::time::Instant::now();
     p.sha256 = sha256_hex(&bytes);
@@ -1251,6 +1303,26 @@ fn prepare_held(path: &std::path::Path, names: Option<&std::collections::BTreeSe
     p.strings = t.elapsed();
     p.scan = Some(scan);
     Some(p)
+}
+
+/// Spec 1682: why a file with a device-code magic is not recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DeviceSkip {
+    /// Bitcode whose module triple names a host architecture.
+    HostBitcode,
+    /// A header or bitstream that could not be read.
+    Unreadable,
+}
+
+/// Spec 1682: the device code a bitcode file or an offload bundle holds.
+fn device_file(bytes: &[u8]) -> Result<device_code::DeviceCode, DeviceSkip> {
+    if bytes.starts_with(b"BC") || bytes.starts_with(b"\xDE\xC0\x17\x0B") {
+        return device_code::bitcode(bytes).map_err(|e| match e {
+            device_code::BitcodeSkip::HostTriple => DeviceSkip::HostBitcode,
+            device_code::BitcodeSkip::Unreadable => DeviceSkip::Unreadable,
+        });
+    }
+    device_code::bundle(bytes).ok_or(DeviceSkip::Unreadable)
 }
 
 /// [`prepare`] over `paths` on up to 8 threads; results in `paths` order.
@@ -1353,6 +1425,16 @@ struct TierTiming {
     sonames_resolved_standard: usize,
     sonames_resolved_runpath: usize,
     sonames_unresolved: usize,
+    /// Spec 1682: device code recorded, and files with a device-code
+    /// magic that were not (FR-008).
+    device_code_objects: usize,
+    device_bitcode: usize,
+    device_bundles: usize,
+    device_bundles_compressed: usize,
+    hosts_embedding: usize,
+    hosts_embedding_unreadable: usize,
+    device_skipped_host_bitcode: usize,
+    device_skipped_unreadable: usize,
     bytes: u64,
     discover: std::time::Duration,
     read: std::time::Duration,
@@ -1373,8 +1455,31 @@ impl TierTiming {
         self.strings += p.strings;
     }
 
+    /// Spec 1682: counts one recorded device-code file.
+    fn count_device(&mut self, code: &device_code::DeviceCode) {
+        match code.kind {
+            device_code::DeviceCodeKind::CodeObject => self.device_code_objects += 1,
+            device_code::DeviceCodeKind::LlvmBitcode => self.device_bitcode += 1,
+            device_code::DeviceCodeKind::OffloadBundle if code.compressed.is_some() => {
+                self.device_bundles_compressed += 1
+            }
+            device_code::DeviceCodeKind::OffloadBundle => self.device_bundles += 1,
+        }
+    }
+
     fn log(&self) {
         let ms = |d: std::time::Duration| d.as_millis() as u64;
+        tracing::info!(
+            device_code_objects = self.device_code_objects,
+            device_bitcode = self.device_bitcode,
+            device_bundles = self.device_bundles,
+            device_bundles_compressed = self.device_bundles_compressed,
+            hosts_embedding = self.hosts_embedding,
+            hosts_embedding_unreadable = self.hosts_embedding_unreadable,
+            device_skipped_host_bitcode = self.device_skipped_host_bitcode,
+            device_skipped_unreadable = self.device_skipped_unreadable,
+            "binary tier device code (spec 1682)"
+        );
         tracing::info!(
             candidates = self.candidates,
             aliases_folded = self.aliases_folded,

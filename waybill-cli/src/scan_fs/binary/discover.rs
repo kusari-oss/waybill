@@ -209,14 +209,16 @@ pub(crate) fn is_under_test_input_dir(rel: &Path) -> bool {
 
 fn is_supported_binary(path: &Path) -> bool {
     use std::io::Read;
-    let Ok(mut f) = std::fs::File::open(path) else {
+    let Ok(f) = std::fs::File::open(path) else {
         return false;
     };
-    let mut magic = [0u8; 4];
-    match f.read_exact(&mut magic) {
-        Ok(()) => detect_format(&magic).is_some(),
-        Err(_) => false,
+    // Spec 1682: 24 bytes, enough for the offload-bundle magic. A file
+    // shorter than that is under the size floor anyway.
+    let mut head = Vec::with_capacity(24);
+    if f.take(24).read_to_end(&mut head).is_err() {
+        return false;
     }
+    detect_format(head.get(..4).unwrap_or(&head)).is_some() || super::device_code::has_device_magic(&head)
 }
 
 /// Detect binary format by first-4-bytes magic. Returns the

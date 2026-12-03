@@ -740,3 +740,181 @@ fn macho_dylib_impl(loads: &[&str], cstring: &[u8], defined: &[&str], undefined:
     b.resize(total as usize, 0);
     b
 }
+
+/// The size floor the binary tier applies before reading magic
+/// (`elf::MIN_BINARY_SIZE_BYTES`). Spec 1682 fixtures pad past it, or the
+/// size gate would drop them and a test would pass without reaching a
+/// parser.
+pub const BINARY_SIZE_FLOOR: usize = 1024;
+
+fn pad_to_floor(mut v: Vec<u8>) -> Vec<u8> {
+    if v.len() < BINARY_SIZE_FLOOR + 64 {
+        v.resize(BINARY_SIZE_FLOOR + 64, 0);
+    }
+    v
+}
+
+/// Spec 1682: a little-endian ELF64 whose header carries `e_type`,
+/// `e_machine`, `e_flags`, `EI_OSABI` and `EI_ABIVERSION`, with the given
+/// sections (all `SHT_PROGBITS`) and a `.shstrtab`.
+pub fn elf_with_sections(e_type: u16, e_machine: u16, e_flags: u32, os_abi: u8, abi_version: u8, sections: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut shstrtab = vec![0u8];
+    let mut names = Vec::new();
+    for (n, _) in sections.iter().map(|(n, b)| (*n, *b)).chain([(".shstrtab", &[][..])]) {
+        names.push(shstrtab.len() as u32);
+        shstrtab.extend_from_slice(n.as_bytes());
+        shstrtab.push(0);
+    }
+    let align8 = |v: usize| (v + 7) & !7;
+    let mut offs = Vec::new();
+    let mut off = 64usize;
+    for (_, b) in sections {
+        offs.push(off);
+        off = align8(off + b.len());
+    }
+    offs.push(off);
+    off = align8(off + shstrtab.len());
+    let shoff = off;
+    let shnum = sections.len() + 2;
+
+    let mut f = Vec::new();
+    f.extend_from_slice(b"\x7fELF");
+    f.extend_from_slice(&[2, 1, 1, os_abi, abi_version, 0, 0, 0, 0, 0, 0, 0]);
+    f.extend_from_slice(&e_type.to_le_bytes());
+    f.extend_from_slice(&e_machine.to_le_bytes());
+    f.extend_from_slice(&1u32.to_le_bytes());
+    f.extend_from_slice(&0u64.to_le_bytes());
+    f.extend_from_slice(&0u64.to_le_bytes());
+    f.extend_from_slice(&(shoff as u64).to_le_bytes());
+    f.extend_from_slice(&e_flags.to_le_bytes());
+    f.extend_from_slice(&64u16.to_le_bytes());
+    f.extend_from_slice(&0u16.to_le_bytes());
+    f.extend_from_slice(&0u16.to_le_bytes());
+    f.extend_from_slice(&64u16.to_le_bytes());
+    f.extend_from_slice(&(shnum as u16).to_le_bytes());
+    f.extend_from_slice(&((shnum - 1) as u16).to_le_bytes());
+    for ((_, b), at) in sections.iter().zip(&offs) {
+        f.resize(*at, 0);
+        f.extend_from_slice(b);
+    }
+    f.resize(offs[sections.len()], 0);
+    f.extend_from_slice(&shstrtab);
+    f.resize(shoff, 0);
+    f.extend_from_slice(&[0u8; 64]); // the null section
+    let mut sh = |name: u32, ty: u32, off: usize, size: usize| {
+        f.extend_from_slice(&name.to_le_bytes());
+        f.extend_from_slice(&ty.to_le_bytes());
+        f.extend_from_slice(&0u64.to_le_bytes());
+        f.extend_from_slice(&0u64.to_le_bytes());
+        f.extend_from_slice(&(off as u64).to_le_bytes());
+        f.extend_from_slice(&(size as u64).to_le_bytes());
+        f.extend_from_slice(&0u32.to_le_bytes());
+        f.extend_from_slice(&0u32.to_le_bytes());
+        f.extend_from_slice(&1u64.to_le_bytes());
+        f.extend_from_slice(&0u64.to_le_bytes());
+    };
+    for (i, (_, b)) in sections.iter().enumerate() {
+        sh(names[i], 1, offs[i], b.len());
+    }
+    sh(names[sections.len()], 3, offs[sections.len()], shstrtab.len());
+    f
+}
+
+/// Spec 1682: an AMDGPU code object (`ET_DYN`, `EM_AMDGPU`, HSA OS ABI).
+pub fn amdgpu_code_object(e_flags: u32, abi_version: u8) -> Vec<u8> {
+    elf_with_sections(3, 224, e_flags, 64, abi_version, &[(".text", &[0u8; BINARY_SIZE_FLOOR])])
+}
+
+/// Spec 1682: an x86_64 shared library carrying `payload` in `.hip_fatbin`.
+pub fn host_with_hip_fatbin(payload: &[u8]) -> Vec<u8> {
+    elf_with_sections(3, 62, 0, 0, 0, &[(".rodata", &[0u8; BINARY_SIZE_FLOOR]), (".hip_fatbin", payload)])
+}
+
+/// Spec 1682: an uncompressed clang offload bundle with `entries`, padded.
+pub fn offload_bundle(entries: &[&str]) -> Vec<u8> {
+    pad_to_floor(offload_bundle_unpadded(entries))
+}
+
+/// [`offload_bundle`] without the padding, for embedding in a section.
+pub fn offload_bundle_unpadded(entries: &[&str]) -> Vec<u8> {
+    let mut v = b"__CLANG_OFFLOAD_BUNDLE__".to_vec();
+    v.extend((entries.len() as u64).to_le_bytes());
+    for e in entries {
+        v.extend(0u64.to_le_bytes());
+        v.extend(0u64.to_le_bytes());
+        v.extend((e.len() as u64).to_le_bytes());
+        v.extend(e.as_bytes());
+    }
+    v
+}
+
+/// Spec 1682: a version-3 compressed bundle header, padded.
+pub fn ccob_header(method: u16, size: u64, uncompressed: u64) -> Vec<u8> {
+    let mut v = b"CCOB".to_vec();
+    v.extend(3u16.to_le_bytes());
+    v.extend(method.to_le_bytes());
+    v.extend(size.to_le_bytes());
+    v.extend(uncompressed.to_le_bytes());
+    v.extend(0u64.to_le_bytes());
+    pad_to_floor(v)
+}
+
+/// Spec 1682: minimal LLVM bitcode whose module carries `triple` as an
+/// unabbreviated `MODULE_CODE_TRIPLE` record, padded.
+pub fn llvm_bitcode(triple: &str) -> Vec<u8> {
+    #[derive(Default)]
+    struct Bits {
+        bytes: Vec<u8>,
+        bit: usize,
+    }
+    impl Bits {
+        fn fixed(&mut self, v: u64, width: u32) {
+            for i in 0..width {
+                if self.bit / 8 == self.bytes.len() {
+                    self.bytes.push(0);
+                }
+                if v >> i & 1 == 1 {
+                    let last = self.bytes.len() - 1;
+                    self.bytes[last] |= 1 << (self.bit % 8);
+                }
+                self.bit += 1;
+            }
+        }
+        fn vbr(&mut self, mut v: u64, width: u32) {
+            let high = 1u64 << (width - 1);
+            while v >= high {
+                self.fixed((v & (high - 1)) | high, width);
+                v >>= width - 1;
+            }
+            self.fixed(v, width);
+        }
+        fn align32(&mut self) {
+            while self.bit % 32 != 0 {
+                self.fixed(0, 1);
+            }
+        }
+    }
+    let mut b = Bits::default();
+    for byte in b"BC\xC0\xDE" {
+        b.fixed(u64::from(*byte), 8);
+    }
+    // ENTER_SUBBLOCK MODULE (8), abbreviation width 3.
+    b.fixed(1, 2);
+    b.vbr(8, 8);
+    b.vbr(3, 4);
+    b.align32();
+    let len_at = b.bytes.len();
+    b.fixed(0, 32);
+    // UNABBREV_RECORD MODULE_CODE_TRIPLE (2).
+    b.fixed(3, 3);
+    b.vbr(2, 6);
+    b.vbr(triple.len() as u64, 6);
+    for c in triple.bytes() {
+        b.vbr(u64::from(c), 6);
+    }
+    b.fixed(0, 3);
+    b.align32();
+    let words = ((b.bytes.len() - len_at - 4) / 4) as u32;
+    b.bytes[len_at..len_at + 4].copy_from_slice(&words.to_le_bytes());
+    pad_to_floor(b.bytes)
+}

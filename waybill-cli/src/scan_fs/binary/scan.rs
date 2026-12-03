@@ -404,6 +404,23 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     };
     anchor_symbols.extend(symtab_anchor_symbols);
     sort_anchor_symbols(&mut anchor_symbols);
+    // Spec 1682: an AMDGPU code object is device code. It has no host
+    // linkage, so its imports never become linkage observations, soname
+    // components or spec 1681 edges.
+    let device = if class == "elf" { super::device_code::elf_device_code(bytes) } else { None };
+    if device.is_some() {
+        imports.clear();
+    }
+    // Spec 1682: device code a host ELF carries in `.hip_fatbin`.
+    let embedded_device = if class == "elf" && device.is_none() {
+        file.section_by_name(super::device_code::HIP_FATBIN_SECTION).map(|s| {
+            let data = s.data().unwrap_or_default();
+            let size = s.size();
+            super::device_code::bundle(data).map(|d| (size, d)).ok_or(size)
+        })
+    } else {
+        None
+    };
     let elf_type = if class == "elf" {
         use object::Object;
         Some(match file.kind() {
@@ -463,6 +480,8 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         symbol_names,
         anchor_symbols,
         elf_type,
+        device,
+        embedded_device,
         comment_stamps,
         macho_build_version,
         pe_linker_version,
@@ -667,6 +686,8 @@ fn scan_fat_macho(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         // liblzma in a fat binary has no anchor and gets no version.
         anchor_symbols: Vec::new(),
         elf_type: None,
+        device: None,
+        embedded_device: None,
         // Milestone 098: `.comment` is ELF-only.
         comment_stamps: Vec::new(),
         // Milestone 098 FR-002: extract LC_BUILD_VERSION from the FIRST
