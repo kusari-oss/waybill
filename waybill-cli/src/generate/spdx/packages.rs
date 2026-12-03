@@ -691,6 +691,9 @@ fn component_to_package(
         Some(waybill_common::resolution::BinaryRole::Object) => {
             Some(SpdxPrimaryPackagePurpose::File)
         }
+        Some(waybill_common::resolution::BinaryRole::Archive) => {
+            Some(SpdxPrimaryPackagePurpose::Archive)
+        }
         Some(waybill_common::resolution::BinaryRole::Other) | None => c
             .extra_annotations
             .get("waybill:component-role")
@@ -931,6 +934,7 @@ mod tests {
             installed_library_coverage: None,
             test_scope_coverage: None,
             bundled_source_trees: None,
+            archives_not_opened: None,
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,

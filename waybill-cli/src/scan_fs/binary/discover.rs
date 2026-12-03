@@ -23,6 +23,11 @@ pub(crate) struct Discovered {
     /// targets in `paths`: a link to a target the walk did not return (a
     /// test input, excluded) is dropped with it.
     pub(crate) aliases: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
+    /// Spec 1683: archives the same walk found, sorted by `rel`.
+    pub(crate) archives: Vec<crate::scan_fs::archive::ArchiveCandidate>,
+    /// Spec 1683 (research R2): archives under a test-input directory,
+    /// skipped as binaries there are, and counted apart from C223.
+    pub(crate) archives_test_input_skipped: usize,
 }
 
 impl Discovered {
@@ -88,10 +93,10 @@ pub(super) fn discover_binaries(
 ) -> Discovered {
     let mut out = Vec::new();
     if root.is_file() {
-        if !claimed_paths.contains(root) && is_supported_binary(root) {
+        if !claimed_paths.contains(root) && matches!(probe(root), Probe::Binary) {
             out.push(root.to_path_buf());
         }
-        return Discovered { paths: out, aliases: BTreeMap::new() };
+        return Discovered { paths: out, ..Default::default() };
     }
     // Milestone 114: delegates to scan_fs::walk::safe_walk.
     // Milestone 118 (issue #343 / FR-002): thread the operator's
@@ -119,6 +124,8 @@ pub(super) fn discover_binaries(
     // Spec 1681: (target, link), both as reported, kept below only when the
     // walk returns the target.
     let mut links: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let mut archives: Vec<crate::scan_fs::archive::ArchiveCandidate> = Vec::new();
+    let mut archives_test_input_skipped = 0usize;
     crate::scan_fs::walk::safe_walk(root, &cfg, |path| {
         // Fast-path skip: claimed by an OS-package reader ⇒ definitely
         // not an unattributed binary. Saves the file-open + magic-byte
@@ -126,7 +133,40 @@ pub(super) fn discover_binaries(
         if claimed_paths.contains(path) {
             return;
         }
-        if path.is_file() && is_supported_binary(path) {
+        if !path.is_file() {
+            return;
+        }
+        let kind = match probe(path) {
+            Probe::Binary => None,
+            Probe::Archive(kind) => Some(kind),
+            Probe::Neither => return,
+        };
+        if let Some(kind) = kind {
+            // Spec 1683: a link to an archive is not a second archive; the
+            // file it names is found on its own if it is in the tree.
+            let is_link = std::fs::symlink_metadata(path).map(|m| m.file_type().is_symlink()).unwrap_or(true);
+            let Some(rel) = resolved.relative(path) else { return };
+            let reported = root.join(&rel);
+            if is_link
+                || claimed_paths.contains(&reported)
+                || crate::scan_fs::package_db::helm::is_subchart_archive(&reported)
+                || crate::scan_fs::package_db::ipk_file::is_ipk_candidate(&reported)
+            {
+                return;
+            }
+            if let Some(t) = test_inputs.as_ref() {
+                let installed = t.installed_prefixes.iter().any(|p| reported.starts_with(p) || path.starts_with(p));
+                if is_under_test_input_dir(&rel) && !installed {
+                    archives_test_input_skipped += 1;
+                    return;
+                }
+            }
+            let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+            let rel = rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+            archives.push(crate::scan_fs::archive::ArchiveCandidate { path: reported, rel, kind, size });
+            return;
+        }
+        {
             let rel = resolved.relative(path);
             let reported = rel
                 .as_ref()
@@ -159,7 +199,8 @@ pub(super) fn discover_binaries(
             aliases.entry(target).or_default().insert(link);
         }
     }
-    Discovered { paths: out, aliases }
+    archives.sort_by(|a, b| a.rel.cmp(&b.rel));
+    Discovered { paths: out, aliases, archives, archives_test_input_skipped }
 }
 
 /// Spec 1681: the reported path of the file `path` leads to, when `path` is
@@ -207,18 +248,33 @@ pub(crate) fn is_under_test_input_dir(rel: &Path) -> bool {
     })
 }
 
-fn is_supported_binary(path: &Path) -> bool {
+/// What the first bytes of a file say, for discovery.
+enum Probe {
+    Binary,
+    /// Spec 1683: an archive candidate.
+    Archive(crate::scan_fs::archive::ArchiveKind),
+    Neither,
+}
+
+/// One read of the head. Binaries first, as before (spec 1682: 24 bytes
+/// reach the offload-bundle magic); then, spec 1683, the archive magics,
+/// which need 1 KiB for the tar magic at offset 257.
+fn probe(path: &Path) -> Probe {
     use std::io::Read;
     let Ok(f) = std::fs::File::open(path) else {
-        return false;
+        return Probe::Neither;
     };
-    // Spec 1682: 24 bytes, enough for the offload-bundle magic. A file
-    // shorter than that is under the size floor anyway.
-    let mut head = Vec::with_capacity(24);
-    if f.take(24).read_to_end(&mut head).is_err() {
-        return false;
+    let mut head = Vec::with_capacity(crate::scan_fs::archive::detect::HEAD_LEN);
+    if f.take(crate::scan_fs::archive::detect::HEAD_LEN as u64).read_to_end(&mut head).is_err() {
+        return Probe::Neither;
     }
-    detect_format(head.get(..4).unwrap_or(&head)).is_some() || super::device_code::has_device_magic(&head)
+    if detect_format(head.get(..4).unwrap_or(&head)).is_some() || super::device_code::has_device_magic(&head) {
+        return Probe::Binary;
+    }
+    match crate::scan_fs::archive::detect::classify(path, &head) {
+        Some(kind) => Probe::Archive(kind),
+        None => Probe::Neither,
+    }
 }
 
 /// Detect binary format by first-4-bytes magic. Returns the

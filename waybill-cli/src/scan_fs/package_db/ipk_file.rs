@@ -617,7 +617,7 @@ fn discover_ipk_files(root: &Path) -> Vec<PathBuf> {
     found
 }
 
-fn is_ipk_candidate(path: &Path) -> bool {
+pub(crate) fn is_ipk_candidate(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .map(|e| e.eq_ignore_ascii_case("ipk"))

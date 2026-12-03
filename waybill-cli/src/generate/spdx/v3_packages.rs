@@ -129,6 +129,7 @@ pub fn build_packages(
             Some(waybill_common::resolution::BinaryRole::Application) => Some("application"),
             Some(waybill_common::resolution::BinaryRole::SharedLibrary) => Some("library"),
             Some(waybill_common::resolution::BinaryRole::Object) => Some("file"),
+            Some(waybill_common::resolution::BinaryRole::Archive) => Some("archive"),
             Some(waybill_common::resolution::BinaryRole::Other) => None,
             None => {
                 if c.extra_annotations

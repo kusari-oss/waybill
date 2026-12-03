@@ -187,6 +187,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_installed_library_coverage(scan.installed_library_coverage.map(str::to_string))
             .with_test_scope_coverage(scan.test_scope_coverage.map(str::to_string))
             .with_bundled_source_trees(scan.bundled_source_trees.map(str::to_string))
+            .with_archives_not_opened(scan.archives_not_opened.map(str::to_string))
             .with_declared_downloads(scan.declared_downloads.map(str::to_string))
             .with_cmake_fetch_coverage(scan.cmake_fetch_coverage.map(str::to_string))
             .with_cmake_build_tree_coverage(scan.cmake_build_tree_coverage.map(str::to_string))

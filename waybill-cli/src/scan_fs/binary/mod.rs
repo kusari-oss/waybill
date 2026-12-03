@@ -309,7 +309,7 @@ pub fn read(
     no_binary_scan_mode: Option<crate::cli::scan_cmd::BinaryScanMode>,
     test_inputs: Option<discover::TestInputs<'_>>,
     mut embedded: Option<embedded_paths::EmbeddedPathsCtx<'_>>,
-) -> (Vec<PackageDbEntry>, Vec<owned::OwnedBinary>) {
+) -> (Vec<PackageDbEntry>, Vec<owned::OwnedBinary>, crate::scan_fs::archive::ArchiveFindings) {
     // Issue #775 — `--no-binary-scan=all` skips the entire binary-scanning
     // tier. On a large source tree (mongo: 886 MB, 55k files), the
     // per-file magic-byte probe + `object::read::File::parse` cost adds
@@ -329,7 +329,7 @@ pub fn read(
             rootfs = %rootfs.display(),
             "binary-scan tier skipped via --no-binary-scan=all (issue #775)"
         );
-        return (Vec::new(), Vec::new());
+        return (Vec::new(), Vec::new(), Default::default());
     }
 
     let mut out = Vec::new();
@@ -432,6 +432,29 @@ pub fn read(
     // Spec 1681: links to a binary under the root, by the target's path.
     let aliases = discovered.aliases;
     let candidates = discovered.paths;
+    // Spec 1683: every archive the walk found that no package owns is a
+    // file component with its hash; the candidates go to the archive pass.
+    let mut archive_findings = crate::scan_fs::archive::ArchiveFindings::default();
+    archive_findings.counters.test_input_skipped = discovered.archives_test_input_skipped;
+    for candidate in discovered.archives {
+        let claimed = is_path_claimed(
+            &candidate.path,
+            claimed_paths,
+            #[cfg(unix)]
+            claimed_inodes,
+        ) || (rootfs_kind == RootfsKind::Linux && has_rpmdb && is_os_managed_directory(rootfs, &candidate.path));
+        if claimed {
+            continue;
+        }
+        match entry::sha256_file(&candidate.path) {
+            Ok(sha256) => {
+                archive_findings.components.push(entry::make_archive_component(&candidate.path, &sha256));
+                archive_findings.candidates.push(candidate);
+            }
+            Err(e) => tracing::warn!(path = %candidate.path.display(), error = %e, "archive unreadable; not reported"),
+        }
+    }
+    archive_findings.counters.seen = archive_findings.candidates.len();
     timing.aliases_folded = aliases.values().map(|s| s.len()).sum();
     // Spec 1681: every discovered binary and every link to one, by its
     // reported path, to the path of the file it is.
@@ -1159,7 +1182,7 @@ pub fn read(
     out.extend(linkage_agg.into_entries());
     out.extend(python_collapser.into_entries());
     out.extend(jdk_collapser.into_entries());
-    (out, owned_out)
+    (out, owned_out, archive_findings)
 }
 
 

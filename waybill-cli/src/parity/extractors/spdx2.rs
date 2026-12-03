@@ -219,6 +219,8 @@ pub(super) fn spdx23_binary_role(doc: &Value) -> BTreeSet<String> {
                 "APPLICATION" => Some(format!("{purl}=application")),
                 "LIBRARY" => Some(format!("{purl}=library")),
                 "FILE" => Some(format!("{purl}=file")),
+                // Spec 1683: an archive.
+                "ARCHIVE" => Some(format!("{purl}=archive")),
                 _ => None,
             }
         })
@@ -780,6 +782,8 @@ spdx23_anno!(c249_spdx23, "waybill:compiler-advisory-identity", document);
 // Spec 1682: C250, C251.
 spdx23_anno!(c250_spdx23, "waybill:device-code", component);
 spdx23_anno!(c251_spdx23, "waybill:embedded-device-code", component);
+// Spec 1683 (#1530): archives not descended into, with their reasons.
+spdx23_anno!(c252_spdx23, "waybill:archives-not-opened", document);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
 spdx23_anno!(c194_spdx23_raw, "waybill:derivation", document);
 spdx23_anno!(c195_spdx23, "waybill:go-mod-why", document);

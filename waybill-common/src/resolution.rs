@@ -634,6 +634,10 @@ pub enum BinaryRole {
     /// Mach-O `MH_BUNDLE` / `MH_KEXT_BUNDLE` / `MH_CORE`; ELF
     /// `ET_CORE`; PE with `IMAGE_FILE_SYSTEM`; unparseable headers.
     Other,
+    /// Spec 1683 (#1530): a tar, zip or 7z file, or a compressed stream,
+    /// found by the binary tier's walk. CycloneDX has no archive type
+    /// (`file`); SPDX 2.3 `ARCHIVE`, SPDX 3 `archive`.
+    Archive,
 }
 
 /// Milestone 112 — build-inclusion status for a source-tier component

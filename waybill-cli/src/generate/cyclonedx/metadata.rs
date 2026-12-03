@@ -214,6 +214,8 @@ pub struct MetadataExtras<'a> {
     pub test_scope_coverage: Option<&'a str>,
     /// C228 (spec 1534) — bundled trees named by binaries' embedded paths.
     pub bundled_source_trees: Option<&'a str>,
+    /// C252 (spec 1683) — archives not descended into, with their reasons.
+    pub archives_not_opened: Option<&'a str>,
     /// C229 (spec 1535) — declared CMake downloads.
     pub declared_downloads: Option<&'a str>,
     pub cmake_fetch_coverage: Option<&'a str>,
@@ -321,6 +323,7 @@ pub fn build_metadata(
         installed_library_coverage,
         test_scope_coverage,
         bundled_source_trees,
+        archives_not_opened,
         declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
@@ -576,6 +579,10 @@ pub fn build_metadata(
     // C228 (spec 1534): present only when a binary named a bundled tree.
     if let Some(record) = bundled_source_trees {
         properties.push(json!({ "name": crate::scan_fs::binary::embedded_paths::ANN_BUNDLED_SOURCE_TREES, "value": record }));
+    }
+    // C252 (spec 1683): present only when an archive was not descended into.
+    if let Some(record) = archives_not_opened {
+        properties.push(json!({ "name": crate::scan_fs::archive::NOT_OPENED_KEY, "value": record }));
     }
     // C229 (spec 1535): present only when a `file(DOWNLOAD)` was read.
     if let Some(record) = declared_downloads {

@@ -245,7 +245,19 @@ pub(super) fn cdx_binary_role(doc: &Value) -> BTreeSet<String> {
             if !from_binary_reader {
                 return None;
             }
+            // Spec 1683: CycloneDX has no archive type; an archive is a
+            // `file` whose C10 is `archive`.
+            let is_archive = c
+                .get("properties")
+                .and_then(|v| v.as_array())
+                .is_some_and(|arr| {
+                    arr.iter().any(|p| {
+                        p.get("name").and_then(|v| v.as_str()) == Some("waybill:binary-class")
+                            && p.get("value").and_then(|v| v.as_str()) == Some("archive")
+                    })
+                });
             match ty {
+                "file" if is_archive => Some(format!("{purl}=archive")),
                 "application" | "library" | "file" => {
                     Some(format!("{purl}={ty}"))
                 }
@@ -1057,6 +1069,8 @@ cdx_anno!(c249_cdx, "waybill:compiler-advisory-identity", document);
 // code a host binary embeds.
 cdx_anno!(c250_cdx, "waybill:device-code", component);
 cdx_anno!(c251_cdx, "waybill:embedded-device-code", component);
+// Spec 1683 (#1530): archives not descended into, with their reasons.
+cdx_anno!(c252_cdx, "waybill:archives-not-opened", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

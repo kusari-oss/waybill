@@ -9,6 +9,7 @@
 //!   `Vec<ResolvedComponent>` ready for the CycloneDX builder. Used by
 //!   the standalone `waybill sbom scan` subcommand.
 
+pub mod archive;
 pub mod binary;
 pub(crate) mod also_detected;
 pub mod docker_daemon;
@@ -253,6 +254,10 @@ pub struct ScanResult {
     /// scans and under `--include-test-binaries`. Its length is the C223
     /// count; the paths keep the file-tier walker from emitting them instead.
     pub binary_test_inputs_skipped: Vec<std::path::PathBuf>,
+    /// Spec 1683 (#1530): the archives this scan found, and those it
+    /// declined with their reasons (C252). `archive::descend` opens the
+    /// rest and merges their contents.
+    pub archives: archive::ArchiveFindings,
 }
 
 // Issue #910's `DEPENDS_SCOPE_ANNOTATION` constant moved to
@@ -550,6 +555,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
     // `if read_package_db` block below) can pick it up.
     let mut pants_go_build_files: Vec<std::path::PathBuf> = Vec::new();
     let mut binary_test_inputs_skipped: Vec<std::path::PathBuf> = Vec::new();
+    let mut archives = archive::ArchiveFindings::default();
     if read_package_db {
         // Milestone 134 US2 — surface the `--deep-hash` choice to the
         // cargo reader via env var (same plumbing pattern as
@@ -687,7 +693,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         };
         let mut embedded_findings: std::collections::BTreeMap<String, binary::embedded_paths::EmbeddedPathFinding> =
             std::collections::BTreeMap::new();
-        let (binary_entries, owned_binaries) = binary::read(
+        let (binary_entries, owned_binaries, archive_findings) = binary::read(
             root,
             &claimed_paths,
             #[cfg(unix)]
@@ -702,6 +708,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             Some(binary::embedded_paths::EmbeddedPathsCtx { names: &embedded_names, findings: &mut embedded_findings }),
         );
         db_entries.extend(binary_entries);
+        archives = archive_findings;
+        let archive_entries = std::mem::take(&mut archives.components);
         // Spec 1534 FR-006: C228, from the findings the binary scan reported.
         {
             let binaries = embedded_findings.values().filter(|f| !f.bundled.is_empty()).count();
@@ -756,6 +764,9 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
                 include_test_binaries,
             };
         }
+        // Spec 1683: the archives' own file components, after every pass
+        // over the binary entries above.
+        db_entries.extend(archive_entries);
 
         // Spec 1677 (#1765, #1766): the ecosystems with whole-inventory
         // evidence. CycloneDX `compositions` marks `assemblies` `complete` only
@@ -1814,6 +1825,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         // from the same CLI arg the pilot's registration gate reads).
         no_binary_scan_mode: no_binary_scan,
         binary_test_inputs_skipped,
+        archives,
     })
 }
 
