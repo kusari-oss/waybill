@@ -14,19 +14,19 @@
 
 ## Phase 1: Measure first (FR-001; blocks every design value)
 
-- [ ] T001 Write the probe `M/fingerprints.py` (research R1). It reads every ELF file under the given roots through `readelf --dyn-syms -W` and `readelf -d` only, never waybill code.
+- [X] T001 Write the probe `M/fingerprints.py` (research R1). It reads every ELF file under the given roots through `readelf --dyn-syms -W` and `readelf -d` only, never waybill code.
   - **Per file, it emits JSON with:**
     - path, soname, symbol version names;
     - for each library in `M/api/*.txt`: the pinned API symbols the file **defines** and those it only **imports**;
     - for each of the existing 7 fingerprints (copied verbatim from `B/symbol_fingerprint.rs`), whether it matches on defined symbols, and whether it matches on imports alone.
   - **Header:** the date, the probe's sha256, and every input file's sha256.
-- [ ] T002 Write `M/extract_api.py` (research R2).
+- [X] T002 Write `M/extract_api.py` (research R2).
   - **Inputs:** for each of the 15 libraries, it fetches the upstream file listed in R2 at a release tag chosen and pinned here, and parses it by its form.
   - **Outputs:**
     - `M/api/<slug>.txt`, sorted and unique;
     - `M/api-sources.md`, with the URL, tag, file and sha256 for each.
   - **Deferrals (FR-008):** a library whose file is missing or cannot be parsed without a C preprocessor is listed as deferred, with the reason.
-- [ ] T003 In the fixture repository (`scratchpad/fixture-therock`):
+- [X] T003 In the fixture repository (`scratchpad/fixture-therock`):
   - **Add the files:** copy `M/fingerprints.py` and `M/api/` to `census/`, keeping the probe's sha256 identical, and add `.github/workflows/census-fingerprints.yml`.
   - **What the workflow does:**
     - installs binutils;
@@ -34,7 +34,7 @@
     - runs it over the runner's `/usr/lib` and `/usr/bin` (`runner.json`);
     - uploads both.
   - **Then:** push, dispatch, download to `scratchpad/fp-census/`, and record the run ID, the file counts and the probe sha256 in `M/census.md`.
-- [ ] T004 Write `M/join_gap.py` (FR-001b). It joins `sdk.json` with `main`'s `measure-full` `base.cdx.json` by path (`waybill:source-files`).
+- [X] T004 Write `M/join_gap.py` (FR-001b). It joins `sdk.json` with `main`'s `measure-full` `base.cdx.json` by path (`waybill:source-files`).
   - **For each file defining ≥ 3 of a library's pinned API, record:**
     - the components naming it, with `evidence_kind`, purl and version;
     - whether an installed-library record lists it;
@@ -43,18 +43,18 @@
     - the unidentified copies per library (SC-001's before count);
     - the existing 7's import-only matches (FR-012).
   - **STOP POINT (plan):** if no SDK copy of any of the 15 libraries is unidentified, report to the user before Phase 2.
-- [ ] T005 Write `M/corpus_census.py`, which runs the probe locally.
+- [X] T005 Write `M/corpus_census.py`, which runs the probe locally.
   - **Inputs:**
     - the cached corpus trees under `~/.cache/waybill/corpus/`;
     - the `image-postgres16` root filesystem, from `docker export` of the golden's pinned image, with `readelf` run in a `debian` container. macOS has no `readelf`.
   - **Output:** `scratchpad/fp-census/corpus.json`.
-- [ ] T006 Write `M/select.py`, which applies research R5 over `sdk.json`, `runner.json` and `corpus.json`.
+- [X] T006 Write `M/select.py`, which applies research R5 over `sdk.json`, `runner.json` and `corpus.json`.
   - **For each library:** the symbol set (prefix-restricted, defined by every true copy, up to 12), the required count (the smallest at which every true copy matches and no other file does; at least 6), or deferral.
   - **Outputs:**
     - **Deferral (FR-008):** a library with no measured true copy on the SDK, the runner or the corpus is deferred, with the reason.
     - `M/selection.md`: per library, the symbols with reasons, the required count, and the record names (R6). Record names are checked against the names spec 1531 records actually carry in `base.cdx.json`.
     - `M/precision.md`: every match, classified true or false with its evidence (soname, file name, API fraction).
-- [ ] T007 Write `M/predict_goldens.py` (FR-001d). For each golden under `waybill-cli/tests/fixtures/public_corpus/`, it predicts every component added or changed by the selected fingerprints, using the rule in research R1. Write the predictions and the final library list (with any deferrals) to `M/census.md`, before any code change.
+- [X] T007 Write `M/predict_goldens.py` (FR-001d). For each golden under `waybill-cli/tests/fixtures/public_corpus/`, it predicts every component added or changed by the selected fingerprints, using the rule in research R1. Write the predictions and the final library list (with any deferrals) to `M/census.md`, before any code change.
 
 **Checkpoint:** every value in data-model's `BundledFingerprint` is fixed by `M/selection.md`.
 
@@ -117,22 +117,26 @@
 - [ ] T015 [US2] Extend `waybill-cli/src/scan_fs/library_identity.rs` (research R7). `findings()` also yields a finding for each entry with `evidence_kind = "symbol-fingerprint"` whose `name` is a `BUNDLED_LIBRARIES` library, matched against the records that list its file and qualifying by `record_names`.
   - **`reconcile()` on `merge`:** the fingerprint entry takes the record's purl, name and version. `depends` are rewritten as for curated merges.
   - **Other verdicts:** no change.
+  - **`renamed` (FR-013):** exactly one record lists the file, its `extra_source_paths` are that file alone, and its name is not in `record_names`. The record's purl and name become `pkg:generic/<library>@<record version>`, C253 `waybill:record-declared-name` holds its old name, and the fingerprint entry takes the same purl.
   - **Return:** the counts for T012's line.
-  - **Unit tests `s1685_reconcile_*`:** merge; `name-unrelated`; `ambiguous`; no record; and that existing curated findings are unchanged.
+  - **Unit tests `s1685_reconcile_*`:** merge; renamed; a record matching two library files is not renamed; `name-unrelated`; `ambiguous`; no record; and that existing curated findings are unchanged.
 - [ ] T016 [US2] Write integration tests in `waybill-cli/tests/bundled_fingerprints.rs` (`s1685_us2_*`), with a `libdrm.pc` record (spec 1531 fixture helpers) whose library files include a fingerprinted `libwaybill-fixture_drm.so.2`:
   - **Merge:** exactly one libdrm component; its purl and version are the record's; it carries `waybill:fingerprint-symbols-matched` and the record's `waybill:source-mechanism`; `assert_parity` holds.
   - **Two qualifying records:** two components (`ambiguous`).
-  - **A record with an unrelated name:** the fingerprint component stays separate.
+  - **A renamed record (FR-013):** a `waybill-fixture_blkid.pc` record (declared name not `blkid`) listing only the fingerprinted file gives one `pkg:generic/libblkid@<record version>` component, with C253 holding the declared name and `assert_parity` holding.
+  - **A record matching two library files:** not renamed; the fingerprint component stays separate.
 
   Fill T012's `merged` / `name_unrelated` / `ambiguous` counts.
 
 ## Phase 6: Polish and verification
 
+- [ ] T016a [US2] Add catalog row C253 `waybill:record-declared-name` (component scope, string, `SymmetricEqual`) in `docs/reference/sbom-format-mapping.md`, with its parity extractor in the same change (the gate is in the lib target), and its emission in all three formats through the existing annotation channel.
 - [ ] T017 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and `cmp`, never `git checkout`, and the build is redone afterwards.
   - **M1:** `required` compared with `>` instead of `>=`. Expect T013's identification tests to fail.
   - **M2:** the new table matched on `symbol_names` instead of `defined_symbols`. Expect T014's imports-only test to fail.
   - **M3:** the `merge` branch in `reconcile()` skipped for fingerprint entries. Expect T016's merge test to fail.
   - **M4:** `by_library` corroboration skipped for the new table. Expect T013's corroboration test to fail.
+  - **M5:** the `renamed` guard (matched library files are that file alone) removed. Expect T016's two-file record test to fail.
 - [ ] T018 [P] Docs:
   - `docs/reference/binary-identity.md`: the bundled-library table, the defined-symbol rule, reconciliation, the counters line;
   - `CHANGELOG.md`: an Unreleased entry;

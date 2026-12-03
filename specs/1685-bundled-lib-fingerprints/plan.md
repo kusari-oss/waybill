@@ -59,7 +59,7 @@
 | I. Pure Rust, statically linked | Pass. No new dependency; the measurement tools are development-only. |
 | III. Fail closed | Pass. A file below the required count is not identified. An ambiguous record is not merged. |
 | IV. Type-driven correctness | Pass. The table's entries are typed (`BundledFingerprint`, `Provenance`), reconciliation reuses spec 1645's `Verdict` enum, and table invariants (sorted, unique, `6 ≤ required ≤ len`, non-empty `record_names`) are asserted by tests. |
-| V. Specification compliance | Pass. There are no new rows. Identity uses `pkg:generic`, as the existing path does, and the fields are those of the existing fingerprint wire (contract). |
+| V. Specification compliance | Pass. One new row, C253 `waybill:record-declared-name` (FR-013), after checking that no native CycloneDX or SPDX field holds a former component name. Identity uses `pkg:generic`, as the existing path does, and the fields are those of the existing fingerprint wire (contract). |
 | VII. Test isolation | Pass. Synthetic ELF bytes with `waybill-fixture-*` file names, and no SDK bytes in the repository. The SDK is measured in the fixture repository's CI only. |
 | VIII. Completeness | Improved. Bundled copies that nothing identifies today get an identity (SC-001; the count comes from T004). |
 | IX. Accuracy | Guarded. Each fingerprint is accepted only at 0 measured false matches (SC-002), and matches count only defined symbols (FR-012). A library that cannot reach that is deferred, not shipped (R5). |

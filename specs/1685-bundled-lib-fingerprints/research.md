@@ -133,11 +133,17 @@ T006 checks these against the records that spec 1531 actually emits on the SDK, 
 
 There is no version to disagree on, because a fingerprint has none, so the `version-disagrees` verdict cannot arise for these entries.
 
+**Amended after T004 (Clarification, FR-013): renamed records.** On the SDK, the libblkid and libmount records carry project-prefixed names (`rocm_sysdeps_blkid`, `rocm_sysdeps_mount`), from renamed `.pc` files. Under the rule above, each would be `name-unrelated` and leave two components for one library.
+- **New verdict `renamed`:** exactly one record lists the file, its matched library files (`extra_source_paths`, the binaries spec 1531 and spec 1681 matched to it) are that file alone, and its name is not in `record_names`.
+- **Effect:** the record's purl and name become `pkg:generic/<library>@<record version>`, and the fingerprint entry takes the same purl, so the deduplicator merges them.
+- **Transparency:** the record's declared name goes into C253 `waybill:record-declared-name`, a string. There is no native CycloneDX or SPDX field for a former or alternative component name (CycloneDX 1.6 `component` has `name` only, SPDX 2.3/3.0.1 packages likewise), so a row is needed (Principle V).
+- **Guard:** a record matching several library files names a package of several libraries, so it is never renamed after one of them; it stays `name-unrelated`.
+
 **Alternative rejected:** dropping the fingerprint entry and writing its annotation onto the record directly. That gives the same result through a second merge path, where the extension reuses the deduplicator's single one.
 
 ## R8. The wire (FR-010)
 
-**Decision:** no new catalog row and no new annotation. A new fingerprint's component is exactly what the existing path emits:
+**Decision:** one new catalog row, C253 `waybill:record-declared-name`, used only by the `renamed` verdict (R7 amendment); nothing else new. A new fingerprint's component is exactly what the existing path emits:
 - `pkg:generic/<slug>` with no version;
 - `evidence_kind` `symbol-fingerprint`, confidence `heuristic`;
 - `waybill:fingerprint-symbols-matched` (`matched/total`);

@@ -61,20 +61,21 @@ The match passes through `symbol_match_to_entry` (existing) and then, in order:
 | Verdict | Condition | Effect |
 |---|---|---|
 | `merge` | Exactly one installed-library record lists the file among its library files, **and** its name is in `record_names`. | The fingerprint entry takes the record's purl, name and version. The deduplicator merges the two; the record's identity survives, and the fingerprint annotation is kept on the merged component. |
-| `name-unrelated` | Records list the file, none with a name in `record_names`. | No change: a separate versionless component. |
+| `renamed` | Exactly one record lists the file, its matched library files are that file alone, and its name is not in `record_names` (FR-013). | The record's purl and name become `pkg:generic/<library>@<record version>`; the fingerprint entry takes the same purl; the deduplicator merges them. C253 `waybill:record-declared-name` = the record's declared name. |
+| `name-unrelated` | Records list the file, none with a name in `record_names`, and `renamed` does not apply (several records, or the record matched several library files). | No change: a separate versionless component. |
 | `ambiguous` | Two or more qualifying records. | No change. |
 | *(no record lists the file)* | | No change. This is the case US1 is about. |
 
 `version-disagrees` cannot occur for a fingerprint entry, because it has no version.
 
-The verdicts reuse spec 1645's `Verdict` enum and its census log line (`waybill::version_census`). No new wire value.
+The verdicts reuse spec 1645's `Verdict` enum, gaining one variant `Renamed`, and its census log line (`waybill::version_census`). The only new wire value is C253 on a renamed record.
 
 ## Counters (log only, not on the wire)
 
 The binary-tier timing line's existing `symbols_ms` covers matching. One INFO line is added, `binary tier bundled-library fingerprints`, with:
 - `matched=<n>`;
 - `corroborated=<n>` (case 1 above);
-- `merged=<n>`, `name_unrelated=<n>`, `ambiguous=<n>` (reconciliation);
+- `merged=<n>`, `renamed=<n>`, `name_unrelated=<n>`, `ambiguous=<n>` (reconciliation);
 - `per_library=<slug>=<n>,…` (sorted).
 
 SC-001 and SC-003 are checked from this line and from the document.

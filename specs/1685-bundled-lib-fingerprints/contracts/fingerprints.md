@@ -1,6 +1,6 @@
 # Contract: bundled-library fingerprint identifications (spec 1685)
 
-There is no new catalog row and no new annotation. This contract restates the existing fingerprint wire (milestone 096, spec 1639) as it applies to matches from the new table, and states what must **not** change.
+There is one new catalog row, C253 `waybill:record-declared-name` (FR-013, renamed records). Otherwise this contract restates the existing fingerprint wire (milestone 096, spec 1639) as it applies to matches from the new table, and states what must **not** change.
 
 ## A new identification (US1)
 
@@ -28,6 +28,13 @@ When exactly one installed-library record lists the file and carries one of the 
 - **One component.** Its purl, name and version are the record's.
 - **Annotations:** the component also carries `waybill:fingerprint-symbols-matched`.
 - **Unchanged:** the record's other annotations, such as its `waybill:source-mechanism` and its library files, are unchanged.
+
+## A renamed record (FR-013)
+
+When exactly one installed-library record lists the file, its matched library files are that file alone, and its name is not one of the library's names:
+- **One component:** `pkg:generic/<library>@<record version>`, name `<library>`.
+- **C253 `waybill:record-declared-name`:** the record's declared name, as a string (`"rocm_sysdeps_blkid"`), in CycloneDX properties and the SPDX 2.3 / 3.0.1 annotation envelope, parity `SymmetricEqual`.
+- **Unchanged:** the record's `waybill:source-mechanism`, source files and other annotations; the component also carries `waybill:fingerprint-symbols-matched`.
 
 ## What does not change
 

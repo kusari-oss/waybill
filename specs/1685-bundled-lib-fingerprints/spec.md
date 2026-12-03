@@ -39,6 +39,7 @@ Not measured yet:
 - Q: Do imported (undefined) symbols count toward a fingerprint match? Today `scan.rs` feeds every dynamic-symbol entry, imports included, to the fingerprints. → A: New fingerprints count only symbols the file defines. The existing 7 are unchanged; FR-001 measures how often they match on imports alone, and a follow-up issue is filed if any do.
 - Q: Are statically linked executables in scope (their library functions sit in `.symtab`, not the dynamic table)? → A: No. Fingerprints read the dynamic symbol table only. The static-application scenario becomes one shared library defining two target libraries' APIs. Static copies stay with the version-string scanner and spec 1647's `.symtab` anchor.
 - Q: Where do the new fingerprints live? → A: Built in. The 7-entry guard is raised and its comment updated as it requires; each fingerprint records its upstream source and commit so #1667 can absorb it. The external corpus is not changed. *(Mechanism refined at planning, research R4: a second built-in table with its own guard, because the external corpus replaces the 7-entry table when opted in; see FR-005.)*
+- Q (implementation, after T004's measurement): on the SDK, libblkid and libmount are identified only by records the project renamed (`pkg:generic/rocm_sysdeps_blkid@2.42.1`, `rocm_sysdeps_mount@2.42.1`), which no advisory matches, and the record lists the fingerprinted file. What happens when a fingerprint and a differently named record point at the same file? → A: The fingerprint names it. When exactly one record lists the file and that record's matched library files are that file alone, the record's component becomes `pkg:generic/<library>@<record version>`, and the record's declared name is kept in a new annotation (FR-013).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -118,6 +119,7 @@ A fingerprint never identifies a library that is not there. A shared library tha
 - **FR-009**: Documents of trees with no file matching a new fingerprint MUST be byte-identical to today's. OS-owned files keep today's treatment.
 - **FR-010**: All three formats MUST carry the identification and its evidence with equal content (`assert_parity`).
 - **FR-011**: No new Cargo dependency.
+- **FR-013**: When a new fingerprint matches a file, exactly one installed-library record lists that file, that record's matched library files are that file alone, and the record's name is not one of the library's names, the record's component MUST take the fingerprint's library name with the record's version (`pkg:generic/<library>@<record version>`). The record's declared name MUST be kept in a new annotation, `waybill:record-declared-name` (C253), in all three formats. A record that matched several library files is never renamed.
 - **FR-012**: A new fingerprint MUST count only symbols the file defines. A file that merely imports (calls) the library's API does not match. The existing 7 fingerprints keep today's rule. FR-001 also records, for each of them, the files they match on imported symbols alone; if there are any, a follow-up issue is filed.
 
 ### Key Entities
@@ -132,7 +134,7 @@ A fingerprint never identifies a library that is not there. A shared library tha
 
 - **SC-001**: On the SDK fixture, every copy FR-001b finds unidentified, of a library that gets a fingerprint, is identified after the change. Every deferred library (FR-008, FR-004) is listed with its reason and its count of unidentified copies. The counts before and after come from FR-001.
 - **SC-002**: Across the SDK fixture and the public corpus, the new fingerprints produce 0 false identifications, as classified by FR-001c's rules.
-- **SC-003**: No library that a stronger means already identifies gains a second component: on the SDK fixture, the count of duplicate identities is 0.
+- **SC-003**: No library that a stronger means already identifies gains a second component: on the SDK fixture, the count of duplicate identities is 0. The SDK's renamed libblkid and libmount records become `pkg:generic/libblkid@2.42.1` and `pkg:generic/libmount@2.42.1`, each carrying C253 (FR-013).
 - **SC-004**: Regenerated corpus goldens match FR-001d's predictions, with 0 mismatches.
 - **SC-005**: Scan time on the SDK fixture stays within `main`'s run-to-run spread plus the measured cost of the added matching, all measured in one run.
 - **SC-006**: Three scans of the same input produce identical documents once the serial number and timestamps are masked.
