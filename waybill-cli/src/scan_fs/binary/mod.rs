@@ -556,8 +556,11 @@ pub fn read(
             ) || (rootfs_kind == RootfsKind::Linux && has_rpmdb && is_os_managed_directory(rootfs, &path));
             match found {
                 _ if claimed => {}
-                Ok(code) => {
+                Ok((code, stats)) => {
                     timing.count_device(&code);
+                    if let Some(stats) = &stats {
+                        timing.count_bundles(stats);
+                    }
                     let mut c = entry::make_device_code_component(&path, &prep.sha256, &code);
                     // Spec 1681: the links that lead to this file are its other paths.
                     c.extra_source_paths = aliases
@@ -836,7 +839,10 @@ pub fn read(
                 }
             }
             match &scan.embedded_device {
-                Some(Ok(_)) => timing.hosts_embedding += 1,
+                Some(Ok((_, _, stats))) => {
+                    timing.hosts_embedding += 1;
+                    timing.count_bundles(stats);
+                }
                 Some(Err(_)) => timing.hosts_embedding_unreadable += 1,
                 None => {}
             }
@@ -1240,7 +1246,7 @@ struct Prepared {
     embedded: Option<embedded_paths::EmbeddedPathFinding>,
     /// Spec 1682: a bitcode file or an offload bundle, which `object` does
     /// not parse. `Err` says why a file with such a magic is not recorded.
-    device_file: Option<Result<device_code::DeviceCode, DeviceSkip>>,
+    device_file: Option<Result<(device_code::DeviceCode, Option<device_code::BundleStats>), DeviceSkip>>,
     read: std::time::Duration,
     parse: std::time::Duration,
     hash: std::time::Duration,
@@ -1342,14 +1348,16 @@ enum DeviceSkip {
 }
 
 /// Spec 1682: the device code a bitcode file or an offload bundle holds.
-fn device_file(bytes: &[u8]) -> Result<device_code::DeviceCode, DeviceSkip> {
+fn device_file(bytes: &[u8]) -> Result<(device_code::DeviceCode, Option<device_code::BundleStats>), DeviceSkip> {
     if bytes.starts_with(b"BC") || bytes.starts_with(b"\xDE\xC0\x17\x0B") {
-        return device_code::bitcode(bytes).map_err(|e| match e {
+        return device_code::bitcode(bytes).map(|d| (d, None)).map_err(|e| match e {
             device_code::BitcodeSkip::HostTriple => DeviceSkip::HostBitcode,
             device_code::BitcodeSkip::Unreadable => DeviceSkip::Unreadable,
         });
     }
-    device_code::bundle(bytes).ok_or(DeviceSkip::Unreadable)
+    // Spec 1684: every bundle in the file, compressed payloads read as far
+    // as their entry table.
+    device_code::bundle_read(bytes).map(|(d, stats)| (d, Some(stats))).ok_or(DeviceSkip::Unreadable)
 }
 
 /// [`prepare`] over `paths` on up to 8 threads; results in `paths` order.
@@ -1463,6 +1471,15 @@ struct TierTiming {
     device_bundles_compressed: usize,
     hosts_embedding: usize,
     hosts_embedding_unreadable: usize,
+    /// Spec 1684 (research R8, R9): compressed bundles whose entry table was
+    /// read, those that were not (by reason), files and sections holding more
+    /// than one bundle, ranges with bytes the walk could not parse, and the
+    /// time spent reading compressed payloads' heads (SC-005).
+    compressed_bundles_read: usize,
+    compressed_bundles_unread: std::collections::BTreeMap<device_code::UnreadReason, usize>,
+    multi_bundle_sections: usize,
+    bundle_trailing_bytes: usize,
+    head_read: std::time::Duration,
     device_skipped_host_bitcode: usize,
     device_skipped_unreadable: usize,
     bytes: u64,
@@ -1497,8 +1514,33 @@ impl TierTiming {
         }
     }
 
+    /// Spec 1684: counts one file's or section's bundles.
+    fn count_bundles(&mut self, stats: &device_code::BundleStats) {
+        self.compressed_bundles_read += stats.compressed_read;
+        for (reason, n) in &stats.unread {
+            *self.compressed_bundles_unread.entry(*reason).or_default() += n;
+        }
+        self.multi_bundle_sections += usize::from(stats.multi_bundle);
+        self.bundle_trailing_bytes += usize::from(stats.trailing);
+        self.head_read += stats.head_read;
+    }
+
     fn log(&self) {
         let ms = |d: std::time::Duration| d.as_millis() as u64;
+        // Spec 1684 (research R8): every reason named, zero included.
+        let unread = device_code::UnreadReason::ALL
+            .iter()
+            .map(|r| format!("{}={}", r.as_str(), self.compressed_bundles_unread.get(r).copied().unwrap_or(0)))
+            .collect::<Vec<_>>()
+            .join(",");
+        tracing::info!(
+            compressed_bundles_read = self.compressed_bundles_read,
+            compressed_bundles_unread = %unread,
+            multi_bundle_sections = self.multi_bundle_sections,
+            bundle_trailing_bytes = self.bundle_trailing_bytes,
+            head_read_seconds = self.head_read.as_secs_f64(),
+            "binary tier compressed offload bundles (spec 1684)"
+        );
         tracing::info!(
             device_code_objects = self.device_code_objects,
             targets_from_note = self.targets_from_note,

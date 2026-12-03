@@ -368,6 +368,40 @@ fn file_tier_sees_members() {
     assert_eq!(c["purl"], d["purl"], "the same identity as the extracted file");
 }
 
+/// Spec 1684 (research R7): a zstd tar is opened as a gzip one is.
+#[test]
+fn zstd_tar_is_opened() {
+    let plain = tar(&devel_members());
+    let archive = common::installed_lib::zstd_frame(&plain, Some(plain.len() as u64), None);
+    let s = scan_tree(&[("pkg/waybill-fixture-devel.tar.zst", archive)], &[]);
+    assert_eq!(not_opened(&s.docs), None);
+    archive_component(&s.docs, "pkg/waybill-fixture-devel.tar.zst");
+    let record = components(&s.docs.cdx).into_iter().find(|c| c["purl"] == RECORD_PURL).expect("record component");
+    assert!(
+        source_files(record).contains(&"pkg/waybill-fixture-devel.tar.zst!/lib/pkgconfig/waybill-fixture.pc".to_string()),
+        "{:?}",
+        source_files(record)
+    );
+}
+
+#[test]
+fn zstd_single_file_is_not_reported() {
+    let text = b"waybill-fixture zstd text".to_vec();
+    let frame = common::installed_lib::zstd_frame(&text, Some(text.len() as u64), None);
+    let s = scan_tree(&[("share/waybill-fixture.txt.zst", frame)], &[]);
+    assert_eq!(not_opened(&s.docs), None);
+    assert!(component_by_source(&s.docs.cdx, "share/waybill-fixture.txt.zst").is_none());
+}
+
+#[test]
+fn undecodable_zstd_is_unreadable() {
+    let s = scan_tree(&[("pkg/waybill-fixture.zst", vec![0x28, 0xb5, 0x2f, 0xfd, 0xff, 0xff, 0xff, 0xff, 0x00, 0x01])], &[]);
+    assert_eq!(
+        not_opened(&s.docs),
+        Some(serde_json::json!([{"compression":"zstd","format":"stream","path":"pkg/waybill-fixture.zst","reason":"unreadable"}]))
+    );
+}
+
 // ---------------------------------------------------------------- US3
 
 #[test]

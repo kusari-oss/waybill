@@ -99,6 +99,13 @@ fn open(archive: &Path, compression: Option<Compression>) -> std::io::Result<Box
     match compression {
         None => Ok(Box::new(file)),
         Some(Compression::Gzip) => Ok(Box::new(flate2::read::GzDecoder::new(file))),
+        // Spec 1684 (research R7): zstd, under the offload bundles' window bound.
+        Some(Compression::Zstd) => ruzstd::decoding::StreamingDecoder::new_with_max_window_size(
+            file,
+            crate::scan_fs::binary::device_code::MAX_ZSTD_WINDOW,
+        )
+        .map(|d| Box::new(d) as Box<dyn Read>)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string())),
         Some(other) => Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
             format!("{} is not decoded (research R3)", other.as_str()),

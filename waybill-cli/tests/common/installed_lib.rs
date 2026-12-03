@@ -880,6 +880,60 @@ pub fn ccob_header(method: u16, size: u64, uncompressed: u64) -> Vec<u8> {
     pad_to_floor(v)
 }
 
+/// Spec 1684: a valid zstd frame built by hand (RFC 8878), with `Raw`
+/// blocks. With only `content_size`, a single-segment header carrying it;
+/// otherwise a window descriptor (`window_log`, default 17) and the content
+/// size if given. The same layout as `device_code::tests::zstd_frame`, which
+/// integration tests cannot reach.
+pub fn zstd_frame(data: &[u8], content_size: Option<u64>, window_log: Option<u8>) -> Vec<u8> {
+    let mut v = vec![0x28, 0xb5, 0x2f, 0xfd];
+    match (content_size, window_log) {
+        (Some(n), None) => {
+            v.push(0b1110_0000);
+            v.extend(n.to_le_bytes());
+        }
+        (cs, w) => {
+            v.push(if cs.is_some() { 0b1100_0000 } else { 0 });
+            v.push((w.unwrap_or(17) - 10) << 3);
+            if let Some(n) = cs {
+                v.extend(n.to_le_bytes());
+            }
+        }
+    }
+    let chunks: Vec<&[u8]> = if data.is_empty() { vec![&[][..]] } else { data.chunks(128 * 1024).collect() };
+    for (i, chunk) in chunks.iter().enumerate() {
+        let last = u32::from(i + 1 == chunks.len());
+        v.extend(&(last | ((chunk.len() as u32) << 3)).to_le_bytes()[..3]);
+        v.extend(*chunk);
+    }
+    v
+}
+
+/// Spec 1684: a version-3 `CCOB` around `payload`, declaring `uncompressed`
+/// and `method`; its total size is exact. Unpadded, for sections.
+pub fn ccob_around(payload: &[u8], uncompressed: u64, method: u16) -> Vec<u8> {
+    let mut v = b"CCOB".to_vec();
+    v.extend(3u16.to_le_bytes());
+    v.extend(method.to_le_bytes());
+    v.extend((32 + payload.len() as u64).to_le_bytes());
+    v.extend(uncompressed.to_le_bytes());
+    v.extend(0u64.to_le_bytes());
+    v.extend(payload);
+    v
+}
+
+/// Spec 1684: a `CCOB` whose payload is a correct zstd frame of an
+/// uncompressed bundle of `entries`. Unpadded.
+pub fn ccob_zstd_unpadded(entries: &[&str]) -> Vec<u8> {
+    let plain = offload_bundle_unpadded(entries);
+    ccob_around(&zstd_frame(&plain, Some(plain.len() as u64), None), plain.len() as u64, 1)
+}
+
+/// [`ccob_zstd_unpadded`], padded past the binary tier's size floor.
+pub fn ccob_zstd(entries: &[&str]) -> Vec<u8> {
+    pad_to_floor(ccob_zstd_unpadded(entries))
+}
+
 /// Spec 1682: minimal LLVM bitcode whose module carries `triple` as an
 /// unabbreviated `MODULE_CODE_TRIPLE` record, padded.
 pub fn llvm_bitcode(triple: &str) -> Vec<u8> {

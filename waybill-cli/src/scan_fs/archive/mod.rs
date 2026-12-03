@@ -191,7 +191,7 @@ fn level(
                 result.archives.not_opened.push(refuse(NotOpenedReason::UnsupportedCompression));
                 continue;
             }
-            ArchiveKind::BadGzip => {
+            ArchiveKind::BadStream(_) => {
                 result.archives.not_opened.push(refuse(NotOpenedReason::Unreadable));
                 continue;
             }

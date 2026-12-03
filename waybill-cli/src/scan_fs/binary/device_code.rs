@@ -167,11 +167,28 @@ pub(crate) struct DeviceCode {
     /// Bundle entry IDs in file order, the host entry included.
     pub entries: Vec<String>,
     pub compressed: Option<CompressedHeader>,
+    /// Spec 1684 (research R5): `false` only when no entry was read.
+    pub entries_read: Option<bool>,
+    /// Spec 1684 (research R5): set only for a byte range holding more than
+    /// one bundle.
+    pub bundles: Option<u64>,
+    pub compressed_bundles: Option<u64>,
+    pub unread_bundles: Option<u64>,
 }
 
 impl DeviceCode {
     fn new(kind: DeviceCodeKind) -> Self {
-        Self { kind, targets: Vec::new(), triple: None, entries: Vec::new(), compressed: None }
+        Self {
+            kind,
+            targets: Vec::new(),
+            triple: None,
+            entries: Vec::new(),
+            compressed: None,
+            entries_read: None,
+            bundles: None,
+            compressed_bundles: None,
+            unread_bundles: None,
+        }
     }
 
     /// The fields C250 and C251 share, with the contract's rules.
@@ -196,7 +213,18 @@ impl DeviceCode {
             h.insert("uncompressed-size".into(), json!(c.uncompressed_size));
             h.insert("version".into(), json!(c.version));
             m.insert("compressed".into(), Value::Object(h));
-            m.insert("entries-read".into(), json!(false));
+        }
+        if let Some(read) = self.entries_read {
+            m.insert("entries-read".into(), json!(read));
+        }
+        if let Some(n) = self.bundles {
+            m.insert("bundles".into(), json!(n));
+        }
+        if let Some(n) = self.compressed_bundles {
+            m.insert("compressed-bundles".into(), json!(n));
+        }
+        if let Some(n) = self.unread_bundles {
+            m.insert("unread-bundles".into(), json!(n));
         }
         m
     }
@@ -486,41 +514,25 @@ pub(crate) fn has_device_magic(bytes: &[u8]) -> bool {
         || bytes.starts_with(BITCODE_WRAPPER_MAGIC)
 }
 
-/// A clang offload bundle, uncompressed or `CCOB` (research R5).
+/// A clang offload bundle, uncompressed or `CCOB` (spec 1682 research R5),
+/// read as spec 1684 reads it: every bundle in `bytes`, compressed payloads
+/// read as far as their entry table, folded into one value for the wire.
+#[cfg(test)]
 pub(crate) fn bundle(bytes: &[u8]) -> Option<DeviceCode> {
-    if bytes.starts_with(CCOB_MAGIC) {
-        return compressed_bundle(bytes);
-    }
-    if !bytes.starts_with(BUNDLE_MAGIC) {
-        return None;
-    }
-    let count = u64_at(bytes, 24)?;
-    if count > MAX_BUNDLE_ENTRIES {
-        return None;
-    }
-    let mut at = 32usize;
-    let mut d = DeviceCode::new(DeviceCodeKind::OffloadBundle);
-    for _ in 0..count {
-        let len = usize::try_from(u64_at(bytes, at.checked_add(16)?)?).ok()?;
-        at = at.checked_add(24)?;
-        let raw = bytes.get(at..at.checked_add(len)?)?;
-        at += len;
-        let id = std::str::from_utf8(raw).ok()?.to_string();
-        if !id.starts_with("host-") {
-            if let Some((_, target)) = id.split_once("--") {
-                if !target.is_empty() {
-                    d.targets.push(target.to_string());
-                }
-            }
-        }
-        d.entries.push(id);
-    }
-    d.targets.sort();
-    d.targets.dedup();
-    Some(d)
+    bundle_read(bytes).map(|(d, _)| d)
 }
 
-fn compressed_bundle(bytes: &[u8]) -> Option<DeviceCode> {
+/// [`bundle`], with what the reading found and cost (research R8).
+pub(crate) fn bundle_read(bytes: &[u8]) -> Option<(DeviceCode, BundleStats)> {
+    fold(&bundles(bytes))
+}
+
+/// A compressed bundle's header and its length (clang
+/// `RawCompressedBundleHeader`; spec 1682 research R5).
+fn compressed_header(bytes: &[u8]) -> Option<(CompressedHeader, usize)> {
+    if !bytes.starts_with(CCOB_MAGIC) {
+        return None;
+    }
     let version = u16_at(bytes, 4)?;
     let method = CompressionMethod::from_raw(u16_at(bytes, 6)?);
     let (size, uncompressed_size) = match version {
@@ -538,9 +550,310 @@ fn compressed_bundle(bytes: &[u8]) -> Option<DeviceCode> {
     if bytes.len() < header_len {
         return None;
     }
+    Some((CompressedHeader { version, method, size, uncompressed_size }, header_len))
+}
+
+// ---------------------------------------------------------------- spec 1684
+
+/// Spec 1684 (research R3): a compressed payload is decoded only as far as
+/// its entry table, at most this many bytes. The largest table measured on
+/// the ROCm SDK is 2,132 bytes; the largest payload decodes to 4.0 GB.
+pub(crate) const MAX_HEAD_BYTES: usize = 64 * 1024;
+
+/// Spec 1684 (research R4): the largest zstd window accepted, checked before
+/// anything is allocated. Twice the measured maximum (128 MiB, one frame of
+/// 2,785), as spec 1683's rule sets its defaults.
+pub(crate) const MAX_ZSTD_WINDOW: u64 = 256 << 20;
+
+/// Spec 1684: why a compressed bundle's entries were not read (data-model).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum UnreadReason {
+    /// Not zstd: zlib (none measured) or an unknown method.
+    UnknownMethod,
+    WindowTooLarge,
+    Undecodable,
+    /// The frame declares no content size, or one other than the header's.
+    ContentSizeMismatch,
+    /// The entry table does not end within the bytes decoded.
+    TableIncomplete,
+    /// An entry's offset + size passes the declared uncompressed size.
+    EntryOutOfRange,
+}
+
+impl UnreadReason {
+    pub(crate) const ALL: [Self; 6] = [
+        Self::UnknownMethod,
+        Self::WindowTooLarge,
+        Self::Undecodable,
+        Self::ContentSizeMismatch,
+        Self::TableIncomplete,
+        Self::EntryOutOfRange,
+    ];
+
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::UnknownMethod => "unknown-method",
+            Self::WindowTooLarge => "window-too-large",
+            Self::Undecodable => "undecodable",
+            Self::ContentSizeMismatch => "content-size-mismatch",
+            Self::TableIncomplete => "table-incomplete",
+            Self::EntryOutOfRange => "entry-out-of-range",
+        }
+    }
+}
+
+/// What reading a run of bundles cost and found, for the counters line
+/// (research R8). Not part of the wire.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct BundleStats {
+    pub(crate) compressed_read: usize,
+    pub(crate) unread: std::collections::BTreeMap<UnreadReason, usize>,
+    pub(crate) head_read: std::time::Duration,
+    pub(crate) multi_bundle: bool,
+    pub(crate) trailing: bool,
+}
+
+/// An entry table parsed from an uncompressed bundle at `bytes[0]`.
+struct Table {
+    code: DeviceCode,
+    /// Where the table ends.
+    table_end: usize,
+    /// The furthest entry end (offset + size).
+    entries_end: u64,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum TableError {
+    /// The bytes end inside the table.
+    Short,
+    /// Not a bundle, too many entries, or a triple that is not UTF-8.
+    Malformed,
+}
+
+fn parse_table(bytes: &[u8]) -> Result<Table, TableError> {
+    if bytes.len() < BUNDLE_MAGIC.len() {
+        return Err(TableError::Short);
+    }
+    if !bytes.starts_with(BUNDLE_MAGIC) {
+        return Err(TableError::Malformed);
+    }
+    let count = u64_at(bytes, 24).ok_or(TableError::Short)?;
+    if count > MAX_BUNDLE_ENTRIES {
+        return Err(TableError::Malformed);
+    }
+    let mut at = 32usize;
+    let mut entries_end = 0u64;
     let mut d = DeviceCode::new(DeviceCodeKind::OffloadBundle);
-    d.compressed = Some(CompressedHeader { version, method, size, uncompressed_size });
-    Some(d)
+    for _ in 0..count {
+        let offset = u64_at(bytes, at).ok_or(TableError::Short)?;
+        let size = u64_at(bytes, at + 8).ok_or(TableError::Short)?;
+        let len = usize::try_from(u64_at(bytes, at + 16).ok_or(TableError::Short)?).map_err(|_| TableError::Malformed)?;
+        at = at.checked_add(24).ok_or(TableError::Malformed)?;
+        let end = at.checked_add(len).ok_or(TableError::Malformed)?;
+        let raw = bytes.get(at..end).ok_or(TableError::Short)?;
+        at = end;
+        let id = std::str::from_utf8(raw).map_err(|_| TableError::Malformed)?.to_string();
+        if !id.starts_with("host-") {
+            if let Some((_, target)) = id.split_once("--") {
+                if !target.is_empty() {
+                    d.targets.push(target.to_string());
+                }
+            }
+        }
+        d.entries.push(id);
+        entries_end = entries_end.max(offset.saturating_add(size));
+    }
+    d.targets.sort();
+    d.targets.dedup();
+    Ok(Table { code: d, table_end: at, entries_end })
+}
+
+/// Spec 1684 (research R3): the entry table of a compressed bundle's payload.
+/// `payload` is the bytes after the header (up to the header's total size).
+fn head_read(payload: &[u8], header: &CompressedHeader) -> Result<DeviceCode, UnreadReason> {
+    use std::io::Read;
+    if header.method != CompressionMethod::Zstd {
+        return Err(UnreadReason::UnknownMethod);
+    }
+    let decoder = match ruzstd::decoding::StreamingDecoder::new_with_max_window_size(payload, MAX_ZSTD_WINDOW) {
+        Ok(d) => d,
+        Err(ruzstd::decoding::errors::FrameDecoderError::WindowSizeTooBig { .. }) => {
+            return Err(UnreadReason::WindowTooLarge)
+        }
+        Err(_) => return Err(UnreadReason::Undecodable),
+    };
+    // A frame without a content-size field reports 0, which no bundle can
+    // be (its magic alone is 24 bytes), so it fails here as absent.
+    if decoder.decoder.content_size() != header.uncompressed_size {
+        return Err(UnreadReason::ContentSizeMismatch);
+    }
+    let mut head = Vec::with_capacity(4096);
+    decoder
+        .take(MAX_HEAD_BYTES as u64)
+        .read_to_end(&mut head)
+        .map_err(|_| UnreadReason::Undecodable)?;
+    let table = parse_table(&head).map_err(|e| match e {
+        // Short within the bytes decoded: the table runs past the head
+        // bound, or the frame ended early.
+        TableError::Short => UnreadReason::TableIncomplete,
+        TableError::Malformed => UnreadReason::Undecodable,
+    })?;
+    if table.table_end as u64 > header.uncompressed_size || table.entries_end > header.uncompressed_size {
+        return Err(UnreadReason::EntryOutOfRange);
+    }
+    Ok(table.code)
+}
+
+/// One bundle in a byte range.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum BundleOutcome {
+    Plain(DeviceCode),
+    Compressed { header: CompressedHeader, read: Result<DeviceCode, UnreadReason> },
+}
+
+/// Every bundle in a file or section, in order (research R5).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct BundleRun {
+    pub(crate) bundles: Vec<BundleOutcome>,
+    /// Non-zero bytes the walk could not parse.
+    pub(crate) trailing: bool,
+    pub(crate) head_read: std::time::Duration,
+}
+
+/// Walk `bytes` from the start, collecting every bundle (research R5): an
+/// uncompressed one ends at its furthest entry, a compressed one at its
+/// header's total size; zero padding is skipped; anything else stops the
+/// walk and sets `trailing`.
+pub(crate) fn bundles(bytes: &[u8]) -> BundleRun {
+    let mut run = BundleRun::default();
+    let mut at = 0usize;
+    while at < bytes.len() && run.bundles.len() < MAX_BUNDLE_ENTRIES as usize {
+        let rest = &bytes[at..];
+        if rest.starts_with(CCOB_MAGIC) {
+            let Some((header, header_len)) = compressed_header(rest) else {
+                run.trailing = true;
+                break;
+            };
+            let end = match header.size {
+                Some(total) => usize::try_from(total).ok().filter(|t| *t >= header_len && *t <= rest.len()),
+                None => Some(rest.len()),
+            };
+            let Some(end) = end else {
+                // The header names a size the data does not have.
+                run.bundles.push(BundleOutcome::Compressed { header, read: Err(UnreadReason::Undecodable) });
+                run.trailing = true;
+                break;
+            };
+            let t = std::time::Instant::now();
+            let read = head_read(&rest[header_len..end], &header);
+            run.head_read += t.elapsed();
+            let version_one = header.size.is_none();
+            run.bundles.push(BundleOutcome::Compressed { header, read });
+            if version_one {
+                // Version 1 records no total size: nothing after it can be
+                // found, so the rest is counted rather than silently dropped.
+                run.trailing = rest[end..].iter().any(|b| *b != 0);
+                break;
+            }
+            at += end;
+        } else if rest.starts_with(BUNDLE_MAGIC) {
+            match parse_table(rest) {
+                Ok(table) => {
+                    let end = usize::try_from(table.entries_end).unwrap_or(usize::MAX).max(table.table_end);
+                    run.bundles.push(BundleOutcome::Plain(table.code));
+                    if end >= rest.len() {
+                        break;
+                    }
+                    at += end;
+                }
+                Err(_) => {
+                    run.trailing = true;
+                    break;
+                }
+            }
+        } else if rest[0] == 0 {
+            match rest.iter().position(|b| *b != 0) {
+                Some(n) => at += n,
+                None => break,
+            }
+        } else {
+            run.trailing = true;
+            break;
+        }
+    }
+    run
+}
+
+/// One `DeviceCode` for the wire from a run of bundles (research R5,
+/// `contracts/device-code.md`), with its counters. `None` when the run holds
+/// no bundle.
+pub(crate) fn fold(run: &BundleRun) -> Option<(DeviceCode, BundleStats)> {
+    let mut stats = BundleStats {
+        head_read: run.head_read,
+        multi_bundle: run.bundles.len() > 1,
+        trailing: run.trailing,
+        ..Default::default()
+    };
+    for b in &run.bundles {
+        if let BundleOutcome::Compressed { read, .. } = b {
+            match read {
+                Ok(_) => stats.compressed_read += 1,
+                Err(r) => *stats.unread.entry(*r).or_default() += 1,
+            }
+        }
+    }
+    let mut d = DeviceCode::new(DeviceCodeKind::OffloadBundle);
+    match run.bundles.as_slice() {
+        [] => return None,
+        [BundleOutcome::Plain(code)] => d = code.clone(),
+        [BundleOutcome::Compressed { header, read }] => {
+            if let Ok(code) = read {
+                d = code.clone();
+            } else {
+                d.entries_read = Some(false);
+            }
+            d.compressed = Some(header.clone());
+        }
+        many => {
+            let mut seen = std::collections::HashSet::new();
+            let mut compressed = 0u64;
+            let mut unread = 0u64;
+            let mut read_any = false;
+            for b in many {
+                let code = match b {
+                    BundleOutcome::Plain(code) => Some(code),
+                    BundleOutcome::Compressed { read, .. } => {
+                        compressed += 1;
+                        match read {
+                            Ok(code) => Some(code),
+                            Err(_) => {
+                                unread += 1;
+                                None
+                            }
+                        }
+                    }
+                };
+                if let Some(code) = code {
+                    read_any = true;
+                    for e in &code.entries {
+                        if seen.insert(e.clone()) {
+                            d.entries.push(e.clone());
+                        }
+                    }
+                    d.targets.extend(code.targets.iter().cloned());
+                }
+            }
+            d.targets.sort();
+            d.targets.dedup();
+            d.bundles = Some(many.len() as u64);
+            d.compressed_bundles = (compressed > 0).then_some(compressed);
+            d.unread_bundles = (unread > 0).then_some(unread);
+            if !read_any {
+                d.entries_read = Some(false);
+            }
+        }
+    }
+    Some((d, stats))
 }
 
 /// Why a bitcode file is not recorded.
@@ -1313,5 +1626,234 @@ pub(crate) mod tests {
         );
         let d = bitcode(&bitcode_with_triple("amdgcn-amd-amdhsa", TripleForm::Unabbreviated)).unwrap();
         assert_eq!(d.to_wire().to_string(), r#"{"kind":"llvm-bitcode","triple":"amdgcn-amd-amdhsa"}"#);
+    }
+
+    // ------------------------------------------------------------ spec 1684
+
+    /// A bundle whose entries carry explicit offsets and sizes.
+    pub(crate) fn bundle_with(entries: &[(&str, u64, u64)]) -> Vec<u8> {
+        let mut v = BUNDLE_MAGIC.to_vec();
+        v.extend((entries.len() as u64).to_le_bytes());
+        for (e, offset, size) in entries {
+            v.extend(offset.to_le_bytes());
+            v.extend(size.to_le_bytes());
+            v.extend((e.len() as u64).to_le_bytes());
+            v.extend(e.as_bytes());
+        }
+        v
+    }
+
+    /// A valid zstd frame built by hand (RFC 8878): magic, a frame header,
+    /// then `Raw` blocks. `content_size` and `window_log` choose the header:
+    /// single-segment with an 8-byte content size when only `content_size`
+    /// is given, otherwise a window descriptor (`window_log` ≥ 10, or 17)
+    /// and an optional 8-byte content size. No checksum.
+    pub(crate) fn zstd_frame(data: &[u8], content_size: Option<u64>, window_log: Option<u8>) -> Vec<u8> {
+        let mut v = vec![0x28, 0xb5, 0x2f, 0xfd];
+        match (content_size, window_log) {
+            (Some(n), None) => {
+                v.push(0b1110_0000);
+                v.extend(n.to_le_bytes());
+            }
+            (cs, w) => {
+                v.push(if cs.is_some() { 0b1100_0000 } else { 0 });
+                v.push((w.unwrap_or(17) - 10) << 3);
+                if let Some(n) = cs {
+                    v.extend(n.to_le_bytes());
+                }
+            }
+        }
+        let chunks: Vec<&[u8]> = if data.is_empty() { vec![&[][..]] } else { data.chunks(128 * 1024).collect() };
+        for (i, chunk) in chunks.iter().enumerate() {
+            let last = u32::from(i + 1 == chunks.len());
+            let header = last | ((chunk.len() as u32) << 3);
+            v.extend(&header.to_le_bytes()[..3]);
+            v.extend(*chunk);
+        }
+        v
+    }
+
+    /// A version 3 `CCOB` around `payload`, declaring `uncompressed`.
+    pub(crate) fn ccob_around(payload: &[u8], uncompressed: u64, method: u16) -> Vec<u8> {
+        let mut v = CCOB_MAGIC.to_vec();
+        v.extend(3u16.to_le_bytes());
+        v.extend(method.to_le_bytes());
+        v.extend((32 + payload.len() as u64).to_le_bytes());
+        v.extend(uncompressed.to_le_bytes());
+        v.extend([0u8; 8]);
+        v.extend(payload);
+        v
+    }
+
+    /// A `CCOB` whose payload is a correct zstd frame of `bundle`.
+    pub(crate) fn ccob_zstd(bundle: &[u8]) -> Vec<u8> {
+        ccob_around(&zstd_frame(bundle, Some(bundle.len() as u64), None), bundle.len() as u64, 1)
+    }
+
+    const THREE: [&str; 3] =
+        ["host-x86_64-unknown-linux-gnu-", "hipv4-amdgcn-amd-amdhsa--gfx90a", "hipv4-amdgcn-amd-amdhsa--gfx942"];
+
+    /// `bundle_bytes(&THREE)` compressed by the `zstd` 1.6.0 tool
+    /// (`zstd -q -19 bundle.bin -o bundle.zst`): a single-segment frame with
+    /// a 1-byte content size (196) and a content checksum.
+    const REAL_ZSTD: [u8; 113] = [
+        0x28, 0xb5, 0x2f, 0xfd, 0x24, 0xc4, 0x25, 0x03, 0x00, 0x22, 0x85, 0x13, 0x18, 0x60, 0xd7, 0x03, 0x5b, 0x65, 0xd8,
+        0x5f, 0x58, 0x58, 0x82, 0x28, 0x89, 0xbc, 0x5a, 0xb1, 0x3e, 0x27, 0x18, 0x88, 0x24, 0x52, 0x41, 0xaa, 0xb6, 0x45,
+        0xab, 0xc4, 0x91, 0x1f, 0xdb, 0x5d, 0xad, 0xfb, 0x8d, 0x75, 0xa6, 0xda, 0x0d, 0xab, 0xa0, 0xa1, 0xf1, 0xdb, 0xce,
+        0xf8, 0x21, 0xa9, 0x3f, 0xa3, 0x3e, 0x7a, 0xdc, 0xcd, 0xb9, 0x33, 0x72, 0x5f, 0x16, 0x75, 0x05, 0x20, 0x70, 0x57,
+        0x24, 0x9c, 0x0c, 0xe2, 0xf0, 0x51, 0x19, 0x23, 0xf5, 0x65, 0x3e, 0x99, 0xb8, 0x07, 0x07, 0x00, 0xd2, 0xea, 0x7c,
+        0xb7, 0x41, 0x65, 0x39, 0x78, 0x99, 0x59, 0xa1, 0xfc, 0x66, 0x42, 0x05, 0x8c, 0x01, 0xaa, 0xc4, 0xd4, 0xe9,
+    ];
+
+    fn read(bytes: &[u8]) -> (DeviceCode, BundleStats) {
+        bundle_read(bytes).unwrap()
+    }
+
+    fn unread_reason(bytes: &[u8]) -> UnreadReason {
+        let (d, stats) = read(bytes);
+        assert_eq!(d.entries_read, Some(false), "{d:?}");
+        assert!(d.entries.is_empty());
+        let reasons: Vec<UnreadReason> = stats.unread.keys().copied().collect();
+        assert_eq!(reasons.len(), 1, "{stats:?}");
+        reasons[0]
+    }
+
+    #[test]
+    fn s1684_a_compressed_bundle_names_its_targets() {
+        let (d, stats) = read(&ccob_zstd(&bundle_bytes(&THREE)));
+        assert_eq!(d.entries, THREE);
+        assert_eq!(d.targets, ["gfx90a", "gfx942"]);
+        assert_eq!(d.entries_read, None);
+        assert!(d.compressed.is_some());
+        assert_eq!(stats.compressed_read, 1);
+        assert!(stats.unread.is_empty());
+    }
+
+    #[test]
+    fn s1684_a_frame_from_the_real_tool_reads_the_same() {
+        let plain = bundle_bytes(&THREE);
+        assert_eq!(plain.len(), 196);
+        let (d, _) = read(&ccob_around(&REAL_ZSTD, 196, 1));
+        assert_eq!(d.entries, THREE);
+        assert_eq!(d.targets, ["gfx90a", "gfx942"]);
+    }
+
+    /// The contract's first two examples, exactly.
+    #[test]
+    fn s1684_the_wire_matches_the_contract() {
+        let plain = bundle_bytes(&["host-x86_64-unknown-linux-gnu-", "hipv4-amdgcn-amd-amdhsa--gfx1150"]);
+        let (d, _) = read(&ccob_zstd(&plain));
+        let c = d.compressed.clone().unwrap();
+        let expected = format!(
+            r#"{{"compressed":{{"method":"zstd","size":{},"uncompressed-size":{},"version":3}},"entries":["host-x86_64-unknown-linux-gnu-","hipv4-amdgcn-amd-amdhsa--gfx1150"],"kind":"offload-bundle","targets":["gfx1150"]}}"#,
+            c.size.unwrap(),
+            c.uncompressed_size
+        );
+        assert_eq!(d.to_wire().to_string(), expected);
+        let unread = bundle(&ccob_bytes(3, 1, 1000, 5000)).unwrap();
+        assert_eq!(
+            unread.to_wire().to_string(),
+            r#"{"compressed":{"method":"zstd","size":1000,"uncompressed-size":5000,"version":3},"entries-read":false,"kind":"offload-bundle"}"#
+        );
+    }
+
+    #[test]
+    fn s1684_each_unread_reason() {
+        let plain = bundle_bytes(&THREE);
+        let n = plain.len() as u64;
+        // Method 7 is no compression this reads.
+        assert_eq!(unread_reason(&ccob_around(&zstd_frame(&plain, Some(n), None), n, 7)), UnreadReason::UnknownMethod);
+        // A 512 MiB window is over the 256 MiB bound.
+        assert_eq!(
+            unread_reason(&ccob_around(&zstd_frame(&plain, Some(n), Some(29)), n, 1)),
+            UnreadReason::WindowTooLarge
+        );
+        // Garbage after the zstd magic.
+        assert_eq!(unread_reason(&ccob_around(&[0x28, 0xb5, 0x2f, 0xfd, 0xff, 0xff, 0xff], n, 1)), UnreadReason::Undecodable);
+        // A content size one byte off, and none at all.
+        assert_eq!(
+            unread_reason(&ccob_around(&zstd_frame(&plain, Some(n + 1), None), n, 1)),
+            UnreadReason::ContentSizeMismatch
+        );
+        assert_eq!(
+            unread_reason(&ccob_around(&zstd_frame(&plain, None, Some(17)), n, 1)),
+            UnreadReason::ContentSizeMismatch
+        );
+        // 4096 entries of 30-byte triples: the table is past 64 KiB.
+        let long: Vec<String> = (0..4096).map(|i| format!("hipv4-amdgcn-amd-amdhsa--g{i:05}")).collect();
+        let long: Vec<&str> = long.iter().map(String::as_str).collect();
+        let big = bundle_bytes(&long);
+        assert!(big.len() > MAX_HEAD_BYTES);
+        let bn = big.len() as u64;
+        assert_eq!(unread_reason(&ccob_around(&zstd_frame(&big, Some(bn), None), bn, 1)), UnreadReason::TableIncomplete);
+        // An entry whose image would end past the declared size.
+        let out = bundle_with(&[("hipv4-amdgcn-amd-amdhsa--gfx90a", 100, 1 << 20)]);
+        let on = out.len() as u64;
+        assert_eq!(unread_reason(&ccob_around(&zstd_frame(&out, Some(on), None), on, 1)), UnreadReason::EntryOutOfRange);
+    }
+
+    #[test]
+    fn s1684_a_truncated_payload_is_undecodable() {
+        let plain = bundle_bytes(&THREE);
+        let mut frame = zstd_frame(&plain, Some(plain.len() as u64), None);
+        frame.truncate(frame.len() - 40);
+        // The header's total size matches the truncated payload, so the walk
+        // hands it to the decoder whole; the block runs past the data.
+        assert_eq!(unread_reason(&ccob_around(&frame, plain.len() as u64, 1)), UnreadReason::Undecodable);
+    }
+
+    #[test]
+    fn s1684_two_plain_bundles_are_both_read() {
+        let mut bytes = bundle_bytes(&["host-x86_64-unknown-linux-gnu-", "hipv4-amdgcn-amd-amdhsa--gfx90a"]);
+        bytes.extend(bundle_bytes(&["host-x86_64-unknown-linux-gnu-", "hipv4-amdgcn-amd-amdhsa--gfx942"]));
+        let (d, stats) = read(&bytes);
+        assert_eq!(
+            d.entries,
+            ["host-x86_64-unknown-linux-gnu-", "hipv4-amdgcn-amd-amdhsa--gfx90a", "hipv4-amdgcn-amd-amdhsa--gfx942"]
+        );
+        assert_eq!(d.targets, ["gfx90a", "gfx942"]);
+        assert_eq!(d.bundles, Some(2));
+        assert_eq!(d.compressed_bundles, None);
+        assert!(stats.multi_bundle);
+    }
+
+    #[test]
+    fn s1684_a_mixed_run_counts_every_bundle() {
+        let a = bundle_bytes(&["host-x86_64-unknown-linux-gnu-", "hipv4-amdgcn-amd-amdhsa--gfx1150"]);
+        let mut bytes = ccob_zstd(&a);
+        bytes.extend([0u8; 16]);
+        bytes.extend(bundle_bytes(&["hipv4-amdgcn-amd-amdhsa--gfx942"]));
+        bytes.extend(ccob_bytes(3, 1, 32, 5000));
+        let (d, stats) = read(&bytes);
+        assert_eq!(d.bundles, Some(3));
+        assert_eq!(d.compressed_bundles, Some(2));
+        assert_eq!(d.unread_bundles, Some(1));
+        assert_eq!(d.targets, ["gfx1150", "gfx942"]);
+        assert!(d.compressed.is_none());
+        assert_eq!(d.entries_read, None);
+        assert_eq!(stats.compressed_read, 1);
+        assert_eq!(stats.unread.get(&UnreadReason::Undecodable), Some(&1));
+        assert!(!stats.trailing, "zero padding is skipped");
+        let wire = d.to_wire().to_string();
+        assert!(wire.contains(r#""bundles":3"#) && wire.contains(r#""unread-bundles":1"#), "{wire}");
+    }
+
+    #[test]
+    fn s1684_trailing_bytes_are_counted() {
+        let mut bytes = bundle_bytes(&THREE);
+        bytes.extend(b"junk");
+        let (d, stats) = read(&bytes);
+        assert_eq!(d.entries, THREE);
+        assert!(stats.trailing);
+    }
+
+    #[test]
+    fn s1684_nothing_read_says_so() {
+        let mut bytes = ccob_bytes(3, 1, 32, 5000);
+        bytes.extend(ccob_bytes(3, 1, 32, 5000));
+        let (d, _) = read(&bytes);
+        assert_eq!(d.bundles, Some(2));
+        assert_eq!(d.unread_bundles, Some(2));
+        assert_eq!(d.entries_read, Some(false));
     }
 }

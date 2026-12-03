@@ -152,6 +152,10 @@ hmac = "0.12"
 object = { version = "0.36", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
 quick-xml = { version = "0.31", default-features = false }
 zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] }
+# Spec 1684 (#1808): decode-only zstd for compressed GPU offload bundles and
+# zstd archive streams. Pure Rust; with these features it has no dependencies
+# of its own (specs/1684-zstd-offload-bundles/research.md R4).
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
 # Milestone 004 US1 — pure-Rust .rpm v3/v4 header parser. Dependency
 # audit (T002 per research.md R1): transitive tree must be C-clean.
 # Verified with `cargo tree -p rpm` — no libz-sys / bzip2-sys / etc.

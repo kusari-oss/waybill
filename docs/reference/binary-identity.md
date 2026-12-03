@@ -77,7 +77,12 @@ Spec 1682 (#1533). GPU SDKs ship code that runs on the GPU beside the host binar
 - **Clang offload bundles** (`__CLANG_OFFLOAD_BUNDLE__`, or compressed `CCOB`):
   - **Representation:** a `file` component with C10 `clang-offload-bundle`.
   - **Uncompressed:** C250 lists every entry ID, the host entry included, and the device targets.
-  - **Compressed:** C250 records the header (version, method, sizes) and `"entries-read": false`. The SDKs measured use zstd, and no decoder is bundled (#1808).
+  - **Compressed:** C250 records the header (version, method, sizes).
+    - **Read (spec 1684, #1808):** a zstd payload is decoded only as far as its entry table, at most 64 KiB, with a pure-Rust decoder and a 256 MiB window bound. A full payload can be gigabytes, and the entries are all a reader needs.
+    - **Checks:** the entries and targets are recorded only when the frame's declared content size equals the header's, the table is complete, and every entry lies within that size.
+    - **Otherwise:** the record keeps `"entries-read": false`, with the reason counted.
+    - **Not checked:** the header's hash, because that needs a full decode.
+  - **Several bundles in one file or section:** every one is read and folded into one record. Entries appear once each, targets are the union, and `bundles`, `compressed-bundles` and `unread-bundles` say what stood behind them (spec 1684 research R5).
 - **Device code inside a host binary:** a host ELF whose `.hip_fatbin` section holds a bundle gains C251 `waybill:embedded-device-code` (section, size, and entries and targets, or the compressed header). The host is otherwise unchanged. Embedded images are not components.
 - **Not done:**
   - **Versions:** none comes from a file name or a target.
@@ -88,6 +93,7 @@ Spec 1682 (#1533). GPU SDKs ship code that runs on the GPU beside the host binar
 The binary tier's INFO line `binary tier device code` counts:
 - `device_code_objects`, `targets_from_note`, `targets_from_flags`, `device_bitcode`, `device_bundles`, `device_bundles_compressed`;
 - `hosts_embedding`, `hosts_embedding_unreadable`;
+- (line `binary tier compressed offload bundles`, spec 1684) `compressed_bundles_read`, `compressed_bundles_unread` by reason, `multi_bundle_sections`, `bundle_trailing_bytes`, `head_read_seconds`;
 - `device_skipped_host_bitcode`, `device_skipped_unreadable`.
 
 ## Go VCS provenance
