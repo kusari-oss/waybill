@@ -16,7 +16,7 @@ Standing rules for every task:
 
 ## Phase 1: Setup (predictions before code)
 
-- [ ] T001 Write `specs/1681-symlinked-library-identity/measurements/affected-tests.md`. For every existing test the survey found, read it and predict, before any code change, whether and how it changes. Then record the actual outcome under each prediction after T013 and T022.
+- [X] T001 Write `specs/1681-symlinked-library-identity/measurements/affected-tests.md`. For every existing test the survey found, read it and predict, before any code change, whether and how it changes. Then record the actual outcome under each prediction after T013 and T022.
   - **Tests that create symlinks:**
     - `tests/scan_binary.rs`. Its directory links at 295 and 390 are unchanged (#1056). For `python_collapse_catches_unversioned_symlink` at 722 (`usr/local/bin/python3 → python3.11`), predict whether the CPython collapse still fires, given that the link is now an alias.
     - `tests/installed_lib_us1.rs` (`.pc` links, not binaries).
@@ -32,7 +32,7 @@ Standing rules for every task:
     - `tests/scan_binary.rs` (`/bin/ls`, 967–992).
 
     For each, state whether any soname it asserts resolves in its fixture tree.
-- [ ] T002 [P] Re-derive `measurements/corpus-predict.md` at the branch base with `measurements/corpus_predict.py` (no golden change predicted, research R3). Commit it with T001, before any code change.
+- [X] T002 [P] Re-derive `measurements/corpus-predict.md` at the branch base with `measurements/corpus_predict.py` (no golden change predicted, research R3). Commit it with T001, before any code change.
 
 ## Phase 2: Foundational (shared test helpers)
 
@@ -83,7 +83,7 @@ Standing rules for every task:
     - **Otherwise:** insert the link's reported path into `aliases[target]` and don't push it.
   - **After the walk:** drop alias entries whose target is not in `paths`.
   - **Not touched:** `walk::ResolvedPaths`.
-  - **Callers:** update every caller of `discover_binaries`, and keep the single-file `root.is_file()` path returning no aliases.
+  - **Callers:** update every caller of `discover_binaries`, and keep the single-file `root.is_file()` path returning no aliases. `binary/embedded.rs::embedded_contents` (the closure tier's binary-contents reader) gets `paths` plus every alias link, the same set as today, so closure documents cannot move (affected-tests.md).
 - [ ] T011 [US1] In `waybill-cli/src/scan_fs/binary/mod.rs::read`, take `Discovered`. A link's path goes wherever its target's goes (spec edge case, data-model.md):
   - **File-level entry:** where `make_file_level_component_hashed(&path, …)` builds one, set `extra_source_paths` to the aliases of `path`, as `String`s in the same absolute form as `source_path`, so #1060's normalisation applies.
   - **Collapsed target:** where the CPython or OpenJDK collapser takes `path`, hand it each alias too, through the same call it makes for `path`, so the runtime component's paths keep the link as today.
