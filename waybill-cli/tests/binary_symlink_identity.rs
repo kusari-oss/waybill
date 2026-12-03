@@ -389,3 +389,20 @@ fn us2_unresolved_sonames_are_as_today() {
     let libc = the_one(&s, "pkg:generic/libc.so.6");
     assert_eq!(occurrences(libc), ["opt/app/bin/tool", "opt/other/bin/tool2"]);
 }
+
+/// T017, FR-007 fallback: a target that discovery found but analysis
+/// dropped (here, below the binary tier's 1 KiB size floor) has no file
+/// component, so the soname stays a soname component, as before 1681.
+#[test]
+fn us2_a_target_without_a_component_keeps_the_soname() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path().join(ROOT);
+    let mut tiny = b"\x7fELF\x02\x01\x01\0".to_vec();
+    tiny.resize(200, 0);
+    put(&r, "lib/libwaybill-fixture-small.so.1", &tiny);
+    put(&r, "bin/tool3", &elf_with_dynamic(ET_EXEC, None, &["libwaybill-fixture-small.so.1"], &[], b"\0tool3\0"));
+    let s = scan(dir.path());
+    assert!(with_prefix(&s, "pkg:generic/libwaybill-fixture-small.so.1?file-sha256=").is_empty(), "control: the target has no file component");
+    let soname = the_one(&s, "pkg:generic/libwaybill-fixture-small.so.1");
+    assert_eq!(occurrences(soname), ["bin/tool3"]);
+}

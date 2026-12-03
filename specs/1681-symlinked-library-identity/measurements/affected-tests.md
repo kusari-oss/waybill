@@ -33,4 +33,12 @@ Survey (2026-12-03, branch base `f7c7c35e`): every test that creates a symlink, 
 - **`scan_determinism.rs::d1_symlink_chains_to_different_bytes_stay_apart`:** failed, as predicted (0 components named for the head link). Its filter now checks that no component is named for the head link and that there is one component per chain under the real file names. The intent (two chains, two components, both identifications nested) is kept. All 8 `scan_determinism` tests pass.
 - **`binary/discover.rs` and `binary/embedded.rs` unit tests:** 23 of 23 pass.
 
-*(The rest is recorded after T022.)*
+### After US2 (T020)
+
+- **`binary_kind_technique` (k1, k6), `binary_source_paths` and `scan_binary`:** pass unchanged, as predicted.
+- **`python_owned_binaries.rs::us2_unowned_binary_linking_a_pip_library_reports_linkage`: NOT predicted.** Its Mach-O app loads `libwaybill-fixture-shared.dylib` by a **bare name**. The library ships in the tree at `usr/lib/`, as a spec 1536 owned binary, so FR-006 resolves it through the standard directories, and the soname component becomes an edge from the app to the library's file component.
+  - **Why the prediction missed:** it assumed every Mach-O load is path-shaped (`@rpath/…`, `/usr/lib/…`). A bare-name load is resolved like an ELF soname.
+  - **Test change:** the test now asserts the edge, and no soname component. Its intent (the pip claim no longer hides the linkage) is kept.
+  - The other 21 `python_owned_binaries` tests pass unchanged.
+
+*(The gate outcome is recorded after T022.)*

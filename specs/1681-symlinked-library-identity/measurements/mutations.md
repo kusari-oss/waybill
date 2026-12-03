@@ -15,3 +15,14 @@ Each mutation was applied to a saved copy, run against `tests/binary_symlink_ide
 - **M3 as planned** (aliases in walk order rather than sorted) changes no document. `deduplicator::canonicalize_source_files_by_purl` (spec 148) sorts every component's paths through a `BTreeSet`.
 
 **A broken probe, recorded:** the first M2′ did not compile (it pushed onto `out` while `returned` borrowed it), so the run printed no summary. It was rewritten to push after the loop and then ran.
+
+## US2 (T021), `binary/linkage.rs` and `binary/mod.rs`
+
+Baseline: 12 of 12 pass. That includes `us2_a_target_without_a_component_keeps_the_soname`, added for M7: a target discovered but dropped by `read` (below the 1 KiB floor).
+
+| ID | Mutation | Caught by |
+|---|---|---|
+| M4 | No `RUNPATH`/`RPATH` route | `us2_a_resolved_soname_is_an_edge_in_every_format`, `us2_partial_resolution_keeps_the_soname_for_the_rest` |
+| M5 | Resolve, but draw no edge | `us2_a_resolved_soname_is_an_edge_in_every_format` |
+| M6 | Resolve a soname for every needing binary once any binary in the tree carries that file name | `us2_partial_resolution_keeps_the_soname_for_the_rest` |
+| M7 | Drop the fallback for a target with no file component | `us2_a_target_without_a_component_keeps_the_soname` |

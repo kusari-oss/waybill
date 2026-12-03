@@ -124,21 +124,21 @@ Standing rules for every task:
 
 ### Implementation for User Story 2
 
-- [ ] T018 [US2] In `waybill-cli/src/scan_fs/binary/linkage.rs`, add `pub(super) fn resolve_in_tree(soname: &str, binary: &Path, runpath: &[String], root: &Path, index: &BTreeMap<PathBuf, PathBuf>) -> Option<PathBuf>`.
+- [X] T018 [US2] In `waybill-cli/src/scan_fs/binary/linkage.rs`, add `pub(super) fn resolve_in_tree(soname: &str, binary: &Path, runpath: &[String], root: &Path, index: &BTreeMap<PathBuf, PathBuf>) -> Option<PathBuf>`.
   - **Candidate order:**
     1. `<root>/<d>/<soname>` for each `STANDARD_LIBRARY_DIRS` entry, in order;
     2. each `runpath` entry with `$ORIGIN`/`${ORIGIN}` replaced by `binary`'s directory, kept only if absolute and under `root` after `normpath`.
   - **Result:** the first candidate present in `index` (keys are absolute reported paths of discovered binaries and aliases), returning its target.
   - **Unit tests:** order, `$ORIGIN`, a runpath outside the root, a missing candidate.
-- [ ] T019 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs::read`:
+- [X] T019 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs::read`:
   - **Before the per-file loop,** build `index` from `Discovered.paths` (each to itself) and `aliases` (each link to its target).
   - **In the import loop,** after `is_host_system_path` and the owned-internal check, and before `add_with_claim_check`: if `soname_resolves_to_claimed` would be true, do as today (FR-008). Otherwise, if `resolve_in_tree(soname, &path, &scan.runpath, rootfs, &index)` hits, record `(path, target, soname)`, count the route (`sonames_resolved_standard` / `sonames_resolved_runpath`), and skip the linkage observation.
   - **After the loop,** sort the pairs and map each target to its file-level component's PURL (from `out`, by `source_path`):
     - **Found:** push the PURL onto the needing binary's file-level `depends` once, and for an owned binary replace the soname in its `OwnedBinary.links`.
     - **Not found:** call `linkage_agg.add(soname, &path, …)` as today (FR-007 fallback).
   - **Summary:** count `sonames_unresolved` in the INFO summary.
-- [ ] T020 [US2] Run `cargo nextest run -p waybill --test binary_symlink_identity --test python_owned_binaries --test binary_kind_technique --test binary_source_paths --test scan_binary` until all pass. Any change to an existing assertion must match T001's prediction, or be recorded as unpredicted with its cause.
-- [ ] T021 [US2] Mutations, recorded in `measurements/mutations.md`. Each must fail at least one US2 test:
+- [X] T020 [US2] Run `cargo nextest run -p waybill --test binary_symlink_identity --test python_owned_binaries --test binary_kind_technique --test binary_source_paths --test scan_binary` until all pass. Any change to an existing assertion must match T001's prediction, or be recorded as unpredicted with its cause.
+- [X] T021 [US2] Mutations, recorded in `measurements/mutations.md`. Each must fail at least one US2 test:
   - M4: no `RUNPATH` route;
   - M5: resolve but draw no edge;
   - M6: resolve for every needing binary once any resolves (breaks partial resolution);
