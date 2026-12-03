@@ -8,7 +8,7 @@ Archives are found by the binary tier's walk, by their first bytes and never by 
 - **Containers:** tar (ustar, GNU or pax), zip and 7z.
 - **Compressed streams:** gzip, xz, zstd, bzip2, lz4 and lzip.
 
-A gzip stream is decoded far enough to see whether it holds a tar. A gzip-compressed single file, such as a `*.1.gz` manual page, is not an archive and is not reported.
+A gzip or zstd stream is decoded far enough to see whether it holds a tar (zstd since spec 1684). A single compressed file, such as a `*.1.gz` manual page, is not an archive and is not reported.
 
 The walk's exclusions apply to archives as they do to binaries. These are never reported:
 - a path an OS package database (dpkg, rpm, apk) or another reader claims;
@@ -42,17 +42,17 @@ Every archive that is **not** opened is listed at document scope in `waybill:arc
 
 | Reason | When |
 |---|---|
-| `unsupported-compression` | xz, zstd, bzip2, lz4 or lzip, which waybill does not decode. It cannot tell whether such a stream holds an archive, so every one is listed. |
+| `unsupported-compression` | xz, bzip2, lz4 or lzip, which waybill does not decode. It cannot tell whether such a stream holds an archive, so every one is listed. |
 | `not-supported-format` | zip or 7z |
 | `over-budget` | opening it would pass the byte or member budget |
 | `nesting-depth` | it is deeper than `--archive-max-depth` |
-| `unreadable` | its header or stream is damaged. Members read before the damage are kept. |
+| `unreadable` | its header or stream is damaged, including a gzip or zstd stream that does not decode. Members read before the damage are kept. |
 
 **Coverage:** when C252 is present, the scan cannot know what those archives hold. So CycloneDX `compositions` claims no ecosystem's `assemblies` as `complete`; any that would be is `incomplete`. The SPDX E1 annotation follows the same decision.
 
 ## What is opened
 
-A tar, uncompressed or gzip-compressed, is extracted into a scratch directory and scanned with the same flags as the parent scan, with two differences:
+A tar, uncompressed, gzip- or zstd-compressed, is extracted into a scratch directory and scanned with the same flags as the parent scan, with two differences:
 - the archive is not the scan's subject;
 - `--exclude-path` patterns, which are relative to the scan root, do not apply inside it.
 

@@ -14,8 +14,8 @@ use std::path::Path;
 use std::process::Command;
 
 use common::installed_lib::{
-    amdgpu_code_object, amdgpu_code_object_with_note, ccob_header, elf_with_dynamic, host_with_hip_fatbin, llvm_bitcode, offload_bundle,
-    offload_bundle_unpadded, row_all_formats, Docs,
+    amdgpu_code_object, amdgpu_code_object_with_note, ccob_around, ccob_header, ccob_zstd, ccob_zstd_unpadded, elf_with_dynamic,
+    host_with_hip_fatbin, llvm_bitcode, offload_bundle, offload_bundle_unpadded, row_all_formats, zstd_frame, Docs,
 };
 use corpus_harness_195::layer2_golden::mask_nondeterministic;
 use serde_json::Value;
@@ -342,4 +342,166 @@ fn sc006_three_scans_identical() {
     assert_eq!(runs[0], runs[1]);
     assert_eq!(runs[0], runs[2]);
     assert_eq!(row_all_formats(&scan(dir.path()).docs, "C250").len(), 4);
+}
+
+// ---------------------------------------------------------------- spec 1684
+
+const HOST: &str = "host-x86_64-unknown-linux-gnu-";
+const GFX90A: &str = "hipv4-amdgcn-amd-amdhsa--gfx90a";
+const GFX942: &str = "hipv4-amdgcn-amd-amdhsa--gfx942";
+const GFX1150: &str = "hipv4-amdgcn-amd-amdhsa--gfx1150";
+
+/// The spec 1684 counters line: `key=value`, `value` up to the next space.
+fn bundle_counter(stderr: &str, key: &str) -> String {
+    let stderr = plain(stderr);
+    let line = stderr
+        .lines()
+        .find(|l| l.contains("binary tier compressed offload bundles"))
+        .unwrap_or_else(|| panic!("no compressed-bundle log line in:\n{stderr}"));
+    let at = line.find(&format!("{key}=")).unwrap_or_else(|| panic!("{key} not in: {line}")) + key.len() + 1;
+    line[at..].split(' ').next().unwrap().to_string()
+}
+
+#[test]
+fn s1684_us1_compressed_bundle_file_names_its_targets() {
+    let s = scan_tree(&[("lib/waybill-fixture-z.co", ccob_zstd(&[HOST, GFX90A, GFX942]))]);
+    let c = by_name(&s.docs.cdx, "waybill-fixture-z.co").expect("compressed bundle component");
+    let v = json_prop(c, C250).unwrap();
+    assert_eq!(v["entries"], serde_json::json!([HOST, GFX90A, GFX942]));
+    assert_eq!(v["targets"], serde_json::json!(["gfx90a", "gfx942"]));
+    assert_eq!(v["compressed"]["method"], "zstd");
+    assert!(v.get("entries-read").is_none(), "read entries drop `entries-read`: {v}");
+    assert_eq!(row_all_formats(&s.docs, "C250").len(), 1);
+    assert_eq!(bundle_counter(&s.docs.stderr, "compressed_bundles_read"), "1");
+}
+
+#[test]
+fn s1684_us1_compressed_and_plain_bundle_agree() {
+    let z = scan_tree(&[("lib/waybill-fixture-z.co", ccob_zstd(&[HOST, GFX90A, GFX942]))]);
+    let p = scan_tree(&[("lib/waybill-fixture-z.co", offload_bundle(&[HOST, GFX90A, GFX942]))]);
+    let get = |s: &Scan| json_prop(by_name(&s.docs.cdx, "waybill-fixture-z.co").unwrap(), C250).unwrap();
+    let (zv, pv) = (get(&z), get(&p));
+    assert_eq!(zv["entries"], pv["entries"]);
+    assert_eq!(zv["targets"], pv["targets"]);
+    assert!(pv.get("compressed").is_none());
+}
+
+/// Edge Cases: a host-only payload records the host entry and no target.
+#[test]
+fn s1684_us1_host_only_compressed_bundle() {
+    let s = scan_tree(&[("lib/waybill-fixture-h.co", ccob_zstd(&[HOST]))]);
+    let v = json_prop(by_name(&s.docs.cdx, "waybill-fixture-h.co").unwrap(), C250).unwrap();
+    assert_eq!(v["entries"], serde_json::json!([HOST]));
+    assert!(v.get("targets").is_none());
+}
+
+#[test]
+fn s1684_us2_compressed_section_names_its_targets() {
+    let payload = ccob_zstd_unpadded(&[HOST, GFX1150]);
+    let s = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&payload))]);
+    let v = json_prop(by_name(&s.docs.cdx, "libwaybill-fixture-e.so").unwrap(), C251).unwrap();
+    assert_eq!(v["entries"], serde_json::json!([HOST, GFX1150]));
+    assert_eq!(v["targets"], serde_json::json!(["gfx1150"]));
+    assert_eq!(v["section"], ".hip_fatbin");
+    assert!(v.get("entries-read").is_none());
+}
+
+fn three_bundles() -> Vec<u8> {
+    let mut p = ccob_zstd_unpadded(&[HOST, GFX1150]);
+    p.extend([0u8; 8]);
+    p.extend(offload_bundle_unpadded(&[HOST, GFX942]));
+    p.extend(ccob_zstd_unpadded(&[HOST, GFX90A]));
+    p
+}
+
+#[test]
+fn s1684_us2_section_with_three_bundles_is_folded() {
+    let s = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&three_bundles()))]);
+    let v = json_prop(by_name(&s.docs.cdx, "libwaybill-fixture-e.so").unwrap(), C251).unwrap();
+    assert_eq!(v["bundles"], 3);
+    assert_eq!(v["compressed-bundles"], 2);
+    assert!(v.get("unread-bundles").is_none());
+    assert!(v.get("compressed").is_none());
+    assert_eq!(v["targets"], serde_json::json!(["gfx1150", "gfx90a", "gfx942"]));
+    assert_eq!(v["entries"], serde_json::json!([HOST, GFX1150, GFX942, GFX90A]));
+    assert_eq!(bundle_counter(&s.docs.stderr, "multi_bundle_sections"), "1");
+}
+
+/// Spec 1682 read only a section's first bundle (research R2).
+#[test]
+fn s1684_us2_two_plain_bundles_both_read() {
+    let mut payload = offload_bundle_unpadded(&[HOST, GFX90A]);
+    payload.extend(offload_bundle_unpadded(&[HOST, GFX942]));
+    let s = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&payload))]);
+    let v = json_prop(by_name(&s.docs.cdx, "libwaybill-fixture-e.so").unwrap(), C251).unwrap();
+    assert_eq!(v["targets"], serde_json::json!(["gfx90a", "gfx942"]));
+    assert_eq!(v["bundles"], 2);
+}
+
+#[test]
+fn s1684_us2_host_is_otherwise_unchanged() {
+    let strip = |s: &Scan| {
+        let mut c = by_name(&s.docs.cdx, "libwaybill-fixture-e.so").unwrap().clone();
+        let props = c["properties"].as_array().unwrap().iter().filter(|p| p["name"] != C251).cloned().collect::<Vec<_>>();
+        c["properties"] = Value::Array(props);
+        for k in ["bom-ref", "purl", "hashes", "evidence"] {
+            c.as_object_mut().unwrap().remove(k);
+        }
+        c
+    };
+    let z = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&ccob_zstd_unpadded(&[HOST, GFX1150])))]);
+    let p = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&offload_bundle_unpadded(&[HOST, GFX1150])))]);
+    // Identity (purl, hash) differs only because the bytes differ.
+    assert_eq!(strip(&z), strip(&p));
+}
+
+/// SC-006.
+#[test]
+fn s1684_us2_multi_bundle_output_is_deterministic() {
+    let dir = tempfile::tempdir().unwrap();
+    put(&dir.path().join(ROOT), "lib/libwaybill-fixture-e.so", &host_with_hip_fatbin(&three_bundles()));
+    let masked = |s: Scan| mask_nondeterministic(&s.docs.cdx);
+    let first = masked(scan(dir.path()));
+    for _ in 0..2 {
+        assert_eq!(first, masked(scan(dir.path())));
+    }
+}
+
+fn header_only(bytes: Vec<u8>, reason: &str) {
+    let s = scan_tree(&[("lib/waybill-fixture-u.co", bytes)]);
+    let v = json_prop(by_name(&s.docs.cdx, "waybill-fixture-u.co").unwrap(), C250).unwrap();
+    assert_eq!(v["entries-read"], false, "{reason}: {v}");
+    assert!(v.get("compressed").is_some(), "{reason}");
+    assert!(v.get("entries").is_none(), "{reason}");
+    let unread = bundle_counter(&s.docs.stderr, "compressed_bundles_unread");
+    assert!(unread.contains(&format!("{reason}=1")), "{reason}: {unread}");
+}
+
+#[test]
+fn s1684_us3_unreadable_payloads_keep_the_header_only_record() {
+    let plain = offload_bundle_unpadded(&[HOST, GFX90A]);
+    let n = plain.len() as u64;
+    let pad = |mut v: Vec<u8>| {
+        v.resize(v.len().max(2048), 0);
+        v
+    };
+    header_only(pad(ccob_around(&zstd_frame(&plain, Some(n + 1), None), n, 1)), "content-size-mismatch");
+    let mut cut = zstd_frame(&plain, Some(n), None);
+    cut.truncate(cut.len() - 10);
+    header_only(pad(ccob_around(&cut, n, 1)), "undecodable");
+    header_only(pad(ccob_around(&zstd_frame(&plain, Some(n), Some(29)), n, 1)), "window-too-large");
+    header_only(pad(ccob_around(&zstd_frame(&plain, Some(n), None), n, 7)), "unknown-method");
+}
+
+#[test]
+fn s1684_us3_a_bundle_count_is_never_silently_short() {
+    let plain = offload_bundle_unpadded(&[HOST, GFX942]);
+    let n = plain.len() as u64;
+    let mut payload = ccob_zstd_unpadded(&[HOST, GFX1150]);
+    payload.extend(ccob_around(&zstd_frame(&plain, Some(n + 5), None), n, 1));
+    let s = scan_tree(&[("lib/libwaybill-fixture-e.so", host_with_hip_fatbin(&payload))]);
+    let v = json_prop(by_name(&s.docs.cdx, "libwaybill-fixture-e.so").unwrap(), C251).unwrap();
+    assert_eq!(v["bundles"], 2);
+    assert_eq!(v["unread-bundles"], 1);
+    assert_eq!(v["targets"], serde_json::json!(["gfx1150"]));
 }

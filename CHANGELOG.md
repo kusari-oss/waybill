@@ -9,6 +9,14 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **Compressed GPU offload bundles record their GPU targets, and every bundle in a host section is read (#1808, spec 1684).**
+  - **Before:** on the ROCm SDK fixture (CI only; `specs/1684-zstd-offload-bundles/measurements/`), compressed (`CCOB`, zstd) bundles recorded only their header, with `"entries-read": false`. Spec 1682 also read only the first bundle of each `.hip_fatbin` section, though 253 of 713 sections hold several, up to 508. Even 66 uncompressed sections listed one bundle's entries.
+  - **Read:** each compressed payload is now decoded only as far as its entry table (at most 64 KiB, window at most 256 MiB) with `ruzstd`, a pure-Rust decoder with no dependencies of its own. When the frame's declared content size equals the header's and every entry fits, C250/C251 carry `entries` and `targets`, and drop `entries-read`. Otherwise the header-only record stays and the reason is counted.
+  - **Several bundles:** a file or section holding several bundles is folded: the union of targets, each entry once, and `bundles`, `compressed-bundles` and `unread-bundles` counts.
+  - **zstd archives:** zstd streams in a scanned tree are now peeked like gzip. A zstd tar is opened, a zstd single file is not reported, and an undecodable one is `unreadable`.
+  - **Measured on the SDK:** 2,785 compressed bundles, all decodable, with content sizes matching in every case.
+  - **Corpus:** goldens are predicted unchanged.
+  - **Dependencies:** one new dependency (`ruzstd` 0.9.1).
 - **Archives inside a scanned tree are reported, and tar members are scanned (#1530, spec 1683).** A package that ships its content as an archive inside itself produced a document with no trace of it. The ROCm devel wheel's 3.09 GB `_devel.tar` gave 0 components (CI only; `specs/1683-nested-archives/measurements/`).
   - **Reported:** every archive the binary walk finds (tar, zip, 7z, or a gzip/xz/zstd/bzip2/lz4/lzip stream) is a `file` component with its hash. It has CycloneDX C10 `archive`, SPDX `ARCHIVE` / `archive`, and orphan reason `unowned-archive`.
   - **Not opened:** each archive not opened is listed in new row C252 `waybill:archives-not-opened` with its reason. When C252 is present, no ecosystem's CycloneDX `assemblies` is claimed `complete`.

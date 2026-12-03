@@ -605,7 +605,7 @@ pub(crate) struct BinaryScan {
     /// Spec 1682: a host ELF's `.hip_fatbin` section, as (section size,
     /// what it holds). `Err(size)` when the section parses as neither
     /// bundle form.
-    pub embedded_device: Option<Result<(u64, super::device_code::DeviceCode), u64>>,
+    pub embedded_device: Option<Result<(u64, super::device_code::DeviceCode, super::device_code::BundleStats), u64>>,
     /// ELF `.comment` section's NUL-delimited compiler stamps per
     /// milestone-098 FR-001. Within-binary deduped; per-entry length
     /// capped at 4 KiB; total length capped at 64 KiB with a final
@@ -787,7 +787,7 @@ fn device_code_annotations(
     if let Some((d, _)) = &scan.device {
         bag.insert(DEVICE_CODE_KEY.to_string(), d.to_wire());
     }
-    if let Some(Ok((size, d))) = &scan.embedded_device {
+    if let Some(Ok((size, d, _))) = &scan.embedded_device {
         bag.insert(EMBEDDED_DEVICE_CODE_KEY.to_string(), embedded_wire(HIP_FATBIN_SECTION, *size, d));
     }
     bag

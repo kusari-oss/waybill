@@ -54,15 +54,17 @@ impl Compression {
 /// What an archive candidate is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum ArchiveKind {
-    /// A tar, plain or in a compression the scan reads (gzip only, R3).
+    /// A tar, plain or in a compression the scan reads: gzip (spec 1683 R3)
+    /// and, since spec 1684, zstd.
     Tar(Option<Compression>),
     Zip,
     SevenZip,
     /// A compressed stream the scan does not decode, so it cannot tell
     /// whether it holds an archive (Clarifications Q1).
     Stream(Compression),
-    /// A gzip stream whose first bytes would not decode.
-    BadGzip,
+    /// A stream in a compression the scan reads (gzip, zstd) whose first
+    /// bytes would not decode.
+    BadStream(Compression),
 }
 
 impl ArchiveKind {
@@ -72,15 +74,14 @@ impl ArchiveKind {
             Self::Tar(_) => "tar",
             Self::Zip => "zip",
             Self::SevenZip => "7z",
-            Self::Stream(_) | Self::BadGzip => "stream",
+            Self::Stream(_) | Self::BadStream(_) => "stream",
         }
     }
 
     pub(crate) fn compression(self) -> Option<Compression> {
         match self {
             Self::Tar(c) => c,
-            Self::Stream(c) => Some(c),
-            Self::BadGzip => Some(Compression::Gzip),
+            Self::Stream(c) | Self::BadStream(c) => Some(c),
             Self::Zip | Self::SevenZip => None,
         }
     }
@@ -123,6 +124,20 @@ pub(crate) fn gzip_holds_tar(reader: impl Read) -> std::io::Result<bool> {
     Ok(has_tar_magic(&decoded))
 }
 
+/// Spec 1684 (research R7): whether the first 512 decoded bytes of a zstd
+/// stream carry the tar magic. `Err` when they do not decode, or the frame's
+/// window is over the bound offload bundles use.
+pub(crate) fn zstd_holds_tar(reader: impl Read) -> std::io::Result<bool> {
+    let decoder = ruzstd::decoding::StreamingDecoder::new_with_max_window_size(
+        reader,
+        crate::scan_fs::binary::device_code::MAX_ZSTD_WINDOW,
+    )
+    .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()))?;
+    let mut decoded = Vec::with_capacity(TAR_MAGIC_OFFSET + 5);
+    decoder.take((TAR_MAGIC_OFFSET + 5) as u64).read_to_end(&mut decoded)?;
+    Ok(has_tar_magic(&decoded))
+}
+
 /// The candidate kind of the file at `path`, given its first bytes.
 /// `None`: not an archive candidate, which includes a gzip-compressed
 /// single file (spec Edge Cases).
@@ -133,7 +148,15 @@ pub(crate) fn classify(path: &Path, head: &[u8]) -> Option<ArchiveKind> {
             match gzip_holds_tar(std::io::BufReader::new(file)) {
                 Ok(true) => Some(ArchiveKind::Tar(Some(Compression::Gzip))),
                 Ok(false) => None,
-                Err(_) => Some(ArchiveKind::BadGzip),
+                Err(_) => Some(ArchiveKind::BadStream(Compression::Gzip)),
+            }
+        }
+        ArchiveKind::Stream(Compression::Zstd) => {
+            let file = std::fs::File::open(path).ok()?;
+            match zstd_holds_tar(std::io::BufReader::new(file)) {
+                Ok(true) => Some(ArchiveKind::Tar(Some(Compression::Zstd))),
+                Ok(false) => None,
+                Err(_) => Some(ArchiveKind::BadStream(Compression::Zstd)),
             }
         }
         other => Some(other),
@@ -228,6 +251,29 @@ mod tests {
         let head = |p: &Path| std::fs::read(p).unwrap();
         assert_eq!(classify(&tgz, &head(&tgz)), Some(ArchiveKind::Tar(Some(Compression::Gzip))));
         assert_eq!(classify(&text, &head(&text)), None);
-        assert_eq!(classify(&bad, &head(&bad)), Some(ArchiveKind::BadGzip));
+        assert_eq!(classify(&bad, &head(&bad)), Some(ArchiveKind::BadStream(Compression::Gzip)));
+    }
+
+    /// Spec 1684 (research R7): zstd is peeked as gzip is.
+    #[test]
+    fn zstd_streams_are_peeked() {
+        use crate::scan_fs::binary::device_code::tests::zstd_frame;
+        let dir = tempfile::tempdir().unwrap();
+        let tar = tar_bytes("ustar");
+        let tzst = dir.path().join("a");
+        std::fs::write(&tzst, zstd_frame(&tar, Some(tar.len() as u64), None)).unwrap();
+        let text = dir.path().join("b");
+        std::fs::write(&text, zstd_frame(b"waybill-fixture text", Some(20), None)).unwrap();
+        let bad = dir.path().join("c");
+        std::fs::write(&bad, [0x28, 0xb5, 0x2f, 0xfd, 0xff, 0xff, 0xff, 0xff]).unwrap();
+        let wide = dir.path().join("d");
+        std::fs::write(&wide, zstd_frame(&tar, Some(tar.len() as u64), Some(29))).unwrap();
+        let head = |p: &Path| std::fs::read(p).unwrap();
+        assert_eq!(classify(&tzst, &head(&tzst)), Some(ArchiveKind::Tar(Some(Compression::Zstd))));
+        assert_eq!(classify(&text, &head(&text)), None, "a single compressed file is not an archive");
+        assert_eq!(classify(&bad, &head(&bad)), Some(ArchiveKind::BadStream(Compression::Zstd)));
+        assert_eq!(classify(&wide, &head(&wide)), Some(ArchiveKind::BadStream(Compression::Zstd)), "window over the bound");
+        assert_eq!(ArchiveKind::BadStream(Compression::Zstd).format(), "stream");
+        assert_eq!(ArchiveKind::BadStream(Compression::Zstd).compression(), Some(Compression::Zstd));
     }
 }

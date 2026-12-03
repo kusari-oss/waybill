@@ -1,5 +1,7 @@
 # Contract: GPU device code on the wire (spec 1682)
 
+> **Amended by spec 1684** (#1808): compressed bundles are read, and files and sections holding several bundles are folded. See `specs/1684-zstd-offload-bundles/contracts/device-code.md`.
+
 Three catalog changes in `docs/reference/sbom-format-mapping.md`, each with parity extractors in the same change.
 
 **Encoding:** every value is carried the way the catalog already carries a `waybill:` row:

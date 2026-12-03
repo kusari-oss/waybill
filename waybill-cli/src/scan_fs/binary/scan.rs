@@ -427,7 +427,9 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         file.section_by_name(super::device_code::HIP_FATBIN_SECTION).map(|s| {
             let data = s.data().unwrap_or_default();
             let size = s.size();
-            super::device_code::bundle(data).map(|d| (size, d)).ok_or(size)
+            // Spec 1684: every bundle in the section, compressed payloads
+            // read as far as their entry table.
+            super::device_code::bundle_read(data).map(|(d, stats)| (size, d, stats)).ok_or(size)
         })
     } else {
         None
