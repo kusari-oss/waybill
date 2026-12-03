@@ -34,6 +34,12 @@ Not yet measured, and required before design (FR-001):
 - how much of the public corpus moves;
 - whether a filename's version agrees with the version other evidence gives.
 
+## Clarifications
+
+### Session 2026-12-02
+
+- Q: When a soname resolves to a library file in the tree, how does that library record which binaries need it? → A: Each needing binary's component gains a runtime dependency edge to the resolved library component (CycloneDX `dependsOn`, SPDX 2.3 `DEPENDS_ON`, the SPDX 3 equivalent). The library's occurrences stay its own file and link paths.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One component per shipped library file (Priority: P1)
@@ -56,15 +62,15 @@ A security engineer scans an installed SDK. Each shared library appears once, as
 
 ### User Story 2 - A needed library resolves to the file in the tree (Priority: P2)
 
-The same engineer looks at what a binary needs. When the library it needs ships in the same tree, the linkage evidence is on that library's component, not on a second, versionless component named after the soname.
+The same engineer looks at what a binary needs. When the library it needs ships in the same tree, the binary depends on that library's component, through the format's native dependency relationship. There is no second, versionless component named after the soname.
 
 **Why this priority**: 48 versionless components on the SDK duplicate libraries the tree already holds, and identity or version found for the file never reaches them.
 
-**Independent Test**: scan a synthetic tree where `bin/tool` needs `libx.so.1`, which ships as `lib/libx.so.1 → libx.so.1.2.3`, both through a system-style directory and through `$ORIGIN/../lib`. The linkage evidence lands on the `libx.so.1.2.3` component, and no `pkg:generic/libx.so.1` is emitted.
+**Independent Test**: scan a synthetic tree where `bin/tool` needs `libx.so.1`, which ships as `lib/libx.so.1 → libx.so.1.2.3`, both through a system-style directory and through `$ORIGIN/../lib`. `bin/tool`'s component depends on the `libx.so.1.2.3` component in all three formats, the library's occurrences are only its own paths, and no `pkg:generic/libx.so.1` is emitted.
 
 **Acceptance Scenarios**:
 
-1. **Given** a binary needing a soname that resolves in the tree to a binary-tier component, **When** scanned, **Then** that component carries the linkage evidence, and no separate soname component exists.
+1. **Given** a binary needing a soname that resolves in the tree to a binary-tier component, **When** scanned, **Then** the binary's component has a runtime dependency edge to that component, the component's occurrences are only its own file and link paths, and no separate soname component exists.
 2. **Given** a soname that resolves nowhere in the tree, **When** scanned, **Then** the soname component is emitted as today.
 3. **Given** a soname that resolves to a claimed path, **When** scanned, **Then** the result is as today.
 
@@ -90,7 +96,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
 - **A chain whose middle link points outside the root and back in:** it is resolved by the final target. If that target is under the root, the case is User Story 1's.
 - **A link loop:** it produces no component and does not hang. The walk's existing loop guard covers directories; FR-004 covers file links.
 - **Two different links to one file, in different directories:** one component, both paths as occurrences.
-- **Several sonames resolving to one file** (for example `libx.so.1` and `libx.so`): one component carries every soname's linkage evidence.
+- **Several sonames resolving to one file** (for example `libx.so.1` and `libx.so`): each needing binary has one dependency edge to that one component, however many of its sonames reach it.
 - **A soname that resolves to a file which is not a supported binary:** today's soname component is kept.
 - **A link to a binary the binary tier skips** (test input, collapsed runtime): it follows the target's treatment, so if the target is skipped, so is the link.
 - **A Windows host:** file links that cannot be followed keep today's behaviour.
@@ -109,12 +115,12 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
 - **FR-003**: A link whose final target is outside the scan root keeps today's behaviour.
 - **FR-004**: A dangling link, or a link loop, MUST produce no component and MUST NOT stall the scan.
 - **FR-005**: Collapsing a chain MUST NOT depend on walk order. Repeated scans of one tree, and scans with directory entries in a different order, MUST give identical documents (#958, #1056).
-- **FR-006**: A soname that resolves in the tree to a binary-tier component MUST NOT produce a separate soname component. What today's soname component carries MUST land on the resolved component: the needing binaries as occurrences, and its linkage evidence. Resolution routes:
+- **FR-006**: A soname that resolves in the tree to a binary-tier component MUST NOT produce a separate soname component. Each needing binary's component MUST gain a runtime dependency edge to the resolved component, in all three formats (CycloneDX `dependsOn`, SPDX 2.3 `DEPENDS_ON`, the SPDX 3 equivalent). The needing binaries MUST NOT become occurrences of the resolved component, whose occurrences stay its own file and link paths. Resolution routes:
   - always the system library directories already probed today;
   - also the needing binary's `RUNPATH`/`RPATH`, including `$ORIGIN`, when FR-001(b) shows that route resolves a material share. The plan records the decision and its numbers.
 - **FR-007**: A soname that resolves nowhere in the tree keeps today's component.
 - **FR-008**: Package-database claims are unchanged. A link, or a soname, that resolves to a claimed path behaves as today.
-- **FR-009**: No new dependency-edge kind is introduced. Whether a needing binary gains a dependency edge to the resolved library is decided in research, against how linkage is represented today, including spec 1536's owned-binary links.
+- **FR-009**: No new dependency-edge kind is introduced: FR-006's edges are the existing runtime dependency. An edge that spec 1536 already draws for an owned binary is not duplicated.
 - **FR-010**: Filename versions MUST NOT be used as component versions unless FR-001(d) shows they agree with other evidence for a class of files the plan can state precisely. Until then, the decision and its evidence are recorded, and inference is labelled as inference.
 - **FR-011**: Directory symlinks keep #1056's handling. Images' OS-managed directory skip is unchanged.
 - **FR-012**: No new Cargo dependencies.
@@ -123,7 +129,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
 
 - **Library file**: a regular file under the scan root that the binary tier identifies as a binary. It is one component.
 - **Link**: a file symlink. It is recorded as an occurrence of its final target's component when that target is a library file under the root.
-- **Soname reference**: a name in a binary's dynamic section. It resolves to a library file when one is found by the routes FR-006 names.
+- **Soname reference**: a name in a binary's dynamic section. It resolves to a library file when one is found by the routes FR-006 names, and then becomes a runtime dependency edge from the needing binary to that file's component.
 
 ## Success Criteria *(mandatory)*
 
@@ -131,7 +137,7 @@ A maintainer regenerates the corpus goldens. Every change is one FR-001's predic
 
 - **SC-001**: On the SDK fixture, no component exists only as a symlink to an in-root file (today 265).
 - **SC-002**: On the SDK fixture, no two components carry the same file hash because of links (today 180 files, 302 extra components). Remaining duplicates have a cause recorded in the measurements.
-- **SC-003**: On the SDK fixture, every linkage-named component that FR-001(b) shows resolving in the tree is gone, folded into its file component. The count before and after is recorded.
+- **SC-003**: On the SDK fixture, every linkage-named component that FR-001(b) shows resolving in the tree is gone, and each of its needing binaries has a dependency edge to the resolved file component instead. The counts before and after are recorded, and edges agree across the three formats.
 - **SC-004**: Regenerated corpus goldens match FR-001(c)'s predictions, with 0 mismatches and 0 misses.
 - **SC-005**: Documents of trees without file symlinks or in-tree soname resolution are byte-identical.
 - **SC-006**: Three repeated scans of the synthetic fixtures, and of the SDK fixture, give identical documents.

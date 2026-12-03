@@ -34,7 +34,6 @@
 - **Domain terms.** The spec uses SBOM and ELF vocabulary: component, occurrence, file hash, soname, `RUNPATH`. These name the artifacts a consumer reads and the binary properties at issue, not an implementation. The Context names code paths only to show where today's behaviour comes from; no requirement prescribes code structure.
 - **Decisions deferred to research, with criteria:**
   - FR-006: whether the `RUNPATH`/`RPATH` route is in scope, decided by FR-001(b)'s share;
-  - FR-009: whether a dependency edge is added, decided against today's linkage representation and spec 1536;
   - FR-010: whether filename versions are ever used, decided by FR-001(d).
-  Each states what decides it, so none is an open clarification.
+  Each states what decides it, so none is an open clarification. FR-009 (whether a dependency edge is added) was settled in the 2026-12-02 clarification session: runtime dependency edges, occurrences stay file locations.
 - **Measured basis.** The Context's numbers come from one exploratory pass over CI output (`measure-full` run 47001054898). FR-001 commits the probe that reproduces them before design.
