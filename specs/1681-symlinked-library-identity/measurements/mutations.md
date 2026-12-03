@@ -26,3 +26,11 @@ Baseline: 12 of 12 pass. That includes `us2_a_target_without_a_component_keeps_t
 | M5 | Resolve, but draw no edge | `us2_a_resolved_soname_is_an_edge_in_every_format` |
 | M6 | Resolve a soname for every needing binary once any binary in the tree carries that file name | `us2_partial_resolution_keeps_the_soname_for_the_rest` |
 | M7 | Drop the fallback for a target with no file component | `us2_a_target_without_a_component_keeps_the_soname` |
+
+## Found by the SDK re-measurement (T023): `installed_lib::resolve::match_binaries`
+
+The first `measure-full` of the branch (run 47023512038) showed 15 pkg-config libraries in the SDK's `rocm_sysdeps` bundle losing their binary (`libdrm`, `libdw`, `libelf`, `numa`, `mpfr`, `sqlite3`, `libva`, `hwloc`, the ncurses family). It also showed spec 1645's ncurses merge undone, with `ncursesw@6.6.20251230` back as a second component.
+- **Cause:** spec 1531's rule matches a record to a shared library by file name. These libraries are renamed (`librocm_sysdeps_drm.so.2`), and only their development link (`libdrm.so`) carries the name. Once the link was folded, `match_binaries` no longer saw that name.
+- **Fix:** each link name of a file component is tried after the file's own. A match records the file's path, which `library_identity` compares, and the link path that matched.
+- **Mutation evidence:** `a_record_finds_its_library_through_a_link_name` failed before the fix (the record listed only its `.pc`) and passes after. The fix is the only difference.
+- **Why nothing else caught it:** neither the 9,667-test gate nor the 38-target corpus has a renamed library behind a link. Only the SDK does.

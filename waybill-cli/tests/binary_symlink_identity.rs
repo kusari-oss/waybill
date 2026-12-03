@@ -406,3 +406,27 @@ fn us2_a_target_without_a_component_keeps_the_soname() {
     let soname = the_one(&s, "pkg:generic/libwaybill-fixture-small.so.1");
     assert_eq!(occurrences(soname), ["bin/tool3"]);
 }
+
+/// Found by the SDK re-measurement (T023), not predicted: a pkg-config
+/// record names a library through its development link (`libdrm.so`), whose
+/// target is a renamed file (`librocm_sysdeps_drm.so.2`). The record must
+/// still find its binary through the link's name once the link is folded
+/// into the file's component (spec 1531's file-name rule, `match_binaries`).
+#[test]
+fn a_record_finds_its_library_through_a_link_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path().join(ROOT);
+    let real = "lib/rocm_sysdeps/lib/librocm_sysdeps_waybill-fixture-drm.so.2";
+    put(&r, real, &elf_with_dynamic(ET_DYN, Some("librocm_sysdeps_waybill-fixture-drm.so.2"), &[], &[], b"\0drm\0"));
+    link(&r, "lib/rocm_sysdeps/lib/libwaybill-fixture-drm.so", "librocm_sysdeps_waybill-fixture-drm.so.2");
+    put(
+        &r,
+        "lib/rocm_sysdeps/lib/pkgconfig/waybill-fixture-drm.pc",
+        b"prefix=/opt/x\nName: waybill-fixture-drm\nVersion: 2.4.134\nLibs: -lwaybill-fixture-drm\n",
+    );
+    let s = scan(dir.path());
+    let rec = the_one(&s, "pkg:generic/waybill-fixture-drm@2.4.134");
+    let occ = occurrences(rec);
+    assert!(occ.iter().any(|p| p == real), "the record lists the library file: {occ:?}");
+    assert!(occ.iter().any(|p| p == "lib/rocm_sysdeps/lib/libwaybill-fixture-drm.so"), "and the link it matched by: {occ:?}");
+}
