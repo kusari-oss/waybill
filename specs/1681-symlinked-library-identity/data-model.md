@@ -16,7 +16,7 @@ It now returns:
 **Link classification.** For a walked path `p` whose `symlink_metadata` is a symlink:
 - `canonicalize(p)` is a regular file under the canonical root, as target `t`:
   - `t` is claimed by a package-db reader: as today, `p` is analysed as its own path (FR-008);
-  - otherwise `p` goes into `aliases[t]` and is not analysed. If `t` itself is not returned (a test input, excluded, out of the size bounds), its aliases are dropped with it, since a link follows its target's treatment.
+  - otherwise `p` goes into `aliases[t]` and is not analysed. If discovery does not return `t` (a test input, excluded), its aliases are dropped there.
 - The target is outside the root: as today, `p` is analysed (FR-003).
 - Dangling or a loop: `is_file()` is false, so there is no component, as today (FR-004).
 
@@ -24,7 +24,12 @@ It now returns:
 
 ## File-level component (`scan_fs/binary/entry.rs`)
 
-Unchanged except that `extra_source_paths` gains the sorted aliases of its path. These are emitted like `source_path` (#1060): as CycloneDX `evidence.occurrences`, and in C18 `waybill:source-files` in all three formats.
+Unchanged except that `extra_source_paths` gains the aliases of its path. A link's path goes wherever its target's goes:
+- **Target analysed normally:** into the target's file-level component, as here.
+- **Target collapsed into a CPython/OpenJDK runtime component:** handed to the collapser with the target, so the runtime component's paths include the link as they do today.
+- **Target dropped in `binary::read`** (size bounds, build intermediate, a parse failure, claimed by inode): no component holds it, so the link produces nothing.
+
+Emitted paths are sorted lexicographically by `canonicalize_source_files_by_purl` (spec 148). These are emitted like `source_path` (#1060): as CycloneDX `evidence.occurrences`, and in C18 `waybill:source-files` in all three formats.
 
 ## Soname resolution (`scan_fs/binary/linkage.rs`, `binary/mod.rs`)
 

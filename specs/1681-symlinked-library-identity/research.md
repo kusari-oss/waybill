@@ -86,7 +86,7 @@ The 123 unversioned components whose file name carries an `x.y` version were com
 ## R7. Determinism (FR-005)
 
 - `aliases` is a `BTreeMap<PathBuf, BTreeSet<PathBuf>>`.
-- Occurrences are ordered: the target first, then its links sorted.
+- Occurrences are in lexicographic order. `deduplicator::canonicalize_source_files_by_purl` (spec 148) sorts every component's paths through a `BTreeSet`, whatever order `extra_source_paths` has.
 - The index is a `BTreeMap`, and the candidate order is fixed (standard directories in today's order, then `RUNPATH` entries in file order).
 - The per-file loop runs in parallel chunks (#1613), but the pairs are applied after the loop, in sorted order.
 

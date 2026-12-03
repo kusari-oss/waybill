@@ -7,7 +7,7 @@ Scope: `waybill sbom scan --path <dir>` and image scans, binary tier only.
 Given `lib/libx.so → libx.so.1 → libx.so.1.2.3`, where the last is an unclaimed supported binary under the root:
 - **One component:** `pkg:generic/libx.so.1.2.3?file-sha256=<h>`, named `libx.so.1.2.3`.
 - **Occurrences:**
-  - CycloneDX `evidence.occurrences[].location`: `lib/libx.so.1.2.3`, `lib/libx.so`, `lib/libx.so.1`. The target comes first, then the links sorted.
+  - CycloneDX `evidence.occurrences[].location`: `lib/libx.so`, `lib/libx.so.1`, `lib/libx.so.1.2.3`, in lexicographic order, as `deduplicator::canonicalize_source_files_by_purl` (spec 148) sorts every component's paths.
   - All three formats: the same set in C18 `waybill:source-files`, the cross-format carrier for a binary-tier component's paths, checked with `assert_parity`. C92 `waybill:file-paths` is file-tier only and does not apply.
 - **Gone:** no `pkg:generic/libx.so?…` or `pkg:generic/libx.so.1?…` component.
 
@@ -18,7 +18,8 @@ Given `lib/libx.so → libx.so.1 → libx.so.1.2.3`, where the last is an unclai
 | a file outside the root | as today: a component named for the link |
 | nothing (dangling), or a loop | no component |
 | a path a package-db reader claimed | as today |
-| a target the binary tier skips (test input, excluded, out of bounds) | no component for the link either |
+| a target the binary tier skips (test input, excluded, out of size bounds, build intermediate) | no component for the link either |
+| a target collapsed into a CPython or OpenJDK runtime component | the link's path joins that runtime component's paths, as today |
 | a directory | #1056's handling, unchanged |
 
 ## C3. A resolved soname is a runtime dependency edge
@@ -31,9 +32,10 @@ Given `bin/tool` needing `libx.so.1`, which resolves under the root (standard di
 - **Occurrences:** `libx.so.1.2.3`'s are only its own and its links' paths. `bin/tool` is not among them.
 - **Several sonames reaching one file** give one edge per needing binary.
 
-## C4. Unresolved and claimed sonames
+## C4. Unresolved, partial and claimed sonames
 
-- **Resolves nowhere:** as today, one `pkg:generic/<soname>` component whose occurrences are the needing binaries.
+- **Resolves nowhere for any needing binary:** as today, one `pkg:generic/<soname>` component whose occurrences are the needing binaries.
+- **Resolves for some needing binaries:** they get C3's edge. The soname component remains, listing only the binaries it does not resolve for.
 - **Resolves to a claimed path:** as today, no component.
 
 ## C5. Determinism

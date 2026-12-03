@@ -60,7 +60,8 @@ Standing rules for every task:
 
 - [ ] T005 [P] [US1] In `tests/binary_symlink_identity.rs`, `us1_a_chain_is_one_component`:
   - exactly one component whose PURL starts with `pkg:generic/libwaybill-fixture-x.so.1.2.3?file-sha256=`, and none starting with `pkg:generic/libwaybill-fixture-x.so?` or `pkg:generic/libwaybill-fixture-x.so.1?`;
-  - its CycloneDX `evidence.occurrences` are `lib/libwaybill-fixture-x.so.1.2.3`, then `lib/libwaybill-fixture-x.so` and `lib/libwaybill-fixture-x.so.1`;
+  - its CycloneDX `evidence.occurrences` are exactly `lib/libwaybill-fixture-x.so`, `lib/libwaybill-fixture-x.so.1`, `lib/libwaybill-fixture-x.so.1.2.3`, in that lexicographic order (spec 148 sorts them);
+  - its `version` is empty: no filename version is used (FR-010);
   - C18 `waybill:source-files` lists the same set in all three formats;
   - `assert_parity` passes.
 - [ ] T006 [P] [US1] `us1_links_out_of_the_root_dangling_and_looping_are_as_today`:
@@ -68,7 +69,9 @@ Standing rules for every task:
   - `gone.so`, `loopa` and `loopb` produce no component;
   - the scan finishes.
 - [ ] T007 [P] [US1] `us1_a_link_to_a_claimed_file_is_as_today`: with a package-db claim on the target (reuse the claimed-path setup from `tests/scan_binary.rs`, or a dpkg `status` plus `.list` fixture), the link's result equals main's (FR-008). Record main's result in the test's comment.
-- [ ] T008 [P] [US1] `us1_a_link_follows_a_skipped_target`: a link outside a test-input directory, pointing to a binary under `tests/` in a directory scan. Neither produces a component (the test-input skip, #1524).
+- [ ] T008 [P] [US1] `us1_a_link_follows_its_target`:
+  - **Skipped target:** a link outside a test-input directory points to a binary under `tests/` in a directory scan. Neither produces a component (the test-input skip, #1524).
+  - **Collapsed target:** `usr/local/bin/python3 → python3.11` with a CPython install. The link's path is among the collapsed runtime component's paths, exactly as `scan_binary::python_collapse_catches_unversioned_symlink` expects today.
 - [ ] T009 [P] [US1] `us1_three_scans_and_reordered_entries_are_identical`. Scan T004's tree three times, and once more after creating the links in the reverse order. The documents are identical, masking only serial number and timestamp with the existing harness helpers.
 
 ### Implementation for User Story 1
@@ -81,7 +84,11 @@ Standing rules for every task:
   - **After the walk:** drop alias entries whose target is not in `paths`.
   - **Not touched:** `walk::ResolvedPaths`.
   - **Callers:** update every caller of `discover_binaries`, and keep the single-file `root.is_file()` path returning no aliases.
-- [ ] T011 [US1] In `waybill-cli/src/scan_fs/binary/mod.rs::read`, take `Discovered`. Where `make_file_level_component_hashed(&path, …)` builds a file-level entry, set `extra_source_paths` to the sorted aliases of `path`, as `String`s in the same absolute form as `source_path`, so #1060's normalisation applies. Count `aliases_folded` for the tier's INFO summary (`TierTiming` or its sibling summary).
+- [ ] T011 [US1] In `waybill-cli/src/scan_fs/binary/mod.rs::read`, take `Discovered`. A link's path goes wherever its target's goes (spec edge case, data-model.md):
+  - **File-level entry:** where `make_file_level_component_hashed(&path, …)` builds one, set `extra_source_paths` to the aliases of `path`, as `String`s in the same absolute form as `source_path`, so #1060's normalisation applies.
+  - **Collapsed target:** where the CPython or OpenJDK collapser takes `path`, hand it each alias too, through the same call it makes for `path`, so the runtime component's paths keep the link as today.
+  - **Dropped target:** for a target dropped in `read` (size bounds, build intermediate, a parse failure, claimed by inode), the aliases produce nothing.
+  - **Summary:** count `aliases_folded` for the tier's INFO summary (`TierTiming` or its sibling summary).
 - [ ] T012 [US1] Run `cargo nextest run -p waybill --test binary_symlink_identity` until T005–T009 pass. Run T003's control again.
 - [ ] T013 [US1] Mutations, each must fail at least one US1 test. Record them in `measurements/mutations.md`:
   - M1: no folding (push every link);
@@ -108,7 +115,7 @@ Standing rules for every task:
   - SPDX 3: a `dependsOn` relationship;
   - edges are compared across formats with `assert_parity`;
   - no `pkg:generic/libwaybill-fixture-x.so.1` component.
-- [ ] T015 [P] [US2] `us2_partial_resolution_keeps_the_soname_for_the_rest`: `pkg:generic/libwaybill-fixture-y.so.2` exists, with `tool2` its only occurrence, and `tool2` has no edge to the `y` file component.
+- [ ] T015 [P] [US2] `us2_partial_resolution_keeps_the_soname_for_the_rest` (FR-007, US2 scenario 4): `pkg:generic/libwaybill-fixture-y.so.2` exists, with `tool2` its only occurrence, and `tool2` has no edge to the `y` file component. `tool`, for which it resolves, has the edge.
 - [ ] T016 [P] [US2] `us2_library_occurrences_are_only_its_own_paths`: the `x` component's occurrences and C18 entries are exactly its file and link paths.
 - [ ] T017 [P] [US2] `us2_unresolved_and_claimed_sonames_are_as_today`:
   - `libc.so.6` is one soname component listing `tool` and `tool2`;
