@@ -15,35 +15,35 @@
 
 ## Phase 1: Measure first (FR-001)
 
-- [ ] T001 Commit the census:
+- [X] T001 Commit the census:
   - **The probe:** copy the fixture repository's `census/catch_discovery.py` to `M/catch_discovery.py`, byte-identical (check with `cmp`).
   - **The runs:** write `M/census.md` covering both runs, each with its date and the probe's sha256.
     - run 47236988461: superseded, because it took the executable's name from the hash-suffixed script name;
     - run 47237354993: 1 CTest file, 54 includes, one shape, 54 ELF files of 0.485 GB, and 24 unnamed helpers;
     - the join with spec 1534's census: 54 ⊂ 56, the 2 that only option A would reach, and the 22 helpers with no project path.
-- [ ] T002 Generate upstream CMake's discovery scripts locally (research R2):
+- [X] T002 Generate upstream CMake's discovery scripts locally (research R2):
   - **The project:** a minimal one under `M/upstream-forms/` with one `catch_discover_tests(<t> DISCOVERY_MODE PRE_TEST)`, using Catch2's `extras/Catch.cmake` and `extras/CatchAddTests.cmake` fetched at a pinned Catch2 tag with sha256, and one `gtest_discover_tests(<t> DISCOVERY_MODE PRE_TEST)` from CMake's `GoogleTest` module. The test executables can be stubs: only configuring and generating is needed.
   - **What to commit:** the two generated `<t>[...]_include.cmake` files, the CMake version and the Catch2 tag.
   - **Where to run it:** with a local `cmake` if one is installed; otherwise in a `debian` container with `cmake` from apt, as spec 1685's corpus census ran `readelf`. Record which, and the version.
   - **What to record** in `M/upstream-forms/README.md`: whether either contains research R3's first-three-commands derivation.
-- [ ] T003 Write the golden prediction (research R5) into `M/census.md`:
+- [X] T003 Write the golden prediction (research R5) into `M/census.md`:
   - `grep -l test-scope-coverage` over `waybill-cli/tests/fixtures/public_corpus/`: expected 0 files;
   - `find ~/.cache/waybill/corpus -name CTestTestfile.cmake`: expected 0;
   - the prediction: **0 golden changes**.
 
 ## Phase 2: Foundation
 
-- [ ] T004 [P] Add `TestRule::CtestDiscoveryScript` (C62 `ctest-discovery-script`) to `waybill-cli/src/scan_fs/test_scope.rs`, between `CtestDeclaration` and `TestDirectory` (research R5).
+- [X] T004 [P] Add `TestRule::CtestDiscoveryScript` (C62 `ctest-discovery-script`) to `waybill-cli/src/scan_fs/test_scope.rs`, between `CtestDeclaration` and `TestDirectory` (research R5).
   - **Extend:** `ALL` (4 entries) and the existing order and C62-value tests (`test_scope.rs` around lines 354–362).
   - **Update:** the expected C226 string in `test_scope.rs`'s unit test, and `tests/installed_test_scope.rs`'s expected `scoped` object, each gaining `"ctest-discovery-script": 0`.
-- [ ] T005 [P] Keep each `include()`'s words in `L/ctest.rs`: `Parsed::includes` becomes `Vec<Vec<String>>` (data-model). In `L/resolve.rs`, `resolve_ctest` keeps counting `includes.len()` as `unresolved` until T008. Update `includes_and_subdirs` to assert the words.
+- [X] T005 [P] Keep each `include()`'s words in `L/ctest.rs`: `Parsed::includes` becomes `Vec<Vec<String>>` (data-model). In `L/resolve.rs`, `resolve_ctest` keeps counting `includes.len()` as `unresolved` until T008. Update `includes_and_subdirs` to assert the words.
 
 ## Phase 3: User Story 1 — test executables an installed CTest file declares are marked as tests (P1) 🎯 MVP
 
 **Goal**: an `include()`d script of the measured shape scopes the executable it names, with C62 `ctest-discovery-script`.
 **Independent test**: a synthetic tree whose CTest file includes a measured-shape script naming a synthetic ELF; the ELF is test-scoped in all three formats, and C226 counts it as resolved.
 
-- [ ] T006 [US1] Create `L/discovery.rs` with `pub(crate) fn recognise(text: &str) -> Option<String>` (research R3), and register it in `L/mod.rs`.
+- [X] T006 [US1] Create `L/discovery.rs` with `pub(crate) fn recognise(text: &str) -> Option<String>` (research R3), and register it in `L/mod.rs`.
   - **Tokenise** with `cmake_version::{strip_comments, commands}`.
   - **The first three commands** must be:
     - `file(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} <A>)`;
@@ -53,11 +53,11 @@
     Command names and keywords are matched case-insensitively. `<A>`, `<B>` and `<C>` must be distinct identifiers.
   - **No later command** has `<A>`, `<B>` or `<C>` as a bare word.
   - **Exactly one `TEST_EXECUTABLE`** in the whole script, inside a `catch_discover_tests_impl` command, followed by exactly `${<C>}/<name>`. `<name>` is non-empty, has none of `/ $ ; < >`, and is not `.` or `..`.
-- [ ] T007 [US1] Write unit tests in `L/discovery.rs` (`s1686_recognise_*`):
+- [X] T007 [US1] Write unit tests in `L/discovery.rs` (`s1686_recognise_*`):
   - **Accepted:** the measured script, verbatim from `M/census.md`'s shape with `RTC` as the name, gives `Some("RTC")`.
   - **Case:** lowercase and uppercase command names are both accepted.
   - **Deviations rejected:** each case in research R6 gives `None`.
-- [ ] T008 [US1] Resolve each `include()` in `resolve_ctest` (`L/resolve.rs`, research R4):
+- [X] T008 [US1] Resolve each `include()` in `resolve_ctest` (`L/resolve.rs`, research R4):
   - **The argument** must be one plain relative word; otherwise `unresolved`.
   - **The script:** `join_within(dir_rel, arg)`. `None` means `outside_root`. If the script is not a regular file in the root, or `recognise()` returns `None`, the include is `unresolved`.
   - **The real directory:** `real = resolve_in_root(root, script_rel)`, `B = real.parent()`, then `C = resolve_in_root(root, rel(B)/..)`. Either step leaving the root means `outside_root`.
@@ -65,7 +65,7 @@
     - found: `resolved` +1, and `declare(…, TestRule::CtestDiscoveryScript)`;
     - absent: `not_shipped` +1.
   - **A script included twice** declares one path, since `declare` keeps the strongest rule, and still counts two locations.
-- [ ] T009 [US1] Write integration tests in `waybill-cli/tests/catch_discovery_scope.rs` (`s1686_us1_*`), on synthetic trees under `share/waybill-fixture/catch_tests/`.
+- [X] T009 [US1] Write integration tests in `waybill-cli/tests/catch_discovery_scope.rs` (`s1686_us1_*`), on synthetic trees under `share/waybill-fixture/catch_tests/`.
   - **Build the trees first, on spec 1533's setup.** Check what `tests/installed_test_scope.rs`'s `us1_tree` needs for the test-scope pass to run and C226 to be emitted, and build these trees on the same setup. Include a control: the same tree without the `include()` emits a C226 with `unresolved` 0 and scopes nothing, so the positive case isn't vacuous.
   - **The cases:**
   - **Resolved:** a measured-shape script naming the ELF `waybill-fixture-t`. In all three formats it is test-scoped (CycloneDX `scope: excluded`, SPDX 3 purpose `test`), with C62 `ctest-discovery-script` and C226 `locations.resolved` 1, `unresolved` 0, `scoped.ctest-discovery-script` 1. `assert_parity` holds.
@@ -81,7 +81,7 @@
 **Goal**: no deviation scopes anything.
 **Independent test**: each deviation, end to end, leaves the file unscoped and counted as unresolved.
 
-- [ ] T010 [US2] Write integration tests in `waybill-cli/tests/catch_discovery_scope.rs` (`s1686_us2_*`), each asserting the named file is unscoped and C226 shows `unresolved` 1:
+- [X] T010 [US2] Write integration tests in `waybill-cli/tests/catch_discovery_scope.rs` (`s1686_us2_*`), each asserting the named file is unscoped and C226 shows `unresolved` 1:
   - an extra command before the three;
   - the three reordered;
   - `<C>` rebound by a later `set()`;
@@ -89,20 +89,25 @@
   - `${X}` in the name;
   - an absolute name;
   - an `include()` argument containing `${`.
-- [ ] T011 [P] [US2] Write `waybill-cli/tests/catch_discovery_scope_unix.rs` (`#![cfg(unix)]`, `s1686_us2_symlink_*`). A script reached through a symbolic link leading outside the scan root, or whose `..` leads outside, is counted `outside-root` and scopes nothing.
+- [X] T011 [P] [US2] Write `waybill-cli/tests/catch_discovery_scope_unix.rs` (`#![cfg(unix)]`, `s1686_us2_symlink_*`). Each case scopes nothing (research R4, corrected):
+  - a script reached through a link leading outside the scan root: `unresolved`;
+  - an executable that is such a link: `not-shipped`;
+  - a script at the root, whose `..` climbs out: `outside-root`.
+
+  A control: a script linked *inside* the root resolves from its real path.
 
 ## Phase 5: Polish and verification
 
-- [ ] T012 Update the catalog rows in `docs/reference/sbom-format-mapping.md`:
+- [X] T012 Update the catalog rows in `docs/reference/sbom-format-mapping.md`:
   - **C62:** the value `ctest-discovery-script`.
   - **C226:** the `scoped` key, and the replacement for "an `include()`d discovery script, which names nothing without running CMake" (contracts/wire.md).
 
   Then add a CHANGELOG entry (Unreleased) and a CLAUDE.md Recent Changes line, added by hand.
-- [ ] T013 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and checked with `cmp`, and the build is redone afterwards.
+- [X] T013 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and checked with `cmp`, and the build is redone afterwards.
   - **M1:** `recognise()` accepts any script with one `TEST_EXECUTABLE ${…}/<name>`. Expect T007's and T010's deviation tests to fail.
   - **M2:** declare without `shipped()`. Expect T009's not-shipped test to fail.
   - **M3:** `CtestDiscoveryScript` placed before `CtestDeclaration`. Expect T009's precedence test to fail.
-- [ ] T014 Run the full gate. Require `GATE_RESULT=pass` and the `Summary` line, and check `git diff main -- Cargo.lock` adds no package (FR-007).
+- [X] T014 Run the full gate. Require `GATE_RESULT=pass` and the `Summary` line, and check `git diff main -- Cargo.lock` adds no package (FR-007).
 - [ ] T015 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1686-catch-discovery-scope` and `base_ref=main`.
   - **Record in `M/after.md`:**

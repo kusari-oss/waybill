@@ -40,6 +40,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **HIP's Catch2 test executables are marked as tests (#1574, spec 1686).**
+  - **Before:** an installed CTest file's `include()`d discovery scripts were counted as unresolved and their executables stayed unscoped. On the ROCm SDK fixture (CI only; `specs/1686-catch-discovery-scope/measurements/`), HIP's `share/hip/catch_tests/` holds 54 such scripts naming 54 test executables (0.485 GB).
+  - **Added:** a script whose first three commands derive its directory (`file(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} …)`, `get_filename_component(… DIRECTORY)`, `file(REAL_PATH …/.. …)`) and which names exactly one `TEST_EXECUTABLE ${…}/<name>` in a `catch_discover_tests_impl` call is recognised, not evaluated. The file it names, resolved at the script's real path inside the scan root, is scoped as a test with the new C62 value `ctest-discovery-script`, and C226 counts the `include()` as resolved, with a new `scoped` key. Anything else stays unresolved, as before.
+  - **Not covered:** upstream CMake's own Catch2 and GoogleTest discovery scripts name absolute build-tree paths and stay unresolved (measured with CMake 4.5.1, Catch2 v3.8.1). Helper executables no script names stay unscoped.
 - **Bundled copies of 15 common C libraries are identified by the API they define (#1527, spec 1685).**
   - **Before:** on the ROCm SDK fixture (CI only; `specs/1685-bundled-lib-fingerprints/measurements/`), the private copies `librocm_sysdeps_cap.so.2` and `librocm_sysdeps_nl_3.so.200` had no identity. libblkid and libmount were identified only under the renamed records `pkg:generic/rocm_sysdeps_blkid@2.42.1` and `rocm_sysdeps_mount@2.42.1`, which no advisory matches.
   - **Added:** a second built-in fingerprint table for zstd, expat, liblzma, libelf, libdw, libdrm, numactl, ncurses, gmp, mpfr, libnl, libcap, libblkid, libmount and libva. Each symbol is pinned to the library's upstream source by tag and sha256, and every measured copy of each library is matched with 0 false matches across the SDK, a full Ubuntu distribution and `postgres:16`.

@@ -66,6 +66,12 @@
    - absent: `not-shipped`;
    - outside the root: `outside-root`.
 
+**Links leaving the root (corrected at implementation).** `resolve_in_root` returns nothing both for a missing path and for a link that escapes the root, and it opens no host path outside the root to tell them apart. A link leaving the tree therefore takes `add_test`'s existing outcome:
+- **the script** can't be read, so `unresolved`;
+- **the executable** is `not-shipped`.
+
+`outside-root` is reserved for `..` climbing above the root lexically, as for `add_test`.
+
 **OS-owned files:**
 - An OS-owned *executable* is declared, as an `add_test` location is, and the scope pass refuses to scope it (spec 1533 FR-013). No new rule.
 - An OS-owned *CTest file* is skipped and counted already (`owned-by-os-package`).
@@ -97,7 +103,7 @@
 **Integration tests (`tests/catch_discovery_scope.rs`):** synthetic trees.
 - **Resolved:** the measured shape naming a synthetic ELF. In all three formats: scoped, C62 `ctest-discovery-script`, C226 `resolved`, `scoped.ctest-discovery-script` = 1.
 - **Not shipped:** the named file is missing.
-- **Outside root:** a script under a symbolic link leading out of the root.
+- **Leaving the root:** a script under a link leading out of the root (`unresolved`); an executable that is such a link (`not-shipped`); a script at the root, whose `..` climbs out (`outside-root`); a script linked inside the root, read from its real path.
 - **OS-owned:** the named file is in a dpkg database, so it is not scoped.
 - **Unresolved:** one deviation end to end.
 - **Duplicates:** a script included twice scopes the file once.

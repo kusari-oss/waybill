@@ -21,8 +21,10 @@ const KEYWORDS: [&str; 4] = ["CONFIGURATIONS", "WORKING_DIRECTORY", "COMMAND_EXP
 pub(crate) struct Parsed {
     /// Each `add_test`'s command words, in file order.
     pub(crate) tests: Vec<Vec<String>>,
-    /// `include()` lines, counted as unresolved declarations.
-    pub(crate) includes: usize,
+    /// Each `include()`'s words, in file order. Spec 1686 resolves those
+    /// whose script is the one recognised discovery shape; the rest are
+    /// counted as unresolved declarations.
+    pub(crate) includes: Vec<Vec<String>>,
 }
 
 /// What one `add_test` command names, before resolution against the root.
@@ -45,7 +47,7 @@ pub(crate) fn parse(content: &str) -> Parsed {
         let words: Vec<String> = args.into_iter().map(|a| a.text).collect();
         match command.to_ascii_lowercase().as_str() {
             "add_test" => out.tests.push(test_command(&words)),
-            "include" => out.includes += 1,
+            "include" => out.includes.push(words),
             _ => {}
         }
     }
@@ -146,7 +148,7 @@ mod tests {
     #[test]
     fn includes_and_subdirs() {
         let p = parse("subdirs(catch_tests)\ninclude(script/A_include.cmake)\ninclude(script/B_include.cmake)\n");
-        assert_eq!(p.includes, 2);
+        assert_eq!(p.includes, [vec!["script/A_include.cmake".to_string()], vec!["script/B_include.cmake".to_string()]]);
         assert!(p.tests.is_empty());
     }
 

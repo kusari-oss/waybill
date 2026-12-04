@@ -157,7 +157,7 @@ fn us1_declared_test_payload_is_test_scoped() {
             "declarations": {"ctest": 1, "exported-targets": 2, "owned-by-os-package": 0},
             "installed-tree": "recognised",
             "locations": {"not-shipped": 1, "outside-root": 1, "resolved": 3, "unresolved": 2},
-            "scoped": {"ctest-declaration": 2, "exported-targets-test-package": 2, "test-directory": 1}
+            "scoped": {"ctest-declaration": 2, "ctest-discovery-script": 0, "exported-targets-test-package": 2, "test-directory": 1}
         })
     );
 }

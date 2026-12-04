@@ -19,7 +19,8 @@ All state is in process for one scan.
 |---|---|---|
 | resolved | recognised, and `<C>/<name>` is a regular file in the root | `resolved` +1; the file is declared with `TestRule::CtestDiscoveryScript` |
 | not shipped | recognised, and `<C>/<name>` is absent | `not-shipped` +1 |
-| outside root | the script, `<C>`, or `<C>/<name>` lies outside the root | `outside-root` +1 |
+| outside root | the `include()` path, or `<real script dir>/..`, climbs above the root lexically | `outside-root` +1 |
+| (link leaving the root) | the script: can't be read, so `unresolved`; the executable: `not-shipped`, as for `add_test` (`resolve_in_root` returns nothing for either) | see those rows |
 | unresolved | the `include()` argument isn't one plain relative word, the script is missing, or it isn't recognised | `unresolved` +1, as before |
 
 ## `TestRule` (changed, `scan_fs/test_scope.rs`)

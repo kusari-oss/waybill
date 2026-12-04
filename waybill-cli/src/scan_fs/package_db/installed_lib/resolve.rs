@@ -364,7 +364,19 @@ fn resolve_ctest(files: Vec<CtestFile>, scan_root: &Path, claims: &OsClaims<'_>,
             continue;
         };
         tests.coverage.ctest += 1;
-        tests.coverage.unresolved += parsed.includes;
+        // Spec 1686: an `include()` whose script is the one recognised
+        // discovery shape names its executable; any other is unresolved.
+        for words in &parsed.includes {
+            match resolve_include(words, &dir_rel, scan_root) {
+                Include::Resolved(rel, abs) => {
+                    tests.coverage.resolved += 1;
+                    declare(tests, scan_root, rel, &abs, TestRule::CtestDiscoveryScript);
+                }
+                Include::NotShipped => tests.coverage.not_shipped += 1,
+                Include::OutsideRoot => tests.coverage.outside_root += 1,
+                Include::Unresolved => tests.coverage.unresolved += 1,
+            }
+        }
         for command in &parsed.tests {
             match ctest::named(command) {
                 ctest::Named::Unresolved => tests.coverage.unresolved += 1,
@@ -395,6 +407,60 @@ fn resolve_ctest(files: Vec<CtestFile>, scan_root: &Path, claims: &OsClaims<'_>,
                 }
             }
         }
+    }
+}
+
+/// Spec 1686: what one `include()` in an installed CTest file names.
+enum Include {
+    /// The executable a recognised script names: root-relative and resolved.
+    Resolved(PathBuf, PathBuf),
+    NotShipped,
+    OutsideRoot,
+    Unresolved,
+}
+
+/// Spec 1686 (research R4): resolve an `include()` the way CMake's
+/// `file(REAL_PATH)` would inside the root.
+/// - The argument must be one plain relative word.
+/// - The script is resolved with `resolve_in_root`. A script that is not a
+///   regular file, or not the recognised shape (`discovery::recognise`), is
+///   unresolved.
+/// - The executable is `<real script dir>/../<name>`, through `shipped()`
+///   as an `add_test` location is.
+///
+/// `..` climbing above the root lexically is `OutsideRoot`. A path that
+/// cannot be resolved inside the root (missing, or a link that escapes it)
+/// is `NotShipped` for the executable, as for `add_test`.
+fn resolve_include(words: &[String], dir_rel: &Path, scan_root: &Path) -> Include {
+    let [word] = words else { return Include::Unresolved };
+    if word.is_empty() || word.contains('$') || word.starts_with('/') {
+        return Include::Unresolved;
+    }
+    let Some(script_rel) = join_within(dir_rel, word) else {
+        return Include::OutsideRoot;
+    };
+    let Some(script) = location::resolve_in_root(scan_root, &script_rel).filter(|p| p.is_file()) else {
+        return Include::Unresolved;
+    };
+    let Some(name) = std::fs::read_to_string(&script).ok().and_then(|t| super::discovery::recognise(&t)) else {
+        return Include::Unresolved;
+    };
+    let Some(dir_real) = script.parent().and_then(|d| d.strip_prefix(scan_root).ok()) else {
+        return Include::Unresolved;
+    };
+    let Some(exe_dir_rel) = join_within(dir_real, "..") else {
+        return Include::OutsideRoot;
+    };
+    let Some(exe_dir) = location::resolve_in_root(scan_root, &exe_dir_rel) else {
+        return Include::NotShipped;
+    };
+    let Ok(exe_dir_real) = exe_dir.strip_prefix(scan_root) else {
+        return Include::NotShipped;
+    };
+    let rel = exe_dir_real.join(&name);
+    match shipped(scan_root, &rel) {
+        Some(abs) => Include::Resolved(rel, abs),
+        None => Include::NotShipped,
     }
 }
 

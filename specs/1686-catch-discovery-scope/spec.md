@@ -72,7 +72,13 @@ A script that deviates from the measured shape in any way is not interpreted. It
    - the executable path built from a variable the three did not bind;
    - an absolute name, or a name containing `${…}` or `/`;
    - two `TEST_EXECUTABLE` arguments.
-2. **Given** a script of the measured shape whose named file is a symbolic link leading outside the scanned tree, or a file an OS package owns, **When** scanned, **Then** it is not scoped, and it is counted under the outcome #1564 already uses for that case.
+2. **Given** a script of the measured shape, **When** scanned, **Then** each of these is not scoped, and is counted under the outcome #1564 already uses for an `add_test` location:
+   - a named file that is a symbolic link leading outside the scanned tree: `not-shipped`;
+   - a script reached through such a link: it can't be read, so `unresolved`;
+   - a path whose `..` climbs above the root: `outside-root`;
+   - a named file an OS package owns: declared, counted `resolved`, and refused by the scope pass.
+
+   *(Corrected at implementation: `location::resolve_in_root`, which `add_test` locations already go through, cannot tell a link leaving the root from a missing file without opening host paths outside the root, which it never does. So a link leaving the tree takes `add_test`'s existing outcome, as FR-004 requires.)*
 
 ---
 
@@ -121,7 +127,7 @@ A script that deviates from the measured shape in any way is not interpreted. It
 
 - **SC-001**: On the SDK fixture, C226's `unresolved` count falls by 54 and `scoped.ctest-discovery-script` is 54, and exactly the 54 executables the scripts name (0.485 GB) gain the test scope. The counts before and after come from FR-001a and the after-change measurement.
 - **SC-002**: On the SDK fixture, no component other than those 54 changes scope or identity.
-- **SC-003**: Each deviation in User Story 2's first scenario leaves the file unscoped and the include counted as `unresolved`. In its second scenario, a link leaving the tree is counted `outside-root`, and an OS-owned file is left unscoped under spec 1533's existing outcome: declared, counted `resolved`, and refused by the scope pass.
+- **SC-003**: Each deviation in User Story 2's first scenario leaves the file unscoped and the include counted as `unresolved`. In its second scenario, every case is unscoped and counted as listed there: `not-shipped`, `unresolved`, `outside-root`, or declared and refused.
 - **SC-004**: Regenerated public-corpus goldens match FR-001c's predictions with 0 mismatches.
 - **SC-005**: Three scans of the same input produce identical documents once the serial number and timestamps are masked.
 - **SC-006**: A mutation that removes the shape check, and one that removes the existence check, are each caught by at least one test.
