@@ -215,6 +215,11 @@ fn level(
             result.archives.not_opened.push(refuse(NotOpenedReason::Unreadable));
             continue;
         }
+        // #1826: the canonical spelling, so the sub-scan's root, the
+        // absolute paths its readers record (main-module markers are
+        // canonicalized) and the merge's `Mount` agree. macOS's temporary
+        // directory sits under the `/var` -> `/private/var` link.
+        let dir = std::fs::canonicalize(&dir).unwrap_or(dir);
         let before = state.remaining;
         let (report, truncated) = match extract::extract(&candidate.path, compression, &dir, &mut state.remaining) {
             Ok(report) => (report, false),
