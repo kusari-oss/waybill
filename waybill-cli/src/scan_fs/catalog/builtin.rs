@@ -1,0 +1,54 @@
+//! The built-in catalogers (spec 1689).
+//!
+//! In the order their `finalize` ran inside the shared-walker pass before
+//! they moved here. That order is also the order unpinned results are
+//! appended in.
+//!
+//! **Pinned positions.** Each cataloger below was a reader with a fixed
+//! place among the walker registrations and a fixed place where its
+//! entries join `read_all`'s output, interleaved with readers that have
+//! not moved yet. Both places are kept: `run_shared_walker_pilot` registers
+//! it, and `read_all` takes its entries, by identifier at the old place.
+//! A cataloger with no pinned place is registered after the pinned ones,
+//! and its entries are appended after every pinned reader's.
+//!
+//! **Adding a reader of this kind:** implement [`Cataloger`] in the
+//! reader's module and add one line here. Nothing else.
+//!
+//! **Moving an existing reader `x` here** (the recipe each entry below
+//! followed):
+//! 1. In `x`'s module add `pub(crate) struct XCataloger;` and
+//!    `impl Cataloger`: `registration` calls the module's `registration()`,
+//!    `finalize` calls its `extract_*` and `finalize` with values from the
+//!    context and returns `Ok(CatalogOutput::from_entries(..))`.
+//! 2. Add `&XCataloger` below, at its place in the old finalize order.
+//! 3. In `run_shared_walker_pilot`, register it through `pinned(..)` at
+//!    the same position and delete its extract-and-finalize block.
+//! 4. In `read_all`, replace the splice of its field with
+//!    `catalog.take_entries(ReaderId::X)` on the same line.
+//! 5. Delete its field from `SharedPilotOutput`.
+//! 6. Make `registration`, `extract_*` and `finalize` private to the module.
+
+use super::Cataloger;
+use crate::scan_fs::package_db::{
+    bazel, cocoapods, composer, conan, dart, elixir, erlang, gem, kotlin_dsl, nix, nuget,
+    pants_shell, scala, swift, vcpkg,
+};
+
+pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
+    &erlang::ErlangCataloger,
+    &scala::ScalaCataloger,
+    &kotlin_dsl::KotlinDslCataloger,
+    &gem::GemCataloger,
+    &nuget::NugetCataloger,
+    &pants_shell::PantsShellCataloger,
+    &cocoapods::CocoapodsCataloger,
+    &composer::ComposerCataloger,
+    &dart::DartCataloger,
+    &nix::NixCataloger,
+    &elixir::ElixirCataloger,
+    &swift::SwiftCataloger,
+    &vcpkg::VcpkgCataloger,
+    &conan::ConanCataloger,
+    &bazel::BazelCataloger,
+];

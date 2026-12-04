@@ -11,6 +11,7 @@
 
 pub mod archive;
 pub mod binary;
+pub mod catalog;
 pub(crate) mod also_detected;
 pub mod docker_daemon;
 pub mod docker_image;
@@ -579,7 +580,24 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             Some(s) => std::env::set_var("WAYBILL_RPM_DISTRO", s),
             None => std::env::remove_var("WAYBILL_RPM_DISTRO"),
         }
-        let mut scan_result = package_db::read_all(root, deb_codename, include_dev, include_legacy_rpmdb, scan_mode, include_declared_deps, scan_target_name, exclude_set, no_binary_scan)?;
+        let _ = deb_codename; // `read_all` never used it (spec 1689).
+        let mut scan_result = package_db::read_all(&catalog::CatalogContext {
+            root,
+            include_dev,
+            include_legacy_rpmdb,
+            scan_mode,
+            include_declared_deps,
+            scan_target_name,
+            exclude_set,
+            no_binary_scan,
+        })?;
+        // Spec 1689: no built-in cataloger builds resolved components yet;
+        // consuming them here is #1483 slice 3. The assertion keeps the
+        // first producer from being dropped unnoticed.
+        debug_assert!(
+            scan_result.catalog_components.is_empty() && scan_result.catalog_relationships.is_empty(),
+            "a cataloger returned resolved components, which scan_path does not consume yet (#1483)"
+        );
         os_release_missing_fields = scan_result.diagnostics.os_release_missing_fields.clone();
         git_submodule_coverage = scan_result.diagnostics.git_submodule_coverage.as_ref().map(|c| c.wire());
         git_submodule_dirs = std::mem::take(&mut scan_result.diagnostics.git_submodule_dirs);

@@ -205,7 +205,31 @@ fn on_composer_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.manifests.push(path.to_path_buf());
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct ComposerCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for ComposerCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::COMPOSER
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.exclude_set)))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns_case_insensitive(&["**/composer.json"])?;
     // Post-2026-08-23 byte-identity fix: legacy `should_skip_manifest_descent`
     // skipped ONLY `.git`/`.svn`/`.hg`/`vendor`/`node_modules`; the shared
@@ -227,7 +251,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> ComposerDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> ComposerDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return ComposerDiscoveredPaths::default();
     };
@@ -257,7 +281,7 @@ pub fn read(
 /// Post-walker entry — Pass A over precomputed manifests + Pass B via
 /// legacy `safe_walk` (installed.json lives under `vendor/`, which the
 /// shared walker skips by default).
-pub(crate) fn finalize(
+fn finalize(
     paths: ComposerDiscoveredPaths,
     rootfs: &Path,
     exclude_set: &ExclusionSet,

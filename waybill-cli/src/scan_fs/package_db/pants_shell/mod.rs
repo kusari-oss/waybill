@@ -155,8 +155,32 @@ fn on_pants_shell_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.build_files.push(path.to_path_buf());
 }
 
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct PantsShellCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for PantsShellCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.exclude_set)))
+    }
+}
+
 /// Build the `ReaderRegistration`.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/BUILD"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::PANTS_SHELL,
@@ -168,7 +192,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> PantsShellDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> PantsShellDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return PantsShellDiscoveredPaths::default();
     };
@@ -198,7 +222,7 @@ pub fn read(scan_root: &Path, exclude_set: &ExclusionSet) -> Vec<PackageDbEntry>
 /// `Vec::new()` and emits NO log line when zero BUILD files were
 /// discovered AND no `pants.toml` is present at the scan root
 /// (byte-identity guarantee per FR-011 / SC-003).
-pub(crate) fn finalize(
+fn finalize(
     paths: PantsShellDiscoveredPaths,
     scan_root: &Path,
     _exclude_set: &ExclusionSet,

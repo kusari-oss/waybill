@@ -74,17 +74,16 @@ pub(crate) fn build(
     // tests drive the binary as a subprocess.
     std::env::set_var("WAYBILL_OFFLINE", "1");
 
-    let scan = crate::scan_fs::package_db::read_all(
+    let scan = crate::scan_fs::package_db::read_all(&crate::scan_fs::catalog::CatalogContext {
         root,
-        None,
-        /* include_dev */ true,
-        /* include_legacy_rpmdb */ false,
-        crate::scan_fs::ScanMode::Path,
-        /* include_declared_deps */ false,
-        None,
+        include_dev: true,
+        include_legacy_rpmdb: false,
+        scan_mode: crate::scan_fs::ScanMode::Path,
+        include_declared_deps: false,
+        scan_target_name: None,
         exclude_set,
-        None,
-    )
+        no_binary_scan: None,
+    })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 
     let census = census::take_collected().ok_or_else(|| {

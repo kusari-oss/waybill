@@ -162,7 +162,31 @@ fn on_dart_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.pubspecs.push(path.to_path_buf());
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct DartCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for DartCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::DART
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev)))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/pubspec.yaml"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::DART,
@@ -174,7 +198,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> DartDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> DartDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return DartDiscoveredPaths::default();
     };
@@ -204,7 +228,7 @@ pub fn read(
 /// Post-walker entry — takes precomputed pubspec paths + runs the
 /// legacy pipeline (main-module emission → lockfile parse OR design-
 /// tier fallback per project).
-pub(crate) fn finalize(
+fn finalize(
     paths: DartDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
