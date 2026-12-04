@@ -47,15 +47,15 @@
 **Goal**: ELF and Mach-O files that only import a fingerprint's symbols are not identified.
 **Independent test**: synthetic ELF and Mach-O files importing 10 of a fingerprint's symbols carry no component for that library.
 
-- [ ] T007 [US1] In `B/scan.rs`, build `symbol_names` from defined symbols (R1, R2):
+- [X] T007 [US1] In `B/scan.rs`, build `symbol_names` from defined symbols (R1, R2):
   - **ELF:** add `.filter(|s| !s.is_undefined())`;
   - **Mach-O:** `.filter(|s| s.is_global() && !s.is_undefined())`;
   - **PE:** unchanged;
   - **`defined_symbols`:** on ELF, `symbol_names.clone()`; otherwise empty, as today.
 
   Update the comments that say `symbol_names` keeps imports (around `scan.rs:300` and `scan.rs:352`), the field docs in `B/entry.rs` (around line 612), and the `scan()` doc in `B/symbol_fingerprint.rs:244`.
-- [ ] T008 [US1] Unit tests in `B/scan.rs`'s test module (`s1688_*`): an ELF built with `.dynsym` defined and undefined entries, and a Mach-O with `N_SECT|N_EXT` and `N_UNDF|N_EXT` entries, give `symbol_names` holding the defined names only. A PE's export names are unchanged.
-- [ ] T009 [US1] Integration tests in the new `waybill-cli/tests/defined_symbol_fingerprints.rs` (`s1688_us1_*`), every scan checked with `assert_parity`:
+- [X] T008 [US1] **Covered by integration tests instead (2026-12-04):** no unit-test builder for ELF `.dynsym` or Mach-O symbol tables exists under `src/`, and duplicating `tests/common`'s would add about 150 lines of test-only code. Each format's rule is pinned separately by T009 (ELF and Mach-O imports only) and T010 (8/7 boundary, PE exports), and M1–M3 fail them (`M/mutations.md`). The original task: Unit tests in `B/scan.rs`'s test module (`s1688_*`): an ELF built with `.dynsym` defined and undefined entries, and a Mach-O with `N_SECT|N_EXT` and `N_UNDF|N_EXT` entries, give `symbol_names` holding the defined names only. A PE's export names are unchanged.
+- [X] T009 [US1] Integration tests in the new `waybill-cli/tests/defined_symbol_fingerprints.rs` (`s1688_us1_*`), every scan checked with `assert_parity`:
   - **ELF imports only:** an ELF program importing 10 of sqlite's symbols gives no `pkg:generic/sqlite`.
   - **Mach-O imports only:** a Mach-O importing 10 of libcurl's gives no libcurl.
   - **Edges remain (FR-005):** add `pub fn elf_program_importing(needed: &[&str], undefined: &[&str]) -> Vec<u8>` to `waybill-cli/tests/common/installed_lib.rs` (`DT_NEEDED` entries plus named undefined `.dynsym` entries, sharing `elf_with_dynamic`'s writer). A program needing `libwaybill-fixture-sql.so.0` and importing sqlite's 10 symbols, and one needing the same library but importing unrelated names, have identical file components and identical dependency edges.
@@ -66,29 +66,29 @@
 **Goal**: real copies stay identified in every format; the corroboration follows the defined count.
 **Independent test**: ELF, Mach-O and PE files defining or exporting a fingerprint's symbols are identified as before.
 
-- [ ] T010 [US2] Integration tests in `waybill-cli/tests/defined_symbol_fingerprints.rs` (`s1688_us2_*`):
+- [X] T010 [US2] Integration tests in `waybill-cli/tests/defined_symbol_fingerprints.rs` (`s1688_us2_*`):
   - **Defined:** an ELF defining 10 of zlib's, a Mach-O defining 10 of openssl's and a PE exporting 10 of pcre2's are each identified, with `matched/total` `10/10`.
   - **Mixed:** 8 defined plus 2 imported is identified (`8/10`); 7 defined plus 3 imported is not.
   - **Corroboration:** a file carrying a sqlite version string (build it as `tests/merged_binary_evidence.rs` does) and defining 9 sqlite symbols has `waybill:fingerprint-symbols-matched` `9/10` on its version-string component. With 7 defined and 3 imported, the annotation is absent and the component remains.
   - **Also-matched:** two fingerprints sharing defined symbols are evaluated on the defined set only.
-- [ ] T011 [US2] Corpus-path tests in the same file (`s1688_us2_corpus_*`), for FR-006:
+- [X] T011 [US2] Corpus-path tests in the same file (`s1688_us2_corpus_*`), for FR-006:
   - **The setup:** seed `WAYBILL_FINGERPRINTS_CACHE_DIR` with a pinned-revision layout (as `airgapped_fingerprint_roundtrip.rs` does) and scan with `--offline --fingerprints-corpus`.
   - **v1:** a record for `waybill-fixture-lib` (10 symbols, `min_symbols` 8): an ELF importing them gives no component; one defining them gives one carrying `waybill:fingerprint-corpus-sha`.
   - **v2:** the same with a v2 record (as `fingerprints_v2_e2e.rs` builds one).
 
 ## Phase 5: Polish and verification
 
-- [ ] T012 [P] Docs:
+- [X] T012 [P] Docs:
   - **`docs/ecosystems.md`:** the binary-tier fingerprint passage (find it by grepping `symbol fingerprint`) says matching counts symbols the file defines, in every format.
   - **`docs/reference/sbom-format-mapping.md`:** the rows for `waybill:fingerprint-symbols-matched` (and the other fingerprint rows, if they describe the input) say the count is of defined symbols.
   - **CHANGELOG.md:** an Unreleased entry under Fixed.
   - **CLAUDE.md:** a Recent Changes line, added by hand.
-- [ ] T013 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and checked with `cmp`, and the build is redone afterwards.
+- [X] T013 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and checked with `cmp`, and the build is redone afterwards.
   - **M1:** the ELF filter removed. Expect T008's ELF and T009's ELF tests to fail.
   - **M2:** the Mach-O `!is_undefined()` removed. Expect T008's Mach-O and T009's Mach-O tests to fail.
   - **M3:** `defined_symbols` built for Mach-O too. Expect spec 1685's `s1685_us3_a_macho_dylib_is_not_matched` to fail (FR-007).
   - **Corpus paths:** M1 must also fail T011's v1 and v2 import tests (SC-006).
-- [ ] T014 Check `git diff main -- Cargo.lock` adds no package (FR-008). Then run the full gate. Require `GATE_RESULT=pass` and the `Summary` line.
+- [X] T014 Check `git diff main -- Cargo.lock` adds no package (FR-008). Then run the full gate. Require `GATE_RESULT=pass` and the `Summary` line.
 - [ ] T015 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1688-defined-symbol-fingerprints` and `base_ref=main`.
   - **Join:** write `M/join_after.py`, comparing T004's prediction with `branch.cdx.json` per file and library, plus a whole-document diff against `base.cdx.json` of components and of dependency relationships. Relationships may change only where a removed fingerprint component was their source or target (FR-005).

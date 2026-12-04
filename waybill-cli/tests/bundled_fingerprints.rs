@@ -243,15 +243,19 @@ fn s1685_us3_a_program_importing_the_api_is_not_identified() {
     assert!(purls_named(&s, "libcap").is_empty());
 }
 
-/// Clarification Q1: the existing 7 keep matching on imports. zlib's 10
-/// fingerprint symbols, imported only, still give `pkg:generic/zlib`.
+/// Clarification Q1 kept the existing 7 matching on imports; spec 1688
+/// (#1814) reversed that: they too count only symbols the file defines.
+/// zlib's 10 fingerprint symbols, imported only, give no `pkg:generic/zlib`;
+/// the same symbols defined (the control) still do.
 #[test]
-fn s1685_us3_the_existing_seven_are_unchanged() {
+fn s1685_us3_the_existing_seven_count_defined_symbols_since_spec_1688() {
     let zlib = [
         "adler32", "compress", "crc32", "deflate", "deflateEnd", "deflateInit_", "inflate", "inflateEnd", "inflateInit_",
         "uncompress",
     ];
     let s = scan(tree(&[bundled("zuser", &[], &zlib)]));
+    assert!(purls_named(&s, "zlib").is_empty());
+    let s = scan(tree(&[bundled("zcopy", &zlib, &[])]));
     assert_eq!(purls_named(&s, "zlib"), ["pkg:generic/zlib"]);
 }
 
