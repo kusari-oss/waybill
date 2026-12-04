@@ -36,7 +36,7 @@ use super::PackageDbEntry;
 
 // Milestone 664 US2 T041: shared-walker migration types.
 use crate::scan_fs::walk_registry::{
-    ReaderId, ReaderRegistration, ReaderRegistryBuilder, SharedWalker, SharedWalkerContext,
+    ReaderId, ReaderRegistration, SharedWalkerContext,
 };
 use std::ffi::OsStr;
 use std::sync::{Arc, Mutex};
@@ -82,11 +82,58 @@ fn on_gradle_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.project_dirs.push(dir.to_path_buf());
 }
 
+fn scan_summary_json(s: &ladder::GradleScanSummary) -> serde_json::Value {
+    serde_json::json!({
+        "aggregate_tier": s.aggregate_tier.as_annotation_str(),
+        "aggregate_mixed": s.aggregate_mixed,
+        "fallback_summary": s.fallback_summary,
+    })
+}
+
+/// Spec 1690: which resolution tier this scan's Gradle projects used, as a
+/// document fact. One per scan (the archive merge keeps the parent's).
+pub(crate) static SCAN_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<ladder::GradleScanSummary> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "gradle-scan-summary",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: scan_summary_json,
+    };
+
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct GradleCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for GradleCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::GRADLE
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let (entries, summary) =
+            finalize(extract_paths(registration), ctx.root, ctx.exclude_set, ctx.gradle, ctx.offline);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        Ok(match summary {
+            Some(summary) => output.with_fact(&SCAN_SUMMARY, summary),
+            None => output,
+        })
+    }
+}
+
 /// Build the `ReaderRegistration`. Uses `on_dir` (not `on_file`) since
 /// the sibling-lookup pattern needs one dispatch per directory, not per
 /// file. Empty pattern set is fine — on_dir fires unconditionally on
 /// every descent per the m664 dispatch design.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     // Empty GlobSet: on_dir fires unconditionally; on_file is None so
     // no file dispatches occur.
     let patterns = crate::scan_fs::walk_registry::globset_from_patterns(&[])?;
@@ -100,7 +147,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> GradleDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> GradleDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return GradleDiscoveredPaths::default();
     };
@@ -114,112 +161,69 @@ pub(crate) fn extract_paths(registration: &ReaderRegistration) -> GradleDiscover
     std::mem::take(&mut *guard)
 }
 
-/// Coexistence-period entry point — mini-registry per reader.
-/// **Post-T033**: `read_all` uses the consolidated shared-walker pilot;
-/// this fn is retained as a shortcut for tests + single-reader debug.
-#[allow(dead_code)]
-pub(crate) fn build_and_run(
-    rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
-    diagnostics: &mut super::ScanDiagnostics,
-) -> Vec<PackageDbEntry> {
-    let reg = match registration() {
-        Ok(r) => r,
-        Err(err) => {
-            tracing::warn!(error = %err, "gradle: registration() failed");
-            return Vec::new();
-        }
-    };
-    let registry = match ReaderRegistryBuilder::new().register(reg).build() {
-        Ok(r) => r,
-        Err(err) => {
-            tracing::warn!(error = %err, "gradle: build() failed");
-            return Vec::new();
-        }
-    };
-    let mut walker = SharedWalker::new(rootfs, &registry, exclude_set).with_max_depth(6);
-    walker.run();
-    let _ = walker.finish();
-    let gradle_reg = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::GRADLE)
-        .expect("gradle registration must be present");
-    let paths = extract_paths(gradle_reg);
-    finalize(paths, rootfs, exclude_set, diagnostics)
+
+/// The reader's options (spec 1690). Filled where the `CatalogContext` is
+/// built; this module names none of the variables they travel in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GradleOptions {
+    /// `--gradle-resolve`: run the wrapper for transitive dependencies.
+    pub resolve: bool,
+    /// `--gradle-resolve-buildscript`.
+    pub resolve_buildscript: bool,
+    /// `--gradle-daemon`: do not pass `--no-daemon`.
+    pub daemon: bool,
+    /// `--gradle-timeout-secs`.
+    pub timeout_secs: u64,
+    /// `--gradle-extra-configurations`.
+    pub extra_configurations: Vec<String>,
 }
 
-/// Legacy `pub fn read()` — retained during FR-004 coexistence.
-/// Discovers Gradle project dirs via safe_walk + delegates to
-/// `finalize()`.
-#[allow(dead_code)]
-pub fn read(
-    rootfs: &Path,
-    exclude_set: &super::exclude_path::ExclusionSet,
-    diagnostics: &mut super::ScanDiagnostics,
-) -> Vec<PackageDbEntry> {
-    let cfg = crate::scan_fs::walk::WalkConfig {
-        max_depth: 6,
-        should_skip: &|candidate: &Path, _rootfs: &Path| -> bool {
-            candidate
-                .file_name()
-                .and_then(|s| s.to_str())
-                .map(super::project_roots::should_skip_default_descent)
-                .unwrap_or(true)
-        },
-        exclude_set,
+impl GradleOptions {
+    /// Everything off, the default timeout.
+    pub const OFF: GradleOptions = GradleOptions {
+        resolve: false,
+        resolve_buildscript: false,
+        daemon: false,
+        timeout_secs: 300,
+        extra_configurations: Vec::new(),
     };
-    let mut project_dirs: Vec<PathBuf> = Vec::new();
-    crate::scan_fs::walk::safe_walk(rootfs, &cfg, |project_dir| {
-        if !project_dir.is_dir() {
-            return;
-        }
-        let is_gradle_project = [
-            "build.gradle",
-            "build.gradle.kts",
-            "settings.gradle",
-            "settings.gradle.kts",
-            "gradle.lockfile",
-            "buildscript-gradle.lockfile",
-        ]
-        .iter()
-        .any(|name| project_dir.join(name).is_file());
-        if is_gradle_project {
-            project_dirs.push(project_dir.to_path_buf());
-        }
-    });
-    let paths = GradleDiscoveredPaths { project_dirs };
-    finalize(paths, rootfs, exclude_set, diagnostics)
+}
+
+/// [`GradleOptions::OFF`] with a `'static` address, for a test context
+/// that borrows its options.
+#[cfg(test)]
+pub static OPTIONS_OFF: GradleOptions = GradleOptions::OFF;
+
+impl Default for GradleOptions {
+    fn default() -> Self {
+        Self::OFF
+    }
 }
 
 /// Post-walker entry — takes discovered project dirs and runs the
 /// m235 ladder + m106 lockfile pass per dir. Mutates `diagnostics`
 /// with the aggregated summary.
-pub(crate) fn finalize(
+fn finalize(
     paths: GradleDiscoveredPaths,
     rootfs: &Path,
     _exclude_set: &super::exclude_path::ExclusionSet,
-    diagnostics: &mut super::ScanDiagnostics,
-) -> Vec<PackageDbEntry> {
+    options: &GradleOptions,
+    offline: bool,
+) -> (Vec<PackageDbEntry>, Option<ladder::GradleScanSummary>) {
+    // Spec 1690: the summary is returned (and becomes a document fact),
+    // not written into shared diagnostics.
+    let mut scan_summary: Option<ladder::GradleScanSummary> = None;
     // Milestone 235: read the ladder config from env vars set by
     // `GradleCliFlags::export_env`. Absent/zero means opt-out and the
     // ladder returns an empty `LockfileOnly` graph, preserving the
     // pre-m235 behavior when the operator didn't pass `--gradle-resolve`.
     let ladder_config = ladder::GradleLadderConfig {
-        gradle_resolve: env_flag("WAYBILL_GRADLE_RESOLVE"),
-        gradle_resolve_buildscript: env_flag("WAYBILL_GRADLE_RESOLVE_BUILDSCRIPT"),
-        gradle_daemon: env_flag("WAYBILL_GRADLE_DAEMON"),
-        gradle_timeout_secs: std::env::var("WAYBILL_GRADLE_TIMEOUT_SECS")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(300),
-        gradle_extra_configurations: std::env::var("WAYBILL_GRADLE_EXTRA_CONFIGURATIONS")
-            .ok()
-            .map(|s| s.split(',').filter(|p| !p.is_empty()).map(String::from).collect())
-            .unwrap_or_default(),
-        // Same channel the Go reader already uses (`package_db/mod.rs:1190`),
-        // rather than a second mechanism for the same fact.
-        offline: std::env::var("WAYBILL_OFFLINE").is_ok(),
+        gradle_resolve: options.resolve,
+        gradle_resolve_buildscript: options.resolve_buildscript,
+        gradle_daemon: options.daemon,
+        gradle_timeout_secs: options.timeout_secs,
+        gradle_extra_configurations: options.extra_configurations.clone(),
+        offline,
     };
 
     // Defensive sort — the shared walker's on_dir dispatch fires in
@@ -357,7 +361,7 @@ pub(crate) fn finalize(
                     .join(","),
             )
         };
-        diagnostics.gradle_scan_summary = Some(ladder::GradleScanSummary {
+        scan_summary = Some(ladder::GradleScanSummary {
             subprojects: Vec::new(), // per-subproject detail is a follow-on
             aggregate_tier: first_tier,
             aggregate_mixed: !all_same,
@@ -395,16 +399,6 @@ pub(crate) fn finalize(
         }
     }
 
-    out
+    (out, scan_summary)
 }
 
-/// Bool env-flag parser: "1", "true", "yes" (case-insensitive) → true.
-/// Anything else (missing, "0", empty, garbage) → false.
-fn env_flag(name: &str) -> bool {
-    std::env::var(name)
-        .map(|v| {
-            let v = v.trim();
-            v == "1" || v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("yes")
-        })
-        .unwrap_or(false)
-}

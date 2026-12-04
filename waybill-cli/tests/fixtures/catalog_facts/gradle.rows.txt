@@ -1,0 +1,7 @@
+== cyclonedx waybill:gradle-resolution-tier: 2
+waybill:gradle-resolution-tier
+waybill:gradle-resolution-tier="lockfile-only"
+== spdx-2.3 waybill:gradle-resolution-tier: 1
+{"schema":"waybill-annotation/v1","field":"waybill:gradle-resolution-tier","value":"lockfile-only"}
+== spdx-3 waybill:gradle-resolution-tier: 1
+{"schema":"waybill-annotation/v1","field":"waybill:gradle-resolution-tier","value":"lockfile-only"}

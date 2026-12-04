@@ -1,0 +1,14 @@
+waybill::generate::spdx::document_name: Cannot derive SPDX document name: no reliable root name/version or repository identity; supply --root-name and --root-version, --repo and --git-ref, or --scan-target-name. Using 'Waybill source scan (identity unavailable)'; checkout directory names are not used.
+waybill::generate::spdx::document_name: Cannot derive SPDX document name: no reliable root name/version or repository identity; supply --root-name and --root-version, --repo and --git-ref, or --scan-target-name. Using 'Waybill source scan (identity unavailable)'; checkout directory names are not used.
+waybill::scan_fs::package_db::gradle::lockfile: Gradle lockfile entry has empty group/name/version; skipping path=<root>/jvmapp/gradle.lockfile line=:::=
+waybill::scan_fs::package_db::gradle::lockfile: Gradle lockfile entry has fewer than 3 colon-separated segments; skipping path=<root>/jvmapp/gradle.lockfile line==
+waybill::scan_fs::package_db::gradle::lockfile: Gradle lockfile line missing `=` separator; skipping path=<root>/jvmapp/gradle.lockfile line=not a lockfile line
+waybill::scan_fs::package_db::haskell: haskell: 1 dependency entr(ies) were not valid cabal package names and were skipped; their readable siblings are unaffected skipped_entries=1
+waybill::scan_fs::package_db::haskell: haskell: package.yaml found but could not be read (FR-003) path=<root>/hp/package.yaml reason="malformed-yaml" detail=did not find expected ',' or ']' at line 2 column 13, while parsing a flow sequence at line 1 column 7
+waybill::scan_fs::package_db::pants: pants-pex reader: pants.toml could not be parsed as TOML; falling back to default glob pants_toml=<root>/pants.toml
+waybill::scan_fs::package_db::pants: pants-pex reader: parse failed for the file above; skipping lockfile=<root>/3rdparty/python/default.lock
+waybill::scan_fs::package_db::pants::lockfile: pants-pex reader: failed to parse Pex lockfile as JSON; skipping error=EOF while parsing an object at line 1 column 48
+waybill::scan_fs::package_db::pants_go: pants-go reader: pants.toml could not be parsed as TOML; skipping toolchain-pin emission pants_toml=<root>/pants.toml
+waybill::scan_fs::package_db::pants_jvm: pants-coursier-jvm reader: pants.toml could not be parsed as TOML; falling back to default glob pants_toml=<root>/pants.toml
+waybill::scan_fs::package_db::pants_shell: pants-shell reader: pants.toml could not be parsed as TOML; skipping tool-pin extraction pants_toml=<root>/pants.toml
+waybill::scan_fs::package_db::pip::uv_lock: uv.lock (Pants FR-002 fallback) parse failed; skipping source_path=<root>/3rdparty/python/default.lock error=TOML parse error at line 1, column 1

@@ -1,0 +1,99 @@
+//! Document-scope facts: what a cataloger states about the whole scan
+//! (spec 1690, #1834).
+//!
+//! Contract: `specs/1690-catalog-document-facts/contracts/facts.md`.
+//!
+//! A fact is declared once, as a `static` [`FactDecl`] in the module that
+//! owns its value's type, and listed in [`DECLARED_FACTS`]. The
+//! declaration's type parameter ties the identifier to the value type, so
+//! a consumer reads a fact as the type it was written with.
+//!
+//! In this feature a fact travels from its cataloger to `read_all`'s
+//! result. From there each built-in fact is copied into the named field
+//! that carried it before; the emitters do not read this channel yet.
+
+use std::any::Any;
+
+/// The declaration of one fact.
+pub(crate) struct FactDecl<T> {
+    /// Unique among declarations; listed in [`DECLARED_FACTS`].
+    pub(crate) id: &'static str,
+    /// How several values of this fact become one.
+    pub(crate) rule: Rule<T>,
+    /// The value's serialised form, for a per-cataloger document (#1485).
+    pub(crate) to_json: fn(&T) -> serde_json::Value,
+}
+
+/// How values of one fact, from several catalogers, become one.
+pub(crate) enum Rule<T> {
+    /// The first in dispatch order. What the archive merge calls
+    /// "parent only".
+    KeepFirst,
+    /// Fold in dispatch order (for example, add counts).
+    #[allow(dead_code)] // no built-in fact combines yet; tests do
+    Combine(fn(T, T) -> T),
+    /// No single value: the consumer takes every one
+    /// ([`super::dispatch::CatalogOutputs::take_fact`]).
+    KeepAll,
+}
+
+/// Every declared fact's identifier. An output carrying any other is
+/// discarded whole, as a failed cataloger's is.
+pub(crate) const DECLARED_FACTS: &[&str] = &["gradle-scan-summary", "haskell-parse-summary", "pants-resolve-part"];
+
+/// One fact inside a cataloger's output.
+pub(crate) struct Fact {
+    pub(crate) id: &'static str,
+    pub(crate) value: Box<dyn Any + Send>,
+    pub(crate) json: serde_json::Value,
+}
+
+impl Fact {
+    pub(crate) fn new<T: Send + 'static>(decl: &'static FactDecl<T>, value: T) -> Self {
+        let json = (decl.to_json)(&value);
+        Self { id: decl.id, value: Box::new(value), json }
+    }
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn declared_facts_are_unique() {
+        let mut ids = DECLARED_FACTS.to_vec();
+        ids.sort_unstable();
+        let before = ids.len();
+        ids.dedup();
+        assert_eq!(before, ids.len(), "a fact identifier is declared twice");
+    }
+
+    /// FR-006: every built-in declaration is listed, so an output carrying
+    /// one is never discarded as undeclared. FR-008: each serialises.
+    #[test]
+    fn every_builtin_declaration_is_listed_and_serialises() {
+        use crate::scan_fs::package_db::{gradle, haskell, pants};
+        let haskell_json = (haskell::PARSE_SUMMARY.to_json)(&haskell::HaskellParseSummary {
+            skipped_entries: 2,
+            ..Default::default()
+        });
+        assert_eq!(haskell_json["skipped_entries"], 2);
+        let part_json = (pants::RESOLVE_PART.to_json)(&pants::ResolveSummaryPart {
+            namespace: crate::scan_fs::package_db::pants_resolve::LanguageNamespace::Jvm,
+            declared: vec!["waybill-fixture".to_string()],
+            discovered: Vec::new(),
+            weak_classification: 0,
+            unanchored_lockfiles: 0,
+        });
+        assert_eq!(part_json["namespace"], "jvm");
+        let gradle_json = (gradle::SCAN_SUMMARY.to_json)(&gradle::ladder::GradleScanSummary::empty());
+        assert!(gradle_json.is_object() && gradle_json.get("aggregate_tier").is_some());
+
+        let ids = [haskell::PARSE_SUMMARY.id, pants::RESOLVE_PART.id, gradle::SCAN_SUMMARY.id];
+        for id in ids {
+            assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");
+        }
+        assert_eq!(DECLARED_FACTS.len(), ids.len(), "a declared fact has no declaration checked here");
+    }
+}

@@ -1,0 +1,393 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:hackage/base",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "hp/package.yaml"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "hs/waybill-fixture-hs.cabal"
+          }
+        ]
+      },
+      "name": "base",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"hp/package.yaml\",\"hs/waybill-fixture-hs.cabal\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-cabal-design"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "hpack-manifest"
+        },
+        {
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in .cabal / package.yaml; no cabal.project.freeze fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"hp\",\"hs\"]"
+        }
+      ],
+      "purl": "pkg:hackage/base",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:hackage/waybill-fixture-dep",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "hp/package.yaml"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "hs/waybill-fixture-hs.cabal"
+          }
+        ]
+      },
+      "name": "waybill-fixture-dep",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"hp/package.yaml\",\"hs/waybill-fixture-hs.cabal\"]"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\">=1.0\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-cabal-design"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "hpack-manifest"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in .cabal / package.yaml; no cabal.project.freeze fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"hp\",\"hs\"]"
+        }
+      ],
+      "purl": "pkg:hackage/waybill-fixture-dep",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:hackage/waybill-fixture-hp@0.2.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "hp/package.yaml"
+          }
+        ]
+      },
+      "name": "waybill-fixture-hp",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"hp/package.yaml\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "hpack-manifest"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"hp\"]"
+        }
+      ],
+      "purl": "pkg:hackage/waybill-fixture-hp@0.2.0",
+      "type": "library",
+      "version": "0.2.0"
+    },
+    {
+      "bom-ref": "pkg:hackage/waybill-fixture-hs@0.1.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "hs/waybill-fixture-hs.cabal"
+          }
+        ]
+      },
+      "name": "waybill-fixture-hs",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"hs/waybill-fixture-hs.cabal\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "cabal-pkg-descriptor"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"hs\"]"
+        }
+      ],
+      "purl": "pkg:hackage/waybill-fixture-hs@0.1.0",
+      "type": "library",
+      "version": "0.1.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:hackage/base",
+        "pkg:hackage/waybill-fixture-dep",
+        "pkg:hackage/waybill-fixture-hp@0.2.0",
+        "pkg:hackage/waybill-fixture-hs@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:hackage/base",
+        "pkg:hackage/waybill-fixture-dep",
+        "pkg:hackage/waybill-fixture-hp@0.2.0",
+        "pkg:hackage/waybill-fixture-hs@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:hackage/base"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:hackage/waybill-fixture-dep"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/base",
+        "pkg:hackage/waybill-fixture-dep"
+      ],
+      "ref": "pkg:hackage/waybill-fixture-hp@0.2.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/base",
+        "pkg:hackage/waybill-fixture-dep"
+      ],
+      "ref": "pkg:hackage/waybill-fixture-hs@0.1.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/waybill-fixture-hp@0.2.0",
+        "pkg:hackage/waybill-fixture-hs@0.1.0"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":4,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:root-selection-heuristic",
+        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: hackage"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"hp\",\"hs\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      },
+      {
+        "name": "waybill:cabal-entries-skipped",
+        "value": "1"
+      },
+      {
+        "name": "waybill:hpack-read-outcome",
+        "value": "{\"generated-cabal-suppressed\":[],\"manifests-partial\":[],\"manifests-read\":[\"hp/package.yaml\"],\"manifests-seen\":[\"hp/package.yaml\"],\"manifests-unread\":[]}"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

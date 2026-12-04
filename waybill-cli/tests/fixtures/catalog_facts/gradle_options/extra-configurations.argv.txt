@@ -1,0 +1,4 @@
+projects --no-daemon --quiet --offline
+dependencies --configuration runtimeClasspath --no-daemon --quiet --offline
+dependencies --configuration testRuntimeClasspath --no-daemon --quiet --offline
+dependencies --configuration waybillFixtureClasspath --no-daemon --quiet --offline

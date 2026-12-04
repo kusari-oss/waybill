@@ -80,14 +80,39 @@ fn sources() -> Vec<(PathBuf, String)> {
 }
 
 #[test]
-fn the_migrated_list_is_the_expected_fifteen() {
+fn the_migrated_list_is_the_expected_eighteen() {
     assert_eq!(
         migrated(),
         [
             "bazel", "cocoapods", "composer", "conan", "dart", "elixir", "erlang", "gem",
-            "kotlin_dsl", "nix", "nuget", "pants_shell", "scala", "swift", "vcpkg",
+            "gradle", "haskell", "kotlin_dsl", "nix", "nuget", "pants_jvm", "pants_shell",
+            "scala", "swift", "vcpkg",
         ]
     );
+}
+
+/// Spec 1690 (FR-014, SC-007): the gradle reader takes its options from
+/// the `CatalogContext`. No file of the reader names, in a string, a
+/// variable the scan command sets from a flag.
+#[test]
+fn the_gradle_reader_names_no_flag_set_variable() {
+    let names = ["\"WAYBILL_GRADLE_", "\"WAYBILL_OFFLINE\""];
+    let gradle = src().join("scan_fs/package_db/gradle");
+    let offenders: Vec<String> = sources()
+        .into_iter()
+        .filter(|(p, _)| p.starts_with(&gradle))
+        .flat_map(|(p, text)| {
+            text.lines()
+                .enumerate()
+                .filter(|(_, l)| names.iter().any(|n| l.contains(n)))
+                .map(|(n, l)| format!("{}:{}: {}", p.display(), n + 1, l.trim()))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(offenders.is_empty(), "the gradle reader reads the environment:\n{}", offenders.join("\n"));
+    // Control: the search finds them where they are read.
+    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    assert!(names.iter().all(|n| context.contains(n)), "the control found nothing in catalog/context.rs");
 }
 
 #[test]
