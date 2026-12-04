@@ -1937,8 +1937,11 @@ pub struct ScanArgs {
     /// `waybill:fingerprint-corpus-sha` annotation (12-hex SHA or
     /// the `bundled` sentinel) per FR-005.
     ///
-    /// Also enabled via `WAYBILL_FINGERPRINTS_CORPUS=1`.
-    #[arg(long, env = "WAYBILL_FINGERPRINTS_CORPUS")]
+    /// Also enabled via `WAYBILL_FINGERPRINTS_CORPUS=1` (or `true`, `yes`,
+    /// `on`; `0`, `false`, `no`, `off` leave it off).
+    // #1815: clap's default parser for an env-bound flag accepts only
+    // `true`/`false`, so the documented `=1` was rejected.
+    #[arg(long, env = "WAYBILL_FINGERPRINTS_CORPUS", value_parser = clap::builder::BoolishValueParser::new())]
     pub fingerprints_corpus: bool,
 
     /// Milestone 110 Phase 5-Slim (FR-006) — declare additional
@@ -1970,6 +1973,8 @@ pub struct ScanArgs {
     #[arg(
         long = "fingerprints-source-no-default",
         env = "WAYBILL_FINGERPRINTS_NO_DEFAULT",
+        // #1815: accept the documented `=1`, as for `--fingerprints-corpus`.
+        value_parser = clap::builder::BoolishValueParser::new(),
     )]
     pub fingerprints_source_no_default: bool,
 

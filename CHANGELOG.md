@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **`WAYBILL_FINGERPRINTS_CORPUS=1` and `WAYBILL_FINGERPRINTS_NO_DEFAULT=1`, as documented, are accepted (#1815).** Both variables are bound to boolean flags whose parser accepted only `true`/`false`, so the documented `=1` failed the scan with `invalid value '1'`. They now accept `1`/`0`, `true`/`false`, `yes`/`no` and `on`/`off`, and the value takes effect (`=0` leaves the corpus off). The flags themselves are unchanged.
 - **Compressed GPU offload bundles record their GPU targets, and every bundle in a host section is read (#1808, spec 1684).**
   - **Before:** on the ROCm SDK fixture (CI only; `specs/1684-zstd-offload-bundles/measurements/`), compressed (`CCOB`, zstd) bundles recorded only their header, with `"entries-read": false`. Spec 1682 also read only the first bundle of each `.hip_fatbin` section, though 253 of 713 sections hold several, up to 508. Even 66 uncompressed sections listed one bundle's entries.
   - **Read:** each compressed payload is now decoded only as far as its entry table (at most 64 KiB, window at most 256 MiB) with `ruzstd`, a pure-Rust decoder with no dependencies of its own. When the frame's declared content size equals the header's and every entry fits, C250/C251 carry `entries` and `targets`, and drop `entries-read`. Otherwise the header-only record stays and the reason is counted.
