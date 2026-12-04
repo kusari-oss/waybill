@@ -220,14 +220,24 @@ fn resolve_fixtures_dir(
 /// Resolve the fingerprints-corpus cache path if reachable per m108
 /// layout. None if the corpus isn't warm.
 fn resolve_fingerprints_corpus() -> Option<PathBuf> {
-    let home = std::env::var("HOME").ok()?;
-    let candidate = PathBuf::from(home)
-        .join(".cache/waybill/fingerprints");
-    if candidate.exists() {
-        Some(candidate)
-    } else {
-        None
-    }
+    let root = match std::env::var_os("WAYBILL_FINGERPRINTS_CACHE_DIR") {
+        Some(dir) => PathBuf::from(dir),
+        None => PathBuf::from(std::env::var("HOME").ok()?).join(".cache/waybill/fingerprints"),
+    };
+    warm_corpus_cache(&root)
+}
+
+/// `root` when it holds a fetched corpus: some `<revision>/corpus/index.json`.
+///
+/// #1838: an existing but empty directory is not a warm cache. With one,
+/// an offline scan falls back to waybill's built-in fingerprints, and the
+/// mode would time the wrong thing under the corpus's name.
+fn warm_corpus_cache(root: &std::path::Path) -> Option<PathBuf> {
+    let warm = std::fs::read_dir(root)
+        .ok()?
+        .flatten()
+        .any(|revision| revision.path().join("corpus/index.json").is_file());
+    warm.then(|| root.to_path_buf())
 }
 
 /// Locate the workspace root by walking up from `xtask/`'s manifest
@@ -537,6 +547,19 @@ fn handle_preflight_check() -> Result<(), Box<dyn Error>> {
 mod tests {
     use super::*;
     use crate::bench::schema::{BenchResult, Mode, NoiseClass, RunMetadata};
+
+    /// #1838: only a directory holding a fetched corpus counts as warm.
+    #[test]
+    fn a_corpus_cache_is_warm_only_with_an_index() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(warm_corpus_cache(&dir.path().join("absent")), None);
+        assert_eq!(warm_corpus_cache(dir.path()), None, "an empty directory is not a warm cache");
+        let revision = dir.path().join("0000000000000000000000000000000000000000");
+        std::fs::create_dir_all(revision.join("corpus")).unwrap();
+        assert_eq!(warm_corpus_cache(dir.path()), None, "a revision with no index is not warm");
+        std::fs::write(revision.join("corpus/index.json"), "{}").unwrap();
+        assert_eq!(warm_corpus_cache(dir.path()), Some(dir.path().to_path_buf()));
+    }
 
     fn stub_run() -> BenchRun {
         BenchRun {

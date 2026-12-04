@@ -50,6 +50,42 @@ fn fingerprints_corpus_env_accepts_one_and_takes_effect() {
     assert!(ok && !err.contains(OPT_IN_LOG), "unset must stay off: {err}");
 }
 
+/// #1838: `--fingerprints-corpus` is a switch. The bench harness passed a
+/// cache directory after it, which waybill rejects; the harness now passes
+/// the bare flag and names the cache in `WAYBILL_FINGERPRINTS_CACHE_DIR`.
+/// This is waybill's side of that contract
+/// (`xtask/src/bench/run.rs::build_waybill_cmd`).
+#[test]
+fn the_corpus_flag_takes_no_value_and_reads_the_cache_named_by_the_environment() {
+    let run = |extra: &[&str]| -> (bool, String) {
+        let tree = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let out = tree.path().join("o.json");
+        let o = Command::new(common::bin())
+            .env("HOME", home.path())
+            .env("WAYBILL_FINGERPRINTS_CACHE_DIR", cache.path())
+            .env("NO_COLOR", "1")
+            .args(["--offline", "sbom", "scan", "--path"])
+            .arg(tree.path())
+            .args(["--format", "cyclonedx-json", "--output"])
+            .arg(&out)
+            .args(extra)
+            .output()
+            .unwrap();
+        (o.status.success(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    // The bare flag opts in; with an empty cache and `--offline` it says
+    // so and falls back.
+    let (ok, err) = run(&["--fingerprints-corpus"]);
+    assert!(ok, "{err}");
+    assert!(err.contains(OPT_IN_LOG), "the flag did not opt in: {err}");
+    // A value after it is not accepted.
+    let (ok, err) = run(&["--fingerprints-corpus", "/waybill-fixture/corpus"]);
+    assert!(!ok, "a value after --fingerprints-corpus was accepted");
+    assert!(err.contains("unexpected argument"), "{err}");
+}
+
 #[test]
 fn fingerprints_no_default_env_accepts_one() {
     for v in ["1", "0", "true", "false"] {

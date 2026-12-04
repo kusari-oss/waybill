@@ -217,7 +217,12 @@ fn build_waybill_cmd(
 
     if matches!(mode, Mode::FingerprintsCorpus) {
         if let Some(corpus) = &cfg.fingerprints_corpus {
-            c.arg("--fingerprints-corpus").arg(corpus);
+            // #1838: `--fingerprints-corpus` is a switch and takes no
+            // value; the cache it reads is named by the environment. Under
+            // `--offline` waybill loads the corpus from that cache and
+            // never fetches.
+            c.arg("--fingerprints-corpus");
+            c.env("WAYBILL_FINGERPRINTS_CACHE_DIR", corpus);
         }
     }
 
@@ -551,8 +556,22 @@ mod tests {
         let scratch = PathBuf::from("/tmp/s");
         let (cmd, _) = build_waybill_cmd(&f, Mode::FingerprintsCorpus, &cfg, &target, &scratch);
         let args: Vec<_> = cmd.get_args().map(|s| s.to_str().unwrap()).collect();
+        // #1838: the flag is a switch. The cache directory must not be an
+        // argument (waybill rejects it as unexpected); it goes in the
+        // environment. `waybill-cli/tests/fingerprints_env_flags.rs` holds
+        // waybill's side of this contract.
         assert!(args.contains(&"--fingerprints-corpus"));
-        assert!(args.contains(&"/tmp/corpus"));
+        assert!(!args.contains(&"/tmp/corpus"), "{args:?}");
+        let cache = cmd
+            .get_envs()
+            .find(|(k, _)| *k == "WAYBILL_FINGERPRINTS_CACHE_DIR")
+            .and_then(|(_, v)| v)
+            .map(|v| v.to_str().unwrap().to_string());
+        assert_eq!(cache.as_deref(), Some("/tmp/corpus"));
+        // No other mode names a cache or turns the corpus on.
+        let (plain, _) = build_waybill_cmd(&f, Mode::Default, &cfg, &target, &scratch);
+        assert!(!plain.get_args().any(|a| a == "--fingerprints-corpus"));
+        assert!(!plain.get_envs().any(|(k, _)| k == "WAYBILL_FINGERPRINTS_CACHE_DIR"));
     }
 
     #[test]
