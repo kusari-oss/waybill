@@ -50,7 +50,9 @@ pub(crate) struct Branch {
     pub(crate) current: Option<Vec<String>>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// `PartialOrd`/`Ord` are declaration order and mean nothing beyond letting
+/// a struct holding an `Eval` be sorted (spec 1683's link declarations).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Eval {
     Holds,
     DoesNotHold,

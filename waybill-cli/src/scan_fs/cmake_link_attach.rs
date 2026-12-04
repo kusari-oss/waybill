@@ -30,7 +30,8 @@ use waybill_common::resolution::{
 };
 
 use super::declared_attach::{relative, DeclaredAttachment, OwnerIndex};
-use super::package_db::cmake::links::LinkDeclaration;
+use super::package_db::cmake::conditions::Eval;
+use super::package_db::cmake::links::{LinkDeclaration, CATEGORY_FUNCTION_BODY};
 use super::package_db::installed_lib::location::prefix_of;
 use super::package_db::installed_lib::RecordKind;
 
@@ -49,6 +50,55 @@ pub(crate) struct LinkAttachment {
     /// Spec 1614 research R7.2: every record a link matched, conditional or
     /// not, so a package search's scope can combine with the links'.
     pub(crate) linked: BTreeSet<String>,
+    /// Spec 1683 research R7: one census row per record whose links are all
+    /// inside blocks, logged once by [`log_census`].
+    pub(crate) census: Vec<RecordCensus>,
+}
+
+/// What the census reports for one record whose links are all in blocks.
+#[derive(Debug)]
+pub(crate) struct RecordCensus {
+    purl: String,
+    versioned: bool,
+    category: &'static str,
+    eval: Eval,
+    function_body: bool,
+    /// Whether any link runs by default. The record changes scope when it
+    /// does and no package search already requires it.
+    any_runs: bool,
+    conditions: BTreeSet<String>,
+}
+
+/// Spec 1683 research R7: one `link-record` event per census row, on spec
+/// 1641's census target. Logged by the caller that sets scope, once the
+/// search half is known (`search_required`), so a second [`attach`] for root
+/// anchors does not count a record twice.
+pub(crate) fn log_census(census: &[RecordCensus], search_required: &BTreeSet<String>) {
+    for r in census {
+        let required = search_required.contains(&r.purl);
+        tracing::debug!(
+            target: "waybill::cmake_conditions",
+            kind = "link-record",
+            subject = r.purl.as_str(),
+            versioned = r.versioned,
+            category = r.category,
+            eval = r.eval.as_str(),
+            function_body = r.function_body,
+            search_required = required,
+            would_change = r.any_runs && !required,
+            conditions = %serde_json::json!(r.conditions),
+            "cmake: a record linked only inside blocks (spec 1683)"
+        );
+    }
+}
+
+/// A record's evaluation from its links': the first of holds, platform,
+/// unknown that any link has, else does not hold (spec 1683 F5).
+fn aggregate_eval(links: &[&LinkDeclaration]) -> Eval {
+    [Eval::Holds, Eval::Platform, Eval::Unknown]
+        .into_iter()
+        .find(|e| links.iter().any(|l| l.runs && l.eval == *e))
+        .unwrap_or(Eval::DoesNotHold)
 }
 
 fn record_kind(c: &ResolvedComponent) -> Option<RecordKind> {
@@ -105,8 +155,8 @@ pub(crate) fn attach(
     }
     let mut seen: HashSet<(String, String)> = relationships.iter().map(|r| (r.from.clone(), r.to.clone())).collect();
     let targeted: HashSet<&str> = relationships.iter().map(|r| r.to.as_str()).collect();
-    // Per record: every matched link's conditions (empty = unconditional).
-    let mut matched: BTreeMap<String, Vec<Vec<String>>> = BTreeMap::new();
+    // Per record: every matched link (empty conditions = unconditional).
+    let mut matched: BTreeMap<String, Vec<&LinkDeclaration>> = BTreeMap::new();
     for l in links {
         let best = records
             .iter()
@@ -117,7 +167,7 @@ pub(crate) fn attach(
             .max_by_key(|(prefix, _)| prefix.components().count());
         let Some((_, record)) = best else { continue };
         let purl = record.purl.as_str().to_string();
-        matched.entry(purl.clone()).or_default().push(l.conditions.clone());
+        matched.entry(purl.clone()).or_default().push(l);
         out.linked.insert(purl.clone());
         let Some(rel) = relative(&l.file.to_string_lossy(), scan_root, &canonical_root) else { continue };
         match index.owner_of(&rel) {
@@ -140,14 +190,25 @@ pub(crate) fn attach(
             }
         }
     }
-    for (purl, conds) in matched {
-        let unconditional = conds.iter().any(Vec::is_empty);
+    for (purl, ls) in matched {
+        let unconditional = ls.iter().any(|l| l.conditions.is_empty());
         let record = components.iter().find(|c| c.purl.as_str() == purl);
         let scoped = record.is_some_and(|c| c.lifecycle_scope.is_some());
         if unconditional || scoped || targeted.contains(purl.as_str()) {
             continue;
         }
-        out.conditional.insert(purl, conds.into_iter().flatten().collect());
+        let conds: BTreeSet<String> = ls.iter().flat_map(|l| l.conditions.iter().cloned()).collect();
+        let categories: BTreeSet<&str> = ls.iter().map(|l| l.category).collect();
+        out.census.push(RecordCensus {
+            purl: purl.clone(),
+            versioned: record.is_some_and(|c| !c.version.is_empty()),
+            category: if categories.len() == 1 { categories.first().copied().unwrap_or("") } else { "compound" },
+            eval: aggregate_eval(&ls),
+            function_body: ls.iter().any(|l| l.category == CATEGORY_FUNCTION_BODY),
+            any_runs: ls.iter().any(|l| l.runs),
+            conditions: conds.clone(),
+        });
+        out.conditional.insert(purl, conds);
     }
     tracing::debug!(
         edges = out.attached.edges.len(),

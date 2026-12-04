@@ -167,6 +167,10 @@ pub(crate) struct Declarations {
     /// declaration a build directory owns, so a population or stamp none of
     /// them accounts for is known to be build-only.
     pub(crate) build_matched: BTreeSet<(usize, String)>,
+    /// Spec 1683 (research R4): the reach map computed for these files, so
+    /// the link reader takes option defaults from the same files without
+    /// computing it twice.
+    pub(crate) reach: super::reach::ReachMap,
 }
 
 /// [`read_fetches`], plus the package searches in the same files, read from
@@ -432,6 +436,7 @@ pub(crate) fn read_declarations(
         projects,
         project_decls,
         build_matched,
+        reach,
     };
     (entries, cov, decls)
 }

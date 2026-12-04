@@ -1634,7 +1634,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         // Spec 1543 (#1602): a vendored library linked by link directory
         // is a dependency of the project that links it, the same way. Its
         // scope is set here, before the rewrite below types the edge.
-        let links = cmake_link_attach::attach(&components, &relationships, &cmake_links, &index, root);
+        let mut links = cmake_link_attach::attach(&components, &relationships, &cmake_links, &index, root);
+        let link_census = std::mem::take(&mut links.census);
         relationships.extend(links.attached.edges);
         // Spec 1614: a paired search is a dependency of its project, and an
         // installed record's scope combines its links and its searches.
@@ -1651,6 +1652,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             &links.conditional,
             &targeted_before,
         );
+        cmake_link_attach::log_census(&link_census, &scopes.required);
         let mut link_conditional = links.conditional;
         link_conditional.retain(|purl, _| !scopes.required.contains(purl));
         cmake_link_attach::apply_scope(&mut components, &link_conditional);

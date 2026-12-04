@@ -391,7 +391,7 @@ pub(crate) fn read_with_downloads(
         );
     }
     entries.extend(datasets.iter().filter_map(dataset_entry));
-    fetches.links = links::read_links(scan_root, &fetch_files);
+    fetches.links = links::read_links(scan_root, &fetch_files, &decls.reach, build_tree);
     entries.extend(fetch_entries);
     // Spec 1653 (FR-007): what a build directory fetched that no declaration
     // it owns accounts for.
