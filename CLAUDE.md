@@ -540,6 +540,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - N/A. In process per scan. (1686-catch-discovery-scope)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only: spec 1534's `binary/embedded_paths.rs` and `entry::bundled_tree_to_entry`, the parity extractors, `serde_json`. Measurement only: Python 3 stdlib (`-I -B`, fixture CI) and `docker` with `debian:bookworm-slim` locally. **Zero new Cargo dependencies** (FR-009). (1687-nested-vendored-trees)
 - N/A. In process per scan. (1687-nested-vendored-trees)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only: `object` 0.36 (`ObjectSymbol::is_undefined`, `is_global`), the fingerprint matchers. Measurement only: Python 3 stdlib (`-I -B`) with `readelf`, Apple `nm` and `llvm-readobj` in the fixture repository's CI. **Zero new Cargo dependencies** (FR-008). (1688-defined-symbol-fingerprints)
+- N/A. In process per scan. (1688-defined-symbol-fingerprints)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
