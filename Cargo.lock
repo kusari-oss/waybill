@@ -4561,7 +4561,7 @@ dependencies = [
 
 [[package]]
 name = "waybill"
-version = "0.19.1"
+version = "0.20.0"
 dependencies = [
  "anyhow",
  "aya",
@@ -4612,7 +4612,7 @@ dependencies = [
 
 [[package]]
 name = "waybill-common"
-version = "0.19.1"
+version = "0.20.0"
 dependencies = [
  "aya",
  "base64 0.22.1",
