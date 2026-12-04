@@ -88,7 +88,7 @@
   - **M2:** an empty `BUNDLED_ALIASES`. Expect T005's and T009's alias tests to fail.
   - **M3:** exclusions applied only to the first tree. Expect T010's excluded-under-kept test to fail.
 - [X] T013 Check `git diff main -- Cargo.lock` adds no package (FR-009). Then run the full gate. Require `GATE_RESULT=pass` and the `Summary` line.
-- [ ] T014 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
+- [X] T014 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1687-nested-vendored-trees` and `base_ref=main`.
   - **Join:** write `M/join_after.py`, comparing T002's predicted set with `branch.cdx.json`'s bundled components per file.
   - **Record in `M/after.md`:**
@@ -96,8 +96,8 @@
     - SC-002: every other change is one T002 predicted, by a component diff against `base.cdx.json`. Document-level consequences of the predicted components (C228's counts, the CycloneDX `compositions` entries, CPE coverage counts) are listed as expected, not as unpredicted;
     - SC-004: three branch runs identical once serial and timestamp are masked;
     - C228 before and after.
-- [ ] T015 Dispatch `public-corpus.yml` with `branch=1687-nested-vendored-trees` and `regen_goldens=true`. Verify `scanned commit:` is the branch head, and that the regenerated goldens match T003's prediction (SC-003). Record the result in `M/after.md`.
-- [ ] T016 Close-out:
+- [X] T015 Dispatch `public-corpus.yml` with `branch=1687-nested-vendored-trees` and `regen_goldens=true`. Verify `scanned commit:` is the branch head, and that the regenerated goldens match T003's prediction (SC-003). Record the result in `M/after.md`.
+- [X] T016 Close-out:
   - **File the follow-up issue (FR-004):** "join bundled trees to installed records, top-level or nested", citing the SDK's protobuf, abseil-cpp and re2 and the existing top-level cases.
   - **Then:** privacy-grep the branch diff and the fixture-repository commits, tick the tasks, and open the PR with "Refs #1819, #1532, #1534, #1543" and the attribution line.
 
