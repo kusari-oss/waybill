@@ -605,10 +605,12 @@ pub(crate) struct BinaryScan {
     /// UPX or similar packer signature if detected (R7). `None`
     /// means no packer recognised; the linkage list is complete.
     pub packer: Option<packer::PackerKind>,
-    /// Exported dynamic-symbol names from ELF `.dynsym` — fed to the
-    /// symbol-fingerprint scanner (milestone 096 FR-004). Empty for
-    /// non-ELF binaries, ELF binaries with no `.dynsym`, and ELF
-    /// binaries whose dynamic-symbol set is fully stripped.
+    /// The symbol names this file DEFINES, fed to every symbol-fingerprint
+    /// matcher (milestone 096 FR-004; spec 1688, #1814): ELF `.dynsym`
+    /// entries that are not undefined, Mach-O global symbols that are not
+    /// undefined (leading `_` stripped), PE export names. Imports are left
+    /// out: a program that calls a library does not contain it. Empty for
+    /// fat Mach-O and for files with no such symbols.
     pub symbol_names: Vec<String>,
     /// Spec 1685 (research R3): the ELF `.dynsym` entries this file
     /// DEFINES (not undefined). The bundled-library fingerprints match

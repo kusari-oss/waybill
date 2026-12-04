@@ -291,9 +291,16 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // fingerprint scanner. Empty for binaries whose symbol table is
     // fully stripped.
     //
-    // - ELF: read `.dynsym` directly. Names match the C convention
-    //   (`crc32`, `OPENSSL_init_ssl`, …) so the fingerprint records
-    //   match verbatim.
+    // Spec 1688 (#1814): only symbols the file DEFINES. A program that
+    // calls a library lists that library's functions as undefined
+    // (imported) symbols; counting them reported every caller as
+    // containing the library. Every fingerprint matcher reads this list
+    // (the built-in 7, the external corpus's v1 records and its v2
+    // matcher), so all follow the one rule.
+    //
+    // - ELF: read `.dynsym` directly, undefined entries dropped. Names
+    //   match the C convention (`crc32`, `OPENSSL_init_ssl`, …) so the
+    //   fingerprint records match verbatim.
     //
     // - Mach-O: read the dynamic symbol table the same way (the
     //   `object` crate maps both to `dynamic_symbols()`). Mach-O
@@ -307,10 +314,11 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     //   distinct dispatch from ELF/Mach-O. Catches DLLs that
     //   re-export wrapped library APIs; stripped EXEs with no
     //   export table return empty.
-    let symbol_names = if class == "elf" {
+    let symbol_names: Vec<String> = if class == "elf" {
         use object::Object;
         use object::ObjectSymbol;
         file.dynamic_symbols()
+            .filter(|s| !s.is_undefined())
             .filter_map(|s| s.name().ok().map(str::to_string))
             .filter(|s| !s.is_empty())
             .collect()
@@ -321,9 +329,10 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         // local AND external symbols, distinguished by `N_EXT`
         // (which `object` exposes as `is_global()`). Iterate the
         // full symbol table and filter to externals — those are the
-        // analog of ELF's `.dynsym` entries.
+        // analog of ELF's `.dynsym` entries — that are defined: an
+        // import is an `N_UNDF` external (spec 1688).
         file.symbols()
-            .filter(|s| s.is_global())
+            .filter(|s| s.is_global() && !s.is_undefined())
             .filter_map(|s| s.name().ok().map(str::to_string))
             .filter(|s| !s.is_empty())
             .map(|s| strip_macho_underscore_prefix(&s).to_string())
@@ -335,23 +344,18 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     };
 
     // Spec 1685 (research R3): the `.dynsym` names this ELF file defines,
-    // for the bundled-library fingerprints (FR-012). ELF only.
+    // for the bundled-library fingerprints (FR-012). ELF only: since spec
+    // 1688 that is exactly `symbol_names` on ELF.
     let defined_symbols: Vec<String> = if class == "elf" {
-        use object::Object;
-        use object::ObjectSymbol;
-        file.dynamic_symbols()
-            .filter(|s| !s.is_undefined())
-            .filter_map(|s| s.name().ok().map(str::to_string))
-            .filter(|s| !s.is_empty())
-            .collect()
+        symbol_names.clone()
     } else {
         Vec::new()
     };
 
     // Spec 1644 FR-003 (research R3): the anchor symbols this binary
-    // DEFINES. `symbol_names` above keeps imports too (an ELF `.dynsym`
-    // lists both), and it feeds the fingerprint, so it is left as it is; a
-    // program that merely links liblzma must not anchor it.
+    // DEFINES; a program that merely links liblzma must not anchor it.
+    // (Since spec 1688 `symbol_names` holds defined symbols too; the
+    // anchors keep their own per-table reading for the binding.)
     let mut anchor_symbols: Vec<AnchorSymbol> = {
         use super::version_strings::ANCHOR_SYMBOLS;
         use object::Object;

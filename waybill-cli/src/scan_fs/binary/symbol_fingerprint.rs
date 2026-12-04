@@ -241,8 +241,9 @@ pub(crate) fn bundled_records() -> Vec<super::fingerprints::FingerprintRecord> {
 /// Match the binary's dynamic-symbol set against the v1 fingerprint
 /// table. Returns one entry per matched library.
 ///
-/// `symbol_names` is a slice of exported-symbol names (the values
-/// the caller pulled from ELF `.dynsym`). Empty slice → empty result.
+/// `symbol_names` is a slice of the names the binary defines
+/// (`BinaryScan::symbol_names`; spec 1688: imports are not in it).
+/// Empty slice → empty result.
 ///
 /// Milestone 108: this is now a thin wrapper around `scan_with_corpus`
 /// that always uses the bundled fallback (`stamp_corpus_sha = false`).

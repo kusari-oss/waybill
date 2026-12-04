@@ -1,0 +1,256 @@
+{
+ "fingerprints": {
+  "expat": {
+   "required": 6,
+   "symbols": [
+    "XML_ErrorString",
+    "XML_ExpatVersion",
+    "XML_GetBuffer",
+    "XML_GetCurrentLineNumber",
+    "XML_GetErrorCode",
+    "XML_Parse",
+    "XML_ParseBuffer",
+    "XML_ParserCreate",
+    "XML_ParserFree",
+    "XML_SetCharacterDataHandler",
+    "XML_SetElementHandler",
+    "XML_SetUserData"
+   ]
+  },
+  "gmp": {
+   "required": 6,
+   "symbols": [
+    "__gmp_version",
+    "__gmpf_init",
+    "__gmpq_init",
+    "__gmpz_add",
+    "__gmpz_clear",
+    "__gmpz_get_str",
+    "__gmpz_init",
+    "__gmpz_mul",
+    "__gmpz_powm",
+    "__gmpz_set_str",
+    "__gmpz_tdiv_q"
+   ]
+  },
+  "libblkid": {
+   "required": 6,
+   "symbols": [
+    "blkid_do_probe",
+    "blkid_do_safeprobe",
+    "blkid_evaluate_tag",
+    "blkid_free_probe",
+    "blkid_get_cache",
+    "blkid_get_tag_value",
+    "blkid_new_probe",
+    "blkid_new_probe_from_filename",
+    "blkid_probe_enable_superblocks",
+    "blkid_probe_lookup_value",
+    "blkid_probe_set_device",
+    "blkid_put_cache"
+   ]
+  },
+  "libcap": {
+   "required": 6,
+   "symbols": [
+    "cap_clear",
+    "cap_compare",
+    "cap_free",
+    "cap_from_text",
+    "cap_get_flag",
+    "cap_get_proc",
+    "cap_init",
+    "cap_set_flag",
+    "cap_set_proc",
+    "cap_to_text"
+   ]
+  },
+  "libdrm": {
+   "required": 6,
+   "symbols": [
+    "drmClose",
+    "drmCommandWriteRead",
+    "drmFreeDevices",
+    "drmFreeVersion",
+    "drmGetDevices2",
+    "drmGetVersion",
+    "drmIoctl",
+    "drmModeFreeResources",
+    "drmModeGetResources",
+    "drmOpen",
+    "drmPrimeFDToHandle",
+    "drmPrimeHandleToFD"
+   ]
+  },
+  "libdw": {
+   "required": 6,
+   "symbols": [
+    "dwarf_attr",
+    "dwarf_begin",
+    "dwarf_diename",
+    "dwarf_end",
+    "dwarf_formstring",
+    "dwarf_nextcu",
+    "dwarf_offdie",
+    "dwarf_tag",
+    "dwfl_begin",
+    "dwfl_end",
+    "dwfl_errmsg",
+    "dwfl_report_elf"
+   ]
+  },
+  "libelf": {
+   "required": 6,
+   "symbols": [
+    "elf_begin",
+    "elf_end",
+    "elf_errmsg",
+    "elf_errno",
+    "elf_getdata",
+    "elf_getshdrstrndx",
+    "elf_kind",
+    "elf_nextscn",
+    "elf_strptr",
+    "elf_version",
+    "gelf_getehdr",
+    "gelf_getshdr"
+   ]
+  },
+  "liblzma": {
+   "required": 6,
+   "symbols": [
+    "lzma_alone_decoder",
+    "lzma_auto_decoder",
+    "lzma_code",
+    "lzma_crc32",
+    "lzma_crc64",
+    "lzma_easy_buffer_encode",
+    "lzma_easy_encoder",
+    "lzma_end",
+    "lzma_stream_buffer_decode",
+    "lzma_stream_decoder",
+    "lzma_version_number",
+    "lzma_version_string"
+   ]
+  },
+  "libmount": {
+   "required": 6,
+   "symbols": [
+    "mnt_context_mount",
+    "mnt_context_umount",
+    "mnt_free_context",
+    "mnt_free_fs",
+    "mnt_free_table",
+    "mnt_fs_get_source",
+    "mnt_fs_get_target",
+    "mnt_new_context",
+    "mnt_new_fs",
+    "mnt_new_table",
+    "mnt_table_find_target",
+    "mnt_table_parse_mtab"
+   ]
+  },
+  "libnl": {
+   "required": 6,
+   "symbols": [
+    "nl_cache_free",
+    "nl_close",
+    "nl_connect",
+    "nl_geterror",
+    "nl_recvmsgs_default",
+    "nl_send_auto",
+    "nl_socket_alloc",
+    "nl_socket_free",
+    "nla_put",
+    "nlmsg_alloc",
+    "nlmsg_free",
+    "nlmsg_put"
+   ]
+  },
+  "libva": {
+   "required": 6,
+   "symbols": [
+    "vaCreateBuffer",
+    "vaCreateConfig",
+    "vaCreateContext",
+    "vaDestroyBuffer",
+    "vaDestroyConfig",
+    "vaDestroyContext",
+    "vaDestroySurfaces",
+    "vaErrorStr",
+    "vaInitialize",
+    "vaQueryConfigProfiles",
+    "vaTerminate"
+   ]
+  },
+  "mpfr": {
+   "required": 6,
+   "symbols": [
+    "mpfr_add",
+    "mpfr_clear",
+    "mpfr_div",
+    "mpfr_exp",
+    "mpfr_get_d",
+    "mpfr_get_version",
+    "mpfr_init2",
+    "mpfr_log",
+    "mpfr_mul",
+    "mpfr_set_d",
+    "mpfr_sqrt",
+    "mpfr_strtofr"
+   ]
+  },
+  "ncurses": {
+   "required": 6,
+   "symbols": [
+    "delwin",
+    "endwin",
+    "init_pair",
+    "initscr",
+    "newwin",
+    "start_color",
+    "waddch",
+    "waddnstr",
+    "wgetch",
+    "wmove",
+    "wrefresh"
+   ]
+  },
+  "numactl": {
+   "required": 6,
+   "symbols": [
+    "numa_alloc_onnode",
+    "numa_available",
+    "numa_bitmask_alloc",
+    "numa_bitmask_free",
+    "numa_free",
+    "numa_max_node",
+    "numa_node_of_cpu",
+    "numa_node_size64",
+    "numa_num_configured_nodes",
+    "numa_run_on_node",
+    "numa_set_membind",
+    "numa_set_preferred"
+   ]
+  },
+  "zstd": {
+   "required": 6,
+   "symbols": [
+    "ZSTD_compress",
+    "ZSTD_compressStream2",
+    "ZSTD_createCCtx",
+    "ZSTD_createDCtx",
+    "ZSTD_decompress",
+    "ZSTD_decompressStream",
+    "ZSTD_freeCCtx",
+    "ZSTD_freeDCtx",
+    "ZSTD_getErrorName",
+    "ZSTD_getFrameContentSize",
+    "ZSTD_isError",
+    "ZSTD_versionNumber"
+   ]
+  }
+ },
+ "source": "waybill specs/1685-bundled-lib-fingerprints/measurements/selection.json",
+ "source_sha256": "1082cb6d54ef172ce84b4c88db98b082ee3b2b0f4bbd1b677e03f0c86c006204"
+}

@@ -278,7 +278,7 @@ binary statically links.
 
 **Rules:**
 - **Defined symbols only.** A file matches only on ELF `.dynsym` symbols it *defines*, so a program that imports a library's API is not identified as that library.
-  - The 7-entry table keeps matching every `.dynsym` entry, imports included.
+  - Since spec 1688 (#1814) the 7-entry table and the external corpus follow the same rule, in ELF and Mach-O (a PE export is defined by construction).
   - Mach-O and PE files are not matched against this table.
 - **Every scan.** The table applies whether or not `--fingerprints-corpus` is in use. The external corpus replaces only the 7-entry table.
 - **No version.** A match gives `pkg:generic/<library>` with `waybill:evidence-kind = "symbol-fingerprint"` and `waybill:fingerprint-symbols-matched = "<n>/<total>"`. A version comes only from the embedded-version-string scanner or an installed-library record.

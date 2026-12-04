@@ -1,0 +1,496 @@
+{
+ "date": "2026-12-04T05:00:50+00:00",
+ "errors": [],
+ "inputs": {
+  "bundled15.json": "846c2802956453f075dbb422b6f71e23e87488a305dae349e7206453500cd90b",
+  "existing7.json": "fee4473e3b3525d80e38e62477c313214dcea906c24397d68b6a92730fe7ad1e"
+ },
+ "probe_sha256": "c50748bc4c22cc9397061ea7b8e052bc022cb20ca73754c47493840b87069f6a",
+ "records": [
+  {
+   "bundled15": {
+    "liblzma": 6
+   },
+   "existing7": {
+    "zlib": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "cmake/4.5.1/bin/ccmake",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "liblzma": 6
+   },
+   "existing7": {
+    "zlib": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "cmake/4.5.1/bin/cmake",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "liblzma": 6
+   },
+   "existing7": {
+    "zlib": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "cmake/4.5.1/bin/cpack",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "liblzma": 6
+   },
+   "existing7": {
+    "zlib": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "cmake/4.5.1/bin/ctest",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "openssl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "cryptography/50.0.2_2/lib/python3.14/site-packages/cryptography/hazmat/bindings/_rust.abi3.so",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "openssl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "cryptography/50.0.2_2/lib/python3.15/site-packages/cryptography/hazmat/bindings/_rust.abi3t.so",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 10,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "curl/8.23.0/bin/curl",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "curl/8.23.0/lib/libcurl.4.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "git/2.56.1/libexec/git-core/git-http-fetch",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "git/2.56.1/libexec/git-core/git-http-push",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "git/2.56.1/libexec/git-core/git-imap-send",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "git/2.56.1/libexec/git-core/git-remote-http",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "gmp": 11
+   },
+   "format": "macho",
+   "path": "gmp/6.3.0/lib/libgmp.10.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "gnupg/2.5.24_1/bin/gpg",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "gnutls/3.8.14/bin/gnutls-cli",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "gnutls/3.8.14/bin/gnutls-cli-debug",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "gnutls/3.8.14/bin/gnutls-serv",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "gnutls/3.8.14/lib/libgnutls.30.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "libpq/19.0/lib/libpq-oauth.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "mpfr": 12
+   },
+   "format": "macho",
+   "path": "mpfr/4.2.2/lib/libmpfr.6.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "node@24/24.22.3_1/lib/libnode.137.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "zstd": 12
+   },
+   "format": "macho",
+   "path": "p7zip/17.06/lib/p7zip/7z.so",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "pcre2/10.49/bin/pcre2grep",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "pcre2/10.49/bin/pcre2test",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "pcre2/10.49/lib/libpcre2-8.0.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/lib-dynload/_sqlite3.cpython-314-darwin.so",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/lib-dynload/_sqlite3.cpython-315-darwin.so",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "sqlite/3.54.1/bin/sqlite3",
+   "root": "brew-cellar"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "macho",
+   "path": "sqlite/3.54.1/lib/libsqlite3.3.54.1.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "liblzma": 12
+   },
+   "format": "macho",
+   "path": "xz/5.8.4/lib/liblzma.5.dylib",
+   "root": "brew-cellar"
+  },
+  {
+   "bundled15": {
+    "zstd": 12
+   },
+   "format": "macho",
+   "path": "zstd/1.5.7_1/lib/libzstd.1.5.7.dylib",
+   "root": "brew-cellar"
+  }
+ ],
+ "roots": {
+  "brew-cellar": {
+   "bundled15_macho_pe": [
+    "cmake/4.5.1/bin/ccmake -> liblzma",
+    "cmake/4.5.1/bin/cmake -> liblzma",
+    "cmake/4.5.1/bin/cpack -> liblzma",
+    "cmake/4.5.1/bin/ctest -> liblzma",
+    "gmp/6.3.0/lib/libgmp.10.dylib -> gmp",
+    "mpfr/4.2.2/lib/libmpfr.6.dylib -> mpfr",
+    "p7zip/17.06/lib/p7zip/7z.so -> zstd",
+    "xz/5.8.4/lib/liblzma.5.dylib -> liblzma",
+    "zstd/1.5.7_1/lib/libzstd.1.5.7.dylib -> zstd"
+   ],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [
+     "cmake/4.5.1/bin/ccmake -> zlib",
+     "cmake/4.5.1/bin/cmake -> zlib",
+     "cmake/4.5.1/bin/cpack -> zlib",
+     "cmake/4.5.1/bin/ctest -> zlib",
+     "cryptography/50.0.2_2/lib/python3.14/site-packages/cryptography/hazmat/bindings/_rust.abi3.so -> openssl",
+     "cryptography/50.0.2_2/lib/python3.15/site-packages/cryptography/hazmat/bindings/_rust.abi3t.so -> openssl",
+     "curl/8.23.0/bin/curl -> libcurl",
+     "git/2.56.1/libexec/git-core/git-http-fetch -> libcurl",
+     "git/2.56.1/libexec/git-core/git-http-push -> libcurl",
+     "git/2.56.1/libexec/git-core/git-imap-send -> libcurl",
+     "git/2.56.1/libexec/git-core/git-remote-http -> libcurl",
+     "gnupg/2.5.24_1/bin/gpg -> sqlite",
+     "gnutls/3.8.14/bin/gnutls-cli -> gnutls",
+     "gnutls/3.8.14/bin/gnutls-cli-debug -> gnutls",
+     "gnutls/3.8.14/bin/gnutls-serv -> gnutls",
+     "libpq/19.0/lib/libpq-oauth.dylib -> libcurl",
+     "node@24/24.22.3_1/lib/libnode.137.dylib -> sqlite",
+     "pcre2/10.49/bin/pcre2grep -> pcre2",
+     "pcre2/10.49/bin/pcre2test -> pcre2",
+     "python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/lib-dynload/_sqlite3.cpython-314-darwin.so -> sqlite",
+     "python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/lib-dynload/_sqlite3.cpython-315-darwin.so -> sqlite"
+    ],
+    "match_any": 26,
+    "match_defined": 5
+   },
+   "found": {
+    "elf": 2,
+    "fat": 30,
+    "macho": 1333,
+    "pe": 21,
+    "unread_no_tool": 23,
+    "walk_errors": 0
+   },
+   "read": {
+    "macho": 1333
+   }
+  },
+  "usr-bin": {
+   "bundled15_macho_pe": [],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [],
+    "match_any": 0,
+    "match_defined": 0
+   },
+   "found": {
+    "elf": 0,
+    "fat": 625,
+    "macho": 7,
+    "pe": 0,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "macho": 7
+   }
+  },
+  "usr-lib": {
+   "bundled15_macho_pe": [],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [],
+    "match_any": 0,
+    "match_defined": 0
+   },
+   "found": {
+    "elf": 0,
+    "fat": 97,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   }
+  },
+  "usr-libexec": {
+   "bundled15_macho_pe": [],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [],
+    "match_any": 0,
+    "match_defined": 0
+   },
+   "found": {
+    "elf": 0,
+    "fat": 561,
+    "macho": 21,
+    "pe": 0,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "macho": 21
+   }
+  }
+ },
+ "tools": {
+  "macho": {
+   "path": "/usr/bin/nm",
+   "version": "llvm-nm, compatible with GNU nm"
+  }
+ }
+}

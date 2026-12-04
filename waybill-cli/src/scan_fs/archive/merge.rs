@@ -14,6 +14,9 @@ use waybill_common::resolution::ResolvedComponent;
 use super::MEMBER_SEPARATOR;
 use crate::scan_fs::ScanResult;
 
+/// The prefix of a main-module source marker (`path+file://<absolute dir>`).
+const PATH_FILE_MARKER: &str = "path+file://";
+
 /// Where a sub-scan's tree sits: its scratch directory, and the archive's
 /// occurrence path in the parent's terms.
 pub(crate) struct Mount<'a> {
@@ -29,9 +32,23 @@ pub(crate) struct Mount<'a> {
 impl Mount<'_> {
     /// A root-relative string from the sub-scan, in the parent's terms.
     /// An empty value (a sentinel some readers use) is kept as is.
+    ///
+    /// A `path+file://<absolute dir>` main-module marker (#1826) stays a
+    /// marker: readers keep it absolute in memory and it is made
+    /// root-relative only at emission (`sbom_path::relativize_path_file_marker`).
+    /// One under the scratch directory is moved under the parent's root, as
+    /// [`Mount::path`] moves a path, so emission gives `<archive>!/<…>`; any
+    /// other marker is left as it is.
     pub(crate) fn rel_str(&self, value: &str) -> String {
         if value.is_empty() {
             return String::new();
+        }
+        if let Some(abs) = value.strip_prefix(PATH_FILE_MARKER) {
+            let path = Path::new(abs);
+            if path.is_absolute() && path.starts_with(self.scratch) {
+                return format!("{PATH_FILE_MARKER}{}", self.path(path).display());
+            }
+            return value.to_string();
         }
         let path = Path::new(value);
         if path.is_absolute() {
@@ -49,7 +66,8 @@ impl Mount<'_> {
     pub(crate) fn path(&self, value: &Path) -> PathBuf {
         if value.is_absolute() {
             match value.strip_prefix(self.scratch) {
-                Ok(inner) => self.root.join(self.mounted()).join(inner),
+                Ok(inner) if inner.as_os_str().is_empty() => self.root.join(self.mounted()),
+            Ok(inner) => self.root.join(self.mounted()).join(inner),
                 Err(_) => value.to_path_buf(),
             }
         } else {
@@ -303,6 +321,19 @@ mod tests {
         assert_eq!(m.rel_str("/usr/bin/jq"), "pkg/a.tar!/usr/bin/jq");
         assert_eq!(m.rel_str("/s/1/lib/x"), "pkg/a.tar!/lib/x");
         assert_eq!(m.rel_str(""), "");
+    }
+
+    /// #1826: a main-module marker under the scratch directory moves under
+    /// the parent's root, staying a marker; any other marker is unchanged.
+    #[test]
+    fn rewrites_path_file_markers() {
+        let (root, scratch) = (Path::new("/r"), Path::new("/s/1"));
+        let m = mount(root, scratch);
+        let moved = |inner: &str| format!("path+file://{}", Path::new("/r").join("pkg/a.tar!").join(inner).display());
+        assert_eq!(m.rel_str("path+file:///s/1"), format!("path+file://{}", Path::new("/r/pkg/a.tar!").display()));
+        assert_eq!(m.rel_str("path+file:///s/1/app"), moved("app"));
+        assert_eq!(m.rel_str("path+file:///elsewhere/x"), "path+file:///elsewhere/x");
+        assert_eq!(m.rel_str("path+file:///s/10"), "path+file:///s/10", "a sibling scratch is not this one");
     }
 
     #[test]

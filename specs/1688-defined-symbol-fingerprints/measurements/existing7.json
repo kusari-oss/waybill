@@ -1,0 +1,118 @@
+{
+ "source": "waybill-cli/src/scan_fs/binary/symbol_fingerprint.rs (unchanged since 86bce894; read at main 2e0a8c18)",
+ "source_sha256": "c902a90b4a99f5f0d9f90705c6b564f764222c4ad1ba8100e6ac7b1125fe7c82",
+ "fingerprints": [
+  {
+   "library": "openssl",
+   "symbols": [
+    "OPENSSL_init_ssl",
+    "OPENSSL_init_crypto",
+    "SSL_CTX_new",
+    "SSL_library_init",
+    "EVP_DigestInit_ex",
+    "EVP_EncryptInit_ex",
+    "RSA_new",
+    "BN_new",
+    "X509_new",
+    "ERR_get_error"
+   ],
+   "required": 8
+  },
+  {
+   "library": "zlib",
+   "symbols": [
+    "deflate",
+    "inflate",
+    "deflateInit_",
+    "inflateInit_",
+    "deflateEnd",
+    "inflateEnd",
+    "crc32",
+    "adler32",
+    "compress",
+    "uncompress"
+   ],
+   "required": 8
+  },
+  {
+   "library": "libcurl",
+   "symbols": [
+    "curl_easy_init",
+    "curl_easy_setopt",
+    "curl_easy_perform",
+    "curl_easy_cleanup",
+    "curl_easy_getinfo",
+    "curl_multi_init",
+    "curl_multi_add_handle",
+    "curl_global_init",
+    "curl_version",
+    "curl_slist_append"
+   ],
+   "required": 8
+  },
+  {
+   "library": "sqlite",
+   "symbols": [
+    "sqlite3_open",
+    "sqlite3_close",
+    "sqlite3_exec",
+    "sqlite3_prepare_v2",
+    "sqlite3_step",
+    "sqlite3_finalize",
+    "sqlite3_bind_int",
+    "sqlite3_column_text",
+    "sqlite3_errmsg",
+    "sqlite3_libversion"
+   ],
+   "required": 8
+  },
+  {
+   "library": "pcre",
+   "symbols": [
+    "pcre_compile",
+    "pcre_exec",
+    "pcre_free",
+    "pcre_study",
+    "pcre_get_substring",
+    "pcre_version",
+    "pcre_fullinfo",
+    "pcre_compile2",
+    "pcre_dfa_exec",
+    "pcre_jit_exec"
+   ],
+   "required": 8
+  },
+  {
+   "library": "pcre2",
+   "symbols": [
+    "pcre2_compile_8",
+    "pcre2_match_8",
+    "pcre2_match_data_create_8",
+    "pcre2_substring_get_byname_8",
+    "pcre2_substring_get_bynumber_8",
+    "pcre2_get_ovector_pointer_8",
+    "pcre2_code_free_8",
+    "pcre2_match_data_free_8",
+    "pcre2_compile_context_create_8",
+    "pcre2_set_compile_extra_options_8"
+   ],
+   "required": 8
+  },
+  {
+   "library": "gnutls",
+   "symbols": [
+    "gnutls_init",
+    "gnutls_deinit",
+    "gnutls_handshake",
+    "gnutls_record_send",
+    "gnutls_record_recv",
+    "gnutls_global_init",
+    "gnutls_global_deinit",
+    "gnutls_set_default_priority",
+    "gnutls_credentials_set",
+    "gnutls_session_set_ptr"
+   ],
+   "required": 8
+  }
+ ]
+}
