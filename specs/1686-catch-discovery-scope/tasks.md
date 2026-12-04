@@ -108,14 +108,14 @@
   - **M2:** declare without `shipped()`. Expect T009's not-shipped test to fail.
   - **M3:** `CtestDiscoveryScript` placed before `CtestDeclaration`. Expect T009's precedence test to fail.
 - [X] T014 Run the full gate. Require `GATE_RESULT=pass` and the `Summary` line, and check `git diff main -- Cargo.lock` adds no package (FR-007).
-- [ ] T015 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
+- [X] T015 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1686-catch-discovery-scope` and `base_ref=main`.
   - **Record in `M/after.md`:**
     - SC-001: C226 `unresolved` −54, `scoped.ctest-discovery-script` 54, and exactly the 54 named executables (0.485 GB) newly test-scoped, each carrying C62 `ctest-discovery-script`, by a join with T001's list;
     - SC-002: no other component changes scope or identity, by a component diff against `base.cdx.json`. Name the 24 helpers in T001's list explicitly: each must still be unscoped (FR-006);
     - SC-005: three branch runs identical once serial and timestamp are masked.
-- [ ] T016 Dispatch `public-corpus.yml` with `branch=1686-catch-discovery-scope` and `regen_goldens=true`. Verify `scanned commit:` is the branch head, and that the regenerated goldens equal the committed ones (SC-004: T003 predicted 0 changes). Record the result in `M/after.md`.
-- [ ] T017 Close-out: privacy-grep the branch diff and the fixture-repository commits, tick the tasks, and open the PR with "Refs #1574, #1564, #1543" and the attribution line.
+- [X] T016 Dispatch `public-corpus.yml` with `branch=1686-catch-discovery-scope` and `regen_goldens=true`. Verify `scanned commit:` is the branch head, and that the regenerated goldens equal the committed ones (SC-004: T003 predicted 0 changes). Record the result in `M/after.md`.
+- [X] T017 Close-out: privacy-grep the branch diff and the fixture-repository commits, tick the tasks, and open the PR with "Refs #1574, #1564, #1543" and the attribution line.
 
 ## Dependencies
 
