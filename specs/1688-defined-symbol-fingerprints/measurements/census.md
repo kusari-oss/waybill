@@ -11,7 +11,7 @@
 | `bundled15.json` | spec 1685's 15, symbols and required counts from its `selection.json` | `846c2802…` |
 | `census/linux.json` | the linux job: readelf 2.42 (Ubuntu 24.04) | `36e41111…` |
 | `census/macos.json` | the macos job: Apple `nm` (llvm-nm) | `968d9f38…` |
-| `census/windows.json` | the windows job: `llvm-readobj` (LLVM on the image) | `fae1fec2…` |
+| `census/windows.json` | the windows job: `llvm-readobj` (LLVM on the image). Committed with LF line endings (`.gitattributes`); the artifact as written on Windows, with CRLF, is `fae1fec2…` | `3311eb64…` |
 
 **The probe's hash on Windows** is `e4478646…`: the checkout converts line endings to CRLF, and hashing the committed file with CRLF endings gives that exact value.
 
