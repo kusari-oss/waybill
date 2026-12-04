@@ -713,7 +713,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         // Spec 1534 FR-006: C228, from the findings the binary scan reported.
         {
             let binaries = embedded_findings.values().filter(|f| !f.bundled.is_empty()).count();
-            let components: usize = embedded_findings.values().map(|f| f.bundled.len()).sum();
+            // Spec 1687: components after BUNDLED_ALIASES, as emitted.
+            let components: usize = embedded_findings.values().map(|f| f.bundled_components().len()).sum();
             let excluded: usize = embedded_findings.values().map(|f| f.bundled_excluded.len()).sum();
             if binaries > 0 || excluded > 0 {
                 bundled_source_trees = Some(

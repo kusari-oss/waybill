@@ -1,0 +1,6509 @@
+{
+ "archives": 822,
+ "chains": [
+  {
+   "chain": [
+    "grpc",
+    "boringssl-with-bazel"
+   ],
+   "files": [
+    "bin/rdcd",
+    "lib/librdc_client.so.1.3",
+    "lib/rdc/grpc/lib/libcrypto.a",
+    "lib/rdc/grpc/lib/libssl.a"
+   ],
+   "paths": 607
+  },
+  {
+   "chain": [
+    "grpc",
+    "protobuf"
+   ],
+   "files": [
+    "bin/rdcd",
+    "lib/librdc_client.so.1.3",
+    "lib/rdc/grpc/lib/libprotobuf-lite.a",
+    "lib/rdc/grpc/lib/libprotobuf.a",
+    "lib/rdc/grpc/lib/libprotoc.a"
+   ],
+   "paths": 263
+  },
+  {
+   "chain": [
+    "grpc",
+    "abseil-cpp"
+   ],
+   "files": [
+    "bin/rdcd",
+    "lib/librdc_client.so.1.3",
+    "lib/rdc/grpc/lib/libabsl_base.a",
+    "lib/rdc/grpc/lib/libabsl_cord.a",
+    "lib/rdc/grpc/lib/libabsl_cord_internal.a",
+    "lib/rdc/grpc/lib/libabsl_crc_internal.a",
+    "lib/rdc/grpc/lib/libabsl_debugging_internal.a",
+    "lib/rdc/grpc/lib/libabsl_die_if_null.a",
+    "lib/rdc/grpc/lib/libabsl_failure_signal_handler.a",
+    "lib/rdc/grpc/lib/libabsl_flags_internal.a",
+    "lib/rdc/grpc/lib/libabsl_flags_parse.a",
+    "lib/rdc/grpc/lib/libabsl_flags_usage.a",
+    "lib/rdc/grpc/lib/libabsl_graphcycles_internal.a",
+    "lib/rdc/grpc/lib/libabsl_hashtablez_sampler.a",
+    "lib/rdc/grpc/lib/libabsl_kernel_timeout_internal.a",
+    "lib/rdc/grpc/lib/libabsl_log_flags.a",
+    "lib/rdc/grpc/lib/libabsl_log_globals.a",
+    "lib/rdc/grpc/lib/libabsl_log_internal_globals.a",
+    "lib/rdc/grpc/lib/libabsl_log_internal_log_sink_set.a",
+    "lib/rdc/grpc/lib/libabsl_log_internal_message.a",
+    "lib/rdc/grpc/lib/libabsl_malloc_internal.a",
+    "lib/rdc/grpc/lib/libabsl_random_internal_distribution_test_util.a",
+    "lib/rdc/grpc/lib/libabsl_random_internal_seed_material.a",
+    "lib/rdc/grpc/lib/libabsl_raw_hash_set.a",
+    "lib/rdc/grpc/lib/libabsl_statusor.a",
+    "lib/rdc/grpc/lib/libabsl_strings.a",
+    "lib/rdc/grpc/lib/libabsl_strings_internal.a",
+    "lib/rdc/grpc/lib/libabsl_symbolize.a",
+    "lib/rdc/grpc/lib/libabsl_synchronization.a",
+    "lib/rdc/grpc/lib/libabsl_time.a"
+   ],
+   "paths": 98
+  },
+  {
+   "chain": [
+    "grpc",
+    "re2"
+   ],
+   "files": [
+    "bin/rdcd",
+    "lib/librdc_client.so.1.3",
+    "lib/rdc/grpc/lib/libre2.a"
+   ],
+   "paths": 44
+  },
+  {
+   "chain": [
+    "grpc",
+    "boringssl-with-bazel",
+    "fiat"
+   ],
+   "files": [
+    "lib/rdc/grpc/lib/libcrypto.a"
+   ],
+   "paths": 4
+  },
+  {
+   "chain": [
+    "timemory",
+    "gotcha"
+   ],
+   "files": [
+    "lib/rocprofiler-systems/libgotcha.so.2.4.2"
+   ],
+   "paths": 4
+  }
+ ],
+ "date": "2026-12-04T02:30:25+00:00",
+ "elf_files": 1708,
+ "probe_sha256": "6e163dbd4f32c64b2e8be9998c3f37299f6559813450a6bc128ca854016c0902",
+ "records": [
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 186,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/digest/digest_extra.cc"
+    },
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 30,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/coded_stream.cc"
+    },
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 29,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/random/internal/seed_material.cc"
+    },
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 11,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/re2.cc"
+    }
+   ],
+   "identity_strings": [
+    "BoringSSL",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_bitstr.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_d2i_fp.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_gentm.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_i2d_fp.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_int.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_mbstr.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_object.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strex.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strnid.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_time.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn1_lib.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn_pack.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_dec.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_enc.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_new.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_utl.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio_mem.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/file.cc"
+   ],
+   "member": null,
+   "path": "bin/rdcd"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 186,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/digest/digest_extra.cc"
+    },
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 30,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/coded_stream.cc"
+    },
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 29,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/random/internal/seed_material.cc"
+    },
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 11,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/re2.cc"
+    }
+   ],
+   "identity_strings": [
+    "BoringSSL",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_bitstr.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_d2i_fp.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_gentm.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_i2d_fp.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_int.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_mbstr.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_object.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strex.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strnid.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_time.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn1_lib.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn_pack.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_dec.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_enc.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_new.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_utl.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio_mem.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/file.cc"
+   ],
+   "member": null,
+   "path": "lib/librdc_client.so.1.3"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/base/internal/sysinfo.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "sysinfo.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_base.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/cord.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "cord.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_cord.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/internal/cord_internal.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "cord_internal.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_cord_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/internal/cord_rep_btree.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "cord_rep_btree.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_cord_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/crc/internal/crc.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "crc.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_crc_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/debugging/internal/address_is_readable.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "address_is_readable.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_debugging_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/debugging/internal/elf_mem_image.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "elf_mem_image.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_debugging_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/debugging/internal/vdso_support.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "vdso_support.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_debugging_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/log/die_if_null.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "die_if_null.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_die_if_null.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/debugging/failure_signal_handler.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "failure_signal_handler.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_failure_signal_handler.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/flags/internal/flag.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "flag.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_flags_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/flags/parse.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "parse.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_flags_parse.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/flags/usage.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "usage.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_flags_usage.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/internal/graphcycles.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "graphcycles.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_graphcycles_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "hashtablez_sampler.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_hashtablez_sampler.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/internal/kernel_timeout.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "kernel_timeout.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_kernel_timeout_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/log/flags.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "flags.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_log_flags.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/log/globals.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "globals.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_log_globals.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/log/internal/globals.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "globals.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_log_internal_globals.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/log/internal/log_sink_set.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "log_sink_set.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_log_internal_log_sink_set.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/log/internal/log_message.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "log_message.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_log_internal_message.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/base/internal/low_level_alloc.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "low_level_alloc.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_malloc_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/random/internal/distribution_test_util.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "distribution_test_util.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_random_internal_distribution_test_util.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/random/internal/seed_material.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "seed_material.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_random_internal_seed_material.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/container/internal/raw_hash_set.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "raw_hash_set.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_raw_hash_set.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/status/statusor.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "statusor.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_statusor.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/escaping.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "escaping.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_strings.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/numbers.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "numbers.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_strings.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/str_split.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "str_split.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_strings.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/substitute.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "substitute.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_strings.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/strings/internal/escaping.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "escaping.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_strings_internal.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "symbolize.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_symbolize.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/barrier.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "barrier.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_synchronization.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/blocking_counter.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "blocking_counter.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_synchronization.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/internal/futex_waiter.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "futex_waiter.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_synchronization.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/internal/pthread_waiter.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "pthread_waiter.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_synchronization.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/internal/sem_waiter.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "sem_waiter.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_synchronization.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/synchronization/mutex.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "mutex.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_synchronization.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "abseil-cpp"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/abseil-cpp/absl/time/internal/get_current_time_posix.inc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "clock.cc.o",
+   "path": "lib/rdc/grpc/lib/libabsl_time.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/hrss/asm/poly_rq_mul.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/hrss/asm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/hrss/asm/poly_rq_mul.S"
+   ],
+   "member": "poly_rq_mul.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aes-gcm-avx2-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aes-gcm-avx2-x86_64-linux.S"
+   ],
+   "member": "aes-gcm-avx2-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aes-gcm-avx512-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aes-gcm-avx512-x86_64-linux.S"
+   ],
+   "member": "aes-gcm-avx512-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aesni-gcm-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aesni-gcm-x86_64-linux.S"
+   ],
+   "member": "aesni-gcm-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aesni-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/aesni-x86_64-linux.S"
+   ],
+   "member": "aesni-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/ghash-ssse3-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/ghash-ssse3-x86_64-linux.S"
+   ],
+   "member": "ghash-ssse3-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/ghash-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/ghash-x86_64-linux.S"
+   ],
+   "member": "ghash-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/p256-x86_64-asm-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/p256-x86_64-asm-linux.S"
+   ],
+   "member": "p256-x86_64-asm-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/p256_beeu-x86_64-asm-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/p256_beeu-x86_64-asm-linux.S"
+   ],
+   "member": "p256_beeu-x86_64-asm-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/rdrand-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/rdrand-x86_64-linux.S"
+   ],
+   "member": "rdrand-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/rsaz-avx2-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/rsaz-avx2-linux.S"
+   ],
+   "member": "rsaz-avx2-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/sha1-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/sha1-x86_64-linux.S"
+   ],
+   "member": "sha1-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/sha256-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/sha256-x86_64-linux.S"
+   ],
+   "member": "sha256-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/sha512-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/sha512-x86_64-linux.S"
+   ],
+   "member": "sha512-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/vpaes-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/vpaes-x86_64-linux.S"
+   ],
+   "member": "vpaes-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/x86_64-mont-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/x86_64-mont-linux.S"
+   ],
+   "member": "x86_64-mont-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/x86_64-mont5-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/bcm/x86_64-mont5-linux.S"
+   ],
+   "member": "x86_64-mont5-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/aes128gcmsiv-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/aes128gcmsiv-x86_64-linux.S"
+   ],
+   "member": "aes128gcmsiv-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/chacha-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/chacha-x86_64-linux.S"
+   ],
+   "member": "chacha-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/chacha20_poly1305_x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/chacha20_poly1305_x86_64-linux.S"
+   ],
+   "member": "chacha20_poly1305_x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/md5-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/crypto/md5-x86_64-linux.S"
+   ],
+   "member": "md5-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/test_support/trampoline-x86_64-linux.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/test_support",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/gen/test_support/trampoline-x86_64-linux.S"
+   ],
+   "member": "trampoline-x86_64-linux.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel",
+      "fiat"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_curve25519_adx_mul.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_curve25519_adx_mul.S"
+   ],
+   "member": "fiat_curve25519_adx_mul.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel",
+      "fiat"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_curve25519_adx_square.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_curve25519_adx_square.S"
+   ],
+   "member": "fiat_curve25519_adx_square.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel",
+      "fiat"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_p256_adx_mul.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_p256_adx_mul.S"
+   ],
+   "member": "fiat_p256_adx_mul.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel",
+      "fiat"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_p256_adx_sqr.S"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/third_party/fiat/asm/fiat_p256_adx_sqr.S"
+   ],
+   "member": "fiat_p256_adx_sqr.S.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_bitstr.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_bitstr.cc"
+   ],
+   "member": "a_bitstr.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_bool.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_bool.cc"
+   ],
+   "member": "a_bool.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_d2i_fp.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_d2i_fp.cc"
+   ],
+   "member": "a_d2i_fp.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_gentm.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_gentm.cc"
+   ],
+   "member": "a_gentm.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_i2d_fp.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_i2d_fp.cc"
+   ],
+   "member": "a_i2d_fp.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_int.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_int.cc"
+   ],
+   "member": "a_int.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_mbstr.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_mbstr.cc"
+   ],
+   "member": "a_mbstr.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_object.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_object.cc"
+   ],
+   "member": "a_object.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strex.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strex.cc"
+   ],
+   "member": "a_strex.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strnid.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_strnid.cc"
+   ],
+   "member": "a_strnid.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_time.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/a_time.cc"
+   ],
+   "member": "a_time.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn1_lib.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn1_lib.cc"
+   ],
+   "member": "asn1_lib.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn_pack.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/asn_pack.cc"
+   ],
+   "member": "asn_pack.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_dec.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_dec.cc"
+   ],
+   "member": "tasn_dec.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_enc.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_enc.cc"
+   ],
+   "member": "tasn_enc.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_new.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_new.cc"
+   ],
+   "member": "tasn_new.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_utl.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/asn1/tasn_utl.cc"
+   ],
+   "member": "tasn_utl.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio.cc"
+   ],
+   "member": "bio.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio_mem.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/bio_mem.cc"
+   ],
+   "member": "bio_mem.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/connect.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/connect.cc"
+   ],
+   "member": "connect.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/file.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/file.cc"
+   ],
+   "member": "file.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/pair.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/pair.cc"
+   ],
+   "member": "pair.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/socket_helper.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bio/socket_helper.cc"
+   ],
+   "member": "socket_helper.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/bn_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/bn_asn1.cc"
+   ],
+   "member": "bn_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/convert.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/convert.cc"
+   ],
+   "member": "convert.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/exponentiation.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/exponentiation.cc"
+   ],
+   "member": "exponentiation.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/sqrt.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bn/sqrt.cc"
+   ],
+   "member": "sqrt.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/buf/buf.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/buf/buf.cc"
+   ],
+   "member": "buf.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bytestring/cbb.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/bytestring/cbb.cc"
+   ],
+   "member": "cbb.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_aesctrhmac.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_aesctrhmac.cc"
+   ],
+   "member": "e_aesctrhmac.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_aeseax.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_aeseax.cc"
+   ],
+   "member": "e_aeseax.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_aesgcmsiv.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_aesgcmsiv.cc"
+   ],
+   "member": "e_aesgcmsiv.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_chacha20poly1305.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_chacha20poly1305.cc"
+   ],
+   "member": "e_chacha20poly1305.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_tls.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cipher/e_tls.cc"
+   ],
+   "member": "e_tls.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cms/cms.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/cms/cms.cc"
+   ],
+   "member": "cms.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/conf/conf.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/conf/conf.cc"
+   ],
+   "member": "conf.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [],
+   "identity_strings": [
+    "BoringSSL"
+   ],
+   "member": "crypto.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dh/dh_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dh/dh_asn1.cc"
+   ],
+   "member": "dh_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dh/params.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dh/params.cc"
+   ],
+   "member": "params.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/digest/digest_extra.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/digest/digest_extra.cc"
+   ],
+   "member": "digest_extra.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dsa/dsa.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dsa/dsa.cc"
+   ],
+   "member": "dsa.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dsa/dsa_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/dsa/dsa_asn1.cc"
+   ],
+   "member": "dsa_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ec/ec_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ec/ec_asn1.cc"
+   ],
+   "member": "ec_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ec/ec_derive.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ec/ec_derive.cc"
+   ],
+   "member": "ec_derive.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ec/hash_to_curve.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ec/hash_to_curve.cc"
+   ],
+   "member": "hash_to_curve.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ecdh/ecdh.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ecdh/ecdh.cc"
+   ],
+   "member": "ecdh.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ecdsa/ecdsa_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ecdsa/ecdsa_asn1.cc"
+   ],
+   "member": "ecdsa_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/evp.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/evp.cc"
+   ],
+   "member": "evp.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/evp_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/evp_asn1.cc"
+   ],
+   "member": "evp_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/evp_ctx.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/evp_ctx.cc"
+   ],
+   "member": "evp_ctx.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_dh.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_dh.cc"
+   ],
+   "member": "p_dh.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_dh_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_dh_asn1.cc"
+   ],
+   "member": "p_dh_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_dsa_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_dsa_asn1.cc"
+   ],
+   "member": "p_dsa_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ec.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ec.cc"
+   ],
+   "member": "p_ec.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ec_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ec_asn1.cc"
+   ],
+   "member": "p_ec_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ed25519.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ed25519.cc"
+   ],
+   "member": "p_ed25519.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ed25519_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_ed25519_asn1.cc"
+   ],
+   "member": "p_ed25519_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_hkdf.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_hkdf.cc"
+   ],
+   "member": "p_hkdf.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_rsa.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_rsa.cc"
+   ],
+   "member": "p_rsa.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_rsa_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_rsa_asn1.cc"
+   ],
+   "member": "p_rsa_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_x25519.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_x25519.cc"
+   ],
+   "member": "p_x25519.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_x25519_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/p_x25519_asn1.cc"
+   ],
+   "member": "p_x25519_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/print.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/print.cc"
+   ],
+   "member": "print.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/scrypt.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/evp/scrypt.cc"
+   ],
+   "member": "scrypt.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ex_data.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/ex_data.cc"
+   ],
+   "member": "ex_data.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 39,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/fipsmodule/bn/random.cc.inc"
+    }
+   ],
+   "identity_strings": [
+    "_ZL23boringssl_self_test_rsav",
+    "_ZL24boringssl_self_test_fastv",
+    "_ZL24boringssl_self_test_fastv.cold",
+    "_ZZ26boringssl_self_test_sha256E16kPlaintextSHA256",
+    "_ZZ26boringssl_self_test_sha256E6kInput",
+    "_ZZ26boringssl_self_test_sha512E16kPlaintextSHA512",
+    "_ZZ26boringssl_self_test_sha512E6kInput",
+    "_ZZ31boringssl_self_test_hmac_sha256E20kPlaintextHMACSHA256",
+    "_ZZ31boringssl_self_test_hmac_sha256E6kInput",
+    "_ZZL23boringssl_self_test_eccvE10kP256Point",
+    "_ZZL23boringssl_self_test_eccvE11kP256Scalar",
+    "_ZZL23boringssl_self_test_eccvE13kECDSASignSig",
+    "_ZZL23boringssl_self_test_eccvE15kECDSAVerifySig",
+    "_ZZL23boringssl_self_test_eccvE16kECDSASignDigest",
+    "_ZZL23boringssl_self_test_eccvE16kP256PointResult",
+    "_ZZL23boringssl_self_test_eccvE18kECDSAVerifyDigest",
+    "_ZZL23boringssl_self_test_rsavE14kRSASignDigest",
+    "_ZZL23boringssl_self_test_rsavE16kRSAVerifyDigest",
+    "_ZZL23boringssl_self_test_rsavE17kRSASignSignature",
+    "_ZZL23boringssl_self_test_rsavE19kRSAVerifySignature"
+   ],
+   "member": "bcm.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/hpke/hpke.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/hpke/hpke.cc"
+   ],
+   "member": "hpke.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/mem.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/mem.cc"
+   ],
+   "member": "mem.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/obj/obj.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/obj/obj.cc"
+   ],
+   "member": "obj.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_info.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_info.cc"
+   ],
+   "member": "pem_info.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_lib.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_lib.cc"
+   ],
+   "member": "pem_lib.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_oth.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_oth.cc"
+   ],
+   "member": "pem_oth.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_pk8.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_pk8.cc"
+   ],
+   "member": "pem_pk8.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_pkey.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pem/pem_pkey.cc"
+   ],
+   "member": "pem_pkey.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs7/pkcs7.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs7/pkcs7.cc"
+   ],
+   "member": "pkcs7.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs7/pkcs7_x509.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs7/pkcs7_x509.cc"
+   ],
+   "member": "pkcs7_x509.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs8/p5_pbev2.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs8/p5_pbev2.cc"
+   ],
+   "member": "p5_pbev2.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs8/pkcs8.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs8/pkcs8.cc"
+   ],
+   "member": "pkcs8.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs8/pkcs8_x509.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/pkcs8/pkcs8_x509.cc"
+   ],
+   "member": "pkcs8_x509.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/rsa/rsa_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/rsa/rsa_asn1.cc"
+   ],
+   "member": "rsa_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/rsa/rsa_crypt.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/rsa/rsa_crypt.cc"
+   ],
+   "member": "rsa_crypt.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/spake2plus/spake2plus.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/spake2plus/spake2plus.cc"
+   ],
+   "member": "spake2plus.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/stack/stack.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/stack/stack.cc"
+   ],
+   "member": "stack.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/trust_token/pmbtoken.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/trust_token/pmbtoken.cc"
+   ],
+   "member": "pmbtoken.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/trust_token/trust_token.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/trust_token/trust_token.cc"
+   ],
+   "member": "trust_token.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/trust_token/voprf.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/trust_token/voprf.cc"
+   ],
+   "member": "voprf.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/a_sign.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/a_sign.cc"
+   ],
+   "member": "a_sign.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/a_verify.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/a_verify.cc"
+   ],
+   "member": "a_verify.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/algorithm.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/algorithm.cc"
+   ],
+   "member": "algorithm.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/asn1_gen.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/asn1_gen.cc"
+   ],
+   "member": "asn1_gen.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/by_dir.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/by_dir.cc"
+   ],
+   "member": "by_dir.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/by_file.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/by_file.cc"
+   ],
+   "member": "by_file.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/i2d_pr.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/i2d_pr.cc"
+   ],
+   "member": "i2d_pr.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/policy.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/policy.cc"
+   ],
+   "member": "policy.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/rsa_pss.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/rsa_pss.cc"
+   ],
+   "member": "rsa_pss.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/t_crl.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/t_crl.cc"
+   ],
+   "member": "t_crl.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/t_req.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/t_req.cc"
+   ],
+   "member": "t_req.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/t_x509.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/t_x509.cc"
+   ],
+   "member": "t_x509.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_akey.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_akey.cc"
+   ],
+   "member": "v3_akey.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_alt.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_alt.cc"
+   ],
+   "member": "v3_alt.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_bcons.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_bcons.cc"
+   ],
+   "member": "v3_bcons.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_bitst.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_bitst.cc"
+   ],
+   "member": "v3_bitst.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_conf.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_conf.cc"
+   ],
+   "member": "v3_conf.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_cpols.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_cpols.cc"
+   ],
+   "member": "v3_cpols.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_crld.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_crld.cc"
+   ],
+   "member": "v3_crld.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_extku.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_extku.cc"
+   ],
+   "member": "v3_extku.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_ia5.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_ia5.cc"
+   ],
+   "member": "v3_ia5.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_info.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_info.cc"
+   ],
+   "member": "v3_info.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_lib.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_lib.cc"
+   ],
+   "member": "v3_lib.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_ncons.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_ncons.cc"
+   ],
+   "member": "v3_ncons.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_pcons.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_pcons.cc"
+   ],
+   "member": "v3_pcons.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_pmaps.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_pmaps.cc"
+   ],
+   "member": "v3_pmaps.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_prn.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_prn.cc"
+   ],
+   "member": "v3_prn.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_skey.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_skey.cc"
+   ],
+   "member": "v3_skey.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_utl.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/v3_utl.cc"
+   ],
+   "member": "v3_utl.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_att.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_att.cc"
+   ],
+   "member": "x509_att.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_cmp.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_cmp.cc"
+   ],
+   "member": "x509_cmp.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_obj.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_obj.cc"
+   ],
+   "member": "x509_obj.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_req.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_req.cc"
+   ],
+   "member": "x509_req.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_set.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_set.cc"
+   ],
+   "member": "x509_set.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_v3.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_v3.cc"
+   ],
+   "member": "x509_v3.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_vfy.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_vfy.cc"
+   ],
+   "member": "x509_vfy.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_vpm.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509_vpm.cc"
+   ],
+   "member": "x509_vpm.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509cset.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509cset.cc"
+   ],
+   "member": "x509cset.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509name.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509name.cc"
+   ],
+   "member": "x509name.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509rset.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509rset.cc"
+   ],
+   "member": "x509rset.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509spki.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x509spki.cc"
+   ],
+   "member": "x509spki.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_all.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_all.cc"
+   ],
+   "member": "x_all.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_crl.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_crl.cc"
+   ],
+   "member": "x_crl.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_name.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_name.cc"
+   ],
+   "member": "x_name.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_pubkey.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_pubkey.cc"
+   ],
+   "member": "x_pubkey.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_req.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_req.cc"
+   ],
+   "member": "x_req.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_x509.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/crypto/x509/x_x509.cc"
+   ],
+   "member": "x_x509.cc.o",
+   "path": "lib/rdc/grpc/lib/libcrypto.a"
+  },
+  {
+   "chains": [],
+   "identity_strings": [
+    "ssl_session_boringssl.cc"
+   ],
+   "member": "ssl_session_boringssl.cc.o",
+   "path": "lib/rdc/grpc/lib/libgrpc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/arena.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "arena.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/extension_set.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "extension_set.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/generated_message_tctable_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generated_message_tctable_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/generated_message_util.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generated_message_util.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/coded_stream.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "coded_stream.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/zero_copy_stream.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "zero_copy_stream.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "zero_copy_stream_impl.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "zero_copy_stream_impl_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/message_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/parse_context.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "parse_context.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/repeated_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "repeated_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/stubs/common.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "common.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/wire_format_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "wire_format_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf-lite.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/arena.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "arena.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/parser.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "parser.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/descriptor.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "descriptor.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/descriptor_database.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "descriptor_database.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/dynamic_message.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "dynamic_message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/extension_set.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "extension_set.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/extension_set_heavy.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "extension_set_heavy.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/feature_resolver.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "feature_resolver.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map_field.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generated_message_reflection.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/generated_message_tctable_gen.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generated_message_tctable_gen.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/generated_message_tctable_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generated_message_tctable_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/generated_message_util.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generated_message_util.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/internal_feature_helper.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "internal_feature_helper.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/coded_stream.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "coded_stream.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/printer.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "printer.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/zero_copy_stream.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "zero_copy_stream.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "zero_copy_stream_impl.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "zero_copy_stream_impl_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/json/internal/lexer.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "lexer.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/json/internal/descriptor_traits.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "parser.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/json/internal/descriptor_traits.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "unparser.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/json/internal/untyped_message.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "untyped_message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map_field.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/reflection_internal.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/message_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/parse_context.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "parse_context.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map_field.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "reflection_ops.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/repeated_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "repeated_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/stubs/common.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "common.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map_field.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "text_format.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/parse_context.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "unknown_field_set.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/util/field_comparator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "field_comparator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/util/field_mask_util.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "field_mask_util.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map_field.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_differencer.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/map_field.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "wire_format.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/wire_format_lite.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "wire_format_lite.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotobuf.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/code_generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "code_generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/command_line_interface.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "command_line_interface.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/printer.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "enum.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/descriptor.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "extension.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field_chunk.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "field_chunk.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field_generators/cord_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "cord_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field_generators/enum_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "enum_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 4,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field_generators/message_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field_generators/primitive_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "primitive_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field_generators/string_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "string_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/field_generators/string_view_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "string_view_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 4,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/file.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "file.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 5,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/helpers.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "helpers.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/ifndef_guard.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "ifndef_guard.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 4,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/printer.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/message_layout_helper.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_layout_helper.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/namespace_printer.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "namespace_printer.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/parse_function_generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "parse_function_generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/cpp/tracker.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "tracker.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/csharp/csharp_enum.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "csharp_enum.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/csharp/csharp_field_base.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "csharp_field_base.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/descriptor.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "csharp_helpers.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/context.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "context.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/file.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "file.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "enum_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/descriptor.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "extension.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "make_field_gens.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/full/message_builder.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_builder.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/full/primitive_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "primitive_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "string_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/helpers.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "helpers.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/internal_helpers.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "internal_helpers.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/lite/field_generator.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "enum_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/descriptor.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "extension.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "make_field_gens.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/lite/field_generator.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/generator_common.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/lite/message_builder.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_builder.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/lite/field_generator.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/lite/field_generator.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "primitive_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/lite/field_generator.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "string_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/java/name_resolver.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "name_resolver.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/printer.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/kotlin/message.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/io/printer.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "enum_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/extension.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "extension.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/file.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "file.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/helpers.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "helpers.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/helpers.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 3,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/message.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/helpers.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/names.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "names.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/helpers.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "oneof.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/objectivec/tf_decode_data.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "tf_decode_data.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/php/php_generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "php_generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/plugin.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "plugin.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/python/generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/python/pyi_generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "pyi_generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/retention.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "retention.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/ruby/ruby_generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "ruby_generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/accessors.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "accessors.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/default_value.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "default_value.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/map.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "map.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/repeated_field.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "repeated_field.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/singular_cord.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "singular_cord.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/singular_message.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "singular_message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/singular_scalar.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "singular_scalar.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/singular_string.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "singular_string.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/accessors/with_presence.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "with_presence.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/enum.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "enum.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/relative_path.h"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/message.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "message.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/naming.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "naming.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/oneof.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "oneof.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/relative_path.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "relative_path.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/rust_field_type.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "rust_field_type.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/rust/upb_helpers.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "upb_helpers.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/subprocess.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "subprocess.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/src/google/protobuf/compiler/versions.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "versions.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/upb_generator/minitable/generator.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "generator.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "protobuf"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/protobuf/upb_generator/plugin.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "plugin.cc.o",
+   "path": "lib/rdc/grpc/lib/libprotoc.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/bitstate.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "bitstate.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/compile.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "compile.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/dfa.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "dfa.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/filtered_re2.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "filtered_re2.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/mimics_pcre.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "mimics_pcre.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/nfa.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "nfa.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/onepass.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "onepass.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/parse.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "parse.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/prefilter.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "prefilter.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/prefilter_tree.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "prefilter_tree.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/re2.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "re2.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/regexp.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "regexp.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/set.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "set.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/simplify.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "simplify.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "re2"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/re2/re2/tostring.cc"
+    }
+   ],
+   "identity_strings": [],
+   "member": "tostring.cc.o",
+   "path": "lib/rdc/grpc/lib/libre2.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/bio_ssl.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/bio_ssl.cc"
+   ],
+   "member": "bio_ssl.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_both.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_both.cc"
+   ],
+   "member": "d1_both.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_lib.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_lib.cc"
+   ],
+   "member": "d1_lib.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_pkt.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_pkt.cc"
+   ],
+   "member": "d1_pkt.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_srtp.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/d1_srtp.cc"
+   ],
+   "member": "d1_srtp.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/dtls_method.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/dtls_method.cc"
+   ],
+   "member": "dtls_method.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/dtls_record.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/dtls_record.cc"
+   ],
+   "member": "dtls_record.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/encrypted_client_hello.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/encrypted_client_hello.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h"
+   ],
+   "member": "encrypted_client_hello.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/extensions.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/extensions.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h"
+   ],
+   "member": "extensions.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handoff.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handoff.cc",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h"
+   ],
+   "member": "handoff.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handshake.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handshake.cc"
+   ],
+   "member": "handshake.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handshake_client.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handshake_client.cc"
+   ],
+   "member": "handshake_client.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handshake_server.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/handshake_server.cc"
+   ],
+   "member": "handshake_server.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/s3_both.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/s3_both.cc"
+   ],
+   "member": "s3_both.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/s3_pkt.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/s3_pkt.cc"
+   ],
+   "member": "s3_pkt.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_aead_ctx.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_aead_ctx.cc"
+   ],
+   "member": "ssl_aead_ctx.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_asn1.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_asn1.cc"
+   ],
+   "member": "ssl_asn1.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_buffer.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_buffer.cc"
+   ],
+   "member": "ssl_buffer.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_cert.cc"
+   ],
+   "member": "ssl_cert.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_cipher.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_cipher.cc"
+   ],
+   "member": "ssl_cipher.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_credential.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_credential.cc"
+   ],
+   "member": "ssl_credential.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_file.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_file.cc"
+   ],
+   "member": "ssl_file.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_key_share.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_key_share.cc"
+   ],
+   "member": "ssl_key_share.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_lib.cc"
+   ],
+   "member": "ssl_lib.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 2,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_privkey.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/internal.h",
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_privkey.cc"
+   ],
+   "member": "ssl_privkey.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_session.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_session.cc"
+   ],
+   "member": "ssl_session.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_transcript.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_transcript.cc"
+   ],
+   "member": "ssl_transcript.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_versions.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_versions.cc"
+   ],
+   "member": "ssl_versions.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_x509.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/ssl_x509.cc"
+   ],
+   "member": "ssl_x509.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/t1_enc.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/t1_enc.cc"
+   ],
+   "member": "t1_enc.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_both.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_both.cc"
+   ],
+   "member": "tls13_both.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_client.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_client.cc"
+   ],
+   "member": "tls13_client.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_enc.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_enc.cc"
+   ],
+   "member": "tls13_enc.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_server.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls13_server.cc"
+   ],
+   "member": "tls13_server.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls_method.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls_method.cc"
+   ],
+   "member": "tls_method.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "grpc",
+      "boringssl-with-bazel"
+     ],
+     "count": 1,
+     "example": "/home/runner/_work/TheRock/TheRock/output/build/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls_record.cc"
+    }
+   ],
+   "identity_strings": [
+    "ild/third-party/grpc/source/third_party/boringssl-with-bazel/src/ssl/tls_record.cc"
+   ],
+   "member": "tls_record.cc.o",
+   "path": "lib/rdc/grpc/lib/libssl.a"
+  },
+  {
+   "chains": [
+    {
+     "chain": [
+      "timemory",
+      "gotcha"
+     ],
+     "count": 4,
+     "example": "/__w/TheRock/TheRock/rocm-systems/projects/rocprofiler-systems/external/timemory/external/gotcha/src/gotcha_dl.c"
+    }
+   ],
+   "identity_strings": [],
+   "member": null,
+   "path": "lib/rocprofiler-systems/libgotcha.so.2.4.2"
+  }
+ ]
+}

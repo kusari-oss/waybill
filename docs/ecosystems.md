@@ -89,7 +89,12 @@ package version files (`*ConfigVersion.cmake`, `*-config-version.cmake`) in
   the package. Separately, on every binary scan, each bundled tree a binary
   names (`third_party/<name>`, `_deps/<name>-src`, …) becomes a versionless
   component nested under it, counted by `waybill:bundled-source-trees`
-  (C228).
+  (C228). Since spec 1687 (#1819), every vendored directory in a path
+  counts, so a tree vendored inside another (gRPC's BoringSSL, under
+  `third_party/grpc/…/third_party/boringssl-with-bazel/`) is a bundled
+  tree too. A measured alias table, `BUNDLED_ALIASES`, names a tree whose
+  directory is a packaging name (`boringssl-with-bazel` → `boringssl`),
+  keeping the directory in `waybill:bundled-tree-directory` (C254).
 
 ## CMake declared datasets
 

@@ -786,6 +786,8 @@ spdx23_anno!(c251_spdx23, "waybill:embedded-device-code", component);
 spdx23_anno!(c252_spdx23, "waybill:archives-not-opened", document);
 // Spec 1685 (#1527): C253.
 spdx23_anno!(c253_spdx23, "waybill:record-declared-name", component);
+// Spec 1687 (#1819): C254.
+spdx23_anno!(c254_spdx23, "waybill:bundled-tree-directory", component);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
 spdx23_anno!(c194_spdx23_raw, "waybill:derivation", document);
 spdx23_anno!(c195_spdx23, "waybill:go-mod-why", document);

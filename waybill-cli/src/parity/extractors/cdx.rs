@@ -1073,6 +1073,8 @@ cdx_anno!(c251_cdx, "waybill:embedded-device-code", component);
 cdx_anno!(c252_cdx, "waybill:archives-not-opened", document);
 // Spec 1685 (#1527): C253 — a record renamed after the library its file is.
 cdx_anno!(c253_cdx, "waybill:record-declared-name", component);
+// Spec 1687 (#1819): C254 — a bundled tree's directory, when an alias renamed it.
+cdx_anno!(c254_cdx, "waybill:bundled-tree-directory", component);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

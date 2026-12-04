@@ -25,8 +25,27 @@ use super::super::package_db::{rpm_vendor_from_id, PackageDbEntry};
 /// source paths name (`third_party/<name>/`, `_deps/<name>-src/`, …). A
 /// component with no version, nested under the binary that names it, with
 /// the same shape as the other identities read from a binary's contents.
-pub(super) fn bundled_tree_to_entry(name: &str, path: &Path, parent_purl: &str) -> Option<PackageDbEntry> {
+/// Spec 1687 C254: the vendored directory name(s) a bundled tree's component
+/// came from, when [`super::embedded_paths::BUNDLED_ALIASES`] renamed it.
+pub(crate) const ANN_BUNDLED_TREE_DIRECTORY: &str = "waybill:bundled-tree-directory";
+
+pub(super) fn bundled_tree_to_entry(
+    name: &str,
+    directories: &[String],
+    path: &Path,
+    parent_purl: &str,
+) -> Option<PackageDbEntry> {
     let purl = Purl::new(&format!("pkg:generic/{}", waybill_common::types::purl::encode_purl_segment(name))).ok()?;
+    // Spec 1687 (research R4): keep the directory name(s) when an alias
+    // renamed the tree: a string for one, a sorted JSON array for several.
+    let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> = Default::default();
+    if directories.iter().any(|d| d != name) {
+        let value = match directories {
+            [one] => one.clone(),
+            many => serde_json::to_string(many).unwrap_or_default(),
+        };
+        extra_annotations.insert(ANN_BUNDLED_TREE_DIRECTORY.to_string(), serde_json::Value::String(value));
+    }
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -57,7 +76,7 @@ pub(super) fn bundled_tree_to_entry(name: &str, path: &Path, parent_purl: &str) 
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        extra_annotations: Default::default(),
+        extra_annotations,
         binary_role: None,
     })
 }
