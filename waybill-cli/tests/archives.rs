@@ -520,3 +520,56 @@ fn output_is_deterministic() {
     let again = scan_args(dir.path(), &[], None);
     assert_eq!(members(&again.docs.cdx), members(&other.docs.cdx));
 }
+
+/// #1826: a reader that records a main module as a `path+file://<dir>`
+/// marker (gem, pip, npm, Maven, cargo, NuGet) inside an archive. The marker
+/// names the scratch directory the member tree was extracted to; it must
+/// come out as the archive's occurrence path, never as the random
+/// temporary directory, and two scans must agree.
+#[test]
+fn main_module_markers_inside_archives_name_the_archive() {
+    let gemspec = b"Gem::Specification.new do |s|\n  s.name = \"waybill-fixture-gem\"\n  s.version = \"1.2.3\"\nend\n";
+    let gem = tar(&[
+        file("metadata.gz", b""),
+        file("data.tar.gz", &gzip(&tar(&[file("waybill-fixture-gem.gemspec", gemspec), file("lib/x.rb", b"puts 1\n")]))),
+    ]);
+    let app = tar(&[file(
+        "data.tar.gz",
+        &gzip(&tar(&[file("Gemfile", b"source \"https://rubygems.org\"\ngem \"rake\"\n"), file("app.rb", b"puts 1\n")])),
+    )]);
+    let dir = tree(&[("pkg/waybill-fixture-gem-1.2.3.gem", gem), ("pkg/waybill-fixture-app.gem", app)]);
+    // The temporary directory behind a symbolic link, as macOS's `/var` ->
+    // `/private/var`: readers record canonical paths, so the scratch
+    // directory must be compared in its canonical spelling too.
+    let real_tmp = tempfile::tempdir().unwrap();
+    let links = tempfile::tempdir().unwrap();
+    #[cfg(unix)]
+    let tmp = {
+        let link = links.path().join("tmp-link");
+        std::os::unix::fs::symlink(real_tmp.path(), &link).unwrap();
+        Some(link)
+    };
+    #[cfg(not(unix))]
+    let tmp: Option<std::path::PathBuf> = None;
+    let first = scan_args(dir.path(), &[], tmp.as_deref());
+    for (name, doc) in [("CycloneDX", &first.docs.cdx), ("SPDX 2.3", &first.docs.spdx23), ("SPDX 3", &first.docs.spdx3)] {
+        let text = doc.to_string();
+        assert!(!text.contains("waybill-archives-"), "{name} names the scratch directory");
+        assert!(!text.contains("path+file://"), "{name} carries a main-module marker");
+    }
+    let main_modules: BTreeSet<Vec<String>> = components(&first.docs.cdx)
+        .into_iter()
+        .filter(|c| prop(c, "waybill:component-role") == Some("main-module"))
+        .map(source_files)
+        .collect();
+    assert!(main_modules.contains(&vec!["pkg/waybill-fixture-gem-1.2.3.gem!/data.tar.gz!".to_string()]), "{main_modules:?}");
+    assert!(main_modules.contains(&vec!["pkg/waybill-fixture-app.gem!/data.tar.gz!".to_string()]), "{main_modules:?}");
+    let gem_module = components(&first.docs.cdx)
+        .into_iter()
+        .find(|c| c["purl"] == "pkg:gem/waybill-fixture-gem@1.2.3")
+        .expect("the gemspec's main module");
+    assert_eq!(prop(gem_module, "waybill:component-role"), Some("main-module"));
+    let masked = |s: &Scan| mask_nondeterministic(&s.docs.cdx);
+    assert_eq!(masked(&first), masked(&scan_args(dir.path(), &[], tmp.as_deref())), "two scans agree");
+    drop((real_tmp, links));
+}
