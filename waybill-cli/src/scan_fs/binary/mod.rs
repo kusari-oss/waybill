@@ -859,8 +859,9 @@ pub fn read(
                         .take()
                         .unwrap_or_else(|| embedded_paths::extract(&scan.string_region, ctx.names));
                     // US2: each bundled tree, nested under this binary.
-                    for name in &finding.bundled {
-                        if let Some(entry) = entry::bundled_tree_to_entry(name, &path, &parent_bom_ref) {
+                    // Spec 1687: one per component name, after BUNDLED_ALIASES.
+                    for (name, dirs) in &finding.bundled_components() {
+                        if let Some(entry) = entry::bundled_tree_to_entry(name, dirs, &path, &parent_bom_ref) {
                             if owner.is_some() {
                                 owned_children.insert(entry.purl.as_str().to_string());
                             }

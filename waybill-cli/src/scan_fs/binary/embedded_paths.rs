@@ -29,6 +29,27 @@ pub(crate) const ANN_BUNDLED_SOURCE_TREES: &str = "waybill:bundled-source-trees"
 /// own `third_party/sysdeps/`). Grows only with a measurement.
 pub(crate) const BUNDLED_EXCLUSIONS: &[&str] = &["sysdeps"];
 
+/// Spec 1687 (#1819): a bundled tree's directory name → the component name
+/// it is reported under, when the directory is a packaging name rather than
+/// the project's. Sorted by directory name. Grows only with a measurement,
+/// cited per entry.
+pub(crate) const BUNDLED_ALIASES: &[(&str, &str)] = &[
+    // gRPC's vendored BoringSSL. `census-nested` run 47251519529 (ROCm SDK):
+    // 607 paths under `…/third_party/grpc/…/third_party/boringssl-with-bazel/`
+    // in `bin/rdcd` and `lib/librdc_client.so.1.3`, which also carry the
+    // string `BoringSSL` (specs/1687-nested-vendored-trees/measurements/).
+    ("boringssl-with-bazel", "boringssl"),
+];
+
+/// The component name for a bundled tree's (lowercased) directory name:
+/// its [`BUNDLED_ALIASES`] entry, or the directory name itself.
+pub(crate) fn component_name(dir: &str) -> &str {
+    BUNDLED_ALIASES
+        .iter()
+        .find(|(d, _)| d.eq_ignore_ascii_case(dir))
+        .map_or(dir, |(_, name)| name)
+}
+
 const VENDOR_MARKERS: &[&str] = &["third_party", "third-party", "thirdparty", "3rdparty", "external", "extern", "vendor"];
 const COMPILED: &[&str] = &["c", "cc", "cpp", "cxx", "c++", "hip", "cu"];
 const HEADERS: &[&str] = &["h", "hh", "hpp", "hxx", "inl", "inc", "cuh", "ipp", "tcc"];
@@ -49,6 +70,19 @@ pub(crate) struct EmbeddedPathFinding {
     pub(crate) has_paths: bool,
     /// Every source path found was a toolchain path.
     pub(crate) toolchain_only: bool,
+}
+
+impl EmbeddedPathFinding {
+    /// Spec 1687 (research R3): the bundled components this finding yields,
+    /// one per component name ([`component_name`]), each with the sorted
+    /// directory names it came from. C228's `components` counts these.
+    pub(crate) fn bundled_components(&self) -> std::collections::BTreeMap<String, Vec<String>> {
+        let mut out: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+        for dir in &self.bundled {
+            out.entry(component_name(dir).to_string()).or_default().push(dir.clone());
+        }
+        out
+    }
 }
 
 /// What `binary::read` needs to run the extraction: the versioned package
@@ -127,28 +161,36 @@ pub(crate) fn extract(region: &[u8], names: &BTreeSet<String>) -> EmbeddedPathFi
             let parts: Vec<&str> = p.trim_start_matches('/').split('/').collect();
             let dirs = &parts[..parts.len().saturating_sub(1)];
             let mut matched: Option<String> = None;
-            let mut bundled: Option<String> = None;
+            // Spec 1687 (#1819): every vendored directory in the path, outermost
+            // first, so a tree vendored inside another is its own bundled tree.
+            let mut bundled: Vec<String> = Vec::new();
             for (i, seg) in dirs.iter().enumerate() {
                 let low = seg.to_ascii_lowercase();
                 if VENDOR_MARKERS.contains(&low.as_str()) {
-                    bundled = dirs.get(i + 1).map(|n| n.to_ascii_lowercase());
-                    break;
+                    if let Some(n) = dirs.get(i + 1) {
+                        bundled.push(n.to_ascii_lowercase());
+                    }
+                    continue;
                 }
                 if i > 0 && dirs[i - 1] == "_deps" {
                     if let Some(name) = low.strip_suffix("-src") {
-                        bundled = Some(name.to_string());
-                        break;
+                        bundled.push(name.to_string());
+                        continue;
                     }
                 }
-                if matched.is_none() && names.contains(&low) && !STOPLIST.contains(&low.as_str()) {
+                // Attribution stops at the first tree: a path under any
+                // vendored directory is bundled, not attributed (spec 1534).
+                if bundled.is_empty() && matched.is_none() && names.contains(&low) && !STOPLIST.contains(&low.as_str()) {
                     matched = Some(low);
                 }
             }
-            if let Some(b) = bundled {
-                if BUNDLED_EXCLUSIONS.contains(&b.as_str()) {
-                    f.bundled_excluded.insert(b);
-                } else if !b.is_empty() {
-                    f.bundled.insert(b);
+            if !bundled.is_empty() {
+                for b in bundled {
+                    if BUNDLED_EXCLUSIONS.contains(&b.as_str()) {
+                        f.bundled_excluded.insert(b);
+                    } else if !b.is_empty() {
+                        f.bundled.insert(b);
+                    }
                 }
                 continue;
             }
@@ -281,5 +323,99 @@ mod tests {
         let f = extract(&region(&["/src/p/third_party/waybill-fixture-fmt/f.cc"]), &BTreeSet::new());
         assert_eq!(f.bundled, set(&["waybill-fixture-fmt"]));
         assert!(f.packages.is_empty());
+    }
+
+    // ------------------------------------------------------------ spec 1687
+
+    #[test]
+    fn s1687_extract_two_and_three_levels() {
+        let f = extract(
+            &region(&["/b/third-party/waybill-fixture-outer/source/third_party/waybill-fixture-inner/src/x.cc"]),
+            &BTreeSet::new(),
+        );
+        assert_eq!(f.bundled, set(&["waybill-fixture-inner", "waybill-fixture-outer"]));
+        let f = extract(&region(&["/b/third_party/a1/third_party/b2/vendor/c3/x.cc"]), &BTreeSet::new());
+        assert_eq!(f.bundled, set(&["a1", "b2", "c3"]));
+    }
+
+    #[test]
+    fn s1687_extract_mixed_markers_and_deps() {
+        let f = extract(&region(&["/b/external/waybill-fixture-x/_deps/waybill-fixture-y-src/y.c"]), &BTreeSet::new());
+        assert_eq!(f.bundled, set(&["waybill-fixture-x", "waybill-fixture-y"]));
+        let f = extract(&region(&["/b/third_party/waybill-fixture-x/vendor/waybill-fixture-y/y.c"]), &BTreeSet::new());
+        assert_eq!(f.bundled, set(&["waybill-fixture-x", "waybill-fixture-y"]));
+    }
+
+    #[test]
+    fn s1687_extract_exclusions_at_every_position() {
+        let f = extract(&region(&["/b/third_party/waybill-fixture-outer/third_party/sysdeps/x.cc"]), &BTreeSet::new());
+        assert_eq!(f.bundled, set(&["waybill-fixture-outer"]));
+        assert_eq!(f.bundled_excluded, set(&["sysdeps"]));
+        let f = extract(&region(&["/b/third_party/sysdeps/third_party/waybill-fixture-inner/x.cc"]), &BTreeSet::new());
+        assert_eq!(f.bundled, set(&["waybill-fixture-inner"]));
+        assert_eq!(f.bundled_excluded, set(&["sysdeps"]));
+    }
+
+    #[test]
+    fn s1687_extract_single_level_and_repeats_unchanged() {
+        let f = extract(&region(&["/b/third_party/waybill-fixture-fmt/f.cc"]), &BTreeSet::new());
+        assert_eq!(f.bundled, set(&["waybill-fixture-fmt"]));
+        let f = extract(
+            &region(&[
+                "/b/third_party/waybill-fixture-outer/third_party/waybill-fixture-inner/a.cc",
+                "/b/third_party/waybill-fixture-outer/third_party/waybill-fixture-inner/b.cc",
+                "/b/third_party/waybill-fixture-outer/c.cc",
+            ]),
+            &BTreeSet::new(),
+        );
+        assert_eq!(f.bundled, set(&["waybill-fixture-inner", "waybill-fixture-outer"]));
+    }
+
+    /// A marker with no name after it (the file sits directly under it)
+    /// names nothing more.
+    #[test]
+    fn s1687_extract_marker_without_a_name() {
+        let f = extract(&region(&["/b/third_party/waybill-fixture-outer/third_party/x.cc"]), &BTreeSet::new());
+        assert_eq!(f.bundled, set(&["waybill-fixture-outer"]));
+    }
+
+    /// A nested tree whose name is a versioned package is still bundled, not
+    /// attributed (spec 1534's rule), at any depth.
+    #[test]
+    fn s1687_extract_nested_package_name_is_bundled() {
+        let f = extract(
+            &region(&["/src/app/third_party/waybill-fixture-o/third_party/waybill-fixture-p/x.cc"]),
+            &names(&["waybill-fixture-p"]),
+        );
+        assert!(f.packages.is_empty());
+        assert_eq!(f.bundled, set(&["waybill-fixture-o", "waybill-fixture-p"]));
+    }
+
+    /// Header paths under nested trees name bundled trees as header paths do
+    /// at the top level: bundling does not depend on the source kind.
+    #[test]
+    fn s1687_extract_header_only_nested_paths() {
+        let top = extract(&region(&["/b/third_party/waybill-fixture-outer/x.h"]), &BTreeSet::new());
+        let nested =
+            extract(&region(&["/b/third_party/waybill-fixture-outer/third_party/waybill-fixture-inner/x.h"]), &BTreeSet::new());
+        assert_eq!(top.bundled, set(&["waybill-fixture-outer"]));
+        assert_eq!(nested.bundled, set(&["waybill-fixture-inner", "waybill-fixture-outer"]));
+        assert!(nested.packages.is_empty());
+    }
+
+    #[test]
+    fn s1687_alias_table_is_sorted_unique_and_renames() {
+        assert!(BUNDLED_ALIASES.windows(2).all(|w| w[0].0 < w[1].0));
+        for (dir, name) in BUNDLED_ALIASES {
+            assert_ne!(dir, name);
+            assert_eq!(*dir, dir.to_ascii_lowercase());
+        }
+    }
+
+    #[test]
+    fn s1687_alias_lookup() {
+        assert_eq!(component_name("boringssl-with-bazel"), "boringssl");
+        assert_eq!(component_name("BoringSSL-With-Bazel"), "boringssl");
+        assert_eq!(component_name("waybill-fixture-fmt"), "waybill-fixture-fmt");
     }
 }

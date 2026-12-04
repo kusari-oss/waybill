@@ -14,22 +14,22 @@
 
 ## Phase 1: Measure first (FR-001)
 
-- [ ] T001 Commit the census:
+- [X] T001 Commit the census:
   - **The probe:** copy the fixture repository's `census/nested_vendored.py` to `M/nested_vendored.py`, byte-identical (check with `cmp`), and run 47251519529's `nested.json` to `M/nested.json` after a privacy grep.
   - **`M/census.md`:** the run, the probe's sha256, and the chain table (grpc > boringssl-with-bazel 607, > protobuf 263, > abseil-cpp 98, > re2 44; timemory > gotcha 4), with the files each appears in. It also records the `BoringSSL` identity strings, and that no version or commit string was found.
-- [ ] T002 Write `M/join_before.py` (FR-001b). From `M/nested.json`'s ELF records (not archive members) and today's `measure-full` run 47241934329 `branch.cdx.json`, it lists for each file:
+- [X] T002 Write `M/join_before.py` (FR-001b). From `M/nested.json`'s ELF records (not archive members) and today's `measure-full` run 47241934329 `branch.cdx.json`, it lists for each file:
   - the bundled components today (evidence `embedded-source-path`, joined by `waybill:source-files`);
   - the predicted set after: every tree in the file's chains, through `BUNDLED_ALIASES` and `BUNDLED_EXCLUSIONS`.
 
   Write the table into `M/census.md`.
-- [ ] T003 Confirm the golden prediction (FR-001c, research R1) in `M/census.md`:
+- [X] T003 Confirm the golden prediction (FR-001c, research R1) in `M/census.md`:
   - **The probe on the image:** run it over the `image-postgres16` root filesystem locally (`docker export` into a volume, the probe in `debian:bookworm-slim`, as spec 1685's `corpus_census.py` does) and over the cached corpus trees.
   - **The goldens:** `grep -l 'embedded-source-path\|bundled-source-trees'` over all 28 `cdx.json`.
   - **The prediction:** 0 golden changes, unless the probe finds a nested chain. In that case, list each predicted change.
 
 ## Phase 2: Foundation
 
-- [ ] T004 Read every vendored directory in `B/embedded_paths.rs::extract` (research R2).
+- [X] T004 Read every vendored directory in `B/embedded_paths.rs::extract` (research R2).
   - **The loop:** no `break` after the first tree.
   - **Each tree:** a marker followed by a name, or `_deps/<x>-src`, gives a tree, which goes into `bundled` or, if listed in `BUNDLED_EXCLUSIONS`, into `bundled_excluded`.
   - **Attribution unchanged:** `matched` package attribution still stops at the first tree.
@@ -43,7 +43,7 @@
   - a single level, unchanged against the spec 1534 tests;
   - the same tree in two chains;
   - a marker with no following name.
-- [ ] T005 Add `pub(crate) const BUNDLED_ALIASES: &[(&str, &str)] = &[("boringssl-with-bazel", "boringssl")]` to `B/embedded_paths.rs`, with `pub(crate) fn component_name(dir: &str) -> &str`. Each entry's comment cites `census-nested` run 47251519529.
+- [X] T005 Add `pub(crate) const BUNDLED_ALIASES: &[(&str, &str)] = &[("boringssl-with-bazel", "boringssl")]` to `B/embedded_paths.rs`, with `pub(crate) fn component_name(dir: &str) -> &str`. Each entry's comment cites `census-nested` run 47251519529.
   - **Tests (`s1687_alias_*`):** entries sorted by directory and unique; no entry maps a name to itself; the lookup is case-insensitive.
 
 ## Phase 3: User Story 1 — a library vendored inside another vendored library is named (P1) 🎯 MVP
@@ -51,12 +51,12 @@
 **Goal**: each tree in a chain is a bundled component of the binary, named through `BUNDLED_ALIASES`, with C254 when renamed.
 **Independent test**: a synthetic ELF whose `.rodata` holds nested paths carries a bundled component for each tree in all three formats, and the aliased one carries C254.
 
-- [ ] T006 [US1] Change `B/entry.rs::bundled_tree_to_entry` to take the component name and the directory names it came from.
+- [X] T006 [US1] Change `B/entry.rs::bundled_tree_to_entry` to take the component name and the directory names it came from.
   - **purl and name:** set from the component name.
   - **C254 `waybill:bundled-tree-directory`:** inserted into `extra_annotations` when a directory name differs from the component name. Its value is a string for one name, or a JSON array encoded as a string, sorted, for several.
-- [ ] T007 [US1] In `B/mod.rs`, near the spec 1534 bundled loop (`finding.bundled`, around line 861), group a binary's kept trees by `component_name`, and emit one entry per component name with its sorted directory names. C228's `components` counts emitted entries, so after aliasing.
-- [ ] T008 [P] [US1] Add catalog row C254 to `docs/reference/sbom-format-mapping.md`, after C253, with its parity extractors in the same change (`waybill-cli/src/parity/extractors/{cdx,spdx2,spdx3}.rs` macro lines and a `mod.rs` `ParityExtractor`, `SymmetricEqual`). Use contracts/wire.md for the text and the Principle V audit.
-- [ ] T009 [US1] Write integration tests in `waybill-cli/tests/nested_vendored_trees.rs` (`s1687_us1_*`). The binaries are synthetic ELFs (`common::installed_lib::elf_shared_lib` with `.rodata` holding compiled-source paths).
+- [X] T007 [US1] In `B/mod.rs`, near the spec 1534 bundled loop (`finding.bundled`, around line 861), group a binary's kept trees by `component_name`, and emit one entry per component name with its sorted directory names. C228's `components` counts emitted entries, so after aliasing.
+- [X] T008 [P] [US1] Add catalog row C254 to `docs/reference/sbom-format-mapping.md`, after C253, with its parity extractors in the same change (`waybill-cli/src/parity/extractors/{cdx,spdx2,spdx3}.rs` macro lines and a `mod.rs` `ParityExtractor`, `SymmetricEqual`). Use contracts/wire.md for the text and the Principle V audit.
+- [X] T009 [US1] Write integration tests in `waybill-cli/tests/nested_vendored_trees.rs` (`s1687_us1_*`). The binaries are synthetic ELFs (`common::installed_lib::elf_shared_lib` with `.rodata` holding compiled-source paths).
   - **Build on spec 1534's fixture shape:** check that a synthetic ELF's `.rodata` reaches the string region `extract` reads, using the shape spec 1534's integration tests use. The one-level control below must then give exactly one component.
   - **Two levels:** `third_party/waybill-fixture-outer/source/third_party/waybill-fixture-inner/` gives both bundled, versionless.
   - **Three levels:** all three trees bundled.
@@ -70,7 +70,7 @@
 **Goal**: exclusions apply at every position; single-level binaries are unchanged.
 **Independent test**: the cases below.
 
-- [ ] T010 [US2] Write integration tests in `waybill-cli/tests/nested_vendored_trees.rs` (`s1687_us2_*`):
+- [X] T010 [US2] Write integration tests in `waybill-cli/tests/nested_vendored_trees.rs` (`s1687_us2_*`):
   - **Excluded under kept:** `third_party/waybill-fixture-outer/third_party/sysdeps/x.cc` gives the outer tree bundled, and `sysdeps` counted in C228 `excluded`.
   - **Kept under excluded:** `third_party/sysdeps/third_party/waybill-fixture-inner/x.cc` gives the inner tree bundled.
   - **Header-only nested paths:** spec 1534's header rule is unchanged.
@@ -78,16 +78,16 @@
 
 ## Phase 5: Polish and verification
 
-- [ ] T011 [P] Docs:
+- [X] T011 [P] Docs:
   - **C228 text** in `docs/reference/sbom-format-mapping.md`: every vendored directory counts, and `components` counts after aliasing;
   - **`docs/ecosystems.md` around line 89**, where spec 1534's bundled trees are described: nesting and `BUNDLED_ALIASES`;
   - **CHANGELOG.md:** an Unreleased entry;
   - **CLAUDE.md:** a Recent Changes line, added by hand.
-- [ ] T012 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and checked with `cmp`, and the build is redone afterwards.
+- [X] T012 Mutations, recorded in `M/mutations.md`. Each is reverted with `cp` and checked with `cmp`, and the build is redone afterwards.
   - **M1:** restore the `break` after the first tree. Expect T004's and T009's nesting tests to fail.
   - **M2:** an empty `BUNDLED_ALIASES`. Expect T005's and T009's alias tests to fail.
   - **M3:** exclusions applied only to the first tree. Expect T010's excluded-under-kept test to fail.
-- [ ] T013 Check `git diff main -- Cargo.lock` adds no package (FR-009). Then run the full gate. Require `GATE_RESULT=pass` and the `Summary` line.
+- [X] T013 Check `git diff main -- Cargo.lock` adds no package (FR-009). Then run the full gate. Require `GATE_RESULT=pass` and the `Summary` line.
 - [ ] T014 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1687-nested-vendored-trees` and `base_ref=main`.
   - **Join:** write `M/join_after.py`, comparing T002's predicted set with `branch.cdx.json`'s bundled components per file.
