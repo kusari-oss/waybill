@@ -57,9 +57,33 @@ fn on_nix_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.flake_locks.push(path.to_path_buf());
 }
 
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct NixCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for NixCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::NIX
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration))))
+    }
+}
+
 /// FR-001 — discovery. No `on_dir` and no `descend_into`: the file is found
 /// wherever the shared walker already goes (research R6).
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/flake.lock"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::NIX,
@@ -71,7 +95,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> NixDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> NixDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return NixDiscoveredPaths::default();
     };
@@ -235,7 +259,7 @@ fn emit_for_lockfile(path: &Path, doc: &FlakeLockDocument) -> Vec<PackageDbEntry
     out
 }
 
-pub(crate) fn finalize(paths: NixDiscoveredPaths) -> Vec<PackageDbEntry> {
+fn finalize(paths: NixDiscoveredPaths) -> Vec<PackageDbEntry> {
     let mut lock_paths = paths.flake_locks;
     lock_paths.sort();
 

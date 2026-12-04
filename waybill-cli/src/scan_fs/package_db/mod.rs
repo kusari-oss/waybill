@@ -326,6 +326,12 @@ pub enum PackageDbError {
 /// self-identification, statically-linked TLS-library versions).
 #[derive(Debug, Default)]
 pub struct DbScanResult {
+    /// Spec 1689: resolved components a cataloger built directly. Empty
+    /// for every built-in cataloger; `scan_path` consumes them in #1483
+    /// slice 3.
+    pub catalog_components: Vec<waybill_common::resolution::ResolvedComponent>,
+    /// Spec 1689: relationships among `catalog_components`.
+    pub catalog_relationships: Vec<waybill_common::resolution::Relationship>,
     pub entries: Vec<PackageDbEntry>,
     /// Absolute rootfs-joined paths claimed by at least one package-db
     /// reader. Each claim is inserted in raw form + parent-canonical
@@ -1649,22 +1655,31 @@ fn apply_go_mod_why_verdicts(
 /// with no apt/apk is just empty output. Only fail-closed errors (npm
 /// v1 lockfile per FR-006) propagate as `Err`.
 ///
-/// * `rootfs` — absolute path to a rootfs directory (the output of
-///   `docker_image::extract` or a user-supplied `--path`).
-/// * `deb_codename` — used to stamp the `distro=` qualifier on deb
-///   PURLs when present.
-#[allow(clippy::too_many_arguments)] // Orchestrator flag bundle — milestone 113 extension.
+/// Spec 1689: every scan-wide input is on the [`CatalogContext`]
+/// (`ctx.root` is an absolute path to a rootfs directory: the output of
+/// `docker_image::extract` or a user-supplied `--path`).
 pub fn read_all(
-    rootfs: &Path,
-    _deb_codename: Option<&str>,
-    include_dev: bool,
-    include_legacy_rpmdb: bool,
-    scan_mode: crate::scan_fs::ScanMode,
-    include_declared_deps: bool,
-    scan_target_name: Option<&str>,
-    exclude_set: &exclude_path::ExclusionSet,
-    no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
 ) -> Result<DbScanResult, PackageDbError> {
+    read_all_with(ctx, crate::scan_fs::catalog::builtin::BUILTIN_CATALOGERS)
+}
+
+/// [`read_all`] over a given cataloger list. Production passes the
+/// built-in list; tests pass it plus a synthetic cataloger.
+fn read_all_with(
+    ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
+) -> Result<DbScanResult, PackageDbError> {
+    let crate::scan_fs::catalog::CatalogContext {
+        root: rootfs,
+        include_dev,
+        include_legacy_rpmdb,
+        scan_mode,
+        include_declared_deps,
+        scan_target_name,
+        exclude_set,
+        no_binary_scan,
+    } = *ctx;
     // Milestone 102 FR-016: opt-in vendored-dep emission for CMake
     // `add_subdirectory(third_party/...)`. Read via env var so the
     // CLI flag in scan_cmd can set it without plumbing through the
@@ -1871,6 +1886,8 @@ pub fn read_all(
     };
     let ipk_config = ipk_file::IpkReaderConfig::default();
     let mut shared_pilot = run_shared_walker_pilot(
+        ctx,
+        catalogers,
         rootfs,
         exclude_set,
         include_dev,
@@ -1934,7 +1951,6 @@ pub fn read_all(
             .chain(shared_pilot.pants_jvm_resolve_part.take()),
     );
 
-
     out.extend(pants_components);
 
     // Milestone 224: Pants coursier JVM lockfile reader — Maven
@@ -1956,7 +1972,7 @@ pub fn read_all(
     // components for pinned tools. No-op (empty return, no log) on
     // repos without any Pants BUILD files AND no pants.toml.
     // Milestone 664 US2 T046: pants_shell splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.pants_shell));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL));
 
     // Milestone 226: Pants Go — toolchain-pin emission only. The
     // BUILD-walker enrichment portion (attaching
@@ -2100,6 +2116,12 @@ pub fn read_all(
     claimed.extend(os_claimed.iter().cloned());
     #[cfg(unix)]
     claimed_inodes.extend(os_claimed_inodes.iter().copied());
+    // Spec 1689: paths claimed by catalogers join the shared set here,
+    // before the readers below that consult it.
+    let catalog_claims = shared_pilot.catalog.take_claims();
+    claimed.extend(catalog_claims.paths);
+    #[cfg(unix)]
+    claimed_inodes.extend(catalog_claims.inodes);
     // v9 Phase O: go_binary runs AFTER rpm's claim-path collection so
     // its diagnostic emissions (Unsupported / Missing BuildInfo) can
     // be suppressed for Go toolchain binaries owned by an rpm/deb/apk
@@ -2214,14 +2236,14 @@ pub fn read_all(
     // workspace-root per FR-007. KMP source-set provenance rides
     // `waybill:kmp-source-set` as a JSON-encoded array per FR-006.
     // Milestone 664 US2 T042: kotlin_dsl splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.kotlin_dsl));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL));
     // Milestone 122 US1: Swift Package Manager source-tree reader.
     // Parses `Package.resolved` lockfiles (v1/v2/v3 schema) and emits
     // `pkg:swift/<host>/<namespace>/<name>@<version>` PURLs per the
     // purl-spec swift type. `Package.swift` is detected (signals
     // SwiftPM project root) but never parsed for content in v0.1.
     // Milestone 664 US2 T052: swift splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.swift));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::SWIFT));
     // Milestone 106 US4 (closes #275): NuGet source-tree reader for
     // `.csproj` / `.vbproj` / `.fsproj` with packages.lock.json
     // precedence, Directory.Packages.props (CPM) fallback, and
@@ -2229,7 +2251,7 @@ pub fn read_all(
     // `pkg:nuget/<name>@<version>` PURLs feeding the existing
     // deps.dev enrichment path.
     // Milestone 664 US2 T044: nuget splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.nuget));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::NUGET));
     // Cargo supports v1-v4 and fails closed on unknown format versions.
     //
     // Milestone 134: the cargo reader now also returns per-collision
@@ -2248,21 +2270,21 @@ pub fn read_all(
     out.extend(cargo_out.entries);
     diagnostics.divergence_records.extend(cargo_out.divergences);
     // Milestone 664 US2 T038: gem splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.gem));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GEM));
 
     // Milestone 102: C/C++ source-tree readers (Bazel + CMake +
     // vcpkg + Conan). Skip-with-warn on parse errors per FR-015;
     // cross-platform (no `#[cfg(unix)]` per FR-013); zero new
     // Cargo deps (workspace `regex` + `serde_json` reused).
     // Milestone 664 US2 T055: bazel splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.bazel));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::BAZEL));
     // Milestone 664 US2 T056: cmake splice from shared-walker pilot.
     out.extend(std::mem::take(&mut shared_pilot.cmake));
     diagnostics.cmake_declared_downloads = shared_pilot.cmake_declared_downloads.take();
     // Milestone 664 US2 T053: vcpkg splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.vcpkg));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::VCPKG));
     // Milestone 664 US2 T054: conan splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.conan));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CONAN));
     // Spec 1530 (#1515): git submodules, and their C222 coverage.
     out.extend(std::mem::take(&mut shared_pilot.git_submodule));
     diagnostics.git_submodule_coverage = shared_pilot.git_submodule_coverage.take();
@@ -2276,7 +2298,7 @@ pub fn read_all(
     // `#subpath` (per purl-spec). Zero new Cargo deps.
     // Milestone 664 US2 T048: cocoapods splice from shared-walker pilot.
     let _ = include_dev; // cocoapods reader ignores this arg.
-    out.extend(std::mem::take(&mut shared_pilot.cocoapods));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::COCOAPODS));
 
     // Milestone 138: PHP/Composer ecosystem reader. One main-module
     // per `composer.json` (FR-012) + lockfile-driven (FR-002) +
@@ -2284,7 +2306,7 @@ pub fn read_all(
     // emission with lockfile-orphan drift detection. Pure-Rust JSON
     // via `serde_json`; zero new Cargo deps.
     // Milestone 664 US2 T049: composer splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.composer));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::COMPOSER));
 
     // Milestone 137: Dart/Flutter pub ecosystem reader. One
     // main-module per `pubspec.yaml` (FR-012) + one component per
@@ -2292,12 +2314,12 @@ pub fn read_all(
     // design-tier fallback (FR-005) when lockfile absent. Pure-Rust
     // YAML via `serde_yaml`; zero new Cargo deps.
     // Milestone 664 US2 T050: dart splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.dart));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::DART));
 
     // Milestone 925 (#946): Nix flake.lock splice. The lockfile pins every
     // build input by exact revision; before this, waybill claimed none of a
     // Nix repository's files.
-    out.extend(std::mem::take(&mut shared_pilot.nix));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::NIX));
 
     // Milestone 140: Elixir/Mix ecosystem reader. One main-module
     // per `mix.exs` (FR-012) + lockfile-driven (FR-002) + design-tier
@@ -2308,7 +2330,7 @@ pub fn read_all(
     // Umbrella project handling per FR-009 + Q2. Conditional-flattened
     // design-tier extraction per Q1. Zero new Cargo deps.
     // Milestone 664 US2 T051: elixir splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.elixir));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::ELIXIR));
 
     // Erlang/OTP rebar3 ecosystem reader (milestone 141). Source-tier
     // emission from rebar.lock (FR-002) + design-tier fallback from
@@ -2324,7 +2346,7 @@ pub fn read_all(
     // new Cargo deps.
     // Milestone 664 US1 T033: erlang splice from consolidated
     // shared-walker pilot (see run_shared_walker_pilot above).
-    out.extend(std::mem::take(&mut shared_pilot.erlang));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::ERLANG));
 
     // Scala/SBT ecosystem reader (milestone 142). Source-tier emission
     // from *.sbt.lock (FR-002 + Q3 content-shape gate) + design-tier
@@ -2339,7 +2361,7 @@ pub fn read_all(
     // hashes from schema-v2 checksums per FR-011. Zero new Cargo deps.
     // Milestone 664 US1 T033: scala splice from consolidated
     // shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.scala));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::SCALA));
 
     // Haskell ecosystem reader (milestone 143). Source-tier emission
     // from cabal.project.freeze (FR-002) + stack.yaml.lock (FR-003 +
@@ -2354,6 +2376,10 @@ pub fn read_all(
     // Milestone 664 US1 T033: haskell splice from consolidated
     // shared-walker pilot.
     out.extend(std::mem::take(&mut shared_pilot.haskell));
+    // Spec 1689: catalogers with no pinned position land here, after
+    // every existing reader and before the cross-reader passes.
+    let catalog_rest = shared_pilot.catalog.finish();
+    out.extend(catalog_rest.entries);
 
     // G3: when a scan produced BOTH `pkg:golang` source-tier entries
     // (from `golang.rs`'s go.sum parsing) AND `pkg:golang` analyzed-
@@ -2513,6 +2539,8 @@ pub fn read_all(
     diagnostics.cmake_compile_edges = std::mem::take(&mut cmake_fetches.compile_edges);
     Ok(DbScanResult {
         entries: out,
+        catalog_components: catalog_rest.components,
+        catalog_relationships: catalog_rest.relationships,
         claimed_paths: claimed,
         #[cfg(unix)]
         claimed_inodes,
@@ -2598,16 +2626,15 @@ pub fn read_all(
 ///   recipe walker stays on legacy (deferred T029).
 #[derive(Default)]
 struct SharedPilotOutput {
+    /// Spec 1689: the output of every reader that runs through the
+    /// `Cataloger` trait, stamped with its cataloger.
+    catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
     haskell: Vec<PackageDbEntry>,
-    erlang: Vec<PackageDbEntry>,
-    scala: Vec<PackageDbEntry>,
     ipk: Vec<PackageDbEntry>,
     rpm: Vec<PackageDbEntry>,
     pip: Vec<PackageDbEntry>,
     cargo: Option<Result<cargo::CargoReadOutput, cargo::CargoError>>,
-    kotlin_dsl: Vec<PackageDbEntry>,
     gradle: Vec<PackageDbEntry>,
-    gem: Vec<PackageDbEntry>,
     /// T039 (2026-08-23): maven paths threaded to `maven::finalize()`
     /// in `read_all` (replaced the legacy `maven::read_with_claims`
     /// call site). `Some(paths)` when the pilot ran + the maven reader
@@ -2617,24 +2644,14 @@ struct SharedPilotOutput {
     /// npm returns `Result<Vec<...>, NpmError>` — Option<Result<...>>
     /// mirrors the cargo pattern.
     npm: Option<Result<Vec<PackageDbEntry>, npm::NpmError>>,
-    nuget: Vec<PackageDbEntry>,
     pants_jvm: Vec<PackageDbEntry>,
     /// Milestone 1064 (#924): the JVM namespace's part of the
     /// repository-wide `waybill:resolve-ownership` statement.
     pants_jvm_resolve_part: Option<pants::ResolveSummaryPart>,
-    pants_shell: Vec<PackageDbEntry>,
     /// Milestone 664 US2 T047: BUILD file paths collected for
     /// `pants_go::enrich`. Not a component vector — this is post-
     /// walker enrichment state threaded to `DbScanResult`.
     pants_go_build_files: Vec<std::path::PathBuf>,
-    cocoapods: Vec<PackageDbEntry>,
-    composer: Vec<PackageDbEntry>,
-    dart: Vec<PackageDbEntry>,
-    nix: Vec<PackageDbEntry>,
-    elixir: Vec<PackageDbEntry>,
-    swift: Vec<PackageDbEntry>,
-    vcpkg: Vec<PackageDbEntry>,
-    conan: Vec<PackageDbEntry>,
     /// Spec 1530 (#1515): one entry per gitlink.
     git_submodule: Vec<PackageDbEntry>,
     /// Spec 1530 FR-011 (C222): `None` when no `.gitmodules` was seen.
@@ -2643,7 +2660,6 @@ struct SharedPilotOutput {
     git_submodule_dirs: git_submodule::SubmoduleDirs,
     /// Spec 1531 (#1531): parsed records, resolved after the binary scan.
     installed_lib: installed_lib::Phase1,
-    bazel: Vec<PackageDbEntry>,
     cmake: Vec<PackageDbEntry>,
     /// Spec 1535 (C229): declared-download counts, wire value.
     cmake_declared_downloads: Option<String>,
@@ -2672,54 +2688,34 @@ struct SharedPilotOutput {
     go_binary_candidate_paths: Vec<std::path::PathBuf>,
 }
 
-/// Milestone 664 US1 T033: build a single `ReaderRegistry` containing
-/// all 5 migrated pilot readers, run the shared walker once, extract
-/// per-reader outputs.
-///
-/// Design notes:
-/// - **Exclusion set**: uses the operator's `exclude_set` uniformly.
-///   Pre-T033, ipk_file + rpm_file ignored operator excludes (their
-///   discover_* passed `ExclusionSet::default()`); consolidation makes
-///   them honor operator excludes — a behavior EXPANSION but arguably
-///   more correct. If any golden diverges, we know the fixture depends
-///   on the legacy behavior; revisit then.
-/// - **Depth cap**: 16 = max across the 5 readers (rpm=16, others=12).
-///   Slight depth-cap expansion for the four <16 readers; test fixtures
-///   at depths 13-16 with these patterns are unlikely.
-/// - **Registration failures**: any single reader's `registration()`
-///   failing (glob compile / config error) logs a warn and yields an
-///   empty output for THAT reader only. The other 4 still run. If the
-///   registry `.build()` itself fails, all 5 fall back to empty.
-#[allow(clippy::too_many_arguments)] // Grows as readers migrate.
-fn run_shared_walker_pilot(
+/// Every shared-walker registration of a scan: the existing readers in
+/// their fixed order, catalogers at their pinned positions among them, and
+/// unpinned catalogers last. `Err` when two share an identifier (FR-011);
+/// a test builds this for the production list so that cannot reach a scan.
+fn build_pilot_registry(
+    ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
     rootfs: &Path,
-    exclude_set: &exclude_path::ExclusionSet,
-    include_dev: bool,
-    include_vendored: bool,
     distro_version: Option<&str>,
     ipk_config: &ipk_file::IpkReaderConfig,
     rpm_config: &rpm_file::RpmReaderConfig,
-    diagnostics: &mut ScanDiagnostics,
-    scan_mode: crate::scan_fs::ScanMode,
-    no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
-) -> SharedPilotOutput {
-    // Milestone 665 T009: registration-gate flags derived from
-    // `--no-binary-scan=<MODE>`. Per contract C1, the go_binary reader
-    // is skipped when mode = Go; `finalize()` downstream is a no-op on
-    // an empty candidate-path list, so the gate at the pilot's
-    // registration site suffices. Issue #775: `mode = All` implies
-    // `mode = Go` (the go_binary reader is a proper subset of the
-    // binary-scan tier that `All` suppresses); gate skips go_binary
-    // for both Go AND All.
-    let skip_go_binary = matches!(
-        no_binary_scan,
-        Some(crate::cli::scan_cmd::BinaryScanMode::Go)
-            | Some(crate::cli::scan_cmd::BinaryScanMode::All),
-    );
-    use crate::scan_fs::walk_registry::{
-        ReaderId, ReaderRegistryBuilder, SharedWalker,
-    };
-
+    skip_go_binary: bool,
+) -> Result<
+    crate::scan_fs::walk_registry::ReaderRegistry,
+    crate::scan_fs::walk_registry::ReaderRegistryError,
+> {
+    use crate::scan_fs::walk_registry::{ReaderId, ReaderRegistryBuilder};
+    // Two catalogers with one identifier would share a registration (and
+    // a pinned one would never be registered twice for the builder to
+    // notice), so the list is checked first.
+    let mut seen: std::collections::HashSet<ReaderId> = std::collections::HashSet::new();
+    for cataloger in catalogers {
+        if !seen.insert(cataloger.id()) {
+            return Err(crate::scan_fs::walk_registry::ReaderRegistryError::DuplicateReaderId(
+                cataloger.id().as_str(),
+            ));
+        }
+    }
     // Build the 5 registrations. Each failure logs + degrades gracefully
     // to empty for its reader; other readers still participate.
     let mut builder = ReaderRegistryBuilder::new();
@@ -2741,13 +2737,16 @@ fn run_shared_walker_pilot(
             }
         }
     };
+    // Spec 1689: a reader that moved onto the `Cataloger` trait is still
+    // registered at the position it always had (`PINNED_CATALOGERS`).
+    let pinned = |id: ReaderId| crate::scan_fs::catalog::dispatch::registration_of(catalogers, id, ctx);
     if let Some(r) = register("haskell", haskell::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("erlang", erlang::registration()) {
+    if let Some(r) = pinned(ReaderId::ERLANG).and_then(|reg| register("erlang", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("scala", scala::registration()) {
+    if let Some(r) = pinned(ReaderId::SCALA).and_then(|reg| register("scala", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = register("ipk_file", ipk_file::registration(rootfs, ipk_config)) {
@@ -2765,13 +2764,13 @@ fn run_shared_walker_pilot(
     if let Some(r) = register("cargo", cargo::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("kotlin_dsl", kotlin_dsl::registration()) {
+    if let Some(r) = pinned(ReaderId::KOTLIN_DSL).and_then(|reg| register("kotlin_dsl", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = register("gradle", gradle::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("gem", gem::registration()) {
+    if let Some(r) = pinned(ReaderId::GEM).and_then(|reg| register("gem", reg)) {
         builder = builder.register(r);
     }
     // T039 (2026-08-23): maven now registered. Its `descend_into:
@@ -2782,40 +2781,40 @@ fn run_shared_walker_pilot(
     if let Some(r) = register("npm", npm::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("nuget", nuget::registration()) {
+    if let Some(r) = pinned(ReaderId::NUGET).and_then(|reg| register("nuget", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = register("pants_jvm", pants_jvm::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("pants_shell", pants_shell::registration()) {
+    if let Some(r) = pinned(ReaderId::PANTS_SHELL).and_then(|reg| register("pants_shell", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = register("pants_go", pants_go::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("cocoapods", cocoapods::registration()) {
+    if let Some(r) = pinned(ReaderId::COCOAPODS).and_then(|reg| register("cocoapods", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("composer", composer::registration()) {
+    if let Some(r) = pinned(ReaderId::COMPOSER).and_then(|reg| register("composer", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("dart", dart::registration()) {
+    if let Some(r) = pinned(ReaderId::DART).and_then(|reg| register("dart", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("nix", nix::registration()) {
+    if let Some(r) = pinned(ReaderId::NIX).and_then(|reg| register("nix", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("elixir", elixir::registration()) {
+    if let Some(r) = pinned(ReaderId::ELIXIR).and_then(|reg| register("elixir", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("swift", swift::registration()) {
+    if let Some(r) = pinned(ReaderId::SWIFT).and_then(|reg| register("swift", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("vcpkg", vcpkg::registration()) {
+    if let Some(r) = pinned(ReaderId::VCPKG).and_then(|reg| register("vcpkg", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("conan", conan::registration()) {
+    if let Some(r) = pinned(ReaderId::CONAN).and_then(|reg| register("conan", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = register("git-submodule", git_submodule::registration()) {
@@ -2824,7 +2823,7 @@ fn run_shared_walker_pilot(
     if let Some(r) = register("installed-lib", installed_lib::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("bazel", bazel::registration()) {
+    if let Some(r) = pinned(ReaderId::BAZEL).and_then(|reg| register("bazel", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = register("cmake", cmake::registration()) {
@@ -2857,7 +2856,105 @@ fn run_shared_walker_pilot(
     // hybrid split-walker design for maven. Deferred to a follow-on
     // once the API extension pattern is settled.
 
-    let registry = match builder.build() {
+    // Spec 1689: catalogers with no pinned position register after every
+    // existing reader.
+    for cataloger in catalogers {
+        let id = cataloger.id();
+        if PINNED_CATALOGERS.contains(&id) {
+            continue;
+        }
+        if let Some(r) = register(id.as_str(), cataloger.registration(ctx)) {
+            builder = builder.register(r);
+        }
+    }
+
+    builder.build()
+}
+
+/// Spec 1689: catalogers that keep the registration position and the
+/// output position they had as plain readers. See
+/// `scan_fs/catalog/builtin.rs` ("Pinned positions").
+const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
+    use crate::scan_fs::walk_registry::ReaderId;
+    &[
+        ReaderId::ERLANG,
+        ReaderId::SCALA,
+        ReaderId::KOTLIN_DSL,
+        ReaderId::GEM,
+        ReaderId::NUGET,
+        ReaderId::PANTS_SHELL,
+        ReaderId::COCOAPODS,
+        ReaderId::COMPOSER,
+        ReaderId::DART,
+        ReaderId::NIX,
+        ReaderId::ELIXIR,
+        ReaderId::SWIFT,
+        ReaderId::VCPKG,
+        ReaderId::CONAN,
+        ReaderId::BAZEL,
+    ]
+};
+
+/// Milestone 664 US1 T033: build a single `ReaderRegistry` containing
+/// all 5 migrated pilot readers, run the shared walker once, extract
+/// per-reader outputs.
+///
+/// Design notes:
+/// - **Exclusion set**: uses the operator's `exclude_set` uniformly.
+///   Pre-T033, ipk_file + rpm_file ignored operator excludes (their
+///   discover_* passed `ExclusionSet::default()`); consolidation makes
+///   them honor operator excludes — a behavior EXPANSION but arguably
+///   more correct. If any golden diverges, we know the fixture depends
+///   on the legacy behavior; revisit then.
+/// - **Depth cap**: 16 = max across the 5 readers (rpm=16, others=12).
+///   Slight depth-cap expansion for the four <16 readers; test fixtures
+///   at depths 13-16 with these patterns are unlikely.
+/// - **Registration failures**: any single reader's `registration()`
+///   failing (glob compile / config error) logs a warn and yields an
+///   empty output for THAT reader only. The other 4 still run. If the
+///   registry `.build()` itself fails, all 5 fall back to empty.
+#[allow(clippy::too_many_arguments)] // Grows as readers migrate.
+fn run_shared_walker_pilot(
+    ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
+    rootfs: &Path,
+    exclude_set: &exclude_path::ExclusionSet,
+    include_dev: bool,
+    include_vendored: bool,
+    distro_version: Option<&str>,
+    ipk_config: &ipk_file::IpkReaderConfig,
+    rpm_config: &rpm_file::RpmReaderConfig,
+    diagnostics: &mut ScanDiagnostics,
+    scan_mode: crate::scan_fs::ScanMode,
+    no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+) -> SharedPilotOutput {
+    // Milestone 665 T009: registration-gate flags derived from
+    // `--no-binary-scan=<MODE>`. Per contract C1, the go_binary reader
+    // is skipped when mode = Go; `finalize()` downstream is a no-op on
+    // an empty candidate-path list, so the gate at the pilot's
+    // registration site suffices. Issue #775: `mode = All` implies
+    // `mode = Go` (the go_binary reader is a proper subset of the
+    // binary-scan tier that `All` suppresses); gate skips go_binary
+    // for both Go AND All.
+    let skip_go_binary = matches!(
+        no_binary_scan,
+        Some(crate::cli::scan_cmd::BinaryScanMode::Go)
+            | Some(crate::cli::scan_cmd::BinaryScanMode::All),
+    );
+    use crate::scan_fs::walk_registry::{
+        ReaderId, SharedWalker,
+    };
+
+    let registry = build_pilot_registry(
+        ctx,
+        catalogers,
+        rootfs,
+        distro_version,
+        ipk_config,
+        rpm_config,
+        skip_go_binary,
+    );
+    let registry = match registry {
         Ok(r) => r,
         Err(err) => {
             tracing::warn!(
@@ -2872,8 +2969,10 @@ fn run_shared_walker_pilot(
     walker.run();
     let mut per_reader = walker.finish();
 
-    // Haskell / erlang / scala accumulate paths in state, then finalize.
-    // Extract state via each reader's `extract_paths` + call `finalize`.
+    // Spec 1689: every cataloger finalizes here, in list order.
+    let catalog = crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx);
+
+    // Haskell accumulates paths in state, then finalizes.
     let haskell_entries = registry
         .registrations()
         .iter()
@@ -2888,24 +2987,6 @@ fn run_shared_walker_pilot(
     let haskell_parse_summary = haskell_entries.1;
     let haskell_entries = haskell_entries.0;
     diagnostics.haskell_parse_summary = haskell_parse_summary;
-    let erlang_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::ERLANG)
-        .map(|reg| {
-            let paths = erlang::extract_paths(reg);
-            erlang::finalize(paths, include_dev, exclude_set)
-        })
-        .unwrap_or_default();
-    let scala_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::SCALA)
-        .map(|reg| {
-            let paths = scala::extract_paths(reg);
-            scala::finalize(paths, rootfs, include_dev, exclude_set)
-        })
-        .unwrap_or_default();
 
     // Pip accumulates project-root dirs in state, then finalize()
     // handles Tier-1 venv + Tier-2/3 lockfile emission.
@@ -2931,17 +3012,6 @@ fn run_shared_walker_pilot(
                 cargo::finalize(paths, rootfs, include_dev, exclude_set)
             });
 
-    // Kotlin DSL — same pattern as haskell/pip.
-    let kotlin_dsl_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::KOTLIN_DSL)
-        .map(|reg| {
-            let paths = kotlin_dsl::extract_paths(reg);
-            kotlin_dsl::finalize(paths, include_dev, exclude_set)
-        })
-        .unwrap_or_default();
-
     // Gradle — first reader with on_dir + sibling-lookup + diagnostics
     // mutation. finalize() writes to `diagnostics.gradle_scan_summary`.
     let gradle_entries = registry
@@ -2951,17 +3021,6 @@ fn run_shared_walker_pilot(
         .map(|reg| {
             let paths = gradle::extract_paths(reg);
             gradle::finalize(paths, rootfs, exclude_set, diagnostics)
-        })
-        .unwrap_or_default();
-
-    // Gem — 4-walker consolidation via ancestor-path filtering.
-    let gem_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::GEM)
-        .map(|reg| {
-            let paths = gem::extract_paths(reg);
-            gem::finalize(paths, rootfs, include_dev, exclude_set)
         })
         .unwrap_or_default();
 
@@ -2987,18 +3046,6 @@ fn run_shared_walker_pilot(
             npm::finalize(paths, rootfs, include_dev, scan_mode, exclude_set)
         });
 
-    // Nuget — 3 sub-modules consolidated (csproj/vbproj/fsproj +
-    // deps.json + dll paths).
-    let nuget_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::NUGET)
-        .map(|reg| {
-            let paths = nuget::extract_paths(reg);
-            nuget::finalize(paths, rootfs, exclude_set)
-        })
-        .unwrap_or_default();
-
     // Pants coursier-JVM — marker-detect only; finalize gates the
     // fixed-root read (3rdparty/jvm/*.lock + pants.toml) on the marker
     // flag plus a defensive fs-existence fallback.
@@ -3012,19 +3059,6 @@ fn run_shared_walker_pilot(
         })
         .unwrap_or_default();
 
-    // Pants shell — collects BUILD files during the shared descent;
-    // finalize runs the m225 pipeline over the precomputed set + reads
-    // pants.toml directly at scan root.
-    let pants_shell_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::PANTS_SHELL)
-        .map(|reg| {
-            let paths = pants_shell::extract_paths(reg);
-            pants_shell::finalize(paths, rootfs, exclude_set)
-        })
-        .unwrap_or_default();
-
     // Pants Go — enrichment-only. Collects BUILD files in parallel
     // with pants_shell (both dispatch on the same basename); the
     // returned Vec threads to `DbScanResult.pants_go_build_files` so
@@ -3035,102 +3069,6 @@ fn run_shared_walker_pilot(
         .iter()
         .find(|r| r.reader_id == ReaderId::PANTS_GO)
         .map(|reg| pants_go::extract_paths(reg).build_files)
-        .unwrap_or_default();
-
-    // Cocoapods — 3 walker sites consolidated; finalize runs the 3-pass
-    // pipeline over the precomputed paths.
-    let cocoapods_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::COCOAPODS)
-        .map(|reg| {
-            let paths = cocoapods::extract_paths(reg);
-            cocoapods::finalize(paths, rootfs)
-        })
-        .unwrap_or_default();
-
-    // Composer — Pass A consolidated (`composer.json`); Pass B stays
-    // on `safe_walk` for `vendor/composer/installed.json` since the
-    // shared walker skips `vendor/` by default.
-    let composer_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::COMPOSER)
-        .map(|reg| {
-            let paths = composer::extract_paths(reg);
-            composer::finalize(paths, rootfs, exclude_set)
-        })
-        .unwrap_or_default();
-
-    // Dart — single walker (`pubspec.yaml`) consolidated.
-    let dart_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::DART)
-        .map(|reg| {
-            let paths = dart::extract_paths(reg);
-            dart::finalize(paths, rootfs, include_dev)
-        })
-        .unwrap_or_default();
-
-    // Milestone 925 (#946) — Nix flake.lock. One source-tier component per
-    // pinned input. Each lockfile governs its own directory (FR-011).
-    let nix_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::NIX)
-        .map(|reg| {
-            let paths = nix::extract_paths(reg);
-            nix::finalize(paths)
-        })
-        .unwrap_or_default();
-
-    // Elixir — 2 walkers consolidated (`mix.lock` + `mix.exs`) with
-    // ancestor-path filter for `_build`/`deps`/`priv`/`cover`.
-    let elixir_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::ELIXIR)
-        .map(|reg| {
-            let paths = elixir::extract_paths(reg);
-            elixir::finalize(paths, rootfs)
-        })
-        .unwrap_or_default();
-
-    // Swift — sibling-lookup `on_dir` records SwiftPM project roots.
-    let swift_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::SWIFT)
-        .map(|reg| {
-            let paths = swift::extract_paths(reg);
-            swift::finalize(paths)
-        })
-        .unwrap_or_default();
-
-    // Vcpkg — marker-detect only; finalize gates the fixed-root read
-    // (`vcpkg.json` at scan root) on the marker flag + fs fallback.
-    let vcpkg_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::VCPKG)
-        .map(|reg| {
-            let marker = vcpkg::extract_marker(reg);
-            vcpkg::finalize(marker, rootfs)
-        })
-        .unwrap_or_default();
-
-    // Conan — marker-detect only; finalize gates the fixed-root read
-    // (`conanfile.txt` + `conanfile.py` at scan root) on the marker
-    // flag + fs fallback.
-    let conan_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::CONAN)
-        .map(|reg| {
-            let marker = conan::extract_marker(reg);
-            conan::finalize(marker, rootfs)
-        })
         .unwrap_or_default();
 
     // Spec 1530 (#1515): git submodules. Runs `git` only when the walker
@@ -3152,19 +3090,6 @@ fn run_shared_walker_pilot(
         .iter()
         .find(|r| r.reader_id == ReaderId::INSTALLED_LIB)
         .map(|reg| installed_lib::finalize(installed_lib::extract_marker(reg), rootfs, exclude_set))
-        .unwrap_or_default();
-
-    // Bazel — marker-detect only; finalize gates the fixed-root read
-    // (`MODULE.bazel` / `WORKSPACE.bazel` / `WORKSPACE` at scan root)
-    // on the marker flag + fs fallback.
-    let bazel_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::BAZEL)
-        .map(|reg| {
-            let marker = bazel::extract_marker(reg);
-            bazel::finalize(marker, rootfs)
-        })
         .unwrap_or_default();
 
     // CMake — marker-detect only; the subdir-scoped safe_walk of
@@ -3223,36 +3148,22 @@ fn run_shared_walker_pilot(
     let rpm_entries = per_reader.remove(&ReaderId::RPM_FILE).unwrap_or_default();
 
     SharedPilotOutput {
+        catalog,
         haskell: haskell_entries,
-        erlang: erlang_entries,
-        scala: scala_entries,
         ipk: ipk_entries,
         rpm: rpm_entries,
         pip: pip_entries,
         cargo: cargo_output,
-        kotlin_dsl: kotlin_dsl_entries,
         gradle: gradle_entries,
-        gem: gem_entries,
         maven_paths,
         npm: npm_output,
-        nuget: nuget_entries,
         pants_jvm: pants_jvm_entries,
         pants_jvm_resolve_part,
-        pants_shell: pants_shell_entries,
         pants_go_build_files,
-        cocoapods: cocoapods_entries,
-        composer: composer_entries,
-        dart: dart_entries,
-        nix: nix_entries,
-        elixir: elixir_entries,
-        swift: swift_entries,
-        vcpkg: vcpkg_entries,
-        conan: conan_entries,
         git_submodule: git_submodule_entries,
         git_submodule_coverage,
         git_submodule_dirs,
         installed_lib: installed_lib_records,
-        bazel: bazel_entries,
         cmake: cmake_entries,
         cmake_declared_downloads,
         cmake_fetches,
@@ -3471,17 +3382,16 @@ mod tests {
         )
         .unwrap();
 
-        let result = read_all(
-            rootfs,
-            None,
-            false,
-            false,
-            crate::scan_fs::ScanMode::Path,
-            true,
-            None,
-            &Default::default(),
-            None,
-        )
+        let result = read_all(&crate::scan_fs::catalog::CatalogContext {
+            root: rootfs,
+            include_dev: false,
+            include_legacy_rpmdb: false,
+            scan_mode: crate::scan_fs::ScanMode::Path,
+            include_declared_deps: true,
+            scan_target_name: None,
+            exclude_set: &Default::default(),
+            no_binary_scan: None,
+        })
         .unwrap();
 
         let dpkg_path = rootfs.join(owned);
@@ -3521,17 +3431,16 @@ Architecture: arm64
         )
         .unwrap();
 
-        let result = read_all(
-            rootfs,
-            None,
-            false,
-            false,
-            crate::scan_fs::ScanMode::Path,
-            true,
-            None,
-            &Default::default(),
-            None,
-        )
+        let result = read_all(&crate::scan_fs::catalog::CatalogContext {
+            root: rootfs,
+            include_dev: false,
+            include_legacy_rpmdb: false,
+            scan_mode: crate::scan_fs::ScanMode::Path,
+            include_declared_deps: true,
+            scan_target_name: None,
+            exclude_set: &Default::default(),
+            no_binary_scan: None,
+        })
         .unwrap();
 
         let deb_entries: Vec<_> = result
@@ -3606,17 +3515,16 @@ o:waybill-fixture-ssl
         )
         .unwrap();
 
-        let result = read_all(
-            rootfs,
-            None,
-            false,
-            false,
-            crate::scan_fs::ScanMode::Path,
-            true,
-            None,
-            &Default::default(),
-            None,
-        )
+        let result = read_all(&crate::scan_fs::catalog::CatalogContext {
+            root: rootfs,
+            include_dev: false,
+            include_legacy_rpmdb: false,
+            scan_mode: crate::scan_fs::ScanMode::Path,
+            include_declared_deps: true,
+            scan_target_name: None,
+            exclude_set: &Default::default(),
+            no_binary_scan: None,
+        })
         .unwrap();
 
         let apk_entries: Vec<_> = result
@@ -3671,17 +3579,16 @@ A:x86_64
         )
         .unwrap();
 
-        let result = read_all(
-            rootfs,
-            None,
-            false,
-            false,
-            crate::scan_fs::ScanMode::Path,
-            true,
-            None,
-            &Default::default(),
-            None,
-        )
+        let result = read_all(&crate::scan_fs::catalog::CatalogContext {
+            root: rootfs,
+            include_dev: false,
+            include_legacy_rpmdb: false,
+            scan_mode: crate::scan_fs::ScanMode::Path,
+            include_declared_deps: true,
+            scan_target_name: None,
+            exclude_set: &Default::default(),
+            no_binary_scan: None,
+        })
         .unwrap();
 
         let apk_entries: Vec<_> = result
@@ -4705,5 +4612,216 @@ A:x86_64
         );
         let out = dedup_installed_db_over_archive_file(vec![installed, archive]);
         assert_eq!(out.len(), 2, "non-colliding entries must both survive");
+    }
+}
+
+/// Spec 1689 (#1483 slice 1): readers that run through the `Cataloger`
+/// trait, seen from `read_all`.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod catalog_tests {
+    use super::*;
+    use crate::scan_fs::catalog::builtin::BUILTIN_CATALOGERS;
+    use crate::scan_fs::catalog::testing::{Behaviour, Synthetic, FILE_A, ID_A};
+    use crate::scan_fs::catalog::{CatalogContext, Cataloger};
+    use crate::scan_fs::walk_registry::ReaderId;
+
+    fn ctx<'a>(root: &'a Path, exclude_set: &'a exclude_path::ExclusionSet, include_dev: bool) -> CatalogContext<'a> {
+        CatalogContext {
+            root,
+            include_dev,
+            include_legacy_rpmdb: false,
+            scan_mode: crate::scan_fs::ScanMode::Path,
+            include_declared_deps: false,
+            scan_target_name: None,
+            exclude_set,
+            no_binary_scan: None,
+        }
+    }
+
+    fn write(root: &Path, rel: &str, body: &str) {
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, body).unwrap();
+    }
+
+    /// A tree two built-in catalogers read (gem and composer), plus the
+    /// synthetic cataloger's file.
+    fn tree() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        write(
+            dir.path(),
+            "ruby/Gemfile.lock",
+            "GEM\n  remote: https://rubygems.org/\n  specs:\n    waybill-fixture-gem-a (1.2.3)\n\nPLATFORMS\n  ruby\n\nDEPENDENCIES\n  waybill-fixture-gem-a\n",
+        );
+        write(dir.path(), "php/composer.json", r#"{"name":"waybill-fixture/app","version":"1.0.0"}"#);
+        write(
+            dir.path(),
+            "php/composer.lock",
+            r#"{"packages":[{"name":"waybill-fixture/lib","version":"2.1.0"}],"packages-dev":[{"name":"waybill-fixture/devtool","version":"0.3.0"}]}"#,
+        );
+        write(dir.path(), "dart/pubspec.yaml", "name: waybill_fixture_app\nversion: 1.0.0\n");
+        write(
+            dir.path(),
+            "dart/pubspec.lock",
+            "packages:\n  waybill_fixture_pkg:\n    dependency: \"direct main\"\n    description:\n      name: waybill_fixture_pkg\n      url: \"https://pub.dev\"\n    source: hosted\n    version: \"1.4.0\"\n  waybill_fixture_devtool:\n    dependency: \"direct dev\"\n    description:\n      name: waybill_fixture_devtool\n      url: \"https://pub.dev\"\n    source: hosted\n    version: \"0.3.0\"\n",
+        );
+        write(dir.path(), &format!("extra/{FILE_A}"), "waybill-fixture");
+        dir
+    }
+
+    fn with_synthetic(s: &Synthetic) -> Vec<&dyn Cataloger> {
+        let mut list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        list.push(s);
+        list
+    }
+
+    fn purls(r: &DbScanResult) -> Vec<String> {
+        r.entries.iter().map(|e| e.purl.as_str().to_string()).collect()
+    }
+
+    /// FR-013: the list is in the order the readers' `finalize` ran before
+    /// they moved. Reordering it fails here by name.
+    #[test]
+    fn the_builtin_list_is_in_the_old_finalize_order() {
+        let ids: Vec<&str> = BUILTIN_CATALOGERS.iter().map(|c| c.id().as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "erlang", "scala", "kotlin_dsl", "gem", "nuget", "pants_shell", "cocoapods",
+                "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
+            ]
+        );
+    }
+
+    /// Every built-in cataloger has a pinned position, and nothing is
+    /// pinned that is not a built-in cataloger.
+    #[test]
+    fn pinned_positions_are_exactly_the_builtin_catalogers() {
+        let mut builtin: Vec<ReaderId> = BUILTIN_CATALOGERS.iter().map(|c| c.id()).collect();
+        let mut pinned = PINNED_CATALOGERS.to_vec();
+        builtin.sort();
+        pinned.sort();
+        assert_eq!(builtin, pinned);
+    }
+
+    /// FR-011: the production registry (existing readers plus every
+    /// built-in cataloger) builds, so a duplicate identifier fails here
+    /// and not as an empty scan.
+    #[test]
+    fn the_production_registry_builds() {
+        let dir = tempfile::tempdir().unwrap();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let registry = build_pilot_registry(
+            &ctx,
+            BUILTIN_CATALOGERS,
+            dir.path(),
+            None,
+            &ipk_file::IpkReaderConfig::default(),
+            &rpm_file::RpmReaderConfig { cap_bytes: 0, distro_override: None },
+            false,
+        )
+        .unwrap();
+        let ids = registry.reader_ids();
+        for c in BUILTIN_CATALOGERS {
+            assert!(ids.contains(&c.id()), "{} is not registered", c.id().as_str());
+        }
+        // Control: a second cataloger with a built-in's identifier does not build.
+        let twin = Synthetic::new(ReaderId::GEM, Behaviour::Entries);
+        let list = with_synthetic(&twin);
+        assert!(build_pilot_registry(
+            &ctx,
+            &list,
+            dir.path(),
+            None,
+            &ipk_file::IpkReaderConfig::default(),
+            &rpm_file::RpmReaderConfig { cap_bytes: 0, distro_override: None },
+            false,
+        )
+        .is_err());
+    }
+
+    /// The context's `include_dev` reaches a migrated reader (dart's
+    /// `direct dev` lock entries).
+    #[test]
+    fn include_dev_reaches_a_migrated_reader() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let without = purls(&read_all(&ctx(dir.path(), &exclude, false)).unwrap());
+        let with = purls(&read_all(&ctx(dir.path(), &exclude, true)).unwrap());
+        let dev = "pkg:pub/waybill_fixture_devtool@0.3.0";
+        assert!(with.iter().any(|p| p == dev), "{with:?}");
+        assert!(!without.iter().any(|p| p == dev), "{without:?}");
+        assert!(without.iter().any(|p| p == "pkg:pub/waybill_fixture_pkg@1.4.0"), "{without:?}");
+    }
+
+    /// FR-013: pinned readers' entries reach the output in the order they
+    /// always did (gem, then composer, then dart), whatever the list order.
+    #[test]
+    fn pinned_readers_keep_their_output_order() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let got = purls(&read_all(&ctx(dir.path(), &exclude, false)).unwrap());
+        let first = |prefix: &str| got.iter().position(|p| p.starts_with(prefix)).unwrap_or_else(|| panic!("no {prefix} in {got:?}"));
+        assert!(first("pkg:gem/") < first("pkg:composer/"), "{got:?}");
+        assert!(first("pkg:composer/") < first("pkg:pub/"), "{got:?}");
+    }
+
+    /// US2 scenario 1 and FR-008b: an unpinned cataloger's entries land
+    /// after every built-in reader's, in the order it returned them, and
+    /// its components, relationships and claims reach the result.
+    #[test]
+    fn an_unpinned_cataloger_reaches_the_result_with_every_kind() {
+        let dir = tree();
+        write(dir.path(), &format!("extra/more/{FILE_A}"), "waybill-fixture");
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let baseline = read_all(&ctx).unwrap();
+        let s = Synthetic::new(ID_A, Behaviour::EveryKind);
+        let r = read_all_with(&ctx, &with_synthetic(&s)).unwrap();
+
+        let got = purls(&r);
+        let base = purls(&baseline);
+        assert!(base.iter().any(|p| p.starts_with("pkg:gem/")) && base.iter().any(|p| p.starts_with("pkg:composer/")), "control: {base:?}");
+        assert_eq!(&got[..base.len()], &base[..], "built-in entries are unchanged and come first");
+        assert_eq!(
+            &got[base.len()..],
+            ["pkg:generic/waybill-fixture-a-1@1.0.0", "pkg:generic/waybill-fixture-a-0@1.0.0"],
+            "in the order the cataloger returned them"
+        );
+        assert_eq!(r.catalog_components.len(), 1);
+        assert_eq!(r.catalog_components[0].name, "waybill-fixture-resolved");
+        assert_eq!(r.catalog_relationships.len(), 1);
+        assert_eq!(r.claimed_paths.iter().filter(|p| p.ends_with(FILE_A)).count(), 2);
+        assert!(baseline.catalog_components.is_empty() && baseline.catalog_relationships.is_empty());
+        assert_eq!(baseline.claimed_paths.iter().filter(|p| p.ends_with(FILE_A)).count(), 0);
+    }
+
+    /// US2 scenario 2 and FR-010: a failing cataloger costs only its own
+    /// results.
+    #[test]
+    fn a_failing_cataloger_changes_nothing_else() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let baseline = read_all(&ctx).unwrap();
+        let s = Synthetic::new(ID_A, Behaviour::Fail);
+        let r = read_all_with(&ctx, &with_synthetic(&s)).unwrap();
+        assert_eq!(purls(&r), purls(&baseline));
+        assert!(r.catalog_components.is_empty() && r.catalog_relationships.is_empty());
+        assert_eq!(r.claimed_paths, baseline.claimed_paths);
+    }
+
+    /// A cataloger whose file is absent contributes nothing and nothing fails.
+    #[test]
+    fn a_cataloger_with_nothing_to_read_is_silent() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), "unrelated.txt", "waybill-fixture");
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let s = Synthetic::new(ID_A, Behaviour::EveryKind);
+        let r = read_all_with(&ctx, &with_synthetic(&s)).unwrap();
+        assert!(r.entries.is_empty() && r.catalog_components.is_empty());
     }
 }

@@ -117,8 +117,32 @@ fn on_erlang_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct ErlangCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for ErlangCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::ERLANG
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.include_dev, ctx.exclude_set)))
+    }
+}
+
 /// Build the `ReaderRegistration` for this reader.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/rebar.lock",
         "**/rebar.config",
@@ -135,7 +159,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
 }
 
 /// Extract the accumulated per-scan state via `std::mem::take`.
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> ErlangDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> ErlangDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return ErlangDiscoveredPaths::default();
     };
@@ -360,7 +384,7 @@ pub fn read(
 /// Post-walker entry — takes discovered paths (from legacy `discover_*` or
 /// shared-walker `on_erlang_file`) and runs the parse-and-emit pipeline.
 /// Preserves original `read()` behavior byte-for-byte on emitted entries.
-pub(crate) fn finalize(
+fn finalize(
     paths: ErlangDiscoveredPaths,
     _include_dev: bool,
     _exclude_set: &ExclusionSet,

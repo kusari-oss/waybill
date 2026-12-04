@@ -68,7 +68,31 @@ fn on_swift_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct SwiftCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for SwiftCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::SWIFT
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration))))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     // Even though this reader is `on_dir`-driven, a non-empty patterns
     // set is required by the registration validator (contract). Any
     // never-matching pattern works — pick `Package.resolved` so a
@@ -84,7 +108,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> SwiftDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> SwiftDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return SwiftDiscoveredPaths::default();
     };
@@ -140,7 +164,7 @@ pub fn read(
 
 /// Post-walker entry — takes precomputed dir sets + runs Package.resolved
 /// parse pipeline. Manifest-only dirs emit the warn-and-skip diagnostic.
-pub(crate) fn finalize(paths: SwiftDiscoveredPaths) -> Vec<PackageDbEntry> {
+fn finalize(paths: SwiftDiscoveredPaths) -> Vec<PackageDbEntry> {
     let SwiftDiscoveredPaths {
         mut lockfile_dirs,
         mut manifest_only_dirs,

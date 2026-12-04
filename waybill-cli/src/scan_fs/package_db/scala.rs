@@ -133,8 +133,32 @@ fn on_scala_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct ScalaCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for ScalaCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::SCALA
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set)))
+    }
+}
+
 /// Build the `ReaderRegistration` for this reader.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     // Note: glob `**/build.properties` catches candidates from ANY parent
     // dir, not just `project/`. The callback re-filters via
     // `parent_is_project`. This matches the legacy safe_walk shape which
@@ -156,7 +180,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
 }
 
 /// Extract the accumulated per-scan state via `std::mem::take`.
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> ScalaDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> ScalaDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return ScalaDiscoveredPaths::default();
     };
@@ -340,7 +364,7 @@ pub fn read(
 
 /// Post-walker entry — takes discovered paths (from legacy `discover_*`
 /// or shared-walker `on_scala_file`) and runs the parse-and-emit pipeline.
-pub(crate) fn finalize(
+fn finalize(
     paths: ScalaDiscoveredPaths,
     rootfs: &Path,
     _include_dev: bool,
