@@ -1,0 +1,2475 @@
+{
+ "ctest_files_with_include": 1,
+ "ctests": [
+  {
+   "ctest": "share/hip/catch_tests/CTestTestfile.cmake",
+   "files": [
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ABMAddKernels",
+     "size": 2247776
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/AssertionTest",
+     "size": 2111648
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/AtomicsTest",
+     "size": 55176640
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/CTestTestfile.cmake",
+     "size": 2916
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/CTests",
+     "size": 1864336
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/CallbackTest",
+     "size": 2032280
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ChannelDescriptorTest",
+     "size": 2051192
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ChkPtrdiff_t_Exe",
+     "size": 245904
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ClockCheckTest",
+     "size": 2114240
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/CompilerTest",
+     "size": 2413440
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ComplexTest",
+     "size": 2588608
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/Context",
+     "size": 1927312
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/DeviceMemoryTest",
+     "size": 4059704
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/DeviceTest",
+     "size": 4387264
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ErrorHandlingTest",
+     "size": 3269240
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/EventTest",
+     "size": 4012392
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ExecutionContext",
+     "size": 2738624
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ExecutionControlTest",
+     "size": 3046416
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/GraphsKernelArgPrefetchTest",
+     "size": 2124352
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/GraphsTest1",
+     "size": 19424608
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/GraphsTest2",
+     "size": 14029720
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/HipSpecificTest",
+     "size": 2746944
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/KernelArgPrefetchTest",
+     "size": 2477792
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/KernelTest",
+     "size": 8817680
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/LaunchBoundsTest",
+     "size": 2122544
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/LibraryTests",
+     "size": 2285048
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/MathsTest",
+     "size": 38271704
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/MemoryTest1",
+     "size": 14459880
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/MemoryTest2",
+     "size": 18722288
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ModuleTest",
+     "size": 3418528
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/MultiProc",
+     "size": 4137928
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/MultiThreadTest",
+     "size": 2427696
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/OccupancyTest",
+     "size": 3306048
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/PrintfTest",
+     "size": 14227392
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/RTC",
+     "size": 4335448
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/RtcConfig.json",
+     "size": 7278
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/SVMAtomicTest",
+     "size": 2890640
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/SanityTests",
+     "size": 2827312
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/SimpleCompressedCodeObjectTest",
+     "size": 1883448
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/SimpleKernel.code",
+     "size": 333368
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/StreamPerThreadTest",
+     "size": 3655472
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/StreamTest",
+     "size": 6926352
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/SurfaceTest",
+     "size": 39787536
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/SyncthreadsTest",
+     "size": 3551560
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/TextureTest",
+     "size": 14874424
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/ThreadfenceTest",
+     "size": 2615112
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/TypeQualifiers",
+     "size": 2117400
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/UnitDeviceTests",
+     "size": 42524008
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/VectorTypesTest",
+     "size": 17142512
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/VirtualMemoryManagementTest",
+     "size": 4461176
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/WarpTest",
+     "size": 19323080
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/addKernel-bundle.spv",
+     "size": 33496
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/addKernel.code",
+     "size": 223256
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/addKernel.spv",
+     "size": 29372
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/add_Kernel.code",
+     "size": 222312
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/bit_extract_kernel.code",
+     "size": 222408
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/chkUUIDFrmChildProc_Exe",
+     "size": 235544
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/chkUUIDInGrandChild_Exe",
+     "size": 236184
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/coopGrpTest",
+     "size": 52790632
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/coopKernel.code",
+     "size": 333192
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copiousArgKernel.code",
+     "size": 223312
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copiousArgKernel0.code",
+     "size": 223312
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copiousArgKernel1.code",
+     "size": 223632
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copiousArgKernel16.code",
+     "size": 223568
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copiousArgKernel17.code",
+     "size": 223568
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copiousArgKernel2.code",
+     "size": 223568
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copiousArgKernel3.code",
+     "size": 223568
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copyKernel.code",
+     "size": 222320
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copyKernel.s",
+     "size": 10976
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copyKernelCompressed.code",
+     "size": 3155
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copyKernelGenericTarget.code",
+     "size": 65640
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/copyKernelGenericTargetCompressed.code",
+     "size": 2815
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/dummy_kernel.code",
+     "size": 7416
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/dynamicLoading",
+     "size": 2169560
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/emptyModuleCount.code",
+     "size": 113024
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/empty_file.txt",
+     "size": 0
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/empty_module.code",
+     "size": 113024
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/getDeviceCount",
+     "size": 240056
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/getUUIDfrmRocinfo",
+     "size": 244960
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/get_function_module.code",
+     "size": 123192
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/get_global_test_module.code",
+     "size": 426952
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/get_tex_ref_module.code",
+     "size": 113096
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipDeviceGetP2PAttribute_exe",
+     "size": 238472
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipDeviceSetGetScratchExe",
+     "size": 235432
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipGetFuncBySymbol_exe",
+     "size": 467000
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipGetLastErrorEnv_Exe",
+     "size": 235696
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/hipMatMul.code",
+     "size": 275272
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipMemAdviseTstAlignedAllocMem",
+     "size": 467472
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipPeekAtLastErrorEnv_Exe",
+     "size": 235704
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipSquareGenericTargetCompressed",
+     "size": 1886672
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipSquareGenericTargetDefault",
+     "size": 2169328
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipSquareGenericTargetOnly",
+     "size": 1789168
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipSquareGenericTargetOnlyCompressed",
+     "size": 1506512
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/hipStreamLegacy_exe",
+     "size": 239840
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/kerDevAllocMultCO.code",
+     "size": 825912
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/kerDevAllocSingleKer.code",
+     "size": 1046848
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/kerDevFreeMultCO.code",
+     "size": 444024
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/kerDevWriteMultCO.code",
+     "size": 342856
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/kernel_composite_test.code",
+     "size": 205776
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/kernel_count.code",
+     "size": 123192
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/launch_kernel_module.code",
+     "size": 224256
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/library_code_load.code",
+     "size": 385408
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/managed_kernel.code",
+     "size": 123384
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/matmul.code",
+     "size": 335672
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/memcpyInt.hsaco",
+     "size": 222400
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/module",
+     "size": 2875648
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/multipleUUID",
+     "size": 239464
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/not_a_module.txt",
+     "size": 22
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/p2pTests",
+     "size": 1893368
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/printfFlagsNonHost_exe",
+     "size": 2253056
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/printfFlags_exe",
+     "size": 2308936
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/printfLength_exe",
+     "size": 2401680
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/printfSpecifiersNonHost_exe",
+     "size": 2299296
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/printfSpecifiers_exe",
+     "size": 2255000
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/reverse_kernel.code",
+     "size": 222584
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/run_hiptests.py",
+     "size": 6338
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/saxpy.h",
+     "size": 363
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/setEnvInChildProc",
+     "size": 236048
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/setuuidGetDevCount",
+     "size": 235168
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/simple_kernel.code",
+     "size": 123192
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/synchronizationTests",
+     "size": 3459680
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/testhipModuleLoadUnloadFunc_exe",
+     "size": 244800
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/tex_ref_get_module.code",
+     "size": 113096
+    },
+    {
+     "elf": true,
+     "path": "share/hip/catch_tests/uuidList",
+     "size": 238912
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/vcpy_kernel.code",
+     "size": 123192
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/vecadd.cc",
+     "size": 333
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/headers/RtcFact.h",
+     "size": 637
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/headers/RtcFunctions.h",
+     "size": 6102
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/headers/RtcKernels.h",
+     "size": 2938
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/headers/RtcUtility.h",
+     "size": 1093
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/headers/printf_common.h",
+     "size": 5704
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/headers/test_header1.h",
+     "size": 222
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/headers/test_header2.h",
+     "size": 226
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ABMAddKernels-b12d07c_include.cmake",
+     "size": 1576
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/AssertionTest-b12d07c_include.cmake",
+     "size": 1576
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/AtomicsTest-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/CTests-b12d07c_include.cmake",
+     "size": 1499
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/CallbackTest-b12d07c_include.cmake",
+     "size": 1565
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/CatchAddTests.cmake",
+     "size": 8754
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ChannelDescriptorTest-b12d07c_include.cmake",
+     "size": 1664
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ClockCheckTest-b12d07c_include.cmake",
+     "size": 1587
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/CompilerTest-b12d07c_include.cmake",
+     "size": 1565
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ComplexTest-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/Context-b12d07c_include.cmake",
+     "size": 1510
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/DeviceMemoryTest-b12d07c_include.cmake",
+     "size": 1609
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/DeviceTest-b12d07c_include.cmake",
+     "size": 1543
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ErrorHandlingTest-b12d07c_include.cmake",
+     "size": 1620
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/EventTest-b12d07c_include.cmake",
+     "size": 1532
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ExecutionContext-b12d07c_include.cmake",
+     "size": 1609
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ExecutionControlTest-b12d07c_include.cmake",
+     "size": 1653
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/GraphsKernelArgPrefetchTest-b12d07c_include.cmake",
+     "size": 1730
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/GraphsTest1-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/GraphsTest2-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/HipSpecificTest-b12d07c_include.cmake",
+     "size": 1598
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/KernelArgPrefetchTest-b12d07c_include.cmake",
+     "size": 1664
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/KernelTest-b12d07c_include.cmake",
+     "size": 1543
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/LaunchBoundsTest-b12d07c_include.cmake",
+     "size": 1609
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/LibraryTests-b12d07c_include.cmake",
+     "size": 1565
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/MathsTest-b12d07c_include.cmake",
+     "size": 1532
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/MemoryTest1-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/MemoryTest2-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ModuleTest-b12d07c_include.cmake",
+     "size": 1543
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/MultiProc-b12d07c_include.cmake",
+     "size": 1532
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/MultiThreadTest-b12d07c_include.cmake",
+     "size": 1598
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/OccupancyTest-b12d07c_include.cmake",
+     "size": 1576
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/PrintfTest-b12d07c_include.cmake",
+     "size": 1543
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/RTC-b12d07c_include.cmake",
+     "size": 1466
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/SVMAtomicTest-b12d07c_include.cmake",
+     "size": 1576
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/SanityTests-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/SimpleCompressedCodeObjectTest-b12d07c_include.cmake",
+     "size": 1763
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/StreamPerThreadTest-b12d07c_include.cmake",
+     "size": 1642
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/StreamTest-b12d07c_include.cmake",
+     "size": 1543
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/SurfaceTest-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/SyncthreadsTest-b12d07c_include.cmake",
+     "size": 1598
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/TextureTest-b12d07c_include.cmake",
+     "size": 1569
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/ThreadfenceTest-b12d07c_include.cmake",
+     "size": 1598
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/TypeQualifiers-b12d07c_include.cmake",
+     "size": 1587
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/UnitDeviceTests-b12d07c_include.cmake",
+     "size": 1598
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/VectorTypesTest-b12d07c_include.cmake",
+     "size": 1598
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/VirtualMemoryManagementTest-b12d07c_include.cmake",
+     "size": 1730
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/WarpTest-b12d07c_include.cmake",
+     "size": 1521
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/coopGrpTest-b12d07c_include.cmake",
+     "size": 1554
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/dynamicLoading-b12d07c_include.cmake",
+     "size": 1587
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/hipSquareGenericTargetCompressed-b12d07c_include.cmake",
+     "size": 1785
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/hipSquareGenericTargetDefault-b12d07c_include.cmake",
+     "size": 1752
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/module-b12d07c_include.cmake",
+     "size": 1499
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/p2pTests-b12d07c_include.cmake",
+     "size": 1521
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/script/synchronizationTests-b12d07c_include.cmake",
+     "size": 1653
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/__syncthreads_and_negative_kernels.cc",
+     "size": 409
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/__syncthreads_count_negative_kernels.cc",
+     "size": 421
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/__syncthreads_or_negative_kernels.cc",
+     "size": 405
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicAdd_negative_kernels.cc",
+     "size": 6129
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicAnd_negative_kernels.cc",
+     "size": 5176
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicCAS_negative_kernels.cc",
+     "size": 2876
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicDec_negative_kernels.cc",
+     "size": 1228
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicExch_negative_kernels.cc",
+     "size": 3910
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicExch_system_negative_kernels.cc",
+     "size": 4633
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicInc_negative_kernels.cc",
+     "size": 1228
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicMax_negative_kernels.cc",
+     "size": 6129
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicMin_negative_kernels.cc",
+     "size": 6129
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicOr_negative_kernels.cc",
+     "size": 5084
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicSub_negative_kernels.cc",
+     "size": 6129
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomicXor_negative_kernels.cc",
+     "size": 5168
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/atomic_builtin_kernels.cc",
+     "size": 21420
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/casting_double_negative_kernels.cc",
+     "size": 1828
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/casting_float_negative_kernels.cc",
+     "size": 1565
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/casting_half2_negative_kernels.cc",
+     "size": 2112
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/casting_half2int_negative_kernels.cc",
+     "size": 1965
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/casting_half_float_negative_kernels.cc",
+     "size": 1293
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/casting_int2half_negative_kernels.cc",
+     "size": 1961
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/casting_int_negative_kernels.cc",
+     "size": 3307
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/complex_cast_negative_kernels.cc",
+     "size": 3725
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/complex_make_negative_kernels.cc",
+     "size": 6115
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/complex_negative_kernels_1Arg_double.cc",
+     "size": 3790
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/complex_negative_kernels_1Arg_float.cc",
+     "size": 3801
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/complex_negative_kernels_2Arg_double.cc",
+     "size": 7576
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/complex_negative_kernels_2Arg_float.cc",
+     "size": 7576
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/complex_negative_kernels_3Arg.cc",
+     "size": 9651
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/double_precision_intrinsics_negative_kernels.cc",
+     "size": 1263
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/half_precision_arithmetic_negative_kernels.cc",
+     "size": 6743
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/half_precision_comparison_negative_kernels.cc",
+     "size": 5044
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/half_precision_math_negative_kernels.cc",
+     "size": 1898
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/hip_hc_8pk_negative_kernels.cc",
+     "size": 9422
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/integer_intrinsics_negative_kernels.cc",
+     "size": 2934
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/launch_bounds_compiler_error_kernels.cc",
+     "size": 591
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/launch_bounds_parse_error_kernels.cc",
+     "size": 446
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/math_log_negative_kernels.cc",
+     "size": 883
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/math_pow_negative_kernels.cc",
+     "size": 5067
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/math_remainder_negative_kernels.cc",
+     "size": 5466
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/math_root_negative_kernels_1Dand2D.cc",
+     "size": 7381
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/math_root_negative_kernels_3Dand4D.cc",
+     "size": 8878
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/math_rounding_negative_kernels.cc",
+     "size": 1012
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/math_special_func_kernels.cc",
+     "size": 2267
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/memcpy_negative_kernels.cc",
+     "size": 635
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/memset_negative_kernels.cc",
+     "size": 601
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/misc_negative_kernels.cc",
+     "size": 4143
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_bitwise_double.cc",
+     "size": 343
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_bitwise_float.cc",
+     "size": 339
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_unsigned_value_1D.cc",
+     "size": 361
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_unsigned_value_2D.cc",
+     "size": 361
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_unsigned_value_3D.cc",
+     "size": 361
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_unsigned_value_4D.cc",
+     "size": 361
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_value_1D.cc",
+     "size": 356
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_value_2D.cc",
+     "size": 356
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_value_3D.cc",
+     "size": 356
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_calculate_assign_with_value_4D.cc",
+     "size": 356
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_macros_common.hh",
+     "size": 5471
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/negative_negate_unsigned.cc",
+     "size": 983
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/printf_negative_kernels.cc",
+     "size": 825
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/single_precision_intrinsics_negative_kernels.cc",
+     "size": 1736
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/static_assert_kernels_negative.cc",
+     "size": 462
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/static_assert_kernels_positive.cc",
+     "size": 579
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/trig_double_precision_negative_kernels.cc",
+     "size": 5043
+    },
+    {
+     "elf": false,
+     "path": "share/hip/catch_tests/src/trig_single_precision_negative_kernels.cc",
+     "size": 5089
+    }
+   ],
+   "includes": [
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/RTC",
+       "size": 4335448
+      }
+     ],
+     "exists": true,
+     "include": "script/RTC-b12d07c_include.cmake",
+     "script": "RTC-b12d07c",
+     "sha256": "0a6d70dc5ab6fadc9c030ceee9d0553739e44e1f6401d6989d68b3e101b0e2c9",
+     "target": "RTC",
+     "test_executable_args": [
+      "${EXE_PATH}/RTC"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/GraphsTest1",
+       "size": 19424608
+      }
+     ],
+     "exists": true,
+     "include": "script/GraphsTest1-b12d07c_include.cmake",
+     "script": "GraphsTest1-b12d07c",
+     "sha256": "343f27db437f7dd1f71ca7f1a6c6c63a5c20637e0a60087cdf7481628cb0baeb",
+     "target": "GraphsTest1",
+     "test_executable_args": [
+      "${EXE_PATH}/GraphsTest1"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/GraphsKernelArgPrefetchTest",
+       "size": 2124352
+      }
+     ],
+     "exists": true,
+     "include": "script/GraphsKernelArgPrefetchTest-b12d07c_include.cmake",
+     "script": "GraphsKernelArgPrefetchTest-b12d07c",
+     "sha256": "797470fc164fad4e5482d2dead0d912ba07369d71c6494eb57300632318c8088",
+     "target": "GraphsKernelArgPrefetchTest",
+     "test_executable_args": [
+      "${EXE_PATH}/GraphsKernelArgPrefetchTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/GraphsTest2",
+       "size": 14029720
+      }
+     ],
+     "exists": true,
+     "include": "script/GraphsTest2-b12d07c_include.cmake",
+     "script": "GraphsTest2-b12d07c",
+     "sha256": "e2bd88f60e79dda28c9976bf89d9f1fe047ad4e750a0974e899e0a4f711189e9",
+     "target": "GraphsTest2",
+     "test_executable_args": [
+      "${EXE_PATH}/GraphsTest2"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/MemoryTest1",
+       "size": 14459880
+      }
+     ],
+     "exists": true,
+     "include": "script/MemoryTest1-b12d07c_include.cmake",
+     "script": "MemoryTest1-b12d07c",
+     "sha256": "d2e4380c57dbeb29eaf56b3a6ff1017838d02ef170be336627565bcd8276d84f",
+     "target": "MemoryTest1",
+     "test_executable_args": [
+      "${EXE_PATH}/MemoryTest1"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/MemoryTest2",
+       "size": 18722288
+      }
+     ],
+     "exists": true,
+     "include": "script/MemoryTest2-b12d07c_include.cmake",
+     "script": "MemoryTest2-b12d07c",
+     "sha256": "dd5d5628792e2fd1782241c0d40b96f6f035fb4a6d03da615b2e36bdecd68706",
+     "target": "MemoryTest2",
+     "test_executable_args": [
+      "${EXE_PATH}/MemoryTest2"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/SVMAtomicTest",
+       "size": 2890640
+      }
+     ],
+     "exists": true,
+     "include": "script/SVMAtomicTest-b12d07c_include.cmake",
+     "script": "SVMAtomicTest-b12d07c",
+     "sha256": "62b02e56addb58f220aa049d3a177a5b655d93b1fbe976741fa101a4e9cf26c7",
+     "target": "SVMAtomicTest",
+     "test_executable_args": [
+      "${EXE_PATH}/SVMAtomicTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/StreamTest",
+       "size": 6926352
+      }
+     ],
+     "exists": true,
+     "include": "script/StreamTest-b12d07c_include.cmake",
+     "script": "StreamTest-b12d07c",
+     "sha256": "675f768efaee8e69ec2f9cdf0cc7bde528ca21799ca31f8680c421b0608c99d6",
+     "target": "StreamTest",
+     "test_executable_args": [
+      "${EXE_PATH}/StreamTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/EventTest",
+       "size": 4012392
+      }
+     ],
+     "exists": true,
+     "include": "script/EventTest-b12d07c_include.cmake",
+     "script": "EventTest-b12d07c",
+     "sha256": "07431cad3f1671a7f7ff70f74c277fd57b0e8c01b83e76e41a003b50dab9a001",
+     "target": "EventTest",
+     "test_executable_args": [
+      "${EXE_PATH}/EventTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/OccupancyTest",
+       "size": 3306048
+      }
+     ],
+     "exists": true,
+     "include": "script/OccupancyTest-b12d07c_include.cmake",
+     "script": "OccupancyTest-b12d07c",
+     "sha256": "cff4029622156434b7b1ebc839850de78e809bc736f552a5e5fc590e6c210f8a",
+     "target": "OccupancyTest",
+     "test_executable_args": [
+      "${EXE_PATH}/OccupancyTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/DeviceTest",
+       "size": 4387264
+      }
+     ],
+     "exists": true,
+     "include": "script/DeviceTest-b12d07c_include.cmake",
+     "script": "DeviceTest-b12d07c",
+     "sha256": "7e9618f4ef190990a4193b85853b2f67c4cb769692c10f24721c152083b5a7cf",
+     "target": "DeviceTest",
+     "test_executable_args": [
+      "${EXE_PATH}/DeviceTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/PrintfTest",
+       "size": 14227392
+      }
+     ],
+     "exists": true,
+     "include": "script/PrintfTest-b12d07c_include.cmake",
+     "script": "PrintfTest-b12d07c",
+     "sha256": "6c53f7cc8d6eaa429efa4c0586d2a96c7930d41e327b1b7259d109bb68dc4802",
+     "target": "PrintfTest",
+     "test_executable_args": [
+      "${EXE_PATH}/PrintfTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/TextureTest",
+       "size": 14874424
+      }
+     ],
+     "exists": true,
+     "include": "script/TextureTest-b12d07c_include.cmake",
+     "script": "TextureTest-b12d07c",
+     "sha256": "dc6cd56d3452aa6dab4c88692dfbe56b5dc792a4c57fcc4cc155f723fe62d831",
+     "target": "TextureTest",
+     "test_executable_args": [
+      "${EXE_PATH}/TextureTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/SurfaceTest",
+       "size": 39787536
+      }
+     ],
+     "exists": true,
+     "include": "script/SurfaceTest-b12d07c_include.cmake",
+     "script": "SurfaceTest-b12d07c",
+     "sha256": "88af2d72921408f744009ebfb04b63583f7766c505e0e169c9e888642d120624",
+     "target": "SurfaceTest",
+     "test_executable_args": [
+      "${EXE_PATH}/SurfaceTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/StreamPerThreadTest",
+       "size": 3655472
+      }
+     ],
+     "exists": true,
+     "include": "script/StreamPerThreadTest-b12d07c_include.cmake",
+     "script": "StreamPerThreadTest-b12d07c",
+     "sha256": "3fc4e9b2660b1b0631cb8940cbd9863db52ead718f15f43d54bb822f23734789",
+     "target": "StreamPerThreadTest",
+     "test_executable_args": [
+      "${EXE_PATH}/StreamPerThreadTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/KernelTest",
+       "size": 8817680
+      }
+     ],
+     "exists": true,
+     "include": "script/KernelTest-b12d07c_include.cmake",
+     "script": "KernelTest-b12d07c",
+     "sha256": "b484c606b0424c4a231eda26450f21e366647bf5d0f4f9698fca3ae2bd2c0045",
+     "target": "KernelTest",
+     "test_executable_args": [
+      "${EXE_PATH}/KernelTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/KernelArgPrefetchTest",
+       "size": 2477792
+      }
+     ],
+     "exists": true,
+     "include": "script/KernelArgPrefetchTest-b12d07c_include.cmake",
+     "script": "KernelArgPrefetchTest-b12d07c",
+     "sha256": "35e8db7164cbd245e7613a3ff7d464783c983bccf677a6ada37666c050c9bc3c",
+     "target": "KernelArgPrefetchTest",
+     "test_executable_args": [
+      "${EXE_PATH}/KernelArgPrefetchTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/MultiThreadTest",
+       "size": 2427696
+      }
+     ],
+     "exists": true,
+     "include": "script/MultiThreadTest-b12d07c_include.cmake",
+     "script": "MultiThreadTest-b12d07c",
+     "sha256": "c5fd8c8be2c1ada959cf6dc177d4a969036fc0dd4e33de15fb5e2527d5358056",
+     "target": "MultiThreadTest",
+     "test_executable_args": [
+      "${EXE_PATH}/MultiThreadTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/CompilerTest",
+       "size": 2413440
+      }
+     ],
+     "exists": true,
+     "include": "script/CompilerTest-b12d07c_include.cmake",
+     "script": "CompilerTest-b12d07c",
+     "sha256": "3a8a274b17422a6e930ca3eb82dbd82e7c8491f267f20c08406eedaac900bcf3",
+     "target": "CompilerTest",
+     "test_executable_args": [
+      "${EXE_PATH}/CompilerTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/SimpleCompressedCodeObjectTest",
+       "size": 1883448
+      }
+     ],
+     "exists": true,
+     "include": "script/SimpleCompressedCodeObjectTest-b12d07c_include.cmake",
+     "script": "SimpleCompressedCodeObjectTest-b12d07c",
+     "sha256": "1e486d4d5c9b60d0470da0c482fe63436cc16f220b708b0d4892c030e241bb1e",
+     "target": "SimpleCompressedCodeObjectTest",
+     "test_executable_args": [
+      "${EXE_PATH}/SimpleCompressedCodeObjectTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/hipSquareGenericTargetDefault",
+       "size": 2169328
+      }
+     ],
+     "exists": true,
+     "include": "script/hipSquareGenericTargetDefault-b12d07c_include.cmake",
+     "script": "hipSquareGenericTargetDefault-b12d07c",
+     "sha256": "d3f316d561432127bc6f9074ac113c6ce675b65916c106846992fee15bf224af",
+     "target": "hipSquareGenericTargetDefault",
+     "test_executable_args": [
+      "${EXE_PATH}/hipSquareGenericTargetDefault"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/hipSquareGenericTargetCompressed",
+       "size": 1886672
+      }
+     ],
+     "exists": true,
+     "include": "script/hipSquareGenericTargetCompressed-b12d07c_include.cmake",
+     "script": "hipSquareGenericTargetCompressed-b12d07c",
+     "sha256": "1b081fcde209fad4da46b9fe9c922d3206af61036d1464a24866e43dfd32ad09",
+     "target": "hipSquareGenericTargetCompressed",
+     "test_executable_args": [
+      "${EXE_PATH}/hipSquareGenericTargetCompressed"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ErrorHandlingTest",
+       "size": 3269240
+      }
+     ],
+     "exists": true,
+     "include": "script/ErrorHandlingTest-b12d07c_include.cmake",
+     "script": "ErrorHandlingTest-b12d07c",
+     "sha256": "5b1b1ee1425c4964bd61f2d4cca5601227195095539138783444fef1d2c64dd6",
+     "target": "ErrorHandlingTest",
+     "test_executable_args": [
+      "${EXE_PATH}/ErrorHandlingTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/coopGrpTest",
+       "size": 52790632
+      }
+     ],
+     "exists": true,
+     "include": "script/coopGrpTest-b12d07c_include.cmake",
+     "script": "coopGrpTest-b12d07c",
+     "sha256": "be22ab3d5700c537f75479b610b376799e78e6cda4a70666dd09ec5ca9844f8a",
+     "target": "coopGrpTest",
+     "test_executable_args": [
+      "${EXE_PATH}/coopGrpTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/Context",
+       "size": 1927312
+      }
+     ],
+     "exists": true,
+     "include": "script/Context-b12d07c_include.cmake",
+     "script": "Context-b12d07c",
+     "sha256": "279529be59a1ae1af6584235e5d7618ddab36411123232a678236a42c6ccec9f",
+     "target": "Context",
+     "test_executable_args": [
+      "${EXE_PATH}/Context"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/DeviceMemoryTest",
+       "size": 4059704
+      }
+     ],
+     "exists": true,
+     "include": "script/DeviceMemoryTest-b12d07c_include.cmake",
+     "script": "DeviceMemoryTest-b12d07c",
+     "sha256": "b40ded4db652ea4f8b54905ad536f0f741e870720e6e91831a04b536eb7a72b9",
+     "target": "DeviceMemoryTest",
+     "test_executable_args": [
+      "${EXE_PATH}/DeviceMemoryTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/WarpTest",
+       "size": 19323080
+      }
+     ],
+     "exists": true,
+     "include": "script/WarpTest-b12d07c_include.cmake",
+     "script": "WarpTest-b12d07c",
+     "sha256": "e6b50d9ee3c065900c064f6efe5b2df2b54a361810de864353608a33c49d7487",
+     "target": "WarpTest",
+     "test_executable_args": [
+      "${EXE_PATH}/WarpTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/dynamicLoading",
+       "size": 2169560
+      }
+     ],
+     "exists": true,
+     "include": "script/dynamicLoading-b12d07c_include.cmake",
+     "script": "dynamicLoading-b12d07c",
+     "sha256": "f16e95736b021d707e998cab832f473944214b31bb9421a111360a4cdd80da58",
+     "target": "dynamicLoading",
+     "test_executable_args": [
+      "${EXE_PATH}/dynamicLoading"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ModuleTest",
+       "size": 3418528
+      }
+     ],
+     "exists": true,
+     "include": "script/ModuleTest-b12d07c_include.cmake",
+     "script": "ModuleTest-b12d07c",
+     "sha256": "8dd9f42e12d1b4cf2ab6479ebbda99c168580a72fada817cf5d01ac749070dc8",
+     "target": "ModuleTest",
+     "test_executable_args": [
+      "${EXE_PATH}/ModuleTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/module",
+       "size": 2875648
+      }
+     ],
+     "exists": true,
+     "include": "script/module-b12d07c_include.cmake",
+     "script": "module-b12d07c",
+     "sha256": "ece0b33e3eba1a3452b99f00dba6f67f5d55a4d44aa5b9e98f5640bd5b0c6d48",
+     "target": "module",
+     "test_executable_args": [
+      "${EXE_PATH}/module"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ChannelDescriptorTest",
+       "size": 2051192
+      }
+     ],
+     "exists": true,
+     "include": "script/ChannelDescriptorTest-b12d07c_include.cmake",
+     "script": "ChannelDescriptorTest-b12d07c",
+     "sha256": "8090c432dc348a3f739dd8fae8e5948b0946b8b40a3af77a0668b9ac084df6cb",
+     "target": "ChannelDescriptorTest",
+     "test_executable_args": [
+      "${EXE_PATH}/ChannelDescriptorTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ExecutionControlTest",
+       "size": 3046416
+      }
+     ],
+     "exists": true,
+     "include": "script/ExecutionControlTest-b12d07c_include.cmake",
+     "script": "ExecutionControlTest-b12d07c",
+     "sha256": "650d56e6dcc45acac081ae7f4e95e291b9471cfcd32c7c5edf9a1e1d37b09ff2",
+     "target": "ExecutionControlTest",
+     "test_executable_args": [
+      "${EXE_PATH}/ExecutionControlTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/VectorTypesTest",
+       "size": 17142512
+      }
+     ],
+     "exists": true,
+     "include": "script/VectorTypesTest-b12d07c_include.cmake",
+     "script": "VectorTypesTest-b12d07c",
+     "sha256": "02de2dc758acf641d903c551d190241ac414580331821732cd63e765ef2c64a7",
+     "target": "VectorTypesTest",
+     "test_executable_args": [
+      "${EXE_PATH}/VectorTypesTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ComplexTest",
+       "size": 2588608
+      }
+     ],
+     "exists": true,
+     "include": "script/ComplexTest-b12d07c_include.cmake",
+     "script": "ComplexTest-b12d07c",
+     "sha256": "261744a082aff73d002aa91ca123d701bacd59bd273da452b05d0c6c0b9e5ff7",
+     "target": "ComplexTest",
+     "test_executable_args": [
+      "${EXE_PATH}/ComplexTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/p2pTests",
+       "size": 1893368
+      }
+     ],
+     "exists": true,
+     "include": "script/p2pTests-b12d07c_include.cmake",
+     "script": "p2pTests-b12d07c",
+     "sha256": "73ce21d11421e2a31c30d1200a5886169c570510d36011af4cd43a0193f17b47",
+     "target": "p2pTests",
+     "test_executable_args": [
+      "${EXE_PATH}/p2pTests"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ThreadfenceTest",
+       "size": 2615112
+      }
+     ],
+     "exists": true,
+     "include": "script/ThreadfenceTest-b12d07c_include.cmake",
+     "script": "ThreadfenceTest-b12d07c",
+     "sha256": "63a1d4204fd098022a74e419fa4eddcefe3134915f66ba42d0982beadb4eee90",
+     "target": "ThreadfenceTest",
+     "test_executable_args": [
+      "${EXE_PATH}/ThreadfenceTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/VirtualMemoryManagementTest",
+       "size": 4461176
+      }
+     ],
+     "exists": true,
+     "include": "script/VirtualMemoryManagementTest-b12d07c_include.cmake",
+     "script": "VirtualMemoryManagementTest-b12d07c",
+     "sha256": "27c1653d3205e5996ef05542ea3a61b90d2e14869368a2a315b3b530cf58065a",
+     "target": "VirtualMemoryManagementTest",
+     "test_executable_args": [
+      "${EXE_PATH}/VirtualMemoryManagementTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/UnitDeviceTests",
+       "size": 42524008
+      }
+     ],
+     "exists": true,
+     "include": "script/UnitDeviceTests-b12d07c_include.cmake",
+     "script": "UnitDeviceTests-b12d07c",
+     "sha256": "a5d9ff508f073bf504aea35d9c35a3cd2adf86e42e83953a84ef0651db2a2d99",
+     "target": "UnitDeviceTests",
+     "test_executable_args": [
+      "${EXE_PATH}/UnitDeviceTests"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/AtomicsTest",
+       "size": 55176640
+      }
+     ],
+     "exists": true,
+     "include": "script/AtomicsTest-b12d07c_include.cmake",
+     "script": "AtomicsTest-b12d07c",
+     "sha256": "9312095e8b767c3cff2ee5374d7e4336901d2e9031a6ccd40137614149f55381",
+     "target": "AtomicsTest",
+     "test_executable_args": [
+      "${EXE_PATH}/AtomicsTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/MathsTest",
+       "size": 38271704
+      }
+     ],
+     "exists": true,
+     "include": "script/MathsTest-b12d07c_include.cmake",
+     "script": "MathsTest-b12d07c",
+     "sha256": "af0c5cbfc8eadc157b8036b830243ba5cd4739397b27866b5f14265a53005165",
+     "target": "MathsTest",
+     "test_executable_args": [
+      "${EXE_PATH}/MathsTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/SyncthreadsTest",
+       "size": 3551560
+      }
+     ],
+     "exists": true,
+     "include": "script/SyncthreadsTest-b12d07c_include.cmake",
+     "script": "SyncthreadsTest-b12d07c",
+     "sha256": "cbfe02ab1fc93a725196f644b210671786db2c9190e0f8e20ec1f7dc4ea5cbc2",
+     "target": "SyncthreadsTest",
+     "test_executable_args": [
+      "${EXE_PATH}/SyncthreadsTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/CallbackTest",
+       "size": 2032280
+      }
+     ],
+     "exists": true,
+     "include": "script/CallbackTest-b12d07c_include.cmake",
+     "script": "CallbackTest-b12d07c",
+     "sha256": "fe55d6d4f4495a4041adda26d29e9785fd32b0fef1de3552ec6f46897cf8bb7a",
+     "target": "CallbackTest",
+     "test_executable_args": [
+      "${EXE_PATH}/CallbackTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ClockCheckTest",
+       "size": 2114240
+      }
+     ],
+     "exists": true,
+     "include": "script/ClockCheckTest-b12d07c_include.cmake",
+     "script": "ClockCheckTest-b12d07c",
+     "sha256": "0145f6301bbb7f29763f8e6828231351cf906e89200a349a9afe066514e31d5c",
+     "target": "ClockCheckTest",
+     "test_executable_args": [
+      "${EXE_PATH}/ClockCheckTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/HipSpecificTest",
+       "size": 2746944
+      }
+     ],
+     "exists": true,
+     "include": "script/HipSpecificTest-b12d07c_include.cmake",
+     "script": "HipSpecificTest-b12d07c",
+     "sha256": "792cb31623a8a370ce179ba394d0c4e284d63eb0a294908c310e5c79e368abda",
+     "target": "HipSpecificTest",
+     "test_executable_args": [
+      "${EXE_PATH}/HipSpecificTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/CTests",
+       "size": 1864336
+      }
+     ],
+     "exists": true,
+     "include": "script/CTests-b12d07c_include.cmake",
+     "script": "CTests-b12d07c",
+     "sha256": "a3b9e4611e1ffb93921758fb53dc9e374b695b097978d521d39c1891829f892c",
+     "target": "CTests",
+     "test_executable_args": [
+      "${EXE_PATH}/CTests"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/synchronizationTests",
+       "size": 3459680
+      }
+     ],
+     "exists": true,
+     "include": "script/synchronizationTests-b12d07c_include.cmake",
+     "script": "synchronizationTests-b12d07c",
+     "sha256": "a8110fec042f91ba6b4cfd970cd3dfc5ec399b9e22fbd2de25ff2083d486ed23",
+     "target": "synchronizationTests",
+     "test_executable_args": [
+      "${EXE_PATH}/synchronizationTests"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/LaunchBoundsTest",
+       "size": 2122544
+      }
+     ],
+     "exists": true,
+     "include": "script/LaunchBoundsTest-b12d07c_include.cmake",
+     "script": "LaunchBoundsTest-b12d07c",
+     "sha256": "29144ca4167ccb195a78d44850dacc514b90a2f0fe043aa28f8de768f1af0278",
+     "target": "LaunchBoundsTest",
+     "test_executable_args": [
+      "${EXE_PATH}/LaunchBoundsTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/AssertionTest",
+       "size": 2111648
+      }
+     ],
+     "exists": true,
+     "include": "script/AssertionTest-b12d07c_include.cmake",
+     "script": "AssertionTest-b12d07c",
+     "sha256": "3277f93f4ecd804885bdd158f57da0bc0239e5df17ac29d146dc9f059bd06434",
+     "target": "AssertionTest",
+     "test_executable_args": [
+      "${EXE_PATH}/AssertionTest"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/LibraryTests",
+       "size": 2285048
+      }
+     ],
+     "exists": true,
+     "include": "script/LibraryTests-b12d07c_include.cmake",
+     "script": "LibraryTests-b12d07c",
+     "sha256": "b8e61bf0a4f37a7eb0f388408716f994273af9d54f7a6b5bfd3510198f5d3672",
+     "target": "LibraryTests",
+     "test_executable_args": [
+      "${EXE_PATH}/LibraryTests"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/SanityTests",
+       "size": 2827312
+      }
+     ],
+     "exists": true,
+     "include": "script/SanityTests-b12d07c_include.cmake",
+     "script": "SanityTests-b12d07c",
+     "sha256": "3eb8a9e63b8d9bdf0f04fce3c0198f6889e8e1302076964288d32a3d1a78d5c1",
+     "target": "SanityTests",
+     "test_executable_args": [
+      "${EXE_PATH}/SanityTests"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ExecutionContext",
+       "size": 2738624
+      }
+     ],
+     "exists": true,
+     "include": "script/ExecutionContext-b12d07c_include.cmake",
+     "script": "ExecutionContext-b12d07c",
+     "sha256": "0e4468d8ba65e8d5891cb2875e8d44ce00b743404cac05ec72e93088779b081f",
+     "target": "ExecutionContext",
+     "test_executable_args": [
+      "${EXE_PATH}/ExecutionContext"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/ABMAddKernels",
+       "size": 2247776
+      }
+     ],
+     "exists": true,
+     "include": "script/ABMAddKernels-b12d07c_include.cmake",
+     "script": "ABMAddKernels-b12d07c",
+     "sha256": "40d36f3a8f39f05266db1d4ca59b2d66735d585b1f3806db4819cd88c3e980ba",
+     "target": "ABMAddKernels",
+     "test_executable_args": [
+      "${EXE_PATH}/ABMAddKernels"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/TypeQualifiers",
+       "size": 2117400
+      }
+     ],
+     "exists": true,
+     "include": "script/TypeQualifiers-b12d07c_include.cmake",
+     "script": "TypeQualifiers-b12d07c",
+     "sha256": "f65f787bad9cfb8c321cd62e5386c00e40c15c7113008aa6bcc2ba9aaba453b4",
+     "target": "TypeQualifiers",
+     "test_executable_args": [
+      "${EXE_PATH}/TypeQualifiers"
+     ]
+    },
+    {
+     "executables_named_target": [
+      {
+       "elf": true,
+       "path": "share/hip/catch_tests/MultiProc",
+       "size": 4137928
+      }
+     ],
+     "exists": true,
+     "include": "script/MultiProc-b12d07c_include.cmake",
+     "script": "MultiProc-b12d07c",
+     "sha256": "785d2bc490647564fde387e32b92e969d2e644b91e3abdd324713d59d1c3754c",
+     "target": "MultiProc",
+     "test_executable_args": [
+      "${EXE_PATH}/MultiProc"
+     ]
+    }
+   ],
+   "sha256": "fdfa6d08f5050685f8947b826bec62117c220afac143673acaf70c072800ce80"
+  }
+ ],
+ "date": "2026-12-04T00:37:21+00:00",
+ "distinct_script_shapes": [
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/RTC-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[RTC_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(RTC_NOT_BUILT RTC_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/GraphsTest1-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[GraphsTest1_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(GraphsTest1_NOT_BUILT GraphsTest1_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/GraphsKernelArgPrefetchTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[GraphsKernelArgPrefetchTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(GraphsKernelArgPrefetchTest_NOT_BUILT GraphsKernelArgPrefetchTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/GraphsTest2-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[GraphsTest2_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(GraphsTest2_NOT_BUILT GraphsTest2_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/MemoryTest1-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[MemoryTest1_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(MemoryTest1_NOT_BUILT MemoryTest1_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/MemoryTest2-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[MemoryTest2_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(MemoryTest2_NOT_BUILT MemoryTest2_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/SVMAtomicTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[SVMAtomicTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(SVMAtomicTest_NOT_BUILT SVMAtomicTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/StreamTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[StreamTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(StreamTest_NOT_BUILT StreamTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/EventTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[EventTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(EventTest_NOT_BUILT EventTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/OccupancyTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[OccupancyTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(OccupancyTest_NOT_BUILT OccupancyTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/DeviceTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[DeviceTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(DeviceTest_NOT_BUILT DeviceTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/PrintfTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[PrintfTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(PrintfTest_NOT_BUILT PrintfTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/TextureTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[LABELS;texture;SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[TextureTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(TextureTest_NOT_BUILT TextureTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/SurfaceTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[SurfaceTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(SurfaceTest_NOT_BUILT SurfaceTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/StreamPerThreadTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[StreamPerThreadTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(StreamPerThreadTest_NOT_BUILT StreamPerThreadTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/KernelTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[KernelTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(KernelTest_NOT_BUILT KernelTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/KernelArgPrefetchTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[KernelArgPrefetchTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(KernelArgPrefetchTest_NOT_BUILT KernelArgPrefetchTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/MultiThreadTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[MultiThreadTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(MultiThreadTest_NOT_BUILT MultiThreadTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/CompilerTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[CompilerTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(CompilerTest_NOT_BUILT CompilerTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/SimpleCompressedCodeObjectTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[SimpleCompressedCodeObjectTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(SimpleCompressedCodeObjectTest_NOT_BUILT SimpleCompressedCodeObjectTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/hipSquareGenericTargetDefault-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[hipSquareGenericTargetDefault_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(hipSquareGenericTargetDefault_NOT_BUILT hipSquareGenericTargetDefault_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/hipSquareGenericTargetCompressed-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[hipSquareGenericTargetCompressed_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(hipSquareGenericTargetCompressed_NOT_BUILT hipSquareGenericTargetCompressed_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ErrorHandlingTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ErrorHandlingTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ErrorHandlingTest_NOT_BUILT ErrorHandlingTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/coopGrpTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[coopGrpTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(coopGrpTest_NOT_BUILT coopGrpTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/Context-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[Context_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(Context_NOT_BUILT Context_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/DeviceMemoryTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[DeviceMemoryTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(DeviceMemoryTest_NOT_BUILT DeviceMemoryTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/WarpTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[WarpTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(WarpTest_NOT_BUILT WarpTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/dynamicLoading-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[dynamicLoading_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(dynamicLoading_NOT_BUILT dynamicLoading_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ModuleTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ModuleTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ModuleTest_NOT_BUILT ModuleTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/module-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[module_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(module_NOT_BUILT module_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ChannelDescriptorTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ChannelDescriptorTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ChannelDescriptorTest_NOT_BUILT ChannelDescriptorTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ExecutionControlTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ExecutionControlTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ExecutionControlTest_NOT_BUILT ExecutionControlTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/VectorTypesTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[VectorTypesTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(VectorTypesTest_NOT_BUILT VectorTypesTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ComplexTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ComplexTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ComplexTest_NOT_BUILT ComplexTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/p2pTests-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[p2pTests_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(p2pTests_NOT_BUILT p2pTests_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ThreadfenceTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ThreadfenceTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ThreadfenceTest_NOT_BUILT ThreadfenceTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/VirtualMemoryManagementTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[VirtualMemoryManagementTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(VirtualMemoryManagementTest_NOT_BUILT VirtualMemoryManagementTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/UnitDeviceTests-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[UnitDeviceTests_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(UnitDeviceTests_NOT_BUILT UnitDeviceTests_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/AtomicsTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[AtomicsTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(AtomicsTest_NOT_BUILT AtomicsTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/MathsTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[MathsTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(MathsTest_NOT_BUILT MathsTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/SyncthreadsTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[SyncthreadsTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(SyncthreadsTest_NOT_BUILT SyncthreadsTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/CallbackTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[CallbackTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(CallbackTest_NOT_BUILT CallbackTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ClockCheckTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ClockCheckTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ClockCheckTest_NOT_BUILT ClockCheckTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/HipSpecificTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[HipSpecificTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(HipSpecificTest_NOT_BUILT HipSpecificTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/CTests-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[CTests_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(CTests_NOT_BUILT CTests_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/synchronizationTests-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[synchronizationTests_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(synchronizationTests_NOT_BUILT synchronizationTests_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/LaunchBoundsTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[LaunchBoundsTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(LaunchBoundsTest_NOT_BUILT LaunchBoundsTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/AssertionTest-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[AssertionTest_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(AssertionTest_NOT_BUILT AssertionTest_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/LibraryTests-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[LibraryTests_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(LibraryTests_NOT_BUILT LibraryTests_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/SanityTests-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[SanityTests_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(SanityTests_NOT_BUILT SanityTests_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ExecutionContext-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ExecutionContext_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ExecutionContext_NOT_BUILT ExecutionContext_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/ABMAddKernels-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[ABMAddKernels_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(ABMAddKernels_NOT_BUILT ABMAddKernels_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/TypeQualifiers-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[TypeQualifiers_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(TypeQualifiers_NOT_BUILT TypeQualifiers_NOT_BUILT)\nendif()\n"
+  },
+  {
+   "count": 1,
+   "example": "share/hip/catch_tests/script/MultiProc-b12d07c_include.cmake",
+   "text": "\nfile(REAL_PATH ${CMAKE_CURRENT_LIST_FILE} FULL_FILE_PATH)\nget_filename_component(CTEST_CURRENT_DIR ${FULL_FILE_PATH} DIRECTORY)\nfile(REAL_PATH ${CTEST_CURRENT_DIR}/.. EXE_PATH)\n\nset(LIB_PATH ${EXE_PATH}/../../../lib)\nfile(GLOB HIP_LIBS \"${LIB_PATH}/libamdhip64*\")\nif(HIP_LIBS)\n    set(LIB_PATH ${LIB_PATH} ${LIB_PATH}/rocm_sysdeps/lib)\nelse()\n    set(LIB_PATH \"/opt/rocm/lib\")\nendif()\n \n# File has been updated by hip-tests/catch folder for portability\nif(EXISTS \"<E>\")\n  if(NOT EXISTS \"<S>_tests.cmake\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"<E>\" OR\n     NOT \"<S>_tests.cmake\" IS_NEWER_THAN \"${CMAKE_CURRENT_LIST_FILE}\")\n    include(\"${CTEST_CURRENT_DIR}/CatchAddTests.cmake\")\n    catch_discover_tests_impl(\n      TEST_EXECUTABLE  ${EXE_PATH}/<E>\n      TEST_EXECUTOR [==[]==]\n      TEST_WORKING_DIR  ${EXE_PATH}\n      TEST_SPEC [==[]==]\n      TEST_EXTRA_ARGS [==[]==]\n      TEST_PROPERTIES [==[SKIP_RETURN_CODE;4]==]\n      TEST_PREFIX [==[]==]\n      TEST_SUFFIX [==[]==]\n      TEST_LIST [==[MultiProc_TESTS]==]\n      TEST_REPORTER [==[]==]\n      TEST_OUTPUT_DIR [==[]==]\n      TEST_OUTPUT_PREFIX [==[]==]\n      TEST_OUTPUT_SUFFIX [==[]==]\n      CTEST_FILE ${CTEST_CURRENT_DIR}/<S>_tests.cmake\n      TEST_DL_PATHS  ${LIB_PATH}\n      TEST_DL_FRAMEWORK_PATHS [==[]==]\n      ADD_TAGS_AS_LABELS [==[TRUE]==]\n    )\n  endif()\n  include(\"${CTEST_CURRENT_DIR}/<S>_tests.cmake\")\nelse()\n  add_test(MultiProc_NOT_BUILT MultiProc_NOT_BUILT)\nendif()\n"
+  }
+ ],
+ "probe_sha256": "2201a38826960a1b150dfd9cda3329070baa0ac540b278a2ef9ab09f774956d8"
+}

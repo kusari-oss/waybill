@@ -20,18 +20,27 @@ pub(crate) const ANN_TEST_SCOPE_COVERAGE: &str = "waybill:test-scope-coverage";
 pub(crate) enum TestRule {
     ExportedTargetsTestPackage,
     CtestDeclaration,
+    /// Spec 1686: named by an `include()`d discovery script of the one
+    /// recognised shape. After `CtestDeclaration`, so a file an `add_test`
+    /// also names keeps the direct declaration.
+    CtestDiscoveryScript,
     TestDirectory,
 }
 
 impl TestRule {
-    pub(crate) const ALL: [TestRule; 3] =
-        [TestRule::CtestDeclaration, TestRule::ExportedTargetsTestPackage, TestRule::TestDirectory];
+    pub(crate) const ALL: [TestRule; 4] = [
+        TestRule::CtestDeclaration,
+        TestRule::CtestDiscoveryScript,
+        TestRule::ExportedTargetsTestPackage,
+        TestRule::TestDirectory,
+    ];
 
     /// C62 `waybill:lifecycle-scope-derivation` value.
     pub(crate) fn c62(self) -> &'static str {
         match self {
             Self::ExportedTargetsTestPackage => "exported-targets-test-package",
             Self::CtestDeclaration => "ctest-declaration",
+            Self::CtestDiscoveryScript => "ctest-discovery-script",
             Self::TestDirectory => "test-directory",
         }
     }
@@ -352,14 +361,15 @@ mod tests {
     #[test]
     fn strength_order_and_c62_values() {
         assert!(TestRule::ExportedTargetsTestPackage < TestRule::CtestDeclaration);
-        assert!(TestRule::CtestDeclaration < TestRule::TestDirectory);
+        assert!(TestRule::CtestDeclaration < TestRule::CtestDiscoveryScript);
+        assert!(TestRule::CtestDiscoveryScript < TestRule::TestDirectory);
         let mut d = TestDeclarations::default();
         d.declare("bin/t".into(), TestRule::CtestDeclaration);
         d.declare("bin/t".into(), TestRule::ExportedTargetsTestPackage);
         d.declare("bin/t".into(), TestRule::CtestDeclaration);
         assert_eq!(d.paths[Path::new("bin/t")], TestRule::ExportedTargetsTestPackage);
         let values: Vec<&str> = TestRule::ALL.iter().map(|r| r.c62()).collect();
-        assert_eq!(values, ["ctest-declaration", "exported-targets-test-package", "test-directory"]);
+        assert_eq!(values, ["ctest-declaration", "ctest-discovery-script", "exported-targets-test-package", "test-directory"]);
     }
 
     /// FR-011: nothing read and nothing scoped → no C226.
@@ -372,7 +382,7 @@ mod tests {
         let wire = apply(&mut cs, &inputs, &roots()).unwrap();
         assert_eq!(
             wire,
-            r#"{"declarations":{"ctest":1,"exported-targets":0,"owned-by-os-package":0},"installed-tree":"recognised","locations":{"not-shipped":0,"outside-root":0,"resolved":0,"unresolved":0},"scoped":{"ctest-declaration":0,"exported-targets-test-package":0,"test-directory":0}}"#
+            r#"{"declarations":{"ctest":1,"exported-targets":0,"owned-by-os-package":0},"installed-tree":"recognised","locations":{"not-shipped":0,"outside-root":0,"resolved":0,"unresolved":0},"scoped":{"ctest-declaration":0,"ctest-discovery-script":0,"exported-targets-test-package":0,"test-directory":0}}"#
         );
     }
 
