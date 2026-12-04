@@ -35,3 +35,9 @@ Written by the two test files below with `WAYBILL_UPDATE_CATALOG_FACTS_BASELINE=
 - **Saved documents:** all 13 cases of the two files pass against the base-commit files, after each of the three migrations and at the end.
 - **Format goldens (SC-001):** `./scripts/regen-goldens.sh`, then `git status --short waybill-cli/tests/fixtures` lists only the new `catalog_facts/` directory. No golden changed.
 - **Gate** (default features): `GATE_RESULT=pass`, `Summary [ 141.781s] 9902 tests run: 9902 passed (1 slow), 56 skipped`. Clippy was run and clean before the gate started.
+
+## Corpus goldens (SC-002)
+
+`public-corpus.yml` run 47436425737, `regen_goldens=true`, on this branch: `scanned commit: 1685ca6fa6ddeb3fdc7305e6f0ca0e4114629f1f` (the commit holding every code change of this feature), `test result: ok. 38 passed; 0 failed`. The 87 regenerated files were downloaded and compared with `cmp`: **files 87, differing 0, missing 0.** 43 of them carry the haskell row and 15 the Pants row.
+
+The commit after it adds only this section and task ticks under `specs/`.

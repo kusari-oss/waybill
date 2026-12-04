@@ -47,3 +47,9 @@ All three readers' side outputs are single summaries. The stop rule did not appl
 - **A new fact needs (SC-005):** the synthetic catalogers and their three declarations live in `scan_fs/catalog/testing.rs` (test-only) and reach `read_all`'s result through `read_all_with(ctx, catalogers, declared_facts)` with **no production file edited**. A real fact needs a `static` declaration in its module and one line in `DECLARED_FACTS`.
 - **gradle's dead entry points removed:** `gradle::read` and `gradle::build_and_run` (both `#[allow(dead_code)]`, no caller) took `&mut ScanDiagnostics` and would have kept the old signature alive.
 - **An ordering wart seen while testing, not caused by this change:** two `read_all` calls on one tree returned one `.cabal` file's dependency entries in different orders (1 of 3 runs). Components are sorted before emission, so no document shows it; the `read_all`-level tests that compare two runs entry by entry use a tree without Haskell.
+
+## Follow-ups recorded
+
+- #1834: https://github.com/kusari-oss/waybill/issues/1834#issuecomment-7425731954
+- #1483: https://github.com/kusari-oss/waybill/issues/1483#issuecomment-7425732333
+- #1833: https://github.com/kusari-oss/waybill/issues/1833#issuecomment-7425732678
