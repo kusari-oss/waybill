@@ -405,6 +405,26 @@ pub struct ResolveSummaryPart {
     pub unanchored_lockfiles: usize,
 }
 
+fn resolve_part_json(p: &ResolveSummaryPart) -> serde_json::Value {
+    serde_json::json!({
+        "namespace": p.namespace.as_str(),
+        "declared": p.declared,
+        "discovered": p.discovered,
+        "weak_classification": p.weak_classification,
+        "unanchored_lockfiles": p.unanchored_lockfiles,
+    })
+}
+
+/// Spec 1690: one language namespace's part of the resolve summary, as a
+/// document fact. Every part is kept; `PantsResolveSummary::merge` makes
+/// the one summary (the archive merge then keeps the parent's).
+pub(crate) static RESOLVE_PART: crate::scan_fs::catalog::facts::FactDecl<ResolveSummaryPart> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "pants-resolve-part",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepAll,
+        to_json: resolve_part_json,
+    };
+
 impl PantsResolveSummary {
     /// Milestone 1064 (#924) — one statement for the whole repository.
     ///

@@ -1,0 +1,7 @@
+== cyclonedx waybill:resolve-ownership: 2
+waybill:resolve-ownership
+waybill:resolve-ownership="{\"declared\":[\"jvm:jvm-default\",\"python:python-default\"],\"discovered\":[],\"unanchored_lockfiles\":0,\"weak_classification\":2}"
+== spdx-2.3 waybill:resolve-ownership: 1
+{"schema":"waybill-annotation/v1","field":"waybill:resolve-ownership","value":{"declared":["jvm:jvm-default","python:python-default"],"discovered":[],"unanchored_lockfiles":0,"weak_classification":2}}
+== spdx-3 waybill:resolve-ownership: 1
+{"schema":"waybill-annotation/v1","field":"waybill:resolve-ownership","value":{"declared":["jvm:jvm-default","python:python-default"],"discovered":[],"unanchored_lockfiles":0,"weak_classification":2}}

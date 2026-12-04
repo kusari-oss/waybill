@@ -1,0 +1,14 @@
+== cyclonedx waybill:cabal-entries-skipped: 2
+waybill:cabal-entries-skipped
+waybill:cabal-entries-skipped="1"
+== spdx-2.3 waybill:cabal-entries-skipped: 1
+{"schema":"waybill-annotation/v1","field":"waybill:cabal-entries-skipped","value":"1"}
+== spdx-3 waybill:cabal-entries-skipped: 1
+{"schema":"waybill-annotation/v1","field":"waybill:cabal-entries-skipped","value":"1"}
+== cyclonedx waybill:hpack-read-outcome: 2
+waybill:hpack-read-outcome
+waybill:hpack-read-outcome="{\"generated-cabal-suppressed\":[],\"manifests-partial\":[],\"manifests-read\":[\"hp/package.yaml\"],\"manifests-seen\":[\"hp/package.yaml\"],\"manifests-unread\":[]}"
+== spdx-2.3 waybill:hpack-read-outcome: 1
+{"schema":"waybill-annotation/v1","field":"waybill:hpack-read-outcome","value":"{\"generated-cabal-suppressed\":[],\"manifests-partial\":[],\"manifests-read\":[\"hp/package.yaml\"],\"manifests-seen\":[\"hp/package.yaml\"],\"manifests-unread\":[]}"}
+== spdx-3 waybill:hpack-read-outcome: 1
+{"schema":"waybill-annotation/v1","field":"waybill:hpack-read-outcome","value":"{\"generated-cabal-suppressed\":[],\"manifests-partial\":[],\"manifests-read\":[\"hp/package.yaml\"],\"manifests-seen\":[\"hp/package.yaml\"],\"manifests-unread\":[]}"}

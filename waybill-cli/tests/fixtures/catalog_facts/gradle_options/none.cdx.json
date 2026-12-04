@@ -1,0 +1,360 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+      "cpe": "cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\:direct:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"\"}",
+            "location": "<scan-dir>/waybill-fixture-gradle"
+          }
+        ]
+      },
+      "name": "com.example.waybillfixture:direct",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\\\:direct:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybillfixture:com.example.waybillfixture\\\\:direct:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:com.example.waybillfixture\\\\:direct:com.example.waybillfixture\\\\:direct:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"<scan-dir>/waybill-fixture-gradle\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:gradle-subproject-tier",
+          "value": "static"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in build.gradle; US2 cache reader had no matching seed"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"<scan-dir>\"]"
+        }
+      ],
+      "purl": "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+      "supplier": {
+        "name": "com.example.waybillfixture"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0",
+      "cpe": "cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\:test-only:2.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"\"}",
+            "location": "<scan-dir>/waybill-fixture-gradle"
+          }
+        ]
+      },
+      "name": "com.example.waybillfixture:test-only",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\\\:test-only:2.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybillfixture:com.example.waybillfixture\\\\:test-only:2.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:com.example.waybillfixture\\\\:test-only:com.example.waybillfixture\\\\:test-only:2.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"<scan-dir>/waybill-fixture-gradle\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:gradle-subproject-tier",
+          "value": "static"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in build.gradle; US2 cache reader had no matching seed"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"<scan-dir>\"]"
+        }
+      ],
+      "purl": "pkg:maven/com.example.waybillfixture/test-only@2.0.0",
+      "scope": "excluded",
+      "supplier": {
+        "name": "com.example.waybillfixture"
+      },
+      "type": "library",
+      "version": "2.0.0"
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee"
+        }
+      ],
+      "name": "gradlew.real",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"gradlew.real\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"gradlew.real\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0"
+        }
+      ],
+      "name": "gradlew",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"gradlew\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"gradlew\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+        "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+        "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+        "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+        "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+        "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-gradle@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-gradle@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+        "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+        "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+        "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      ],
+      "ref": "waybill-fixture-gradle@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-gradle@0.0.0",
+      "name": "waybill-fixture-gradle",
+      "purl": "pkg:generic/waybill-fixture-gradle@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":2,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":2}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: maven"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"<scan-dir>\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      },
+      {
+        "name": "waybill:gradle-resolution-tier",
+        "value": "static"
+      },
+      {
+        "name": "waybill:gradle-fallback-reason",
+        "value": "cache:missing-tool"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

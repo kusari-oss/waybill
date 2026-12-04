@@ -188,7 +188,7 @@ For readers whose skip set is a strict subset of the shared walker default (e.g.
 
 A *cataloger* is anything that contributes components to a scan. The interface is `scan_fs/catalog/` (`Cataloger`, `CatalogContext`, `CatalogOutput`); its contract is `specs/1689-cataloger-trait/contracts/cataloger.md`. It is internal and may change.
 
-**What runs through it today:** 15 shared-walker readers that return only package entries (erlang, scala, kotlin_dsl, gem, nuget, pants_shell, cocoapods, composer, dart, the nix flake.lock reader, elixir, swift, vcpkg, conan, bazel). The other readers and the non-reader producers (binary tier, file tier, archives) are still called by name; they move in later slices of #1483.
+**What runs through it today:** 18 shared-walker readers. 15 return only package entries (erlang, scala, kotlin_dsl, gem, nuget, pants_shell, cocoapods, composer, dart, the nix flake.lock reader, elixir, swift, vcpkg, conan, bazel); 3 also return a document fact (haskell, pants_jvm, gradle; spec 1690). The other readers and the non-reader producers (binary tier, file tier, archives) are still called by name; they move in later slices of #1483.
 
 **Adding a reader that discovers files through the shared walker and returns entries:**
 
@@ -205,7 +205,16 @@ Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`,
 - **It does not set its own identifier in the output.** The dispatcher stamps each output with the cataloger that produced it.
 - **A built-in cataloger does not return an error yet.** On an error the dispatcher logs one warning, keeps nothing from that cataloger and continues, which leaves no record in the document. Until errors are recorded there (#1483 slice 2), a built-in logs and skips unreadable input inside `finalize`, as readers always have. `tests/cataloger_reachability.rs` fails if a reader module constructs a `CatalogError`.
 
-**Pinned positions.** The 15 migrated readers interleave with readers that have not moved, and dedup keeps the first of two equal-confidence duplicates, so their entries must reach the output where they always did. `PINNED_CATALOGERS` (`package_db/mod.rs`) lists them: the pilot registers each at its old position and `read_all` takes its entries at its old line. The pins disappear as the neighbouring readers migrate.
+**Pinned positions.** The migrated readers interleave with readers that have not moved, and dedup keeps the first of two equal-confidence duplicates, so their entries must reach the output where they always did. `PINNED_CATALOGERS` (`package_db/mod.rs`) lists them: the pilot registers each at its old position and `read_all` takes its entries at its old line. The pins disappear as the neighbouring readers migrate.
+
+**Document facts (spec 1690).** A cataloger that learns something about the whole scan (a parse summary, which resolution tier it used) returns it as a fact: `output.with_fact(&DECL, value)`. The contract is `specs/1690-catalog-document-facts/contracts/facts.md`.
+
+- **Declaring a fact:** a `static` `FactDecl<T>` in the module that owns `T`, with an identifier, a combining rule (`KeepFirst`, `Combine(fn)`, `KeepAll`) and a `to_json` function, plus one line in `DECLARED_FACTS` (`scan_fs/catalog/facts.rs`). The declaration's type parameter ties the identifier to the value's type.
+- **An undeclared fact** costs the cataloger its whole output (one warning), as an error does. A test fails if a built-in declaration is missing from the list.
+- **Where a fact goes:** to `read_all`'s result. `read_all` takes each built-in fact by its declaration and puts it in the named field that carries it to the emitters (`diagnostics.haskell_parse_summary` and so on). The emitters do not read facts from the channel yet; a new document row still needs its field and its emitter code (#1834).
+- **A fact is not a way to pass something to another cataloger.** That is why git_submodule has not moved: its directories are an input to the cmake reader (#1483 slice 2c).
+
+**Options come from the context, not the environment.** The scan command still exports some flags as environment variables. `scan_fs/catalog/context.rs` reads them once, where the context is built, and is the only place outside the scan command that names them. The gradle reader takes `ctx.gradle` and `ctx.offline`; `tests/cataloger_reachability.rs` fails if a file of that reader names one of the variables. (A `WAYBILL_GRADLE_*` variable set by hand has no effect on a scan: the scan command writes all five on every run.)
 
 **Carried but not consumed yet.** A cataloger may return resolved components with relationships, and path claims. Claims join the shared claimed-path set. Components and relationships are returned on `DbScanResult` and `scan_path` does not use them yet (it asserts they are empty in debug builds); no built-in produces them.
 

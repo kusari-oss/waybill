@@ -332,6 +332,9 @@ pub struct DbScanResult {
     pub catalog_components: Vec<waybill_common::resolution::ResolvedComponent>,
     /// Spec 1689: relationships among `catalog_components`.
     pub catalog_relationships: Vec<waybill_common::resolution::Relationship>,
+    /// Spec 1690: facts no consumer took, as (cataloger, fact, serialised
+    /// value). Empty for every built-in cataloger.
+    pub catalog_facts: Vec<(&'static str, &'static str, serde_json::Value)>,
     pub entries: Vec<PackageDbEntry>,
     /// Absolute rootfs-joined paths claimed by at least one package-db
     /// reader. Each claim is inserted in raw form + parent-canonical
@@ -1661,7 +1664,11 @@ fn apply_go_mod_why_verdicts(
 pub fn read_all(
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
 ) -> Result<DbScanResult, PackageDbError> {
-    read_all_with(ctx, crate::scan_fs::catalog::builtin::BUILTIN_CATALOGERS)
+    read_all_with(
+        ctx,
+        crate::scan_fs::catalog::builtin::BUILTIN_CATALOGERS,
+        crate::scan_fs::catalog::facts::DECLARED_FACTS,
+    )
 }
 
 /// [`read_all`] over a given cataloger list. Production passes the
@@ -1669,6 +1676,7 @@ pub fn read_all(
 fn read_all_with(
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
     catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
+    declared_facts: &[&str],
 ) -> Result<DbScanResult, PackageDbError> {
     let crate::scan_fs::catalog::CatalogContext {
         root: rootfs,
@@ -1679,6 +1687,8 @@ fn read_all_with(
         scan_target_name,
         exclude_set,
         no_binary_scan,
+        gradle: _,
+        offline: _,
     } = *ctx;
     // Milestone 102 FR-016: opt-in vendored-dep emission for CMake
     // `add_subdirectory(third_party/...)`. Read via env var so the
@@ -1888,6 +1898,7 @@ fn read_all_with(
     let mut shared_pilot = run_shared_walker_pilot(
         ctx,
         catalogers,
+        declared_facts,
         rootfs,
         exclude_set,
         include_dev,
@@ -1948,7 +1959,9 @@ fn read_all_with(
     diagnostics.pants_resolve_summary = pants::PantsResolveSummary::merge(
         python_resolve_part
             .into_iter()
-            .chain(shared_pilot.pants_jvm_resolve_part.take()),
+            // Spec 1690: catalogers return their part as a fact. The
+            // pants reader above is not a cataloger; its part leads.
+            .chain(shared_pilot.catalog.take_fact(&pants::RESOLVE_PART).into_iter().map(|(_, part)| part)),
     );
 
     out.extend(pants_components);
@@ -1961,7 +1974,7 @@ fn read_all_with(
     // without). No-op (empty return, no log) on repos without any
     // Pants coursier lockfiles per FR-007 / SC-003.
     // Milestone 664 US2 T045: pants_jvm splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.pants_jvm));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PANTS_JVM));
 
     // Milestone 225: Pants shell reader — BUILD-file walker for
     // `shell_source` / `shell_sources` / `shunit2_test` /
@@ -2225,8 +2238,8 @@ fn read_all_with(
     // path tags them `scope: "excluded"` (CDX) /
     // `BUILD_DEPENDENCY_OF` (SPDX 2.3) automatically.
     // Milestone 664 US2 T041: gradle splice from shared-walker pilot.
-    // gradle::finalize() already wrote its summary into `diagnostics`.
-    out.extend(std::mem::take(&mut shared_pilot.gradle));
+    // Its scan summary was returned as a fact and is already in `diagnostics`.
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GRADLE));
     // Milestone 122 US2: Kotlin DSL Gradle source-tree reader. Regex-
     // extracts deps from `build.gradle.kts` + resolves `libs.<alias>`
     // references against `gradle/libs.versions.toml` version catalogs.
@@ -2375,7 +2388,7 @@ fn read_all_with(
     // Q3 Hpack detect-and-warn (FR-015). Zero new Cargo deps.
     // Milestone 664 US1 T033: haskell splice from consolidated
     // shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.haskell));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::HASKELL));
     // Spec 1689: catalogers with no pinned position land here, after
     // every existing reader and before the cross-reader passes.
     let catalog_rest = shared_pilot.catalog.finish();
@@ -2541,6 +2554,7 @@ fn read_all_with(
         entries: out,
         catalog_components: catalog_rest.components,
         catalog_relationships: catalog_rest.relationships,
+        catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
         claimed_paths: claimed,
         #[cfg(unix)]
         claimed_inodes,
@@ -2629,12 +2643,10 @@ struct SharedPilotOutput {
     /// Spec 1689: the output of every reader that runs through the
     /// `Cataloger` trait, stamped with its cataloger.
     catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
-    haskell: Vec<PackageDbEntry>,
     ipk: Vec<PackageDbEntry>,
     rpm: Vec<PackageDbEntry>,
     pip: Vec<PackageDbEntry>,
     cargo: Option<Result<cargo::CargoReadOutput, cargo::CargoError>>,
-    gradle: Vec<PackageDbEntry>,
     /// T039 (2026-08-23): maven paths threaded to `maven::finalize()`
     /// in `read_all` (replaced the legacy `maven::read_with_claims`
     /// call site). `Some(paths)` when the pilot ran + the maven reader
@@ -2644,10 +2656,6 @@ struct SharedPilotOutput {
     /// npm returns `Result<Vec<...>, NpmError>` — Option<Result<...>>
     /// mirrors the cargo pattern.
     npm: Option<Result<Vec<PackageDbEntry>, npm::NpmError>>,
-    pants_jvm: Vec<PackageDbEntry>,
-    /// Milestone 1064 (#924): the JVM namespace's part of the
-    /// repository-wide `waybill:resolve-ownership` statement.
-    pants_jvm_resolve_part: Option<pants::ResolveSummaryPart>,
     /// Milestone 664 US2 T047: BUILD file paths collected for
     /// `pants_go::enrich`. Not a component vector — this is post-
     /// walker enrichment state threaded to `DbScanResult`.
@@ -2740,7 +2748,7 @@ fn build_pilot_registry(
     // Spec 1689: a reader that moved onto the `Cataloger` trait is still
     // registered at the position it always had (`PINNED_CATALOGERS`).
     let pinned = |id: ReaderId| crate::scan_fs::catalog::dispatch::registration_of(catalogers, id, ctx);
-    if let Some(r) = register("haskell", haskell::registration()) {
+    if let Some(r) = pinned(ReaderId::HASKELL).and_then(|reg| register("haskell", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::ERLANG).and_then(|reg| register("erlang", reg)) {
@@ -2767,7 +2775,7 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::KOTLIN_DSL).and_then(|reg| register("kotlin_dsl", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("gradle", gradle::registration()) {
+    if let Some(r) = pinned(ReaderId::GRADLE).and_then(|reg| register("gradle", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::GEM).and_then(|reg| register("gem", reg)) {
@@ -2784,7 +2792,7 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::NUGET).and_then(|reg| register("nuget", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("pants_jvm", pants_jvm::registration()) {
+    if let Some(r) = pinned(ReaderId::PANTS_JVM).and_then(|reg| register("pants_jvm", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::PANTS_SHELL).and_then(|reg| register("pants_shell", reg)) {
@@ -2877,11 +2885,14 @@ fn build_pilot_registry(
 const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
     use crate::scan_fs::walk_registry::ReaderId;
     &[
+        ReaderId::HASKELL,
         ReaderId::ERLANG,
         ReaderId::SCALA,
         ReaderId::KOTLIN_DSL,
+        ReaderId::GRADLE,
         ReaderId::GEM,
         ReaderId::NUGET,
+        ReaderId::PANTS_JVM,
         ReaderId::PANTS_SHELL,
         ReaderId::COCOAPODS,
         ReaderId::COMPOSER,
@@ -2917,6 +2928,7 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
 fn run_shared_walker_pilot(
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
     catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
+    declared_facts: &[&str],
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
     include_dev: bool,
@@ -2970,23 +2982,12 @@ fn run_shared_walker_pilot(
     let mut per_reader = walker.finish();
 
     // Spec 1689: every cataloger finalizes here, in list order.
-    let catalog = crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx);
+    let mut catalog = crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts);
 
-    // Haskell accumulates paths in state, then finalizes.
-    let haskell_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::HASKELL)
-        .map(|reg| {
-            let paths = haskell::extract_paths(reg);
-            haskell::finalize(rootfs, paths, include_dev, exclude_set)
-        })
-        .unwrap_or_default();
     // Milestone 895 (FR-012a/b) — doc-scope count of dependency entries the
     // Haskell reader could not read. `None` when no `.cabal` file was read.
-    let haskell_parse_summary = haskell_entries.1;
-    let haskell_entries = haskell_entries.0;
-    diagnostics.haskell_parse_summary = haskell_parse_summary;
+    // Spec 1690: the reader returns it as a fact.
+    diagnostics.haskell_parse_summary = catalog.resolve(&haskell::PARSE_SUMMARY);
 
     // Pip accumulates project-root dirs in state, then finalize()
     // handles Tier-1 venv + Tier-2/3 lockfile emission.
@@ -3012,17 +3013,8 @@ fn run_shared_walker_pilot(
                 cargo::finalize(paths, rootfs, include_dev, exclude_set)
             });
 
-    // Gradle — first reader with on_dir + sibling-lookup + diagnostics
-    // mutation. finalize() writes to `diagnostics.gradle_scan_summary`.
-    let gradle_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::GRADLE)
-        .map(|reg| {
-            let paths = gradle::extract_paths(reg);
-            gradle::finalize(paths, rootfs, exclude_set, diagnostics)
-        })
-        .unwrap_or_default();
+    // Spec 1690: the gradle reader returns its summary as a fact.
+    diagnostics.gradle_scan_summary = catalog.resolve(&gradle::SCAN_SUMMARY);
 
     // T039 (2026-08-23): maven paths from the pilot. `read_all`
     // consumes these + calls `maven::finalize()` (instead of the
@@ -3046,18 +3038,6 @@ fn run_shared_walker_pilot(
             npm::finalize(paths, rootfs, include_dev, scan_mode, exclude_set)
         });
 
-    // Pants coursier-JVM — marker-detect only; finalize gates the
-    // fixed-root read (3rdparty/jvm/*.lock + pants.toml) on the marker
-    // flag plus a defensive fs-existence fallback.
-    let (pants_jvm_entries, pants_jvm_resolve_part) = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::PANTS_JVM)
-        .map(|reg| {
-            let marker = pants_jvm::extract_marker(reg);
-            pants_jvm::finalize(marker, rootfs)
-        })
-        .unwrap_or_default();
 
     // Pants Go — enrichment-only. Collects BUILD files in parallel
     // with pants_shell (both dispatch on the same basename); the
@@ -3149,16 +3129,12 @@ fn run_shared_walker_pilot(
 
     SharedPilotOutput {
         catalog,
-        haskell: haskell_entries,
         ipk: ipk_entries,
         rpm: rpm_entries,
         pip: pip_entries,
         cargo: cargo_output,
-        gradle: gradle_entries,
         maven_paths,
         npm: npm_output,
-        pants_jvm: pants_jvm_entries,
-        pants_jvm_resolve_part,
         pants_go_build_files,
         git_submodule: git_submodule_entries,
         git_submodule_coverage,
@@ -3391,6 +3367,8 @@ mod tests {
             scan_target_name: None,
             exclude_set: &Default::default(),
             no_binary_scan: None,
+            gradle: &gradle::OPTIONS_OFF,
+            offline: false,
         })
         .unwrap();
 
@@ -3440,6 +3418,8 @@ Architecture: arm64
             scan_target_name: None,
             exclude_set: &Default::default(),
             no_binary_scan: None,
+            gradle: &gradle::OPTIONS_OFF,
+            offline: false,
         })
         .unwrap();
 
@@ -3524,6 +3504,8 @@ o:waybill-fixture-ssl
             scan_target_name: None,
             exclude_set: &Default::default(),
             no_binary_scan: None,
+            gradle: &gradle::OPTIONS_OFF,
+            offline: false,
         })
         .unwrap();
 
@@ -3588,6 +3570,8 @@ A:x86_64
             scan_target_name: None,
             exclude_set: &Default::default(),
             no_binary_scan: None,
+            gradle: &gradle::OPTIONS_OFF,
+            offline: false,
         })
         .unwrap();
 
@@ -4636,6 +4620,8 @@ mod catalog_tests {
             scan_target_name: None,
             exclude_set,
             no_binary_scan: None,
+            gradle: &gradle::OPTIONS_OFF,
+            offline: false,
         }
     }
 
@@ -4666,7 +4652,34 @@ mod catalog_tests {
             "dart/pubspec.lock",
             "packages:\n  waybill_fixture_pkg:\n    dependency: \"direct main\"\n    description:\n      name: waybill_fixture_pkg\n      url: \"https://pub.dev\"\n    source: hosted\n    version: \"1.4.0\"\n  waybill_fixture_devtool:\n    dependency: \"direct dev\"\n    description:\n      name: waybill_fixture_devtool\n      url: \"https://pub.dev\"\n    source: hosted\n    version: \"0.3.0\"\n",
         );
+        // Spec 1690: the three readers that return a document fact.
+        write(
+            dir.path(),
+            "jvmapp/gradle.lockfile",
+            "dev.waybill.fixture:waybill-fixture-lib:1.2.3=runtimeClasspath\nempty=\n",
+        );
+        write(dir.path(), "jvmapp/build.gradle", "plugins { id 'java' }\n");
+        write(
+            dir.path(),
+            "3rdparty/jvm/default.lock",
+            "# --- BEGIN PANTS LOCKFILE METADATA: DO NOT EDIT OR REMOVE ---\n# {\n#   \"version\": 1,\n#   \"generated_with_requirements\": []\n# }\n# --- END PANTS LOCKFILE METADATA ---\n\n[[entries]]\ndirectDependencies = []\ndependencies = []\nfile_name = \"waybill-fixture-jvm-1.0.0.jar\"\n\n[entries.coord]\ngroup = \"dev.waybill.fixture\"\nartifact = \"waybill-fixture-jvm\"\nversion = \"1.0.0\"\n\n[entries.file_digest]\nfingerprint = \"0000000000000000000000000000000000000000000000000000000000000001\"\nserialized_bytes_length = 1000\n",
+        );
         write(dir.path(), &format!("extra/{FILE_A}"), "waybill-fixture");
+        dir
+    }
+
+    /// [`tree`] plus a `.cabal` file. Kept apart because the haskell reader
+    /// returns one file's dependency entries in an order that varies from
+    /// run to run (it does not reach a document, where components are
+    /// sorted), so a tree with Haskell in it cannot be compared entry by
+    /// entry across two `read_all` calls.
+    fn tree_with_haskell() -> tempfile::TempDir {
+        let dir = tree();
+        write(
+            dir.path(),
+            "hs/waybill-fixture-hs.cabal",
+            "cabal-version: 2.4\nname: waybill-fixture-hs\nversion: 0.1.0\n\nlibrary\n  build-depends: base, waybill-fixture-dep >=1.0, {{ not a dependency }}\n",
+        );
         dir
     }
 
@@ -4688,7 +4701,7 @@ mod catalog_tests {
         assert_eq!(
             ids,
             [
-                "erlang", "scala", "kotlin_dsl", "gem", "nuget", "pants_shell", "cocoapods",
+                "haskell", "erlang", "scala", "kotlin_dsl", "gradle", "gem", "nuget", "pants_jvm", "pants_shell", "cocoapods",
                 "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
             ]
         );
@@ -4760,12 +4773,107 @@ mod catalog_tests {
     /// always did (gem, then composer, then dart), whatever the list order.
     #[test]
     fn pinned_readers_keep_their_output_order() {
-        let dir = tree();
+        let dir = tree_with_haskell();
         let exclude = exclude_path::ExclusionSet::default();
         let got = purls(&read_all(&ctx(dir.path(), &exclude, false)).unwrap());
         let first = |prefix: &str| got.iter().position(|p| p.starts_with(prefix)).unwrap_or_else(|| panic!("no {prefix} in {got:?}"));
         assert!(first("pkg:gem/") < first("pkg:composer/"), "{got:?}");
         assert!(first("pkg:composer/") < first("pkg:pub/"), "{got:?}");
+        // Spec 1690's three: pants_jvm and gradle (both Maven) come before
+        // gem, and haskell is the last pinned reader.
+        assert!(first("pkg:maven/dev.waybill.fixture/waybill-fixture-jvm") < first("pkg:maven/dev.waybill.fixture/waybill-fixture-lib"), "{got:?}");
+        assert!(first("pkg:maven/dev.waybill.fixture/waybill-fixture-lib") < first("pkg:gem/"), "{got:?}");
+        assert!(first("pkg:pub/") < first("pkg:hackage/"), "{got:?}");
+    }
+
+    /// Spec 1690 (FR-011): each migrated reader's fact reaches the named
+    /// field that carries it to the emitters, and is absent when the tree
+    /// has nothing for that reader.
+    #[test]
+    fn migrated_facts_reach_the_diagnostics_fields() {
+        let dir = tree_with_haskell();
+        let exclude = exclude_path::ExclusionSet::default();
+        let r = read_all(&ctx(dir.path(), &exclude, false)).unwrap();
+        let haskell = r.diagnostics.haskell_parse_summary.as_ref().expect("haskell summary");
+        assert_eq!(haskell.skipped_entries, 1, "the one unreadable build-depends entry");
+        let pants = r.diagnostics.pants_resolve_summary.as_ref().expect("pants summary");
+        assert!(pants.discovered_resolves.iter().any(|n| n.starts_with("jvm:")), "{pants:?}");
+        let gradle = r.diagnostics.gradle_scan_summary.as_ref().expect("gradle summary");
+        assert_eq!(gradle.aggregate_tier.as_annotation_str(), "lockfile-only");
+        // Taken by `read_all`, so none is left over.
+        assert!(r.catalog_facts.is_empty(), "{:?}", r.catalog_facts);
+
+        let empty = tempfile::tempdir().unwrap();
+        write(empty.path(), "unrelated.txt", "waybill-fixture");
+        let r = read_all(&ctx(empty.path(), &exclude, false)).unwrap();
+        assert!(r.diagnostics.haskell_parse_summary.is_none());
+        assert!(r.diagnostics.pants_resolve_summary.is_none());
+        assert!(r.diagnostics.gradle_scan_summary.is_none());
+    }
+
+    /// Spec 1690 (US2): a cataloger's fact reaches the result with its
+    /// producer, with no production file edited.
+    #[test]
+    fn an_unpinned_catalogers_facts_reach_the_result() {
+        use crate::scan_fs::catalog::testing::{ALL_FACT, COUNT_FACT, FIRST_FACT, FILE_B, ID_B};
+        let dir = tree_with_haskell();
+        write(dir.path(), &format!("extra/{FILE_B}"), "waybill-fixture");
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let facts = crate::scan_fs::catalog::testing::test_facts();
+        let a = Synthetic::new(ID_A, Behaviour::Facts);
+        let b = Synthetic::new(ID_B, Behaviour::Facts);
+        let mut list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        list.push(&a);
+        list.push(&b);
+        let r = read_all_with(&ctx, &list, &facts).unwrap();
+        let count = |id: &str| serde_json::json!({ "count": 1 }).to_string() + id;
+        let got: Vec<String> = r.catalog_facts.iter().map(|(c, f, v)| format!("{c} {f} {v}")).collect();
+        assert_eq!(
+            got,
+            [
+                format!("{} {} {}", ID_A.as_str(), COUNT_FACT.id, serde_json::json!({ "count": 1 })),
+                format!("{} {} {}", ID_A.as_str(), FIRST_FACT.id, serde_json::json!({ "text": ID_A.as_str() })),
+                format!("{} {} {}", ID_A.as_str(), ALL_FACT.id, serde_json::json!({ "text": ID_A.as_str() })),
+                format!("{} {} {}", ID_B.as_str(), COUNT_FACT.id, serde_json::json!({ "count": 1 })),
+                format!("{} {} {}", ID_B.as_str(), FIRST_FACT.id, serde_json::json!({ "text": ID_B.as_str() })),
+                format!("{} {} {}", ID_B.as_str(), ALL_FACT.id, serde_json::json!({ "text": ID_B.as_str() })),
+            ]
+        );
+        let _ = count;
+        // The built-in facts were still taken into their fields.
+        assert!(r.diagnostics.haskell_parse_summary.is_some());
+    }
+
+    /// Spec 1690 (FR-006): an undeclared fact costs the cataloger its whole
+    /// output and nothing else.
+    #[test]
+    fn an_undeclared_fact_discards_only_its_cataloger() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let baseline = read_all(&ctx).unwrap();
+        let s = Synthetic::new(ID_A, Behaviour::UndeclaredFact);
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        let (got, want) = (purls(&r), purls(&baseline));
+        let extra: Vec<&String> = got.iter().filter(|p| !want.contains(p)).collect();
+        let missing: Vec<&String> = want.iter().filter(|p| !got.contains(p)).collect();
+        assert!(extra.is_empty() && missing.is_empty(), "extra {extra:?}, missing {missing:?}");
+        let first = got.iter().zip(&want).position(|(a, b)| a != b);
+        assert_eq!(got, want, "first difference at {first:?}: {:?} vs {:?}", first.map(|i| &got[i]), first.map(|i| &want[i]));
+        assert!(r.catalog_facts.is_empty());
+        assert_eq!(r.diagnostics.pants_resolve_summary, baseline.diagnostics.pants_resolve_summary);
+    }
+
+    /// A failing cataloger contributes no fact.
+    #[test]
+    fn a_failing_cataloger_contributes_no_fact() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let s = Synthetic::new(ID_A, Behaviour::Fail);
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        assert!(r.catalog_facts.is_empty());
     }
 
     /// US2 scenario 1 and FR-008b: an unpinned cataloger's entries land
@@ -4779,7 +4887,7 @@ mod catalog_tests {
         let ctx = ctx(dir.path(), &exclude, false);
         let baseline = read_all(&ctx).unwrap();
         let s = Synthetic::new(ID_A, Behaviour::EveryKind);
-        let r = read_all_with(&ctx, &with_synthetic(&s)).unwrap();
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
 
         let got = purls(&r);
         let base = purls(&baseline);
@@ -4807,7 +4915,7 @@ mod catalog_tests {
         let ctx = ctx(dir.path(), &exclude, false);
         let baseline = read_all(&ctx).unwrap();
         let s = Synthetic::new(ID_A, Behaviour::Fail);
-        let r = read_all_with(&ctx, &with_synthetic(&s)).unwrap();
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
         assert_eq!(purls(&r), purls(&baseline));
         assert!(r.catalog_components.is_empty() && r.catalog_relationships.is_empty());
         assert_eq!(r.claimed_paths, baseline.claimed_paths);
@@ -4821,7 +4929,7 @@ mod catalog_tests {
         let exclude = exclude_path::ExclusionSet::default();
         let ctx = ctx(dir.path(), &exclude, false);
         let s = Synthetic::new(ID_A, Behaviour::EveryKind);
-        let r = read_all_with(&ctx, &with_synthetic(&s)).unwrap();
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
         assert!(r.entries.is_empty() && r.catalog_components.is_empty());
     }
 }

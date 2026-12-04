@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use waybill_common::resolution::{Relationship, ResolvedComponent};
 
+use super::facts::{FactDecl, Rule};
 use super::{CatalogContext, CatalogOutput, Cataloger, CatalogerId, PathClaims};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{ReaderRegistration, ReaderRegistry};
@@ -32,6 +33,9 @@ pub(crate) struct Remainder {
     pub(crate) entries: Vec<PackageDbEntry>,
     pub(crate) components: Vec<ResolvedComponent>,
     pub(crate) relationships: Vec<Relationship>,
+    /// Facts nobody took: the producing cataloger, the fact's identifier
+    /// and its serialised value (spec 1690).
+    pub(crate) facts: Vec<(CatalogerId, &'static str, serde_json::Value)>,
 }
 
 impl CatalogOutputs {
@@ -47,6 +51,45 @@ impl CatalogOutputs {
             .unwrap_or_default()
     }
 
+    /// Every value of one fact, with the cataloger that produced it, in
+    /// dispatch order (spec 1690). Removes them.
+    pub(crate) fn take_fact<T: 'static>(&mut self, decl: &FactDecl<T>) -> Vec<(CatalogerId, T)> {
+        let mut found = Vec::new();
+        for (id, output) in &mut self.outputs {
+            let mut kept = Vec::with_capacity(output.facts.len());
+            for fact in std::mem::take(&mut output.facts) {
+                if fact.id != decl.id {
+                    kept.push(fact);
+                    continue;
+                }
+                match fact.value.downcast::<T>() {
+                    Ok(value) => found.push((*id, *value)),
+                    // Two declarations share an identifier with different
+                    // types. `DECLARED_FACTS` uniqueness is tested, so
+                    // this is unreachable for built-in facts.
+                    Err(_) => debug_assert!(false, "fact {} read as the wrong type", decl.id),
+                }
+            }
+            output.facts = kept;
+        }
+        found
+    }
+
+    /// The one value of a fact, by its declared rule. `None` when no
+    /// cataloger produced it.
+    pub(crate) fn resolve<T: 'static>(&mut self, decl: &FactDecl<T>) -> Option<T> {
+        let mut values = self.take_fact(decl).into_iter().map(|(_, v)| v);
+        let first = values.next()?;
+        match decl.rule {
+            Rule::KeepFirst => Some(first),
+            Rule::Combine(combine) => Some(values.fold(first, combine)),
+            Rule::KeepAll => {
+                debug_assert!(false, "fact {} keeps every value; use take_fact", decl.id);
+                Some(first)
+            }
+        }
+    }
+
     /// Every cataloger's path claims, merged.
     pub(crate) fn take_claims(&mut self) -> PathClaims {
         let mut all = PathClaims::default();
@@ -59,7 +102,7 @@ impl CatalogOutputs {
     /// Everything not yet taken: the entries of catalogers no caller
     /// pinned, and every cataloger's components and relationships.
     pub(crate) fn finish(&mut self) -> Remainder {
-        let mut rest = Remainder { entries: Vec::new(), components: Vec::new(), relationships: Vec::new() };
+        let mut rest = Remainder { entries: Vec::new(), components: Vec::new(), relationships: Vec::new(), facts: Vec::new() };
         for (id, o) in std::mem::take(&mut self.outputs) {
             debug_assert!(
                 !self.pinned.contains(&id) || o.entries.is_empty(),
@@ -69,6 +112,7 @@ impl CatalogOutputs {
             rest.entries.extend(o.entries);
             rest.components.extend(o.components);
             rest.relationships.extend(o.relationships);
+            rest.facts.extend(o.facts.into_iter().map(|f| (id, f.id, f.json)));
         }
         rest
     }
@@ -88,6 +132,7 @@ pub(crate) fn finalize_all(
     catalogers: &[&dyn Cataloger],
     registry: &ReaderRegistry,
     ctx: &CatalogContext<'_>,
+    declared_facts: &[&str],
 ) -> CatalogOutputs {
     let mut outputs = Vec::new();
     for cataloger in catalogers {
@@ -96,7 +141,19 @@ pub(crate) fn finalize_all(
             continue;
         };
         match cataloger.finalize(ctx, registration) {
-            Ok(output) => outputs.push((id, output)),
+            Ok(output) => {
+                // Spec 1690 (FR-006): an undeclared fact costs the
+                // cataloger its whole output, as an error does.
+                if let Some(fact) = output.facts.iter().find(|f| !declared_facts.contains(&f.id)) {
+                    tracing::warn!(
+                        cataloger = id.as_str(),
+                        fact = fact.id,
+                        "cataloger returned an undeclared fact; its results are not in the document",
+                    );
+                    continue;
+                }
+                outputs.push((id, output));
+            }
             Err(error) => {
                 tracing::warn!(
                     cataloger = id.as_str(),
@@ -128,6 +185,8 @@ mod tests {
             scan_target_name: None,
             exclude_set,
             no_binary_scan: None,
+            gradle: &crate::scan_fs::package_db::gradle::OPTIONS_OFF,
+            offline: false,
         }
     }
 
@@ -144,7 +203,7 @@ mod tests {
         let mut walker = SharedWalker::new(root, &registry, &exclude);
         walker.run();
         let _ = walker.finish();
-        finalize_all(catalogers, &registry, &ctx)
+        finalize_all(catalogers, &registry, &ctx, &crate::scan_fs::catalog::testing::test_facts())
     }
 
     fn tree(files: &[&str]) -> tempfile::TempDir {
@@ -255,6 +314,82 @@ mod tests {
         assert!(o.components.is_empty() && o.relationships.is_empty());
         assert_eq!(o.claims, PathClaims::default());
         assert!(o.test_only_kind.is_empty());
+    }
+
+    // ---- Spec 1690: facts ----
+
+    use crate::scan_fs::catalog::testing::{ALL_FACT, COUNT_FACT, FIRST_FACT, UNDECLARED_FACT};
+
+    #[test]
+    fn a_fact_comes_back_with_its_producer_and_value() {
+        let dir = tree(&[&format!("x/{FILE_A}"), &format!("y/{FILE_A}")]);
+        let a = Synthetic::new(ID_A, Behaviour::Facts);
+        let mut out = run(dir.path(), &[&a]);
+        assert_eq!(out.take_fact(&COUNT_FACT), vec![(ID_A, 2)]);
+        assert_eq!(out.take_fact(&FIRST_FACT), vec![(ID_A, ID_A.as_str().to_string())]);
+        assert!(out.take_fact(&COUNT_FACT).is_empty(), "a fact is taken once");
+    }
+
+    #[test]
+    fn two_producers_combine_by_the_declared_rule_in_dispatch_order() {
+        let dir = tree(&[&format!("x/{FILE_A}"), &format!("y/{FILE_A}"), FILE_B]);
+        let a = Synthetic::new(ID_A, Behaviour::Facts);
+        let b = Synthetic::new(ID_B, Behaviour::Facts);
+        let mut out = run(dir.path(), &[&b, &a]);
+        // Combine: 1 (b) + 2 (a).
+        assert_eq!(out.resolve(&COUNT_FACT), Some(3));
+        // KeepFirst: the first in dispatch order, which is b.
+        assert_eq!(out.resolve(&FIRST_FACT), Some(ID_B.as_str().to_string()));
+        // KeepAll: every value, in dispatch order.
+        assert_eq!(
+            out.take_fact(&ALL_FACT),
+            vec![(ID_B, ID_B.as_str().to_string()), (ID_A, ID_A.as_str().to_string())]
+        );
+    }
+
+    #[test]
+    fn a_fact_nobody_produced_resolves_to_none() {
+        let dir = tree(&[FILE_A]);
+        let a = Synthetic::new(ID_A, Behaviour::Entries);
+        let mut out = run(dir.path(), &[&a]);
+        assert_eq!(out.resolve(&COUNT_FACT), None);
+        assert!(out.finish().facts.is_empty(), "an entries-only cataloger has no facts");
+    }
+
+    #[test]
+    fn an_output_with_an_undeclared_fact_is_discarded_whole() {
+        let dir = tree(&[FILE_A, FILE_B]);
+        let a = Synthetic::new(ID_A, Behaviour::UndeclaredFact);
+        let b = Synthetic::new(ID_B, Behaviour::Facts);
+        let mut out = run(dir.path(), &[&a, &b]);
+        assert_eq!(out.ids(), vec![ID_B], "the cataloger with the undeclared fact has no output");
+        assert!(out.take_fact(&UNDECLARED_FACT).is_empty());
+        assert!(out.take_entries(ID_A).is_empty());
+        assert_eq!(out.resolve(&COUNT_FACT), Some(1), "the next cataloger is intact");
+    }
+
+    #[test]
+    fn a_failed_cataloger_contributes_no_fact() {
+        let dir = tree(&[FILE_A]);
+        let a = Synthetic::new(ID_A, Behaviour::Fail);
+        let mut out = run(dir.path(), &[&a]);
+        assert_eq!(out.resolve(&COUNT_FACT), None);
+    }
+
+    #[test]
+    fn a_fact_nobody_takes_is_in_the_remainder_serialised() {
+        let dir = tree(&[FILE_A]);
+        let a = Synthetic::new(ID_A, Behaviour::Facts);
+        let mut out = run(dir.path(), &[&a]);
+        let _ = out.take_fact(&FIRST_FACT);
+        let facts = out.finish().facts;
+        assert_eq!(
+            facts,
+            vec![
+                (ID_A, COUNT_FACT.id, serde_json::json!({ "count": 1 })),
+                (ID_A, ALL_FACT.id, serde_json::json!({ "text": ID_A.as_str() })),
+            ]
+        );
     }
 
     #[test]

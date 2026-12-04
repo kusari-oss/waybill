@@ -581,6 +581,9 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             None => std::env::remove_var("WAYBILL_RPM_DISTRO"),
         }
         let _ = deb_codename; // `read_all` never used it (spec 1689).
+        // Spec 1690: the scan command exported these flags to the
+        // environment; they are read here, once, not by the reader.
+        let gradle_options = catalog::context::gradle_options_from_env();
         let mut scan_result = package_db::read_all(&catalog::CatalogContext {
             root,
             include_dev,
@@ -590,12 +593,16 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             scan_target_name,
             exclude_set,
             no_binary_scan,
+            gradle: &gradle_options,
+            offline: catalog::context::offline_from_env(),
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the
         // first producer from being dropped unnoticed.
         debug_assert!(
-            scan_result.catalog_components.is_empty() && scan_result.catalog_relationships.is_empty(),
+            scan_result.catalog_components.is_empty()
+                && scan_result.catalog_relationships.is_empty()
+                && scan_result.catalog_facts.is_empty(),
             "a cataloger returned resolved components, which scan_path does not consume yet (#1483)"
         );
         os_release_missing_fields = scan_result.diagnostics.os_release_missing_fields.clone();

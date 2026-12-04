@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
-- **Internal: 15 readers run through one `Cataloger` interface, and `read_all` takes one context value (#1483 slice 1, #1833, spec 1689).** No document, flag or log line changes. This is groundwork for selecting catalogers (#1484), a per-cataloger document (#1485) and external catalogers (#453). See `docs/architecture/scanning.md`.
+- **Internal: 18 readers run through one `Cataloger` interface, and `read_all` takes one context value (#1483 slices 1 and 2a, #1833, #1834, specs 1689 and 1690).** No document, flag or log line changes. A cataloger can also return a fact about the whole document; haskell, pants_jvm and gradle return their summaries that way, and gradle takes its options from the context. This is groundwork for selecting catalogers (#1484), a per-cataloger document (#1485) and external catalogers (#453). See `docs/architecture/scanning.md`.
 
 ## [0.20.0] - 2026-12-04
 

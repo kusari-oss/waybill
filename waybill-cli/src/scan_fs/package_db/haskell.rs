@@ -159,10 +159,57 @@ fn on_haskell_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
+fn parse_summary_json(s: &HaskellParseSummary) -> serde_json::Value {
+    serde_json::json!({
+        "skipped_entries": s.skipped_entries,
+        "hpack_read": s.hpack_read,
+        "hpack_unread": s.hpack_unread,
+        "root_declared_member_dirs": s.root_declared_member_dirs,
+    })
+}
+
+/// Spec 1690: the reader's parse summary as a document fact. One per scan
+/// (the archive merge keeps the parent's).
+pub(crate) static PARSE_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<HaskellParseSummary> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "haskell-parse-summary",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: parse_summary_json,
+    };
+
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct HaskellCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for HaskellCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::HASKELL
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let (entries, summary) = finalize(ctx.root, extract_paths(registration), ctx.include_dev, ctx.exclude_set);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        Ok(match summary {
+            Some(summary) => output.with_fact(&PARSE_SUMMARY, summary),
+            None => output,
+        })
+    }
+}
+
 /// Build the `ReaderRegistration` for this reader. Called from
 /// `read_all` (or from `build_and_run` for the coexistence-period
 /// standalone shortcut).
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/*.cabal",
         "**/cabal.project",
@@ -185,7 +232,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
 /// after the shared walker has run. The registration is left with an
 /// empty `HaskellDiscoveredPaths` (via `std::mem::take`) so calling this
 /// twice is safe (second call returns empty).
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> HaskellDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> HaskellDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return HaskellDiscoveredPaths::default();
     };
@@ -833,7 +880,7 @@ impl HaskellParseSummary {
     }
 }
 
-pub(crate) fn finalize(
+fn finalize(
     rootfs: &Path,
     paths: HaskellDiscoveredPaths,
     _include_dev: bool,

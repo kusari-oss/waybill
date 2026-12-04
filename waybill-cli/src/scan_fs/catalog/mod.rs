@@ -29,7 +29,9 @@ use super::package_db::PackageDbEntry;
 use super::walk_registry::{ReaderId, ReaderRegistration};
 
 pub(crate) mod builtin;
+pub(crate) mod context;
 pub(crate) mod dispatch;
+pub(crate) mod facts;
 #[cfg(test)]
 pub(crate) mod testing;
 
@@ -49,6 +51,10 @@ pub struct CatalogContext<'a> {
     pub scan_target_name: Option<&'a str>,
     pub exclude_set: &'a ExclusionSet,
     pub no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    /// Spec 1690: the gradle reader's options.
+    pub gradle: &'a crate::scan_fs::package_db::gradle::GradleOptions,
+    /// Spec 1690: `--offline`.
+    pub offline: bool,
 }
 
 /// Paths a cataloger claims as owned by what it found, so later tiers do
@@ -76,6 +82,8 @@ pub(crate) struct CatalogOutput {
     components: Vec<ResolvedComponent>,
     relationships: Vec<Relationship>,
     claims: PathClaims,
+    /// Spec 1690: document-scope facts.
+    facts: Vec<facts::Fact>,
     /// FR-008a's control: test builds carry one more kind than release
     /// builds, and every cataloger compiles against both unchanged.
     #[cfg(test)]
@@ -98,6 +106,22 @@ impl CatalogOutput {
     ) -> Self {
         self.components = components;
         self.relationships = relationships;
+        self
+    }
+
+    /// A fact about the whole scan (spec 1690). One value per declaration.
+    pub(crate) fn with_fact<T: Send + 'static>(
+        mut self,
+        decl: &'static facts::FactDecl<T>,
+        value: T,
+    ) -> Self {
+        debug_assert!(
+            self.facts.iter().all(|f| f.id != decl.id),
+            "fact {} returned twice by one cataloger",
+            decl.id
+        );
+        self.facts.retain(|f| f.id != decl.id);
+        self.facts.push(facts::Fact::new(decl, value));
         self
     }
 

@@ -216,11 +216,41 @@ fn on_pants_jvm_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.seen = true;
 }
 
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct PantsJvmCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for PantsJvmCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::PANTS_JVM
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let (entries, part) = finalize(extract_marker(registration), ctx.root);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        // Spec 1690: this reader's part of the resolve summary is a fact.
+        Ok(match part {
+            Some(part) => output.with_fact(&super::pants::RESOLVE_PART, part),
+            None => output,
+        })
+    }
+}
+
 /// Build the `ReaderRegistration`. Matches `pants.toml` + `*.lock` at
 /// basename level; the callback's path filter narrows `.lock` matches
 /// to the `3rdparty/jvm/` subtree so unrelated lockfiles (Cargo.lock,
 /// Gemfile.lock, uv.lock, ...) don't trip the flag.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/pants.toml", "**/*.lock"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::PANTS_JVM,
@@ -233,7 +263,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
 }
 
 /// Extract the marker flag out of the registration's state slot.
-pub(crate) fn extract_marker(registration: &ReaderRegistration) -> PantsJvmMarkerState {
+fn extract_marker(registration: &ReaderRegistration) -> PantsJvmMarkerState {
     let Some(state_arc) = registration.state.as_ref() else {
         return PantsJvmMarkerState::default();
     };
@@ -252,7 +282,7 @@ pub(crate) fn extract_marker(registration: &ReaderRegistration) -> PantsJvmMarke
 /// walker exclusion that skipped `3rdparty/`). Preserves FR-006
 /// byte-identity: any repo that previously emitted pants-jvm components
 /// will still emit them via at least one signal path.
-pub(crate) fn finalize(
+fn finalize(
     marker: PantsJvmMarkerState,
     scan_root: &Path,
 ) -> (Vec<PackageDbEntry>, Option<ResolveSummaryPart>) {

@@ -31,16 +31,19 @@
 
 use super::Cataloger;
 use crate::scan_fs::package_db::{
-    bazel, cocoapods, composer, conan, dart, elixir, erlang, gem, kotlin_dsl, nix, nuget,
-    pants_shell, scala, swift, vcpkg,
+    bazel, cocoapods, composer, conan, dart, elixir, erlang, gem, gradle, haskell, kotlin_dsl, nix,
+    nuget, pants_jvm, pants_shell, scala, swift, vcpkg,
 };
 
 pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
+    &haskell::HaskellCataloger,
     &erlang::ErlangCataloger,
     &scala::ScalaCataloger,
     &kotlin_dsl::KotlinDslCataloger,
+    &gradle::GradleCataloger,
     &gem::GemCataloger,
     &nuget::NugetCataloger,
+    &pants_jvm::PantsJvmCataloger,
     &pants_shell::PantsShellCataloger,
     &cocoapods::CocoapodsCataloger,
     &composer::ComposerCataloger,

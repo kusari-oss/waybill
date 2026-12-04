@@ -74,6 +74,7 @@ pub(crate) fn build(
     // tests drive the binary as a subprocess.
     std::env::set_var("WAYBILL_OFFLINE", "1");
 
+    let gradle_options = crate::scan_fs::catalog::context::gradle_options_from_env();
     let scan = crate::scan_fs::package_db::read_all(&crate::scan_fs::catalog::CatalogContext {
         root,
         include_dev: true,
@@ -83,6 +84,8 @@ pub(crate) fn build(
         scan_target_name: None,
         exclude_set,
         no_binary_scan: None,
+        gradle: &gradle_options,
+        offline: crate::scan_fs::catalog::context::offline_from_env(),
     })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 

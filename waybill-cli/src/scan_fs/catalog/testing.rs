@@ -14,6 +14,7 @@ use waybill_common::resolution::{
 };
 use waybill_common::types::purl::Purl;
 
+use super::facts::{FactDecl, Rule, DECLARED_FACTS};
 use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, PathClaims};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
@@ -23,6 +24,37 @@ pub(crate) const ID_B: ReaderId = ReaderId::new("waybill-fixture-cataloger-2");
 pub(crate) const FILE_A: &str = "waybill-fixture.catalog";
 pub(crate) const FILE_B: &str = "waybill-fixture-2.catalog";
 
+fn add(a: usize, b: usize) -> usize {
+    a + b
+}
+fn count_json(v: &usize) -> serde_json::Value {
+    serde_json::json!({ "count": v })
+}
+fn text_json(v: &String) -> serde_json::Value {
+    serde_json::json!({ "text": v })
+}
+
+/// A synthetic fact whose values add.
+pub(crate) static COUNT_FACT: FactDecl<usize> =
+    FactDecl { id: "waybill-fixture-fact", rule: Rule::Combine(add), to_json: count_json };
+/// A synthetic fact that keeps the first value.
+pub(crate) static FIRST_FACT: FactDecl<String> =
+    FactDecl { id: "waybill-fixture-first", rule: Rule::KeepFirst, to_json: text_json };
+/// A synthetic fact whose every value is kept.
+pub(crate) static ALL_FACT: FactDecl<String> =
+    FactDecl { id: "waybill-fixture-all", rule: Rule::KeepAll, to_json: text_json };
+/// A fact that is not in any declared list.
+pub(crate) static UNDECLARED_FACT: FactDecl<usize> =
+    FactDecl { id: "waybill-fixture-undeclared", rule: Rule::KeepFirst, to_json: count_json };
+
+/// The production declarations plus the synthetic ones (not the
+/// undeclared one).
+pub(crate) fn test_facts() -> Vec<&'static str> {
+    let mut all = DECLARED_FACTS.to_vec();
+    all.extend([COUNT_FACT.id, FIRST_FACT.id, ALL_FACT.id]);
+    all
+}
+
 /// What the synthetic cataloger returns from `finalize`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Behaviour {
@@ -31,6 +63,11 @@ pub(crate) enum Behaviour {
     /// Entries, one resolved component with a relationship, and a claim on
     /// each matched file.
     EveryKind,
+    /// Entries and the three synthetic facts: the count of matched files,
+    /// and this cataloger's identifier twice.
+    Facts,
+    /// Entries and a fact no list declares.
+    UndeclaredFact,
     /// An error.
     Fail,
 }
@@ -193,6 +230,15 @@ impl Cataloger for Synthetic {
         let entries: Vec<PackageDbEntry> =
             (0..found.len()).rev().map(|i| entry(&format!("{prefix}-{i}"))).collect();
         let output = CatalogOutput::from_entries(entries);
+        if self.behaviour == Behaviour::Facts {
+            return Ok(output
+                .with_fact(&COUNT_FACT, found.len())
+                .with_fact(&FIRST_FACT, self.id.as_str().to_string())
+                .with_fact(&ALL_FACT, self.id.as_str().to_string()));
+        }
+        if self.behaviour == Behaviour::UndeclaredFact {
+            return Ok(output.with_fact(&UNDECLARED_FACT, found.len()));
+        }
         if self.behaviour == Behaviour::Entries || found.is_empty() {
             return Ok(output);
         }

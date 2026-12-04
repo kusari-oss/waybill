@@ -1,0 +1,3 @@
+projects --no-daemon --quiet --offline
+dependencies --configuration runtimeClasspath --quiet --offline
+dependencies --configuration testRuntimeClasspath --quiet --offline
