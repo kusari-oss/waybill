@@ -85,7 +85,31 @@ fn on_vcpkg_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.paths.insert(path.to_path_buf());
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct VcpkgCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for VcpkgCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::VCPKG
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_marker(registration), ctx.root)))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/vcpkg.json"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::VCPKG,
@@ -97,7 +121,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_marker(registration: &ReaderRegistration) -> VcpkgMarkerState {
+fn extract_marker(registration: &ReaderRegistration) -> VcpkgMarkerState {
     let Some(state_arc) = registration.state.as_ref() else {
         return VcpkgMarkerState::default();
     };
@@ -115,7 +139,7 @@ pub(crate) fn extract_marker(registration: &ReaderRegistration) -> VcpkgMarkerSt
 /// presence + defensive fs-existence fallback (preserves FR-006
 /// byte-identity for pathological layouts where the walker missed
 /// the manifest via exclusion or symlink resolution).
-pub(crate) fn finalize(
+fn finalize(
     marker: VcpkgMarkerState,
     scan_root: &Path,
 ) -> Vec<PackageDbEntry> {

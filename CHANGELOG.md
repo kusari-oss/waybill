@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Changed
+
+- **Internal: 15 readers run through one `Cataloger` interface, and `read_all` takes one context value (#1483 slice 1, #1833, spec 1689).** No document, flag or log line changes. This is groundwork for selecting catalogers (#1484), a per-cataloger document (#1485) and external catalogers (#453). See `docs/architecture/scanning.md`.
+
 ## [0.20.0] - 2026-12-04
 
 A minor release. It adds rows C250 to C254, the flags `--archive-max-bytes`, `--archive-max-members`, `--archive-max-depth` and `--nix-closure-timeout-secs`, and a second built-in fingerprint table.

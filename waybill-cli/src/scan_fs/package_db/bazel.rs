@@ -69,7 +69,31 @@ fn on_bazel_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.seen = true;
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct BazelCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for BazelCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::BAZEL
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_marker(registration), ctx.root)))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/MODULE.bazel",
         "**/WORKSPACE.bazel",
@@ -85,7 +109,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_marker(registration: &ReaderRegistration) -> BazelMarkerState {
+fn extract_marker(registration: &ReaderRegistration) -> BazelMarkerState {
     let Some(state_arc) = registration.state.as_ref() else {
         return BazelMarkerState::default();
     };
@@ -101,7 +125,7 @@ pub(crate) fn extract_marker(registration: &ReaderRegistration) -> BazelMarkerSt
 
 /// Post-walker entry — gates the O(1) fixed-root read on marker
 /// presence + defensive fs-existence fallback.
-pub(crate) fn finalize(
+fn finalize(
     marker: BazelMarkerState,
     scan_root: &Path,
 ) -> Vec<PackageDbEntry> {

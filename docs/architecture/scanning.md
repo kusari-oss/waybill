@@ -184,6 +184,31 @@ Full walkthrough at `specs/664-single-pass-walker/quickstart.md`. Short form:
 
 For readers whose skip set is a strict subset of the shared walker default (e.g., dart, elixir), no filter is needed in the callback. Readers with legacy-only skip additions (`_`-prefix, `testdata`, `Pods/`, `DerivedData/`, `deps/`, `go/pkg/mod`) use ancestor-path filtering inside the callback to preserve byte-identity.
 
+### Catalogers (spec 1689)
+
+A *cataloger* is anything that contributes components to a scan. The interface is `scan_fs/catalog/` (`Cataloger`, `CatalogContext`, `CatalogOutput`); its contract is `specs/1689-cataloger-trait/contracts/cataloger.md`. It is internal and may change.
+
+**What runs through it today:** 15 shared-walker readers that return only package entries (erlang, scala, kotlin_dsl, gem, nuget, pants_shell, cocoapods, composer, dart, the nix flake.lock reader, elixir, swift, vcpkg, conan, bazel). The other readers and the non-reader producers (binary tier, file tier, archives) are still called by name; they move in later slices of #1483.
+
+**Adding a reader that discovers files through the shared walker and returns entries:**
+
+1. Write steps 1 to 4 above (identifier, state, callback, `registration` / `extract_paths` / `finalize`), with the three functions private to the module.
+2. Add a zero-sized `pub(crate) struct YourCataloger;` and `impl Cataloger` for it: `registration` returns the registration, and `finalize` returns `Ok(CatalogOutput::from_entries(..))`.
+3. Add `&your_reader::YourCataloger` to `BUILTIN_CATALOGERS` in `scan_fs/catalog/builtin.rs`.
+
+Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`, `SharedPilotOutput` or `read_all`. The new reader is registered after the existing ones, and its entries are appended after theirs.
+
+**Rules a cataloger follows:**
+
+- **Inputs come from the context.** `read_all` takes one `CatalogContext` (root, `include_dev`, scan mode, exclusion set and so on). A cataloger does not read an environment variable the scan command set from a flag.
+- **It names only what it produces.** `CatalogOutput`'s fields are private; a cataloger builds one with `from_entries`, `with_components` and `with_claims`. Adding a kind of result later changes no existing cataloger.
+- **It does not set its own identifier in the output.** The dispatcher stamps each output with the cataloger that produced it.
+- **A built-in cataloger does not return an error yet.** On an error the dispatcher logs one warning, keeps nothing from that cataloger and continues, which leaves no record in the document. Until errors are recorded there (#1483 slice 2), a built-in logs and skips unreadable input inside `finalize`, as readers always have. `tests/cataloger_reachability.rs` fails if a reader module constructs a `CatalogError`.
+
+**Pinned positions.** The 15 migrated readers interleave with readers that have not moved, and dedup keeps the first of two equal-confidence duplicates, so their entries must reach the output where they always did. `PINNED_CATALOGERS` (`package_db/mod.rs`) lists them: the pilot registers each at its old position and `read_all` takes its entries at its old line. The pins disappear as the neighbouring readers migrate.
+
+**Carried but not consumed yet.** A cataloger may return resolved components with relationships, and path claims. Claims join the shared claimed-path set. Components and relationships are returned on `DbScanResult` and `scan_path` does not use them yet (it asserts they are empty in debug builds); no built-in produces them.
+
 ### FR-005 escape-hatch conditions
 
 A walker CANNOT migrate to the shared registry when it's one of:

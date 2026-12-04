@@ -58,7 +58,31 @@ fn on_conan_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.paths.insert(path.to_path_buf());
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct ConanCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for ConanCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::CONAN
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_marker(registration), ctx.root)))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/conanfile.txt", "**/conanfile.py"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::CONAN,
@@ -70,7 +94,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_marker(registration: &ReaderRegistration) -> ConanMarkerState {
+fn extract_marker(registration: &ReaderRegistration) -> ConanMarkerState {
     let Some(state_arc) = registration.state.as_ref() else {
         return ConanMarkerState::default();
     };
@@ -88,7 +112,7 @@ pub(crate) fn extract_marker(registration: &ReaderRegistration) -> ConanMarkerSt
 /// presence + defensive fs-existence fallback (preserves FR-006
 /// byte-identity when the walker missed the marker via exclusion or
 /// symlink resolution).
-pub(crate) fn finalize(
+fn finalize(
     marker: ConanMarkerState,
     scan_root: &Path,
 ) -> Vec<PackageDbEntry> {

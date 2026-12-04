@@ -188,7 +188,31 @@ fn on_elixir_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct ElixirCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for ElixirCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::ELIXIR
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root)))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/mix.lock", "**/mix.exs"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::ELIXIR,
@@ -200,7 +224,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> ElixirDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> ElixirDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return ElixirDiscoveredPaths::default();
     };
@@ -231,7 +255,7 @@ pub fn read(
 /// Post-walker entry — takes precomputed paths + runs the 3-pass
 /// pipeline (mix.lock source-tier → mix.exs design-tier → umbrella
 /// root aggregation).
-pub(crate) fn finalize(
+fn finalize(
     paths: ElixirDiscoveredPaths,
     rootfs: &Path,
 ) -> Vec<PackageDbEntry> {

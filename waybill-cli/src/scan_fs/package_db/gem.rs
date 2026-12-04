@@ -155,8 +155,32 @@ fn on_gem_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
+/// Spec 1689: this reader as a cataloger. The one way it is run.
+pub(crate) struct GemCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for GemCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::GEM
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set)))
+    }
+}
+
 /// Build the `ReaderRegistration`.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     // Case-insensitive for `.gemspec` per legacy `eq_ignore_ascii_case`.
     // `Gemfile` and `Gemfile.lock` are exact-name (legacy code doesn't
     // do case-insensitive check on those).
@@ -179,7 +203,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> GemDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> GemDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return GemDiscoveredPaths::default();
     };
@@ -1108,7 +1132,7 @@ pub fn read(
 /// Post-walker entry — takes discovered paths and runs the parse/emit
 /// pipeline. `rootfs` + `exclude_set` retained for downstream helpers
 /// that still may consult them.
-pub(crate) fn finalize(
+fn finalize(
     paths: GemDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,
