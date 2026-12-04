@@ -56932,7 +56932,7 @@
         {
           "comment": "auto-detected from resolved image reference",
           "type": "distribution",
-          "url": "docker.io/library/postgres@sha256:5016977addc7f01c20e68d0afd3e960dffb82d5f851ad257ffb38083665303d1"
+          "url": "docker.io/library/postgres@sha256:4c9405bdf36a7a96c5637acec4b39545681f0d2154a7b1e622890607aad6bf56"
         }
       ],
       "name": "image-postgres16",

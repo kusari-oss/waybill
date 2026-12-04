@@ -329,11 +329,38 @@ omitted when absent:
 | Available components | Emitted shape | Use case |
 |---|---|---|
 | All four | `image:<registry>/<name>:<tag>@sha256:<digest>` | Registry pull (full canonical form) |
-| No registry | `image:<name>@sha256:<digest>` or `image:<name>:<tag>@sha256:<digest>` | Tarball-loaded image without registry context |
-| No digest | `image:<registry>/<name>:<tag>` | Pre-distribution-spec images |
+| No registry | `image:<name>@sha256:<digest>` or `image:<name>:<tag>@sha256:<digest>` | Docker Hub reference written without `docker.io/` |
+| No digest | `image:<registry>/<name>:<tag>` | No registry digest can be known (see below) |
 
-The emitted carrier comment is `"auto-detected from resolved image
-reference"`.
+The `<registry>/<name>:<tag>` part is the `--image` reference as
+given, or for a tarball file the first entry of its `RepoTags`. A
+tarball with no `RepoTags` emits no `image:` identifier.
+
+The digest is always a **registry digest**: the SHA-256 of the manifest
+or index bytes the registry stores, the value `ref@sha256:…` pulls by
+and a push reports. It is never computed by waybill. Where it comes
+from depends on the `--image-src` source that resolved the image:
+
+| Source | Digest |
+|---|---|
+| `--image ref@sha256:<hex>` (any source) | `<hex>`, the pinned digest, in lowercase. A pin that is not 64 hex characters is ignored, and the digest comes from the source's row below. A registry pull fails if the manifest it returns does not hash to the pin, or if the digest is not sha256. |
+| `remote` (registry pull) | SHA-256 of the manifest bytes the registry returned for the reference as given. For a tag that points at a multi-arch index this is the **index** digest, not the platform manifest waybill scanned, so `--image-platform` does not change it. The document still describes one platform of that index: the one `--image-platform` names, or the host's architecture without it. Nothing in the document records which platform manifest was scanned. |
+| `docker` (local daemon) | The `RepoDigests` entry from `docker image inspect` whose repository is the scanned reference's, compared in Docker's normalized form (`alpine` is `docker.io/library/alpine`). No digest when no entry matches (built locally on the classic image store and never pushed, or recorded only under another repository) or when more than one does. |
+| `podman` (c/storage) | None |
+| Tarball file | None |
+
+With Docker's containerd image store, `RepoDigests` holds an image's
+own index or manifest digest as soon as it is built or tagged, before
+any push; pushing it unchanged reports that same digest.
+
+Versions of waybill before 0.20.0 wrote the SHA-256 of the
+docker-save `manifest.json` here. That value matches no registry and
+changes with the scanned tag and the Docker version, so do not use the
+digest of an `image:` identifier from those versions to look an image
+up.
+
+`--image-id` (§4.3) replaces the auto-detected value. The emitted
+carrier comment is `"auto-detected from resolved image reference"`.
 
 ### 4.3 Manual override semantics (FR-006)
 

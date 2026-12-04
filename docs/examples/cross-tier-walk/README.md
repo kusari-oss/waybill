@@ -48,7 +48,7 @@ The walker:
 
 ### Mode 1 — image-digest handshake (what fires on the example)
 
-The build SBOM emits one `subject:` identifier per artifact the build produced. When the build wraps `docker build -t foo:v1 .`, one of those subjects is the resulting image manifest digest. The image scan (`waybill sbom scan --image foo:v1`) auto-detects `image:foo:v1@sha256:DIGEST`. The DIGEST portion is byte-identical between the two — waybill didn't coordinate; it's just the content hash of the same OCI manifest, observed from two angles.
+The build SBOM emits one `subject:` identifier per artifact the build produced. When the build wraps `docker build -t foo:v1 .`, one of those subjects is the resulting image manifest digest. The image scan (`waybill sbom scan --image foo:v1`) auto-detects `image:foo:v1@sha256:DIGEST`, where DIGEST is the image's registry digest ([identifiers §4.2](../../reference/identifiers.md#42-image-from---image-scans-canonical-q3-shape)). The two match when the build's subject is the digest the image is stored under: the one its push reported, which a registry pull or the daemon's `RepoDigests` gives back to the image scan. A multi-arch push is the exception: the scan carries the index digest, so the build's subject must be the index digest too, not a platform manifest's. When the image scan can know no registry digest (a tarball file, podman storage, or an image built on Docker's classic store and never pushed), its `image:` identifier has no digest and Mode 1 cannot fire.
 
 In our example:
 

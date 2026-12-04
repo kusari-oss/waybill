@@ -72,11 +72,20 @@ use anyhow::{bail, Context, Result};
 use registry::{ManifestOrIndex, RegistryClient};
 use tarball::PulledLayer;
 
+/// A pulled image: the tempdir holding `<tempdir>/image.tar`, and the
+/// registry digest of the reference as given.
+pub struct PulledImage {
+    /// Keep alive through the subsequent `docker_image::extract` call.
+    pub tempdir: tempfile::TempDir,
+    /// Lowercase hex SHA-256 of the manifest bytes the registry returned
+    /// for the reference as given: the index's when the reference
+    /// resolves to a multi-arch index, so `--image-platform` never
+    /// changes it.
+    pub registry_digest: String,
+}
+
 /// Pull an OCI image reference and write a docker-save-format
-/// tarball to a tempdir. Returns the TempDir handle so the
-/// caller can keep it alive through the subsequent
-/// `docker_image::extract` call. The tarball lives at
-/// `<tempdir>/image.tar`.
+/// tarball to `<tempdir>/image.tar`; see [`PulledImage`].
 ///
 /// Multi-arch image indexes resolve to `linux/<host-arch>` by
 /// default. Pass `Some("linux/<arch>[/<variant>]")` via
@@ -103,7 +112,7 @@ pub async fn pull_to_tarball(
     // matcher, additional CA bundle, skip-verify boolean). Passed
     // unmodified into `RegistryClient::new`. Zero-cost when default.
     tls_config: &RegistryTlsConfig,
-) -> Result<tempfile::TempDir> {
+) -> Result<PulledImage> {
     let mut reference = reference::parse_reference(image_ref)
         .with_context(|| format!("parsing OCI image reference `{image_ref}`"))?;
     // Resolve the target platform: explicit `--image-platform`
@@ -145,7 +154,13 @@ pub async fn pull_to_tarball(
     // (manifest list), resolve the platform-specific manifest and
     // re-fetch with the digest. Single-platform manifests are
     // returned directly.
-    let manifest = match client.fetch_manifest(&reference).await? {
+    let (fetched, registry_digest) = client.fetch_manifest(&reference).await?;
+    // A pinned reference becomes the identifier's digest, so the bytes
+    // must be the ones it names.
+    if let Some(pinned) = reference.digest.as_deref() {
+        check_manifest_digest(pinned, &registry_digest)?;
+    }
+    let manifest = match fetched {
         ManifestOrIndex::Manifest(m) => m,
         ManifestOrIndex::Index(idx) => {
             // oci-spec's Descriptor exposes platform / digest /
@@ -173,9 +188,11 @@ pub async fn pull_to_tarball(
                 target_variant.as_deref(),
             )?;
             // Re-fetch with the platform-specific digest.
-            reference.digest = Some(chosen_digest);
+            reference.digest = Some(chosen_digest.clone());
             reference.tag = None;
-            match client.fetch_manifest(&reference).await? {
+            let (platform_manifest, platform_digest) = client.fetch_manifest(&reference).await?;
+            check_manifest_digest(&chosen_digest, &platform_digest)?;
+            match platform_manifest {
                 ManifestOrIndex::Manifest(m) => m,
                 ManifestOrIndex::Index(_) => {
                     bail!("expected a single-platform manifest after resolving image index, got nested index")
@@ -218,7 +235,10 @@ pub async fn pull_to_tarball(
     let tarball_path = tempdir.path().join("image.tar");
     tarball::assemble_docker_save_tarball(&config_bytes, &layers, image_ref, &tarball_path)
         .context("assembling docker-save-format tarball from pulled image")?;
-    Ok(tempdir)
+    Ok(PulledImage {
+        tempdir,
+        registry_digest,
+    })
 }
 
 // -----------------------------------------------------------------
@@ -309,7 +329,7 @@ pub async fn try_fetch_referrer_sbom(
     let client = RegistryClient::new(&reference, None, creds_dir, tls_config)?;
 
     // Step 2: fetch manifest → resolve single-platform digest.
-    match client.fetch_manifest(&reference).await? {
+    match client.fetch_manifest(&reference).await?.0 {
         ManifestOrIndex::Manifest(_) => {
             // Reference was already a single-platform manifest; its digest is
             // whatever the operator supplied (or a tag we need to re-resolve).
@@ -379,6 +399,19 @@ pub async fn try_fetch_referrer_sbom(
         descriptor_digest,
         media_type,
     }))
+}
+
+/// Fail unless manifest bytes fetched by `expected` (`<algorithm>:<hex>`)
+/// hash to it. A digest that cannot be checked fails too: `fetch_manifest`
+/// hashes with sha256 only.
+fn check_manifest_digest(expected: &str, actual_hex: &str) -> Result<()> {
+    match expected.split_once(':') {
+        Some(("sha256", hex)) if hex.eq_ignore_ascii_case(actual_hex) => Ok(()),
+        Some(("sha256", _)) => bail!(
+            "registry returned a manifest whose digest is sha256:{actual_hex}, not the requested {expected}"
+        ),
+        _ => bail!("cannot verify manifest digest `{expected}`: only sha256 digests are supported"),
+    }
 }
 
 /// SHA-256 hex digest of `bytes` for the manifest-digest derivation path.
@@ -457,6 +490,16 @@ pub fn host_oci_arch() -> Result<&'static str> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Catches a digest waybill cannot check (any algorithm but sha256)
+    /// passing as verified.
+    #[test]
+    fn check_manifest_digest_rejects_unverifiable_algorithms() {
+        let hex = "a".repeat(64);
+        assert!(check_manifest_digest(&format!("sha256:{hex}"), &hex).is_ok());
+        let err = check_manifest_digest(&format!("sha512:{}", "a".repeat(128)), &hex).unwrap_err();
+        assert!(err.to_string().contains("only sha256"), "{err}");
+    }
 
     #[test]
     fn host_oci_arch_returns_a_known_value_for_typical_hosts() {
