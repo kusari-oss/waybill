@@ -538,6 +538,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - N/A. The fingerprint table is `const` data; everything else is in process per scan. (1685-bundled-lib-fingerprints)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only: `installed_lib::cmake_version::{commands, strip_comments}`, `installed_lib::location::resolve_in_root`, spec 1533's `resolve_ctest`/`TestRule`, `serde_json`. Measurement only: Python 3 stdlib (`-I -B`, fixture CI) and a local `cmake` for upstream discovery forms. **Zero new Cargo dependencies** (FR-007). (1686-catch-discovery-scope)
 - N/A. In process per scan. (1686-catch-discovery-scope)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only: spec 1534's `binary/embedded_paths.rs` and `entry::bundled_tree_to_entry`, the parity extractors, `serde_json`. Measurement only: Python 3 stdlib (`-I -B`, fixture CI) and `docker` with `debian:bookworm-slim` locally. **Zero new Cargo dependencies** (FR-009). (1687-nested-vendored-trees)
+- N/A. In process per scan. (1687-nested-vendored-trees)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
