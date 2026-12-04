@@ -64,3 +64,11 @@ The synthetic cataloger in `scan_fs/catalog/testing.rs` reaches `read_all`'s res
 ## `SharedPilotOutput` (SC-006)
 
 38 fields before; 15 removed and 1 added (`catalog`): 24 now.
+
+## Follow-ups recorded (SC-010)
+
+- #1483: https://github.com/kusari-oss/waybill/issues/1483#issuecomment-7418416352
+- #1833: https://github.com/kusari-oss/waybill/issues/1833#issuecomment-7418416847
+- #1834: https://github.com/kusari-oss/waybill/issues/1834#issuecomment-7418417289
+- #1484: https://github.com/kusari-oss/waybill/issues/1484#issuecomment-7418417667
+- #1485: https://github.com/kusari-oss/waybill/issues/1485#issuecomment-7418418160
