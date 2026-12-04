@@ -536,6 +536,8 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
 - N/A. In process per scan; payloads are read only as far as their entry table (≤ 64 KiB). (1684-zstd-offload-bundles)
 - Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only: `object` (`.dynsym`, Mach-O symbols, PE exports), `serde_json`, `tracing`; spec 1645's `library_identity` reconciliation. Measurement only: Python 3 stdlib with `-I -B`, binutils `readelf` (CI, and a `debian` container locally). **Zero new Cargo dependencies** (FR-011). (1685-bundled-lib-fingerprints)
 - N/A. The fingerprint table is `const` data; everything else is in process per scan. (1685-bundled-lib-fingerprints)
+- Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189). + existing only: `installed_lib::cmake_version::{commands, strip_comments}`, `installed_lib::location::resolve_in_root`, spec 1533's `resolve_ctest`/`TestRule`, `serde_json`. Measurement only: Python 3 stdlib (`-I -B`, fixture CI) and a local `cmake` for upstream discovery forms. **Zero new Cargo dependencies** (FR-007). (1686-catch-discovery-scope)
+- N/A. In process per scan. (1686-catch-discovery-scope)
 
 - Rust stable (user-space) + nightly (eBPF target via `aya-ebpf`) + aya, aya-ebpf, aya-build, tokio, clap, reqwest, serde/serde_json, cyclonedx-bom, packageurl, sha2, chrono, thiserror, anyhow, tracing (001-build-trace-pipeline)
 
