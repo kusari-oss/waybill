@@ -3120,8 +3120,11 @@ both enrichment columns are `—`.
 ## Binary analysis — symbol-fingerprint corpus (milestone 099 + 108)
 
 Waybill's binary scanner identifies statically-linked C libraries from
-their exported-symbol fingerprints (ELF `.dynsym` + Mach-O `LC_SYMTAB`
-externals — PE deferred). The bundled fallback corpus ships 7 libraries
+the symbols a file defines: ELF `.dynsym` entries and Mach-O `LC_SYMTAB`
+externals that are not undefined, and PE exports. Since spec 1688
+(#1814), symbols a file only imports do not count, so a program that
+calls a library is not reported as containing it; the program keeps its
+dynamic-linkage edge to the library. The bundled fallback corpus ships 7 libraries
 (openssl, zlib, libcurl, sqlite, pcre, pcre2, gnutls) and stays at
 that size as a stability floor; the source-of-truth corpus lives in
 the sibling repo

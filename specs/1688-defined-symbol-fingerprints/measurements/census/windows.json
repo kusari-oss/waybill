@@ -1,0 +1,593 @@
+{
+ "date": "2026-12-04T05:01:44+00:00",
+ "errors": [
+  {
+   "error": true,
+   "format": "pe",
+   "path": "patch.exe",
+   "root": "c-bin"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "CredProvCommonCore.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "MCCSPal.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "Microsoft.Bluetooth.Service.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "WinSync.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "WinSyncMetastore.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "WsdProviderUtil.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "XpsGdiConverter.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "bootux.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "d2d1debug3.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "directsr.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "directxdatabasehelper.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "edgeIso.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "edgeangle.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "ime_textinputhelpers.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "kerb3961.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "mfc120.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "mfc120u.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "mfc140.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "mfc140d.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "mfc140u.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "mfc140ud.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "mfperfhelper.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "msIso.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "msidle.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "nrtapi.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "ntasn1.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "oleacchooks.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "prncache.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "profapi.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "shunimpl.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "uDWM.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "umpodev.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "webio.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "winipcfile.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "winmsipc.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "error": true,
+   "format": "pe",
+   "path": "wusys.dll",
+   "root": "system32-dlls"
+  }
+ ],
+ "inputs": {
+  "bundled15.json": "1838f8586713318f8044fe0d25d6838f75fb2e29057e8d022443af7618f57bd3",
+  "existing7.json": "7ad01da79763cb672fec221ab5dcd90498c729266c4bfa0871baf3f993c09543"
+ },
+ "probe_sha256": "e4478646875f8ac4a0d316b6e8137cc949ccb55aba43fea6d60a11ae28e0d42d",
+ "records": [
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "libcurl-4.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "expat": 12
+   },
+   "format": "pe",
+   "path": "libexpat-1.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "expat": 12
+   },
+   "format": "pe",
+   "path": "libexpat-1__.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "gmp": 11
+   },
+   "format": "pe",
+   "path": "libgmp-10.dll",
+   "root": "c-bin"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "libgnutls-30.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "liblzma": 12
+   },
+   "format": "pe",
+   "path": "liblzma-5.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "liblzma": 12
+   },
+   "format": "pe",
+   "path": "liblzma-5__.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "mpfr": 12
+   },
+   "format": "pe",
+   "path": "libmpfr-6.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "ncurses": 11
+   },
+   "format": "pe",
+   "path": "libncursesw6.dll",
+   "root": "c-bin"
+  },
+  {
+   "existing7": {
+    "pcre": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "libpcre-1.dll",
+   "root": "c-bin"
+  },
+  {
+   "bundled15": {
+    "zstd": 12
+   },
+   "format": "pe",
+   "path": "libzstd.dll",
+   "root": "c-bin"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "zlib1.dll",
+   "root": "c-bin"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "zlib1__.dll",
+   "root": "c-bin"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "SearchIndexerCore.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "StateRepository.Core.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "winsqlite3.dll",
+   "root": "system32-dlls"
+  },
+  {
+   "bundled15": {
+    "expat": 12
+   },
+   "format": "pe",
+   "path": "msys-expat-1.dll",
+   "root": "usr-bin"
+  },
+  {
+   "bundled15": {
+    "gmp": 11
+   },
+   "format": "pe",
+   "path": "msys-gmp-10.dll",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "msys-gnutls-30.dll",
+   "root": "usr-bin"
+  },
+  {
+   "bundled15": {
+    "liblzma": 12
+   },
+   "format": "pe",
+   "path": "msys-lzma-5.dll",
+   "root": "usr-bin"
+  },
+  {
+   "bundled15": {
+    "mpfr": 12
+   },
+   "format": "pe",
+   "path": "msys-mpfr-6.dll",
+   "root": "usr-bin"
+  },
+  {
+   "bundled15": {
+    "ncurses": 11
+   },
+   "format": "pe",
+   "path": "msys-ncursesw6.dll",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "pcre": {
+     "any": 9,
+     "defined": 9,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "msys-pcre-1.dll",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "msys-pcre2-8-0.dll",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "msys-sqlite3-0.dll",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "pe",
+   "path": "msys-z.dll",
+   "root": "usr-bin"
+  },
+  {
+   "bundled15": {
+    "zstd": 12
+   },
+   "format": "pe",
+   "path": "msys-zstd-1.dll",
+   "root": "usr-bin"
+  }
+ ],
+ "roots": {
+  "c-bin": {
+   "bundled15_macho_pe": [
+    "libexpat-1.dll -> expat",
+    "libexpat-1__.dll -> expat",
+    "libgmp-10.dll -> gmp",
+    "liblzma-5.dll -> liblzma",
+    "liblzma-5__.dll -> liblzma",
+    "libmpfr-6.dll -> mpfr",
+    "libncursesw6.dll -> ncurses",
+    "libzstd.dll -> zstd"
+   ],
+   "errors": 1,
+   "existing7": {
+    "gained": [],
+    "lost": [],
+    "match_any": 5,
+    "match_defined": 5
+   },
+   "found": {
+    "elf": 0,
+    "fat": 0,
+    "macho": 0,
+    "pe": 161,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "pe": 160
+   }
+  },
+  "system32-dlls": {
+   "bundled15_macho_pe": [],
+   "errors": 36,
+   "existing7": {
+    "gained": [],
+    "lost": [],
+    "match_any": 3,
+    "match_defined": 3
+   },
+   "found": {
+    "elf": 0,
+    "fat": 0,
+    "macho": 0,
+    "pe": 3432,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "pe": 3396
+   }
+  },
+  "usr-bin": {
+   "bundled15_macho_pe": [
+    "msys-expat-1.dll -> expat",
+    "msys-gmp-10.dll -> gmp",
+    "msys-lzma-5.dll -> liblzma",
+    "msys-mpfr-6.dll -> mpfr",
+    "msys-ncursesw6.dll -> ncurses",
+    "msys-zstd-1.dll -> zstd"
+   ],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [],
+    "match_any": 5,
+    "match_defined": 5
+   },
+   "found": {
+    "elf": 0,
+    "fat": 0,
+    "macho": 0,
+    "pe": 321,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "pe": 321
+   }
+  }
+ },
+ "tools": {
+  "elf": {
+   "path": "C:\\mingw64\\bin\\readelf.EXE",
+   "version": "GNU readelf (GNU Binutils) 2.46.0.20260210"
+  },
+  "pe": {
+   "path": "C:\\Program Files\\LLVM\\bin\\llvm-readobj.EXE",
+   "version": "LLVM (http://llvm.org/):"
+  }
+ }
+}

@@ -341,6 +341,25 @@ pub fn elf_shared_lib_with_dynsym(rodata: &[u8], defined: &[&str], undefined: &[
 /// `DT_RUNPATH` holding `runpath` joined by `:`. `.rodata` holds `rodata`,
 /// padded to 1024 bytes so the file passes the binary tier's size floor.
 pub fn elf_with_dynamic(e_type: u16, soname: Option<&str>, needed: &[&str], runpath: &[&str], rodata: &[u8]) -> Vec<u8> {
+    elf_with_dynamic_impl(e_type, soname, needed, runpath, rodata, &[])
+}
+
+/// Spec 1688: an ELF64 program (`ET_EXEC`) whose `.dynamic` needs `needed`,
+/// as [`elf_with_dynamic`] builds it, and whose `.dynsym` also holds
+/// `undefined` as `SHN_UNDEF` imports at the global version: a program that
+/// calls those functions from a library it links dynamically.
+pub fn elf_program_importing(needed: &[&str], undefined: &[&str]) -> Vec<u8> {
+    elf_with_dynamic_impl(2, None, needed, &[], &[], undefined)
+}
+
+fn elf_with_dynamic_impl(
+    e_type: u16,
+    soname: Option<&str>,
+    needed: &[&str],
+    runpath: &[&str],
+    rodata: &[u8],
+    undefined: &[&str],
+) -> Vec<u8> {
     const SHT_DYNAMIC: u32 = 6;
     const SHT_GNU_VERNEED: u32 = 0x6fff_fffe;
     const SHT_GNU_VERSYM: u32 = 0x6fff_ffff;
@@ -354,13 +373,15 @@ pub fn elf_with_dynamic(e_type: u16, soname: Option<&str>, needed: &[&str], runp
     };
     let libs: Vec<u32> = needed.iter().map(|n| s(n)).collect();
     let syms: Vec<u32> = (0..needed.len()).map(|i| s(&format!("waybill_fixture_import_{i}"))).collect();
+    let extra: Vec<u32> = undefined.iter().map(|n| s(n)).collect();
     let version = s("WAYBILL_FIXTURE_1");
     let soname_off = soname.map(&mut s);
     let runpath_off = (!runpath.is_empty()).then(|| s(&runpath.join(":")));
 
-    // .dynsym: the null symbol, then one undefined global function per library.
+    // .dynsym: the null symbol, then one undefined global function per
+    // library, then the named imports.
     let mut dynsym = vec![0u8; 24];
-    for &name in &syms {
+    for &name in syms.iter().chain(&extra) {
         dynsym.extend_from_slice(&name.to_le_bytes());
         dynsym.push(0x12); // STB_GLOBAL << 4 | STT_FUNC
         dynsym.push(0);
@@ -372,6 +393,9 @@ pub fn elf_with_dynamic(e_type: u16, soname: Option<&str>, needed: &[&str], runp
     let mut versym = 0u16.to_le_bytes().to_vec();
     for i in 0..needed.len() {
         versym.extend_from_slice(&((i + 2) as u16).to_le_bytes());
+    }
+    for _ in &extra {
+        versym.extend_from_slice(&1u16.to_le_bytes()); // VER_NDX_GLOBAL
     }
     // .gnu.version_r: one Verneed with one Vernaux per library.
     let mut verneed = Vec::new();
@@ -1133,4 +1157,95 @@ pub fn llvm_bitcode(triple: &str) -> Vec<u8> {
     let words = ((b.bytes.len() - len_at - 4) / 4) as u32;
     b.bytes[len_at..len_at + 4].copy_from_slice(&words.to_le_bytes());
     pad_to_floor(b.bytes)
+}
+
+/// Spec 1688: a minimal PE32+ DLL (x86-64) whose export directory lists
+/// `exports`, sorted, each bound to its own function RVA outside the
+/// directory (so none reads as a forwarder). One `.rdata` section holds the
+/// directory, its three tables and the name strings.
+pub fn pe_dll_with_exports(exports: &[&str]) -> Vec<u8> {
+    let mut names: Vec<&str> = exports.to_vec();
+    names.sort_unstable();
+    let n = names.len() as u32;
+    const SECTION_RVA: u32 = 0x1000;
+    const RAW_OFF: u32 = 0x200;
+
+    // .rdata: IMAGE_EXPORT_DIRECTORY (40 bytes), the address table, the
+    // name pointer table, the ordinal table, the DLL name, then the names.
+    let eat = 40u32;
+    let npt = eat + 4 * n;
+    let ord = npt + 4 * n;
+    let dll_name = ord + 2 * n;
+    let mut strings = b"waybill-fixture.dll\0".to_vec();
+    let mut name_rvas = Vec::new();
+    for name in &names {
+        name_rvas.push(SECTION_RVA + dll_name + strings.len() as u32);
+        strings.extend_from_slice(name.as_bytes());
+        strings.push(0);
+    }
+    let dir_size = dll_name + strings.len() as u32;
+    let mut data = Vec::new();
+    for v in [0u32, 0] {
+        data.extend_from_slice(&v.to_le_bytes()); // Characteristics, TimeDateStamp
+    }
+    data.extend_from_slice(&[0u8; 4]); // Major/MinorVersion
+    for v in [SECTION_RVA + dll_name, 1, n, n, SECTION_RVA + eat, SECTION_RVA + npt, SECTION_RVA + ord] {
+        data.extend_from_slice(&v.to_le_bytes());
+    }
+    for i in 0..n {
+        data.extend_from_slice(&(0x3000 + 16 * i).to_le_bytes()); // function RVAs, outside the directory
+    }
+    for rva in &name_rvas {
+        data.extend_from_slice(&rva.to_le_bytes());
+    }
+    for i in 0..n {
+        data.extend_from_slice(&(i as u16).to_le_bytes());
+    }
+    data.extend_from_slice(&strings);
+    let raw_size = (data.len() as u32 + 0x1FF) & !0x1FF;
+
+    let mut img = vec![0u8; 0x40];
+    img[0..2].copy_from_slice(b"MZ");
+    img[0x3C..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+    img.extend_from_slice(b"PE\0\0");
+    // IMAGE_FILE_HEADER
+    img.extend_from_slice(&0x8664u16.to_le_bytes()); // AMD64
+    img.extend_from_slice(&1u16.to_le_bytes()); // NumberOfSections
+    img.extend_from_slice(&[0u8; 12]); // TimeDateStamp, PointerToSymbolTable, NumberOfSymbols
+    img.extend_from_slice(&240u16.to_le_bytes()); // SizeOfOptionalHeader
+    img.extend_from_slice(&0x2022u16.to_le_bytes()); // EXECUTABLE_IMAGE | LARGE_ADDRESS_AWARE | DLL
+    // IMAGE_OPTIONAL_HEADER64
+    img.extend_from_slice(&0x20Bu16.to_le_bytes()); // PE32+
+    img.extend_from_slice(&[0u8; 2]); // linker version
+    img.extend_from_slice(&[0u8; 20]); // SizeOfCode .. BaseOfCode
+    img.extend_from_slice(&0x1_8000_0000u64.to_le_bytes()); // ImageBase
+    img.extend_from_slice(&0x1000u32.to_le_bytes()); // SectionAlignment
+    img.extend_from_slice(&0x200u32.to_le_bytes()); // FileAlignment
+    img.extend_from_slice(&[0u8; 8]); // OS and image versions
+    img.extend_from_slice(&6u16.to_le_bytes()); // MajorSubsystemVersion
+    img.extend_from_slice(&0u16.to_le_bytes());
+    img.extend_from_slice(&0u32.to_le_bytes()); // Win32VersionValue
+    img.extend_from_slice(&0x4000u32.to_le_bytes()); // SizeOfImage
+    img.extend_from_slice(&RAW_OFF.to_le_bytes()); // SizeOfHeaders
+    img.extend_from_slice(&0u32.to_le_bytes()); // CheckSum
+    img.extend_from_slice(&2u16.to_le_bytes()); // IMAGE_SUBSYSTEM_WINDOWS_GUI
+    img.extend_from_slice(&0u16.to_le_bytes()); // DllCharacteristics
+    img.extend_from_slice(&[0u8; 32]); // stack and heap reserve/commit
+    img.extend_from_slice(&0u32.to_le_bytes()); // LoaderFlags
+    img.extend_from_slice(&16u32.to_le_bytes()); // NumberOfRvaAndSizes
+    img.extend_from_slice(&SECTION_RVA.to_le_bytes()); // [0] export table
+    img.extend_from_slice(&dir_size.to_le_bytes());
+    img.extend_from_slice(&[0u8; 15 * 8]);
+    // IMAGE_SECTION_HEADER .rdata
+    img.extend_from_slice(b".rdata\0\0");
+    img.extend_from_slice(&(data.len() as u32).to_le_bytes()); // VirtualSize
+    img.extend_from_slice(&SECTION_RVA.to_le_bytes()); // VirtualAddress
+    img.extend_from_slice(&raw_size.to_le_bytes()); // SizeOfRawData
+    img.extend_from_slice(&RAW_OFF.to_le_bytes()); // PointerToRawData
+    img.extend_from_slice(&[0u8; 12]); // relocations, line numbers
+    img.extend_from_slice(&0x4000_0040u32.to_le_bytes()); // INITIALIZED_DATA | MEM_READ
+    img.resize(RAW_OFF as usize, 0);
+    img.extend_from_slice(&data);
+    img.resize((RAW_OFF + raw_size) as usize, 0);
+    img
 }
