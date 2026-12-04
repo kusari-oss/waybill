@@ -84,7 +84,7 @@ Recorded only, as the spec decided; the 15 stay ELF-only.
 | Windows Git `usr/bin` | 6 | `msys-expat-1.dll`, `msys-gmp-10.dll`, `msys-lzma-5.dll`, `msys-mpfr-6.dll`, `msys-ncursesw6.dll`, `msys-zstd-1.dll` |
 | Windows Strawberry `c/bin` | 8 | `libexpat-1.dll`, `libexpat-1__.dll`, `libgmp-10.dll`, `liblzma-5.dll`, `liblzma-5__.dll`, `libmpfr-6.dll`, `libncursesw6.dll`, `libzstd.dll` |
 
-All 23 are the libraries themselves, or programs embedding them. Extending the 15 beyond ELF is a follow-up (T018).
+All 23 are the libraries themselves, or programs embedding them. Extending the 15 beyond ELF is #1827.
 
 ## FR-001d: the external corpus
 

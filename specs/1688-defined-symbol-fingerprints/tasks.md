@@ -89,20 +89,20 @@
   - **M3:** `defined_symbols` built for Mach-O too. Expect spec 1685's `s1685_us3_a_macho_dylib_is_not_matched` to fail (FR-007).
   - **Corpus paths:** M1 must also fail T011's v1 and v2 import tests (SC-006).
 - [X] T014 Check `git diff main -- Cargo.lock` adds no package (FR-008). Then run the full gate. Require `GATE_RESULT=pass` and the `Summary` line.
-- [ ] T015 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
+- [X] T015 Privacy-grep, commit (`Assisted-by: Claude:claude-opus-5-5`) and push. Then:
   - **Dispatch:** `measure-full` with `waybill_ref=1688-defined-symbol-fingerprints` and `base_ref=main`.
   - **Join:** write `M/join_after.py`, comparing T004's prediction with `branch.cdx.json` per file and library, plus a whole-document diff against `base.cdx.json` of components and of dependency relationships. Relationships may change only where a removed fingerprint component was their source or target (FR-005).
   - **Record in `M/after.md`:**
     - SC-001: `librocprof-sys.so.1.7.0` is no longer among `pkg:generic/sqlite`'s source files, and `librocm_sysdeps_sqlite3.so` still is;
     - SC-003: every other change is one T004 predicted;
     - SC-005: three branch runs identical once serial and timestamp are masked.
-- [ ] T016 Dispatch `census-defined.yml` with `waybill_ref=1688-defined-symbol-fingerprints` and `base_ref=main` (SC-002, SC-003). Write `M/join_roots.py`, which compares per root and file:
+- [X] T016 Dispatch `census-defined.yml` with `waybill_ref=1688-defined-symbol-fingerprints` and `base_ref=main` (SC-002, SC-003). Write `M/join_roots.py`, which compares per root and file:
   - the probe's defined-only prediction (T003) with the fingerprint identifications in the branch's document;
   - the base document's identifications with the probe's any-symbol matches, as a control that the base scan identifies what the probe predicts it does today.
 
   Record per root in `M/after.md`: real copies kept (expected: all), import-only identifications removed (expected: all those T003 listed), and anything else, file by file. Roots waybill cannot scan whole, if any, are named with the reason.
-- [ ] T017 Dispatch `public-corpus.yml` with `branch=1688-defined-symbol-fingerprints` and `regen_goldens=true`. Verify `scanned commit:` is the branch head, and that all regenerated files equal the committed ones (SC-004). Record the result in `M/after.md`.
-- [ ] T018 Close-out:
+- [X] T017 Dispatch `public-corpus.yml` with `branch=1688-defined-symbol-fingerprints` and `regen_goldens=true`. Verify `scanned commit:` is the branch head, and that all regenerated files equal the committed ones (SC-004). Record the result in `M/after.md`.
+- [X] T018 Close-out:
   - **Follow-ups:** file one only if T003 found Mach-O or PE files spec 1685's 15 would match (FR-007).
   - **Then:** privacy-grep the branch diff and the fixture-repository commits, tick the tasks, and open the PR with "Refs #1814, #1527, #1543", noting #1825, and the attribution line.
 
