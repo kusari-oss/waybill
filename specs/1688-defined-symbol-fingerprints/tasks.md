@@ -14,12 +14,12 @@
 
 ## Phase 1: Measure first (FR-001)
 
-- [ ] T001 Write the census probe `F/census/defined_symbols.py` and copy it byte-identically to `M/defined_symbols.py` (check with `cmp`).
+- [X] T001 Write the census probe `F/census/defined_symbols.py` and copy it byte-identically to `M/defined_symbols.py` (check with `cmp`).
   - **Input:** `M/existing7.json`, the 7 fingerprints' symbols and required counts, copied from `B/symbol_fingerprint.rs`. Check it against the corpus pin's `corpus/*.json` (R6) and record the equality.
   - **Also for FR-007:** spec 1685's 15 (`specs/1685-bundled-lib-fingerprints/measurements/selection.json`), counted on Mach-O and PE defined symbols only, for information.
   - **Per file:** path, format, and for each of the 7 the any-symbol count and the defined count, read with the R4 tool: `readelf --dyn-syms -W` (defined = `Ndx` not `UND`), Apple `nm -g` / `nm -gU`, or `llvm-readobj --coff-exports`.
   - **Fail closed:** exit non-zero when the tool is missing or no file of the expected format was read, and print the number of files read per format.
-- [ ] T002 Add `F/.github/workflows/census-defined.yml`, SHA-pinned actions, `permissions: contents: read`, with three jobs, each uploading its JSON as an artifact.
+- [X] T002 Add `F/.github/workflows/census-defined.yml`, SHA-pinned actions, `permissions: contents: read`, with three jobs, each uploading its JSON as an artifact.
   - **Optional inputs `waybill_ref` and `base_ref`:** when given, each job also builds waybill at both refs (as `measure-full` does) and scans each of its roots with both, uploading the CycloneDX documents. T002's own dispatch gives no refs (probe only); T016 gives them.
   - **The jobs:**
     - **linux** (`ubuntu-24.04`): the SDK at `measure-full`'s pin, the runner's `/usr`, and `postgres:16` at the harness pin (exported with `docker export`);
@@ -27,18 +27,18 @@
     - **windows** (`windows-latest`): `C:\Windows\System32` and the bundled tools' DLLs (Git for Windows' `mingw64\bin`, and others the job lists).
 
   Privacy-grep, commit, push and dispatch. Commit the artifacts to `M/census/` after a privacy grep.
-- [ ] T003 Write `M/census.md` from the artifacts:
+- [X] T003 Write `M/census.md` from the artifacts:
   - **Per root and format:** files read; files matching one of the 7 on any symbol; files matching on defined symbols; files that lose their match (FR-001b), with every file listed;
   - **The real copies:** every file the probe matches on defined symbols, per root. T016 checks that each is still identified after the change (SC-002);
   - **FR-007:** the count of Mach-O and PE files on which spec 1685's 15 would match on defined symbols (T001);
   - **FR-001d:** the corpus equality from T001.
-- [ ] T004 Write `M/join_before.py` (R5). It joins the census's SDK records with today's `measure-full` `branch.cdx.json` (a fresh `main` run, dispatched now) and prints, per file and library, the predicted outcome (data-model.md's table). Write the table and the golden prediction (0 changes, R7, with the grep's names) into `M/census.md`.
+- [X] T004 Write `M/join_before.py` (R5). It joins the census's SDK records with today's `measure-full` `branch.cdx.json` (a fresh `main` run, dispatched now) and prints, per file and library, the predicted outcome (data-model.md's table). Write the table and the golden prediction (0 changes, R7, with the grep's names) into `M/census.md`.
 
 ## Phase 2: Foundation
 
-- [ ] T005 Add `pub fn pe_dll_with_exports(exports: &[&str]) -> Vec<u8>` to `waybill-cli/tests/common/installed_lib.rs`: a minimal PE32+ DLL whose export directory lists `exports`.
+- [X] T005 Add `pub fn pe_dll_with_exports(exports: &[&str]) -> Vec<u8>` to `waybill-cli/tests/common/installed_lib.rs`: a minimal PE32+ DLL whose export directory lists `exports`.
   - **Check it is read:** a unit check in the new test file asserts that a scan of a DLL exporting zlib's 10 fingerprint symbols is identified as zlib, before any other PE test relies on it.
-- [ ] T006 Audit existing tests for fixtures that reach one of the 7 only through undefined symbols:
+- [X] T006 Audit existing tests for fixtures that reach one of the 7 only through undefined symbols:
   - **The search:** grep `waybill-cli/tests/` and `B/` for `elf_shared_lib_with_dynsym`, `elf_bundled_lib` and `macho_dylib_with_symbols` calls whose undefined list holds a fingerprint symbol, and for assertions on `symbol-fingerprint` or `waybill:fingerprint-symbols-matched`.
   - **The record:** list each hit, and whether it is expected to change, in `M/census.md` under "Tests affected". Expected: none.
 

@@ -1,0 +1,684 @@
+{
+ "date": "2026-12-04T05:06:11+00:00",
+ "errors": [],
+ "inputs": {
+  "bundled15.json": "846c2802956453f075dbb422b6f71e23e87488a305dae349e7206453500cd90b",
+  "existing7.json": "fee4473e3b3525d80e38e62477c313214dcea906c24397d68b6a92730fe7ad1e"
+ },
+ "probe_sha256": "c50748bc4c22cc9397061ea7b8e052bc022cb20ca73754c47493840b87069f6a",
+ "records": [
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "usr/bin/gpg",
+   "root": "postgres16"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+   "root": "postgres16"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "usr/lib/x86_64-linux-gnu/libgnutls.so.30.40.3",
+   "root": "postgres16"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "usr/lib/x86_64-linux-gnu/liblastlog2.so.2.0.0",
+   "root": "postgres16"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.14.0",
+   "root": "postgres16"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6",
+   "root": "postgres16"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+   "root": "postgres16"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "lib/librocprof-sys.so.1.7.0",
+   "root": "sdk"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "lib/rdc/grpc/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1.3.2",
+   "root": "sdk"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so",
+   "root": "sdk"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1.3.2",
+   "root": "sdk"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "buildah",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 10,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "curl",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "gpg",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "php-cgi8.3",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "php8.3",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "phpdbg8.3",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "podman",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "skopeo",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "sqlite3",
+   "root": "usr-bin"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "apache2/modules/mod_md.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "cgi-bin/php8.3",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "firefox/libmozsqlite3.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "firefox/libxul.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "git-core/git-http-fetch",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "git-core/git-http-push",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "git-core/git-remote-http",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "php/20230831/curl.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "php/20230831/sqlite3.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "python3.12/lib-dynload/_sqlite3.cpython-312-x86_64-linux-gnu.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/fwupd-2.0.20/libfwupdengine.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/fwupd-2.0.20/libfwupdplugin.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libaria2.so.0.0.0",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libcups.so.2",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    },
+    "libcurl": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libcurl-gnutls.so.4.8.0",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libcurl.so.4.8.0",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libdebuginfod-0.190.so",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libgnutls.so.30.37.1",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libldap.so.2.0.200",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "libcurl": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libmediainfo.so.0.0.0",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "pcre2": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libpcre2-8.so.0.11.2",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 8,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/librpm.so.9.4.1",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "sqlite": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libsqlite3.so.0.8.6",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "gnutls": {
+     "any": 9,
+     "defined": 0,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libsybdb.so.5.1.0",
+   "root": "usr-lib"
+  },
+  {
+   "existing7": {
+    "zlib": {
+     "any": 10,
+     "defined": 10,
+     "required": 8
+    }
+   },
+   "format": "elf",
+   "path": "x86_64-linux-gnu/libz.so.1.3",
+   "root": "usr-lib"
+  }
+ ],
+ "roots": {
+  "postgres16": {
+   "bundled15_macho_pe": [],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [
+     "usr/bin/gpg -> sqlite",
+     "usr/lib/x86_64-linux-gnu/libcrypto.so.3 -> zlib",
+     "usr/lib/x86_64-linux-gnu/liblastlog2.so.2.0.0 -> sqlite"
+    ],
+    "match_any": 7,
+    "match_defined": 4
+   },
+   "found": {
+    "elf": 911,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "elf": 911
+   }
+  },
+  "sdk": {
+   "bundled15_macho_pe": [],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [
+     "lib/librocprof-sys.so.1.7.0 -> sqlite"
+    ],
+    "match_any": 4,
+    "match_defined": 3
+   },
+   "found": {
+    "elf": 1708,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "elf": 1708
+   }
+  },
+  "usr-bin": {
+   "bundled15_macho_pe": [],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [
+     "buildah -> sqlite",
+     "curl -> libcurl",
+     "gpg -> sqlite",
+     "php-cgi8.3 -> pcre2",
+     "php8.3 -> pcre2",
+     "phpdbg8.3 -> pcre2",
+     "podman -> sqlite",
+     "skopeo -> sqlite",
+     "sqlite3 -> sqlite"
+    ],
+    "match_any": 9,
+    "match_defined": 0
+   },
+   "found": {
+    "elf": 882,
+    "fat": 0,
+    "macho": 0,
+    "pe": 0,
+    "unread_no_tool": 0,
+    "walk_errors": 0
+   },
+   "read": {
+    "elf": 882
+   }
+  },
+  "usr-lib": {
+   "bundled15_macho_pe": [],
+   "errors": 0,
+   "existing7": {
+    "gained": [],
+    "lost": [
+     "apache2/modules/mod_md.so -> libcurl",
+     "cgi-bin/php8.3 -> pcre2",
+     "firefox/libxul.so -> sqlite",
+     "git-core/git-http-fetch -> libcurl",
+     "git-core/git-http-push -> libcurl",
+     "git-core/git-remote-http -> libcurl",
+     "php/20230831/curl.so -> libcurl",
+     "php/20230831/sqlite3.so -> sqlite",
+     "python3.12/lib-dynload/_sqlite3.cpython-312-x86_64-linux-gnu.so -> sqlite",
+     "x86_64-linux-gnu/fwupd-2.0.20/libfwupdengine.so -> sqlite",
+     "x86_64-linux-gnu/fwupd-2.0.20/libfwupdplugin.so -> sqlite",
+     "x86_64-linux-gnu/libaria2.so.0.0.0 -> gnutls",
+     "x86_64-linux-gnu/libcups.so.2 -> gnutls",
+     "x86_64-linux-gnu/libcurl-gnutls.so.4.8.0 -> gnutls",
+     "x86_64-linux-gnu/libdebuginfod-0.190.so -> libcurl",
+     "x86_64-linux-gnu/libldap.so.2.0.200 -> gnutls",
+     "x86_64-linux-gnu/libmediainfo.so.0.0.0 -> libcurl",
+     "x86_64-linux-gnu/librpm.so.9.4.1 -> sqlite",
+     "x86_64-linux-gnu/libsybdb.so.5.1.0 -> gnutls"
+    ],
+    "match_any": 26,
+    "match_defined": 7
+   },
+   "found": {
+    "elf": 3584,
+    "fat": 1,
+    "macho": 0,
+    "pe": 18,
+    "unread_no_tool": 18,
+    "walk_errors": 0
+   },
+   "read": {
+    "elf": 3584
+   }
+  }
+ },
+ "tools": {
+  "elf": {
+   "path": "/usr/bin/readelf",
+   "version": "GNU readelf (GNU Binutils for Ubuntu) 2.42"
+  }
+ }
+}
