@@ -21,7 +21,7 @@
 // handles cache-miss fetch when `--fingerprints-corpus` is set at
 // scan time. See specs/108-fingerprint-corpus/contracts/cache-layout.md.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 #[path = "build_version.rs"]
@@ -136,63 +136,36 @@ fn emit_waybill_version_override() {
 
 /// Spec 1691: the version of a build nobody named a version for.
 ///
-/// `build_version::decide` holds the rule; this function asks git the two
-/// questions it needs. Any failure to ask (no `git`, not a repository, a
-/// repository git refuses to read) means "no git metadata", and the build
-/// reports the manifest's version.
+/// `build_version::decide` holds the rule. Its one input is whether the
+/// workspace is a git checkout of its own, which is whether `<workspace>/.git`
+/// exists (a directory, or a file in a linked worktree). Git is not run and
+/// no git path is watched: the answer does not depend on the commit, on
+/// tags or on the tree's state, so it cannot go stale between builds.
+///
+/// `.git` itself is deliberately not watched either. Its modification time
+/// changes on ordinary git operations, and cargo recompiles the crate
+/// whenever this script re-runs (measured: 12 s per commit; see
+/// specs/1691-release-without-churn/measurements/experiment.md). The one
+/// case that leaves a stale answer is running `git init` in an unpacked
+/// source archive after building it.
 fn decided_version() -> String {
     println!("cargo:rerun-if-changed=build_version.rs");
     let manifest = std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION");
-    let git = git_state();
-    match build_version::decide(&manifest, git.as_ref()) {
+    match build_version::decide(&manifest, is_own_git_checkout()) {
         Ok(v) if is_valid_semver(&v) => v,
         Ok(v) => panic!("\nthe version rule produced {v:?}, which is not SemVer\n"),
         Err(e) => panic!("\n{e}\nSet WAYBILL_VERSION to build anyway.\n"),
     }
 }
 
-fn git_output(dir: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new("git").arg("-C").arg(dir).args(args).output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
-}
-
-fn git_state() -> Option<build_version::GitState> {
-    let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").ok()?);
-    let workspace = std::fs::canonicalize(manifest_dir.parent()?).ok()?;
-    // Only the workspace's own repository counts. A source tree unpacked
-    // inside some other repository must not read that repository's tags.
-    let top = std::fs::canonicalize(git_output(&workspace, &["rev-parse", "--show-toplevel"])?).ok()?;
-    if top != workspace {
-        return None;
-    }
-    // Re-run when the checkout moves or a tag appears. Deliberately not on
-    // every commit: cargo recompiles the crate whenever this script
-    // re-runs, whatever it writes (measured: 12 s per commit; see
-    // specs/1691-release-without-churn/measurements/experiment.md). `HEAD`
-    // changes on a branch switch or a detached checkout, not on a commit
-    // to the current branch. The cost: a build made exactly at a release
-    // tag keeps reporting the release after a commit on the same branch,
-    // until something here changes. Release builds do not rely on this;
-    // the release workflow sets WAYBILL_VERSION.
-    //
-    // A path that does not exist is not listed: cargo treats a missing
-    // watched path as changed on every build.
-    let git_dir = git_output(&workspace, &["rev-parse", "--absolute-git-dir"]).map(PathBuf::from);
-    let common = git_output(&workspace, &["rev-parse", "--path-format=absolute", "--git-common-dir"]).map(PathBuf::from);
-    let watched = [
-        git_dir.as_ref().map(|d| d.join("HEAD")),
-        common.as_ref().map(|d| d.join("packed-refs")),
-        common.as_ref().map(|d| d.join("refs").join("tags")),
-    ];
-    for path in watched.into_iter().flatten().filter(|p| p.exists()) {
-        println!("cargo:rerun-if-changed={}", path.display());
-    }
-    let tags = git_output(&workspace, &["tag", "--points-at", "HEAD"])?;
-    let status = git_output(&workspace, &["status", "--porcelain", "--untracked-files=no"])?;
-    Some(build_version::GitState {
-        tags_at_head: tags.lines().map(str::to_string).collect(),
-        clean: status.is_empty(),
-    })
+/// Only the workspace's own repository counts: a source tree unpacked
+/// inside some other repository has no `.git` at its own root.
+fn is_own_git_checkout() -> bool {
+    std::env::var("CARGO_MANIFEST_DIR")
+        .ok()
+        .map(PathBuf::from)
+        .and_then(|dir| dir.parent().map(|workspace| workspace.join(".git").exists()))
+        .unwrap_or(false)
 }
 
 /// Writes `$OUT_DIR/waybill_version.rs`, which `src/version.rs` and

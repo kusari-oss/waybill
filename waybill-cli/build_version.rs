@@ -1,36 +1,28 @@
 // The version rule's pure part (spec 1691), shared by `build.rs` and
 // `tests/version_development.rs` so the rule that is tested is the rule
-// that runs. No I/O here: `build.rs` asks git and passes the answers in.
+// that runs. No I/O here: `build.rs` looks for the checkout and passes the
+// answer in.
 #![allow(dead_code)]
-
-/// What git said about the workspace, when the workspace is its own
-/// repository.
-pub struct GitState {
-    /// Every tag at `HEAD`, as git prints them.
-    pub tags_at_head: Vec<String>,
-    /// No tracked file differs from `HEAD`.
-    pub clean: bool,
-}
 
 /// The version a build reports when `WAYBILL_VERSION` is unset.
 ///
-/// - No git metadata of its own: the manifest's version (a source archive
-///   is the release it was made from).
-/// - `HEAD` exactly at a clean `v<version>` tag: that version. A stable
-///   tag that differs from the manifest is an error naming both.
-/// - Anything else: the next patch after the manifest's, with `-dev`.
+/// - Not a git checkout of its own (a source archive): the manifest's
+///   version. A source archive is the release it was made from.
+/// - A git checkout: the next patch after the manifest's, with `-dev`.
 ///   SemVer orders `X.Y.Z-dev` *before* `X.Y.Z`, so the suffix goes on the
 ///   next patch, never on the released version.
-pub fn decide(manifest: &str, git: Option<&GitState>) -> Result<String, String> {
-    let Some(git) = git else {
-        return Ok(manifest.to_string());
-    };
-    if git.clean {
-        if let Some(v) = choose_tag(&git.tags_at_head, manifest)? {
-            return Ok(v);
-        }
+///
+/// Nothing here depends on which commit is checked out, on tags, or on
+/// whether the tree is clean. A build script cannot track those: cargo
+/// re-runs it only when a watched file changes, so an answer read from
+/// them goes stale. A release is named by the workflow that builds it
+/// (`WAYBILL_VERSION`), never inferred.
+pub fn decide(manifest: &str, git_checkout: bool) -> Result<String, String> {
+    if git_checkout {
+        next_dev(manifest)
+    } else {
+        Ok(manifest.to_string())
     }
-    next_dev(manifest)
 }
 
 /// `X.Y.Z[-pre][+build]` → `X.Y.(Z+1)-dev`.
@@ -42,31 +34,6 @@ pub fn next_dev(manifest: &str) -> Result<String, String> {
         Some([major, minor, patch]) => Ok(format!("{major}.{minor}.{}-dev", patch + 1)),
         _ => Err(format!("the manifest version {manifest:?} is not X.Y.Z")),
     }
-}
-
-/// The version of the release tag at `HEAD`, if there is one.
-///
-/// Only `v<SemVer>` tags count. `v<manifest>` wins; then a stable tag;
-/// then a pre-release (a nightly). A stable tag that is not the
-/// manifest's version is an error: the tag and the manifest disagree
-/// about what is being released.
-pub fn choose_tag(tags: &[String], manifest: &str) -> Result<Option<String>, String> {
-    let mut versions: Vec<&str> = tags
-        .iter()
-        .filter_map(|t| t.trim().strip_prefix('v'))
-        .filter(|v| is_valid_semver(v))
-        .collect();
-    versions.sort_unstable();
-    if versions.contains(&manifest) {
-        return Ok(Some(manifest.to_string()));
-    }
-    if let Some(stable) = versions.iter().find(|v| !v.contains('-')) {
-        return Err(format!(
-            "HEAD is at the release tag v{stable}, but Cargo.toml's version is {manifest}. \
-             A release tag must be on a commit whose Cargo.toml states that version."
-        ));
-    }
-    Ok(versions.last().map(|v| v.to_string()))
 }
 
 /// Minimal SemVer validator matching the subset waybill emits: an
