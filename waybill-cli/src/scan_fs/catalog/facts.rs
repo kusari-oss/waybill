@@ -49,6 +49,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "cmake-fetch-coverage",
     "git-submodule-coverage",
     "git-submodule-dirs",
+    "golang-scan-signals",
     "gradle-scan-summary",
     "haskell-parse-summary",
     "installed-lib-records",
@@ -90,7 +91,7 @@ mod tests {
     #[test]
     fn every_builtin_declaration_is_listed_and_serialises() {
         use crate::scan_fs::package_db::{
-            cargo, cmake, cmake_download, git_submodule, gradle, haskell, installed_lib, pants, pants_go,
+            cargo, cmake, cmake_download, git_submodule, golang, gradle, haskell, installed_lib, pants, pants_go,
         };
         let haskell_json = (haskell::PARSE_SUMMARY.to_json.unwrap())(&haskell::HaskellParseSummary {
             skipped_entries: 2,
@@ -120,6 +121,7 @@ mod tests {
         assert!(installed_lib::RECORDS.to_json.is_none());
         assert!(cmake::FETCHES.to_json.is_none());
         assert!(pants_go::BUILD_FILES.to_json.is_none());
+        assert!(golang::SIGNALS.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -134,6 +136,7 @@ mod tests {
             cmake::FETCHES.id,
             cmake_download::DECLARED_DOWNLOADS.id,
             pants_go::BUILD_FILES.id,
+            golang::SIGNALS.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

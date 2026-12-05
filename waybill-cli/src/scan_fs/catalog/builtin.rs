@@ -31,7 +31,7 @@
 
 use super::Cataloger;
 use crate::scan_fs::package_db::{
-    bazel, cargo, cmake, cocoapods, composer, conan, dart, elixir, erlang, gem, git_submodule, gradle, haskell,
+    bazel, cargo, cmake, cocoapods, composer, conan, dart, elixir, erlang, gem, git_submodule, golang, gradle, haskell,
     installed_lib, kotlin_dsl, nix,
     npm, nuget, pants_go, pants_jvm, pants_shell, pip, scala, swift, vcpkg, yocto,
 };
@@ -67,6 +67,7 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     // Spec 1694: `read_all` ran these after the pilot, in this order.
     &yocto::YoctoCataloger,
     &pants_go::PantsGoCataloger,
+    &golang::GolangCataloger,
 ];
 
 #[cfg(test)]

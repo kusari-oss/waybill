@@ -2004,17 +2004,9 @@ fn read_all_with(
     // Milestone 664 US2 T058: thread pilot-collected go.mod paths so
     // `golang::read` can skip its internal `candidate_project_roots`
     // safe_walk. `None` on empty means legacy fallback still runs.
-    let golang_precomputed = if shared_pilot.golang_go_mod_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.golang_go_mod_paths))
-    };
-    let (golang_entries, go_signals) = golang::read(
-        rootfs,
-        include_dev,
-        exclude_set,
-        golang_precomputed,
-    );
+    let golang_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GOLANG);
+    // Spec 1694: the reader's signals, distributed below as before.
+    let go_signals = shared_pilot.catalog.resolve(&golang::SIGNALS).unwrap_or_default();
     out.extend(golang_entries);
 
     // Milestone 061 (closes #119): propagate the Go ecosystem's
@@ -2608,10 +2600,6 @@ struct SharedPilotOutput {
     /// registered; `None` fallback → legacy safe_walk-based
     /// `read_with_claims` still available for test callers.
     maven_paths: Option<maven::MavenDiscoveredPaths>,
-    /// Milestone 664 US2 T058: `go.mod` paths threaded to
-    /// `golang::read`'s new `precomputed_go_mod_paths` parameter to
-    /// skip the reader's internal `candidate_project_roots` walk.
-    golang_go_mod_paths: Vec<std::path::PathBuf>,
     /// T057 (2026-08-23): candidate binary paths (files matching size
     /// plus non-intermediate-extension filter) for `go_binary::finalize`.
     /// Two-phase: pilot collects paths; post-pilot finalize runs the
@@ -2782,7 +2770,7 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::CMAKE).and_then(|reg| register("cmake", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("golang", golang::legacy::registration()) {
+    if let Some(r) = pinned(ReaderId::GOLANG).and_then(|reg| register("golang", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::YOCTO_LAYERS).and_then(|reg| register("yocto_layers", reg)) {
@@ -2859,6 +2847,7 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         // Spec 1694.
         ReaderId::YOCTO_LAYERS,
         ReaderId::PANTS_GO,
+        ReaderId::GOLANG,
     ]
 };
 
@@ -2967,16 +2956,6 @@ fn run_shared_walker_pilot(
         .find(|r| r.reader_id == ReaderId::MAVEN)
         .map(maven::extract_paths);
 
-    // Golang — collects `go.mod` paths for `legacy::read`'s
-    // `precomputed_go_mod_paths` parameter (skips the internal
-    // `candidate_project_roots` safe_walk).
-    let golang_go_mod_paths = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::GOLANG)
-        .map(|reg| golang::legacy::extract_paths(reg).go_mod_paths)
-        .unwrap_or_default();
-
     // T057 (2026-08-23): candidate binary paths from the pilot.
     // Post-pilot `go_binary::finalize()` runs the read_binary probe
     // once `claimed_paths` + `claimed_inodes` are available.
@@ -2997,7 +2976,6 @@ fn run_shared_walker_pilot(
         ipk: ipk_entries,
         rpm: rpm_entries,
         maven_paths,
-        golang_go_mod_paths,
         go_binary_candidate_paths,
     })
 }
@@ -4582,7 +4560,7 @@ mod catalog_tests {
                 // Spec 1693.
                 "pip", "git-submodule", "installed-lib", "cmake",
                 // Spec 1694.
-                "yocto_layers", "pants_go",
+                "yocto_layers", "pants_go", "golang",
             ]
         );
     }
