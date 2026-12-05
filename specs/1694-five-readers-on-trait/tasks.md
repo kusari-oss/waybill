@@ -59,7 +59,7 @@
 
 - [X] T023 Repeat T006's timing on the branch, three runs, and record min, median and max beside the base figures in `M/timing.md`; state whether the branch median lies within the base range (SC-007)
 - [X] T024 [P] Update `docs/architecture/scanning.md` (29 readers; walk-time entries; the three context fields; the two left by hand), `CHANGELOG.md` (`[Unreleased]`, the internal entry), and add the 1694 line to `CLAUDE.md` by hand (do not run the agent-context script); draft a comment for #1483 with what remains (maven, go_binary, the three producers) and any silent whole-reader drop found in these five (FR-013)
-- [ ] T025 `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate from `quickstart.md`; record the summary line in `M/mutations.md`
+- [X] T025 `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate from `quickstart.md`; record the summary line in `M/mutations.md`
 - [ ] T026 Privacy-check every added line and file name; open the PR; dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, verify the `scanned commit:` line in the run's log and `cmp` all 87 goldens (SC-002); check `git merge-base --is-ancestor origin/main` and every CI lane's conclusion before reporting ready
 
 ## Dependencies

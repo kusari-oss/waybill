@@ -169,3 +169,16 @@ M12 (workspace mode dropped) survived the first run because the test file named 
    SURVIVED
    reverted (cp + cmp)
 ```
+
+## Gate
+
+`./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh` on the branch with every change of this feature, default features:
+
+```text
+     Summary [ 147.020s] 9998 tests run: 9998 passed (1 slow), 56 skipped
+>>> all pre-PR checks passed.
+GATE_EXIT=0
+GATE_RESULT=pass
+```
+
+`cargo clippy --workspace --all-targets`: no warning from this workspace. Doctest suites: every one `ok`, 0 failed. Walker audit: OK (12 entries).
