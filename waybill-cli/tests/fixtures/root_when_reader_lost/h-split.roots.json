@@ -1,0 +1,12 @@
+{
+  "waybill-fixture-app.cargo.cdx.json": {
+    "lost": true,
+    "record": null,
+    "root": "pkg:cargo/waybill-fixture-app@0.1.0"
+  },
+  "waybill-fixture-tool.cargo.cdx.json": {
+    "lost": true,
+    "record": null,
+    "root": "pkg:cargo/waybill-fixture-tool@0.1.0"
+  }
+}
