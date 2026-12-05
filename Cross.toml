@@ -1,0 +1,5 @@
+# The release workflow names the version of the binary it builds
+# (spec 1691). `cross` runs the build inside a container, which sees only
+# the variables listed here.
+[build.env]
+passthrough = ["WAYBILL_VERSION"]

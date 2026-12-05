@@ -367,6 +367,18 @@ pub fn normalize_spdx3_for_golden(raw: &str, workspace: &Path) -> String {
 ///
 /// Caller is responsible for ensuring `fake_home` outlives the
 /// Command's execution (typically by holding the source TempDir).
+/// Spec 1691: make the child state the placeholder version
+/// (`0.0.0-placeholder`) in the documents it writes, so that committed
+/// fixtures do not change when waybill's version does.
+///
+/// For harnesses whose fixtures state the tool version, and only those: a
+/// test that checks the real version must not call it. Only a debug build
+/// honours the switch, so such a harness must not be run in a release
+/// profile.
+pub fn apply_placeholder_version(cmd: &mut Command) {
+    cmd.env("WAYBILL_PLACEHOLDER_VERSION", "1");
+}
+
 pub fn apply_fake_home_env(cmd: &mut Command, fake_home: &Path) {
     cmd.env("HOME", fake_home)
         .env("M2_REPO", fake_home.join("no-m2-repo"))

@@ -118,7 +118,7 @@ WAYBILL_REQUIRE_SPDX3_VALIDATOR=1 ./scripts/pre-pr.sh
 This requires the JPEWdev `spdx3-validate` Python package pinned in
 `.venv/spdx3-validate/`. If the validator isn't installed locally,
 the gate skips silently — but CI runs it strictly on release branches,
-so test locally before release-bump PRs.
+so test locally before a release PR.
 
 ## Review + merge (`review-gate`)
 
@@ -439,8 +439,9 @@ a checkbox for this.
   carries copyright and responsibility, which a model cannot hold. Earlier
   commits used `Co-Authored-By:` and are left as they are (#787).
 - For changes that regenerate byte-identity goldens, mention the
-  expected diff symmetry in the PR description (e.g., "+1521/-1521
-  tool-version churn only"). Use `./scripts/regen-goldens.sh` to
+  expected diff symmetry in the PR description. Goldens state a
+  placeholder for waybill's own version (spec 1691), so a version bump
+  changes none of them. Use `./scripts/regen-goldens.sh` to
   refresh every golden in one pass — it runs the workspace test
   suite under all three `WAYBILL_UPDATE_*` env vars at once, which
   covers per-test pinned goldens outside the three main regression

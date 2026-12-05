@@ -451,7 +451,7 @@ impl SbomAdapter for Spdx23 {
         let annotation = json!({
             "annotationDate": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
             "annotationType": "OTHER",
-            "annotator": format!("Tool: waybill-{}", env!("CARGO_PKG_VERSION")),
+            "annotator": format!("Tool: waybill-{}", crate::version::stated()),
             "comment": envelope("waybill:derivation", json!(super::derivation::canonical(record))),
         });
         match self.doc.get_mut("annotations").and_then(Value::as_array_mut) {

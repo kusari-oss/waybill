@@ -48,7 +48,7 @@ fn check_version(changelog: &str, cargo_version: &str) -> Output {
         .arg(&cl)
         .arg(&ct)
         .output()
-        .expect("python3 is on PATH; CI workflows already invoke it for check-version-bump.py")
+        .expect("python3 is on PATH; CI workflows already invoke it")
 }
 
 fn stdout_of(o: &Output) -> String {
@@ -121,10 +121,11 @@ fn a_patch_release_that_only_fixes_is_accepted() {
     assert!(stdout_of(&out).contains("patch bump"), "{}", stdout_of(&out));
 }
 
-/// Between releases `Cargo.toml` is one patch ahead of the changelog, because
-/// `post-release.yml` put it there. That state must be *named*, not silently
-/// passed: a gate whose quiet path looks like approval is how the placeholder
-/// went unquestioned in the first place.
+/// A `Cargo.toml` one patch ahead of the changelog (how every release cycle
+/// began before spec 1691, and still what a release PR looks like before its
+/// changelog section is cut) must be *named*, not silently passed: a gate
+/// whose quiet path looks like approval is how the placeholder went
+/// unquestioned in the first place.
 #[test]
 fn a_development_state_is_named_rather_than_passed_silently() {
     let out = check_version(
@@ -513,193 +514,75 @@ fn the_documented_gate_invocation_uses_this_summary_pattern() {
 }
 
 // ---------------------------------------------------------------------------
-// scripts/check-version-bump.py — the completeness pass
+// Spec 1691 — a version bump is three files, and nothing follows a release
 // ---------------------------------------------------------------------------
 
-/// A throwaway git repo holding one fixture, so the completeness pass has a
-/// base revision to diff against. The script shells out to `git diff`,
-/// `git show` and `git grep`, and must run from the base revision (#1133), so
-/// there is no way to exercise it without one.
-struct BumpRepo {
-    dir: tempfile::TempDir,
-}
-
-impl BumpRepo {
-    /// Commit `fixtures` at the old version, then overwrite them with the
-    /// post-bump content, leaving the tree in the state the script inspects.
-    fn new(before: &[(&str, &str)], after: &[(&str, &str)], old: &str, new: &str) -> Self {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let root = dir.path();
-        let git = |args: &[&str]| {
-            let st = Command::new("git")
-                .args(args)
-                .current_dir(root)
-                .output()
-                .expect("git is on PATH");
-            assert!(st.status.success(), "git {args:?}: {}", stderr_of(&st));
-        };
-        git(&["init", "-q"]);
-        git(&["config", "user.email", "t@example.invalid"]);
-        git(&["config", "user.name", "t"]);
-        // The script only inspects Cargo.toml when it is among the changed
-        // files, so the bump itself is represented by the fixtures alone.
-        std::fs::write(
-            root.join("Cargo.toml"),
-            format!("[workspace.package]\nversion = \"{old}\"\n"),
-        )
-        .expect("write Cargo.toml");
-        for (path, body) in before {
-            let p = root.join(path);
-            std::fs::create_dir_all(p.parent().expect("fixture has a parent"))
-                .expect("mkdir fixture dir");
-            std::fs::write(&p, body).expect("write fixture");
-        }
-        git(&["add", "-A"]);
-        git(&["commit", "-qm", "base"]);
-        for (path, body) in after {
-            std::fs::write(root.join(path), body).expect("overwrite fixture");
-        }
-        std::fs::write(
-            root.join("Cargo.toml"),
-            format!("[workspace.package]\nversion = \"{new}\"\n"),
-        )
-        .expect("rewrite Cargo.toml");
-        Self { dir }
+/// The machinery of the second (development-bump) PR is gone, and the bump
+/// script no longer regenerates goldens. If any of it comes back, the
+/// release flow in RELEASING.md is wrong again.
+#[test]
+fn the_development_bump_machinery_is_gone() {
+    let root = repo_root();
+    for gone in ["scripts/check-version-bump.py", ".github/workflows/post-release.yml"] {
+        assert!(!root.join(gone).exists(), "{gone} must not exist (spec 1691)");
     }
-
-    fn check(&self, old: &str, new: &str) -> Output {
-        Command::new("python3")
-            .arg(repo_root().join("scripts/check-version-bump.py"))
-            .args([old, new])
-            .current_dir(self.dir.path())
-            .output()
-            .expect("python3 is on PATH")
+    let bump = std::fs::read_to_string(root.join("scripts/release-bump.sh")).expect("release-bump.sh");
+    let commands: String = bump.lines().filter(|l| !l.trim_start().starts_with('#')).collect::<Vec<_>>().join("\n");
+    for banned in ["regen-goldens", "check-version-bump"] {
+        assert!(!commands.contains(banned), "release-bump.sh must not run {banned}");
+    }
+    // Control: the filter kept the commands.
+    assert!(commands.contains("cargo update --workspace"));
+    let releasing = std::fs::read_to_string(root.join("RELEASING.md")).expect("RELEASING.md");
+    for stale in ["Step 10", "step 10", "post-release.yml", "check-version-bump", "release/begin-"] {
+        assert!(!releasing.contains(stale), "RELEASING.md still mentions {stale:?}");
     }
 }
 
-/// One CycloneDX golden: waybill's own entry under `metadata.tools`, plus a
-/// dependency pinned at `dep_version`.
-fn cdx_golden(tool_version: &str, dep_version: &str) -> String {
-    format!(
-        r#"{{
-  "bomFormat": "CycloneDX",
-  "metadata": {{
-    "tools": {{
-      "components": [
-        {{ "type": "application", "name": "waybill", "version": "{tool_version}" }}
-      ]
-    }}
-  }},
-  "components": [
-    {{ "type": "library", "name": "pathspec", "version": "{dep_version}",
-       "purl": "pkg:pypi/pathspec@{dep_version}" }}
-  ]
-}}
-"#
-    )
+/// Between releases `Cargo.toml` now equals the changelog's newest released
+/// section. The version gate re-judges that release and passes.
+#[test]
+fn between_releases_the_version_gate_rejudges_the_last_release() {
+    let out = check_version(
+        "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- work in progress\n\n\
+         ## [0.11.0] - 2026-10-16\n\n### Added\n\n- x\n\n## [0.10.0] - 2026-10-05\n\n### Fixed\n\n- y\n",
+        "0.11.0",
+    );
+    assert!(out.status.success(), "{}{}", stdout_of(&out), stderr_of(&out));
+    assert!(stdout_of(&out).contains("minor bump"), "{}", stdout_of(&out));
 }
 
-/// #1251. The bump after v0.12.1 failed on `pkg:pypi/pathspec@0.12.1` in two
-/// corpus goldens: a real dependency the regen sweep correctly left alone,
-/// read as a golden the sweep had missed. The v0.12.0 cut failed the same way
-/// on `pkg:hackage/tasty-quickcheck@0.11.1`. Corpus goldens mask the tool
-/// version, so they never change in a bump and never reach the comparison
-/// pass — the completeness grep was the only thing looking at them, and it
-/// could not tell a dependency from the tool.
-#[test]
-fn a_dependency_sitting_at_the_released_version_does_not_fail_the_bump() {
-    // The dependency stays at 0.12.1 on both sides, as a real one would.
-    let repo = BumpRepo::new(
-        &[(
-            "waybill-cli/tests/fixtures/public_corpus/flask/cdx.json",
-            &cdx_golden("0.12.1", "0.12.1"),
-        )],
-        &[(
-            "waybill-cli/tests/fixtures/public_corpus/flask/cdx.json",
-            &cdx_golden("0.12.2", "0.12.1"),
-        )],
-        "0.12.1",
-        "0.12.2",
-    );
-    let out = repo.check("0.12.1", "0.12.2");
-    assert!(
-        out.status.success(),
-        "a dependency at the old version must not be read as a stale golden:\n{}\n{}",
-        stdout_of(&out),
-        stderr_of(&out)
-    );
+/// `### ` headings that appear more than once in the text between
+/// `## [Unreleased]` and the next `## [`.
+fn repeated_unreleased_headings(changelog: &str) -> Vec<String> {
+    let Some(start) = changelog.find("## [Unreleased]") else {
+        return vec!["<no [Unreleased] section>".to_string()];
+    };
+    let body = &changelog[start + "## [Unreleased]".len()..];
+    let body = &body[..body.find("\n## [").unwrap_or(body.len())];
+    let mut seen = std::collections::BTreeMap::<&str, usize>::new();
+    for line in body.lines() {
+        if let Some(h) = line.strip_prefix("### ") {
+            *seen.entry(h.trim()).or_default() += 1;
+        }
+    }
+    seen.into_iter().filter(|(_, n)| *n > 1).map(|(h, _)| h.to_string()).collect()
 }
 
-/// The other half, and the one that matters more: the pass must still catch
-/// what #1221 wrote it for. A fixture that did not change at all cannot
-/// "differ beyond the version", so the comparison pass is silent about it;
-/// only this grep sees it. A fix that merely silenced the false positive
-/// would leave the gate unable to fail, which is the vacuity this file exists
-/// to rule out.
+/// `[Unreleased]` stays ready to release: each heading once, so cutting a
+/// release is renaming the section, not restructuring it (v0.20.0's had
+/// `### Fixed` four times).
 #[test]
-fn a_golden_the_regen_sweep_never_reached_still_fails_the_bump() {
-    let stale = cdx_golden("0.12.1", "1.0.0");
-    let repo = BumpRepo::new(
-        &[
-            (
-                "waybill-cli/tests/fixtures/golden/cyclonedx/apk.cdx.json",
-                &cdx_golden("0.12.1", "1.0.0"),
-            ),
-            (
-                "waybill-cli/tests/fixtures/golden/cyclonedx/deb.cdx.json",
-                &cdx_golden("0.12.1", "1.0.0"),
-            ),
-        ],
-        &[
-            (
-                "waybill-cli/tests/fixtures/golden/cyclonedx/apk.cdx.json",
-                &cdx_golden("0.12.2", "1.0.0"),
-            ),
-            // deb.cdx.json left at the old tool version: the missed golden.
-            (
-                "waybill-cli/tests/fixtures/golden/cyclonedx/deb.cdx.json",
-                &stale,
-            ),
-        ],
-        "0.12.1",
-        "0.12.2",
-    );
-    let out = repo.check("0.12.1", "0.12.2");
-    assert!(
-        !out.status.success(),
-        "a golden still carrying the old tool version must fail:\n{}",
-        stdout_of(&out)
-    );
-    assert!(
-        stderr_of(&out).contains("deb.cdx.json"),
-        "the failure must name the stale golden: {}",
-        stderr_of(&out)
-    );
-}
+fn unreleased_has_each_heading_once() {
+    // Control first: the check can fail.
+    let twice = "## [Unreleased]\n\n### Fixed\n\n- a\n\n### Added\n\n- b\n\n### Fixed\n\n- c\n\n## [0.1.0]\n\n### Fixed\n\n- d\n";
+    assert_eq!(repeated_unreleased_headings(twice), ["Fixed"]);
+    let once = "## [Unreleased]\n\n### Fixed\n\n- a\n\n## [0.1.0]\n\n### Fixed\n\n- d\n";
+    assert!(repeated_unreleased_headings(once).is_empty());
 
-/// Fails closed. The pass exists to catch a fixture the sweep never reached,
-/// and one the structural check cannot parse is that case unexamined — so it
-/// is reported rather than skipped.
-#[test]
-fn a_fixture_the_structural_check_cannot_parse_is_reported() {
-    let repo = BumpRepo::new(
-        &[(
-            "waybill-cli/tests/fixtures/golden/cyclonedx/truncated.cdx.json",
-            "{ \"metadata\": { \"version\": \"0.12.1\"",
-        )],
-        &[(
-            "waybill-cli/tests/fixtures/golden/cyclonedx/truncated.cdx.json",
-            "{ \"metadata\": { \"version\": \"0.12.1\"",
-        )],
-        "0.12.1",
-        "0.12.2",
-    );
-    let out = repo.check("0.12.1", "0.12.2");
-    assert!(
-        !out.status.success(),
-        "an unparseable fixture carrying the old version must not pass silently:\n{}",
-        stdout_of(&out)
-    );
+    let changelog = std::fs::read_to_string(repo_root().join("CHANGELOG.md")).expect("CHANGELOG.md");
+    let repeated = repeated_unreleased_headings(&changelog);
+    assert!(repeated.is_empty(), "CHANGELOG.md [Unreleased] repeats: {repeated:?}. Merge the entries under one heading.");
 }
 
 // ---------------------------------------------------------------------------

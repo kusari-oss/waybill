@@ -56,7 +56,7 @@ pub fn build_attestation(
     let metadata = TraceMetadata {
         tool: ToolInfo {
             name: config::TOOL_NAME.to_string(),
-            version: config::TOOL_VERSION.to_string(),
+            version: crate::version::stated().to_string(),
         },
         trace_start,
         trace_end,

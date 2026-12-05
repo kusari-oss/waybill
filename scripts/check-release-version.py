@@ -3,11 +3,10 @@
 
 Usage: check-release-version.py [CHANGELOG [CARGO_TOML]]
 
-`post-release.yml` leaves `Cargo.toml` holding the next *patch* version as a
-placeholder (RELEASING.md §2 step 10). A release that inherits that placeholder
-without being asked about it ships new surface under a version that promises
-none: cargo treats `0.Y.Z` and `0.Y.Z+1` as one compatibility range, so a caret
-requirement resolves a patch release silently.
+A release that takes the next patch number without being asked about it ships
+new surface under a version that promises none: cargo treats `0.Y.Z` and
+`0.Y.Z+1` as one compatibility range, so a caret requirement resolves a patch
+release silently.
 
 This refuses the one case a machine can decide. If the release being cut is a
 patch and its changelog section has a non-empty `### Added`, it is not a patch.

@@ -2,9 +2,8 @@
 //! depends on `waybill-common` by path. Nothing updated that lockfile when the
 //! workspace version moved, so it said `waybill-common 0.1.0-alpha.3` from
 //! the alpha series until 0.10.1, and any eBPF build rewrote it as a stray
-//! diff. `scripts/release-bump.sh` now updates it with every bump, and
-//! `scripts/check-version-bump.py` checks the diff. This test catches the
-//! drift if a bump is ever made another way.
+//! diff. `scripts/release-bump.sh` now updates it with every bump. This
+//! test catches the drift if a bump is ever made another way.
 
 #[test]
 fn ebpf_lockfile_records_the_workspace_version_of_waybill_common() {
