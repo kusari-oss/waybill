@@ -64,7 +64,7 @@
 - [X] T020 Run `M/census.sh` on the branch and compare with phase 1's table: same rule and same root on every target (SC-003); record in `M/census.md`
 - [X] T021 [P] Update `docs/architecture/scanning.md` (root selection and lost readers), `CHANGELOG.md` (`### Fixed`: the root of a scan that lost a reader), and add the 1695 line to `CLAUDE.md` by hand (do not run the agent-context script); draft a comment for #1851 with the measured before and after, and for #1483 with any reader listed in T008
 - [X] T022 `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate from `quickstart.md`; record the summary line in `M/mutations.md`
-- [ ] T023 Privacy-check every added line and file name; open the PR; dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, verify the `scanned commit:` line in the run's log and `cmp` all 87 goldens (SC-002); check `git merge-base --is-ancestor origin/main` and every CI lane's conclusion before reporting ready
+- [X] T023 Privacy-check every added line and file name; open the PR; dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, verify the `scanned commit:` line in the run's log and `cmp` all 87 goldens (SC-002); check `git merge-base --is-ancestor origin/main` and every CI lane's conclusion before reporting ready
 
 ## Dependencies
 
