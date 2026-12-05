@@ -77,3 +77,11 @@ Cases (b) to (e) each followed a tag change with no other edit, so they also sho
 ## The bump itself (T016, SC-002)
 
 `./scripts/release-bump.sh 0.20.0` on this branch (from 0.20.1): `git diff --stat` lists `Cargo.toml`, `Cargo.lock`, `waybill-ebpf/Cargo.lock`, 4 insertions and 4 deletions, and no fixture.
+
+## Corpus goldens are unchanged (T029, spec A4)
+
+`public-corpus.yml` dispatched on this branch with `regen_goldens=true` (run 47457382844): `scanned commit: 9093cf6c…`, the branch head; `test result: ok. 38 passed; 0 failed`. The 87 regenerated documents were downloaded and compared with the committed ones by `cmp`: 87 compared, 0 differing, 0 missing. The lane builds `--release`, so this is also a release build producing unchanged documents.
+
+## Gate (T026)
+
+`9914 tests run: 9914 passed, 56 skipped`; `>>> all pre-PR checks passed.` The first gate run failed on one test, `format_dispatch::default_invocation_emits_single_cdx_file_matching_pinned_golden`: a fifth harness reading a CycloneDX golden (see `version-sites.md`).
