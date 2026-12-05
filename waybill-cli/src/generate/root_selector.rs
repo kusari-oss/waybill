@@ -2200,6 +2200,13 @@ mod tests {
             );
             assert!(mark(&comps[0]).is_empty());
             assert_eq!(mark(&comps[1]), ["npm"]);
+            // A project inside the same archive does not contain it: what
+            // the archive held beside that project was not seen.
+            let comps = marked(
+                vec![module("in", "a/x.tar!/inner/go.mod")],
+                &[gap(Some("a/x.tar!/inner/package-lock.json"))],
+            );
+            assert_eq!(mark(&comps[0]), ["npm"]);
         }
 
         #[test]

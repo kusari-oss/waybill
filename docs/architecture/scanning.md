@@ -234,6 +234,25 @@ Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`,
 
 **Carried but not consumed yet.** A cataloger may return resolved components with relationships, and path claims. Claims join the shared claimed-path set. Components and relationships are returned on `DbScanResult` and `scan_path` does not use them yet (it asserts they are empty in debug builds); no built-in produces them.
 
+### Root selection when a reader was lost (spec 1695)
+
+The document's root is chosen by a ladder of rules (`generate/root_selector.rs::select_root`). Some are told the subject: an operator override, an explicitly named image, the evaluated Nix package, a workspace root at the scan root. The others infer it from which projects (main modules) the scan found, and so assume the scan saw every project.
+
+A scan that records a lost cataloger (C255) did not. Each record stands for a project the scan did not see:
+
+| Record | The unseen project is |
+|---|---|
+| a known gap (`unsupported-lockfile-version`) naming a file | at that file's directory |
+| a known gap naming no file, or any failure | anywhere in the scanned tree |
+| `input-unavailable` | nothing: the cataloger's results are present |
+
+`mark_uncontained` runs once in the scan command, after the archive merge (the last step that adds records) and before the first selection. It marks every main module whose own directory does not contain all the unseen projects, with an annotation that is never emitted. The ladder then runs exactly as before; if the project it chose is marked, the choice is withdrawn and the root is the fallback (the placeholder, or the scan's Maven coordinate), with the projects listed as not chosen and `lost-catalogers` added to the root-selection record. Because the mark travels on the components, the eleven places that consult the ladder take no new argument and reach the same answer.
+
+- A project at the scan root contains everything, so it is never refused. So is a project with what was lost beneath it.
+- A project's own directory comes from what its reader recorded (`own_directory`, through `scan_fs/workspace_root.rs`). A cargo crate records its workspace's shared `Cargo.lock`, so the cargo reader also records the crate's own directory in a second annotation that is never emitted. A project whose directory cannot be derived contains nothing.
+- A split document's root (`--split`) is its subproject, whatever the scan lost: the projection drops the mark.
+- Anything that decides "this main module is the root" without asking the ladder must honour the mark. The CycloneDX builder does (`is_uncontained`); it decides by count whether a lone main module was promoted, and without the check it dropped a refused project from the document.
+
 ### FR-005 escape-hatch conditions
 
 A walker CANNOT migrate to the shared registry when it's one of:
