@@ -1,7 +1,7 @@
 //! Spec 1689 (#1483 slice 1): a reader that moved onto the `Cataloger`
 //! trait is reachable only through it (FR-014), `read_all` takes one
-//! parameter (SC-003), and no built-in cataloger returns an error
-//! (FR-010c).
+//! parameter (SC-003), and a cataloger error always carries a kind and a
+//! reason (spec 1692, FR-011, which replaced spec 1689's FR-010c).
 //!
 //! The readers' functions are private to their modules, so the compiler
 //! already refuses a direct call. This test is the control on that: it
@@ -80,12 +80,12 @@ fn sources() -> Vec<(PathBuf, String)> {
 }
 
 #[test]
-fn the_migrated_list_is_the_expected_eighteen() {
+fn the_migrated_list_is_the_expected_twenty() {
     assert_eq!(
         migrated(),
         [
-            "bazel", "cocoapods", "composer", "conan", "dart", "elixir", "erlang", "gem",
-            "gradle", "haskell", "kotlin_dsl", "nix", "nuget", "pants_jvm", "pants_shell",
+            "bazel", "cargo", "cocoapods", "composer", "conan", "dart", "elixir", "erlang", "gem",
+            "gradle", "haskell", "kotlin_dsl", "nix", "npm", "nuget", "pants_jvm", "pants_shell",
             "scala", "swift", "vcpkg",
         ]
     );
@@ -147,20 +147,48 @@ fn read_all_takes_one_parameter() {
     assert!(names[0].starts_with("ctx:"), "{names:?}");
 }
 
-/// FR-010c: until a cataloger error is recorded in the emitted document,
-/// only test catalogers construct one.
+/// Spec 1692 (FR-011), replacing spec 1689's FR-010c: a built-in cataloger
+/// may return an error, and an error cannot be built without a kind and a
+/// reason, because the type has no other constructor. This checks the
+/// kind-less constructor is gone from the source.
 #[test]
-fn no_reader_module_constructs_a_catalog_error() {
-    let pdb = src().join("scan_fs/package_db");
-    let offenders: Vec<String> = sources()
-        .into_iter()
-        .filter(|(p, _)| p.starts_with(&pdb) && *p != pdb.join("mod.rs"))
-        .filter(|(_, text)| text.contains("CatalogError::new("))
+fn no_cataloger_error_is_built_without_a_kind_and_a_reason() {
+    let all = sources();
+    let offenders: Vec<String> = all
+        .iter()
+        .filter(|(_, text)| text.contains("CatalogError::new(") || text.contains("CatalogError {"))
+        // The type's own definition and constructors.
+        .filter(|(p, _)| *p != src().join("scan_fs/catalog/mod.rs"))
+        // A different type of the same name, private to the kotlin reader.
+        .filter(|(p, _)| !p.ends_with("kotlin_dsl/version_catalog.rs"))
         .map(|(p, _)| p.display().to_string())
         .collect();
-    assert!(offenders.is_empty(), "built-in catalogers must not return an error yet (FR-010c): {offenders:?}");
-    // `mod.rs` holds only tests that use the synthetic cataloger; it does
-    // not construct the error either.
-    let mod_rs = std::fs::read_to_string(pdb.join("mod.rs")).unwrap();
-    assert!(!mod_rs.contains("CatalogError::new("));
+    assert!(offenders.is_empty(), "a cataloger error built without its constructors: {offenders:?}");
+    // Control: the search finds the constructors where the two readers
+    // that return an error call them.
+    let text = |rel: &str| std::fs::read_to_string(src().join(rel)).unwrap();
+    assert!(text("scan_fs/package_db/npm/mod.rs").contains("CatalogError::recoverable("));
+    assert!(text("scan_fs/package_db/cargo.rs").contains("CatalogError::fatal("));
+    // And the definition has exactly the two constructors.
+    let def = text("scan_fs/catalog/mod.rs");
+    assert!(!def.contains("pub(crate) fn new("), "a kind-less constructor is back");
+}
+
+/// Spec 1692 (FR-005): every reason a failure can carry is listed in the
+/// catalog row that carries it.
+#[test]
+fn every_failure_reason_is_in_the_catalog_row() {
+    let def = std::fs::read_to_string(src().join("scan_fs/catalog/mod.rs")).unwrap();
+    let body = def.split("pub(crate) fn wire(self) -> &'static str {").nth(1).unwrap().split("\n    }\n").next().unwrap();
+    let reasons: Vec<&str> = body
+        .lines()
+        .filter_map(|l| l.split("=> \"").nth(1))
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+    assert!(reasons.len() >= 3, "the reason strings were not found: {reasons:?}");
+    let doc = std::fs::read_to_string(src().join("../../docs/reference/sbom-format-mapping.md")).unwrap();
+    let row = doc.lines().find(|l| l.starts_with("| C255 |")).expect("no C255 row");
+    for reason in reasons {
+        assert!(row.contains(&format!("`{reason}`")), "{reason} is not in the C255 row");
+    }
 }

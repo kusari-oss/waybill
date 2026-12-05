@@ -442,6 +442,7 @@ mod tests {
             test_scope_coverage: None,
             bundled_source_trees: None,
             archives_not_opened: None,
+            cataloger_failures: &[],
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,
@@ -476,6 +477,77 @@ mod tests {
 
     fn parse_spdx(bytes: &[u8]) -> serde_json::Value {
         serde_json::from_slice(bytes).expect("SPDX bytes are valid JSON")
+    }
+
+    /// Spec 1692 (US1): a cataloger failure is in all three formats, with
+    /// the reason code, and the completeness claims are lowered; the same
+    /// artifacts without the failure keep them (control).
+    #[test]
+    fn s1692_a_cataloger_failure_is_recorded_in_every_format_and_lowers_the_claims() {
+        use crate::scan_fs::catalog::failures::CatalogFailure;
+        use crate::scan_fs::catalog::Reason;
+        let integ = empty_integrity();
+        // A resolved component: one with only a declaration is `unknown`
+        // with or without a failure (spec 1677's ladder).
+        let mut lib = mk_component("pkg:npm/waybill-fixture-lib@1.0.0", vec![]);
+        lib.sbom_tier = Some("source".to_string());
+        let comps = [lib];
+        let evidence = ["npm".to_string()];
+        let failures = [CatalogFailure {
+            cataloger: "npm",
+            reason: Reason::UnsupportedLockfileVersion,
+            file: Some("legacy/package-lock.json".to_string()),
+            ecosystems: vec!["npm"],
+        }];
+
+        let render = |failures: &[CatalogFailure]| -> [String; 3] {
+            let mut arts = mk_artifacts(&comps, &integ);
+            arts.inventory_evidence = &evidence;
+            arts.cataloger_failures = failures;
+            let cfg = mk_cfg();
+            let cdx = crate::generate::cyclonedx::CycloneDxJsonSerializer.serialize(&arts, &cfg).unwrap();
+            let spdx = Spdx2_3JsonSerializer.serialize(&arts, &cfg).unwrap();
+            let spdx3 = Spdx3JsonSerializer.serialize(&arts, &cfg).unwrap();
+            [&cdx[0].bytes, &spdx[0].bytes, &spdx3[0].bytes].map(|b| String::from_utf8(b.clone()).unwrap())
+        };
+        let cdx_claims = |doc: &str| -> (bool, String) {
+            let v: serde_json::Value = serde_json::from_str(doc).unwrap();
+            let root = v["metadata"]["component"]["bom-ref"].as_str().unwrap().to_string();
+            let records = v["compositions"].as_array().unwrap();
+            let root_complete = records.iter().any(|r| {
+                r["aggregate"] == "complete"
+                    && r["dependencies"].as_array().is_some_and(|d| d.iter().any(|x| x.as_str() == Some(root.as_str())))
+            });
+            let npm = records
+                .iter()
+                .find(|r| {
+                    r["assemblies"].as_array().is_some_and(|a| a.iter().any(|x| x.as_str().is_some_and(|s| s.starts_with("pkg:npm/"))))
+                })
+                .map(|r| r["aggregate"].as_str().unwrap().to_string())
+                .unwrap_or_default();
+            (root_complete, npm)
+        };
+
+        let failed = render(&failures);
+        for (format, doc) in ["cyclonedx", "spdx-2.3", "spdx-3"].iter().zip(&failed) {
+            assert!(doc.contains("waybill:cataloger-failures"), "{format}: no C255 row");
+            // The value is a JSON string, nested once more inside the SPDX
+            // annotation envelope, so its parts are matched, not its bytes.
+            for part in ["unsupported-lockfile-version", "legacy/package-lock.json"] {
+                assert!(doc.contains(part), "{format}: the record lacks {part}");
+            }
+            assert!(doc.contains("cataloger-failed: npm"), "{format}: no reason code");
+        }
+        assert_eq!(cdx_claims(&failed[0]), (false, "incomplete".to_string()));
+        assert!(!failed[2].contains(r#""completeness": "complete""#) && !failed[2].contains(r#""completeness":"complete""#), "SPDX 3 still claims a complete relationship");
+
+        let clean = render(&[]);
+        for (format, doc) in ["cyclonedx", "spdx-2.3", "spdx-3"].iter().zip(&clean) {
+            assert!(!doc.contains("waybill:cataloger-failures"), "{format}: a C255 row with no failure");
+            assert!(!doc.contains("cataloger-failed"), "{format}: a reason code with no failure");
+        }
+        assert_eq!(cdx_claims(&clean[0]), (true, "complete".to_string()), "control: the claims exist without a failure");
+        assert!(clean[2].contains(r#""completeness": "complete""#) || clean[2].contains(r#""completeness":"complete""#), "control: SPDX 3 claims a complete relationship");
     }
 
     #[test]

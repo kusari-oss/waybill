@@ -105,6 +105,10 @@ impl crate::scan_fs::catalog::Cataloger for NugetCataloger {
         crate::scan_fs::walk_registry::ReaderId::NUGET
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["nuget"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

@@ -146,6 +146,17 @@ pub enum ReasonCode {
     /// Spec 1656 (#1720) — closure members whose contents this scan could not
     /// read (C213 absent, partial or failed), out of all members.
     ClosureContentsUnread { unread: usize, members: usize },
+    /// Spec 1692 (FR-008, FR-009) — a cataloger's whole output is missing
+    /// from the document (C255 `waybill:cataloger-failures` names it, its
+    /// reason and its file). `ecosystems` is what the failed catalogers
+    /// cover; it may be empty when none declares any.
+    ///
+    /// Detail: the catalogers' identifiers, sorted and unique. No path and
+    /// no message: this value is pinned by goldens compared across hosts.
+    CatalogerFailed {
+        catalogers: Vec<String>,
+        ecosystems: Vec<String>,
+    },
 }
 
 impl ReasonCode {
@@ -197,6 +208,9 @@ impl ReasonCode {
             }
             Self::ClosureContentsUnread { unread, members } => {
                 format!("closure-contents-unread: {unread} of {members} member(s)")
+            }
+            Self::CatalogerFailed { catalogers, .. } => {
+                format!("cataloger-failed: {}", catalogers.join(", "))
             }
             Self::BootLibraryEdgesIncomplete { incomplete, unknown } => format!(
                 "boot-library-edges-incomplete: {} hackage boot librar(ies), {incomplete} with dependencies not in the document, {unknown} without dependency data",

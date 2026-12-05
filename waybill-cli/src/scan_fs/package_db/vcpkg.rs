@@ -93,6 +93,10 @@ impl crate::scan_fs::catalog::Cataloger for VcpkgCataloger {
         crate::scan_fs::walk_registry::ReaderId::VCPKG
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["vcpkg"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

@@ -224,6 +224,10 @@ impl crate::scan_fs::catalog::Cataloger for PantsJvmCataloger {
         crate::scan_fs::walk_registry::ReaderId::PANTS_JVM
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["maven"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

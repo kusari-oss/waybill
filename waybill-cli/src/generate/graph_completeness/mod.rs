@@ -519,6 +519,31 @@ pub fn apply_closure_read(mut result: GraphCompletenessResult, gaps: Option<&Clo
     result
 }
 
+/// Spec 1692 (FR-008, FR-009) — a cataloger whose results are missing makes
+/// the document's verdict not `complete`.
+///
+/// Applied after classification, as the scope drop and the closure read
+/// are: it changes the verdict and its reasons, never the reachable set.
+/// The compositions read the ecosystems from this code, so they and this
+/// row cannot disagree about a failed cataloger.
+pub fn apply_cataloger_failures(
+    mut result: GraphCompletenessResult,
+    failures: &[crate::scan_fs::catalog::failures::CatalogFailure],
+) -> GraphCompletenessResult {
+    if failures.is_empty() {
+        return result;
+    }
+    result.reason_codes.push(ReasonCode::CatalogerFailed {
+        catalogers: crate::scan_fs::catalog::failures::catalogers_of(failures),
+        ecosystems: crate::scan_fs::catalog::failures::ecosystems_of(failures),
+    });
+    let empty_and_unread = result.total_count == 0 && result.value == GraphCompletenessValue::Unknown;
+    if !empty_and_unread {
+        result.value = GraphCompletenessValue::Partial;
+    }
+    result
+}
+
 /// Spec 1652 (FR-005, contracts/wire.md) — what `--project-discovery`
 /// dropped makes the document's verdict not `complete`.
 ///

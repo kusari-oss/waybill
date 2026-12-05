@@ -77,6 +77,10 @@ impl crate::scan_fs::catalog::Cataloger for BazelCataloger {
         crate::scan_fs::walk_registry::ReaderId::BAZEL
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["bazel"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

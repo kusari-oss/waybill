@@ -168,6 +168,9 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             | ReasonCode::OrphanedComponentsDetected { .. }
             | ReasonCode::MultiEcosystemPartialRoot { .. }
             | ReasonCode::BootLibraryEdgesIncomplete { .. } => {}
+            // Spec 1692 (FR-008): a failed cataloger may have left members
+            // of what it covers out of the document.
+            ReasonCode::CatalogerFailed { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
         }
     }
     s
@@ -212,6 +215,10 @@ pub(crate) fn coverage(
     // Spec 1683 (FR-004, research R6): an archive was not descended into, so
     // what it holds is unknown and no ecosystem's inventory can be complete.
     opaque_archives: bool,
+    // Spec 1692 (FR-008): a cataloger's results are missing, so the root's
+    // own dependency claim is withheld. The per-ecosystem effect comes from
+    // the completeness result's reason code, not from this flag.
+    cataloger_failed: bool,
 ) -> Coverage {
     let signal = graph.map(inventory_signal).unwrap_or_default();
     let degraded = graph.map(degraded_ecosystems).unwrap_or_default();
@@ -260,7 +267,10 @@ pub(crate) fn coverage(
         };
         ecosystems.insert(key, EcosystemCoverage { refs, assemblies, dependencies_complete });
     }
-    Coverage { ecosystems, root_complete: root_claim_complete(integrity, components, closure_read_partial) }
+    Coverage {
+        ecosystems,
+        root_complete: !cataloger_failed && root_claim_complete(integrity, components, closure_read_partial),
+    }
 }
 
 /// Milestone 866 (#871) — ecosystems whose resolution did not actually
@@ -304,6 +314,12 @@ pub(crate) fn degraded_ecosystems(
             // edges are incomplete, so the ecosystem's graph is not complete.
             ReasonCode::BootLibraryEdgesIncomplete { .. } => {
                 degraded.insert("hackage".to_string());
+            }
+            // Spec 1692 (FR-008) — what a failed cataloger covers has not
+            // completed its resolution. Explicit for the same reason as the
+            // arms above: the `_` arm would drop it silently (#892).
+            ReasonCode::CatalogerFailed { ecosystems, .. } => {
+                degraded.extend(ecosystems.iter().cloned());
             }
             _ => {}
         }
@@ -476,7 +492,7 @@ mod tests {
         let reach = all_reached(cs);
         let reach: Vec<&str> = reach.iter().map(String::as_str).collect();
         let ev: Vec<String> = evidence.iter().map(|s| s.to_string()).collect();
-        coverage(cs, &ev, Some(&gc_with(codes, &reach)), &clean_integrity(), false, false)
+        coverage(cs, &ev, Some(&gc_with(codes, &reach)), &clean_integrity(), false, false, false)
     }
 
     fn of<'a>(c: &'a Coverage, eco: &str) -> &'a EcosystemCoverage {
@@ -693,12 +709,46 @@ mod tests {
             for partial in [false, true] {
                 let reach = all_reached(cs);
                 let reach: Vec<&str> = reach.iter().map(String::as_str).collect();
-                let c = coverage(cs, &ecos, Some(&gc_with(codes.clone(), &reach)), &clean_integrity(), partial, false);
+                let c = coverage(cs, &ecos, Some(&gc_with(codes.clone(), &reach)), &clean_integrity(), partial, false, false);
                 let emitted = build_compositions(&clean_integrity(), "root", &c);
                 let any_complete = emitted.as_array().unwrap().iter().any(|r| r["aggregate"] == "complete");
                 assert_eq!(c.has_complete_record(), any_complete, "{cs:?} {ecos:?} partial={partial}: {emitted}");
             }
         }
+    }
+
+    /// Spec 1692 (FR-008): a failed cataloger's ecosystem is never
+    /// `complete`, an ecosystem with only a declaration stays `unknown`,
+    /// another ecosystem is untouched, and the root's claim is withheld.
+    #[test]
+    fn s1692_a_failed_cataloger_lowers_its_ecosystem_and_the_root() {
+        use crate::generate::graph_completeness::ReasonCode;
+        let cs = [tiered("pkg:npm/a@1", "source"), tiered("pkg:cargo/b@1", "source"), tiered("pkg:pypi/p", "design")];
+        let ev = ["npm".to_string(), "cargo".to_string()];
+        let reach = all_reached(&cs);
+        let reach: Vec<&str> = reach.iter().map(String::as_str).collect();
+        let failed_code = || vec![ReasonCode::CatalogerFailed { catalogers: vec!["npm".into(), "x".into()], ecosystems: vec!["npm".into(), "pypi".into()] }];
+
+        let failed = coverage(&cs, &ev, Some(&gc_with(failed_code(), &reach)), &clean_integrity(), false, false, true);
+        assert_eq!(of(&failed, "npm").assemblies, Aggregate::Incomplete);
+        assert!(!of(&failed, "npm").dependencies_complete);
+        assert_eq!(of(&failed, "pypi").assemblies, Aggregate::Unknown);
+        assert_eq!(of(&failed, "cargo").assemblies, Aggregate::Complete);
+        assert!(of(&failed, "cargo").dependencies_complete);
+        assert!(!failed.root_complete);
+
+        // Control: no failure, every claim as before.
+        let clean = coverage(&cs, &ev, Some(&gc_with(vec![], &reach)), &clean_integrity(), false, false, false);
+        assert_eq!(of(&clean, "npm").assemblies, Aggregate::Complete);
+        assert!(of(&clean, "npm").dependencies_complete);
+        assert_eq!(of(&clean, "pypi").assemblies, Aggregate::Unknown);
+        assert!(clean.root_complete);
+
+        // A failure that names no ecosystem withholds the root's claim only.
+        let nameless = vec![ReasonCode::CatalogerFailed { catalogers: vec!["x".into()], ecosystems: vec![] }];
+        let c = coverage(&cs, &ev, Some(&gc_with(nameless, &reach)), &clean_integrity(), false, false, true);
+        assert_eq!(of(&c, "npm").assemblies, Aggregate::Complete);
+        assert!(!c.root_complete);
     }
 
     /// Spec 1683 (FR-004, research R6): an archive not descended into caps a
@@ -707,8 +757,8 @@ mod tests {
     fn an_unopened_archive_caps_complete_inventory() {
         let cs = [make_component("pkg:cargo/a@1")];
         let gc = gc_with(vec![], &["pkg:cargo/a@1"]);
-        let closed = coverage(&cs, &["cargo".into()], Some(&gc), &clean_integrity(), false, false);
-        let opaque = coverage(&cs, &["cargo".into()], Some(&gc), &clean_integrity(), false, true);
+        let closed = coverage(&cs, &["cargo".into()], Some(&gc), &clean_integrity(), false, false, false);
+        let opaque = coverage(&cs, &["cargo".into()], Some(&gc), &clean_integrity(), false, true, false);
         assert_eq!(closed.ecosystems["cargo"].assemblies, Aggregate::Complete);
         assert_eq!(opaque.ecosystems["cargo"].assemblies, Aggregate::Incomplete);
         assert_eq!(closed.dependency_claims().complete, opaque.dependency_claims().complete);
@@ -719,7 +769,7 @@ mod tests {
     #[test]
     fn a_resolved_ecosystem_is_complete() {
         let cs = [make_component("pkg:cargo/a@1"), make_component("pkg:cargo/b@1")];
-        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1", "pkg:cargo/b@1"])), &clean_integrity(), false, false)
+        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1", "pkg:cargo/b@1"])), &clean_integrity(), false, false, false)
             .dependency_claims();
         assert_eq!(c.complete, set(&["pkg:cargo/a@1", "pkg:cargo/b@1"]));
         assert!(c.unknown.is_empty());
@@ -728,7 +778,7 @@ mod tests {
     #[test]
     fn one_unreachable_component_makes_the_whole_ecosystem_unknown() {
         let cs = [make_component("pkg:cargo/a@1"), make_component("pkg:cargo/b@1")];
-        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1"])), &clean_integrity(), false, false)
+        let c = coverage(&cs, &["cargo".into()], Some(&gc_with(vec![], &["pkg:cargo/a@1"])), &clean_integrity(), false, false, false)
             .dependency_claims();
         assert!(c.complete.is_empty());
         assert_eq!(c.unknown, set(&["pkg:cargo/a@1", "pkg:cargo/b@1"]));
@@ -740,7 +790,7 @@ mod tests {
         let gc = gc_with(vec![ReasonCode::GoTransitiveCoverageDegraded { missing_count: 1 }], &["pkg:golang/example.com/m@v1.0.0"]);
         assert_eq!(degraded_ecosystems(&gc), set(&["golang"]));
         let cs = [make_component("pkg:golang/example.com/m@v1.0.0")];
-        let c = coverage(&cs, &["golang".into()], Some(&gc), &clean_integrity(), false, false).dependency_claims();
+        let c = coverage(&cs, &["golang".into()], Some(&gc), &clean_integrity(), false, false, false).dependency_claims();
         assert!(c.complete.is_empty());
         assert_eq!(c.unknown.len(), 1);
     }
@@ -781,16 +831,16 @@ mod tests {
     #[test]
     fn the_root_claim_follows_trace_integrity_and_needs_components() {
         let cs = [make_component("pkg:cargo/a@1")];
-        assert!(coverage(&cs, &[], None, &clean_integrity(), false, false).root_complete);
-        assert!(!coverage(&[], &[], None, &clean_integrity(), false, false).root_complete);
-        assert!(!coverage(&cs, &[], None, &clean_integrity(), true, false).root_complete);
+        assert!(coverage(&cs, &[], None, &clean_integrity(), false, false, false).root_complete);
+        assert!(!coverage(&[], &[], None, &clean_integrity(), false, false, false).root_complete);
+        assert!(!coverage(&cs, &[], None, &clean_integrity(), true, false, false).root_complete);
         let mut failed = clean_integrity();
         failed.uprobe_attach_failures.push("libssl.so:SSL_write".to_string());
-        assert!(!coverage(&cs, &[], None, &failed, false, false).root_complete);
+        assert!(!coverage(&cs, &[], None, &failed, false, false, false).root_complete);
     }
 
     fn compositions_of(integrity: &TraceIntegrity, components: &[ResolvedComponent], ecosystems: &[String]) -> serde_json::Value {
-        build_compositions(integrity, "myapp@0.1.0", &coverage(components, ecosystems, None, integrity, false, false))
+        build_compositions(integrity, "myapp@0.1.0", &coverage(components, ecosystems, None, integrity, false, false, false))
     }
 
     #[test]

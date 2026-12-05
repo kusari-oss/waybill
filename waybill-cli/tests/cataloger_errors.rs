@@ -251,18 +251,198 @@ fn malformed_cargo_and_npm_manifests_are_unchanged() {
     succeeding_case("malformed", malformed_tree, false);
 }
 
+const C255: &str = "waybill:cataloger-failures";
+const NPM_RECORD: &str =
+    r#"[{"cataloger":"npm","file":"legacy/package-lock.json","reason":"unsupported-lockfile-version"}]"#;
+
+/// The value of a document-scope row in each format: the CycloneDX
+/// property, and the `value` of the annotation envelope in SPDX 2.3 and 3.
+fn row(doc: &Value, name: &str) -> Option<String> {
+    fn walk(v: &Value, name: &str, out: &mut Option<String>) {
+        match v {
+            Value::Object(m) => {
+                if m.get("name").and_then(Value::as_str) == Some(name) {
+                    *out = m.get("value").and_then(Value::as_str).map(str::to_string);
+                }
+                m.values().for_each(|x| walk(x, name, out));
+            }
+            Value::Array(a) => a.iter().for_each(|x| walk(x, name, out)),
+            Value::String(s) if s.starts_with('{') && s.contains(name) => {
+                if let Ok(envelope) = serde_json::from_str::<Value>(s) {
+                    if envelope.get("field").and_then(Value::as_str) == Some(name) {
+                        *out = envelope.get("value").and_then(Value::as_str).map(str::to_string);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = None;
+    walk(doc, name, &mut out);
+    out
+}
+
+fn rows(run: &Run, name: &str) -> [Option<String>; 3] {
+    [&run.cdx, &run.spdx, &run.spdx3].map(|d| row(d.as_ref().unwrap(), name))
+}
+
+/// Whether CycloneDX carries the root-specific record: an `aggregate:
+/// complete` composition whose only `dependencies` entry is the root.
+fn root_specific_complete_record(cdx: &Value) -> bool {
+    let root = cdx["metadata"]["component"]["bom-ref"].as_str().unwrap();
+    cdx["compositions"].as_array().unwrap().iter().any(|r| {
+        r["aggregate"] == "complete"
+            && r.get("assemblies").is_none()
+            && r["dependencies"].as_array().is_some_and(|d| d.len() == 1 && d[0].as_str() == Some(root))
+    })
+}
+
+/// US1, SC-001: a v1 `package-lock.json` is recorded in all three formats
+/// and the claims are lowered; the same tree without it keeps them.
 #[test]
-fn a_v1_package_lock_gives_the_saved_documents() {
+fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
     let run = succeeding_case("v1-lockfile", v1_lockfile_tree, true);
-    // The reader's own warning, unchanged (FR-014).
-    assert!(
-        run.warnings.iter().any(|w| w.contains("package-lock.json v1 unsupported")),
-        "{:?}",
-        run.warnings
-    );
+    // The reader's own warning, unchanged (FR-014), plus the dispatcher's.
+    assert!(run.warnings.iter().any(|w| w.contains("package-lock.json v1 unsupported")), "{:?}", run.warnings);
+    assert_eq!(run.warnings.iter().filter(|w| w.contains("cataloger failed")).count(), 1, "{:?}", run.warnings);
     // As at the base commit: no npm entry from any project.
     let found = purls(run.cdx.as_ref().unwrap());
-    assert!(!found.iter().any(|p| p.starts_with("pkg:npm/waybill-fixture-lib@")), "{found:?}");
+    assert!(!found.iter().any(|p| p.starts_with("pkg:npm/")), "{found:?}");
+
+    assert_eq!(rows(&run, C255), [Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string())]);
+    for value in rows(&run, "waybill:graph-completeness") {
+        assert_eq!(value.as_deref(), Some("partial"));
+    }
+    for value in rows(&run, "waybill:graph-completeness-reason") {
+        assert_eq!(value.as_deref(), Some("cataloger-failed: npm"));
+    }
+    assert!(!root_specific_complete_record(run.cdx.as_ref().unwrap()));
+
+    // Control: the same tree without the v1 lockfile has no record, a
+    // complete graph and the root-specific claim.
+    let (_dir, root) = tree(good_tree);
+    let clean = scan(&root, &[]);
+    assert_eq!(rows(&clean, C255), [None, None, None]);
+    for value in rows(&clean, "waybill:graph-completeness") {
+        assert_eq!(value.as_deref(), Some("complete"));
+    }
+    assert!(root_specific_complete_record(clean.cdx.as_ref().unwrap()));
+}
+
+/// SC-008: no absolute path reaches the record, on a scan whose error
+/// carries one (the reader's error names the lockfile by its full path).
+#[test]
+fn the_record_holds_no_absolute_path() {
+    let (dir, root) = tree(v1_lockfile_tree);
+    let run = scan(&root, &[]);
+    let real = std::fs::canonicalize(dir.path()).unwrap();
+    for (value, doc) in rows(&run, C255).into_iter().zip([&run.cdx, &run.spdx, &run.spdx3]) {
+        let value = value.unwrap();
+        assert!(!value.contains('/') || value.contains("legacy/package-lock.json"), "{value}");
+        assert!(!value.contains(real.to_str().unwrap()) && !value.contains(dir.path().to_str().unwrap()), "{value}");
+        assert!(!value.contains("not supported"), "the error's message is in the record: {value}");
+        // Control: the absolute path is what the reader reported.
+        let _ = doc;
+    }
+    let stderr_names_the_path = run.warnings.iter().any(|w| w.contains("path=<root>/legacy/package-lock.json"));
+    assert!(stderr_names_the_path, "control: the warning names the full path: {:?}", run.warnings);
+}
+
+/// SC-009.
+#[test]
+fn three_scans_of_the_v1_tree_are_identical() {
+    let (_dir, root) = tree(v1_lockfile_tree);
+    let runs: Vec<Run> = (0..3).map(|_| scan(&root, &[])).collect();
+    let all = |r: &Run| [&r.cdx, &r.spdx, &r.spdx3].map(|d| stable(d.as_ref().unwrap()));
+    let first = all(&runs[0]);
+    assert!(first[0].contains(C255), "control: the documents carry the record");
+    for r in &runs[1..] {
+        assert_eq!(first, all(r));
+        assert_eq!(runs[0].warnings, r.warnings);
+    }
+}
+
+/// A v1 lockfile inside an opened tar: the failure is recorded in the
+/// parent document, with the file in `<archive>!/<member>` form.
+#[test]
+fn a_failure_inside_an_archive_is_recorded_in_the_parent() {
+    let (_dir, root) = tree(|root| {
+        good_tree(root);
+        let members = vec![
+            file("inner/package.json", PACKAGE_JSON_LEGACY.as_bytes()),
+            file("inner/package-lock.json", PACKAGE_LOCK_V1.as_bytes()),
+        ];
+        std::fs::write(root.join("waybill-fixture-inner.tar"), tar(&members)).unwrap();
+    });
+    let run = scan(&root, &[]);
+    assert_eq!(run.status, Some(0), "{}", run.error);
+    common::parity::assert_parity(run.out.path());
+    let want = r#"[{"cataloger":"npm","file":"waybill-fixture-inner.tar!/inner/package-lock.json","reason":"unsupported-lockfile-version"}]"#;
+    assert_eq!(rows(&run, C255), [Some(want.to_string()), Some(want.to_string()), Some(want.to_string())]);
+    // The parent's own npm project was read: the failure was the archive's.
+    let found = purls(run.cdx.as_ref().unwrap());
+    assert!(found.iter().any(|p| p.starts_with("pkg:npm/waybill-fixture-lib@")), "{found:?}");
+}
+
+/// Each `--split` document carries the record and has no root-specific
+/// `complete` record.
+#[test]
+fn split_documents_carry_the_record() {
+    let (_dir, root) = tree(|root| {
+        v1_lockfile_tree(root);
+        write(root, "other/Cargo.toml", &CARGO_TOML.replace("waybill-fixture-app", "waybill-fixture-second"));
+        write(root, "other/src/main.rs", "fn main() {}\n");
+    });
+    let out = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let mut cmd = Command::new(common::bin());
+    common::normalize::apply_placeholder_version(&mut cmd);
+    let o = cmd
+        .env("HOME", home.path())
+        .env("NO_COLOR", "1")
+        .env("PATH", out.path())
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(&root)
+        .args(["--no-deep-hash", "--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json", "--split", "--output-dir"])
+        .arg(out.path())
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let mut documents = 0;
+    for entry in std::fs::read_dir(out.path()).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        if name == "split-manifest.json" || !name.ends_with(".json") {
+            continue;
+        }
+        let doc: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(row(&doc, C255).as_deref(), Some(NPM_RECORD), "{name}");
+        assert_eq!(row(&doc, "waybill:graph-completeness").as_deref(), Some("partial"), "{name}");
+        if name.ends_with(".cdx.json") {
+            assert!(!root_specific_complete_record(&doc), "{name}");
+        }
+        documents += 1;
+    }
+    assert!(documents >= 6, "control: at least two groups in three formats, found {documents}");
+}
+
+/// `sbom edit` keeps the record.
+#[test]
+fn an_edited_document_keeps_the_record() {
+    let (_dir, root) = tree(v1_lockfile_tree);
+    let run = scan(&root, &[]);
+    let edited = run.out.path().join("edited.cdx.json");
+    let o = Command::new(common::bin())
+        .args(["sbom", "edit", "--drop", "name=waybill-fixture-dep", "-o"])
+        .arg(&edited)
+        .arg(run.out.path().join("waybill.cdx.json"))
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let doc: Value = serde_json::from_slice(&std::fs::read(&edited).unwrap()).unwrap();
+    assert_eq!(row(&doc, C255).as_deref(), Some(NPM_RECORD));
+    // Control: the edit did something.
+    assert!(!purls(&doc).iter().any(|p| p.contains("waybill-fixture-dep")), "the drop did not apply");
 }
 
 #[test]

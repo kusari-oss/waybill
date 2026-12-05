@@ -76,6 +76,10 @@ impl crate::scan_fs::catalog::Cataloger for SwiftCataloger {
         crate::scan_fs::walk_registry::ReaderId::SWIFT
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["swift"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

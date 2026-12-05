@@ -80,12 +80,6 @@
       "assemblies": [
         "pkg:cargo/waybill-fixture-app@0.1.0"
       ]
-    },
-    {
-      "aggregate": "complete",
-      "dependencies": [
-        "pkg:cargo/waybill-fixture-app@0.1.0"
-      ]
     }
   ],
   "dependencies": [
@@ -195,6 +189,10 @@
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":2}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"npm\",\"file\":\"legacy/package-lock.json\",\"reason\":\"unsupported-lockfile-version\"}]"
+      },
+      {
         "name": "waybill:os-release-missing-fields",
         "value": "[\"ID\",\"VERSION_ID\"]"
       },
@@ -216,7 +214,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "cataloger-failed: npm"
       },
       {
         "name": "waybill:workspaces-detected",

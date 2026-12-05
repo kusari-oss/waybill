@@ -31,17 +31,19 @@
 
 use super::Cataloger;
 use crate::scan_fs::package_db::{
-    bazel, cocoapods, composer, conan, dart, elixir, erlang, gem, gradle, haskell, kotlin_dsl, nix,
-    nuget, pants_jvm, pants_shell, scala, swift, vcpkg,
+    bazel, cargo, cocoapods, composer, conan, dart, elixir, erlang, gem, gradle, haskell, kotlin_dsl, nix,
+    npm, nuget, pants_jvm, pants_shell, scala, swift, vcpkg,
 };
 
 pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &haskell::HaskellCataloger,
     &erlang::ErlangCataloger,
     &scala::ScalaCataloger,
+    &cargo::CargoCataloger,
     &kotlin_dsl::KotlinDslCataloger,
     &gradle::GradleCataloger,
     &gem::GemCataloger,
+    &npm::NpmCataloger,
     &nuget::NugetCataloger,
     &pants_jvm::PantsJvmCataloger,
     &pants_shell::PantsShellCataloger,
@@ -55,3 +57,25 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &conan::ConanCataloger,
     &bazel::BazelCataloger,
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Spec 1692 (FR-008): a failed cataloger's completeness claims are
+    /// withheld for what it declares, so each built-in declares something.
+    #[test]
+    fn every_builtin_declares_what_it_covers() {
+        for c in BUILTIN_CATALOGERS {
+            let covers = c.covers();
+            assert!(!covers.is_empty(), "{} declares no ecosystem", c.id().as_str());
+            for e in covers {
+                assert!(
+                    !e.is_empty() && e.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit()),
+                    "{}: {e:?} is not a PURL type",
+                    c.id().as_str()
+                );
+            }
+        }
+    }
+}

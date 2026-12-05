@@ -55,6 +55,50 @@ Measured with C252 on a tree with an unreadable `.tar.xz`, a cargo project and a
 
 So neither drops such a row, and C255 following C252's path is expected to behave the same; T020 tests it directly.
 
+## Prediction for tree (c) after the change (T027, written before the run)
+
+Against (c)'s base-commit files, per format:
+
+| | Predicted |
+|---|---|
+| C255 `waybill:cataloger-failures` | added, value `[{"cataloger":"npm","file":"legacy/package-lock.json","reason":"unsupported-lockfile-version"}]` |
+| C104 `waybill:graph-completeness` | `complete` → `partial` |
+| C105 `waybill:graph-completeness-reason` | added: `cataloger-failed: npm` |
+| The root's dependency claim | CycloneDX: the record `{"aggregate":"complete","dependencies":["pkg:cargo/waybill-fixture-app@0.1.0"]}` is removed (or its aggregate is no longer `complete`). SPDX 3: the root's relationships lose `completeness: complete`. |
+| cargo `assemblies` | unchanged, `complete` (npm failed, not cargo; no npm component exists to lower) |
+| Components, relationships, hashes | unchanged |
+| Warnings | one line added: `cataloger failed; its results are not in the document` naming npm. npm's own line unchanged. |
+| Exit status | 0, unchanged |
+
+Nothing else changes. Trees (a), (b), (d), (e), (f) are byte-identical.
+
+### Result (2026-12-05, after npm moved)
+
+Normalised diff of the three regenerated documents and the warnings against the base-commit copies:
+
+| | Predicted | Observed |
+|---|---|---|
+| C255 | added, with the value above | as predicted, in all three formats |
+| C104 | `complete` → `partial` | as predicted, in all three formats |
+| C105 | added, `cataloger-failed: npm` | as predicted, in all three formats |
+| Root's own dependency record (CycloneDX) | removed | as predicted |
+| SPDX 3: the root's relationships lose `completeness: complete` | predicted | **not observed: mismatch** (see below) |
+| cargo `assemblies` | unchanged | unchanged |
+| Components, relationships, hashes | unchanged | unchanged |
+| Warnings | one line added | as predicted: `waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="npm" error=package-lock.json v1 not supported; regenerate with npm ≥7` |
+| Exit status | 0 | 0 |
+
+Changed lines: CycloneDX 16, SPDX 2.3 14, SPDX 3 18, warnings 1. No other line differs.
+
+**The one mismatch, and why the prediction was wrong.** In tree (c) the document's root is `pkg:cargo/waybill-fixture-app@0.1.0`, a cargo main module (with npm gone it is the only one, so root selection picks it). It is therefore also a member of the cargo ecosystem's claim, and cargo's dependency graph is complete. Spec 1677's rule, which this feature does not change, is that a main-module root that is in an ecosystem set takes the per-component claim. So:
+
+- the root-specific record (`{"aggregate":"complete","dependencies":[<root>]}`) is withdrawn, as designed;
+- the root keeps cargo's claim: in CycloneDX it is still listed in cargo's `complete` record, and in SPDX 3 its one `dependsOn` set keeps `completeness: complete`. The two formats agree.
+
+That is accurate about the component: the cargo package's own dependencies are all present. What the document cannot say per component, it says at document scope (C104 `partial`, C105, C255). The spec's FR-008 and SC-001 were reworded to state this; the stricter alternative (strip the root from every `complete` record whenever any cataloger failed) was not taken, because it would mark a complete dependency list incomplete.
+
+The control holds: tree (a) (no failure) still carries the root-specific `complete` record and is byte-identical to its baseline.
+
 ## Help text (FR-017)
 
 `waybill --help` and `waybill sbom scan --help` were saved from the base-commit binary (`NO_COLOR=1 COLUMNS=100`) outside the repository and are compared once, at the gate (T033). They are not a committed fixture: a permanent copy of the help text would fail on every later flag change.

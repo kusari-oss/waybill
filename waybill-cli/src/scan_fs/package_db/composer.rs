@@ -213,6 +213,10 @@ impl crate::scan_fs::catalog::Cataloger for ComposerCataloger {
         crate::scan_fs::walk_registry::ReaderId::COMPOSER
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["composer"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

@@ -173,6 +173,8 @@ pub struct ScanArtifacts<'a> {
     pub bundled_source_trees: Option<&'a str>,
     /// Spec 1683 (C252): archives not descended into, with their reasons.
     pub archives_not_opened: Option<&'a str>,
+    /// Spec 1692 (C255): catalogers whose results are not in the document.
+    pub cataloger_failures: &'a [crate::scan_fs::catalog::failures::CatalogFailure],
     /// Spec 1535 (C229): declared CMake downloads.
     pub declared_downloads: Option<&'a str>,
     /// Spec 1538 (C231): CMake fetch-declaration counts.
@@ -618,6 +620,7 @@ impl<'a> ScanArtifacts<'a> {
             self.integrity,
             self.closure_read_partial(),
             self.archives_not_opened.is_some(),
+            !self.cataloger_failures.is_empty(),
         )
     }
 

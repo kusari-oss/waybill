@@ -15,7 +15,7 @@ use waybill_common::resolution::{
 use waybill_common::types::purl::Purl;
 
 use super::facts::{FactDecl, Rule, DECLARED_FACTS};
-use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, PathClaims};
+use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, PathClaims, Reason};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
 
@@ -68,8 +68,12 @@ pub(crate) enum Behaviour {
     Facts,
     /// Entries and a fact no list declares.
     UndeclaredFact,
-    /// An error.
+    /// A recoverable error, about the first matched file when there is one.
     Fail,
+    /// A fatal error.
+    FailFatal,
+    /// `registration` returns an error.
+    FailRegistration,
 }
 
 pub(crate) struct Synthetic {
@@ -77,11 +81,18 @@ pub(crate) struct Synthetic {
     pub(crate) behaviour: Behaviour,
     /// Appended to on every `finalize`, so a test can read the order.
     pub(crate) order: Arc<Mutex<Vec<&'static str>>>,
+    /// What `covers()` returns.
+    pub(crate) covers: &'static [&'static str],
 }
 
 impl Synthetic {
     pub(crate) fn new(id: ReaderId, behaviour: Behaviour) -> Self {
-        Self { id, behaviour, order: Arc::default() }
+        Self { id, behaviour, order: Arc::default(), covers: &[] }
+    }
+
+    pub(crate) fn covering(mut self, covers: &'static [&'static str]) -> Self {
+        self.covers = covers;
+        self
     }
 }
 
@@ -195,7 +206,14 @@ impl Cataloger for Synthetic {
         self.id
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        self.covers
+    }
+
     fn registration(&self, _ctx: &CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
+        if self.behaviour == Behaviour::FailRegistration {
+            anyhow::bail!("waybill-fixture registration failure");
+        }
         let (file, on_file): (&str, crate::scan_fs::walk_registry::FileCallback) =
             if self.id == ID_A { (FILE_A, on_file_a) } else { (FILE_B, on_file_b) };
         Ok(ReaderRegistration {
@@ -222,7 +240,15 @@ impl Cataloger for Synthetic {
             .unwrap_or_default();
         found.sort();
         if self.behaviour == Behaviour::Fail {
-            return Err(CatalogError::new("waybill-fixture failure"));
+            let error = CatalogError::recoverable(Reason::UnsupportedLockfileVersion, "waybill-fixture failure");
+            return Err(match found.first() {
+                Some(path) => error.at(path),
+                None => error,
+            });
+        }
+        if self.behaviour == Behaviour::FailFatal {
+            let source = std::io::Error::other("waybill-fixture fatal failure");
+            return Err(CatalogError::fatal(Reason::UnsupportedLockfileVersion, &source));
         }
         let prefix = if self.id == ID_A { "waybill-fixture-a" } else { "waybill-fixture-b" };
         // Returned in reverse name order, so a test can tell "the order
