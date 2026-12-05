@@ -1,0 +1,1 @@
+waybill::scan_fs::package_db::cargo: cargo: detected divergent same-PURL Cargo.toml collision purl=pkg:cargo/waybill-fixture-twin@1.0.0 reason=DepsDiffer paths=["crates/waybill-fixture-twin/Cargo.toml", "mirrors/waybill-fixture-twin/Cargo.toml"]

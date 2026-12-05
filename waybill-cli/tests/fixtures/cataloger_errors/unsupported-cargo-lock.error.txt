@@ -1,0 +1,4 @@
+Error: scan failed for <root>
+
+Caused by:
+    unsupported Cargo.lock format version 9 at <root>/rust/Cargo.lock; supported versions: 1-4
