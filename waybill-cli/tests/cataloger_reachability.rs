@@ -80,21 +80,133 @@ fn sources() -> Vec<(PathBuf, String)> {
 }
 
 #[test]
-fn the_migrated_list_is_the_expected_twenty_four() {
+fn the_migrated_list_is_the_expected_twenty_nine() {
     assert_eq!(
         migrated(),
         [
             "bazel", "cargo", "cmake", "cocoapods", "composer", "conan", "dart", "elixir", "erlang", "gem",
-            "git_submodule", "gradle", "haskell", "installed_lib", "kotlin_dsl", "nix", "npm", "nuget",
-            "pants_jvm", "pants_shell", "pip", "scala", "swift", "vcpkg",
+            "git_submodule", "golang", "gradle", "haskell", "installed_lib", "ipk_file", "kotlin_dsl", "nix",
+            "npm", "nuget", "pants_go", "pants_jvm", "pants_shell", "pip", "rpm_file", "scala", "swift",
+            "vcpkg", "yocto",
         ]
     );
 }
 
-/// Spec 1693 (SC-004): the four readers' eight fields left the pilot's
-/// hand-carried output (18 fields before).
+/// Spec 1694: the call paths of the five readers that moved in that slice.
+/// They are not all `<module>::<function>(`, which is what `direct_calls`
+/// looks for: yocto's reader is `yocto::recipe::read`, golang's functions
+/// are under `golang::legacy` or re-exported, and some are passed as a
+/// function value with no call parenthesis.
+const SPEC_1694_CALL_PATHS: &[(&str, &str)] = &[
+    ("yocto", "yocto::registration"),
+    ("yocto", "yocto::extract_paths"),
+    ("yocto", "yocto::recipe::read("),
+    ("pants_go", "pants_go::registration"),
+    ("pants_go", "pants_go::extract_paths"),
+    ("pants_go", "pants_go::read("),
+    ("golang", "golang::read("),
+    ("golang", "golang::legacy::read("),
+    ("golang", "golang::legacy::registration"),
+    ("golang", "golang::legacy::extract_paths"),
+    ("rpm_file", "rpm_file::registration"),
+    ("ipk_file", "ipk_file::registration"),
+];
+
+/// Lines outside a reader's own module, and outside comments, that name
+/// one of its call paths.
+fn calls_by_path(files: &[(PathBuf, String)]) -> Vec<String> {
+    let mut found = Vec::new();
+    for (module, needle) in SPEC_1694_CALL_PATHS {
+        for (path, text) in files {
+            if in_module(path, module) {
+                continue;
+            }
+            for (n, line) in text.lines().enumerate() {
+                if !line.trim_start().starts_with("//") && line.contains(needle) {
+                    found.push(format!("{}:{}: {}", path.display(), n + 1, line.trim()));
+                }
+            }
+        }
+    }
+    found
+}
+
+/// Spec 1694 (FR-005, SC-004). Still called by name, and matched by no
+/// path above: `pants_go::enrich` (a later pass over the scan's result)
+/// and `yocto::manifest::read` (a reader that does not use the shared
+/// walk).
 #[test]
-fn the_pilot_output_has_ten_fields() {
+fn none_of_the_five_is_called_around_the_interface() {
+    let calls = calls_by_path(&sources());
+    assert!(calls.is_empty(), "called around the Cataloger trait:\n{}", calls.join("\n"));
+}
+
+/// Control: the search finds every direct call there was at the base
+/// commit (`9eddd9d5`, `package_db/mod.rs`; the 11 lines below are copied
+/// from it). A path it missed would make the test above pass unexamined.
+#[test]
+fn the_path_search_finds_every_call_there_was() {
+    let base = [
+        "    out.extend(yocto::recipe::read(",
+        "    out.extend(pants_go::read(rootfs, exclude_set));",
+        "    let (golang_entries, go_signals) = golang::read(",
+        "    if let Some(r) = register(\"ipk_file\", ipk_file::registration(rootfs, ipk_config)) {",
+        "        rpm_file::registration(rootfs, distro_version, rpm_config),",
+        "    if let Some(r) = register(\"pants_go\", pants_go::registration()) {",
+        "    if let Some(r) = register(\"golang\", golang::legacy::registration()) {",
+        "    if let Some(r) = register(\"yocto_layers\", yocto::registration()) {",
+        "        .map(|reg| pants_go::extract_paths(reg).build_files)",
+        "        .map(|reg| golang::legacy::extract_paths(reg).go_mod_paths)",
+        "        .map(yocto::extract_paths)",
+    ];
+    for line in base {
+        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        assert_eq!(calls_by_path(&fake).len(), 1, "not found, or found twice: {line}");
+    }
+    // A comment naming a path, and the two passes that stay, are not calls.
+    for line in [
+        "    // `golang::read(` used to be called here",
+        "    crate::scan_fs::package_db::pants_go::enrich(",
+        "    out.extend(yocto::manifest::read(rootfs));",
+    ] {
+        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        assert!(calls_by_path(&fake).is_empty(), "{line}");
+    }
+    // A reader's own module may name its own functions.
+    let own = vec![(src().join("scan_fs/package_db/golang/legacy.rs"), "golang::legacy::registration()".to_string())];
+    assert!(calls_by_path(&own).is_empty());
+}
+
+/// Spec 1694 (FR-009): the Go reader takes the options a flag sets from
+/// the `CatalogContext`. No file of the reader reads one of those
+/// variables. (`WAYBILL_OFFLINE` stays read in the graph resolver:
+/// `specs/1694-five-readers-on-trait/measurements/environment.md`.)
+#[test]
+fn the_go_reader_reads_no_flag_set_option() {
+    let moved = ["WAYBILL_NO_GO_PROXY_FETCH", "WAYBILL_WARM_GO_CACHE_MODE", "WAYBILL_WARM_GO_CACHE_CONCURRENCY"];
+    let reads = |text: &str| -> Vec<&str> {
+        moved
+            .into_iter()
+            .filter(|name| text.contains(&format!("env::var(\"{name}\"")) || text.contains(&format!("env::var_os(\"{name}\"")))
+            .collect()
+    };
+    let golang = src().join("scan_fs/package_db/golang");
+    let offenders: Vec<String> = sources()
+        .into_iter()
+        .filter(|(p, text)| p.starts_with(&golang) && !reads(text).is_empty())
+        .map(|(p, _)| p.display().to_string())
+        .collect();
+    assert!(offenders.is_empty(), "the Go reader reads a flag-set variable: {offenders:?}");
+    // Control: the search finds all three where the context is built.
+    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    assert_eq!(reads(&context), moved, "the control found less than the three in catalog/context.rs");
+}
+
+/// Spec 1693 and 1694 (SC-004): what the pilot still carries by hand is
+/// the catalog, and the two readers that wait for claims as an input
+/// (18 fields before spec 1693, 10 before spec 1694).
+#[test]
+fn the_pilot_output_has_three_fields() {
     let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
     let body = text.split("struct SharedPilotOutput {").nth(1).unwrap().split("\n}\n").next().unwrap();
     let fields: Vec<&str> = body
@@ -103,10 +215,7 @@ fn the_pilot_output_has_ten_fields() {
         .filter(|l| !l.starts_with("//") && l.contains(": ") && l.ends_with(','))
         .filter_map(|l| l.split(':').next())
         .collect();
-    assert_eq!(fields.len(), 10, "{fields:?}");
-    for gone in ["pip", "cmake", "cmake_fetches", "git_submodule", "git_submodule_dirs", "installed_lib"] {
-        assert!(!fields.contains(&gone), "{gone} is still carried by hand");
-    }
+    assert_eq!(fields, ["catalog", "maven_paths", "go_binary_candidate_paths"]);
 }
 
 /// Spec 1693: the CMake reader takes `--include-vendored` from the

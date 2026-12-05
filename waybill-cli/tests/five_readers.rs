@@ -424,7 +424,8 @@ fn a_tree_with_none_of_the_five_is_unchanged() {
 /// SC-005.
 #[test]
 fn three_scans_of_each_tree_are_identical() {
-    let builders: [(&str, fn(&Path)); 4] =
+    type Builder = fn(&Path);
+    let builders: [(&str, Builder); 4] =
         [("go", go_tree), ("yocto", yocto_tree), ("pants-go", pants_go_tree), ("package-files", package_files_tree)];
     for (name, build) in builders {
         let (_dir, root) = tree(build);

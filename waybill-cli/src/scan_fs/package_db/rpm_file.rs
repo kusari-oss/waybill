@@ -285,7 +285,37 @@ fn on_rpm_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// inputs the legacy `read()` accepts (`rootfs` + `distro_version` +
 /// `config`), computes the per-scan `os_release_id`, and packs
 /// everything into the state slot.
-pub(crate) fn registration(
+/// Spec 1694: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct RpmFileCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for RpmFileCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::RPM_FILE
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["rpm"]
+    }
+
+    fn registration(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration(ctx.root, ctx.distro_version, ctx.rpm)
+    }
+
+    fn finalize(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // Its entries are produced during the walk; the dispatcher puts
+        // them in front of this output (`contracts/walk-entries.md`).
+        Ok(crate::scan_fs::catalog::CatalogOutput::default())
+    }
+}
+
+fn registration(
     rootfs: &Path,
     distro_version: Option<&str>,
     config: &RpmReaderConfig,

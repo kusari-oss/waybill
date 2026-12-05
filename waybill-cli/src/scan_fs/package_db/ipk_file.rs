@@ -114,7 +114,37 @@ fn on_ipk_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// Build the `ReaderRegistration` for this reader. Takes the same
 /// inputs the legacy `read()` accepts (`rootfs` + `config`), computes
 /// the per-scan `distro_tag`, and packs both into the state slot.
-pub(crate) fn registration(
+/// Spec 1694: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct IpkFileCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for IpkFileCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::IPK_FILE
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["opkg"]
+    }
+
+    fn registration(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration(ctx.root, &IpkReaderConfig::default())
+    }
+
+    fn finalize(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // Its entries are produced during the walk; the dispatcher puts
+        // them in front of this output (`contracts/walk-entries.md`).
+        Ok(crate::scan_fs::catalog::CatalogOutput::default())
+    }
+}
+
+fn registration(
     rootfs: &Path,
     config: &IpkReaderConfig,
 ) -> anyhow::Result<ReaderRegistration> {

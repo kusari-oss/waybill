@@ -1697,7 +1697,7 @@ fn read_all_with(
         offline: _,
         include_vendored: _,
         inputs: _,
-        rpm: rpm_config,
+        rpm: _,
         go: _,
         distro_version: _,
     } = *ctx;
@@ -1887,16 +1887,15 @@ fn read_all_with(
     //
     // Both rpm + ipk configs must be built up-front here so the shared
     // registry can pack them into their state slots.
-    let ipk_config = ipk_file::IpkReaderConfig::default();
+    // Spec 1694: the catalogers run with a context that holds the
+    // distribution version read above (the rpm-file reader takes it).
+    let with_distro = crate::scan_fs::catalog::CatalogContext { distro_version: distro_version.as_deref(), ..*ctx };
     let mut shared_pilot = run_shared_walker_pilot(
-        ctx,
+        &with_distro,
         catalogers,
         declared_facts,
         rootfs,
         exclude_set,
-        distro_version.as_deref(),
-        &ipk_config,
-        rpm_config,
         &mut diagnostics,
         no_binary_scan,
     )?;
@@ -2121,8 +2120,8 @@ fn read_all_with(
     // earlier, before the pip splice). Order preserved to minimize
     // diff surface + preserve any read_all-scoped positional
     // dependencies with non-migrated readers.
-    out.extend(std::mem::take(&mut shared_pilot.rpm));
-    out.extend(std::mem::take(&mut shared_pilot.ipk));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::RPM_FILE));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::IPK_FILE));
 
     // Milestone 188 (#455) — Helm chart reader. Auto-detects
     // `<rootfs>/Chart.yaml` presence per research §R1. `HelmRenderMode`
@@ -2592,8 +2591,6 @@ struct SharedPilotOutput {
     /// Spec 1689: the output of every reader that runs through the
     /// `Cataloger` trait, stamped with its cataloger.
     catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
-    ipk: Vec<PackageDbEntry>,
-    rpm: Vec<PackageDbEntry>,
     /// T039 (2026-08-23): maven paths threaded to `maven::finalize()`
     /// in `read_all` (replaced the legacy `maven::read_with_claims`
     /// call site). `Some(paths)` when the pilot ran + the maven reader
@@ -2615,10 +2612,6 @@ struct SharedPilotOutput {
 fn build_pilot_registry(
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
     catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
-    rootfs: &Path,
-    distro_version: Option<&str>,
-    ipk_config: &ipk_file::IpkReaderConfig,
-    rpm_config: &rpm_file::RpmReaderConfig,
     skip_go_binary: bool,
 ) -> Result<
     (
@@ -2690,13 +2683,10 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::SCALA).and_then(|reg| register("scala", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("ipk_file", ipk_file::registration(rootfs, ipk_config)) {
+    if let Some(r) = pinned(ReaderId::IPK_FILE).and_then(|reg| register("ipk_file", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register(
-        "rpm_file",
-        rpm_file::registration(rootfs, distro_version, rpm_config),
-    ) {
+    if let Some(r) = pinned(ReaderId::RPM_FILE).and_then(|reg| register("rpm_file", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::PIP).and_then(|reg| register("pip", reg)) {
@@ -2848,6 +2838,8 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::YOCTO_LAYERS,
         ReaderId::PANTS_GO,
         ReaderId::GOLANG,
+        ReaderId::RPM_FILE,
+        ReaderId::IPK_FILE,
     ]
 };
 
@@ -2876,9 +2868,6 @@ fn run_shared_walker_pilot(
     declared_facts: &[&str],
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
-    distro_version: Option<&str>,
-    ipk_config: &ipk_file::IpkReaderConfig,
-    rpm_config: &rpm_file::RpmReaderConfig,
     diagnostics: &mut ScanDiagnostics,
     no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
 ) -> Result<SharedPilotOutput, crate::scan_fs::catalog::CatalogError> {
@@ -2909,10 +2898,6 @@ fn run_shared_walker_pilot(
     let registry = build_pilot_registry(
         ctx,
         catalogers,
-        rootfs,
-        distro_version,
-        ipk_config,
-        rpm_config,
         skip_go_binary,
     );
     let (registry, registration_failures) = match registry {
@@ -2966,15 +2951,8 @@ fn run_shared_walker_pilot(
         .map(|reg| go_binary::extract_paths(reg).candidate_paths)
         .unwrap_or_default();
 
-    // Ipk / rpm push entries directly in-callback; already in the walker's
-    // per-reader output map.
-    let ipk_entries = per_reader.remove(&ReaderId::IPK_FILE).unwrap_or_default();
-    let rpm_entries = per_reader.remove(&ReaderId::RPM_FILE).unwrap_or_default();
-
     Ok(SharedPilotOutput {
         catalog,
-        ipk: ipk_entries,
-        rpm: rpm_entries,
         maven_paths,
         go_binary_candidate_paths,
     })
@@ -4560,7 +4538,7 @@ mod catalog_tests {
                 // Spec 1693.
                 "pip", "git-submodule", "installed-lib", "cmake",
                 // Spec 1694.
-                "yocto_layers", "pants_go", "golang",
+                "yocto_layers", "pants_go", "golang", "rpm_file", "ipk_file",
             ]
         );
     }
@@ -4587,10 +4565,6 @@ mod catalog_tests {
         let registry = build_pilot_registry(
             &ctx,
             BUILTIN_CATALOGERS,
-            dir.path(),
-            None,
-            &ipk_file::IpkReaderConfig::default(),
-            &rpm_file::RpmReaderConfig { cap_bytes: 0, distro_override: None },
             false,
         )
         .unwrap()
@@ -4605,10 +4579,6 @@ mod catalog_tests {
         assert!(build_pilot_registry(
             &ctx,
             &list,
-            dir.path(),
-            None,
-            &ipk_file::IpkReaderConfig::default(),
-            &rpm_file::RpmReaderConfig { cap_bytes: 0, distro_override: None },
             false,
         )
         .is_err());
@@ -4933,6 +4903,28 @@ mod catalog_tests {
             ]
         );
         assert_eq!(r.cataloger_failures[1].ecosystems, ["generic", "github"]);
+    }
+
+    /// Spec 1694 (FR-007): entries a cataloger pushes during the walk are
+    /// part of its output. They reach the result when it succeeds, and are
+    /// discarded with a recorded failure when it does not.
+    #[test]
+    fn entries_pushed_during_the_walk_follow_their_cataloger() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let facts = crate::scan_fs::catalog::testing::test_facts();
+        let pushed = |r: &DbScanResult| r.entries.iter().filter(|e| e.name == "waybill-fixture-pushed").count();
+
+        let ok = Synthetic::new(ID_A, Behaviour::PushesDuringWalk);
+        let r = read_all_with(&ctx, &with_synthetic(&ok), &facts).unwrap();
+        assert_eq!(pushed(&r), 1, "{:?}", purls(&r));
+        assert!(r.cataloger_failures.is_empty());
+
+        let failing = Synthetic::new(ID_A, Behaviour::PushesThenFails);
+        let r = read_all_with(&ctx, &with_synthetic(&failing), &facts).unwrap();
+        assert_eq!(pushed(&r), 0, "a failed cataloger kept an entry: {:?}", purls(&r));
+        assert_eq!(r.cataloger_failures.len(), 1);
     }
 
     /// Spec 1692 (FR-010): an undeclared fact is a recorded failure.
