@@ -1,23 +1,74 @@
 {
   "bomFormat": "CycloneDX",
-  "components": [],
+  "components": [
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-app@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"app\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"app\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-app@1.0.0",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    }
+  ],
   "compositions": [
     {
       "aggregate": "complete",
       "assemblies": [
+        "pkg:pypi/waybill-fixture-app@1.0.0"
+      ],
+      "dependencies": [
         "pkg:pypi/waybill-fixture-app@1.0.0"
       ]
     },
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "pkg:pypi/waybill-fixture-app@1.0.0"
+        "waybill-fixture-root@0.0.0"
       ]
     },
     {
       "aggregate": "incomplete",
       "dependencies": [
-        "pkg:pypi/waybill-fixture-app@1.0.0"
+        "waybill-fixture-root@0.0.0"
       ]
     }
   ],
@@ -25,6 +76,12 @@
     {
       "dependsOn": [],
       "ref": "pkg:pypi/waybill-fixture-app@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:pypi/waybill-fixture-app@1.0.0"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
     }
   ],
   "metadata": {
@@ -34,37 +91,11 @@
       }
     ],
     "component": {
-      "bom-ref": "pkg:pypi/waybill-fixture-app@1.0.0",
-      "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*",
-      "name": "waybill-fixture-app",
-      "properties": [
-        {
-          "name": "waybill:component-role",
-          "value": "main-module"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:source-files",
-          "value": "[\"app\"]"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\"app\"]"
-        },
-        {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*\"]"
-        }
-      ],
-      "purl": "pkg:pypi/waybill-fixture-app@1.0.0",
-      "supplier": {
-        "name": "PyPI"
-      },
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
       "type": "application",
-      "version": "1.0.0"
+      "version": "0.0.0"
     },
     "licenses": [
       {
@@ -114,6 +145,10 @@
       {
         "name": "waybill:trace-integrity-kprobe-attach-failures",
         "value": "[]"
+      },
+      {
+        "name": "waybill:root-selection-heuristic",
+        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\",\"lost-catalogers\":[\"npm\"]}"
       },
       {
         "name": "waybill:graph-completeness",

@@ -35,24 +35,39 @@
       "comment": "Scope: manifest (declared transitives included). Observed lifecycle phases: pre-build. Per-component scope detail in waybill:sbom-tier annotations.",
       "creationInfo": "<masked>",
       "dataLicense": "https://spdx.org/licenses/CC0-1.0",
-      "name": "waybill-fixture-app 0.1.0",
+      "name": "Waybill source scan (identity unavailable)",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GL2W7SKEUYUEEF5F"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "SpdxDocument"
     },
     {
       "creationInfo": "<masked>",
-      "name": "waybill-fixture-app 0.1.0",
+      "name": "Waybill source scan (identity unavailable)",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GL2W7SKEUYUEEF5F"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS"
       ],
       "software_sbomType": [
         "source"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/sbom",
       "type": "software_Sbom"
+    },
+    {
+      "creationInfo": "<masked>",
+      "externalIdentifier": [
+        {
+          "externalIdentifierType": "packageUrl",
+          "identifier": "pkg:generic/waybill-fixture-root@0.0.0",
+          "type": "ExternalIdentifier"
+        }
+      ],
+      "name": "waybill-fixture-root",
+      "software_packageUrl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "software_packageVersion": "0.0.0",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
+      "type": "software_Package"
     },
     {
       "creationInfo": "<masked>",
@@ -84,10 +99,11 @@
       "type": "Organization"
     },
     {
+      "completeness": "incomplete",
       "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>",
-      "relationshipType": "describes",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-ORUE5DR3BICB3FWR",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-SBQCDPMSEU7FRHBB",
       "to": [
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GL2W7SKEUYUEEF5F"
       ],
@@ -123,6 +139,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-BWIADBY7IITXQRCW",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-role\",\"value\":\"main-module\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GL2W7SKEUYUEEF5F",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-CGDLV7BL6ALC57M7",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:root-selection-heuristic\",\"value\":{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\",\"lost-catalogers\":[\"npm\"]}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

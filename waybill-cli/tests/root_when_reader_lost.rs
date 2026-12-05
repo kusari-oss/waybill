@@ -161,6 +161,10 @@ fn fixtures() -> PathBuf {
 }
 
 fn check(name: &str, actual: &str) {
+    // The two annotations root selection reads are never emitted.
+    for key in ["waybill:root-uncontained-losses", "waybill:manifest-dir"] {
+        assert!(!actual.contains(key), "{name}: the internal key {key} reached a document");
+    }
     let path = fixtures().join(name);
     if std::env::var_os("WAYBILL_UPDATE_ROOT_WHEN_READER_LOST_BASELINE").is_some() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -269,10 +273,94 @@ fn agree(name: &str, run: &Run) {
     assert!(!root.is_empty(), "{name}: the CycloneDX document names no root");
     assert_eq!(spdx_root(&run.spdx), root, "{name}: SPDX 2.3 names a different root");
     assert_eq!(spdx3_root(&run.spdx3), root, "{name}: SPDX 3 names a different root");
+    // Every package is in all three, the root included: a project that is
+    // not the root must still be in the document.
+    let mut cdx: Vec<String> = cdx_purls(&run.cdx);
+    cdx.push(root.clone());
+    cdx.sort();
+    cdx.dedup();
+    assert_eq!(spdx_purls(&run.spdx), cdx, "{name}: SPDX 2.3 holds different packages");
+    assert_eq!(spdx3_purls(&run.spdx3), cdx, "{name}: SPDX 3 holds different packages");
     // CycloneDX carries the record as a JSON string, SPDX as the JSON itself.
     let record: Option<Value> = cdx_row(&run.cdx, HEURISTIC).map(|v| serde_json::from_str(&v).unwrap());
     assert_eq!(spdx_row(&run.spdx, HEURISTIC), record, "{name}: SPDX 2.3 carries a different record");
     assert_eq!(spdx_row(&run.spdx3, HEURISTIC), record, "{name}: SPDX 3 carries a different record");
+}
+
+fn cdx_purls(doc: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut stack: Vec<&Value> = doc["components"].as_array().into_iter().flatten().collect();
+    while let Some(c) = stack.pop() {
+        if let Some(p) = c["purl"].as_str() {
+            out.push(p.to_string());
+        }
+        stack.extend(c["components"].as_array().into_iter().flatten());
+    }
+    out.sort();
+    out
+}
+
+fn spdx_purls(doc: &Value) -> Vec<String> {
+    let mut out: Vec<String> = doc["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            p["externalRefs"].as_array()?.iter().find(|r| r["referenceType"] == "purl")?["referenceLocator"]
+                .as_str()
+                .map(str::to_string)
+        })
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn spdx3_purls(doc: &Value) -> Vec<String> {
+    let mut out: Vec<String> = doc["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e["software_packageUrl"].as_str().map(str::to_string))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+const LOST_RECORD: &str = r#"{"confidence":0.3,"heuristic":"synthetic-placeholder","lost-catalogers":["npm"]}"#;
+
+/// The root was not inferred: the placeholder, the reason recorded, and
+/// (spec 1692) no `complete` claim for the root's dependency list. The
+/// scan command's own selection agrees: its warning names the placeholder.
+fn assert_not_inferred(run: &Run, survivors: &[&str]) {
+    assert_eq!(cdx_root(&run.cdx), PLACEHOLDER);
+    assert_eq!(cdx_row(&run.cdx, HEURISTIC).as_deref(), Some(LOST_RECORD));
+    let purls = cdx_purls(&run.cdx);
+    for survivor in survivors {
+        assert!(purls.iter().any(|p| p.starts_with(survivor)), "{survivor} is not in the document: {purls:?}");
+    }
+    let root = run.cdx["metadata"]["component"]["bom-ref"].as_str().unwrap();
+    let claims: Vec<&str> = run.cdx["compositions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["dependencies"].as_array().is_some_and(|d| d.iter().any(|x| x == root)))
+        .filter_map(|c| c["aggregate"].as_str())
+        .collect();
+    assert_eq!(claims, ["incomplete"], "the root's dependency list");
+    assert!(
+        run.warnings.iter().any(|w| w.contains(&format!("selected={PLACEHOLDER}"))),
+        "the scan command's own selection is not the placeholder: {:?}",
+        run.warnings
+    );
+}
+
+/// The root was inferred as before: no trace of the feature.
+fn assert_inferred(run: &Run, root_prefix: &str) {
+    assert!(cdx_root(&run.cdx).starts_with(root_prefix), "{}", cdx_root(&run.cdx));
+    assert!(!cdx_row(&run.cdx, HEURISTIC).is_some_and(|v| v.contains("lost-catalogers")));
+    assert!(!run.warnings.iter().any(|w| w.contains(&format!("selected={PLACEHOLDER}"))), "{:?}", run.warnings);
 }
 
 fn lost_npm(run: &Run) -> bool {
@@ -303,6 +391,7 @@ fn a_reproduction_control_with_every_lockfile_readable() {
 fn a_reproduction_with_a_lost_sibling() {
     let run = case("a-lost", reproduction);
     assert!(lost_npm(&run), "control: the npm reader is lost");
+    assert_not_inferred(&run, &["pkg:cargo/waybill-fixture-app@"]);
 }
 
 // ---- (b) the single-project rule -----------------------------------------
@@ -311,7 +400,7 @@ fn a_reproduction_with_a_lost_sibling() {
 fn b_single_project_control() {
     let run = case("b-control", |root| python(root, "app", "waybill-fixture-app"));
     assert!(!lost_npm(&run));
-    assert!(cdx_root(&run.cdx).starts_with("pkg:pypi/waybill-fixture-app@"), "{}", cdx_root(&run.cdx));
+    assert_inferred(&run, "pkg:pypi/waybill-fixture-app@");
 }
 
 #[test]
@@ -321,6 +410,7 @@ fn b_single_project_with_a_loss_beside_it() {
         npm_v1(root, "other");
     });
     assert!(lost_npm(&run));
+    assert_not_inferred(&run, &["pkg:pypi/waybill-fixture-app@"]);
 }
 
 // ---- (c)-(f) what was lost lies beneath the project ------------------------
@@ -332,7 +422,7 @@ fn c_project_at_the_root_with_a_stray_lockfile_beneath() {
         npm_v1(root, "third_party/x");
     });
     assert!(lost_npm(&run));
-    assert!(cdx_root(&run.cdx).starts_with("pkg:pypi/waybill-fixture-app@"), "{}", cdx_root(&run.cdx));
+    assert_inferred(&run, "pkg:pypi/waybill-fixture-app@");
 }
 
 #[test]
@@ -342,7 +432,7 @@ fn d_project_one_down_with_a_stray_lockfile_beneath() {
         npm_v1(root, "app/third_party/x");
     });
     assert!(lost_npm(&run));
-    assert!(cdx_root(&run.cdx).starts_with("pkg:pypi/waybill-fixture-app@"), "{}", cdx_root(&run.cdx));
+    assert_inferred(&run, "pkg:pypi/waybill-fixture-app@");
 }
 
 #[test]
@@ -352,7 +442,7 @@ fn e_stray_lockfile_in_the_projects_own_directory() {
         npm_v1(root, "app");
     });
     assert!(lost_npm(&run));
-    assert!(cdx_root(&run.cdx).starts_with("pkg:pypi/waybill-fixture-app@"), "{}", cdx_root(&run.cdx));
+    assert_inferred(&run, "pkg:pypi/waybill-fixture-app@");
 }
 
 #[test]
@@ -362,7 +452,7 @@ fn f_cargo_crate_at_the_root_with_a_stray_lockfile_beneath() {
         npm_v1(root, "third_party/x");
     });
     assert!(lost_npm(&run));
-    assert!(cdx_root(&run.cdx).starts_with("pkg:cargo/waybill-fixture-app@"), "{}", cdx_root(&run.cdx));
+    assert_inferred(&run, "pkg:cargo/waybill-fixture-app@");
 }
 
 // ---- (g) the tiebreakers ---------------------------------------------------
@@ -391,6 +481,7 @@ fn g_longest_common_prefix_with_a_loss_outside_the_pick() {
         npm_v1(root, "other");
     });
     assert!(lost_npm(&run));
+    assert_not_inferred(&run, &["pkg:golang/example.invalid/waybill-fixture/svc@", "pkg:golang/example.invalid/waybill-fixture/gen@"]);
 }
 
 fn repo_root(root: &Path) {
@@ -413,7 +504,7 @@ fn g_repo_root_with_a_loss_elsewhere() {
         npm_v1(root, "other");
     });
     assert!(lost_npm(&run));
-    assert!(cdx_root(&run.cdx).starts_with("pkg:pypi/waybill-fixture-app@"), "{}", cdx_root(&run.cdx));
+    assert_inferred(&run, "pkg:pypi/waybill-fixture-app@");
 }
 
 fn ecosystem_priority(root: &Path) {

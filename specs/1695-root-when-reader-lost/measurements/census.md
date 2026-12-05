@@ -29,3 +29,7 @@ Every corpus scan names its root (`corpus_harness_195/harness.rs:291`), so the g
 | rust-ripgrep | `pkg:cargo/ripgrep@14.1.1` | `{"confidence":0.95,"heuristic":"repo-root-main-module"}` |
 
 By rule: repo-root 7; no record (one main module, or none) 8; placeholder with a record 2. No target reaches the ecosystem-priority or longest-common-prefix rule, and none has a lost reader.
+
+## On the branch
+
+Run again after the change (`eca7c929`-descended branch head at the time: the commit that adds the rule). The table is identical, line for line, to the one above: the same root and the same record on all 17 targets (SC-003).

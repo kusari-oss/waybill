@@ -174,6 +174,32 @@ pub struct RootSelectionResult {
     /// (b) override fired (no loser),
     /// (c) zero main-modules detected (nothing to lose).
     pub losers: Vec<Purl>,
+    /// Spec 1695: the catalogers whose loss kept the root from being
+    /// inferred. Non-empty only when a project was not a candidate because
+    /// it does not contain what the scan lost, and the result is a
+    /// fallback (the placeholder or the Maven coordinate).
+    pub lost_catalogers: Vec<String>,
+}
+
+impl RootSelectionResult {
+    /// The value of the root-selection record
+    /// (`waybill:root-selection-heuristic`), or `None` when the document
+    /// carries none: a root that was told, or inferred with nothing left
+    /// over. One function for the three formats, so they cannot differ.
+    pub fn record(&self) -> Option<serde_json::Value> {
+        let h = self.heuristic?;
+        if self.losers.is_empty() {
+            return None;
+        }
+        let mut value = serde_json::json!({
+            "heuristic": h.name(),
+            "confidence": h.confidence(),
+        });
+        if !self.lost_catalogers.is_empty() {
+            value["lost-catalogers"] = serde_json::json!(self.lost_catalogers);
+        }
+        Some(value)
+    }
 }
 
 /// Public entry point implementing FR-002..FR-004 + FR-008 + FR-009.
@@ -236,6 +262,7 @@ pub fn select_root(
             subject: ResolvedRootSubject::OperatorOverride,
             heuristic: None,
             losers: Vec::new(),
+            lost_catalogers: Vec::new(),
         };
     }
 
@@ -274,6 +301,7 @@ pub fn select_root(
                 .copied()
                 .map(|i| components[i].purl.clone())
                 .collect(),
+            lost_catalogers: Vec::new(),
         };
     }
 
@@ -294,6 +322,7 @@ pub fn select_root(
                 .filter(|&i| i != picked)
                 .map(|i| components[i].purl.clone())
                 .collect(),
+            lost_catalogers: Vec::new(),
         };
     }
 
@@ -304,15 +333,65 @@ pub fn select_root(
                 subject: ResolvedRootSubject::MainModule(picked),
                 heuristic: Some(RootSelectionHeuristic::WorkspaceRoot),
                 losers: main_modules.iter().map(|&i| components[i].purl.clone()).collect(),
+                lost_catalogers: Vec::new(),
             };
         }
     }
 
+    // Spec 1695 (#1851) — every rule below infers the subject from which
+    // projects the scan found, so each assumes the scan saw them all. The
+    // rules run exactly as before; then, if the project they chose is one
+    // `mark_uncontained` marked (it does not contain everything the scan
+    // lost, so an unseen project may be its sibling or its parent), the
+    // choice is withdrawn and the root is the fallback, with every project
+    // listed as not chosen and the lost catalogers named. With no mark, or
+    // a choice that is not marked, nothing changes.
+    let inferred = infer_root(components, &main_modules, scan_target_coord, target_name, target_version);
+    let ResolvedRootSubject::MainModule(picked) = inferred.subject else {
+        return inferred;
+    };
+    let lost_catalogers = uncontained_losses(&components[picked]);
+    if lost_catalogers.is_empty() {
+        return inferred;
+    }
+    let losers: Vec<Purl> = main_modules.iter().map(|&i| components[i].purl.clone()).collect();
+    if scan_target_coord.is_some() {
+        RootSelectionResult {
+            subject: ResolvedRootSubject::MavenCoord,
+            heuristic: Some(RootSelectionHeuristic::MavenScanTargetCoord),
+            losers,
+            lost_catalogers,
+        }
+    } else {
+        RootSelectionResult {
+            subject: ResolvedRootSubject::SyntheticPlaceholder {
+                name: target_name.to_string(),
+                version: target_version.to_string(),
+            },
+            heuristic: Some(RootSelectionHeuristic::SyntheticPlaceholder),
+            losers,
+            lost_catalogers,
+        }
+    }
+}
+
+/// The rules of [`select_root`] that infer the subject from which projects
+/// the scan found: the single-project rule, the repo-root,
+/// ecosystem-priority and longest-common-prefix tiebreakers, and the
+/// fallbacks.
+fn infer_root(
+    components: &[ResolvedComponent],
+    main_modules: &[usize],
+    scan_target_coord: Option<&ScanTargetCoord>,
+    target_name: &str,
+    target_version: &str,
+) -> RootSelectionResult {
     if main_modules.len() == 1 {
         return RootSelectionResult {
             subject: ResolvedRootSubject::MainModule(main_modules[0]),
             heuristic: None,
             losers: Vec::new(),
+            lost_catalogers: Vec::new(),
         };
     }
 
@@ -324,6 +403,7 @@ pub fn select_root(
                 subject: ResolvedRootSubject::MavenCoord,
                 heuristic: Some(RootSelectionHeuristic::MavenScanTargetCoord),
                 losers: Vec::new(),
+                lost_catalogers: Vec::new(),
             }
         } else {
             RootSelectionResult {
@@ -333,6 +413,7 @@ pub fn select_root(
                 },
                 heuristic: Some(RootSelectionHeuristic::SyntheticPlaceholder),
                 losers: Vec::new(),
+                lost_catalogers: Vec::new(),
             }
         };
     }
@@ -362,6 +443,7 @@ pub fn select_root(
             subject: ResolvedRootSubject::MainModule(picked),
             heuristic: Some(RootSelectionHeuristic::RepoRoot),
             losers: losers(picked),
+                lost_catalogers: Vec::new(),
         };
     }
 
@@ -373,6 +455,7 @@ pub fn select_root(
                 subject: ResolvedRootSubject::MainModule(picked),
                 heuristic: Some(RootSelectionHeuristic::EcosystemPriority),
                 losers: losers(picked),
+                lost_catalogers: Vec::new(),
             };
         }
     }
@@ -380,11 +463,12 @@ pub fn select_root(
     // Ladder branch 5 — FR-004 longest common path prefix among ALL
     // main-modules (only reached when workspace_root_modules is empty).
     if workspace_root_modules.is_empty() {
-        if let Some(picked) = pick_by_lcp(&main_modules, components) {
+        if let Some(picked) = pick_by_lcp(main_modules, components) {
             return RootSelectionResult {
                 subject: ResolvedRootSubject::MainModule(picked),
                 heuristic: Some(RootSelectionHeuristic::LongestCommonPrefix),
                 losers: losers(picked),
+                lost_catalogers: Vec::new(),
             };
         }
     }
@@ -402,6 +486,7 @@ pub fn select_root(
             subject: ResolvedRootSubject::MavenCoord,
             heuristic: Some(RootSelectionHeuristic::MavenScanTargetCoord),
             losers: all_losers,
+            lost_catalogers: Vec::new(),
         }
     } else {
         RootSelectionResult {
@@ -411,6 +496,7 @@ pub fn select_root(
             },
             heuristic: Some(RootSelectionHeuristic::SyntheticPlaceholder),
             losers: all_losers,
+            lost_catalogers: Vec::new(),
         }
     }
 }
@@ -603,6 +689,143 @@ fn longest_common_path_prefix(paths: &[PathBuf]) -> PathBuf {
     out
 }
 
+/// Spec 1695 (#1851): on a main module that does not contain every project
+/// the scan lost, the catalogers concerned (a sorted JSON array). Written by
+/// [`mark_uncontained`], read by [`select_root`], never emitted.
+pub const UNCONTAINED_LOSSES_KEY: &str = "waybill:root-uncontained-losses";
+
+/// Spec 1695: a main module's own directory, when its recorded source file
+/// does not locate it. The cargo reader sets it: a crate records its
+/// workspace's `Cargo.lock`, which every member shares. The value is a
+/// `path+file://<absolute directory>` marker. Never emitted.
+pub const MANIFEST_DIR_KEY: &str = "waybill:manifest-dir";
+
+/// Whether [`mark_uncontained`] marked this component: it is a main module
+/// that no rule may infer as the subject of this scan.
+pub(crate) fn is_uncontained(c: &ResolvedComponent) -> bool {
+    !uncontained_losses(c).is_empty()
+}
+
+fn uncontained_losses(c: &ResolvedComponent) -> Vec<String> {
+    c.extra_annotations
+        .get(UNCONTAINED_LOSSES_KEY)
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
+fn first_source_path(c: &ResolvedComponent) -> Option<String> {
+    c.evidence.source_file_paths.first().cloned().or_else(|| {
+        c.extra_annotations.get("waybill:source-files").and_then(|v| match v {
+            serde_json::Value::String(s) => Some(s.clone()),
+            serde_json::Value::Array(arr) => arr.first().and_then(|x| x.as_str()).map(str::to_string),
+            _ => None,
+        })
+    })
+}
+
+/// A main module's own directory, relative to the scan root and
+/// `/`-separated; `""` is the scan root. `None` when what its reader
+/// recorded does not locate it.
+///
+/// A component merged out of an opened archive is located by its rewritten
+/// path (`<archive>!/<member>`); the cargo hint on it is a path in the inner
+/// scan and is not used.
+pub(crate) fn own_directory(
+    c: &ResolvedComponent,
+    scan_roots: &[PathBuf],
+    mode: crate::scan_fs::ScanMode,
+) -> Option<String> {
+    let source = first_source_path(c)?;
+    // A directory marker holds an absolute path, in whichever form of the
+    // scan root its reader was given; both forms are tried.
+    let derive = |path: &str| {
+        scan_roots
+            .iter()
+            .find_map(|root| crate::scan_fs::workspace_root::derive_workspace_root(path, root, mode))
+            .map(|dir| if dir == "." { String::new() } else { dir })
+    };
+    if !source.contains("!/") {
+        if let Some(hint) = c.extra_annotations.get(MANIFEST_DIR_KEY).and_then(|v| v.as_str()) {
+            return derive(hint);
+        }
+    }
+    derive(&source)
+}
+
+/// Where the project a lost-reader record stands for is: `Some(dir)` for a
+/// known gap that names a file (for `<archive>!/<member>`, the archive's
+/// directory), `None` for anywhere in the scanned tree.
+fn unseen_project(failure: &crate::scan_fs::catalog::failures::CatalogFailure) -> Option<Option<String>> {
+    use crate::scan_fs::catalog::failures::Loss;
+    match Loss::of(failure.reason) {
+        // The reader ran and its results are in the document.
+        Loss::InputUnavailable => None,
+        // What was lost is not known, so neither is where.
+        Loss::Failure => Some(None),
+        Loss::KnownGap => Some(failure.file.as_deref().map(|file| {
+            let outer = file.split("!/").next().unwrap_or(file);
+            match outer.rsplit_once('/') {
+                Some((dir, _)) => dir.to_string(),
+                None => String::new(),
+            }
+        })),
+    }
+}
+
+/// Whether the directory `dir` is `target` or an ancestor of it. The scan
+/// root (`""`) contains everything.
+fn contains(dir: &str, target: &str) -> bool {
+    dir.is_empty() || target == dir || target.strip_prefix(dir).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Spec 1695 (#1851): marks every main module that does not contain all the
+/// projects this scan lost, so that no rule infers it as the subject.
+///
+/// Each record of a lost cataloger stands for one unseen project
+/// (`contracts/root-selection.md`): at its file's directory for a known gap,
+/// anywhere for a failure, nowhere for a cataloger that ran without an
+/// input. A main module contains an unseen project when its own directory
+/// is that directory or above it; only one at the scan root contains
+/// "anywhere"; one whose directory is not known contains nothing.
+///
+/// Recomputed from scratch on every call, so it can run again after the
+/// component list or the records change.
+pub(crate) fn mark_uncontained(
+    components: &mut [ResolvedComponent],
+    failures: &[crate::scan_fs::catalog::failures::CatalogFailure],
+    scan_root: &std::path::Path,
+    mode: crate::scan_fs::ScanMode,
+) {
+    let mut scan_roots = vec![scan_root.to_path_buf()];
+    if let Ok(real) = std::fs::canonicalize(scan_root) {
+        if real != scan_root {
+            scan_roots.push(real);
+        }
+    }
+    let unseen: Vec<(&str, Option<String>)> =
+        failures.iter().filter_map(|f| unseen_project(f).map(|at| (f.cataloger, at))).collect();
+    for c in components.iter_mut() {
+        c.extra_annotations.remove(UNCONTAINED_LOSSES_KEY);
+        if unseen.is_empty() || !is_main_module(c) {
+            continue;
+        }
+        let own = own_directory(c, &scan_roots, mode);
+        let outside: std::collections::BTreeSet<&str> = unseen
+            .iter()
+            .filter(|(_, at)| match (&own, at) {
+                (None, _) => true,
+                (Some(dir), None) => !dir.is_empty(),
+                (Some(dir), Some(target)) => !contains(dir, target),
+            })
+            .map(|(cataloger, _)| *cataloger)
+            .collect();
+        if !outside.is_empty() {
+            c.extra_annotations.insert(UNCONTAINED_LOSSES_KEY.to_string(), serde_json::json!(outside));
+        }
+    }
+}
+
 /// Annotation keys that drive internal selection logic and MUST NOT
 /// appear in serialized SBOM output. Filtered at every per-format
 /// `extra_annotations` iteration site (CDX builder, SPDX 2.3 + 3
@@ -636,6 +859,9 @@ pub fn is_internal_emission_key(key: &str) -> bool {
             // #1436: the identity is in the PURL, the claims in the VEX, the
             // unscoped count in C220.
             | crate::scan_fs::package_db::nix::closure::emit::ANN_BACKPORT_IDENTITY
+            // Spec 1695: root-selection inputs.
+            | UNCONTAINED_LOSSES_KEY
+            | MANIFEST_DIR_KEY
     )
 }
 
@@ -1864,5 +2090,250 @@ mod tests {
         assert!(matches!(r.subject, ResolvedRootSubject::OperatorOverride), "{:?}", r.subject);
         let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::ExplicitImage);
         assert_eq!(r.heuristic, Some(RootSelectionHeuristic::ExplicitScanTarget));
+    }
+
+    /// Spec 1695 (#1851): the root does not change because a reader was lost.
+    mod s1695 {
+        use super::*;
+        use crate::scan_fs::catalog::failures::CatalogFailure;
+        use crate::scan_fs::catalog::Reason;
+        use crate::scan_fs::ScanMode;
+        use std::path::Path;
+
+        const SCAN: &str = "/waybill-fixture-scan";
+
+        /// A main module located by a manifest path relative to the scan root.
+        fn module(name: &str, manifest: &str) -> ResolvedComponent {
+            let mut c = make_main_module(&format!("pkg:golang/example.invalid/{name}@v1.0.0"), manifest, false);
+            c.evidence.source_file_paths = vec![manifest.to_string()];
+            c
+        }
+
+        fn gap(file: Option<&str>) -> CatalogFailure {
+            CatalogFailure {
+                cataloger: "npm",
+                reason: Reason::UnsupportedLockfileVersion,
+                file: file.map(str::to_string),
+                input: None,
+                ecosystems: vec!["npm"],
+            }
+        }
+
+        fn failure(cataloger: &'static str, reason: Reason, file: Option<&str>) -> CatalogFailure {
+            CatalogFailure { cataloger, reason, file: file.map(str::to_string), input: None, ecosystems: vec![] }
+        }
+
+        fn marked(mut comps: Vec<ResolvedComponent>, failures: &[CatalogFailure]) -> Vec<ResolvedComponent> {
+            mark_uncontained(&mut comps, failures, Path::new(SCAN), ScanMode::Path);
+            comps
+        }
+
+        fn mark(c: &ResolvedComponent) -> Vec<String> {
+            uncontained_losses(c)
+        }
+
+        fn select(comps: &[ResolvedComponent]) -> RootSelectionResult {
+            select_root(comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path)
+        }
+
+        fn dir_of(c: &ResolvedComponent) -> Option<String> {
+            own_directory(c, &[std::path::PathBuf::from(SCAN)], ScanMode::Path)
+        }
+
+        #[test]
+        fn a_projects_own_directory_is_derived_from_what_its_reader_recorded() {
+            assert_eq!(dir_of(&module("a", "sub/proj/go.mod")).as_deref(), Some("sub/proj"));
+            assert_eq!(dir_of(&module("a", "go.mod")).as_deref(), Some(""), "a root-level manifest is at the scan root");
+            assert_eq!(dir_of(&module("a", "sub\\proj\\go.mod")).as_deref(), Some("sub/proj"), "backslashes");
+            // A directory marker names the directory itself.
+            assert_eq!(dir_of(&module("a", &format!("path+file://{SCAN}/sub/py"))).as_deref(), Some("sub/py"));
+            assert_eq!(dir_of(&module("a", &format!("path+file://{SCAN}"))).as_deref(), Some(""));
+            // A marker outside the scan root locates nothing.
+            assert_eq!(dir_of(&module("a", "path+file:///elsewhere/py")), None);
+            // No recorded source at all.
+            let mut bare = module("a", "go.mod");
+            bare.evidence.source_file_paths.clear();
+            bare.extra_annotations.remove("waybill:source-files");
+            assert_eq!(dir_of(&bare), None);
+        }
+
+        /// A cargo crate records its workspace's lockfile; the hint is its own
+        /// directory. Inside an opened archive the hint is a path of the inner
+        /// scan and is not used.
+        #[test]
+        fn the_cargo_hint_locates_a_crate_except_inside_an_archive() {
+            let mut member = module("crate", "Cargo.lock");
+            member.extra_annotations.insert(MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}/crates/a")));
+            assert_eq!(dir_of(&member).as_deref(), Some("crates/a"), "not the lockfile's directory");
+            let mut single = module("crate", "Cargo.lock");
+            single.extra_annotations.insert(MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}")));
+            assert_eq!(dir_of(&single).as_deref(), Some(""));
+            let mut archived = module("crate", "pkgs/x.tar!/inner/Cargo.lock");
+            archived.extra_annotations.insert(MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}")));
+            assert_eq!(dir_of(&archived).as_deref(), Some("pkgs/x.tar!/inner"), "the hint is ignored");
+        }
+
+        #[test]
+        fn a_known_gap_marks_the_projects_that_do_not_contain_it() {
+            let comps = marked(
+                vec![
+                    module("beside", "rust/go.mod"),
+                    module("root", "go.mod"),
+                    module("same", "legacy/go.mod"),
+                    module("above", "legacy/sub/go.mod"),
+                    module("prefix", "leg/go.mod"),
+                ],
+                &[gap(Some("legacy/package-lock.json"))],
+            );
+            assert_eq!(mark(&comps[0]), ["npm"], "a sibling");
+            assert!(mark(&comps[1]).is_empty(), "the scan root contains everything");
+            assert!(mark(&comps[2]).is_empty(), "a directory contains itself");
+            assert_eq!(mark(&comps[3]), ["npm"], "the loss is above this project, not inside it");
+            assert_eq!(mark(&comps[4]), ["npm"], "`leg` is not an ancestor of `legacy`");
+        }
+
+        #[test]
+        fn a_loss_inside_an_archive_is_at_the_archives_directory() {
+            let comps = marked(
+                vec![module("a", "a/go.mod"), module("b", "b/go.mod")],
+                &[gap(Some("a/x.tar!/inner/package-lock.json"))],
+            );
+            assert!(mark(&comps[0]).is_empty());
+            assert_eq!(mark(&comps[1]), ["npm"]);
+        }
+
+        #[test]
+        fn a_project_with_no_derivable_directory_contains_nothing() {
+            let mut unknown = module("u", "go.mod");
+            unknown.evidence.source_file_paths.clear();
+            unknown.extra_annotations.remove("waybill:source-files");
+            let comps = marked(vec![unknown], &[gap(Some("third_party/x/package-lock.json"))]);
+            assert_eq!(mark(&comps[0]), ["npm"]);
+        }
+
+        /// A failure is anywhere, whether or not it names a file; so is a
+        /// known gap with no file. A cataloger that ran without an input is
+        /// no loss.
+        #[test]
+        fn a_failure_is_anywhere_and_an_unavailable_input_is_no_loss() {
+            let trees = || vec![module("root", "go.mod"), module("sub", "app/go.mod")];
+            for record in [
+                failure("x", Reason::RegistrationFailed, None),
+                failure("x", Reason::UndeclaredFact, None),
+                failure("x", Reason::RegistrationFailed, Some("app/third_party/y.json")),
+            ] {
+                let comps = marked(trees(), &[record]);
+                assert!(mark(&comps[0]).is_empty(), "only the scan root contains anywhere");
+                assert_eq!(mark(&comps[1]), ["x"], "even when the failure names a file beneath the project");
+            }
+            let comps = marked(trees(), &[gap(None)]);
+            assert_eq!(mark(&comps[1]), ["npm"], "a known gap with no file");
+            let ran_without = CatalogFailure {
+                cataloger: "cmake",
+                reason: Reason::InputUnavailable,
+                file: None,
+                input: Some("git-submodule"),
+                ecosystems: vec![],
+            };
+            let comps = marked(trees(), &[ran_without]);
+            assert!(mark(&comps[0]).is_empty() && mark(&comps[1]).is_empty());
+        }
+
+        #[test]
+        fn the_mark_names_each_cataloger_once_and_is_recomputed() {
+            let failures =
+                [gap(Some("b/package-lock.json")), gap(Some("c/package-lock.json")), failure("a", Reason::UndeclaredFact, None)];
+            let mut comps = marked(vec![module("m", "app/go.mod")], &failures);
+            assert_eq!(mark(&comps[0]), ["a", "npm"], "sorted, each once");
+            // A second run with no loss clears it; only main modules are marked.
+            mark_uncontained(&mut comps, &[], Path::new(SCAN), ScanMode::Path);
+            assert!(mark(&comps[0]).is_empty());
+            let mut library = module("lib", "app/go.mod");
+            library.extra_annotations.remove(COMPONENT_ROLE_KEY);
+            let comps = marked(vec![library], &failures);
+            assert!(mark(&comps[0]).is_empty());
+        }
+
+        #[test]
+        fn a_marked_sole_project_is_not_inferred_as_the_root() {
+            let lost = [gap(Some("other/package-lock.json"))];
+            let comps = marked(vec![module("app", "app/go.mod")], &lost);
+            let r = select(&comps);
+            assert!(matches!(r.subject, ResolvedRootSubject::SyntheticPlaceholder { .. }), "{:?}", r.subject);
+            assert_eq!(r.heuristic, Some(RootSelectionHeuristic::SyntheticPlaceholder));
+            assert_eq!(r.losers.len(), 1, "the project is listed as not chosen");
+            assert_eq!(r.lost_catalogers, ["npm"]);
+            assert_eq!(
+                r.record().unwrap().to_string(),
+                r#"{"confidence":0.3,"heuristic":"synthetic-placeholder","lost-catalogers":["npm"]}"#
+            );
+            // Control: the same project with nothing lost is the root, with no record.
+            let control = select(&marked(vec![module("app", "app/go.mod")], &[]));
+            assert!(matches!(control.subject, ResolvedRootSubject::MainModule(0)));
+            assert!(control.lost_catalogers.is_empty() && control.record().is_none());
+            // And with the loss beneath it.
+            let beneath = select(&marked(vec![module("app", "app/go.mod")], &[gap(Some("app/third_party/package-lock.json"))]));
+            assert!(matches!(beneath.subject, ResolvedRootSubject::MainModule(0)));
+            assert!(beneath.record().is_none());
+        }
+
+        #[test]
+        fn a_marked_pick_of_the_prefix_rule_is_withdrawn() {
+            let tree = || vec![module("svc", "svc/go.mod"), module("gen", "svc/tools/gen/go.mod")];
+            let control = select(&marked(tree(), &[]));
+            assert_eq!(control.heuristic, Some(RootSelectionHeuristic::LongestCommonPrefix), "control: the tree reaches the rule");
+            let r = select(&marked(tree(), &[gap(Some("other/package-lock.json"))]));
+            assert!(matches!(r.subject, ResolvedRootSubject::SyntheticPlaceholder { .. }));
+            assert_eq!(r.losers.len(), 2);
+            assert_eq!(r.lost_catalogers, ["npm"]);
+            // The loss inside the pick leaves it chosen, by the same rule.
+            let inside = select(&marked(tree(), &[gap(Some("svc/vendor/package-lock.json"))]));
+            assert_eq!(inside.heuristic, Some(RootSelectionHeuristic::LongestCommonPrefix));
+            assert!(inside.lost_catalogers.is_empty());
+        }
+
+        /// A pick at the scan root contains everything, so the repo-root and
+        /// ecosystem-priority rules answer as before, by the same rule and
+        /// with the same list, even when another candidate is marked.
+        #[test]
+        fn a_pick_at_the_scan_root_is_never_withdrawn() {
+            let mut root = module("root", "go.mod");
+            root.extra_annotations.insert(IS_WORKSPACE_ROOT_KEY.to_string(), serde_json::json!(true));
+            let tree = || vec![root.clone(), module("tool", "tools/gen/go.mod")];
+            let control = select(&marked(tree(), &[]));
+            let r = select(&marked(tree(), &[failure("x", Reason::RegistrationFailed, None)]));
+            assert_eq!(r.heuristic, Some(RootSelectionHeuristic::RepoRoot));
+            assert!(matches!(r.subject, ResolvedRootSubject::MainModule(0)));
+            assert_eq!(r.losers, control.losers);
+            assert_eq!(r.record(), control.record());
+        }
+
+        #[test]
+        fn the_maven_coordinate_fallback_names_the_lost_catalogers() {
+            let coord = ScanTargetCoord { group: "g".into(), artifact: "a".into(), version: "1".into() };
+            let comps = marked(vec![module("app", "app/go.mod")], &[gap(Some("other/package-lock.json"))]);
+            let r = select_root(&comps, &no_override(), Some(&coord), "t", "0.0.0", ScanTargetKind::Path);
+            assert!(matches!(r.subject, ResolvedRootSubject::MavenCoord));
+            assert_eq!(r.lost_catalogers, ["npm"]);
+        }
+
+        /// The rules that are told the subject ignore marks.
+        #[test]
+        fn told_subjects_ignore_marks() {
+            let comps = marked(vec![module("app", "app/go.mod")], &[gap(Some("other/package-lock.json"))]);
+            let image = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::ExplicitImage);
+            assert_eq!(image.heuristic, Some(RootSelectionHeuristic::ExplicitScanTarget));
+            assert!(image.lost_catalogers.is_empty());
+            let over = RootComponentOverride { name: Some("named".into()), ..RootComponentOverride::default() };
+            let named = select_root(&comps, &over, None, "t", "0.0.0", ScanTargetKind::Path);
+            assert!(matches!(named.subject, ResolvedRootSubject::OperatorOverride));
+            assert!(named.lost_catalogers.is_empty());
+        }
+
+        #[test]
+        fn the_two_keys_are_never_emitted() {
+            assert!(is_internal_emission_key(UNCONTAINED_LOSSES_KEY));
+            assert!(is_internal_emission_key(MANIFEST_DIR_KEY));
+        }
     }
 }

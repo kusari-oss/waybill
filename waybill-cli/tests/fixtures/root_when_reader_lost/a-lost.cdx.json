@@ -1,39 +1,7 @@
 {
   "bomFormat": "CycloneDX",
-  "components": [],
-  "compositions": [
+  "components": [
     {
-      "aggregate": "complete",
-      "assemblies": [
-        "pkg:cargo/waybill-fixture-app@0.1.0"
-      ]
-    },
-    {
-      "aggregate": "incomplete_first_party_only",
-      "assemblies": [
-        "pkg:cargo/waybill-fixture-app@0.1.0"
-      ]
-    },
-    {
-      "aggregate": "incomplete",
-      "dependencies": [
-        "pkg:cargo/waybill-fixture-app@0.1.0"
-      ]
-    }
-  ],
-  "dependencies": [
-    {
-      "dependsOn": [],
-      "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
-    }
-  ],
-  "metadata": {
-    "authors": [
-      {
-        "name": "waybill"
-      }
-    ],
-    "component": {
       "bom-ref": "pkg:cargo/waybill-fixture-app@0.1.0",
       "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:0.1.0:*:*:*:*:*:*:*",
       "evidence": {
@@ -65,36 +33,85 @@
       "name": "waybill-fixture-app",
       "properties": [
         {
-          "name": "waybill:component-role",
-          "value": "main-module"
+          "name": "waybill:source-files",
+          "value": "[\"rust/Cargo.lock\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "workspace"
         },
         {
           "name": "waybill:sbom-tier",
           "value": "source"
         },
         {
-          "name": "waybill:source-files",
-          "value": "[\"rust/Cargo.lock\"]"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\"rust\"]"
+          "name": "waybill:component-role",
+          "value": "main-module"
         },
         {
           "name": "waybill:produces-binaries",
           "value": "[\"waybill-fixture-app\"]"
         },
         {
-          "name": "waybill:source-type",
-          "value": "workspace"
+          "name": "waybill:workspace-member",
+          "value": "[\"rust\"]"
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-app@0.1.0",
       "supplier": {
         "name": "crates.io"
       },
-      "type": "application",
+      "type": "library",
       "version": "0.1.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ],
+      "dependencies": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:cargo/waybill-fixture-app@0.1.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
     },
     "licenses": [
       {
@@ -144,6 +161,10 @@
       {
         "name": "waybill:trace-integrity-kprobe-attach-failures",
         "value": "[]"
+      },
+      {
+        "name": "waybill:root-selection-heuristic",
+        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\",\"lost-catalogers\":[\"npm\"]}"
       },
       {
         "name": "waybill:graph-completeness",

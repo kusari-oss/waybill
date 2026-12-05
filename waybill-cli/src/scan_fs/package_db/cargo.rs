@@ -1087,6 +1087,15 @@ fn build_cargo_main_module_entry(
             serde_json::Value::Bool(true),
         );
     }
+    // Spec 1695 (#1851): the crate's own directory. Its recorded source
+    // file is the workspace's `Cargo.lock`, which every member shares, so
+    // the directory of that file is the workspace's, not the crate's.
+    // Root selection reads this to tell whether the crate contains a
+    // project the scan lost. Never emitted (`is_internal_emission_key`).
+    extra_annotations.insert(
+        crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(),
+        serde_json::Value::String(format!("path+file://{}", manifest_dir.display())),
+    );
 
     // Milestone 116 — produces-binaries extraction per FR-005 (Cargo).
     // Three sources per Cargo's implicit-binary convention:

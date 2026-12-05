@@ -47,10 +47,6 @@
           "value": "main-module"
         },
         {
-          "name": "waybill:orphan-reason",
-          "value": "unresolved-indirect-require"
-        },
-        {
           "name": "waybill:produces-binaries",
           "value": "[\"gen\"]"
         },
@@ -181,25 +177,23 @@
         "pkg:golang/example.invalid/waybill-fixture/gen@v0.0.0-unknown",
         "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown",
         "pkg:golang/stdlib@v1.21"
-      ]
-    },
-    {
-      "aggregate": "unknown",
+      ],
       "dependencies": [
         "pkg:golang/example.invalid/waybill-fixture/gen@v0.0.0-unknown",
+        "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown",
         "pkg:golang/stdlib@v1.21"
       ]
     },
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown"
+        "waybill-fixture-root@0.0.0"
       ]
     },
     {
       "aggregate": "incomplete",
       "dependencies": [
-        "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown"
+        "waybill-fixture-root@0.0.0"
       ]
     }
   ],
@@ -219,6 +213,13 @@
     {
       "dependsOn": [],
       "ref": "pkg:golang/stdlib@v1.21"
+    },
+    {
+      "dependsOn": [
+        "pkg:golang/example.invalid/waybill-fixture/gen@v0.0.0-unknown",
+        "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
     }
   ],
   "metadata": {
@@ -228,65 +229,11 @@
       }
     ],
     "component": {
-      "bom-ref": "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown",
-      "cpe": "cpe:2.3:a:example.invalid\\/waybill-fixture\\/svc:example.invalid\\/waybill-fixture\\/svc:v0.0.0-unknown:*:*:*:*:*:*:*",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "svc/go.mod"
-          }
-        ]
-      },
-      "name": "example.invalid/waybill-fixture/svc",
-      "properties": [
-        {
-          "name": "waybill:component-role",
-          "value": "main-module"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:source-files",
-          "value": "[\"svc/go.mod\"]"
-        },
-        {
-          "name": "waybill:detected-go",
-          "value": "true"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\"svc\"]"
-        },
-        {
-          "name": "waybill:produces-binaries",
-          "value": "[\"gen\",\"svc\"]"
-        },
-        {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:example.invalid\\\\/waybill-fixture\\\\/svc:example.invalid\\\\/waybill-fixture\\\\/svc:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.invalid\\\\/waybill-fixture:example.invalid\\\\/waybill-fixture\\\\/svc:v0.0.0-unknown:*:*:*:*:*:*:*\"]"
-        }
-      ],
-      "purl": "pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown",
-      "supplier": {
-        "name": "example.invalid/waybill-fixture"
-      },
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
       "type": "application",
-      "version": "v0.0.0-unknown"
+      "version": "0.0.0"
     },
     "licenses": [
       {
@@ -347,7 +294,7 @@
       },
       {
         "name": "waybill:root-selection-heuristic",
-        "value": "{\"confidence\":0.8,\"heuristic\":\"longest-common-prefix\"}"
+        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\",\"lost-catalogers\":[\"npm\"]}"
       },
       {
         "name": "waybill:graph-completeness",
@@ -355,7 +302,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; cataloger-input-unsupported: npm"
+        "value": "cataloger-input-unsupported: npm"
       },
       {
         "name": "waybill:workspaces-detected",

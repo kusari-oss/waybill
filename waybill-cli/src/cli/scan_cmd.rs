@@ -4130,6 +4130,11 @@ pub async fn execute(
         binary_test_inputs_skipped,
         archives: archive_findings,
     } = scan_result;
+    // Spec 1695 (#1851): the lost-reader records are final here (the
+    // archive merge above is the last step that adds any) and no root has
+    // been selected yet. Mark the main modules that do not contain what
+    // the scan lost; every later root selection reads the mark.
+    crate::generate::root_selector::mark_uncontained(&mut components, &cataloger_failures, &root_path, scan_mode);
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
 

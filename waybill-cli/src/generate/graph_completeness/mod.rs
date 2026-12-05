@@ -1317,6 +1317,7 @@ mod tests {
             subject: ResolvedRootSubject::MainModule(99), // invalid idx
             heuristic: None,
             losers: Vec::new(),
+            lost_catalogers: Vec::new(),
         };
         let result = compute_graph_completeness(&components, &[], &selection, "", &[]);
         assert_eq!(result.value, GraphCompletenessValue::Partial);

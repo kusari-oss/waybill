@@ -591,7 +591,12 @@ pub(crate) fn project_for_root(
         .cloned();
 
     let mut components: Vec<ResolvedComponent> = Vec::new();
-    if let Some(rc) = root_component {
+    if let Some(mut rc) = root_component {
+        // Spec 1695 (FR-009): this document's subject is the subproject it
+        // was split out for, whatever the scan as a whole lost. The mark
+        // that keeps a project from being inferred as the root of the
+        // whole scan's document does not apply to its own.
+        rc.extra_annotations.remove(crate::generate::root_selector::UNCONTAINED_LOSSES_KEY);
         components.push(rc);
     }
     for c in all_components {

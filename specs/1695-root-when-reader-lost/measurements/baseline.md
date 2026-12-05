@@ -42,24 +42,42 @@ In each: the project that was the root becomes an ordinary component carrying it
 
 Every other baseline, the split one included, byte-identical.
 
-## Files
+## Predictions against the result
+
+Regenerated after the rule, the one call in the scan command and the record were in place.
+
+| Baseline | Root | Record | C255 | Root's dependency claim | Other baselines |
+|---|---|---|---|---|---|
+| `a-lost` | as predicted | as predicted | unchanged | `incomplete` | |
+| `b-lost` | as predicted | as predicted | unchanged | `incomplete` | |
+| `g-lcp-lost` | as predicted | as predicted | unchanged | `incomplete` | |
+
+Every other baseline, the split one included, byte-identical (16 tests, the 12 files of the three trees above the only ones changed).
+
+**One mismatch on the first regeneration.** The prediction said the project that had been the root "becomes an ordinary component carrying its main-module role". In `a-lost` and `b-lost` it did not: the cargo crate, and the Python project, were in the SPDX documents and absent from the CycloneDX one. The CycloneDX builder decides for itself whether the lone main module was promoted to the root, by counting main modules (`generate/cyclonedx/builder.rs`, the rule #1170 and milestone 1377 each had to correct for their own rung). With the root now the placeholder it still dropped the lone main module from `components[]`, so the project was in the document nowhere. That is a twelfth consumer of "which project is the root" that `callers.md` did not list, because it does not call the ladder. Fixed: a main module the selector refused is not a promoted one. A cross-format check was added to every test of this file (the three formats hold the same packages), and it passes on the base-commit baselines too. After the fix the three trees match the prediction in every field listed.
+
+**A second, found before any baseline changed.** The first form of the rule removed marked projects from the candidates before the ladder ran. `g-repo-root-lost` then changed: its root was the same, but with the marked Go module gone the single-project rule fired instead of the repo-root rule, and the record disappeared. A kind-2 baseline had moved, so the rule was changed to run the ladder as before and withdraw its choice only when the chosen project is marked.
+
+**The scan command agrees with the documents.** The warning the scan command logs about its own selection names the placeholder as selected and the surviving projects as not chosen, in each of the three trees (`*.warnings.txt`).
+
+## Files (after the change)
 
 - `a-control.cdx.json` `bf3713d2623aaf77e7a9eb95adcd4ad05b63610584345ae73f09108bfbda82a3`
 - `a-control.spdx.json` `d884039937a999acea29e7bd6f71d6809f6a90bf30b55d97ac22de5e8f374138`
 - `a-control.spdx3.json` `838c1bf275905a6ee9cf16b26b137f6dd4c00020d132eff130b4dce841fa3518`
 - `a-control.warnings.txt` `ccb48bafb2a27eb695464a518519d8856bef46aafc21404b98263944be906c2e`
-- `a-lost.cdx.json` `c79475102c7c78f622d9d2db252ee0ce069df7fb7a00b79c81879ddf8e23d6ee`
-- `a-lost.spdx.json` `3df0f3e414ec6619b0d3d7371eff351c84107320c0afa8b30b2d9e0c45bc1199`
-- `a-lost.spdx3.json` `e1aaf435c0eada98e6b337ae88deb919605844323ff5b9d08a3a98686ed70170`
-- `a-lost.warnings.txt` `e7f390c5fa5bb00c89c02e979fb260c62bc9dcefd5fa6d00c7cec7e91bc9b93b`
+- `a-lost.cdx.json` `4781816492f763c393e11c6a1e3e292a401e1b5bd7cbdec674c2e40c1a040de7`
+- `a-lost.spdx.json` `87929d9f9b4370d44ba580cf45c19ebc296b5f098a4325b6a4ba84137f19fcf8`
+- `a-lost.spdx3.json` `2321045f30c925ebc740beab4dedfe06982ae087c43bb1af59fe7a525cee34b6`
+- `a-lost.warnings.txt` `297d3dbaeff9ed478092ac03ed1fb14a85ad9d78277ffd5c90aa4248d69dba51`
 - `b-control.cdx.json` `94537b23a2eedf44325e65cddb1ee3283149f4ac919cd356e57f81cd4bf28868`
 - `b-control.spdx.json` `6a61021700d54d7ead6d5afc12389053c0b6255e05153477624539f508e784da`
 - `b-control.spdx3.json` `f004de27c68e6a58ee92848636e878adc70ecc35cf0c3d1423cb26af35c1c661`
 - `b-control.warnings.txt` `01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b`
-- `b-lost.cdx.json` `ec5c3d4997a6193b269eec14754bd6a04a48954a1810b2f9386fbb0d4315cb26`
-- `b-lost.spdx.json` `eaa7d057f7782121e759fe48bcb7a7921beb367fdd147df5c165b15cce6bd10e`
-- `b-lost.spdx3.json` `e3ddaef9e67d73fea7af1f6c3a51a6df729041751b824493aa453b196e637a37`
-- `b-lost.warnings.txt` `0e50451ecbbaee1ffb802c2307fc53c4570b6e5a0d90629af5c2c386c4f4d1c1`
+- `b-lost.cdx.json` `65a50670b56bd59e5fb4771d9ae11620e5db6b92fdc79461d62b7daa7ae11dcd`
+- `b-lost.spdx.json` `078fef9a5959f61858265d399b0ed0c04193d7c7e2d8e5fc2d4bf446e9400af7`
+- `b-lost.spdx3.json` `59700705500923279bb0cd9e60808b86921a21b8faecb8a128bb14a6e6379059`
+- `b-lost.warnings.txt` `3bfb6b43641bf1103e03216904f7907a2f4d58e2f94f4fc18c8e535ee338ece8`
 - `c-stray-at-root.cdx.json` `11fdaca501e2dab0e8de0e0391a47434a83d4b4d34a56f72e7fb4aa6ed405a32`
 - `c-stray-at-root.spdx.json` `97c0983f8e5c1267d257809a5ee5a1bbae49fca4374982936405763025be0eff`
 - `c-stray-at-root.spdx3.json` `c489be0dcb3199ff49263cf6ecd0e1387ecb614689704ae8db632db58cfe465f`
@@ -88,10 +106,10 @@ Every other baseline, the split one included, byte-identical.
 - `g-lcp-control.spdx.json` `1e61d3d26c6a200013a7a92fcc28658d55c1d0e7acf0b50d997f2d4805049d41`
 - `g-lcp-control.spdx3.json` `55b2a19b2a65994b7e082c18f0019282332111694f383a1aa52bda773e715dea`
 - `g-lcp-control.warnings.txt` `1fc064dc62364231b90a91a3b6b8580a09eddefeac999b27c029f072b494ff8b`
-- `g-lcp-lost.cdx.json` `1aeb5e85e1216732f3ff33fed0094578914691ec3d23c70b751214c77ada3f62`
-- `g-lcp-lost.spdx.json` `cae61f80ec3e6c9b15e531d47ad3e24749f607cd1763fbbd1bf5bc85fb441089`
-- `g-lcp-lost.spdx3.json` `e85796e9d52087af4f38904bd39cbd325ff8df39b6a2939606c1fa11f4388b9e`
-- `g-lcp-lost.warnings.txt` `8397e444f7fa6bd0345cf3699ff8b9a9cab55275bcf2056d5b61c9e3e7c4dc83`
+- `g-lcp-lost.cdx.json` `6ab523b25cf0b9261fd1f4ba2259910c42c60815482fa29e049e130c07c4e4ec`
+- `g-lcp-lost.spdx.json` `31dbe7379294b071c8d2211e42fb2530083e03fb8abd6ef3f4a2e56c14ad1f73`
+- `g-lcp-lost.spdx3.json` `504afca6348f9ecf01b5bd1a4b2b2d9649bb5d86c72473e48bcd36f0215d5614`
+- `g-lcp-lost.warnings.txt` `739d3d36a323462844a527b0bbf0151ab27fd01e6ce3d84624f1ffa309fa6a5b`
 - `g-repo-root-control.cdx.json` `219c97f7fc0f256231e44264bb500eb2ad5046641bb681c23606f5441bbef069`
 - `g-repo-root-control.spdx.json` `073f0172e942803e7dfd25c52a36ae19f8f505bfd1da1d116e4712fa7ad4d72c`
 - `g-repo-root-control.spdx3.json` `1cce91eb98183e69301c0f706436eb6db44da12d0e1f721ff449c4b5cd4948c5`

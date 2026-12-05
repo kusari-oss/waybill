@@ -899,17 +899,8 @@ fn push_document_fields(
             "0.0.0",
             scan.scan_target_kind,
         );
-        if let Some(h) = selection.heuristic {
-            if !selection.losers.is_empty() {
-                push(
-                    out,
-                    "waybill:root-selection-heuristic",
-                    json!({
-                        "heuristic": h.name(),
-                        "confidence": h.confidence(),
-                    }),
-                );
-            }
+        if let Some(value) = selection.record() {
+            push(out, "waybill:root-selection-heuristic", value);
         }
     }
 
