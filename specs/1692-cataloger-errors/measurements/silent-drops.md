@@ -27,3 +27,8 @@ Rows 2 to 7 are not fixed here. None of those readers is on the interface; each 
 - **Edges, not components**: `golang/legacy.rs:1935` (the transitive-edge resolver failed; edges empty) and `golang/graph_resolver.rs:807`. Graph completeness has reason codes for Go edge coverage.
 - **Degraded mode, not a drop**: `helm.rs:445` (render failed; unrendered extraction is used).
 - **Legacy standalone `read` functions** in erlang, scala, haskell, rpm_file and ipk_file ("registration() failed — falling back to empty output"): not on the scan path since the shared walker.
+
+## Follow-ups filed (T035)
+
+- npm, skip only the affected project: https://github.com/kusari-oss/waybill/issues/1848
+- Outcome and the list above, on the tracking issue: https://github.com/kusari-oss/waybill/issues/1483#issuecomment-7432905761
