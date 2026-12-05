@@ -32,4 +32,4 @@ By rule: repo-root 7; no record (one main module, or none) 8; placeholder with a
 
 ## On the branch
 
-Run again after the change (`eca7c929`-descended branch head at the time: the commit that adds the rule). The table is identical, line for line, to the one above: the same root and the same record on all 17 targets (SC-003).
+Run again on the branch at `c2557648`, the commit that adds the rule. The table is identical, line for line, to the one above: the same root and the same record on all 17 targets (SC-003).

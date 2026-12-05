@@ -3966,6 +3966,20 @@ license = 42
         assert!(entry.licenses.is_empty());
     }
 
+    /// Spec 1695 (#1851): a crate records its own directory for root
+    /// selection, as a directory marker. Its recorded source file is the
+    /// workspace's shared `Cargo.lock`, which does not locate it.
+    #[test]
+    fn s1695_a_crate_records_its_manifest_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let manifest = write_manifest(tmp.path(), "[package]\nname = \"waybill-fixture-crate\"\nversion = \"0.1.0\"\n");
+        let entry = build_cargo_main_module_entry(&manifest, &WorkspaceContext::default()).unwrap();
+        assert_eq!(
+            entry.extra_annotations.get(crate::generate::root_selector::MANIFEST_DIR_KEY).and_then(|v| v.as_str()),
+            Some(format!("path+file://{}", manifest.parent().unwrap().display()).as_str())
+        );
+    }
+
     #[test]
     fn build_cargo_main_module_entry_basic_package() {
         let tmp = tempfile::tempdir().unwrap();
