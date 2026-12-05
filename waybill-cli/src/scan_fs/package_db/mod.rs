@@ -1901,7 +1901,6 @@ fn read_all_with(
         declared_facts,
         rootfs,
         exclude_set,
-        include_dev,
         distro_version.as_deref(),
         &ipk_config,
         &rpm_config,
@@ -2271,8 +2270,8 @@ fn read_all_with(
     // Milestone 664 US2 T055: bazel splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::BAZEL));
     // Milestone 664 US2 T056: cmake splice from shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.cmake));
-    diagnostics.cmake_declared_downloads = shared_pilot.cmake_declared_downloads.take();
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CMAKE));
+    diagnostics.cmake_declared_downloads = shared_pilot.catalog.resolve(&cmake_download::DECLARED_DOWNLOADS);
     // Milestone 664 US2 T053: vcpkg splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::VCPKG));
     // Milestone 664 US2 T054: conan splice from shared-walker pilot.
@@ -2283,7 +2282,7 @@ fn read_all_with(
     diagnostics.git_submodule_dirs = shared_pilot.catalog.resolve(&git_submodule::DIRS).unwrap_or_default();
     // Spec 1693: taken here, before the catalog's remainder is closed.
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
-    let mut cmake_fetches = std::mem::take(&mut shared_pilot.cmake_fetches);
+    let mut cmake_fetches = shared_pilot.catalog.resolve(&cmake::FETCHES).unwrap_or_default();
 
     // Milestone 139: CocoaPods (iOS) ecosystem reader. One main-module
     // per project root (FR-012 + Q1 cascade) + lockfile-driven (FR-002)
@@ -2638,12 +2637,6 @@ struct SharedPilotOutput {
     /// `pants_go::enrich`. Not a component vector — this is post-
     /// walker enrichment state threaded to `DbScanResult`.
     pants_go_build_files: Vec<std::path::PathBuf>,
-    cmake: Vec<PackageDbEntry>,
-    /// Spec 1535 (C229): declared-download counts, wire value.
-    cmake_declared_downloads: Option<String>,
-    /// Spec 1538 (C231): fetch-declaration counts, completed by the
-    /// cross-reader merge once every reader's entries are in.
-    cmake_fetches: cmake::FetchCoverage,
     /// Milestone 664 US2 T058: `go.mod` paths threaded to
     /// `golang::read`'s new `precomputed_go_mod_paths` parameter to
     /// skip the reader's internal `candidate_project_roots` walk.
@@ -2825,7 +2818,7 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::BAZEL).and_then(|reg| register("bazel", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("cmake", cmake::registration()) {
+    if let Some(r) = pinned(ReaderId::CMAKE).and_then(|reg| register("cmake", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = register("golang", golang::legacy::registration()) {
@@ -2901,6 +2894,7 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::PIP,
         ReaderId::GIT_SUBMODULE,
         ReaderId::INSTALLED_LIB,
+        ReaderId::CMAKE,
     ]
 };
 
@@ -2929,7 +2923,6 @@ fn run_shared_walker_pilot(
     declared_facts: &[&str],
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
-    include_dev: bool,
     distro_version: Option<&str>,
     ipk_config: &ipk_file::IpkReaderConfig,
     rpm_config: &rpm_file::RpmReaderConfig,
@@ -3022,29 +3015,6 @@ fn run_shared_walker_pilot(
         .map(|reg| pants_go::extract_paths(reg).build_files)
         .unwrap_or_default();
 
-    // Spec 1693: the submodule reader is a cataloger; the CMake reader,
-    // still run by hand here, borrows its directories.
-    let git_submodule_dirs = catalog
-        .peek_fact(ReaderId::GIT_SUBMODULE, &git_submodule::DIRS)
-        .cloned()
-        .unwrap_or_default();
-
-    // CMake — marker-detect only; the subdir-scoped safe_walk of
-    // `cmake/`/`Modules/`/`third_party/` inside `cmake::read` stays
-    // on legacy (targeted per-subdir glob, analogous to FR-005 npm
-    // inner-tree escape hatch). Finalize gates the subdir-existence
-    // checks on the marker flag + fs fallback.
-    let (cmake_entries, cmake_downloads, cmake_fetches) = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::CMAKE)
-        .map(|reg| {
-            let marker = cmake::extract_marker(reg);
-            cmake::finalize(marker, rootfs, ctx.include_vendored, exclude_set, &git_submodule_dirs)
-        })
-        .unwrap_or_default();
-    let cmake_declared_downloads = cmake_downloads.wire();
-
     // Golang — collects `go.mod` paths for `legacy::read`'s
     // `precomputed_go_mod_paths` parameter (skips the internal
     // `candidate_project_roots` safe_walk).
@@ -3090,9 +3060,6 @@ fn run_shared_walker_pilot(
         rpm: rpm_entries,
         maven_paths,
         pants_go_build_files,
-        cmake: cmake_entries,
-        cmake_declared_downloads,
-        cmake_fetches,
         golang_go_mod_paths,
         yocto_bbappend_paths,
         yocto_layer_conf_paths,
@@ -4664,7 +4631,7 @@ mod catalog_tests {
                 "haskell", "erlang", "scala", "cargo", "kotlin_dsl", "gradle", "gem", "npm", "nuget", "pants_jvm",
                 "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
                 // Spec 1693.
-                "pip", "git-submodule", "installed-lib",
+                "pip", "git-submodule", "installed-lib", "cmake",
             ]
         );
     }
@@ -4995,6 +4962,48 @@ mod catalog_tests {
         let got: Vec<_> = r.cataloger_failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();
         assert!(got.contains(&(ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
         assert!(got.iter().any(|(c, reason, _)| *c == ID_A.as_str() && *reason != Reason::InputUnavailable), "{got:?}");
+    }
+
+    /// Spec 1693 (FR-008, FR-010): the one built-in edge. With the
+    /// submodule reader lost, the CMake reader still runs, its entries are
+    /// in the result, and the loss of its input is recorded. With the
+    /// built-in list, nothing is recorded and no internal fact is listed.
+    #[test]
+    fn the_cmake_reader_runs_without_the_submodule_reader_and_is_recorded() {
+        use crate::scan_fs::catalog::Reason;
+        let dir = tempfile::tempdir().unwrap();
+        write(
+            dir.path(),
+            "CMakeLists.txt",
+            "cmake_minimum_required(VERSION 3.25)\nproject(waybill_fixture_app)\ninclude(FetchContent)\nFetchContent_Declare(waybill-fixture-fetched URL https://example.invalid/waybill-fixture-fetched-1.0.tar.gz)\n",
+        );
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let facts = crate::scan_fs::catalog::testing::test_facts();
+        let fetched = |r: &DbScanResult| purls(r).iter().any(|p| p.contains("waybill-fixture-fetched"));
+
+        let healthy = read_all_with(&ctx, BUILTIN_CATALOGERS, &facts).unwrap();
+        assert!(fetched(&healthy), "control: the CMake reader emits the fetch: {:?}", purls(&healthy));
+        assert!(healthy.cataloger_failures.is_empty());
+        assert!(healthy.catalog_facts.is_empty(), "an internal fact was listed: {:?}", healthy.catalog_facts);
+        assert!(healthy.diagnostics.cmake_fetch_coverage.is_some(), "control: the fetch accounting reached the result");
+
+        let lost = Synthetic::new(ReaderId::GIT_SUBMODULE, Behaviour::Fail);
+        let list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS
+            .iter()
+            .map(|c| if c.id() == ReaderId::GIT_SUBMODULE { &lost as &dyn Cataloger } else { *c })
+            .collect();
+        let r = read_all_with(&ctx, &list, &facts).unwrap();
+        assert!(fetched(&r), "the CMake reader's entries were dropped: {:?}", purls(&r));
+        let got: Vec<_> = r.cataloger_failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();
+        assert_eq!(
+            got,
+            [
+                ("git-submodule", Reason::UnsupportedLockfileVersion, None),
+                ("cmake", Reason::InputUnavailable, Some("git-submodule")),
+            ]
+        );
+        assert_eq!(r.cataloger_failures[1].ecosystems, ["generic", "github"]);
     }
 
     /// Spec 1692 (FR-010): an undeclared fact is a recorded failure.

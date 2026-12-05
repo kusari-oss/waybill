@@ -45,6 +45,8 @@ pub(crate) enum Rule<T> {
 pub(crate) const DECLARED_FACTS: &[&str] =
     &[
     "cargo-divergences",
+    "cmake-declared-downloads",
+    "cmake-fetch-coverage",
     "git-submodule-coverage",
     "git-submodule-dirs",
     "gradle-scan-summary",
@@ -86,7 +88,7 @@ mod tests {
     /// one is never discarded as undeclared. FR-008: each serialises.
     #[test]
     fn every_builtin_declaration_is_listed_and_serialises() {
-        use crate::scan_fs::package_db::{cargo, git_submodule, gradle, haskell, installed_lib, pants};
+        use crate::scan_fs::package_db::{cargo, cmake, cmake_download, git_submodule, gradle, haskell, installed_lib, pants};
         let haskell_json = (haskell::PARSE_SUMMARY.to_json.unwrap())(&haskell::HaskellParseSummary {
             skipped_entries: 2,
             ..Default::default()
@@ -113,6 +115,9 @@ mod tests {
         // working state must not be one missed `take` from a document.
         assert!(git_submodule::DIRS.to_json.is_none());
         assert!(installed_lib::RECORDS.to_json.is_none());
+        assert!(cmake::FETCHES.to_json.is_none());
+        let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
+        assert_eq!(downloads_json["read"], 1);
 
         let ids = [
             haskell::PARSE_SUMMARY.id,
@@ -122,6 +127,8 @@ mod tests {
             git_submodule::COVERAGE.id,
             git_submodule::DIRS.id,
             installed_lib::RECORDS.id,
+            cmake::FETCHES.id,
+            cmake_download::DECLARED_DOWNLOADS.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

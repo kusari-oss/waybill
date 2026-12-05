@@ -95,6 +95,7 @@ impl CatalogOutputs {
     }
 
     /// Spec 1693: one cataloger's value of a fact, left in place.
+    #[cfg(test)]
     pub(crate) fn peek_fact<T: 'static>(&self, producer: CatalogerId, decl: &FactDecl<T>) -> Option<&T> {
         peek(&self.outputs, producer, decl.id)?.downcast_ref::<T>()
     }

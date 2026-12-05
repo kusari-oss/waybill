@@ -160,7 +160,68 @@ fn provided_config_stem(path: &Path) -> Option<String> {
     (!has_version).then(|| stem.to_string())
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1693: the fetch accounting. `read_all` takes it and goes on editing
+/// it once every reader's entries are in (the cross-reader merge), then
+/// renders the rows from it. Internal: working state, never serialised.
+pub(crate) static FETCHES: crate::scan_fs::catalog::facts::FactDecl<FetchCoverage> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "cmake-fetch-coverage",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1693: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct CmakeCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for CmakeCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::CMAKE
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["generic", "github"]
+    }
+
+    /// The submodule directories: an include directory under one is an
+    /// edge to that submodule's component (the build-tree resolver).
+    fn inputs(&self) -> &'static [crate::scan_fs::catalog::inputs::InputDecl] {
+        &[crate::scan_fs::catalog::inputs::InputDecl {
+            producer: ReaderId::GIT_SUBMODULE,
+            fact: super::git_submodule::DIRS_ID,
+        }]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        use crate::scan_fs::catalog::inputs::Input;
+        // Without the submodule reader's results this reader runs as on a
+        // tree with no submodule; the dispatcher records that it did.
+        let none = super::git_submodule::SubmoduleDirs::new();
+        let submodules = match ctx.inputs.get(&super::git_submodule::DIRS) {
+            Input::Present(dirs) => dirs,
+            Input::NotProduced | Input::Unavailable => &none,
+        };
+        let (entries, downloads, fetches) =
+            finalize(extract_marker(registration), ctx.root, ctx.include_vendored, ctx.exclude_set, submodules);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&FETCHES, fetches);
+        Ok(match downloads.wire() {
+            Some(wire) => output.with_fact(&super::cmake_download::DECLARED_DOWNLOADS, wire),
+            None => output,
+        })
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     // Match `CMakeLists.txt` + `*.cmake` case-insensitive.
     let patterns = globset_from_patterns_case_insensitive(&[
         "**/CMakeLists.txt",
@@ -180,7 +241,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_marker(registration: &ReaderRegistration) -> CMakeMarkerState {
+fn extract_marker(registration: &ReaderRegistration) -> CMakeMarkerState {
     let Some(state_arc) = registration.state.as_ref() else {
         return CMakeMarkerState::default();
     };
@@ -197,7 +258,7 @@ pub(crate) fn extract_marker(registration: &ReaderRegistration) -> CMakeMarkerSt
 /// Post-walker entry — gates the subdir-targeted discovery on marker
 /// presence + defensive fs-existence fallback (scan-root
 /// `CMakeLists.txt` OR any of the three targeted subdirs).
-pub(crate) fn finalize(
+fn finalize(
     marker: CMakeMarkerState,
     scan_root: &Path,
     include_vendored: bool,
