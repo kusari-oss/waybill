@@ -74,7 +74,6 @@ waybill-cli/src/scan_fs/
 │   ├── yocto/mod.rs      # YoctoCataloger (calls recipe::read as read_all does)
 │   ├── pants_go/mod.rs   # PantsGoCataloger; BUILD_FILES (internal)
 │   ├── golang/legacy.rs  # GolangCataloger; SIGNALS (internal); read() takes GoOptions
-│   ├── golang/graph_resolver.rs   # offline from the options, not the environment
 │   ├── rpm_file.rs       # RpmFileCataloger (registration from the context)
 │   └── ipk_file.rs       # IpkFileCataloger
 ├── mod.rs                # context construction: + rpm, go

@@ -16,7 +16,7 @@
 | `warm_cache_mode` | `WAYBILL_WARM_GO_CACHE_MODE` (the raw value; parsed where it is today) |
 | `warm_cache_concurrency` | `WAYBILL_WARM_GO_CACHE_CONCURRENCY` (raw) |
 
-`offline` is `ctx.offline`.
+`WAYBILL_OFFLINE` stays read in the graph resolver (`measurements/environment.md`).
 
 ## Facts (`DECLARED_FACTS` 9 → 11)
 

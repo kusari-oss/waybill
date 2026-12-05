@@ -36,7 +36,7 @@ yocto and golang are given `None` instead of an empty list, and then walk the tr
 |---|---|---|---|
 | `WAYBILL_MAX_RPM_BYTES`, `WAYBILL_RPM_DISTRO` | `package_db/mod.rs:1888`, `:1893` | `scan_path` from its own arguments (`scan_fs/mod.rs:580`–`585`), every scan | read in `context.rs` into `ctx.rpm` |
 | `WAYBILL_NO_GO_PROXY_FETCH`, `WAYBILL_WARM_GO_CACHE_MODE`, `WAYBILL_WARM_GO_CACHE_CONCURRENCY` | `golang/legacy.rs:1850`, `:1870`, `:1884` | the scan command, from flags | read in `context.rs` into `ctx.go` |
-| `WAYBILL_OFFLINE` | `golang/graph_resolver.rs:1174` | `--offline` | `ctx.offline`, which exists (spec 1690), threaded to the resolver |
+| `WAYBILL_OFFLINE` | `golang/graph_resolver.rs:1174` | `--offline` | stays: measured in phase 1 to be a deliberate safety net ORed with a parameter (`measurements/environment.md`); the cargo reader does the same |
 | `WAYBILL_GO_MOD_WHY_BUDGET_MS`, `WAYBILL_GO_PROXY_FETCH_BUDGET_MS`, `WAYBILL_NO_GO_MOD_WHY` | golang | nothing in the tree; set by hand | stay: tuning knobs with no flag |
 | `GOPROXY`, `GOPRIVATE`, `GOWORK`, `GOMODCACHE`, `GOPATH`, `GOMEMLIMIT`, `HOME` | golang | the user's Go environment | stay: they are Go's |
 | `WAYBILL_TEST_EXPECT_CGROUP_LIMIT` | golang tests | tests | stay |

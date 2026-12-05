@@ -1,0 +1,348 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-dep@0.4?layer=meta-waybill-fixture&openembedded=true",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "meta-waybill-fixture/recipes-x/waybill-fixture-dep/waybill-fixture-dep_0.4.bb"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "waybill-fixture-dep",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"meta-waybill-fixture/recipes-x/waybill-fixture-dep/waybill-fixture-dep_0.4.bb\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"waybill-fixture-dep\"]"
+        },
+        {
+          "name": "waybill:layer-name",
+          "value": "meta-waybill-fixture"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "bitbake-recipe"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "recipe .bb declaration; no PV/PR resolution"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"meta-waybill-fixture/recipes-x/waybill-fixture-dep\"]"
+        },
+        {
+          "name": "waybill:yocto-layer",
+          "value": "waybill-fixture"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-dep@0.4?layer=meta-waybill-fixture&openembedded=true",
+      "type": "library",
+      "version": "0.4"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-recipe@1.2.3?layer=meta-waybill-fixture&openembedded=true",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "meta-waybill-fixture/recipes-x/waybill-fixture-recipe/waybill-fixture-recipe_1.2.3.bb"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "waybill-fixture-recipe",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"meta-waybill-fixture/recipes-x/waybill-fixture-recipe/waybill-fixture-recipe_1.2.3.bb\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:bbappend-applied",
+          "value": "[\"<root>/meta-waybill-fixture/recipes-x/waybill-fixture-recipe/waybill-fixture-recipe_%.bbappend\"]"
+        },
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"waybill-fixture-recipe\"]"
+        },
+        {
+          "name": "waybill:layer-name",
+          "value": "meta-waybill-fixture"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "bitbake-recipe"
+        },
+        {
+          "name": "waybill:src-uri",
+          "value": "[\"https://example.invalid/waybill-fixture-recipe-1.2.3.tar.gz\"]"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "recipe .bb declaration; no PV/PR resolution"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"meta-waybill-fixture/recipes-x/waybill-fixture-recipe\"]"
+        },
+        {
+          "name": "waybill:yocto-layer",
+          "value": "waybill-fixture"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-recipe@1.2.3?layer=meta-waybill-fixture&openembedded=true",
+      "type": "library",
+      "version": "1.2.3"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture@0.0.0?layer=waybill-fixture&openembedded=true",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"\"}",
+            "location": "meta-waybill-fixture"
+          }
+        ]
+      },
+      "name": "waybill-fixture",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"meta-waybill-fixture\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:demoted-from-main-module",
+          "value": "true"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "yocto-layer-root"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "recipe .bb declaration; no PV/PR resolution"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        },
+        {
+          "name": "waybill:yocto-layer",
+          "value": "waybill-fixture"
+        },
+        {
+          "name": "waybill:yocto-layer-version-missing",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture@0.0.0?layer=waybill-fixture&openembedded=true",
+      "type": "library",
+      "version": "0.0.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-dep@0.4?layer=meta-waybill-fixture&openembedded=true",
+        "pkg:generic/waybill-fixture-recipe@1.2.3?layer=meta-waybill-fixture&openembedded=true",
+        "pkg:generic/waybill-fixture@0.0.0?layer=waybill-fixture&openembedded=true"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-dep@0.4?layer=meta-waybill-fixture&openembedded=true",
+        "pkg:generic/waybill-fixture-recipe@1.2.3?layer=meta-waybill-fixture&openembedded=true",
+        "pkg:generic/waybill-fixture@0.0.0?layer=waybill-fixture&openembedded=true"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-dep@0.4?layer=meta-waybill-fixture&openembedded=true"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-dep@0.4?layer=meta-waybill-fixture&openembedded=true"
+      ],
+      "ref": "pkg:generic/waybill-fixture-recipe@1.2.3?layer=meta-waybill-fixture&openembedded=true"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture@0.0.0?layer=waybill-fixture&openembedded=true"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture@0.0.0?layer=waybill-fixture&openembedded=true"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\",\"meta-waybill-fixture/recipes-x/waybill-fixture-dep\",\"meta-waybill-fixture/recipes-x/waybill-fixture-recipe\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}
