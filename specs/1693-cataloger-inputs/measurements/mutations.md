@@ -136,3 +136,7 @@ GATE_RESULT=pass
 ```
 
 `cargo clippy --workspace --all-targets`: no warning from this workspace. Doctest suites: every one `ok`, 0 failed.
+
+## Corpus goldens (SC-002)
+
+`public-corpus.yml` run 47540853536, dispatched on the branch with golden regeneration. Its log states `scanned commit: c8b58ef5d3d016535efecadfe826097fdc7cb682`, the branch head at dispatch. All 87 regenerated documents compared with the committed ones by `cmp`: 87 identical, 0 differ, 0 missing.
