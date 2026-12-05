@@ -17,3 +17,7 @@ Not covered by this method:
 - Files inside git submodules of a target (the tree API lists a gitlink, not its contents).
 
 **Prediction for the corpus run (T034): 0 of 87 goldens change.**
+
+## Result (T034, 2026-12-05)
+
+`public-corpus.yml` run 47483825840 on this branch with `regen_goldens=true`: success. `scanned commit: 625dc30756f3caec61141ed248296eefe70ac0f5`, the branch head at dispatch. The artifact holds 87 files in 28 target directories; `cmp` against the committed goldens: **87 identical, 0 differing, 0 missing**. No regenerated file contains `cataloger-failures`. The prediction held, `image-postgres16` included.

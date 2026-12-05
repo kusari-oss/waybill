@@ -116,6 +116,11 @@ fn scan(root: &Path, extra: &[&str]) -> Run {
         .env("HOME", home.path())
         .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
         .env("NO_COLOR", "1")
+        // A failing scan prints its error, and with a backtrace variable
+        // set (CI sets `RUST_BACKTRACE=1`) a stack trace after it. The
+        // error text is what these tests compare.
+        .env("RUST_BACKTRACE", "0")
+        .env_remove("RUST_LIB_BACKTRACE")
         // No `cargo` or `gradle` on PATH: what a host tool would add must
         // not differ between machines.
         .env("PATH", out.path())

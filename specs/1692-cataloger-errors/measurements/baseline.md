@@ -116,3 +116,7 @@ SHA-256 of the saved text, first line (which carries the build's version) includ
 The first run failed one test, unrelated to this change: `version_development::this_build_reports_what_the_rule_says_for_this_checkout` (9,943 of 9,944 passed). The binary reported `0.20.1-nightly.20261205`: this branch was created while `main`'s HEAD carried that nightly's tag, the build script recorded the tag's version, and commits on a branch do not make it re-run (spec 1691 watches `HEAD`, `packed-refs` and `refs/tags`). The test compares the stale value with the live checkout. Touching `build.rs` made the script re-run; the build then reported `0.20.1-dev` and the gate passed. The gap is spec 1691's and is being handled separately.
 
 FR-017: `waybill --help` (below its version line) and `waybill sbom scan --help` are byte-identical to the base commit's. FR-019: `git diff --stat origin/main` over the four manifest and lock files is empty.
+
+## First CI run (2026-12-05)
+
+Windows passed; Linux and macOS failed one test each, `cataloger_errors::an_unsupported_cargo_lock_stops_the_scan_as_before`: CI sets `RUST_BACKTRACE=1`, and a failing scan then prints a stack trace after its error, which the test compared as part of the error text. Reproduced locally with the variable set (10 of 11 passed), and fixed in the test harness, which now runs the scan with `RUST_BACKTRACE=0` and `RUST_LIB_BACKTRACE` unset; 11 of 11 pass with the variable set to `1` and to `full`. The local gate had not set it. The product's output is unchanged.
