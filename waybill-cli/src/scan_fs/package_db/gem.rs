@@ -163,6 +163,10 @@ impl crate::scan_fs::catalog::Cataloger for GemCataloger {
         crate::scan_fs::walk_registry::ReaderId::GEM
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["gem"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

@@ -190,6 +190,10 @@ impl crate::scan_fs::catalog::Cataloger for CocoapodsCataloger {
         crate::scan_fs::walk_registry::ReaderId::COCOAPODS
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["cocoapods"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

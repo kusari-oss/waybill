@@ -1,0 +1,4 @@
+waybill::generate::spdx::document_name: Cannot derive SPDX document name: no reliable root name/version or repository identity; supply --root-name and --root-version, --repo and --git-ref, or --scan-target-name. Using 'Waybill source scan (identity unavailable)'; checkout directory names are not used.
+waybill::generate::spdx::document_name: Cannot derive SPDX document name: no reliable root name/version or repository identity; supply --root-name and --root-version, --repo and --git-ref, or --scan-target-name. Using 'Waybill source scan (identity unavailable)'; checkout directory names are not used.
+waybill::scan_fs::package_db::cargo: Cargo.lock parse failed — emitting zero cargo components path=<root>/rust/Cargo.lock error=TOML parse error at line 4, column 28
+waybill::scan_fs::package_db::cargo: Cargo.toml parse failed — skipping dev/build classification for this manifest path=<root>/rust/Cargo.toml error=TOML parse error at line 1, column 9

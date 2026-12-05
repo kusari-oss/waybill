@@ -146,6 +146,26 @@ pub enum ReasonCode {
     /// Spec 1656 (#1720) — closure members whose contents this scan could not
     /// read (C213 absent, partial or failed), out of all members.
     ClosureContentsUnread { unread: usize, members: usize },
+    /// Spec 1692 (FR-008, FR-009) — a cataloger's whole output is missing
+    /// from the document because it met input waybill explicitly does not
+    /// support (a lockfile in a format version it does not read). A known
+    /// gap: the document is incomplete, and C255
+    /// `waybill:cataloger-failures` says in what. `ecosystems` is what
+    /// those catalogers cover.
+    ///
+    /// Detail: the catalogers' identifiers, sorted and unique. No path and
+    /// no message: this value is pinned by goldens compared across hosts.
+    CatalogerInputUnsupported {
+        catalogers: Vec<String>,
+        ecosystems: Vec<String>,
+    },
+    /// Spec 1692 — a cataloger failed: its output is missing and waybill
+    /// does not know what was lost. The document's completeness is
+    /// `unknown`, not `partial`. Same detail as the code above.
+    CatalogerFailed {
+        catalogers: Vec<String>,
+        ecosystems: Vec<String>,
+    },
 }
 
 impl ReasonCode {
@@ -197,6 +217,12 @@ impl ReasonCode {
             }
             Self::ClosureContentsUnread { unread, members } => {
                 format!("closure-contents-unread: {unread} of {members} member(s)")
+            }
+            Self::CatalogerInputUnsupported { catalogers, .. } => {
+                format!("cataloger-input-unsupported: {}", catalogers.join(", "))
+            }
+            Self::CatalogerFailed { catalogers, .. } => {
+                format!("cataloger-failed: {}", catalogers.join(", "))
             }
             Self::BootLibraryEdgesIncomplete { incomplete, unknown } => format!(
                 "boot-library-edges-incomplete: {} hackage boot librar(ies), {incomplete} with dependencies not in the document, {unknown} without dependency data",

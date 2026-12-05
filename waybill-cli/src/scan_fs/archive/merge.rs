@@ -184,6 +184,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         gradle_scan_summary,
         scan_target_coord,
         divergence_records,
+        cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
         archives,
@@ -262,6 +263,13 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     // a scan of the tree with the archive extracted would never read one
     // inside it (every directory scan without one reports its fields missing).
     let _ = (no_binary_scan_mode, os_release_missing_fields);
+
+    // Spec 1692: a cataloger that failed inside the archive, with its file
+    // in the parent's terms.
+    parent.cataloger_failures.extend(cataloger_failures.into_iter().map(|mut f| {
+        f.file = f.file.map(|file| mount.rel_str(&file));
+        f
+    }));
 
     // The sub-scan's own archive findings, already descended into.
     let into = &mut parent.archives;
@@ -386,8 +394,28 @@ mod tests {
             kind: crate::scan_fs::archive::ArchiveKind::Zip,
         });
         child.archives.counters.seen = 1;
+        // Spec 1692: a cataloger that failed inside the archive.
+        let failure = |cataloger, file: Option<&str>| crate::scan_fs::catalog::failures::CatalogFailure {
+            cataloger,
+            reason: crate::scan_fs::catalog::Reason::UnsupportedLockfileVersion,
+            file: file.map(str::to_string),
+            ecosystems: vec!["npm"],
+        };
+        parent.cataloger_failures.push(failure("waybill-fixture-outer", Some("package-lock.json")));
+        child.cataloger_failures.push(failure("waybill-fixture-inner", Some("web/package-lock.json")));
+        child.cataloger_failures.push(failure("waybill-fixture-inner-2", None));
         let (root, scratch) = (Path::new("/r"), Path::new("/s/1"));
         merge(&mut parent, child, &mount(root, scratch));
+        let files: Vec<(&str, Option<&str>)> =
+            parent.cataloger_failures.iter().map(|f| (f.cataloger, f.file.as_deref())).collect();
+        assert_eq!(
+            files,
+            [
+                ("waybill-fixture-outer", Some("package-lock.json")),
+                ("waybill-fixture-inner", Some("pkg/a.tar!/web/package-lock.json")),
+                ("waybill-fixture-inner-2", None),
+            ]
+        );
         assert_eq!(parent.inventory_evidence, vec!["generic".to_string(), "npm".to_string()]);
         assert_eq!(parent.unresolved_declared_dep_count, 5);
         assert_eq!(parent.binary_test_inputs_skipped, vec![PathBuf::from("pkg/a.tar!/tests/x")]);

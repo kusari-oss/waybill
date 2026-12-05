@@ -39,7 +39,8 @@ pub(crate) enum Rule<T> {
 
 /// Every declared fact's identifier. An output carrying any other is
 /// discarded whole, as a failed cataloger's is.
-pub(crate) const DECLARED_FACTS: &[&str] = &["gradle-scan-summary", "haskell-parse-summary", "pants-resolve-part"];
+pub(crate) const DECLARED_FACTS: &[&str] =
+    &["cargo-divergences", "gradle-scan-summary", "haskell-parse-summary", "pants-resolve-part"];
 
 /// One fact inside a cataloger's output.
 pub(crate) struct Fact {
@@ -73,7 +74,7 @@ mod tests {
     /// one is never discarded as undeclared. FR-008: each serialises.
     #[test]
     fn every_builtin_declaration_is_listed_and_serialises() {
-        use crate::scan_fs::package_db::{gradle, haskell, pants};
+        use crate::scan_fs::package_db::{cargo, gradle, haskell, pants};
         let haskell_json = (haskell::PARSE_SUMMARY.to_json)(&haskell::HaskellParseSummary {
             skipped_entries: 2,
             ..Default::default()
@@ -90,7 +91,10 @@ mod tests {
         let gradle_json = (gradle::SCAN_SUMMARY.to_json)(&gradle::ladder::GradleScanSummary::empty());
         assert!(gradle_json.is_object() && gradle_json.get("aggregate_tier").is_some());
 
-        let ids = [haskell::PARSE_SUMMARY.id, pants::RESOLVE_PART.id, gradle::SCAN_SUMMARY.id];
+        let divergences_json = (cargo::DIVERGENCES.to_json)(&Vec::new());
+        assert!(divergences_json.is_array());
+
+        let ids = [haskell::PARSE_SUMMARY.id, pants::RESOLVE_PART.id, gradle::SCAN_SUMMARY.id, cargo::DIVERGENCES.id];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");
         }

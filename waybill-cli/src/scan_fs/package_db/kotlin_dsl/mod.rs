@@ -88,6 +88,10 @@ impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
         crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["maven"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

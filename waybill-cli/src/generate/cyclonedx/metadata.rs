@@ -216,6 +216,8 @@ pub struct MetadataExtras<'a> {
     pub bundled_source_trees: Option<&'a str>,
     /// C252 (spec 1683) — archives not descended into, with their reasons.
     pub archives_not_opened: Option<&'a str>,
+    /// Spec 1692 (C255): the row's value, already rendered.
+    pub cataloger_failures: Option<&'a str>,
     /// C229 (spec 1535) — declared CMake downloads.
     pub declared_downloads: Option<&'a str>,
     pub cmake_fetch_coverage: Option<&'a str>,
@@ -324,6 +326,7 @@ pub fn build_metadata(
         test_scope_coverage,
         bundled_source_trees,
         archives_not_opened,
+        cataloger_failures,
         declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
@@ -583,6 +586,10 @@ pub fn build_metadata(
     // C252 (spec 1683): present only when an archive was not descended into.
     if let Some(record) = archives_not_opened {
         properties.push(json!({ "name": crate::scan_fs::archive::NOT_OPENED_KEY, "value": record }));
+    }
+    // C255 (spec 1692): present only when a cataloger's results are missing.
+    if let Some(record) = cataloger_failures {
+        properties.push(json!({ "name": crate::scan_fs::catalog::failures::ANN_CATALOGER_FAILURES, "value": record }));
     }
     // C229 (spec 1535): present only when a `file(DOWNLOAD)` was read.
     if let Some(record) = declared_downloads {

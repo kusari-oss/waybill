@@ -5,7 +5,8 @@ use std::collections::HashSet;
 use waybill_common::resolution::{Relationship, ResolvedComponent};
 
 use super::facts::{FactDecl, Rule};
-use super::{CatalogContext, CatalogOutput, Cataloger, CatalogerId, PathClaims};
+use super::failures::{relative_file, CatalogFailure};
+use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ErrorKind, PathClaims, Reason};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{ReaderRegistration, ReaderRegistry};
 
@@ -25,6 +26,8 @@ pub(crate) fn registration_of(
 pub(crate) struct CatalogOutputs {
     outputs: Vec<(CatalogerId, CatalogOutput)>,
     pinned: HashSet<CatalogerId>,
+    /// Spec 1692: catalogers whose whole output was discarded.
+    failures: Vec<CatalogFailure>,
 }
 
 /// What is left once the pinned entries have been taken.
@@ -90,6 +93,18 @@ impl CatalogOutputs {
         }
     }
 
+    /// Spec 1692: the catalogers whose results are not in the document.
+    /// Removes them.
+    pub(crate) fn take_failures(&mut self) -> Vec<CatalogFailure> {
+        std::mem::take(&mut self.failures)
+    }
+
+    /// Spec 1692: failures found outside `finalize_all` (a registration
+    /// that could not be built).
+    pub(crate) fn add_failures(&mut self, more: Vec<CatalogFailure>) {
+        self.failures.extend(more);
+    }
+
     /// Every cataloger's path claims, merged.
     pub(crate) fn take_claims(&mut self) -> PathClaims {
         let mut all = PathClaims::default();
@@ -126,19 +141,31 @@ impl CatalogOutputs {
 
 /// Calls `finalize` for every cataloger the registry holds, in list order.
 ///
-/// The error policy (FR-010): one warning naming the cataloger, nothing
-/// kept from it, and the scan continues.
+/// The error policy (spec 1692, `contracts/errors.md`):
+///
+/// - a recoverable error, or an output with an undeclared fact: one
+///   warning naming the cataloger, nothing kept from it, a failure
+///   recorded, and the scan continues;
+/// - a fatal error: returned at once. Catalogers after it are not
+///   finalized, and the caller ends the scan.
 pub(crate) fn finalize_all(
     catalogers: &[&dyn Cataloger],
     registry: &ReaderRegistry,
     ctx: &CatalogContext<'_>,
     declared_facts: &[&str],
-) -> CatalogOutputs {
+) -> Result<CatalogOutputs, CatalogError> {
     let mut outputs = Vec::new();
+    let mut failures = Vec::new();
     for cataloger in catalogers {
         let id = cataloger.id();
         let Some(registration) = registry.registrations().iter().find(|r| r.reader_id == id) else {
             continue;
+        };
+        let failure = |reason, file| CatalogFailure {
+            cataloger: id.as_str(),
+            reason,
+            file,
+            ecosystems: cataloger.covers().to_vec(),
         };
         match cataloger.finalize(ctx, registration) {
             Ok(output) => {
@@ -150,20 +177,24 @@ pub(crate) fn finalize_all(
                         fact = fact.id,
                         "cataloger returned an undeclared fact; its results are not in the document",
                     );
+                    failures.push(failure(Reason::UndeclaredFact, None));
                     continue;
                 }
                 outputs.push((id, output));
             }
+            Err(error) if error.kind() == ErrorKind::Fatal => return Err(error),
             Err(error) => {
                 tracing::warn!(
                     cataloger = id.as_str(),
                     error = %error,
                     "cataloger failed; its results are not in the document",
                 );
+                let file = error.file().and_then(|path| relative_file(ctx.root, path));
+                failures.push(failure(error.reason(), file));
             }
         }
     }
-    CatalogOutputs { outputs, pinned: HashSet::new() }
+    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures })
 }
 
 #[cfg(test)]
@@ -192,7 +223,7 @@ mod tests {
 
     /// Registers, walks `root`, finalizes: what `run_shared_walker_pilot`
     /// does for catalogers.
-    fn run(root: &Path, catalogers: &[&dyn Cataloger]) -> CatalogOutputs {
+    fn try_run(root: &Path, catalogers: &[&dyn Cataloger]) -> Result<CatalogOutputs, CatalogError> {
         let exclude = ExclusionSet::default();
         let ctx = ctx(root, &exclude);
         let mut builder = ReaderRegistryBuilder::new();
@@ -204,6 +235,10 @@ mod tests {
         walker.run();
         let _ = walker.finish();
         finalize_all(catalogers, &registry, &ctx, &crate::scan_fs::catalog::testing::test_facts())
+    }
+
+    fn run(root: &Path, catalogers: &[&dyn Cataloger]) -> CatalogOutputs {
+        try_run(root, catalogers).unwrap()
     }
 
     fn tree(files: &[&str]) -> tempfile::TempDir {
@@ -400,5 +435,92 @@ mod tests {
         assert!(out.take_claims().paths.is_empty());
         let rest = out.finish();
         assert!(rest.entries.is_empty() && rest.components.is_empty());
+    }
+
+    // ---- Spec 1692: the error policy ----
+
+    fn rooted_tree() -> (tempfile::TempDir, std::path::PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("waybill-fixture-root");
+        std::fs::create_dir_all(root.join("sub")).unwrap();
+        std::fs::write(root.join("sub").join(FILE_A), "").unwrap();
+        std::fs::write(root.join(FILE_B), "").unwrap();
+        (dir, root)
+    }
+
+    /// FR-003, FR-006, FR-007: a recoverable error keeps the others'
+    /// output and records one failure with a root-relative file.
+    #[test]
+    fn a_recoverable_error_is_recorded_and_the_scan_continues() {
+        let (_dir, root) = rooted_tree();
+        let a = Synthetic::new(ID_A, Behaviour::Fail).covering(&["npm"]);
+        let b = Synthetic::new(ID_B, Behaviour::Entries);
+        let mut out = run(&root, &[&a, &b]);
+        assert_eq!(out.ids(), [ID_B]);
+        let failures = out.take_failures();
+        assert_eq!(
+            failures,
+            [CatalogFailure {
+                cataloger: ID_A.as_str(),
+                reason: Reason::UnsupportedLockfileVersion,
+                file: Some(format!("sub/{FILE_A}")),
+                ecosystems: vec!["npm"],
+            }]
+        );
+        assert_eq!(out.take_entries(ID_B).len(), 1);
+        // Control: with no failing cataloger there is no failure.
+        let ok = Synthetic::new(ID_A, Behaviour::Entries);
+        assert!(run(&root, &[&ok, &b]).take_failures().is_empty());
+    }
+
+    /// FR-004: a fatal error is returned, and the cataloger after it is
+    /// not finalized.
+    #[test]
+    fn a_fatal_error_stops_the_dispatch() {
+        let (_dir, root) = rooted_tree();
+        let a = Synthetic::new(ID_A, Behaviour::FailFatal);
+        let b = Synthetic::new(ID_B, Behaviour::Entries);
+        let error = try_run(&root, &[&a, &b]).err().unwrap();
+        assert_eq!(error.kind(), ErrorKind::Fatal);
+        assert_eq!(error.to_string(), "waybill-fixture fatal failure");
+        assert!(std::error::Error::source(&error).is_none());
+        assert_eq!(*a.order.lock().unwrap(), [ID_A.as_str()]);
+        assert!(b.order.lock().unwrap().is_empty(), "a cataloger ran after a fatal error");
+    }
+
+    /// FR-004: with both kinds in one scan, the fatal one decides.
+    #[test]
+    fn a_fatal_error_decides_over_a_recoverable_one() {
+        let (_dir, root) = rooted_tree();
+        let a = Synthetic::new(ID_A, Behaviour::Fail);
+        let b = Synthetic::new(ID_B, Behaviour::FailFatal);
+        assert_eq!(try_run(&root, &[&a, &b]).err().unwrap().kind(), ErrorKind::Fatal);
+    }
+
+    /// FR-010: an undeclared fact is a recorded failure.
+    #[test]
+    fn an_undeclared_fact_is_recorded() {
+        let (_dir, root) = rooted_tree();
+        let a = Synthetic::new(ID_A, Behaviour::UndeclaredFact).covering(&["cargo"]);
+        let mut out = run(&root, &[&a]);
+        assert!(out.ids().is_empty());
+        let failures = out.take_failures();
+        assert_eq!(failures.len(), 1);
+        assert_eq!((failures[0].reason, failures[0].file.as_deref(), failures[0].ecosystems.as_slice()), (Reason::UndeclaredFact, None, &["cargo"][..]));
+    }
+
+    /// Two failing catalogers give two records.
+    #[test]
+    fn two_failures_are_both_recorded() {
+        let (_dir, root) = rooted_tree();
+        let a = Synthetic::new(ID_A, Behaviour::Fail);
+        let b = Synthetic::new(ID_B, Behaviour::Fail);
+        let failures = run(&root, &[&b, &a]).take_failures();
+        assert_eq!(failures.len(), 2);
+        let row = crate::scan_fs::catalog::failures::wire(&failures).unwrap();
+        let first = row.find(ID_A.as_str()).unwrap();
+        let second = row.find(ID_B.as_str()).unwrap();
+        // ID_B's name extends ID_A's, so search for the longer one's suffix.
+        assert!(first < second && row.matches("unsupported-lockfile-version").count() == 2, "{row}");
     }
 }

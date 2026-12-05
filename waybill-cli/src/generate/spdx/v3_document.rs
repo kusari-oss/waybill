@@ -694,6 +694,7 @@ pub fn build_document(
         scan.project_discovery_dropped,
         // Spec 1656 (#1720): the predicate the root claim uses.
         Some(&scan.closure_read_gaps()),
+        scan.cataloger_failures,
     )
     .completeness;
     // Spec 1677 (FR-010): a projection of the coverage decision CycloneDX
@@ -709,6 +710,7 @@ pub fn build_document(
         // CycloneDX applies; `m1280_t056` caught the formats diverging on it.
         scan.closure_read_partial(),
         scan.archives_not_opened.is_some(),
+        crate::generate::cyclonedx::compositions::root_loss(scan.cataloger_failures),
     )
     .dependency_claims();
 

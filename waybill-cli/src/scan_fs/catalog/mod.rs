@@ -7,15 +7,13 @@
 //!   and one `finalize` step that returns a [`CatalogOutput`].
 //! - The dispatcher ([`dispatch`]) registers every cataloger, runs one walk,
 //!   calls `finalize` in list order, stamps each output with its
-//!   cataloger's identifier, and on an error logs one warning, keeps
-//!   nothing from that cataloger and continues.
+//!   cataloger's identifier. A recoverable error costs the cataloger its
+//!   whole output, is logged once and is recorded in the document; a fatal
+//!   one ends the scan (spec 1692,
+//!   `specs/1692-cataloger-errors/contracts/errors.md`).
 //! - A cataloger names only the kinds of result it produces. The output's
 //!   fields are private to this module, so adding a kind later touches no
 //!   existing cataloger (FR-008a).
-//!
-//! Not carried yet, by decision: document-scope facts (#1834) and
-//! diagnostics (#1483 slice 2). Until a cataloger error is recorded in the
-//! emitted document, no built-in cataloger may return one (FR-010c).
 //!
 //! This is an internal interface with no stability promise.
 
@@ -32,6 +30,7 @@ pub(crate) mod builtin;
 pub(crate) mod context;
 pub(crate) mod dispatch;
 pub(crate) mod facts;
+pub(crate) mod failures;
 #[cfg(test)]
 pub(crate) mod testing;
 
@@ -133,21 +132,93 @@ impl CatalogOutput {
     }
 }
 
+/// Whether the scan can go on without this cataloger's results.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ErrorKind {
+    /// The scan continues; the cataloger's whole output is discarded and
+    /// the document says so.
+    Recoverable,
+    /// The scan stops with the error's message and writes no document.
+    Fatal,
+}
+
+/// Why a cataloger's results are not in the document. A closed set: a new
+/// reason is listed in the catalog row C255 (`waybill:cataloger-failures`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Reason {
+    /// A lockfile's format version is one the reader does not read.
+    UnsupportedLockfileVersion,
+    /// The output carried a fact no declaration lists (spec 1690).
+    UndeclaredFact,
+    /// The shared-walker registration could not be built.
+    RegistrationFailed,
+}
+
+impl Reason {
+    /// Whether waybill knows why the results are missing because it met
+    /// input it explicitly does not support. That is a known gap: the
+    /// document is incomplete, and can say in what. Every other reason is a
+    /// failure: something did not work, and what was lost is unknown.
+    pub(crate) fn is_known_gap(self) -> bool {
+        match self {
+            Reason::UnsupportedLockfileVersion => true,
+            Reason::UndeclaredFact | Reason::RegistrationFailed => false,
+        }
+    }
+
+    /// The string the document carries.
+    pub(crate) fn wire(self) -> &'static str {
+        match self {
+            Reason::UnsupportedLockfileVersion => "unsupported-lockfile-version",
+            Reason::UndeclaredFact => "undeclared-fact",
+            Reason::RegistrationFailed => "registration-failed",
+        }
+    }
+}
+
 /// Why a cataloger could not finish. The dispatcher adds which cataloger.
+///
+/// There is no way to build one without a kind and a reason. The message
+/// is for the log and the terminal; it never reaches a document.
 #[derive(Debug, thiserror::Error)]
 #[error("{message}")]
 pub(crate) struct CatalogError {
+    kind: ErrorKind,
+    reason: Reason,
+    file: Option<PathBuf>,
     message: String,
-    #[source]
-    source: Option<Box<dyn std::error::Error + Send + Sync>>,
 }
 
 impl CatalogError {
-    /// In this feature only test catalogers call this (FR-010c); the
-    /// reachability test fails if a reader module does.
-    #[allow(dead_code)]
-    pub(crate) fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into(), source: None }
+    /// The scan continues without this cataloger's results.
+    pub(crate) fn recoverable(reason: Reason, message: impl Into<String>) -> Self {
+        Self { kind: ErrorKind::Recoverable, reason, file: None, message: message.into() }
+    }
+
+    /// The scan stops. The error displays exactly as `source` does and
+    /// exposes no `source()`, so the rendered chain names the refusal once
+    /// (#748).
+    pub(crate) fn fatal(reason: Reason, source: &dyn std::error::Error) -> Self {
+        Self { kind: ErrorKind::Fatal, reason, file: None, message: source.to_string() }
+    }
+
+    /// The file the error is about, as the cataloger knows it. The
+    /// dispatcher makes it relative to the scan root.
+    pub(crate) fn at(mut self, file: impl Into<PathBuf>) -> Self {
+        self.file = Some(file.into());
+        self
+    }
+
+    pub(crate) fn kind(&self) -> ErrorKind {
+        self.kind
+    }
+
+    pub(crate) fn reason(&self) -> Reason {
+        self.reason
+    }
+
+    pub(crate) fn file(&self) -> Option<&Path> {
+        self.file.as_deref()
     }
 }
 
@@ -155,6 +226,13 @@ impl CatalogError {
 pub(crate) trait Cataloger: Send + Sync {
     /// Constant, and unique among registered catalogers.
     fn id(&self) -> CatalogerId;
+
+    /// The PURL types this cataloger inventories. When it fails, the
+    /// document withholds the completeness claim for each (spec 1692,
+    /// FR-008): a failed cataloger returned no entries to infer them from.
+    fn covers(&self) -> &'static [&'static str] {
+        &[]
+    }
 
     /// The shared-walker registration: patterns, callbacks, state. Called
     /// once per scan, before the walk.

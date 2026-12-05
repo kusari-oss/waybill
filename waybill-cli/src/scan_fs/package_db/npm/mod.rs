@@ -142,6 +142,51 @@ fn on_npm_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.project_roots.insert(dir.to_path_buf());
 }
 
+/// Spec 1692: this reader as a cataloger. The one way it is run.
+pub(crate) struct NpmCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for NpmCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::NPM
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["npm"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    /// A v1 `package-lock.json` anywhere among the project roots is a
+    /// recoverable error: no npm entry from any project, and the document
+    /// says so. Skipping only the affected project is a follow-up.
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
+        match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.scan_mode, ctx.exclude_set) {
+            Ok(entries) => Ok(CatalogOutput::from_entries(entries)),
+            Err(error) => {
+                let NpmError::LockfileV1Unsupported { path } = &error;
+                // The warning this case has always logged, under the target
+                // it has always had (it was emitted by the caller).
+                tracing::warn!(
+                    target: "waybill::scan_fs::package_db",
+                    path = %path.display(),
+                    "npm package-lock.json v1 unsupported; skipping npm reader for this scan. Regenerate with npm >= 7 to include this project's npm dependencies (FR-014 + SC-008)"
+                );
+                Err(CatalogError::recoverable(Reason::UnsupportedLockfileVersion, error.to_string()).at(path.clone()))
+            }
+        }
+    }
+}
+
 /// Build the `ReaderRegistration`. Note: `node_modules/` as a directory
 /// signal (legacy `has_npm_signal` treated a dir containing `node_modules/`
 /// as a project root) is intentionally NOT captured here — in practice
@@ -149,7 +194,7 @@ fn on_npm_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
 /// creates node_modules by reading package.json). If a fixture surfaces
 /// a `node_modules`-only case, add an `on_dir` fallback that consults
 /// `ctx.dir_index().contains(dir, "node_modules")`.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/package.json",
         "**/package-lock.json",
@@ -168,7 +213,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> NpmDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> NpmDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return NpmDiscoveredPaths::default();
     };
@@ -255,7 +300,7 @@ pub fn read(
 
 /// Post-walker entry — takes precomputed project_roots and runs the
 /// existing 4-tier discovery pipeline.
-pub(crate) fn finalize(
+fn finalize(
     paths: NpmDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,

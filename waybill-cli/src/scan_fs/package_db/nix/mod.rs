@@ -65,6 +65,10 @@ impl crate::scan_fs::catalog::Cataloger for NixCataloger {
         crate::scan_fs::walk_registry::ReaderId::NIX
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["github", "gitlab", "sourcehut", "generic"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

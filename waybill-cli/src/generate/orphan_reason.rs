@@ -851,6 +851,8 @@ pub fn classify_orphans_pre_emit(
         None,
         // Spec 1656: nor does a partial closure read, for the same reason.
         None,
+        // Spec 1692: nor does a failed cataloger.
+        &[],
     )
     .completeness;
 

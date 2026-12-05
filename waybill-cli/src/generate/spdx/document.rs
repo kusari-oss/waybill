@@ -717,6 +717,7 @@ pub fn build_document(
         artifacts.project_discovery_dropped,
         // Spec 1656 (#1720): the predicate the root claim uses.
         Some(&artifacts.closure_read_gaps()),
+        artifacts.cataloger_failures,
     )
     .completeness;
 
@@ -1217,6 +1218,7 @@ mod tests {
             test_scope_coverage: None,
             bundled_source_trees: None,
             archives_not_opened: None,
+            cataloger_failures: &[],
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,

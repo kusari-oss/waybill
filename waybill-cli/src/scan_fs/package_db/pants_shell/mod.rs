@@ -163,6 +163,10 @@ impl crate::scan_fs::catalog::Cataloger for PantsShellCataloger {
         crate::scan_fs::walk_registry::ReaderId::PANTS_SHELL
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["generic"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

@@ -170,6 +170,10 @@ impl crate::scan_fs::catalog::Cataloger for DartCataloger {
         crate::scan_fs::walk_registry::ReaderId::DART
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["pub"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

@@ -519,6 +519,44 @@ pub fn apply_closure_read(mut result: GraphCompletenessResult, gaps: Option<&Clo
     result
 }
 
+/// Spec 1692 (FR-008, FR-009) — a cataloger whose results are missing makes
+/// the document's verdict not `complete`, in one of two ways:
+///
+/// - a **known gap** (input waybill explicitly does not support): the
+///   verdict is `partial`, as for any other named gap;
+/// - a **failure** (anything else): the verdict is `unknown`, because what
+///   was lost is not known. A failure outranks every other reason.
+///
+/// Applied after classification, as the scope drop and the closure read
+/// are: it changes the verdict and its reasons, never the reachable set.
+/// The compositions read the ecosystems from these codes, so they and this
+/// row cannot disagree about a lost cataloger.
+pub fn apply_cataloger_failures(
+    mut result: GraphCompletenessResult,
+    failures: &[crate::scan_fs::catalog::failures::CatalogFailure],
+) -> GraphCompletenessResult {
+    use crate::scan_fs::catalog::failures::{catalogers_of, ecosystems_of};
+    let (gaps, failed) = (catalogers_of(failures, true), catalogers_of(failures, false));
+    if !gaps.is_empty() {
+        result.reason_codes.push(ReasonCode::CatalogerInputUnsupported {
+            catalogers: gaps,
+            ecosystems: ecosystems_of(failures, true),
+        });
+        let empty_and_unread = result.total_count == 0 && result.value == GraphCompletenessValue::Unknown;
+        if !empty_and_unread {
+            result.value = GraphCompletenessValue::Partial;
+        }
+    }
+    if !failed.is_empty() {
+        result.reason_codes.push(ReasonCode::CatalogerFailed {
+            catalogers: failed,
+            ecosystems: ecosystems_of(failures, false),
+        });
+        result.value = GraphCompletenessValue::Unknown;
+    }
+    result
+}
+
 /// Spec 1652 (FR-005, contracts/wire.md) — what `--project-discovery`
 /// dropped makes the document's verdict not `complete`.
 ///

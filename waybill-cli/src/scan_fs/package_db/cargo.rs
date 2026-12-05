@@ -417,8 +417,61 @@ fn on_cargo_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
+fn divergences_json(records: &Vec<DivergenceRecord>) -> serde_json::Value {
+    serde_json::to_value(records).unwrap_or(serde_json::Value::Null)
+}
+
+/// Spec 1692: the reader's divergent same-PURL collisions (milestone 134)
+/// as a document fact. Present only when there is at least one.
+pub(crate) static DIVERGENCES: crate::scan_fs::catalog::facts::FactDecl<Vec<DivergenceRecord>> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "cargo-divergences",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: divergences_json,
+    };
+
+/// Spec 1692: this reader as a cataloger. The one way it is run.
+pub(crate) struct CargoCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::CARGO
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["cargo"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    /// A `Cargo.lock` in a format version this reader does not read is
+    /// fatal: the scan stops and writes no document, as it always has.
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        use crate::scan_fs::catalog::{CatalogError, CatalogOutput, Reason};
+        match finalize(extract_paths(registration), ctx.root, ctx.include_dev, ctx.exclude_set) {
+            Ok(CargoReadOutput { entries, divergences }) => {
+                let output = CatalogOutput::from_entries(entries);
+                Ok(if divergences.is_empty() { output } else { output.with_fact(&DIVERGENCES, divergences) })
+            }
+            Err(error) => {
+                let CargoError::LockfileUnsupportedVersion { path, .. } = &error;
+                Err(CatalogError::fatal(Reason::UnsupportedLockfileVersion, &error).at(path.clone()))
+            }
+        }
+    }
+}
+
 /// Build the `ReaderRegistration` for this reader.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/Cargo.toml", "**/Cargo.lock"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::CARGO,
@@ -431,7 +484,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
 }
 
 /// Extract the accumulated per-scan state via `std::mem::take`.
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> CargoDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> CargoDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return CargoDiscoveredPaths::default();
     };
@@ -2098,7 +2151,7 @@ pub fn read(
 /// Post-walker entry — takes discovered manifest + lockfile paths and
 /// runs the existing read pipeline (Phase A workspace context + Phase B
 /// per-lockfile emission + main-module tagging).
-pub(crate) fn finalize(
+fn finalize(
     paths: CargoDiscoveredPaths,
     rootfs: &Path,
     include_dev: bool,

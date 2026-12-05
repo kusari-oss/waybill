@@ -864,6 +864,7 @@ spdx3_anno!(c252_spdx3, "waybill:archives-not-opened", document);
 spdx3_anno!(c253_spdx3, "waybill:record-declared-name", component);
 // Spec 1687 (#1819): C254.
 spdx3_anno!(c254_spdx3, "waybill:bundled-tree-directory", component);
+spdx3_anno!(c255_spdx3, "waybill:cataloger-failures", document);
 spdx3_anno!(c42_spdx3, "waybill:lifecycle-scope", component);
 spdx3_anno!(c194_spdx3_raw, "waybill:derivation", document);
 spdx3_anno!(c195_spdx3, "waybill:go-mod-why", document);

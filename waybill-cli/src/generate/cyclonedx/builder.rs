@@ -210,6 +210,8 @@ pub struct CycloneDxBuilder {
     bundled_source_trees: Option<String>,
     /// C252 (spec 1683).
     archives_not_opened: Option<String>,
+    /// Spec 1692 (C255).
+    cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     /// C229 (spec 1535).
     declared_downloads: Option<String>,
     cmake_fetch_coverage: Option<String>,
@@ -321,6 +323,7 @@ impl CycloneDxBuilder {
             test_scope_coverage: None,
             bundled_source_trees: None,
             archives_not_opened: None,
+            cataloger_failures: Vec::new(),
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,
@@ -499,6 +502,11 @@ impl CycloneDxBuilder {
     /// C252 (spec 1683).
     pub fn with_archives_not_opened(mut self, value: Option<String>) -> Self {
         self.archives_not_opened = value;
+        self
+    }
+    /// C255 (spec 1692).
+    pub fn with_cataloger_failures(mut self, value: Vec<crate::scan_fs::catalog::failures::CatalogFailure>) -> Self {
+        self.cataloger_failures = value;
         self
     }
     /// C229 (spec 1535).
@@ -950,6 +958,7 @@ impl CycloneDxBuilder {
                 self.nix_closure_summary.as_ref().map(|s| &s.read_outcome),
                 self.nix_closure_contents_unread,
             )),
+            &self.cataloger_failures,
         );
         let effective_components: &[ResolvedComponent] = document_graph.effective(components);
         let retained_main_module_purls: Vec<String> = document_graph.retained_main_module_purls.clone();
@@ -1046,6 +1055,7 @@ impl CycloneDxBuilder {
                 test_scope_coverage: self.test_scope_coverage.as_deref(),
                 bundled_source_trees: self.bundled_source_trees.as_deref(),
                 archives_not_opened: self.archives_not_opened.as_deref(),
+                cataloger_failures: crate::scan_fs::catalog::failures::wire(&self.cataloger_failures).as_deref(),
                 declared_downloads: self.declared_downloads.as_deref(),
                 cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
                 cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),
@@ -1137,6 +1147,8 @@ impl CycloneDxBuilder {
             .any(),
             // Spec 1683 (FR-004): an archive was not descended into.
             self.archives_not_opened.is_some(),
+            // Spec 1692 (FR-008): a cataloger's results are missing.
+            super::compositions::root_loss(&self.cataloger_failures),
         );
         let compositions = build_compositions(integrity, &target_ref, &coverage);
         // Milestone 084 — when override has dropped main-module components,

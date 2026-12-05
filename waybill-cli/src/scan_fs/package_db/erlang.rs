@@ -125,6 +125,10 @@ impl crate::scan_fs::catalog::Cataloger for ErlangCataloger {
         crate::scan_fs::walk_registry::ReaderId::ERLANG
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["hex"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

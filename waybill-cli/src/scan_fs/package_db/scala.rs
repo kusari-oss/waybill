@@ -141,6 +141,10 @@ impl crate::scan_fs::catalog::Cataloger for ScalaCataloger {
         crate::scan_fs::walk_registry::ReaderId::SCALA
     }
 
+    fn covers(&self) -> &'static [&'static str] {
+        &["maven"]
+    }
+
     fn registration(
         &self,
         _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,

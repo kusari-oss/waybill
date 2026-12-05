@@ -312,6 +312,10 @@ pub enum PackageDbError {
     Npm(#[from] npm::NpmError),
     #[error(transparent)]
     Cargo(#[from] cargo::CargoError),
+    /// Spec 1692: a cataloger's fatal error. It displays as the reader's
+    /// own refusal and has no source, so the chain names it once (#748).
+    #[error(transparent)]
+    Catalog(#[from] crate::scan_fs::catalog::CatalogError),
 }
 
 /// Aggregate output of all package-db readers. Milestone-004 post-ship
@@ -335,6 +339,8 @@ pub struct DbScanResult {
     /// Spec 1690: facts no consumer took, as (cataloger, fact, serialised
     /// value). Empty for every built-in cataloger.
     pub catalog_facts: Vec<(&'static str, &'static str, serde_json::Value)>,
+    /// Spec 1692: catalogers whose results are not in the document.
+    pub cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     pub entries: Vec<PackageDbEntry>,
     /// Absolute rootfs-joined paths claimed by at least one package-db
     /// reader. Each claim is inserted in raw form + parent-canonical
@@ -1907,9 +1913,8 @@ fn read_all_with(
         &ipk_config,
         &rpm_config,
         &mut diagnostics,
-        scan_mode,
         no_binary_scan,
-    );
+    )?;
 
     // Milestone 664 US2 T059+T029: yocto::recipe::read moved down
     // from its legacy position so it can consume pilot-collected
@@ -2004,29 +2009,13 @@ fn read_all_with(
     // Node.js: the reader dispatches lockfile > node_modules > root
     // package.json internally.
     //
-    // Milestone 105 phase 2G (SC-008, T026): unsupported v1 lockfiles
-    // are now warn-and-skip at the dispatcher level rather than fatal.
-    // The change preserves polyglot-safety per FR-014: a stray legacy
-    // v1 lockfile sitting in `third_party/<deep>/package-lock.json` of
-    // a C/C++ project (the gRPC scenario that motivated this) MUST
-    // NOT abort the whole scan and prevent the C/C++ readers from
-    // emitting their components. The npm reader's `NpmError` type and
-    // its direct `read()` API still expose the v1-unsupported case as
-    // `Err` for callers that want to handle it explicitly; the
-    // dispatcher just chooses warn-and-continue for the polyglot
-    // safety case.
-    // Milestone 664 US2 T043: npm splice from shared-walker pilot.
-    // The shared_pilot.npm may be None (registration failed) — treat
-    // as empty-Ok in that case.
-    match shared_pilot.npm.take().unwrap_or_else(|| Ok(Vec::new())) {
-        Ok(entries) => out.extend(entries),
-        Err(npm::NpmError::LockfileV1Unsupported { path }) => {
-            tracing::warn!(
-                path = %path.display(),
-                "npm package-lock.json v1 unsupported; skipping npm reader for this scan. Regenerate with npm >= 7 to include this project's npm dependencies (FR-014 + SC-008)"
-            );
-        }
-    }
+    // Spec 1692: npm is a cataloger, and its entries are spliced here,
+    // where they always were. A v1 `package-lock.json` is a recoverable
+    // cataloger error: the reader logs its warning, contributes nothing,
+    // and the document records it (C255). It is recoverable for the
+    // polyglot case of milestone 105 (FR-014): a stray v1 lockfile under
+    // `third_party/` of a C/C++ project must not stop the other readers.
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::NPM));
 
     // Milestone 003 ecosystem readers. Concrete implementations land in
     // the per-story tasks (US1 Go, US2 RPM, US3 Maven, US4 Cargo, US5
@@ -2271,17 +2260,14 @@ fn read_all_with(
     // `DivergenceRecord`s. They land in `diagnostics.divergence_records`
     // for downstream aggregation into the document-scope
     // `waybill:purl-collisions-detected` annotation.
-    // Milestone 664 US2 T037: cargo splice from consolidated
-    // shared-walker pilot. `shared_pilot.cargo` is an
-    // `Option<Result<CargoReadOutput, CargoError>>`; None here would
-    // indicate the cargo registration failed to build (already logged
-    // via warn), in which case we treat it as an empty output.
-    let cargo_out = shared_pilot
-        .cargo
-        .take()
-        .unwrap_or_else(|| Ok(cargo::CargoReadOutput::default()))?;
-    out.extend(cargo_out.entries);
-    diagnostics.divergence_records.extend(cargo_out.divergences);
+    // Spec 1692: cargo is a cataloger. Its entries are spliced here, where
+    // they always were, and its divergence records arrive as a fact. An
+    // unsupported `Cargo.lock` version is a fatal cataloger error, which
+    // ended the scan when the pilot returned.
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CARGO));
+    diagnostics
+        .divergence_records
+        .extend(shared_pilot.catalog.resolve(&cargo::DIVERGENCES).unwrap_or_default());
     // Milestone 664 US2 T038: gem splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GEM));
 
@@ -2391,6 +2377,7 @@ fn read_all_with(
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::HASKELL));
     // Spec 1689: catalogers with no pinned position land here, after
     // every existing reader and before the cross-reader passes.
+    let cataloger_failures = shared_pilot.catalog.take_failures();
     let catalog_rest = shared_pilot.catalog.finish();
     out.extend(catalog_rest.entries);
 
@@ -2555,6 +2542,7 @@ fn read_all_with(
         catalog_components: catalog_rest.components,
         catalog_relationships: catalog_rest.relationships,
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
+        cataloger_failures,
         claimed_paths: claimed,
         #[cfg(unix)]
         claimed_inodes,
@@ -2646,16 +2634,12 @@ struct SharedPilotOutput {
     ipk: Vec<PackageDbEntry>,
     rpm: Vec<PackageDbEntry>,
     pip: Vec<PackageDbEntry>,
-    cargo: Option<Result<cargo::CargoReadOutput, cargo::CargoError>>,
     /// T039 (2026-08-23): maven paths threaded to `maven::finalize()`
     /// in `read_all` (replaced the legacy `maven::read_with_claims`
     /// call site). `Some(paths)` when the pilot ran + the maven reader
     /// registered; `None` fallback → legacy safe_walk-based
     /// `read_with_claims` still available for test callers.
     maven_paths: Option<maven::MavenDiscoveredPaths>,
-    /// npm returns `Result<Vec<...>, NpmError>` — Option<Result<...>>
-    /// mirrors the cargo pattern.
-    npm: Option<Result<Vec<PackageDbEntry>, npm::NpmError>>,
     /// Milestone 664 US2 T047: BUILD file paths collected for
     /// `pants_go::enrich`. Not a component vector — this is post-
     /// walker enrichment state threaded to `DbScanResult`.
@@ -2709,7 +2693,10 @@ fn build_pilot_registry(
     rpm_config: &rpm_file::RpmReaderConfig,
     skip_go_binary: bool,
 ) -> Result<
-    crate::scan_fs::walk_registry::ReaderRegistry,
+    (
+        crate::scan_fs::walk_registry::ReaderRegistry,
+        Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
+    ),
     crate::scan_fs::walk_registry::ReaderRegistryError,
 > {
     use crate::scan_fs::walk_registry::{ReaderId, ReaderRegistryBuilder};
@@ -2727,6 +2714,13 @@ fn build_pilot_registry(
     // Build the 5 registrations. Each failure logs + degrades gracefully
     // to empty for its reader; other readers still participate.
     let mut builder = ReaderRegistryBuilder::new();
+    // Spec 1692 (FR-010): a reader whose registration cannot be built is
+    // absent from the scan, and the document says so. A reader not yet on
+    // the trait declares no ecosystems, so its failure withholds the
+    // root's claim only (measurements/baseline.md: no built-in
+    // registration can fail in a released binary).
+    let failed: std::cell::RefCell<Vec<crate::scan_fs::catalog::failures::CatalogFailure>> =
+        std::cell::RefCell::new(Vec::new());
     let register = |reader_name: &'static str,
                         reg: Result<
                             crate::scan_fs::walk_registry::ReaderRegistration,
@@ -2741,6 +2735,16 @@ fn build_pilot_registry(
                     error = %err,
                     "shared-walker pilot: reader registration failed; falling back to empty for this reader",
                 );
+                failed.borrow_mut().push(crate::scan_fs::catalog::failures::CatalogFailure {
+                    cataloger: reader_name,
+                    reason: crate::scan_fs::catalog::Reason::RegistrationFailed,
+                    file: None,
+                    ecosystems: catalogers
+                        .iter()
+                        .find(|c| c.id().as_str() == reader_name)
+                        .map(|c| c.covers().to_vec())
+                        .unwrap_or_default(),
+                });
                 None
             }
         }
@@ -2769,7 +2773,7 @@ fn build_pilot_registry(
     if let Some(r) = register("pip", pip::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("cargo", cargo::registration()) {
+    if let Some(r) = pinned(ReaderId::CARGO).and_then(|reg| register("cargo", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::KOTLIN_DSL).and_then(|reg| register("kotlin_dsl", reg)) {
@@ -2786,7 +2790,7 @@ fn build_pilot_registry(
     if let Some(r) = register("maven", maven::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("npm", npm::registration()) {
+    if let Some(r) = pinned(ReaderId::NPM).and_then(|reg| register("npm", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::NUGET).and_then(|reg| register("nuget", reg)) {
@@ -2876,7 +2880,8 @@ fn build_pilot_registry(
         }
     }
 
-    builder.build()
+    let registry = builder.build()?;
+    Ok((registry, failed.into_inner()))
 }
 
 /// Spec 1689: catalogers that keep the registration position and the
@@ -2888,9 +2893,11 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::HASKELL,
         ReaderId::ERLANG,
         ReaderId::SCALA,
+        ReaderId::CARGO,
         ReaderId::KOTLIN_DSL,
         ReaderId::GRADLE,
         ReaderId::GEM,
+        ReaderId::NPM,
         ReaderId::NUGET,
         ReaderId::PANTS_JVM,
         ReaderId::PANTS_SHELL,
@@ -2937,9 +2944,8 @@ fn run_shared_walker_pilot(
     ipk_config: &ipk_file::IpkReaderConfig,
     rpm_config: &rpm_file::RpmReaderConfig,
     diagnostics: &mut ScanDiagnostics,
-    scan_mode: crate::scan_fs::ScanMode,
     no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
-) -> SharedPilotOutput {
+) -> Result<SharedPilotOutput, crate::scan_fs::catalog::CatalogError> {
     // Milestone 665 T009: registration-gate flags derived from
     // `--no-binary-scan=<MODE>`. Per contract C1, the go_binary reader
     // is skipped when mode = Go; `finalize()` downstream is a no-op on
@@ -2966,14 +2972,14 @@ fn run_shared_walker_pilot(
         rpm_config,
         skip_go_binary,
     );
-    let registry = match registry {
+    let (registry, registration_failures) = match registry {
         Ok(r) => r,
         Err(err) => {
             tracing::warn!(
                 error = %err,
                 "shared-walker pilot: registry.build() failed; falling back to empty outputs across all 5 readers",
             );
-            return SharedPilotOutput::default();
+            return Ok(SharedPilotOutput::default());
         }
     };
 
@@ -2982,7 +2988,10 @@ fn run_shared_walker_pilot(
     let mut per_reader = walker.finish();
 
     // Spec 1689: every cataloger finalizes here, in list order.
-    let mut catalog = crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts);
+    // Spec 1692: a fatal error ends the scan here; recoverable losses are
+    // collected, with the registrations that could not be built.
+    let mut catalog = crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts)?;
+    catalog.add_failures(registration_failures);
 
     // Milestone 895 (FR-012a/b) — doc-scope count of dependency entries the
     // Haskell reader could not read. `None` when no `.cabal` file was read.
@@ -3001,18 +3010,6 @@ fn run_shared_walker_pilot(
         })
         .unwrap_or_default();
 
-    // Cargo returns Result<CargoReadOutput, CargoError>. Extract as-is
-    // so the caller can preserve legacy error-handling semantics.
-    let cargo_output: Option<Result<cargo::CargoReadOutput, cargo::CargoError>> =
-        registry
-            .registrations()
-            .iter()
-            .find(|r| r.reader_id == ReaderId::CARGO)
-            .map(|reg| {
-                let paths = cargo::extract_paths(reg);
-                cargo::finalize(paths, rootfs, include_dev, exclude_set)
-            });
-
     // Spec 1690: the gradle reader returns its summary as a fact.
     diagnostics.gradle_scan_summary = catalog.resolve(&gradle::SCAN_SUMMARY);
 
@@ -3025,19 +3022,6 @@ fn run_shared_walker_pilot(
         .iter()
         .find(|r| r.reader_id == ReaderId::MAVEN)
         .map(maven::extract_paths);
-
-    // Npm — outer project-root discovery. Inner node_modules/** walk
-    // stays on legacy safe_walk per FR-005 (called inside finalize
-    // via read_node_modules).
-    let npm_output = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::NPM)
-        .map(|reg| {
-            let paths = npm::extract_paths(reg);
-            npm::finalize(paths, rootfs, include_dev, scan_mode, exclude_set)
-        });
-
 
     // Pants Go — enrichment-only. Collects BUILD files in parallel
     // with pants_shell (both dispatch on the same basename); the
@@ -3127,14 +3111,12 @@ fn run_shared_walker_pilot(
     let ipk_entries = per_reader.remove(&ReaderId::IPK_FILE).unwrap_or_default();
     let rpm_entries = per_reader.remove(&ReaderId::RPM_FILE).unwrap_or_default();
 
-    SharedPilotOutput {
+    Ok(SharedPilotOutput {
         catalog,
         ipk: ipk_entries,
         rpm: rpm_entries,
         pip: pip_entries,
-        cargo: cargo_output,
         maven_paths,
-        npm: npm_output,
         pants_go_build_files,
         git_submodule: git_submodule_entries,
         git_submodule_coverage,
@@ -3148,7 +3130,7 @@ fn run_shared_walker_pilot(
         yocto_layer_conf_paths,
         yocto_bb_paths,
         go_binary_candidate_paths,
-    }
+    })
 }
 
 /// Milestone 169 T030 (US4 FR-016): partition emissions by
@@ -4701,8 +4683,8 @@ mod catalog_tests {
         assert_eq!(
             ids,
             [
-                "haskell", "erlang", "scala", "kotlin_dsl", "gradle", "gem", "nuget", "pants_jvm", "pants_shell", "cocoapods",
-                "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
+                "haskell", "erlang", "scala", "cargo", "kotlin_dsl", "gradle", "gem", "npm", "nuget", "pants_jvm",
+                "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
             ]
         );
     }
@@ -4735,7 +4717,8 @@ mod catalog_tests {
             &rpm_file::RpmReaderConfig { cap_bytes: 0, distro_override: None },
             false,
         )
-        .unwrap();
+        .unwrap()
+        .0;
         let ids = registry.reader_ids();
         for c in BUILTIN_CATALOGERS {
             assert!(ids.contains(&c.id()), "{} is not registered", c.id().as_str());
@@ -4919,6 +4902,74 @@ mod catalog_tests {
         assert_eq!(purls(&r), purls(&baseline));
         assert!(r.catalog_components.is_empty() && r.catalog_relationships.is_empty());
         assert_eq!(r.claimed_paths, baseline.claimed_paths);
+    }
+
+    /// Spec 1692 (FR-003, FR-006): a recoverable failure is in the result,
+    /// with a file relative to the scan root.
+    #[test]
+    fn a_recoverable_failure_reaches_the_result() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        assert!(read_all(&ctx).unwrap().cataloger_failures.is_empty(), "control: no built-in fails on this tree");
+        let s = Synthetic::new(ID_A, Behaviour::Fail).covering(&["npm"]);
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        assert_eq!(r.cataloger_failures.len(), 1);
+        let f = &r.cataloger_failures[0];
+        assert_eq!(f.cataloger, ID_A.as_str());
+        assert_eq!(f.reason, crate::scan_fs::catalog::Reason::UnsupportedLockfileVersion);
+        assert_eq!(f.ecosystems, ["npm"]);
+        let file = f.file.as_deref().unwrap();
+        assert!(file.ends_with(FILE_A) && !file.starts_with('/'), "{file}");
+    }
+
+    /// Spec 1692 (FR-004, SC-004): a fatal error is what the readers
+    /// return, with its own message and no result.
+    #[test]
+    fn a_fatal_cataloger_error_is_returned() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let s = Synthetic::new(ID_A, Behaviour::FailFatal);
+        let err = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts())
+            .err()
+            .unwrap();
+        assert!(matches!(err, PackageDbError::Catalog(_)));
+        assert_eq!(err.to_string(), "waybill-fixture fatal failure");
+        // Control: the same tree with the cataloger succeeding is `Ok`.
+        let ok = Synthetic::new(ID_A, Behaviour::Entries);
+        assert!(read_all_with(&ctx, &with_synthetic(&ok), &crate::scan_fs::catalog::testing::test_facts()).is_ok());
+    }
+
+    /// Spec 1692 (FR-010): a registration that cannot be built is a
+    /// recorded failure, and the other readers still run.
+    #[test]
+    fn a_failed_registration_is_recorded() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let baseline = read_all(&ctx).unwrap();
+        let s = Synthetic::new(ID_A, Behaviour::FailRegistration).covering(&["cargo"]);
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        assert_eq!(purls(&r), purls(&baseline));
+        assert_eq!(r.cataloger_failures.len(), 1);
+        let f = &r.cataloger_failures[0];
+        assert_eq!(
+            (f.cataloger, f.reason, f.file.as_deref(), f.ecosystems.as_slice()),
+            (ID_A.as_str(), crate::scan_fs::catalog::Reason::RegistrationFailed, None, &["cargo"][..])
+        );
+    }
+
+    /// Spec 1692 (FR-010): an undeclared fact is a recorded failure.
+    #[test]
+    fn an_undeclared_fact_is_a_recorded_failure() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let s = Synthetic::new(ID_A, Behaviour::UndeclaredFact);
+        let r = read_all_with(&ctx, &with_synthetic(&s), &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        assert_eq!(r.cataloger_failures.len(), 1);
+        assert_eq!(r.cataloger_failures[0].reason, crate::scan_fs::catalog::Reason::UndeclaredFact);
     }
 
     /// A cataloger whose file is absent contributes nothing and nothing fails.

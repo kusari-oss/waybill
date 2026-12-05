@@ -244,6 +244,8 @@ pub struct ScanResult {
     /// the document-scope twin.
     pub divergence_records:
         Vec<waybill_common::divergence::DivergenceRecord>,
+    /// Spec 1692 (C255): catalogers whose results are not in the document.
+    pub cataloger_failures: Vec<catalog::failures::CatalogFailure>,
     /// Milestone 665: the operator's `--no-binary-scan=<MODE>` choice
     /// echoed back from the CLI layer so every emitter can attach a
     /// document-scope `waybill:binary-scan-suppressed=<mode>`
@@ -551,6 +553,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
     // for document-scope `waybill:purl-collisions-detected` emission.
     let mut divergence_records: Vec<waybill_common::divergence::DivergenceRecord> =
         Vec::new();
+    // Spec 1692: catalogers whose results are not in the document.
+    let mut cataloger_failures: Vec<catalog::failures::CatalogFailure> = Vec::new();
     // Milestone 664 US2 T047: BUILD file list from the shared-walker
     // pilot, hoisted here so `pants_go::enrich` (called outside the
     // `if read_package_db` block below) can pick it up.
@@ -638,6 +642,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         gradle_scan_summary = scan_result.diagnostics.gradle_scan_summary.clone();
         scan_target_coord = scan_result.scan_target_coord.clone();
         divergence_records = scan_result.diagnostics.divergence_records.clone();
+        cataloger_failures = scan_result.cataloger_failures.clone();
         // Milestone 664 US2 T047: capture the pilot-collected BUILD
         // file list before `scan_result.entries` is moved. Threaded to
         // `pants_go::enrich` below to skip the m226 double-walk.
@@ -1849,6 +1854,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         gradle_scan_summary,
         scan_target_coord,
         divergence_records,
+        cataloger_failures,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode from DbScanResult (populated at read_all entry, drawn
         // from the same CLI arg the pilot's registration gate reads).
@@ -3211,6 +3217,25 @@ mod scan_error_tests {
         };
         let message = inner.to_string();
         let err = anyhow::Error::from(ScanError::from(package_db::PackageDbError::from(inner)))
+            .context("scan failed for /tmp");
+        let chain: Vec<String> = err.chain().map(|e| e.to_string()).collect();
+        assert_eq!(chain, vec!["scan failed for /tmp".to_string(), message]);
+    }
+
+    /// Spec 1692: the same refusal carried as a cataloger's fatal error
+    /// renders the same two links.
+    #[test]
+    fn a_fatal_cataloger_error_appears_once_in_the_error_chain() {
+        let inner = package_db::cargo::CargoError::LockfileUnsupportedVersion {
+            path: std::path::PathBuf::from("/tmp/Cargo.lock"),
+            version: 5,
+        };
+        let message = inner.to_string();
+        let fatal = crate::scan_fs::catalog::CatalogError::fatal(
+            crate::scan_fs::catalog::Reason::UnsupportedLockfileVersion,
+            &inner,
+        );
+        let err = anyhow::Error::from(ScanError::from(package_db::PackageDbError::from(fatal)))
             .context("scan failed for /tmp");
         let chain: Vec<String> = err.chain().map(|e| e.to_string()).collect();
         assert_eq!(chain, vec!["scan failed for /tmp".to_string(), message]);
