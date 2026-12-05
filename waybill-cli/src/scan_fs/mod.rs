@@ -588,6 +588,10 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         // Spec 1690: the scan command exported these flags to the
         // environment; they are read here, once, not by the reader.
         let gradle_options = catalog::context::gradle_options_from_env();
+        // Spec 1694: read after the two rpm variables are set above, so
+        // this scan's arguments are what the reader gets.
+        let rpm_config = catalog::context::rpm_config_from_env();
+        let go_options = catalog::context::go_options_from_env();
         let mut scan_result = package_db::read_all(&catalog::CatalogContext {
             root,
             include_dev,
@@ -601,6 +605,9 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             offline: catalog::context::offline_from_env(),
             include_vendored: catalog::context::include_vendored_from_env(),
             inputs: &catalog::inputs::Inputs::NONE,
+            rpm: &rpm_config,
+            go: &go_options,
+            distro_version: None,
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the

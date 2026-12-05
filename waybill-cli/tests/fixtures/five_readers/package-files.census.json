@@ -1,0 +1,56 @@
+{
+  "directories": [
+    {
+      "claim_status": "unclaimed",
+      "claimed_by": [],
+      "components_emitted": 0,
+      "covered_by": null,
+      "ecosystems": [],
+      "files_aggregated": 1,
+      "files_direct": 0,
+      "observation": {
+        "content_kind": "empty",
+        "content_sample_bytes": 8192,
+        "extension_histogram": {},
+        "file_count": 1,
+        "max_depth": 1
+      },
+      "path": "."
+    },
+    {
+      "claim_status": "claimed",
+      "claimed_by": [
+        "ipk_file",
+        "rpm_file"
+      ],
+      "components_emitted": 2,
+      "covered_by": null,
+      "ecosystems": [],
+      "files_aggregated": 0,
+      "files_direct": 2,
+      "observation": {
+        "content_kind": "predominantly_binary",
+        "content_sample_bytes": 8192,
+        "extension_histogram": {
+          "ipk": 1,
+          "rpm": 1
+        },
+        "file_count": 2,
+        "max_depth": 0
+      },
+      "path": "pkgs"
+    }
+  ],
+  "readers": [
+    {
+      "components_emitted": null,
+      "files_matched": 1,
+      "reader_id": "ipk_file"
+    },
+    {
+      "components_emitted": null,
+      "files_matched": 1,
+      "reader_id": "rpm_file"
+    }
+  ]
+}

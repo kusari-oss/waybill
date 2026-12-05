@@ -1697,6 +1697,9 @@ fn read_all_with(
         offline: _,
         include_vendored: _,
         inputs: _,
+        rpm: _,
+        go: _,
+        distro_version: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -1884,26 +1887,15 @@ fn read_all_with(
     //
     // Both rpm + ipk configs must be built up-front here so the shared
     // registry can pack them into their state slots.
-    let rpm_config = rpm_file::RpmReaderConfig {
-        cap_bytes: std::env::var("WAYBILL_MAX_RPM_BYTES")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .filter(|&v: &u64| v > 0)
-            .unwrap_or(rpm_file::DEFAULT_RPM_FILE_BYTES),
-        distro_override: std::env::var("WAYBILL_RPM_DISTRO")
-            .ok()
-            .filter(|s| !s.is_empty()),
-    };
-    let ipk_config = ipk_file::IpkReaderConfig::default();
+    // Spec 1694: the catalogers run with a context that holds the
+    // distribution version read above (the rpm-file reader takes it).
+    let with_distro = crate::scan_fs::catalog::CatalogContext { distro_version: distro_version.as_deref(), ..*ctx };
     let mut shared_pilot = run_shared_walker_pilot(
-        ctx,
+        &with_distro,
         catalogers,
         declared_facts,
         rootfs,
         exclude_set,
-        distro_version.as_deref(),
-        &ipk_config,
-        &rpm_config,
         &mut diagnostics,
         no_binary_scan,
     )?;
@@ -1914,28 +1906,7 @@ fn read_all_with(
     // added `.bb` recipe paths — the last remaining scan-tree
     // safe_walk in the yocto reader family. Emission-order preserved
     // relative to downstream splices (pip / pants / etc. all follow this).
-    let yocto_layer_conf_precomputed = if shared_pilot.yocto_layer_conf_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.yocto_layer_conf_paths))
-    };
-    let yocto_bbappend_precomputed = if shared_pilot.yocto_bbappend_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.yocto_bbappend_paths))
-    };
-    let yocto_bb_precomputed = if shared_pilot.yocto_bb_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.yocto_bb_paths))
-    };
-    out.extend(yocto::recipe::read(
-        rootfs,
-        exclude_set,
-        yocto_layer_conf_precomputed,
-        yocto_bbappend_precomputed,
-        yocto_bb_precomputed,
-    ));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS));
 
     // Python: venv dist-info + lockfiles + requirements.txt per R13 tiers.
     // No fail-closed: an empty Python section is fine if the scan root
@@ -1992,7 +1963,10 @@ fn read_all_with(
     // `pkg:generic/go@<version>` component from `pants.toml`
     // `[golang] expected_version` (mirrors m225's shellcheck/shfmt
     // pattern). No-op when the pin is absent.
-    out.extend(pants_go::read(rootfs, exclude_set));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PANTS_GO));
+    // Spec 1694: the BUILD paths for `pants_go::enrich`, taken before the
+    // catalog's remainder is closed.
+    let pants_go_build_files = shared_pilot.catalog.resolve(&pants_go::BUILD_FILES).unwrap_or_default();
 
     // Spec 1536 (#1567): `RECORD` claims name an owner rather than joining
     // `claimed`, so the binary scan still analyses what a wheel vendors.
@@ -2029,17 +2003,9 @@ fn read_all_with(
     // Milestone 664 US2 T058: thread pilot-collected go.mod paths so
     // `golang::read` can skip its internal `candidate_project_roots`
     // safe_walk. `None` on empty means legacy fallback still runs.
-    let golang_precomputed = if shared_pilot.golang_go_mod_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.golang_go_mod_paths))
-    };
-    let (golang_entries, go_signals) = golang::read(
-        rootfs,
-        include_dev,
-        exclude_set,
-        golang_precomputed,
-    );
+    let golang_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GOLANG);
+    // Spec 1694: the reader's signals, distributed below as before.
+    let go_signals = shared_pilot.catalog.resolve(&golang::SIGNALS).unwrap_or_default();
     out.extend(golang_entries);
 
     // Milestone 061 (closes #119): propagate the Go ecosystem's
@@ -2154,8 +2120,8 @@ fn read_all_with(
     // earlier, before the pip splice). Order preserved to minimize
     // diff surface + preserve any read_all-scoped positional
     // dependencies with non-migrated readers.
-    out.extend(std::mem::take(&mut shared_pilot.rpm));
-    out.extend(std::mem::take(&mut shared_pilot.ipk));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::RPM_FILE));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::IPK_FILE));
 
     // Milestone 188 (#455) — Helm chart reader. Auto-detects
     // `<rootfs>/Chart.yaml` presence per research §R1. `HelmRenderMode`
@@ -2549,7 +2515,7 @@ fn read_all_with(
         // Milestone 664 US2 T047: BUILD files collected by the pilot for
         // `pants_go::enrich` (called from `scan_fs/mod.rs` outside
         // `read_all`).
-        pants_go_build_files: std::mem::take(&mut shared_pilot.pants_go_build_files),
+        pants_go_build_files,
         installed_lib_records,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode back to the caller so the emitter can attach the
@@ -2625,32 +2591,12 @@ struct SharedPilotOutput {
     /// Spec 1689: the output of every reader that runs through the
     /// `Cataloger` trait, stamped with its cataloger.
     catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
-    ipk: Vec<PackageDbEntry>,
-    rpm: Vec<PackageDbEntry>,
     /// T039 (2026-08-23): maven paths threaded to `maven::finalize()`
     /// in `read_all` (replaced the legacy `maven::read_with_claims`
     /// call site). `Some(paths)` when the pilot ran + the maven reader
     /// registered; `None` fallback → legacy safe_walk-based
     /// `read_with_claims` still available for test callers.
     maven_paths: Option<maven::MavenDiscoveredPaths>,
-    /// Milestone 664 US2 T047: BUILD file paths collected for
-    /// `pants_go::enrich`. Not a component vector — this is post-
-    /// walker enrichment state threaded to `DbScanResult`.
-    pants_go_build_files: Vec<std::path::PathBuf>,
-    /// Milestone 664 US2 T058: `go.mod` paths threaded to
-    /// `golang::read`'s new `precomputed_go_mod_paths` parameter to
-    /// skip the reader's internal `candidate_project_roots` walk.
-    golang_go_mod_paths: Vec<std::path::PathBuf>,
-    /// Milestone 664 US2 T059: `.bbappend` + `conf/layer.conf` paths
-    /// threaded to `yocto::recipe::read`'s new `precomputed_*_paths`
-    /// parameters to skip the two secondary yocto walkers.
-    yocto_bbappend_paths: Vec<std::path::PathBuf>,
-    yocto_layer_conf_paths: Vec<std::path::PathBuf>,
-    /// Milestone 664 US2 T029 (2026-08-23): `.bb` recipe paths threaded
-    /// to `yocto::recipe::read`'s new `precomputed_bb_paths` parameter
-    /// to skip the primary recipe walker (last scan-tree walker in the
-    /// yocto reader family).
-    yocto_bb_paths: Vec<std::path::PathBuf>,
     /// T057 (2026-08-23): candidate binary paths (files matching size
     /// plus non-intermediate-extension filter) for `go_binary::finalize`.
     /// Two-phase: pilot collects paths; post-pilot finalize runs the
@@ -2666,10 +2612,6 @@ struct SharedPilotOutput {
 fn build_pilot_registry(
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
     catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
-    rootfs: &Path,
-    distro_version: Option<&str>,
-    ipk_config: &ipk_file::IpkReaderConfig,
-    rpm_config: &rpm_file::RpmReaderConfig,
     skip_go_binary: bool,
 ) -> Result<
     (
@@ -2741,13 +2683,10 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::SCALA).and_then(|reg| register("scala", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("ipk_file", ipk_file::registration(rootfs, ipk_config)) {
+    if let Some(r) = pinned(ReaderId::IPK_FILE).and_then(|reg| register("ipk_file", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register(
-        "rpm_file",
-        rpm_file::registration(rootfs, distro_version, rpm_config),
-    ) {
+    if let Some(r) = pinned(ReaderId::RPM_FILE).and_then(|reg| register("rpm_file", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::PIP).and_then(|reg| register("pip", reg)) {
@@ -2782,7 +2721,7 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::PANTS_SHELL).and_then(|reg| register("pants_shell", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("pants_go", pants_go::registration()) {
+    if let Some(r) = pinned(ReaderId::PANTS_GO).and_then(|reg| register("pants_go", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::COCOAPODS).and_then(|reg| register("cocoapods", reg)) {
@@ -2821,10 +2760,10 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::CMAKE).and_then(|reg| register("cmake", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("golang", golang::legacy::registration()) {
+    if let Some(r) = pinned(ReaderId::GOLANG).and_then(|reg| register("golang", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("yocto_layers", yocto::registration()) {
+    if let Some(r) = pinned(ReaderId::YOCTO_LAYERS).and_then(|reg| register("yocto_layers", reg)) {
         builder = builder.register(r);
     }
     // Milestone 665 T009 (contract C1): skip go_binary registration
@@ -2895,6 +2834,12 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::GIT_SUBMODULE,
         ReaderId::INSTALLED_LIB,
         ReaderId::CMAKE,
+        // Spec 1694.
+        ReaderId::YOCTO_LAYERS,
+        ReaderId::PANTS_GO,
+        ReaderId::GOLANG,
+        ReaderId::RPM_FILE,
+        ReaderId::IPK_FILE,
     ]
 };
 
@@ -2923,9 +2868,6 @@ fn run_shared_walker_pilot(
     declared_facts: &[&str],
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
-    distro_version: Option<&str>,
-    ipk_config: &ipk_file::IpkReaderConfig,
-    rpm_config: &rpm_file::RpmReaderConfig,
     diagnostics: &mut ScanDiagnostics,
     no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
 ) -> Result<SharedPilotOutput, crate::scan_fs::catalog::CatalogError> {
@@ -2956,10 +2898,6 @@ fn run_shared_walker_pilot(
     let registry = build_pilot_registry(
         ctx,
         catalogers,
-        rootfs,
-        distro_version,
-        ipk_config,
-        rpm_config,
         skip_go_binary,
     );
     let (registry, registration_failures) = match registry {
@@ -2981,7 +2919,7 @@ fn run_shared_walker_pilot(
     // Spec 1692: a fatal error ends the scan here; recoverable losses are
     // collected, with the registrations that could not be built.
     let mut catalog =
-        crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids)?;
+        crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
 
@@ -3003,42 +2941,6 @@ fn run_shared_walker_pilot(
         .find(|r| r.reader_id == ReaderId::MAVEN)
         .map(maven::extract_paths);
 
-    // Pants Go — enrichment-only. Collects BUILD files in parallel
-    // with pants_shell (both dispatch on the same basename); the
-    // returned Vec threads to `DbScanResult.pants_go_build_files` so
-    // `pants_go::enrich` (called from `scan_fs/mod.rs` outside
-    // `read_all`) skips the m226 double-walk.
-    let pants_go_build_files = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::PANTS_GO)
-        .map(|reg| pants_go::extract_paths(reg).build_files)
-        .unwrap_or_default();
-
-    // Golang — collects `go.mod` paths for `legacy::read`'s
-    // `precomputed_go_mod_paths` parameter (skips the internal
-    // `candidate_project_roots` safe_walk).
-    let golang_go_mod_paths = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::GOLANG)
-        .map(|reg| golang::legacy::extract_paths(reg).go_mod_paths)
-        .unwrap_or_default();
-
-    // Yocto layers — collects `.bbappend` + `conf/layer.conf` paths
-    // for `recipe::read`'s two `precomputed_*_paths` parameters
-    // (skips the two secondary yocto walkers).
-    let yocto_paths = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::YOCTO_LAYERS)
-        .map(yocto::extract_paths)
-        .unwrap_or_default();
-    let yocto_bbappend_paths = yocto_paths.bbappend_paths;
-    let yocto_layer_conf_paths = yocto_paths.layer_conf_paths;
-    // T029 (2026-08-23): `.bb` recipe paths for the primary recipe walker.
-    let yocto_bb_paths = yocto_paths.bb_paths;
-
     // T057 (2026-08-23): candidate binary paths from the pilot.
     // Post-pilot `go_binary::finalize()` runs the read_binary probe
     // once `claimed_paths` + `claimed_inodes` are available.
@@ -3049,21 +2951,9 @@ fn run_shared_walker_pilot(
         .map(|reg| go_binary::extract_paths(reg).candidate_paths)
         .unwrap_or_default();
 
-    // Ipk / rpm push entries directly in-callback; already in the walker's
-    // per-reader output map.
-    let ipk_entries = per_reader.remove(&ReaderId::IPK_FILE).unwrap_or_default();
-    let rpm_entries = per_reader.remove(&ReaderId::RPM_FILE).unwrap_or_default();
-
     Ok(SharedPilotOutput {
         catalog,
-        ipk: ipk_entries,
-        rpm: rpm_entries,
         maven_paths,
-        pants_go_build_files,
-        golang_go_mod_paths,
-        yocto_bbappend_paths,
-        yocto_layer_conf_paths,
-        yocto_bb_paths,
         go_binary_candidate_paths,
     })
 }
@@ -3288,6 +3178,9 @@ mod tests {
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -3341,6 +3234,9 @@ Architecture: arm64
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -3429,6 +3325,9 @@ o:waybill-fixture-ssl
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -3497,6 +3396,9 @@ A:x86_64
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -4549,6 +4451,9 @@ mod catalog_tests {
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         }
     }
 
@@ -4632,6 +4537,8 @@ mod catalog_tests {
                 "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
                 // Spec 1693.
                 "pip", "git-submodule", "installed-lib", "cmake",
+                // Spec 1694.
+                "yocto_layers", "pants_go", "golang", "rpm_file", "ipk_file",
             ]
         );
     }
@@ -4658,10 +4565,6 @@ mod catalog_tests {
         let registry = build_pilot_registry(
             &ctx,
             BUILTIN_CATALOGERS,
-            dir.path(),
-            None,
-            &ipk_file::IpkReaderConfig::default(),
-            &rpm_file::RpmReaderConfig { cap_bytes: 0, distro_override: None },
             false,
         )
         .unwrap()
@@ -4676,10 +4579,6 @@ mod catalog_tests {
         assert!(build_pilot_registry(
             &ctx,
             &list,
-            dir.path(),
-            None,
-            &ipk_file::IpkReaderConfig::default(),
-            &rpm_file::RpmReaderConfig { cap_bytes: 0, distro_override: None },
             false,
         )
         .is_err());
@@ -5004,6 +4903,28 @@ mod catalog_tests {
             ]
         );
         assert_eq!(r.cataloger_failures[1].ecosystems, ["generic", "github"]);
+    }
+
+    /// Spec 1694 (FR-007): entries a cataloger pushes during the walk are
+    /// part of its output. They reach the result when it succeeds, and are
+    /// discarded with a recorded failure when it does not.
+    #[test]
+    fn entries_pushed_during_the_walk_follow_their_cataloger() {
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let facts = crate::scan_fs::catalog::testing::test_facts();
+        let pushed = |r: &DbScanResult| r.entries.iter().filter(|e| e.name == "waybill-fixture-pushed").count();
+
+        let ok = Synthetic::new(ID_A, Behaviour::PushesDuringWalk);
+        let r = read_all_with(&ctx, &with_synthetic(&ok), &facts).unwrap();
+        assert_eq!(pushed(&r), 1, "{:?}", purls(&r));
+        assert!(r.cataloger_failures.is_empty());
+
+        let failing = Synthetic::new(ID_A, Behaviour::PushesThenFails);
+        let r = read_all_with(&ctx, &with_synthetic(&failing), &facts).unwrap();
+        assert_eq!(pushed(&r), 0, "a failed cataloger kept an entry: {:?}", purls(&r));
+        assert_eq!(r.cataloger_failures.len(), 1);
     }
 
     /// Spec 1692 (FR-010): an undeclared fact is a recorded failure.

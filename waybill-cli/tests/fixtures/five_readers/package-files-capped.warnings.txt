@@ -1,0 +1,1 @@
+waybill::scan_fs::package_db::rpm_file: skipping oversized .rpm file path=<root>/pkgs/waybill-fixture-rpm-2.3.4-1.noarch.rpm size=5613 cap=64 reason="size-cap-exceeded"

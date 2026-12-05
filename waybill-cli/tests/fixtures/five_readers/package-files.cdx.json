@@ -1,0 +1,275 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all&distro=fedora-40",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "pkgs/waybill-fixture-ipk_1.0-r0_all.ipk"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "waybill-fixture-ipk",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"pkgs/waybill-fixture-ipk_1.0-r0_all.ipk\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "ipk-file"
+        },
+        {
+          "name": "waybill:arch-source",
+          "value": "control-file"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "ipk-file-archive-extraction"
+        }
+      ],
+      "purl": "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all&distro=fedora-40",
+      "supplier": {
+        "name": "nobody"
+      },
+      "type": "library",
+      "version": "1.0-r0"
+    },
+    {
+      "bom-ref": "pkg:rpm/fedora/waybill-fixture-rpm@2.3.4-1?arch=noarch&distro=fedora-40",
+      "cpe": "cpe:2.3:a:fedora:waybill-fixture-rpm:2.3.4-1:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "pkgs/waybill-fixture-rpm-2.3.4-1.noarch.rpm"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "waybill-fixture-rpm",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:fedora:waybill-fixture-rpm:2.3.4-1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-rpm:waybill-fixture-rpm:2.3.4-1:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"pkgs/waybill-fixture-rpm-2.3.4-1.noarch.rpm\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:raw-version",
+          "value": "2.3.4-1"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "rpm-file"
+        },
+        {
+          "name": "waybill:unresolved-declared-dep",
+          "value": "waybill-fixture-needed"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"pkgs\"]"
+        }
+      ],
+      "purl": "pkg:rpm/fedora/waybill-fixture-rpm@2.3.4-1?arch=noarch&distro=fedora-40",
+      "supplier": {
+        "name": "waybill-fixture"
+      },
+      "type": "library",
+      "version": "2.3.4-1"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all&distro=fedora-40"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:rpm/fedora/waybill-fixture-rpm@2.3.4-1?arch=noarch&distro=fedora-40"
+      ],
+      "dependencies": [
+        "pkg:rpm/fedora/waybill-fixture-rpm@2.3.4-1?arch=noarch&distro=fedora-40"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all&distro=fedora-40"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all&distro=fedora-40"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:rpm/fedora/waybill-fixture-rpm@2.3.4-1?arch=noarch&distro=fedora-40"
+    },
+    {
+      "dependsOn": [
+        "pkg:opkg/waybill-fixture-ipk@1.0-r0?arch=all&distro=fedora-40",
+        "pkg:rpm/fedora/waybill-fixture-rpm@2.3.4-1?arch=noarch&distro=fedora-40"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":1}"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: opkg"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"pkgs\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "1"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

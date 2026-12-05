@@ -75,6 +75,8 @@ pub(crate) fn build(
     std::env::set_var("WAYBILL_OFFLINE", "1");
 
     let gradle_options = crate::scan_fs::catalog::context::gradle_options_from_env();
+    let rpm_config = crate::scan_fs::catalog::context::rpm_config_from_env();
+    let go_options = crate::scan_fs::catalog::context::go_options_from_env();
     let scan = crate::scan_fs::package_db::read_all(&crate::scan_fs::catalog::CatalogContext {
         root,
         include_dev: true,
@@ -88,6 +90,9 @@ pub(crate) fn build(
         offline: crate::scan_fs::catalog::context::offline_from_env(),
         include_vendored: crate::scan_fs::catalog::context::include_vendored_from_env(),
         inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+        rpm: &rpm_config,
+        go: &go_options,
+        distro_version: None,
     })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 

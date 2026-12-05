@@ -87,6 +87,13 @@ pub(crate) enum Behaviour {
     FailFatal,
     /// `registration` returns an error.
     FailRegistration,
+    /// Spec 1694: one entry pushed during the walk per matched file
+    /// (`waybill-fixture-pushed`), then the entries `Entries` returns.
+    PushesDuringWalk,
+    /// Pushes during the walk, then fails recoverably.
+    PushesThenFails,
+    /// Pushes during the walk, then returns a fact no list declares.
+    PushesThenUndeclaredFact,
 }
 
 pub(crate) struct Synthetic {
@@ -107,6 +114,13 @@ pub(crate) struct Synthetic {
 impl Synthetic {
     pub(crate) fn new(id: ReaderId, behaviour: Behaviour) -> Self {
         Self { id, behaviour, order: Arc::default(), covers: &[], inputs: &[], produces: None }
+    }
+
+    fn pushes(&self) -> bool {
+        matches!(
+            self.behaviour,
+            Behaviour::PushesDuringWalk | Behaviour::PushesThenFails | Behaviour::PushesThenUndeclaredFact
+        )
     }
 
     pub(crate) fn producing(mut self, value: &'static str) -> Self {
@@ -133,6 +147,11 @@ fn record(id: ReaderId, path: &Path, ctx: &SharedWalkerContext<'_>) {
 
 fn on_file_a(path: &Path, ctx: &SharedWalkerContext<'_>) {
     record(ID_A, path, ctx);
+}
+
+fn on_file_a_pushing(path: &Path, ctx: &SharedWalkerContext<'_>) {
+    record(ID_A, path, ctx);
+    ctx.push(ID_A, entry("waybill-fixture-pushed"));
 }
 
 fn on_file_b(path: &Path, ctx: &SharedWalkerContext<'_>) {
@@ -252,7 +271,9 @@ impl Cataloger for Synthetic {
             anyhow::bail!("waybill-fixture registration failure");
         }
         let (file, on_file): (&str, crate::scan_fs::walk_registry::FileCallback) =
-            if self.id == ID_A {
+            if self.id == ID_A && self.pushes() {
+                (FILE_A, on_file_a_pushing)
+            } else if self.id == ID_A {
                 (FILE_A, on_file_a)
             } else if self.id == ID_B {
                 (FILE_B, on_file_b)
@@ -282,7 +303,7 @@ impl Cataloger for Synthetic {
             .map(|m| std::mem::take(&mut *m.lock().unwrap()))
             .unwrap_or_default();
         found.sort();
-        if self.behaviour == Behaviour::Fail {
+        if matches!(self.behaviour, Behaviour::Fail | Behaviour::PushesThenFails) {
             let error = CatalogError::recoverable(Reason::UnsupportedLockfileVersion, "waybill-fixture failure");
             return Err(match found.first() {
                 Some(path) => error.at(path),
@@ -321,10 +342,10 @@ impl Cataloger for Synthetic {
                 .with_fact(&FIRST_FACT, self.id.as_str().to_string())
                 .with_fact(&ALL_FACT, self.id.as_str().to_string()));
         }
-        if self.behaviour == Behaviour::UndeclaredFact {
+        if matches!(self.behaviour, Behaviour::UndeclaredFact | Behaviour::PushesThenUndeclaredFact) {
             return Ok(output.with_fact(&UNDECLARED_FACT, found.len()));
         }
-        if self.behaviour == Behaviour::Entries || found.is_empty() {
+        if matches!(self.behaviour, Behaviour::Entries | Behaviour::PushesDuringWalk) || found.is_empty() {
             return Ok(output);
         }
         let c = component("waybill-fixture-resolved");

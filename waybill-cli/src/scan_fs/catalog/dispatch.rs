@@ -1,6 +1,6 @@
 //! Running catalogers: registration, finalize, stamping, the error policy.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use waybill_common::resolution::{Relationship, ResolvedComponent};
 
@@ -160,6 +160,12 @@ fn peek<'o>(
 
 /// Calls `finalize` for every cataloger the registry holds, in list order.
 ///
+/// Entries produced during the walk (spec 1694, `contracts/walk-entries.md`):
+/// `walked` is the walk's per-reader output. A cataloger's vector is
+/// removed from it and placed in front of the entries its `finalize`
+/// returns, so those entries are stamped, pinned and discarded with the
+/// rest of its output. What belongs to no cataloger stays in the map.
+///
 /// Inputs (spec 1693, `contracts/inputs.md`): each cataloger gets a context
 /// holding the inputs it declared, borrowed from the outputs collected so
 /// far. When a producer's results are not in the document (it failed, has
@@ -181,6 +187,7 @@ pub(crate) fn finalize_all(
     ctx: &CatalogContext<'_>,
     declared_facts: &[&str],
     rejected: &[CatalogerId],
+    walked: &mut HashMap<CatalogerId, Vec<PackageDbEntry>>,
 ) -> Result<CatalogOutputs, CatalogError> {
     let mut outputs: Vec<(CatalogerId, CatalogOutput)> = Vec::new();
     let mut failures = Vec::new();
@@ -222,8 +229,11 @@ pub(crate) fn finalize_all(
         for producer in &without {
             failures.push(failure(Reason::InputUnavailable, None, Some(producer.as_str())));
         }
+        // Entries this cataloger pushed during the walk. Taken whatever
+        // happens next: a cataloger that fails keeps none of its output.
+        let pushed = walked.remove(&id).unwrap_or_default();
         match result {
-            Ok(output) => {
+            Ok(mut output) => {
                 // Spec 1690 (FR-006): an undeclared fact costs the
                 // cataloger its whole output, as an error does.
                 if let Some(fact) = output.facts.iter().find(|f| !declared_facts.contains(&f.id)) {
@@ -238,6 +248,10 @@ pub(crate) fn finalize_all(
                 }
                 if !without.is_empty() {
                     degraded.insert(id);
+                }
+                if !pushed.is_empty() {
+                    let returned = std::mem::replace(&mut output.entries, pushed);
+                    output.entries.extend(returned);
                 }
                 outputs.push((id, output));
             }
@@ -280,6 +294,9 @@ mod tests {
             offline: false,
             include_vendored: false,
             inputs: &Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         }
     }
 
@@ -295,8 +312,8 @@ mod tests {
         let registry = builder.build().unwrap();
         let mut walker = SharedWalker::new(root, &registry, &exclude);
         walker.run();
-        let _ = walker.finish();
-        finalize_all(catalogers, &registry, &ctx, &crate::scan_fs::catalog::testing::test_facts(), &[])
+        let mut walked = walker.finish();
+        finalize_all(catalogers, &registry, &ctx, &crate::scan_fs::catalog::testing::test_facts(), &[], &mut walked)
     }
 
     fn run(root: &Path, catalogers: &[&dyn Cataloger]) -> CatalogOutputs {
@@ -587,6 +604,80 @@ mod tests {
         assert!(first < second && row.matches("unsupported-lockfile-version").count() == 2, "{row}");
     }
 
+    /// Spec 1694: entries a cataloger pushes during the walk.
+    mod walk_entries {
+        use super::*;
+
+        fn run_keeping_walk(
+            root: &Path,
+            catalogers: &[&dyn Cataloger],
+            registered_only: &[&dyn Cataloger],
+        ) -> (CatalogOutputs, HashMap<CatalogerId, Vec<PackageDbEntry>>) {
+            let exclude = ExclusionSet::default();
+            let ctx = ctx(root, &exclude);
+            let mut builder = ReaderRegistryBuilder::new();
+            for c in catalogers.iter().chain(registered_only) {
+                builder = builder.register(c.registration(&ctx).unwrap());
+            }
+            let registry = builder.build().unwrap();
+            let mut walker = SharedWalker::new(root, &registry, &exclude);
+            walker.run();
+            let mut walked = walker.finish();
+            let facts = crate::scan_fs::catalog::testing::test_facts();
+            let out = finalize_all(catalogers, &registry, &ctx, &facts, &[], &mut walked).unwrap();
+            (out, walked)
+        }
+
+        /// Pushed entries come first, then what `finalize` returned, and
+        /// both are the cataloger's own output.
+        #[test]
+        fn pushed_entries_lead_the_catalogers_output() {
+            let dir = tree(&[&format!("x/{FILE_A}"), &format!("y/{FILE_A}"), FILE_B]);
+            let a = Synthetic::new(ID_A, Behaviour::PushesDuringWalk);
+            let b = Synthetic::new(ID_B, Behaviour::Entries);
+            let (mut out, walked) = run_keeping_walk(dir.path(), &[&a, &b], &[]);
+            assert_eq!(
+                names(&out.take_entries(ID_A)),
+                ["waybill-fixture-pushed", "waybill-fixture-pushed", "waybill-fixture-a-1", "waybill-fixture-a-0"]
+            );
+            // A cataloger that pushes nothing is as before.
+            assert_eq!(names(&out.take_entries(ID_B)), ["waybill-fixture-b-0"]);
+            assert!(walked.values().all(Vec::is_empty), "the dispatcher left a cataloger's entries behind");
+        }
+
+        #[test]
+        fn a_failed_cataloger_keeps_no_pushed_entry() {
+            let dir = tree(&[FILE_A]);
+            let a = Synthetic::new(ID_A, Behaviour::PushesThenFails);
+            let (mut out, walked) = run_keeping_walk(dir.path(), &[&a], &[]);
+            assert!(out.take_entries(ID_A).is_empty());
+            assert_eq!(out.take_failures().len(), 1);
+            assert!(!walked.contains_key(&ID_A), "the entries of a failed cataloger are discarded, not left");
+        }
+
+        #[test]
+        fn an_undeclared_fact_discards_pushed_entries_too() {
+            let dir = tree(&[FILE_A]);
+            let a = Synthetic::new(ID_A, Behaviour::PushesThenUndeclaredFact);
+            let (mut out, _) = run_keeping_walk(dir.path(), &[&a], &[]);
+            assert!(out.take_entries(ID_A).is_empty());
+            assert_eq!(out.take_failures()[0].reason, Reason::UndeclaredFact);
+        }
+
+        /// A reader that is registered with the walk but is not a cataloger
+        /// keeps what it pushed, for its caller.
+        #[test]
+        fn entries_of_a_reader_that_is_not_a_cataloger_stay_in_the_map() {
+            let dir = tree(&[FILE_A, FILE_B]);
+            let by_hand = Synthetic::new(ID_A, Behaviour::PushesDuringWalk);
+            let b = Synthetic::new(ID_B, Behaviour::Entries);
+            let (mut out, walked) = run_keeping_walk(dir.path(), &[&b], &[&by_hand]);
+            assert_eq!(names(&walked[&ID_A]), ["waybill-fixture-pushed"]);
+            assert_eq!(out.ids(), [ID_B]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["waybill-fixture-b-0"]);
+        }
+    }
+
     /// Spec 1693: inputs between catalogers.
     mod inputs {
         use super::*;
@@ -608,9 +699,9 @@ mod tests {
             let registry = builder.build().unwrap();
             let mut walker = SharedWalker::new(root, &registry, &exclude);
             walker.run();
-            let _ = walker.finish();
+            let mut walked = walker.finish();
             let facts = crate::scan_fs::catalog::testing::test_facts();
-            let mut out = finalize_all(&admitted, &registry, &ctx, &facts, &rejected)?;
+            let mut out = finalize_all(&admitted, &registry, &ctx, &facts, &rejected, &mut walked)?;
             out.add_failures(rejections);
             Ok(out)
         }

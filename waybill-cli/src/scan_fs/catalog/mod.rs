@@ -60,6 +60,15 @@ pub struct CatalogContext<'a> {
     /// Spec 1693: what this cataloger declared it reads from others. Empty
     /// outside `finalize`.
     pub inputs: &'a inputs::Inputs<'a>,
+    /// Spec 1694: the `.rpm` file reader's configuration (`--max-rpm-bytes`,
+    /// `--rpm-distro`).
+    pub rpm: &'a super::package_db::rpm_file::RpmReaderConfig,
+    /// Spec 1694: the Go reader's options that flags set.
+    pub go: &'a super::package_db::golang::GoOptions,
+    /// Spec 1694: the scanned tree's distribution version. Callers pass
+    /// `None`; `read_all` reads it from the tree's `os-release` and runs
+    /// the catalogers with a copy of the context that holds it.
+    pub distro_version: Option<&'a str>,
 }
 
 /// Paths a cataloger claims as owned by what it found, so later tiers do

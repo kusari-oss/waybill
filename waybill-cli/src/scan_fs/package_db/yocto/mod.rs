@@ -97,7 +97,46 @@ fn on_yocto_layers_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1694: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct YoctoCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for YoctoCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::YOCTO_LAYERS
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["generic"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let paths = extract_paths(registration);
+        // An empty list is passed as "none", and the reader then walks
+        // the tree itself: what `read_all` did when it ran this reader
+        // (`specs/1694-five-readers-on-trait/measurements/fallback-walk.md`).
+        let listed = |paths: Vec<PathBuf>| (!paths.is_empty()).then_some(paths);
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(recipe::read(
+            ctx.root,
+            ctx.exclude_set,
+            listed(paths.layer_conf_paths),
+            listed(paths.bbappend_paths),
+            listed(paths.bb_paths),
+        )))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/*.bbappend",
         "**/*.bb",
@@ -113,7 +152,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(
+fn extract_paths(
     registration: &ReaderRegistration,
 ) -> YoctoLayersDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {

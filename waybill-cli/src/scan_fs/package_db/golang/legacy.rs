@@ -1517,6 +1517,26 @@ struct ImportCollectionResult {
     test_imports: HashSet<String>,
 }
 
+/// The Go reader's options that flags set (spec 1694). Read once where the
+/// scan's context is built (`catalog/context.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GoOptions {
+    /// `WAYBILL_NO_GO_PROXY_FETCH`.
+    pub no_proxy_fetch: bool,
+    /// `WAYBILL_WARM_GO_CACHE_MODE` (`--warm-go-cache`).
+    pub warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode,
+    /// `WAYBILL_WARM_GO_CACHE_CONCURRENCY`; 4 when unset or unreadable.
+    pub warm_cache_concurrency: u32,
+}
+
+/// No flag set, for a context built in a test.
+#[cfg(test)]
+pub static GO_OPTIONS_OFF: GoOptions = GoOptions {
+    no_proxy_fetch: false,
+    warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode::Off,
+    warm_cache_concurrency: 4,
+};
+
 #[derive(Debug, Default)]
 pub struct GoScanSignals {
     pub main_modules: HashSet<String>,
@@ -1737,11 +1757,25 @@ fn merge_shared_module_entry(kept: &mut PackageDbEntry, other: PackageDbEntry) {
     }
 }
 
+#[cfg(test)]
 pub fn read(
     rootfs: &Path,
     _include_dev: bool,
     exclude_set: &super::super::exclude_path::ExclusionSet,
     precomputed_go_mod_paths: Option<Vec<PathBuf>>,
+) -> (Vec<PackageDbEntry>, GoScanSignals) {
+    // For this file's tests: the options as a scan would read them.
+    let options = crate::scan_fs::catalog::context::go_options_from_env();
+    read_with_options(rootfs, exclude_set, precomputed_go_mod_paths, &options)
+}
+
+/// The reader. Spec 1694: the options a flag sets come from `options`,
+/// not from the environment.
+fn read_with_options(
+    rootfs: &Path,
+    exclude_set: &super::super::exclude_path::ExclusionSet,
+    precomputed_go_mod_paths: Option<Vec<PathBuf>>,
+    options: &GoOptions,
 ) -> (Vec<PackageDbEntry>, GoScanSignals) {
     let mut out: Vec<PackageDbEntry> = Vec::new();
     // PURL -> index into `out`, so a later project root's duplicate can
@@ -1847,9 +1881,7 @@ pub fn read(
     // Milestone 850 (#850): `--no-go-proxy-fetch`, threaded the same
     // way milestone 173 threads `--warm-go-cache` — scan_cmd sets the
     // env var after flag reconciliation, this sync chain reads it.
-    let skip_proxy_fetch = std::env::var("WAYBILL_NO_GO_PROXY_FETCH")
-        .map(|v| !v.is_empty() && v != "0")
-        .unwrap_or(false);
+    let skip_proxy_fetch = options.no_proxy_fetch;
     let resolver = GraphResolver::new(GraphResolverConfig {
         skip_proxy_fetch,
         ..GraphResolverConfig::default()
@@ -1865,14 +1897,7 @@ pub fn read(
     // The env-var carrier avoids threading two new params through the
     // 75-callsite `scan_path → read_all → golang::read` chain — same
     // convention as `WAYBILL_INCLUDE_VENDORED` / `WAYBILL_DEEP_HASH`.
-    let warm_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode = {
-        use crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode;
-        match std::env::var("WAYBILL_WARM_GO_CACHE_MODE").as_deref() {
-            Ok("per-workspace") => CacheWarmingMode::PerWorkspace,
-            Ok("offline-inhibited") => CacheWarmingMode::OfflineInhibited,
-            _ => CacheWarmingMode::Off,
-        }
-    };
+    let warm_mode = options.warm_cache_mode;
     if !parsed_roots.is_empty() {
         use crate::scan_fs::package_db::golang::warm_cache;
         use std::time::Duration;
@@ -1881,10 +1906,7 @@ pub fn read(
             parsed_roots.iter().map(|(p, _, _)| p.clone()).collect();
 
         if matches!(warm_mode, warm_cache::CacheWarmingMode::PerWorkspace) {
-            let concurrency_raw: u32 = std::env::var("WAYBILL_WARM_GO_CACHE_CONCURRENCY")
-                .ok()
-                .and_then(|s| s.parse::<u32>().ok())
-                .unwrap_or(4);
+            let concurrency_raw: u32 = options.warm_cache_concurrency;
             let concurrency = warm_cache::effective_concurrency(concurrency_raw);
             let per_workspace_timeout = Duration::from_secs(60); // research §R4
             let overall_budget = Duration::from_secs(300); // research §R4
@@ -3048,7 +3070,51 @@ fn on_go_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.go_mod_paths.push(path.to_path_buf());
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1694: what the reader learned about the scan beyond its entries.
+/// `read_all` takes it and distributes the fields as it did when it called
+/// the reader itself. Internal: never serialised. Always returned.
+pub(crate) static SIGNALS: crate::scan_fs::catalog::facts::FactDecl<GoScanSignals> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "golang-scan-signals",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1694: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct GolangCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::GOLANG
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["golang"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let paths = extract_paths(registration).go_mod_paths;
+        // An empty list is passed as "none", and the reader then walks
+        // the tree itself: what `read_all` did when it ran this reader
+        // (`specs/1694-five-readers-on-trait/measurements/fallback-walk.md`).
+        let listed = (!paths.is_empty()).then_some(paths);
+        let (entries, signals) = read_with_options(ctx.root, ctx.exclude_set, listed, ctx.go);
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&SIGNALS, signals))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/go.mod"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::GOLANG,
@@ -3060,7 +3126,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> GolangDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> GolangDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return GolangDiscoveredPaths::default();
     };
