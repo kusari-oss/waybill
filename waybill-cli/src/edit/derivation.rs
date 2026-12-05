@@ -162,7 +162,7 @@ impl DerivationRecord {
         );
         m.insert("operations".into(), serde_json::to_value(ops).unwrap_or_else(|_| json!([])));
         m.insert("ancestors".into(), json!(ancestor.into_iter().collect::<Vec<_>>()));
-        m.insert("tool".into(), json!(format!("waybill {}", env!("CARGO_PKG_VERSION"))));
+        m.insert("tool".into(), json!(format!("waybill {}", crate::version::stated())));
         m.insert("created".into(), json!(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true)));
         Self { value: Value::Object(m) }
     }

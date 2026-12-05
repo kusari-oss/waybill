@@ -345,7 +345,7 @@ pub fn build_metadata(
         vex_claims_unscoped,
     } = extras;
 
-    let version = crate::version::VERSION;
+    let version = crate::version::stated();
     // Determinism: honor `WAYBILL_FIXED_TIMESTAMP` (same env-var
     // contract as `scan_cmd::scan_created_timestamp`) so two
     // back-to-back scans inside a test produce byte-identical

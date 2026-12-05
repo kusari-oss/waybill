@@ -25,7 +25,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 mod common;
-use common::normalize::{apply_fake_home_env, normalize_spdx23_for_golden};
+use common::normalize::{apply_fake_home_env, apply_placeholder_version, normalize_spdx23_for_golden};
 use common::{case_fixture_path, workspace_root, EcosystemCase, CASES};
 
 fn golden_path(label: &str) -> PathBuf {
@@ -50,6 +50,8 @@ fn run_scan(case: &EcosystemCase) -> String {
     let fake_home = tempfile::tempdir().expect("fake-home tempdir");
     let mut cmd = Command::new(bin);
     apply_fake_home_env(&mut cmd, fake_home.path());
+    // Spec 1691: the committed goldens state the placeholder version.
+    apply_placeholder_version(&mut cmd);
     cmd.arg("--offline")
         .arg("sbom")
         .arg("scan")

@@ -180,8 +180,27 @@ jobs:
           mkdir -p waybill-ebpf/target/bpfel-unknown-none/release
           cp ebpf-download/waybill-ebpf waybill-ebpf/target/bpfel-unknown-none/release/waybill-ebpf
 
+      # Spec 1691: the binary reports the tag it is released under. The
+      # version is given explicitly, because the build may run where git
+      # metadata is not readable (`cross` builds inside a container;
+      # Cross.toml passes the variable through). build.rs rejects a value
+      # that is not SemVer.
       - name: Build userspace binary (cross)
-        run: cross build --release --target "$TARGET" --package waybill
+        run: |
+          set -euo pipefail
+          export WAYBILL_VERSION="${TAG_NAME#v}"
+          cross build --release --target "$TARGET" --package waybill
+
+      # The aarch64 binary cannot run on this runner; the image job runs
+      # both architectures' binaries before it pushes.
+      - name: Check the binary reports the tag
+        if: ${{ env.TARGET == 'x86_64-unknown-linux-gnu' }}
+        run: |
+          set -euo pipefail
+          got=$("target/${TARGET}/release/waybill" --version)
+          want="waybill ${TAG_NAME#v}"
+          echo "reported: ${got}"
+          [ "$got" = "$want" ] || { echo "ERROR: expected '${want}'"; exit 1; }
 
       # Issue #824 — Constitution Principle I: a released binary must
       # gain no dynamic dependency beyond its platform baseline. The
@@ -338,8 +357,27 @@ jobs:
           mkdir -p waybill-ebpf/target/bpfel-unknown-none/release
           cp ebpf-download/waybill-ebpf waybill-ebpf/target/bpfel-unknown-none/release/waybill-ebpf
 
+      # Spec 1691: the binary reports the tag it is released under. The
+      # version is given explicitly, because the build may run where git
+      # metadata is not readable (`cross` builds inside a container;
+      # Cross.toml passes the variable through). build.rs rejects a value
+      # that is not SemVer.
       - name: Build userspace binary (cross)
-        run: cross build --release --target "$TARGET" --package waybill
+        run: |
+          set -euo pipefail
+          export WAYBILL_VERSION="${TAG_NAME#v}"
+          cross build --release --target "$TARGET" --package waybill
+
+      # The aarch64 binary cannot run on this runner; the image job runs
+      # both architectures' binaries before it pushes.
+      - name: Check the binary reports the tag
+        if: ${{ env.TARGET == 'x86_64-unknown-linux-gnu' }}
+        run: |
+          set -euo pipefail
+          got=$("target/${TARGET}/release/waybill" --version)
+          want="waybill ${TAG_NAME#v}"
+          echo "reported: ${got}"
+          [ "$got" = "$want" ] || { echo "ERROR: expected '${want}'"; exit 1; }
 
       # Issue #824 — Constitution Principle I: a released binary must
       # gain no dynamic dependency beyond its platform baseline. The
@@ -459,8 +497,24 @@ jobs:
           fi
           echo "rustup-init absent from \$HOME/.cargo/bin (good)."
 
+      # Spec 1691: the binary reports the tag it is released under. The
+      # version is given explicitly, because the build may run where git
+      # metadata is not readable (`cross` builds inside a container;
+      # Cross.toml passes the variable through). build.rs rejects a value
+      # that is not SemVer.
       - name: Build userspace binary
-        run: cargo build --release --target "$TARGET" --package waybill
+        run: |
+          set -euo pipefail
+          export WAYBILL_VERSION="${TAG_NAME#v}"
+          cargo build --release --target "$TARGET" --package waybill
+
+      - name: Check the binary reports the tag
+        run: |
+          set -euo pipefail
+          got=$("target/${TARGET}/release/waybill" --version)
+          want="waybill ${TAG_NAME#v}"
+          echo "reported: ${got}"
+          [ "$got" = "$want" ] || { echo "ERROR: expected '${want}'"; exit 1; }
 
       # Issue #824 — Constitution Principle I: a released binary must
       # gain no dynamic dependency beyond its platform baseline. The
@@ -564,8 +618,20 @@ jobs:
           fi
           echo "rustup-init absent from \$HOME/.cargo/bin (good)."
 
+      # Spec 1691: the binary reports the tag it is released under. The
+      # version is given explicitly, because the build may run where git
+      # metadata is not readable (`cross` builds inside a container;
+      # Cross.toml passes the variable through). build.rs rejects a value
+      # that is not SemVer.
       - name: Build userspace binary
-        run: cargo build --release --target $env:TARGET --package waybill
+        run: |
+          $env:WAYBILL_VERSION = $env:TAG_NAME -replace '^v', ''
+          cargo build --release --target $env:TARGET --package waybill
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $got = & "target/$env:TARGET/release/waybill.exe" --version
+          $want = "waybill $env:WAYBILL_VERSION"
+          Write-Host "reported: $got"
+          if ($got -ne $want) { Write-Error "expected '$want'"; exit 1 }
 
       # Issue #824 — see the note on the Linux jobs. PE imports are read
       # by the same xtask command; no dumpbin needed.
@@ -720,6 +786,21 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "channel=${channel}"
 
+      # Spec 1691 (FR-014): the image carries the Linux binaries built
+      # above. Each architecture's image is built locally and run before
+      # anything is pushed; the pushing build below reuses these layers.
+      - name: Check both architectures' images report the tag
+        run: |
+          set -euo pipefail
+          want="waybill ${TAG_NAME#v}"
+          for arch in amd64 arm64; do
+            docker buildx build --load --platform "linux/${arch}" \
+              --file ./Dockerfile --tag "waybill-verify:${arch}" ./image-context
+            got=$(docker run --rm --platform "linux/${arch}" "waybill-verify:${arch}" --version)
+            echo "${arch} reported: ${got}"
+            [ "$got" = "$want" ] || { echo "ERROR: ${arch} image: expected '${want}'"; exit 1; }
+          done
+
       - name: Build & push multi-arch image
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -826,7 +907,22 @@ jobs:
           mkdir -p /tmp/waybill-bin
           tar -xzf "./waybill-${TAG_NAME}-x86_64-unknown-linux-gnu.tar.gz" -C /tmp/waybill-bin --strip-components=1
           chmod +x /tmp/waybill-bin/waybill
-          /tmp/waybill-bin/waybill --version
+          got=$(/tmp/waybill-bin/waybill --version)
+          want="waybill ${TAG_NAME#v}"
+          echo "reported: ${got}"
+          [ "$got" = "$want" ] || { echo "ERROR: expected '${want}'"; exit 1; }
+          # Spec 1691 (FR-008): a released binary ignores the test-only
+          # placeholder switch; its documents state its own version.
+          mkdir -p /tmp/waybill-placeholder-check/src
+          printf 'GEM\n  specs:\n    waybill-fixture-gem (1.0.0)\n' > /tmp/waybill-placeholder-check/src/Gemfile.lock
+          WAYBILL_PLACEHOLDER_VERSION=1 /tmp/waybill-bin/waybill --offline sbom scan \
+            --path /tmp/waybill-placeholder-check/src --no-deep-hash \
+            --format cyclonedx-json --output "cyclonedx-json=/tmp/waybill-placeholder-check/out.cdx.json"
+          if grep -q '0\.0\.0-placeholder' /tmp/waybill-placeholder-check/out.cdx.json; then
+            echo "ERROR: a release build honoured WAYBILL_PLACEHOLDER_VERSION"; exit 1
+          fi
+          grep -q "\"version\": *\"${TAG_NAME#v}\"" /tmp/waybill-placeholder-check/out.cdx.json \
+            || { echo "ERROR: the document does not state ${TAG_NAME#v}"; exit 1; }
 
       # cosign verifies the signature below, as a consumer would.
       - name: Install cosign

@@ -383,7 +383,7 @@ fn assemble(
     ObservationReport {
         schema_version: SCHEMA_VERSION,
         schema_stability: "alpha",
-        tool_version: env!("CARGO_PKG_VERSION").to_string(),
+        tool_version: crate::version::stated().to_string(),
         generated_at: chrono::Utc::now().to_rfc3339(),
         volatile_fields: schema::volatile_fields(),
         redaction_mode: redaction,

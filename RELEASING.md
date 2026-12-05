@@ -48,24 +48,18 @@ Maintainer judgment. No automated gate. Rule of thumb: recent CI green,
 no in-flight destabilizing PRs, changelog contains a coherent set of
 features/fixes since the last stable.
 
-**First, check whether the public-corpus goldens are current**, because they
-are the one set the bump cannot refresh. If any reader's or emitter's output
-changed since the last refresh, refresh them and land that **before** the bump
-PR, following `docs/development/refreshing-corpus-goldens.md` — budget an
-afternoon, since the procedure needs several lane runs.
+**First, check whether the public-corpus goldens are current.** If any
+reader's or emitter's output changed since the last refresh, refresh them and
+land that **before** the release PR, following
+`docs/development/refreshing-corpus-goldens.md`. Budget an afternoon, since the
+procedure needs several lane runs. A green local gate says nothing either way:
+every corpus test is `#[ignore]`d locally and the PR lane does not run them, so
+an unrefreshed reader change surfaces as a red nightly after the release rather
+than a red check before it.
 
-Two reasons it cannot wait until the bump. Refreshing them inside the bump PR
-makes `check-version-bump.py` fail by design: corpus goldens live under the
-fixture tree, so they reach its comparison, and a reader-output change is
-exactly the "differs beyond the version" that comparison exists to catch. And a
-green local gate says nothing either way — every corpus test is `#[ignore]`d
-locally and the PR lane does not run them, so an unrefreshed reader change
-surfaces as a red nightly after the release rather than a red check before it.
-
-**Then choose the version. Do not inherit it.** `Cargo.toml` already holds
-one: the next *patch*, which `post-release.yml` set as a placeholder after
-the previous release (step 10). A placeholder is a default, not a decision.
-Read `[Unreleased]` and ask, in this order:
+**Then choose the version.** `Cargo.toml` holds the version of the *last*
+release, and nothing proposes the next one (spec 1691). Read `[Unreleased]` and
+ask, in this order:
 
 1. **Any new surface?** A subcommand, a flag, an output format. New surface
    is a **minor**, whatever else is in the release.
@@ -75,7 +69,7 @@ Read `[Unreleased]` and ask, in this order:
    every one of those items is a bug fix*. SemVer grades observable change,
    not whether the change was justified.
 3. **Only fixes no consumer can distinguish from the last release, except
-   by the bug being gone?** Then the placeholder patch is correct.
+   by the bug being gone?** Then it is a patch.
 
 Why it matters concretely: cargo treats `0.Y.Z` and `0.Y.Z+1` as one
 compatibility range, so `^0.Y` resolves a patch release without a thought.
@@ -93,13 +87,11 @@ a non-empty `### Added`, and it runs in every CI lane via
 can read an entry under *Fixed* and tell whether a consumer can observe it. The
 gate is a floor, not a verdict.
 
-If the answer is minor or major, steps 3–5 move the version past the
-placeholder. `release-bump.sh` exits 1 rather than no-op if handed the
-version already set, so a release that *is* a patch needs no bump at all and
-its PR is changelog-only.
+Every release, a patch included, has a bump: `Cargo.toml` is at the last
+released version until the release PR changes it.
 
 > **Worked example — v0.11.0 (#1219).** It was first cut as `0.10.1`, the
-> placeholder, carrying two new subcommands (`sbom edit`,
+> next-patch placeholder the flow then left in `Cargo.toml`, carrying two new subcommands (`sbom edit`,
 > `sbom verify-chain`) and five wire-visible changes, all filed in the
 > changelog under *Added* and *Fixed*. The arithmetic was never wrong; this
 > step did not exist, so nobody asked whether the placeholder still fit. It
@@ -108,56 +100,47 @@ its PR is changelog-only.
 > section too — a reader scanning *Fixed* will not expect their pipeline to
 > break.
 
-### Step 2 — cut a release-bump PR
+### Step 2 — cut the release PR
 
-Create branch `release/v<X>.<Y>.<Z>`. Title it
-`release: bump workspace to v<X>.<Y>.<Z>`, or `release: cut v<X>.<Y>.<Z>`
-for a changelog-only patch.
-
-Nothing parses the title. It was mandatory while `auto-tag-release.yml`
-matched on it to create the tag; feature 229 deleted that workflow (§6) and
-the tag is pushed by hand at step 8, so the format is now a convention for
-readers alone.
-
-### Steps 3–5 — bump the version, regenerate goldens, verify the diff
+One PR per release. Title it `release: bump workspace to v<X>.<Y>.<Z>`.
+Nothing parses the title; the format is a convention for readers.
 
 ```bash
 git checkout -b release/v<X>.<Y>.<Z>
 ./scripts/release-bump.sh <X>.<Y>.<Z>
 ```
 
-`scripts/release-bump.sh` does the three things these steps used to describe by hand:
+`scripts/release-bump.sh` changes three files and fails if it changed any other:
 
-- **Version:** sets `[workspace.package] version` in `Cargo.toml`.
-- **Lockfile:** runs `cargo update --workspace`, so only waybill's own crates change in `Cargo.lock`. A plain `cargo update` would upgrade every dependency as a side effect of a version bump.
-- **Goldens and check:** regenerates every golden (`scripts/regen-goldens.sh`), then runs `scripts/check-version-bump.py`. That check fails if anything outside `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md` and test fixtures changed, or if a fixture differs from `HEAD` by anything other than the tool version (`waybill-<v>`, `"version": "<v>"`) and the content-addressed IDs derived from it. It then sweeps the fixture tree for the old version, to catch a golden the regen sweep never reached — a fixture that did not change at all cannot "differ beyond the version", so the comparison alone is silent about that case (#1221). The two forms are checked differently, and the difference is the point: `waybill-<v>` is the tool's own name and version joined, so a textual hit is conclusive, while `"version": "<v>"` is the shape *every* CycloneDX component uses, so a hit there counts only if its object also carries a `waybill` name. Grepping that second form plainly failed two releases running, on real dependencies — `tasty-quickcheck@0.11.1` and `pathspec@0.12.1` — that the sweep had correctly left alone (#1251, fixed in #1257). A fixture the structural check cannot parse is reported, not skipped: the pass exists to find a golden nothing reached, and an unreadable file is that case unexamined. Fixtures listed in its `INPUT_FIXTURES` are exempt from that grep: they are documents a test reads as *input*, nothing regenerates them, and the version in them names the build that emitted them. Do not hand-edit a fixture to satisfy this check — that is how v0.11.0 left three `sbom_edit` documents disagreeing about their own provenance and broke the next automated bump (#1220).
+- **`Cargo.toml`:** `[workspace.package] version`.
+- **`Cargo.lock`:** `cargo update --workspace`, so only waybill's own crates change. A plain `cargo update` would upgrade every dependency as a side effect of a version bump.
+- **`waybill-ebpf/Cargo.lock`:** the same, for the kernel crate's own workspace.
 
-Commit any new scripts or docs **before** running it, since the check treats them as unexpected changes. Then move the CHANGELOG's `[Unreleased]` entries under `## [<X>.<Y>.<Z>] - <date>`.
+No golden changes. Golden documents state a placeholder version
+(`0.0.0-placeholder`) instead of the build's, so they do not depend on the
+version; `waybill-cli/tests/version_placeholder.rs` fails if a fixture states
+the build's version.
 
-**If the release is a patch and `Cargo.toml` already holds that version**
-(the usual case, since step 10 left it there), there is nothing to bump:
-`release-bump.sh` exits 1 rather than no-op, steps 3–5 do not apply, and the
-PR is changelog-only. Move the `[Unreleased]` entries and open it. Step 6's
-reasoning does not apply either — no version changed, so the compile cache is
-intact and the local gate runs at its normal cost.
+Then rename the CHANGELOG's `## [Unreleased]` section to
+`## [<X>.<Y>.<Z>] - <date>`, add a new empty `## [Unreleased]` above it, and
+write the consumer-visible summary at the top of the section. `[Unreleased]`
+is kept with each heading once (`release_gates.rs` checks), so this is a
+rename, not a restructuring.
 
-### Step 6 — SKIP local pre-PR gate
+### Step 3 — run the gate, open the PR, merge
 
-Per memory `feedback_release_bump_prepr_slow`, a workspace version bump
-invalidates the compile cache; local `./scripts/pre-pr.sh` takes 30+
-min. Skip locally; let CI validate. Note this decision in the PR body.
-
-### Step 7 — commit + open PR + wait for CI + merge
+Run the local gate as for any PR. The four changed files invalidate no
+golden; the version change does recompile waybill's own crates.
 
 ```bash
-git add Cargo.toml Cargo.lock waybill-cli/tests/fixtures/
+git add Cargo.toml Cargo.lock waybill-ebpf/Cargo.lock CHANGELOG.md
 git commit -m "release: bump workspace to v<X>.<Y>.<Z>"
 git push -u origin release/v<X>.<Y>.<Z>
 gh pr create --title "release: bump workspace to v<X>.<Y>.<Z>" --body "..."
 # wait for CI green; merge to main
 ```
 
-### Step 8 — manually push the tag
+### Step 4 — push the tag by hand
 
 Per memory `reference_release_process`. Manual because `auto-tag-release.yml`
 was retired in feature 229 (see §6):
@@ -168,7 +151,13 @@ git tag -a v<X>.<Y>.<Z> -m "Release v<X>.<Y>.<Z>"
 git push origin v<X>.<Y>.<Z>
 ```
 
-### Step 9 — verify
+The tag must be on a commit whose `Cargo.toml` states `<X>.<Y>.<Z>`.
+`release.yml` builds every binary with that version given explicitly, checks
+that each binary and both architectures of the image report it, and fails
+otherwise. A local build at a stable tag that disagrees with `Cargo.toml`
+fails with a message naming both.
+
+### Step 5 — verify
 
 `release.yml` fires on the tag push. Wait for completion (~10 min):
 
@@ -194,71 +183,47 @@ cosign verify-blob \
 # expect: Verified OK
 ```
 
-### Step 10 — begin the next development version
-
-This step is automated by `.github/workflows/post-release.yml`. When `release.yml` succeeds for a stable tag push, the workflow runs two jobs.
-
-**`prepare`** (read-only token, never stored on disk):
-1. checks that `main` is still at `<X>.<Y>.<Z>`;
-2. runs `./scripts/release-bump.sh <X>.<Y>.<Z+1>`;
-3. uploads the diff as a patch.
-
-**`land`** (write token, runs no cargo):
-1. applies the patch;
-2. re-runs `scripts/check-version-bump.py` *from `main`*, not from the patch;
-3. pushes `release/begin-v<X>.<Y>.<Z+1>` and dispatches `ci.yml` on it;
-4. when CI passes, stops, and its job summary prints a ready `gh pr create` for that branch.
-
-**Then you open, approve and merge that PR**, before the next nightly (06:00 UTC). Opening it runs the normal PR lanes as well.
-
-If any step fails, it files a `[release] post-release version bump failed` issue.
-
-**Why the split.** `release-bump.sh` builds and tests the whole workspace, so every dependency's build script runs in `prepare`. That job never holds a token that can push. The patch it produces reaches `main` only if two things pass:
-- the version-only check, which rejects:
-  - added or deleted files;
-  - paths other than `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md` and test fixtures;
-  - any change other than the workspace's own version;
-- CI;
-- your review of the PR.
-
-**Why you open the PR.** The workflow cannot:
-- Opening a PR with `GITHUB_TOKEN` needs the setting "Allow GitHub Actions to create and approve pull requests". It is locked off above this repository, and turning it on would let every workflow approve PRs.
-- `main` requires a PR, so the workflow cannot push to it either. Until this changed, `land` fast-forwarded `main` itself.
-- A `GITHUB_TOKEN` push triggers no workflows, which is why `land` dispatches `ci.yml` on the branch: it shows CI passing before you open the PR.
-- #1136 tracks a scoped bot identity that could open the PR itself.
-
-**Check the job without pushing.** Dispatch `post-release.yml` with `tag: v<X>.<Y>.<Z>` and `dry_run: true`. It runs `prepare` only, then stops. Dry-run is the default for manual dispatches.
-
-**Manual fallback,** when the workflow is unavailable:
+Then check the versions. The released binary reports the release, and a build
+of `main` after the release reports the next development version:
 
 ```bash
-git checkout -b release/begin-v<X>.<Y>.<Z+1>
-./scripts/release-bump.sh <X>.<Y>.<Z+1>
-# commit, open PR "chore(release): begin <X>.<Y>.<Z+1> development", merge when green
+./waybill --version                      # downloaded archive → waybill <X>.<Y>.<Z>
+git checkout main && git pull
+cargo build -p waybill && target/debug/waybill --version   # → waybill <X>.<Y>.<Z+1>-dev
 ```
 
-**This step no longer gates the nightly channel.** It used to: the nightly
-read its baseline from `Cargo.toml`, so skipping this step left `main` at
-the version just released and the next nightly came out as
-`v<X>.<Y>.<Z>-nightly.<date>`, which SemVer orders **before** the stable
-`v<X>.<Y>.<Z>` — a newer build looking older (#1133). That is not a
-hypothetical: it happened on 2026-10-23, when this step was skipped after
-v0.12.1 and `v0.12.1-nightly.20261023` published ahead of its own release.
-Nothing detected it.
+### After the release: nothing
 
-Since #1263 the nightly derives its baseline from the latest stable **tag**
-instead (§3), so skipping this step can no longer invert the channel.
+There is no second PR. `Cargo.toml` stays at `<X>.<Y>.<Z>` until the next
+release PR, and the build works out what it is (`waybill-cli/build.rs`, rule in
+`waybill-cli/build_version.rs`, contract in
+`specs/1691-release-without-churn/contracts/version.md`):
 
-What it still does, and why it is worth keeping: it keeps `main`'s version
-ahead of every released version, so a build from `main` is distinguishable
-from the release it descends from. Without it, a local build and the
-shipped artifact both report the same number while having different
-contents. That is hygiene rather than correctness — a missed step is now a
-confusing `--version`, not a broken release channel.
+| Build | Reports |
+|---|---|
+| `release.yml` at tag `v<V>` (stable, nightly or bridge) | `<V>`, given explicitly as `WAYBILL_VERSION` |
+| A checkout whose `HEAD` is exactly a clean `v<V>` tag | `<V>` |
+| Any other checkout | `<X>.<Y>.<Z+1>-dev` |
+| A source archive (no git metadata of its own) | `<X>.<Y>.<Z>`, `Cargo.toml`'s |
 
-If the next release turns out to be a minor or major release, its own bump
-(Steps 3–5) moves past the patch version — that decision is step 1's, and
-this sentence is not a substitute for making it there.
+SemVer orders these `<X>.<Y>.<Z>` < `<X>.<Y>.<Z+1>-dev` <
+`<X>.<Y>.<Z+1>-nightly.<date>` < `<X>.<Y>.<Z+1>`, so a build of `main` is
+distinguishable from the release it descends from and never looks older than
+it. A `-dev` build and a nightly of the same cycle are not ordered by time:
+every `-dev` build orders before every nightly.
+
+One limit, chosen deliberately. The build script re-runs when the checkout
+moves (`HEAD` changes: a branch switch, a detached checkout) or a tag appears,
+not on every commit, because cargo recompiles the crate whenever the script
+re-runs (measured: 12 s per commit). So a binary built exactly at a release
+tag keeps reporting the release after you commit on that same branch, until
+you switch branches, fetch tags or run `cargo clean`. Release builds do not
+depend on this, since the workflow names the version.
+
+Before spec 1691 a workflow prepared a second PR after each release that set
+`Cargo.toml` to the next patch and regenerated 34 goldens. It was prepared and
+never landed after four releases, and went stale when `main` moved. It is
+removed, with the script that checked its diff.
 
 ---
 
@@ -273,7 +238,9 @@ Behavior:
 2. If identical → no-op with log line "no new commits since last
    nightly at `<tag>`".
 3. If different → tags `v<X>.<Y>.<Z>-nightly.YYYYMMDD` + `gh workflow run
-   release.yml` to build + sign artifacts. The baseline is the **latest
+   release.yml` to build + sign artifacts. The binaries report the tag's
+   version (`waybill <X>.<Y>.<Z>-nightly.YYYYMMDD`); before spec 1691 they
+   reported `Cargo.toml`'s. The baseline is the **latest
    stable tag's patch plus one**, computed by `scripts/nightly-baseline.sh`
    from `git tag -l 'v*'` — not from `Cargo.toml` (#1263). Only bare
    `vX.Y.Z` tags seed it, so neither a prior nightly nor an `-alpha.`
@@ -345,9 +312,10 @@ Procedure is identical to §2's stable-release procedure with these
 differences:
 
 - The tag has a pre-release suffix.
-- Step 3's `Cargo.toml` bump uses the pre-release version string (e.g.,
-  `version = "0.2.0-rc.1"`).
-- Step 9's `gh release view` shows `isPrerelease: true` (dynamic-flag
+- Step 2's `Cargo.toml` bump uses the pre-release version string (e.g.,
+  `version = "0.2.0-rc.1"`), or is skipped: a pre-release tag need not match
+  `Cargo.toml`, and the binaries report the tag either way.
+- Step 5's `gh release view` shows `isPrerelease: true` (dynamic-flag
   step in release.yml catches non-bare-SemVer tags).
 - Signing is still mandatory (Q2 clarification — all releases signed).
 - Nightlies continue from the bridge's base version: after a `0.10.0-alpha.2`
@@ -384,7 +352,7 @@ intended to auto-create tags on release-bump PR merge. It consistently
 failed on missing `RELEASE_TAG_TOKEN` secret (see memory
 `reference_release_process`).
 
-Feature 229 deletes the workflow. Manual `git push origin <tag>` (§2 step 8)
+Feature 229 deletes the workflow. Manual `git push origin <tag>` (§2 step 4)
 is now the canonical trigger for stables + bridges. Nightlies are
 automated via `.github/workflows/nightly.yml` using `GITHUB_TOKEN` (no
 `RELEASE_TAG_TOKEN` dependency).

@@ -41,6 +41,9 @@ fn run_scan_in(
     let mut cmd = Command::new(bin());
     cmd.current_dir(cwd);
     apply_fake_home_env(&mut cmd, fake_home.path());
+    // Spec 1691: one test here compares with a committed golden, which
+    // states the placeholder version.
+    common::normalize::apply_placeholder_version(&mut cmd);
     // Pin `OutputConfig.created` so two sequential subprocess
     // invocations get the same timestamp even when they straddle a
     // second-boundary on slow runners. Without this, byte-identity

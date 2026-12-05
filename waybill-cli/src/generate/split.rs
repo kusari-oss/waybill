@@ -1427,7 +1427,7 @@ fn emit_groups(
 }
 
 fn env_pkg_version() -> &'static str {
-    crate::version::VERSION
+    crate::version::stated()
 }
 
 // ---------- Tests ----------

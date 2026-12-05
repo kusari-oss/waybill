@@ -21,8 +21,12 @@
 // handles cache-miss fetch when `--fingerprints-corpus` is set at
 // scan time. See specs/108-fingerprint-corpus/contracts/cache-layout.md.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+
+#[path = "build_version.rs"]
+mod build_version;
+use build_version::is_valid_semver;
 
 const FIXTURE_REPO_URL: &str = "https://github.com/kusari-sandbox/waybill-test-fixtures.git";
 
@@ -103,8 +107,8 @@ fn reserve_windows_stack() {
 fn emit_waybill_version_override() {
     println!("cargo:rerun-if-env-changed=WAYBILL_VERSION");
     let Ok(raw) = std::env::var("WAYBILL_VERSION") else {
-        // Unset — write OUT_DIR file with CARGO_PKG_VERSION fallback.
-        write_version_file(None);
+        // Unset: the version rule of spec 1691 decides.
+        write_version_file(&decided_version());
         return;
     };
     let trimmed = raw.trim();
@@ -127,88 +131,86 @@ fn emit_waybill_version_override() {
     // inclusion by `src/version.rs`. This is the correct cache-invalidation
     // path — `rerun-if-env-changed` re-runs build.rs on env change → new
     // OUT_DIR file → source-file recompile picks up new value.
-    write_version_file(Some(trimmed));
+    write_version_file(trimmed);
 }
 
-/// Called from `main()` unconditionally so an OUT_DIR file exists even
-/// when WAYBILL_VERSION is unset. When called from within
-/// `emit_waybill_version_override` with a `Some(v)`, uses the override;
-/// otherwise falls back to CARGO_PKG_VERSION.
-fn write_version_file(override_value: Option<&str>) {
+/// Spec 1691: the version of a build nobody named a version for.
+///
+/// `build_version::decide` holds the rule; this function asks git the two
+/// questions it needs. Any failure to ask (no `git`, not a repository, a
+/// repository git refuses to read) means "no git metadata", and the build
+/// reports the manifest's version.
+fn decided_version() -> String {
+    println!("cargo:rerun-if-changed=build_version.rs");
+    let manifest = std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION");
+    let git = git_state();
+    match build_version::decide(&manifest, git.as_ref()) {
+        Ok(v) if is_valid_semver(&v) => v,
+        Ok(v) => panic!("\nthe version rule produced {v:?}, which is not SemVer\n"),
+        Err(e) => panic!("\n{e}\nSet WAYBILL_VERSION to build anyway.\n"),
+    }
+}
+
+fn git_output(dir: &Path, args: &[&str]) -> Option<String> {
+    let out = Command::new("git").arg("-C").arg(dir).args(args).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+fn git_state() -> Option<build_version::GitState> {
+    let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").ok()?);
+    let workspace = std::fs::canonicalize(manifest_dir.parent()?).ok()?;
+    // Only the workspace's own repository counts. A source tree unpacked
+    // inside some other repository must not read that repository's tags.
+    let top = std::fs::canonicalize(git_output(&workspace, &["rev-parse", "--show-toplevel"])?).ok()?;
+    if top != workspace {
+        return None;
+    }
+    // Re-run when the checkout moves or a tag appears. Deliberately not on
+    // every commit: cargo recompiles the crate whenever this script
+    // re-runs, whatever it writes (measured: 12 s per commit; see
+    // specs/1691-release-without-churn/measurements/experiment.md). `HEAD`
+    // changes on a branch switch or a detached checkout, not on a commit
+    // to the current branch. The cost: a build made exactly at a release
+    // tag keeps reporting the release after a commit on the same branch,
+    // until something here changes. Release builds do not rely on this;
+    // the release workflow sets WAYBILL_VERSION.
+    //
+    // A path that does not exist is not listed: cargo treats a missing
+    // watched path as changed on every build.
+    let git_dir = git_output(&workspace, &["rev-parse", "--absolute-git-dir"]).map(PathBuf::from);
+    let common = git_output(&workspace, &["rev-parse", "--path-format=absolute", "--git-common-dir"]).map(PathBuf::from);
+    let watched = [
+        git_dir.as_ref().map(|d| d.join("HEAD")),
+        common.as_ref().map(|d| d.join("packed-refs")),
+        common.as_ref().map(|d| d.join("refs").join("tags")),
+    ];
+    for path in watched.into_iter().flatten().filter(|p| p.exists()) {
+        println!("cargo:rerun-if-changed={}", path.display());
+    }
+    let tags = git_output(&workspace, &["tag", "--points-at", "HEAD"])?;
+    let status = git_output(&workspace, &["status", "--porcelain", "--untracked-files=no"])?;
+    Some(build_version::GitState {
+        tags_at_head: tags.lines().map(str::to_string).collect(),
+        clean: status.is_empty(),
+    })
+}
+
+/// Writes `$OUT_DIR/waybill_version.rs`, which `src/version.rs` and
+/// `src/lib.rs` include. Written only when its content changes.
+fn write_version_file(value: &str) {
     let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR must be set by cargo");
-    let dest = std::path::PathBuf::from(&out_dir).join("waybill_version.rs");
-    let value = override_value
-        .map(String::from)
-        .unwrap_or_else(|| std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION"));
+    let dest = PathBuf::from(&out_dir).join("waybill_version.rs");
     let content = format!(
-        "// Auto-generated by waybill-cli/build.rs (feature 229 US3).\n\
-         // Do not edit — regenerated on every build; contents reflect the\n\
-         // effective WAYBILL_VERSION override (shell env) or CARGO_PKG_VERSION fallback.\n\
+        "// Auto-generated by waybill-cli/build.rs. Do not edit.\n\
+         // WAYBILL_VERSION when set; otherwise the rule in build_version.rs.\n\
          pub const VERSION: &str = \"{value}\";\n"
     );
+    if std::fs::read_to_string(&dest).ok().as_deref() == Some(content.as_str()) {
+        return;
+    }
     std::fs::write(&dest, content).unwrap_or_else(|e| {
         panic!("failed to write $OUT_DIR/waybill_version.rs at {}: {}", dest.display(), e)
     });
-}
-
-/// Minimal SemVer validator matching the subset waybill actually emits.
-/// Accepts `X.Y.Z` core with optional `-<pre>` and/or `+<build>` segments.
-/// Each of X/Y/Z is a non-negative integer with no leading zeros (except
-/// zero itself). Pre-release + build segments are dot-separated
-/// `[0-9A-Za-z-]+` identifiers.
-fn is_valid_semver(s: &str) -> bool {
-    // Split off the optional +build segment first.
-    let (main_and_pre, build) = match s.find('+') {
-        Some(i) => (&s[..i], Some(&s[i + 1..])),
-        None => (s, None),
-    };
-    // Then split the pre-release from the version core.
-    let (core, pre) = match main_and_pre.find('-') {
-        Some(i) => (&main_and_pre[..i], Some(&main_and_pre[i + 1..])),
-        None => (main_and_pre, None),
-    };
-    // Core: exactly three dot-separated non-negative integers.
-    let core_parts: Vec<&str> = core.split('.').collect();
-    if core_parts.len() != 3 {
-        return false;
-    }
-    for part in &core_parts {
-        if !is_valid_semver_numeric(part) {
-            return false;
-        }
-    }
-    // Pre + build (optional) — dot-separated identifiers of [0-9A-Za-z-].
-    if let Some(pre) = pre {
-        if !is_valid_semver_identifier_list(pre) {
-            return false;
-        }
-    }
-    if let Some(build) = build {
-        if !is_valid_semver_identifier_list(build) {
-            return false;
-        }
-    }
-    true
-}
-
-fn is_valid_semver_numeric(s: &str) -> bool {
-    if s.is_empty() {
-        return false;
-    }
-    // No leading zeros unless the number IS zero.
-    if s.len() > 1 && s.starts_with('0') {
-        return false;
-    }
-    s.chars().all(|c| c.is_ascii_digit())
-}
-
-fn is_valid_semver_identifier_list(s: &str) -> bool {
-    if s.is_empty() {
-        return false;
-    }
-    s.split('.').all(|id| {
-        !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-    })
 }
 
 fn fetch_fixtures() {

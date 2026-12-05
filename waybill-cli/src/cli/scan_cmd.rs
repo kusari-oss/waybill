@@ -6639,7 +6639,7 @@ pub async fn execute(
         project_discovery_dropped: project_discovery_dropped.as_ref(),
     };
     let output_cfg = OutputConfig {
-        mikebom_version: crate::version::VERSION,
+        mikebom_version: crate::version::stated(),
         created: scan_created_timestamp(),
         overrides: plan.overrides.clone(),
     };

@@ -27,7 +27,7 @@ use std::process::Command;
 use sha2::Digest as _;
 
 mod common;
-use common::normalize::{apply_fake_home_env, normalize_cdx_for_golden};
+use common::normalize::{apply_fake_home_env, apply_placeholder_version, normalize_cdx_for_golden};
 use common::{bin, workspace_root};
 
 /// Path to an in-repo milestone-111 fixture under
@@ -117,6 +117,8 @@ fn scan_image_bound(tarball: &Path, extra_args: &[&str]) -> String {
 
     let mut cmd = Command::new(bin());
     apply_fake_home_env(&mut cmd, fake_home.path());
+    // Spec 1691: the committed goldens state the placeholder version.
+    apply_placeholder_version(&mut cmd);
     let out = cmd
         .arg("--offline")
         .arg("sbom")
