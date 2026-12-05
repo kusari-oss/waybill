@@ -15,6 +15,7 @@ use waybill_common::resolution::{
 use waybill_common::types::purl::Purl;
 
 use super::facts::{FactDecl, Rule, DECLARED_FACTS};
+use super::inputs::{Input, InputDecl};
 use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, PathClaims, Reason};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
@@ -23,6 +24,8 @@ pub(crate) const ID_A: ReaderId = ReaderId::new("waybill-fixture-cataloger");
 pub(crate) const ID_B: ReaderId = ReaderId::new("waybill-fixture-cataloger-2");
 pub(crate) const FILE_A: &str = "waybill-fixture.catalog";
 pub(crate) const FILE_B: &str = "waybill-fixture-2.catalog";
+pub(crate) const ID_C: ReaderId = ReaderId::new("waybill-fixture-cataloger-3");
+pub(crate) const FILE_C: &str = "waybill-fixture-3.catalog";
 
 fn add(a: usize, b: usize) -> usize {
     a + b
@@ -36,22 +39,32 @@ fn text_json(v: &String) -> serde_json::Value {
 
 /// A synthetic fact whose values add.
 pub(crate) static COUNT_FACT: FactDecl<usize> =
-    FactDecl { id: "waybill-fixture-fact", rule: Rule::Combine(add), to_json: count_json };
+    FactDecl { id: "waybill-fixture-fact", rule: Rule::Combine(add), to_json: Some(count_json) };
 /// A synthetic fact that keeps the first value.
 pub(crate) static FIRST_FACT: FactDecl<String> =
-    FactDecl { id: "waybill-fixture-first", rule: Rule::KeepFirst, to_json: text_json };
+    FactDecl { id: "waybill-fixture-first", rule: Rule::KeepFirst, to_json: Some(text_json) };
 /// A synthetic fact whose every value is kept.
 pub(crate) static ALL_FACT: FactDecl<String> =
-    FactDecl { id: "waybill-fixture-all", rule: Rule::KeepAll, to_json: text_json };
+    FactDecl { id: "waybill-fixture-all", rule: Rule::KeepAll, to_json: Some(text_json) };
 /// A fact that is not in any declared list.
 pub(crate) static UNDECLARED_FACT: FactDecl<usize> =
-    FactDecl { id: "waybill-fixture-undeclared", rule: Rule::KeepFirst, to_json: count_json };
+    FactDecl { id: "waybill-fixture-undeclared", rule: Rule::KeepFirst, to_json: Some(count_json) };
+
+/// Spec 1693: an internal fact (no serialised form) one synthetic
+/// cataloger produces and another reads.
+pub(crate) static INPUT_FACT: FactDecl<String> =
+    FactDecl { id: "waybill-fixture-input", rule: Rule::KeepFirst, to_json: None };
+
+/// An input declaration for [`INPUT_FACT`] as `producer` returns it.
+pub(crate) fn reads(producer: ReaderId) -> &'static [InputDecl] {
+    Box::leak(Box::new([InputDecl { producer, fact: INPUT_FACT.id }]))
+}
 
 /// The production declarations plus the synthetic ones (not the
 /// undeclared one).
 pub(crate) fn test_facts() -> Vec<&'static str> {
     let mut all = DECLARED_FACTS.to_vec();
-    all.extend([COUNT_FACT.id, FIRST_FACT.id, ALL_FACT.id]);
+    all.extend([COUNT_FACT.id, FIRST_FACT.id, ALL_FACT.id, INPUT_FACT.id]);
     all
 }
 
@@ -83,11 +96,27 @@ pub(crate) struct Synthetic {
     pub(crate) order: Arc<Mutex<Vec<&'static str>>>,
     /// What `covers()` returns.
     pub(crate) covers: &'static [&'static str],
+    /// Spec 1693: what `inputs()` returns. For each, `finalize` adds an
+    /// entry named after the state it found (`saw-present-<value>`,
+    /// `saw-not-produced`, `saw-unavailable`).
+    pub(crate) inputs: &'static [InputDecl],
+    /// Spec 1693: returned as [`INPUT_FACT`].
+    pub(crate) produces: Option<&'static str>,
 }
 
 impl Synthetic {
     pub(crate) fn new(id: ReaderId, behaviour: Behaviour) -> Self {
-        Self { id, behaviour, order: Arc::default(), covers: &[] }
+        Self { id, behaviour, order: Arc::default(), covers: &[], inputs: &[], produces: None }
+    }
+
+    pub(crate) fn producing(mut self, value: &'static str) -> Self {
+        self.produces = Some(value);
+        self
+    }
+
+    pub(crate) fn reading(mut self, inputs: &'static [InputDecl]) -> Self {
+        self.inputs = inputs;
+        self
     }
 
     pub(crate) fn covering(mut self, covers: &'static [&'static str]) -> Self {
@@ -108,6 +137,10 @@ fn on_file_a(path: &Path, ctx: &SharedWalkerContext<'_>) {
 
 fn on_file_b(path: &Path, ctx: &SharedWalkerContext<'_>) {
     record(ID_B, path, ctx);
+}
+
+fn on_file_c(path: &Path, ctx: &SharedWalkerContext<'_>) {
+    record(ID_C, path, ctx);
 }
 
 pub(crate) fn entry(name: &str) -> PackageDbEntry {
@@ -210,12 +243,22 @@ impl Cataloger for Synthetic {
         self.covers
     }
 
+    fn inputs(&self) -> &'static [InputDecl] {
+        self.inputs
+    }
+
     fn registration(&self, _ctx: &CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
         if self.behaviour == Behaviour::FailRegistration {
             anyhow::bail!("waybill-fixture registration failure");
         }
         let (file, on_file): (&str, crate::scan_fs::walk_registry::FileCallback) =
-            if self.id == ID_A { (FILE_A, on_file_a) } else { (FILE_B, on_file_b) };
+            if self.id == ID_A {
+                (FILE_A, on_file_a)
+            } else if self.id == ID_B {
+                (FILE_B, on_file_b)
+            } else {
+                (FILE_C, on_file_c)
+            };
         Ok(ReaderRegistration {
             reader_id: self.id,
             patterns: globset_from_patterns(&[&format!("**/{file}")])?,
@@ -228,7 +271,7 @@ impl Cataloger for Synthetic {
 
     fn finalize(
         &self,
-        _ctx: &CatalogContext<'_>,
+        ctx: &CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<CatalogOutput, CatalogError> {
         self.order.lock().unwrap().push(self.id.as_str());
@@ -250,12 +293,28 @@ impl Cataloger for Synthetic {
             let source = std::io::Error::other("waybill-fixture fatal failure");
             return Err(CatalogError::fatal(Reason::UnsupportedLockfileVersion, &source));
         }
-        let prefix = if self.id == ID_A { "waybill-fixture-a" } else { "waybill-fixture-b" };
+        let prefix = if self.id == ID_A {
+            "waybill-fixture-a"
+        } else if self.id == ID_B {
+            "waybill-fixture-b"
+        } else {
+            "waybill-fixture-c"
+        };
         // Returned in reverse name order, so a test can tell "the order
         // the cataloger returned" from a sort.
-        let entries: Vec<PackageDbEntry> =
+        let mut entries: Vec<PackageDbEntry> =
             (0..found.len()).rev().map(|i| entry(&format!("{prefix}-{i}"))).collect();
-        let output = CatalogOutput::from_entries(entries);
+        for _ in self.inputs {
+            entries.push(entry(&match ctx.inputs.get(&INPUT_FACT) {
+                Input::Present(value) => format!("saw-present-{value}"),
+                Input::NotProduced => "saw-not-produced".to_string(),
+                Input::Unavailable => "saw-unavailable".to_string(),
+            }));
+        }
+        let mut output = CatalogOutput::from_entries(entries);
+        if let Some(value) = self.produces {
+            output = output.with_fact(&INPUT_FACT, value.to_string());
+        }
         if self.behaviour == Behaviour::Facts {
             return Ok(output
                 .with_fact(&COUNT_FACT, found.len())

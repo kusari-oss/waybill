@@ -174,7 +174,7 @@ pub(crate) static PARSE_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<Haskel
     crate::scan_fs::catalog::facts::FactDecl {
         id: "haskell-parse-summary",
         rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
-        to_json: parse_summary_json,
+        to_json: Some(parse_summary_json),
     };
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.

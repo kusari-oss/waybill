@@ -29,6 +29,14 @@ pub(crate) fn gradle_options_from_env() -> GradleOptions {
     }
 }
 
+/// Whether the CMake reader emits vendored `add_subdirectory()` trees: the
+/// variable `--include-vendored` sets. Spec 1693: read here, as the gradle
+/// options are, so the cataloger reads the context. The accepted spellings
+/// are the ones `read_all` accepted before.
+pub(crate) fn include_vendored_from_env() -> bool {
+    std::env::var("WAYBILL_INCLUDE_VENDORED").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false)
+}
+
 /// Whether the scan is offline: the variable `--offline` sets.
 pub(crate) fn offline_from_env() -> bool {
     std::env::var("WAYBILL_OFFLINE").is_ok()

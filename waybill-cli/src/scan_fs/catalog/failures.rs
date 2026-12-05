@@ -24,6 +24,9 @@ pub struct CatalogFailure {
     /// Relative to the scan root, `/`-separated; `<archive>!/<member>`
     /// once merged out of an opened archive.
     pub(crate) file: Option<String>,
+    /// Spec 1693: with [`Reason::InputUnavailable`], the cataloger whose
+    /// results this one ran without. `None` for every other reason.
+    pub(crate) input: Option<&'static str>,
     /// The PURL types the cataloger covers. Not emitted in the row; it is
     /// what the completeness claims are withheld for.
     pub(crate) ecosystems: Vec<&'static str>,
@@ -53,14 +56,16 @@ pub(crate) fn relative_file(root: &Path, path: &Path) -> Option<String> {
 
 fn sorted(failures: &[CatalogFailure]) -> Vec<&CatalogFailure> {
     let mut all: Vec<&CatalogFailure> = failures.iter().collect();
-    all.sort_by(|a, b| (a.cataloger, a.reason.wire(), &a.file).cmp(&(b.cataloger, b.reason.wire(), &b.file)));
-    all.dedup_by(|a, b| (a.cataloger, a.reason, &a.file) == (b.cataloger, b.reason, &b.file));
+    all.sort_by(|a, b| {
+        (a.cataloger, a.reason.wire(), &a.file, a.input).cmp(&(b.cataloger, b.reason.wire(), &b.file, b.input))
+    });
+    all.dedup_by(|a, b| (a.cataloger, a.reason, &a.file, a.input) == (b.cataloger, b.reason, &b.file, b.input));
     all
 }
 
 /// The value of row C255 `waybill:cataloger-failures`: a JSON array of
-/// `{"cataloger","reason","file"?}`, ordered by cataloger, reason, file,
-/// identical records once. `None` when no cataloger failed.
+/// `{"cataloger","reason","file"?,"input"?}`, ordered by cataloger, reason,
+/// file, input; identical records once. `None` when no cataloger failed.
 pub(crate) fn wire(failures: &[CatalogFailure]) -> Option<String> {
     if failures.is_empty() {
         return None;
@@ -74,27 +79,50 @@ pub(crate) fn wire(failures: &[CatalogFailure]) -> Option<String> {
             if let Some(file) = &f.file {
                 record.insert("file".to_string(), file.as_str().into());
             }
+            if let Some(input) = f.input {
+                record.insert("input".to_string(), input.into());
+            }
             serde_json::Value::Object(record)
         })
         .collect();
     Some(serde_json::Value::Array(values).to_string())
 }
 
-/// The records that are known gaps (`known_gap`), or the failures.
-fn of_kind(failures: &[CatalogFailure], known_gap: bool) -> impl Iterator<Item = &CatalogFailure> {
-    failures.iter().filter(move |f| f.reason.is_known_gap() == known_gap)
+/// What a record says happened to its cataloger's results.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Loss {
+    /// Not in the document, because of input waybill does not support.
+    KnownGap,
+    /// Not in the document, and what was lost is unknown.
+    Failure,
+    /// In the document, produced without an input (spec 1693).
+    InputUnavailable,
 }
 
-/// The catalogers lost to a known gap, or to a failure: sorted, each once.
-pub(crate) fn catalogers_of(failures: &[CatalogFailure], known_gap: bool) -> Vec<String> {
-    let set: std::collections::BTreeSet<&str> = of_kind(failures, known_gap).map(|f| f.cataloger).collect();
+impl Loss {
+    fn of(reason: Reason) -> Self {
+        match reason {
+            Reason::UnsupportedLockfileVersion => Loss::KnownGap,
+            Reason::UndeclaredFact | Reason::RegistrationFailed => Loss::Failure,
+            Reason::InputUnavailable => Loss::InputUnavailable,
+        }
+    }
+}
+
+fn of_kind(failures: &[CatalogFailure], loss: Loss) -> impl Iterator<Item = &CatalogFailure> {
+    failures.iter().filter(move |f| Loss::of(f.reason) == loss)
+}
+
+/// The catalogers with a record of this kind: sorted, each once.
+pub(crate) fn catalogers_of(failures: &[CatalogFailure], loss: Loss) -> Vec<String> {
+    let set: std::collections::BTreeSet<&str> = of_kind(failures, loss).map(|f| f.cataloger).collect();
     set.into_iter().map(str::to_string).collect()
 }
 
 /// The ecosystems those catalogers cover, sorted, each once.
-pub(crate) fn ecosystems_of(failures: &[CatalogFailure], known_gap: bool) -> Vec<String> {
+pub(crate) fn ecosystems_of(failures: &[CatalogFailure], loss: Loss) -> Vec<String> {
     let set: std::collections::BTreeSet<&str> =
-        of_kind(failures, known_gap).flat_map(|f| f.ecosystems.iter().copied()).collect();
+        of_kind(failures, loss).flat_map(|f| f.ecosystems.iter().copied()).collect();
     set.into_iter().map(str::to_string).collect()
 }
 
@@ -104,7 +132,7 @@ mod tests {
     use super::*;
 
     fn failure(cataloger: &'static str, reason: Reason, file: Option<&str>) -> CatalogFailure {
-        CatalogFailure { cataloger, reason, file: file.map(str::to_string), ecosystems: vec!["npm"] }
+        CatalogFailure { cataloger, reason, file: file.map(str::to_string), input: None, ecosystems: vec!["npm"] }
     }
 
     #[test]
@@ -125,9 +153,10 @@ mod tests {
             r#"[{"cataloger":"cargo","reason":"registration-failed"},{"cataloger":"npm","file":"a/package-lock.json","reason":"unsupported-lockfile-version"},{"cataloger":"npm","file":"b/package-lock.json","reason":"unsupported-lockfile-version"}]"#
         );
         // A registration failure is a failure; an unsupported lockfile is a known gap.
-        assert_eq!(catalogers_of(&all, false), ["cargo"]);
-        assert_eq!(catalogers_of(&all, true), ["npm"]);
-        assert_eq!(ecosystems_of(&all, true), ["npm"]);
+        assert_eq!(catalogers_of(&all, Loss::Failure), ["cargo"]);
+        assert_eq!(catalogers_of(&all, Loss::KnownGap), ["npm"]);
+        assert_eq!(ecosystems_of(&all, Loss::KnownGap), ["npm"]);
+        assert!(catalogers_of(&all, Loss::InputUnavailable).is_empty());
     }
 
     #[test]
@@ -152,6 +181,28 @@ mod tests {
         assert_eq!(relative_file(&root, &root), None);
     }
 
+    /// Spec 1693: a cataloger that ran without an input is neither a known
+    /// gap nor a failure, and its record names the producer.
+    #[test]
+    fn an_unavailable_input_names_its_producer_and_is_its_own_kind() {
+        let ran_without = CatalogFailure {
+            cataloger: "cmake",
+            reason: Reason::InputUnavailable,
+            file: None,
+            input: Some("git-submodule"),
+            ecosystems: vec!["generic", "github"],
+        };
+        let all = [ran_without.clone(), failure("git-submodule", Reason::RegistrationFailed, None), ran_without];
+        assert_eq!(
+            wire(&all).unwrap(),
+            r#"[{"cataloger":"cmake","input":"git-submodule","reason":"input-unavailable"},{"cataloger":"git-submodule","reason":"registration-failed"}]"#
+        );
+        assert_eq!(catalogers_of(&all, Loss::InputUnavailable), ["cmake"]);
+        assert_eq!(ecosystems_of(&all, Loss::InputUnavailable), ["generic", "github"]);
+        assert_eq!(catalogers_of(&all, Loss::Failure), ["git-submodule"]);
+        assert!(catalogers_of(&all, Loss::KnownGap).is_empty());
+    }
+
     /// FR-007: nothing absolute, and nothing of the message, in the row.
     #[test]
     fn the_row_never_holds_an_absolute_path() {
@@ -159,7 +210,7 @@ mod tests {
         let root = std::fs::canonicalize(dir.path()).unwrap();
         std::fs::write(root.join("package-lock.json"), "{}").unwrap();
         let file = relative_file(&root, &root.join("package-lock.json"));
-        let row = wire(&[CatalogFailure { cataloger: "npm", reason: Reason::UnsupportedLockfileVersion, file, ecosystems: vec![] }]).unwrap();
+        let row = wire(&[CatalogFailure { cataloger: "npm", reason: Reason::UnsupportedLockfileVersion, file, input: None, ecosystems: vec![] }]).unwrap();
         assert!(!row.contains(root.to_str().unwrap()), "{row}");
         assert!(row.contains(r#""file":"package-lock.json""#), "{row}");
     }

@@ -62,6 +62,15 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
 mod tests {
     use super::*;
 
+    /// Spec 1693 (FR-005): every built-in's producers are listed before
+    /// it, so `admit` rejects none.
+    #[test]
+    fn no_builtin_is_rejected_for_its_inputs() {
+        let (admitted, rejected) = crate::scan_fs::catalog::inputs::admit(BUILTIN_CATALOGERS);
+        assert_eq!(admitted.len(), BUILTIN_CATALOGERS.len());
+        assert!(rejected.is_empty(), "{:?}", rejected.iter().map(|f| f.cataloger).collect::<Vec<_>>());
+    }
+
     /// Spec 1692 (FR-008): a failed cataloger's completeness claims are
     /// withheld for what it declares, so each built-in declares something.
     #[test]

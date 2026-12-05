@@ -599,6 +599,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             no_binary_scan,
             gradle: &gradle_options,
             offline: catalog::context::offline_from_env(),
+            include_vendored: catalog::context::include_vendored_from_env(),
+            inputs: &catalog::inputs::Inputs::NONE,
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the

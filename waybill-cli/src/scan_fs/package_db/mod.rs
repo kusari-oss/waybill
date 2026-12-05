@@ -1695,15 +1695,9 @@ fn read_all_with(
         no_binary_scan,
         gradle: _,
         offline: _,
+        include_vendored: _,
+        inputs: _,
     } = *ctx;
-    // Milestone 102 FR-016: opt-in vendored-dep emission for CMake
-    // `add_subdirectory(third_party/...)`. Read via env var so the
-    // CLI flag in scan_cmd can set it without plumbing through the
-    // 75-callsite `scan_path` -> `read_all` signature chain. Default
-    // off; `--include-vendored` CLI flag sets `WAYBILL_INCLUDE_VENDORED=1`.
-    let include_vendored = std::env::var("WAYBILL_INCLUDE_VENDORED")
-        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(false);
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
         std::collections::HashSet::new();
@@ -1908,7 +1902,6 @@ fn read_all_with(
         rootfs,
         exclude_set,
         include_dev,
-        include_vendored,
         distro_version.as_deref(),
         &ipk_config,
         &rpm_config,
@@ -2739,6 +2732,7 @@ fn build_pilot_registry(
                     cataloger: reader_name,
                     reason: crate::scan_fs::catalog::Reason::RegistrationFailed,
                     file: None,
+                    input: None,
                     ecosystems: catalogers
                         .iter()
                         .find(|c| c.id().as_str() == reader_name)
@@ -2939,7 +2933,6 @@ fn run_shared_walker_pilot(
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
     include_dev: bool,
-    include_vendored: bool,
     distro_version: Option<&str>,
     ipk_config: &ipk_file::IpkReaderConfig,
     rpm_config: &rpm_file::RpmReaderConfig,
@@ -2962,6 +2955,13 @@ fn run_shared_walker_pilot(
     use crate::scan_fs::walk_registry::{
         ReaderId, SharedWalker,
     };
+
+    // Spec 1693: a cataloger whose producer is not listed before it is not
+    // run, and is recorded.
+    let (admitted, rejected) = crate::scan_fs::catalog::inputs::admit(catalogers);
+    let rejected_ids: Vec<ReaderId> =
+        catalogers.iter().map(|c| c.id()).filter(|id| admitted.iter().all(|a| a.id() != *id)).collect();
+    let catalogers: &[&dyn crate::scan_fs::catalog::Cataloger] = &admitted;
 
     let registry = build_pilot_registry(
         ctx,
@@ -2990,7 +2990,9 @@ fn run_shared_walker_pilot(
     // Spec 1689: every cataloger finalizes here, in list order.
     // Spec 1692: a fatal error ends the scan here; recoverable losses are
     // collected, with the registrations that could not be built.
-    let mut catalog = crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts)?;
+    let mut catalog =
+        crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids)?;
+    catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
 
     // Milestone 895 (FR-012a/b) — doc-scope count of dependency entries the
@@ -3067,7 +3069,7 @@ fn run_shared_walker_pilot(
         .find(|r| r.reader_id == ReaderId::CMAKE)
         .map(|reg| {
             let marker = cmake::extract_marker(reg);
-            cmake::finalize(marker, rootfs, include_vendored, exclude_set, &git_submodule_dirs)
+            cmake::finalize(marker, rootfs, ctx.include_vendored, exclude_set, &git_submodule_dirs)
         })
         .unwrap_or_default();
     let cmake_declared_downloads = cmake_downloads.wire();
@@ -3351,6 +3353,8 @@ mod tests {
             no_binary_scan: None,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
+            include_vendored: false,
+            inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
         })
         .unwrap();
 
@@ -3402,6 +3406,8 @@ Architecture: arm64
             no_binary_scan: None,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
+            include_vendored: false,
+            inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
         })
         .unwrap();
 
@@ -3488,6 +3494,8 @@ o:waybill-fixture-ssl
             no_binary_scan: None,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
+            include_vendored: false,
+            inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
         })
         .unwrap();
 
@@ -3554,6 +3562,8 @@ A:x86_64
             no_binary_scan: None,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
+            include_vendored: false,
+            inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
         })
         .unwrap();
 
@@ -4604,6 +4614,8 @@ mod catalog_tests {
             no_binary_scan: None,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
+            include_vendored: false,
+            inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
         }
     }
 
@@ -4958,6 +4970,63 @@ mod catalog_tests {
             (f.cataloger, f.reason, f.file.as_deref(), f.ecosystems.as_slice()),
             (ID_A.as_str(), crate::scan_fs::catalog::Reason::RegistrationFailed, None, &["cargo"][..])
         );
+    }
+
+    /// Spec 1693 (FR-005, FR-006): a cataloger listed before its producer
+    /// is not run and is recorded; the producer and every other reader run.
+    /// Listed after it, the same pair leaves no record.
+    #[test]
+    fn a_cataloger_listed_before_its_producer_is_recorded_and_not_run() {
+        use crate::scan_fs::catalog::testing::{reads, ID_B};
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let facts = crate::scan_fs::catalog::testing::test_facts();
+        let baseline = read_all(&ctx).unwrap();
+        let producer = Synthetic::new(ID_A, Behaviour::Entries).producing("v");
+        let consumer = Synthetic::new(ID_B, Behaviour::Entries).reading(reads(ID_A)).covering(&["cargo"]);
+        let saw = |r: &DbScanResult| -> Vec<String> {
+            r.entries.iter().filter(|e| e.name.starts_with("saw-")).map(|e| e.name.clone()).collect()
+        };
+
+        let mut wrong: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        wrong.extend([&consumer as &dyn Cataloger, &producer]);
+        let r = read_all_with(&ctx, &wrong, &facts).unwrap();
+        assert!(saw(&r).is_empty(), "the consumer ran: {:?}", saw(&r));
+        assert!(consumer.order.lock().unwrap().is_empty());
+        assert_eq!(producer.order.lock().unwrap().len(), 1, "the producer still runs");
+        let got: Vec<_> = r.cataloger_failures.iter().map(|f| (f.cataloger, f.reason, f.ecosystems.clone())).collect();
+        assert_eq!(got, [(ID_B.as_str(), crate::scan_fs::catalog::Reason::RegistrationFailed, vec!["cargo"])]);
+        let rest: Vec<String> = purls(&r).into_iter().filter(|p| !p.starts_with("pkg:generic/waybill-fixture-a-")).collect();
+        assert_eq!(rest, purls(&baseline), "every other reader's entries are unchanged");
+
+        // Control: the right order.
+        let mut right: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        right.extend([&producer as &dyn Cataloger, &consumer]);
+        let r = read_all_with(&ctx, &right, &facts).unwrap();
+        assert_eq!(saw(&r), ["saw-present-v"]);
+        assert!(r.cataloger_failures.is_empty());
+        assert!(r.catalog_facts.is_empty(), "an internal fact is never listed: {:?}", r.catalog_facts);
+    }
+
+    /// Spec 1693 (FR-008): a consumer whose producer failed runs, keeps its
+    /// entries, and is recorded with the producer's name.
+    #[test]
+    fn a_consumer_of_a_failed_producer_keeps_its_entries_and_is_recorded() {
+        use crate::scan_fs::catalog::testing::{reads, ID_B};
+        use crate::scan_fs::catalog::Reason;
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let producer = Synthetic::new(ID_A, Behaviour::Fail);
+        let consumer = Synthetic::new(ID_B, Behaviour::Entries).reading(reads(ID_A));
+        let mut list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        list.extend([&producer as &dyn Cataloger, &consumer]);
+        let r = read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        assert!(r.entries.iter().any(|e| e.name == "saw-unavailable"), "{:?}", purls(&r));
+        let got: Vec<_> = r.cataloger_failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();
+        assert!(got.contains(&(ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
+        assert!(got.iter().any(|(c, reason, _)| *c == ID_A.as_str() && *reason != Reason::InputUnavailable), "{got:?}");
     }
 
     /// Spec 1692 (FR-010): an undeclared fact is a recorded failure.

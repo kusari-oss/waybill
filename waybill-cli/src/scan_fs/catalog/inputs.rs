@@ -1,0 +1,202 @@
+//! What one cataloger reads from another (spec 1693, #1483).
+//!
+//! Contract: `specs/1693-cataloger-inputs/contracts/inputs.md`.
+//!
+//! A cataloger names each input as a producer and a fact
+//! ([`Cataloger::inputs`]). Catalogers run in list order and are never
+//! reordered: [`admit`] rejects one whose producer is not listed before it.
+//! At finalize the dispatcher hands each cataloger exactly the inputs it
+//! declared ([`Inputs`]), each in one of three states ([`Input`]).
+
+use std::any::Any;
+use std::collections::HashSet;
+
+use super::facts::FactDecl;
+use super::failures::CatalogFailure;
+use super::{Cataloger, CatalogerId, Reason};
+
+/// One input: the fact `fact` as the cataloger `producer` returned it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct InputDecl {
+    pub(crate) producer: CatalogerId,
+    pub(crate) fact: &'static str,
+}
+
+/// A declared input, as its consumer finds it.
+#[derive(Debug)]
+pub(crate) enum Input<'a, T> {
+    /// The producer returned the fact. An empty value is still present.
+    Present(&'a T),
+    /// The producer ran and returned no such fact, or the cataloger did not
+    /// declare this input.
+    NotProduced,
+    /// The producer's results are not in the document (it failed, or was
+    /// never run). The dispatcher records that this cataloger ran without
+    /// the input.
+    Unavailable,
+}
+
+pub(crate) enum State<'a> {
+    Present(&'a (dyn Any + Send + Sync)),
+    NotProduced,
+    Unavailable,
+}
+
+/// The inputs one cataloger declared, for one `finalize` call.
+pub struct Inputs<'a> {
+    pub(crate) items: &'a [(&'static str, State<'a>)],
+}
+
+impl Inputs<'static> {
+    /// No inputs: a context built outside the dispatcher.
+    pub const NONE: Inputs<'static> = Inputs { items: &[] };
+}
+
+impl<'a> Inputs<'a> {
+    /// The input declared with `decl`. A fact the cataloger did not declare
+    /// as an input reads as [`Input::NotProduced`] (FR-007).
+    pub(crate) fn get<T: 'static>(&self, decl: &FactDecl<T>) -> Input<'a, T> {
+        match self.items.iter().find(|(id, _)| *id == decl.id) {
+            Some((_, State::Present(value))) => match value.downcast_ref::<T>() {
+                Some(value) => Input::Present(value),
+                None => Input::NotProduced,
+            },
+            Some((_, State::Unavailable)) => Input::Unavailable,
+            Some((_, State::NotProduced)) | None => Input::NotProduced,
+        }
+    }
+}
+
+/// The catalogers that can run, in list order, and a `registration-failed`
+/// record for each that cannot: one that names a producer which is not
+/// listed before it (not listed at all, itself, or later), or names one
+/// fact twice. A producer that was itself rejected does not reject its
+/// consumers; they run without the input.
+pub(crate) fn admit<'c>(catalogers: &[&'c dyn Cataloger]) -> (Vec<&'c dyn Cataloger>, Vec<CatalogFailure>) {
+    let mut admitted = Vec::with_capacity(catalogers.len());
+    let mut rejected = Vec::new();
+    for (position, cataloger) in catalogers.iter().enumerate() {
+        let mut facts = HashSet::new();
+        let unmet = cataloger.inputs().iter().find(|input| {
+            let earlier = catalogers[..position].iter().any(|c| c.id() == input.producer);
+            !earlier || !facts.insert(input.fact)
+        });
+        let Some(input) = unmet else {
+            admitted.push(*cataloger);
+            continue;
+        };
+        tracing::warn!(
+            cataloger = cataloger.id().as_str(),
+            producer = input.producer.as_str(),
+            fact = input.fact,
+            "cataloger reads an input whose producer is not listed before it; its results are not in the document",
+        );
+        rejected.push(CatalogFailure {
+            cataloger: cataloger.id().as_str(),
+            reason: Reason::RegistrationFailed,
+            file: None,
+            input: None,
+            ecosystems: cataloger.covers().to_vec(),
+        });
+    }
+    (admitted, rejected)
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+    use crate::scan_fs::catalog::testing::{reads, Behaviour, Synthetic, ID_A, ID_B, ID_C};
+
+    fn ids(list: &[&dyn Cataloger]) -> Vec<CatalogerId> {
+        list.iter().map(|c| c.id()).collect()
+    }
+
+    fn rejected(failures: &[CatalogFailure]) -> Vec<&str> {
+        for f in failures {
+            assert_eq!(f.reason, Reason::RegistrationFailed);
+            assert_eq!(f.input, None);
+        }
+        failures.iter().map(|f| f.cataloger).collect()
+    }
+
+    #[test]
+    fn a_list_with_no_inputs_is_unchanged() {
+        let a = Synthetic::new(ID_A, Behaviour::Entries);
+        let b = Synthetic::new(ID_B, Behaviour::Entries);
+        let (admitted, failures) = admit(&[&b, &a]);
+        assert_eq!(ids(&admitted), [ID_B, ID_A]);
+        assert!(failures.is_empty());
+    }
+
+    #[test]
+    fn a_producer_listed_first_admits_its_consumer() {
+        let a = Synthetic::new(ID_A, Behaviour::Entries).producing("v");
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading(reads(ID_A));
+        let (admitted, failures) = admit(&[&a, &b]);
+        assert_eq!(ids(&admitted), [ID_A, ID_B]);
+        assert!(failures.is_empty());
+    }
+
+    #[test]
+    fn a_consumer_listed_first_is_rejected_and_its_producer_runs() {
+        let a = Synthetic::new(ID_A, Behaviour::Entries).producing("v");
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading(reads(ID_A)).covering(&["npm"]);
+        let (admitted, failures) = admit(&[&b, &a]);
+        assert_eq!(ids(&admitted), [ID_A]);
+        assert_eq!(rejected(&failures), [ID_B.as_str()]);
+        assert_eq!(failures[0].ecosystems, ["npm"], "the claim is withheld for what it covers");
+    }
+
+    #[test]
+    fn a_producer_that_is_not_listed_rejects_its_consumer() {
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading(reads(ID_A));
+        let c = Synthetic::new(ID_C, Behaviour::Entries);
+        let (admitted, failures) = admit(&[&b, &c]);
+        assert_eq!(ids(&admitted), [ID_C]);
+        assert_eq!(rejected(&failures), [ID_B.as_str()]);
+    }
+
+    #[test]
+    fn a_cataloger_cannot_read_its_own_output() {
+        let a = Synthetic::new(ID_A, Behaviour::Entries).producing("v").reading(reads(ID_A));
+        let (admitted, failures) = admit(&[&a]);
+        assert!(admitted.is_empty());
+        assert_eq!(rejected(&failures), [ID_A.as_str()]);
+    }
+
+    /// Clarification 2: no cycle check is needed. The first of a mutual
+    /// pair is rejected; the second is admitted and runs without its input.
+    #[test]
+    fn a_mutual_pair_rejects_only_the_first() {
+        let a = Synthetic::new(ID_A, Behaviour::Entries).producing("a").reading(reads(ID_B));
+        let b = Synthetic::new(ID_B, Behaviour::Entries).producing("b").reading(reads(ID_A));
+        let (admitted, failures) = admit(&[&a, &b]);
+        assert_eq!(ids(&admitted), [ID_B]);
+        assert_eq!(rejected(&failures), [ID_A.as_str()]);
+    }
+
+    #[test]
+    fn a_chain_in_order_is_admitted_and_reversed_keeps_only_its_head() {
+        let a = Synthetic::new(ID_A, Behaviour::Entries).producing("a");
+        let b = Synthetic::new(ID_B, Behaviour::Entries).producing("b").reading(reads(ID_A));
+        let c = Synthetic::new(ID_C, Behaviour::Entries).reading(reads(ID_B));
+        let (admitted, failures) = admit(&[&a, &b, &c]);
+        assert_eq!(ids(&admitted), [ID_A, ID_B, ID_C]);
+        assert!(failures.is_empty());
+
+        let (admitted, failures) = admit(&[&c, &b, &a]);
+        assert_eq!(ids(&admitted), [ID_A]);
+        assert_eq!(rejected(&failures), [ID_C.as_str(), ID_B.as_str()]);
+    }
+
+    #[test]
+    fn one_fact_named_twice_is_rejected() {
+        let twice: &'static [InputDecl] = Box::leak(Box::new([reads(ID_A)[0], reads(ID_A)[0]]));
+        let a = Synthetic::new(ID_A, Behaviour::Entries).producing("v");
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading(twice);
+        let (admitted, failures) = admit(&[&a, &b]);
+        assert_eq!(ids(&admitted), [ID_A]);
+        assert_eq!(rejected(&failures), [ID_B.as_str()]);
+    }
+}
