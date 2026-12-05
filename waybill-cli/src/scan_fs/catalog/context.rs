@@ -37,6 +37,41 @@ pub(crate) fn include_vendored_from_env() -> bool {
     std::env::var("WAYBILL_INCLUDE_VENDORED").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false)
 }
 
+/// The `.rpm` file reader's configuration: the variables `scan_path` sets
+/// from `--max-rpm-bytes` and `--rpm-distro` on every scan. Spec 1694: read
+/// here, after `scan_path` has set them. The accepted spellings are the
+/// ones `read_all` accepted before: a size cap above 0, and a non-empty
+/// distribution identifier.
+pub(crate) fn rpm_config_from_env() -> crate::scan_fs::package_db::rpm_file::RpmReaderConfig {
+    use crate::scan_fs::package_db::rpm_file;
+    rpm_file::RpmReaderConfig {
+        cap_bytes: std::env::var("WAYBILL_MAX_RPM_BYTES")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .filter(|&v: &u64| v > 0)
+            .unwrap_or(rpm_file::DEFAULT_RPM_FILE_BYTES),
+        distro_override: std::env::var("WAYBILL_RPM_DISTRO").ok().filter(|s| !s.is_empty()),
+    }
+}
+
+/// The Go reader's options, as the scan command exported them. Spec 1694:
+/// the spellings are the ones the reader accepted when it read them itself.
+pub(crate) fn go_options_from_env() -> crate::scan_fs::package_db::golang::GoOptions {
+    use crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode;
+    crate::scan_fs::package_db::golang::GoOptions {
+        no_proxy_fetch: std::env::var("WAYBILL_NO_GO_PROXY_FETCH").map(|v| !v.is_empty() && v != "0").unwrap_or(false),
+        warm_cache_mode: match std::env::var("WAYBILL_WARM_GO_CACHE_MODE").as_deref() {
+            Ok("per-workspace") => CacheWarmingMode::PerWorkspace,
+            Ok("offline-inhibited") => CacheWarmingMode::OfflineInhibited,
+            _ => CacheWarmingMode::Off,
+        },
+        warm_cache_concurrency: std::env::var("WAYBILL_WARM_GO_CACHE_CONCURRENCY")
+            .ok()
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(4),
+    }
+}
+
 /// Whether the scan is offline: the variable `--offline` sets.
 pub(crate) fn offline_from_env() -> bool {
     std::env::var("WAYBILL_OFFLINE").is_ok()
@@ -51,4 +86,74 @@ fn env_flag(name: &str) -> bool {
             v == "1" || v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("yes")
         })
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+    use crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode;
+    use crate::scan_fs::package_db::rpm_file::DEFAULT_RPM_FILE_BYTES;
+    use crate::testing::EnvGuard;
+
+    /// Spec 1694 (FR-009): each spelling `read_all` accepted for the rpm
+    /// reader's two variables, and each it treated as unset.
+    #[test]
+    fn the_rpm_configuration_keeps_its_spellings() {
+        let mut g = EnvGuard::acquire();
+        for (cap, want) in [
+            (Some("4096"), 4096),
+            (Some("0"), DEFAULT_RPM_FILE_BYTES),
+            (Some("-1"), DEFAULT_RPM_FILE_BYTES),
+            (Some("many"), DEFAULT_RPM_FILE_BYTES),
+            (Some(""), DEFAULT_RPM_FILE_BYTES),
+            (None, DEFAULT_RPM_FILE_BYTES),
+        ] {
+            match cap {
+                Some(v) => g.set("WAYBILL_MAX_RPM_BYTES", v),
+                None => g.remove("WAYBILL_MAX_RPM_BYTES"),
+            }
+            assert_eq!(rpm_config_from_env().cap_bytes, want, "{cap:?}");
+        }
+        for (distro, want) in [(Some("poky"), Some("poky")), (Some(""), None), (None, None)] {
+            match distro {
+                Some(v) => g.set("WAYBILL_RPM_DISTRO", v),
+                None => g.remove("WAYBILL_RPM_DISTRO"),
+            }
+            assert_eq!(rpm_config_from_env().distro_override.as_deref(), want, "{distro:?}");
+        }
+    }
+
+    /// Spec 1694 (FR-009): the Go reader's three variables.
+    #[test]
+    fn the_go_options_keep_their_spellings() {
+        let mut g = EnvGuard::acquire();
+        for (v, want) in [(Some("1"), true), (Some("true"), true), (Some("no"), true), (Some("0"), false), (Some(""), false), (None, false)] {
+            match v {
+                Some(v) => g.set("WAYBILL_NO_GO_PROXY_FETCH", v),
+                None => g.remove("WAYBILL_NO_GO_PROXY_FETCH"),
+            }
+            assert_eq!(go_options_from_env().no_proxy_fetch, want, "{v:?}");
+        }
+        for (v, want) in [
+            (Some("per-workspace"), CacheWarmingMode::PerWorkspace),
+            (Some("offline-inhibited"), CacheWarmingMode::OfflineInhibited),
+            (Some("off"), CacheWarmingMode::Off),
+            (Some("Per-Workspace"), CacheWarmingMode::Off),
+            (None, CacheWarmingMode::Off),
+        ] {
+            match v {
+                Some(v) => g.set("WAYBILL_WARM_GO_CACHE_MODE", v),
+                None => g.remove("WAYBILL_WARM_GO_CACHE_MODE"),
+            }
+            assert_eq!(go_options_from_env().warm_cache_mode, want, "{v:?}");
+        }
+        for (v, want) in [(Some("9"), 9), (Some("0"), 0), (Some("-2"), 4), (Some("x"), 4), (None, 4)] {
+            match v {
+                Some(v) => g.set("WAYBILL_WARM_GO_CACHE_CONCURRENCY", v),
+                None => g.remove("WAYBILL_WARM_GO_CACHE_CONCURRENCY"),
+            }
+            assert_eq!(go_options_from_env().warm_cache_concurrency, want, "{v:?}");
+        }
+    }
 }

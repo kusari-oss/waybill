@@ -1697,6 +1697,9 @@ fn read_all_with(
         offline: _,
         include_vendored: _,
         inputs: _,
+        rpm: rpm_config,
+        go: _,
+        distro_version: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -1884,16 +1887,6 @@ fn read_all_with(
     //
     // Both rpm + ipk configs must be built up-front here so the shared
     // registry can pack them into their state slots.
-    let rpm_config = rpm_file::RpmReaderConfig {
-        cap_bytes: std::env::var("WAYBILL_MAX_RPM_BYTES")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .filter(|&v: &u64| v > 0)
-            .unwrap_or(rpm_file::DEFAULT_RPM_FILE_BYTES),
-        distro_override: std::env::var("WAYBILL_RPM_DISTRO")
-            .ok()
-            .filter(|s| !s.is_empty()),
-    };
     let ipk_config = ipk_file::IpkReaderConfig::default();
     let mut shared_pilot = run_shared_walker_pilot(
         ctx,
@@ -1903,7 +1896,7 @@ fn read_all_with(
         exclude_set,
         distro_version.as_deref(),
         &ipk_config,
-        &rpm_config,
+        rpm_config,
         &mut diagnostics,
         no_binary_scan,
     )?;
@@ -2981,7 +2974,7 @@ fn run_shared_walker_pilot(
     // Spec 1692: a fatal error ends the scan here; recoverable losses are
     // collected, with the registrations that could not be built.
     let mut catalog =
-        crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids)?;
+        crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
 
@@ -3288,6 +3281,9 @@ mod tests {
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -3341,6 +3337,9 @@ Architecture: arm64
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -3429,6 +3428,9 @@ o:waybill-fixture-ssl
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -3497,6 +3499,9 @@ A:x86_64
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         })
         .unwrap();
 
@@ -4549,6 +4554,9 @@ mod catalog_tests {
             offline: false,
             include_vendored: false,
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            distro_version: None,
         }
     }
 

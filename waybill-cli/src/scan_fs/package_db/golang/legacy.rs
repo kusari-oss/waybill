@@ -1517,6 +1517,25 @@ struct ImportCollectionResult {
     test_imports: HashSet<String>,
 }
 
+/// The Go reader's options that flags set (spec 1694). Read once where the
+/// scan's context is built (`catalog/context.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GoOptions {
+    /// `WAYBILL_NO_GO_PROXY_FETCH`.
+    pub no_proxy_fetch: bool,
+    /// `WAYBILL_WARM_GO_CACHE_MODE` (`--warm-go-cache`).
+    pub warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode,
+    /// `WAYBILL_WARM_GO_CACHE_CONCURRENCY`; 4 when unset or unreadable.
+    pub warm_cache_concurrency: u32,
+}
+
+/// No flag set.
+pub static GO_OPTIONS_OFF: GoOptions = GoOptions {
+    no_proxy_fetch: false,
+    warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode::Off,
+    warm_cache_concurrency: 4,
+};
+
 #[derive(Debug, Default)]
 pub struct GoScanSignals {
     pub main_modules: HashSet<String>,
