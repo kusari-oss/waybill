@@ -155,6 +155,17 @@ pub(crate) enum Reason {
 }
 
 impl Reason {
+    /// Whether waybill knows why the results are missing because it met
+    /// input it explicitly does not support. That is a known gap: the
+    /// document is incomplete, and can say in what. Every other reason is a
+    /// failure: something did not work, and what was lost is unknown.
+    pub(crate) fn is_known_gap(self) -> bool {
+        match self {
+            Reason::UnsupportedLockfileVersion => true,
+            Reason::UndeclaredFact | Reason::RegistrationFailed => false,
+        }
+    }
+
     /// The string the document carries.
     pub(crate) fn wire(self) -> &'static str {
         match self {

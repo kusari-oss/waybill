@@ -31,11 +31,18 @@ Row C255 `waybill:cataloger-failures`, document scope, all three formats, absent
 [{"cataloger":"npm","reason":"unsupported-lockfile-version","file":"web/package-lock.json"}]
 ```
 
-When present:
+When present, the reason of each record decides which of two states the document reports:
 
-- `waybill:graph-completeness` carries the reason code for a failed cataloger, naming the ecosystems it covers.
-- The root's dependency claim is not `complete` (CycloneDX `compositions`, SPDX 3, row E1's condition).
-- For each covered ecosystem with components, `assemblies` is not `complete` and its dependency claim is withheld.
+| | A known gap | A failure |
+|---|---|---|
+| Reasons | `unsupported-lockfile-version` | `undeclared-fact`, `registration-failed` |
+| Meaning | the reader met input waybill explicitly does not support; what is missing, and why, is known | something did not work; what was lost is not known |
+| `waybill:graph-completeness` | `partial` | `unknown` (outranks every other reason) |
+| Reason code | `cataloger-input-unsupported: <catalogers>` | `cataloger-failed: <catalogers>` |
+| `assemblies` of each covered ecosystem with components | `incomplete` | `unknown` |
+| The root's dependency list | `incomplete` | `unknown` |
+
+In both, each covered ecosystem's dependency claim is withheld, and the root is listed in no `complete` record. SPDX 3 marks the root's relationships `incomplete` in both states. A new reason is classified as one or the other where it is declared (`Reason::is_known_gap`, an exhaustive match).
 
 ## Exit status
 

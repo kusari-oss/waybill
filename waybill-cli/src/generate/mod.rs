@@ -620,7 +620,7 @@ impl<'a> ScanArtifacts<'a> {
             self.integrity,
             self.closure_read_partial(),
             self.archives_not_opened.is_some(),
-            !self.cataloger_failures.is_empty(),
+            cyclonedx::compositions::root_loss(self.cataloger_failures),
         )
     }
 

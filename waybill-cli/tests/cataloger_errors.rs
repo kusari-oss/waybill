@@ -291,19 +291,25 @@ fn rows(run: &Run, name: &str) -> [Option<String>; 3] {
     [&run.cdx, &run.spdx, &run.spdx3].map(|d| row(d.as_ref().unwrap(), name))
 }
 
-/// Whether CycloneDX carries the root-specific record: an `aggregate:
-/// complete` composition whose only `dependencies` entry is the root.
-fn root_specific_complete_record(cdx: &Value) -> bool {
+/// The aggregate of every CycloneDX composition that lists the root
+/// among its `dependencies`, sorted.
+fn root_dependency_claims(cdx: &Value) -> Vec<String> {
     let root = cdx["metadata"]["component"]["bom-ref"].as_str().unwrap();
-    cdx["compositions"].as_array().unwrap().iter().any(|r| {
-        r["aggregate"] == "complete"
-            && r.get("assemblies").is_none()
-            && r["dependencies"].as_array().is_some_and(|d| d.len() == 1 && d[0].as_str() == Some(root))
-    })
+    let mut claims: Vec<String> = cdx["compositions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["dependencies"].as_array().is_some_and(|d| d.iter().any(|x| x.as_str() == Some(root))))
+        .map(|r| r["aggregate"].as_str().unwrap().to_string())
+        .collect();
+    claims.sort();
+    claims
 }
 
 /// US1, SC-001: a v1 `package-lock.json` is recorded in all three formats
-/// and the claims are lowered; the same tree without it keeps them.
+/// as a known gap (waybill does not support that input, and says so): the
+/// graph is `partial` and the root's dependency list `incomplete`. The
+/// same tree without it keeps every claim.
 #[test]
 fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
     let run = succeeding_case("v1-lockfile", v1_lockfile_tree, true);
@@ -319,9 +325,11 @@ fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
         assert_eq!(value.as_deref(), Some("partial"));
     }
     for value in rows(&run, "waybill:graph-completeness-reason") {
-        assert_eq!(value.as_deref(), Some("cataloger-failed: npm"));
+        assert_eq!(value.as_deref(), Some("cataloger-input-unsupported: npm"));
     }
-    assert!(!root_specific_complete_record(run.cdx.as_ref().unwrap()));
+    // The root here is the cargo main module, whose ecosystem is complete;
+    // it is still in no `complete` record.
+    assert_eq!(root_dependency_claims(run.cdx.as_ref().unwrap()), ["incomplete"]);
 
     // Control: the same tree without the v1 lockfile has no record, a
     // complete graph and the root-specific claim.
@@ -331,7 +339,7 @@ fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
     for value in rows(&clean, "waybill:graph-completeness") {
         assert_eq!(value.as_deref(), Some("complete"));
     }
-    assert!(root_specific_complete_record(clean.cdx.as_ref().unwrap()));
+    assert_eq!(root_dependency_claims(clean.cdx.as_ref().unwrap()), ["complete"]);
 }
 
 /// SC-008: no absolute path reaches the record, on a scan whose error
@@ -389,8 +397,8 @@ fn a_failure_inside_an_archive_is_recorded_in_the_parent() {
     assert!(found.iter().any(|p| p.starts_with("pkg:npm/waybill-fixture-lib@")), "{found:?}");
 }
 
-/// Each `--split` document carries the record and has no root-specific
-/// `complete` record.
+/// Each `--split` document carries the record, and its root's dependency
+/// list is `incomplete`.
 #[test]
 fn split_documents_carry_the_record() {
     let (_dir, root) = tree(|root| {
@@ -424,7 +432,7 @@ fn split_documents_carry_the_record() {
         assert_eq!(row(&doc, C255).as_deref(), Some(NPM_RECORD), "{name}");
         assert_eq!(row(&doc, "waybill:graph-completeness").as_deref(), Some("partial"), "{name}");
         if name.ends_with(".cdx.json") {
-            assert!(!root_specific_complete_record(&doc), "{name}");
+            assert_eq!(root_dependency_claims(&doc), ["incomplete"], "{name}");
         }
         documents += 1;
     }

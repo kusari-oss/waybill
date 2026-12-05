@@ -80,16 +80,21 @@ pub(crate) fn wire(failures: &[CatalogFailure]) -> Option<String> {
     Some(serde_json::Value::Array(values).to_string())
 }
 
-/// The catalogers that failed, sorted, each once.
-pub(crate) fn catalogers_of(failures: &[CatalogFailure]) -> Vec<String> {
-    let set: std::collections::BTreeSet<&str> = failures.iter().map(|f| f.cataloger).collect();
+/// The records that are known gaps (`known_gap`), or the failures.
+fn of_kind(failures: &[CatalogFailure], known_gap: bool) -> impl Iterator<Item = &CatalogFailure> {
+    failures.iter().filter(move |f| f.reason.is_known_gap() == known_gap)
+}
+
+/// The catalogers lost to a known gap, or to a failure: sorted, each once.
+pub(crate) fn catalogers_of(failures: &[CatalogFailure], known_gap: bool) -> Vec<String> {
+    let set: std::collections::BTreeSet<&str> = of_kind(failures, known_gap).map(|f| f.cataloger).collect();
     set.into_iter().map(str::to_string).collect()
 }
 
-/// The ecosystems the failed catalogers cover, sorted, each once.
-pub(crate) fn ecosystems_of(failures: &[CatalogFailure]) -> Vec<String> {
+/// The ecosystems those catalogers cover, sorted, each once.
+pub(crate) fn ecosystems_of(failures: &[CatalogFailure], known_gap: bool) -> Vec<String> {
     let set: std::collections::BTreeSet<&str> =
-        failures.iter().flat_map(|f| f.ecosystems.iter().copied()).collect();
+        of_kind(failures, known_gap).flat_map(|f| f.ecosystems.iter().copied()).collect();
     set.into_iter().map(str::to_string).collect()
 }
 
@@ -119,8 +124,10 @@ mod tests {
             wire(&all).unwrap(),
             r#"[{"cataloger":"cargo","reason":"registration-failed"},{"cataloger":"npm","file":"a/package-lock.json","reason":"unsupported-lockfile-version"},{"cataloger":"npm","file":"b/package-lock.json","reason":"unsupported-lockfile-version"}]"#
         );
-        assert_eq!(catalogers_of(&all), ["cargo", "npm"]);
-        assert_eq!(ecosystems_of(&all), ["npm"]);
+        // A registration failure is a failure; an unsupported lockfile is a known gap.
+        assert_eq!(catalogers_of(&all, false), ["cargo"]);
+        assert_eq!(catalogers_of(&all, true), ["npm"]);
+        assert_eq!(ecosystems_of(&all, true), ["npm"]);
     }
 
     #[test]

@@ -99,6 +99,20 @@ That is accurate about the component: the cargo package's own dependencies are a
 
 The control holds: tree (a) (no failure) still carries the root-specific `complete` record and is byte-identical to its baseline.
 
+## Second prediction for tree (c): three states (2026-12-05, written before the run)
+
+After review the model changed: a loss whose cause waybill knows because it explicitly does not support the input is a **known gap** (`incomplete` / `partial`); any other loss is a **failure** (`unknown`). And the root never keeps a `complete` dependency claim when a cataloger was lost. Tree (c)'s loss is a v1 lockfile, a known gap. Against the files committed in `34565610`:
+
+| | Predicted |
+|---|---|
+| C255 | unchanged |
+| C104 `waybill:graph-completeness` | unchanged, `partial` |
+| C105 | `cataloger-failed: npm` → `cataloger-input-unsupported: npm` |
+| CycloneDX `compositions` | the root (`pkg:cargo/waybill-fixture-app@0.1.0`) leaves the `dependencies` list of cargo's `complete` record, which keeps `waybill-fixture-dep`; a record `{"aggregate":"incomplete","dependencies":[<root>]}` is added |
+| SPDX 3 | the root's `dependsOn` set: `completeness` `complete` → `incomplete` |
+| SPDX 2.3 | only the C105 annotation |
+| Warnings, components, exit status | unchanged |
+
 ## Help text (FR-017)
 
 `waybill --help` and `waybill sbom scan --help` were saved from the base-commit binary (`NO_COLOR=1 COLUMNS=100`) outside the repository and are compared once, at the gate (T033). They are not a committed fixture: a permanent copy of the help text would fail on every later flag change.

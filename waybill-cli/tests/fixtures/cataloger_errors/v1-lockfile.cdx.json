@@ -71,13 +71,18 @@
         "pkg:cargo/waybill-fixture-dep@1.2.0"
       ],
       "dependencies": [
-        "pkg:cargo/waybill-fixture-app@0.1.0",
         "pkg:cargo/waybill-fixture-dep@1.2.0"
       ]
     },
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
+        "pkg:cargo/waybill-fixture-app@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "dependencies": [
         "pkg:cargo/waybill-fixture-app@0.1.0"
       ]
     }
@@ -218,7 +223,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "cataloger-failed: npm"
+        "value": "cataloger-input-unsupported: npm"
       },
       {
         "name": "waybill:workspaces-detected",

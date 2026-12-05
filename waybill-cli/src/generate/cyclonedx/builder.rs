@@ -1148,7 +1148,7 @@ impl CycloneDxBuilder {
             // Spec 1683 (FR-004): an archive was not descended into.
             self.archives_not_opened.is_some(),
             // Spec 1692 (FR-008): a cataloger's results are missing.
-            !self.cataloger_failures.is_empty(),
+            super::compositions::root_loss(&self.cataloger_failures),
         );
         let compositions = build_compositions(integrity, &target_ref, &coverage);
         // Milestone 084 — when override has dropped main-module components,

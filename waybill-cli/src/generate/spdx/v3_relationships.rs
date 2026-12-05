@@ -86,6 +86,14 @@ pub(crate) fn group_dependency_relationships(
         .map(|(p, i)| (i.as_str(), p.as_str()))
         .collect();
     let completeness = |from: &str| -> Option<&'static str> {
+        // Spec 1692: a cataloger's results are missing, so the root's
+        // dependency list is not complete whatever its ecosystem claims.
+        // SPDX 3 has no word for CycloneDX's `unknown` here that this
+        // module uses, so both lowered states are `incomplete`, as every
+        // other not-complete claim is.
+        if root_iri == Some(from) && claims.root_lowered {
+            return Some("incomplete");
+        }
         match purl_by_iri.get(from) {
             Some(p) if claims.unknown.contains(*p) => return Some("incomplete"),
             Some(p) if claims.complete.contains(*p) => return Some("complete"),
@@ -541,6 +549,7 @@ mod m1069_tests {
             complete: s(&["pkg:cargo/app@1", "pkg:cargo/a@1", "pkg:cargo/b@1"]),
             unknown: s(&["pkg:npm/x@1", "pkg:npm/leaf@1"]),
             root_complete: true,
+            root_lowered: false,
         }
     }
     fn deps_from<'a>(out: &'a [Value], from: &str) -> Vec<&'a Value> {
@@ -663,5 +672,14 @@ mod m1069_tests {
         c.unknown.insert("pkg:cargo/app@1".to_string());
         let out = group(root(), &c, Some("spdx:App"));
         assert_eq!(deps_from(&out, "spdx:App")[0]["completeness"], "incomplete");
+        // Spec 1692: a lost cataloger lowers the root even when the root is
+        // in a `complete` ecosystem set; another component of that set keeps
+        // its claim.
+        let mut lowered = claims();
+        lowered.root_lowered = true;
+        lowered.root_complete = false;
+        let out = group(vec![dep("spdx:App", "spdx:A"), dep("spdx:A", "spdx:B")], &lowered, Some("spdx:App"));
+        assert_eq!(deps_from(&out, "spdx:App")[0]["completeness"], "incomplete");
+        assert_eq!(deps_from(&out, "spdx:A")[0]["completeness"], "complete");
     }
 }

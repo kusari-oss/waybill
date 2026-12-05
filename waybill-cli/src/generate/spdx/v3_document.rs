@@ -710,7 +710,7 @@ pub fn build_document(
         // CycloneDX applies; `m1280_t056` caught the formats diverging on it.
         scan.closure_read_partial(),
         scan.archives_not_opened.is_some(),
-        !scan.cataloger_failures.is_empty(),
+        crate::generate::cyclonedx::compositions::root_loss(scan.cataloger_failures),
     )
     .dependency_claims();
 
