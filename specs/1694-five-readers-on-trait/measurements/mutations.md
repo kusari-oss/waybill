@@ -182,3 +182,9 @@ GATE_RESULT=pass
 ```
 
 `cargo clippy --workspace --all-targets`: no warning from this workspace. Doctest suites: every one `ok`, 0 failed. Walker audit: OK (12 entries).
+
+## CI and corpus goldens (SC-002)
+
+On `7fc4e9ca`: 24 checks passed, 2 skipped. The tar baseline, which holds the hash of an archive containing the fixture `.rpm`, passed on Linux, macOS and Windows runners, so the fixture is the same bytes on each.
+
+`public-corpus.yml` run 47550808843, dispatched on the branch with golden regeneration. Its log states `scanned commit: 7fc4e9ca9678a524097bda21ebc52725ce19fac5`, the branch head at dispatch. All 87 regenerated documents compared with the committed ones by `cmp`: 87 identical, 0 differ, 0 missing.
