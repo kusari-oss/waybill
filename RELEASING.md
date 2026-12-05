@@ -202,8 +202,7 @@ release PR, and the build works out what it is (`waybill-cli/build.rs`, rule in
 | Build | Reports |
 |---|---|
 | `release.yml` at tag `v<V>` (stable, nightly or bridge) | `<V>`, given explicitly as `WAYBILL_VERSION` |
-| A checkout whose `HEAD` is exactly a clean `v<V>` tag | `<V>` |
-| Any other checkout | `<X>.<Y>.<Z+1>-dev` |
+| Any git checkout, a release tag's included | `<X>.<Y>.<Z+1>-dev` |
 | A source archive (no git metadata of its own) | `<X>.<Y>.<Z>`, `Cargo.toml`'s |
 
 SemVer orders these `<X>.<Y>.<Z>` < `<X>.<Y>.<Z+1>-dev` <
@@ -212,13 +211,10 @@ distinguishable from the release it descends from and never looks older than
 it. A `-dev` build and a nightly of the same cycle are not ordered by time:
 every `-dev` build orders before every nightly.
 
-One limit, chosen deliberately. The build script re-runs when the checkout
-moves (`HEAD` changes: a branch switch, a detached checkout) or a tag appears,
-not on every commit, because cargo recompiles the crate whenever the script
-re-runs (measured: 12 s per commit). So a binary built exactly at a release
-tag keeps reporting the release after you commit on that same branch, until
-you switch branches, fetch tags or run `cargo clean`. Release builds do not
-depend on this, since the workflow names the version.
+Only the release workflow makes a release. The build reads no git state (not
+the commit, tags or whether the tree is clean), so a release tag checked out
+and built by hand reports `-dev`. For a stable tag the workflow also checks
+that `Cargo.toml` states the tag's version.
 
 Before spec 1691 a workflow prepared a second PR after each release that set
 `Cargo.toml` to the next patch and regenerated 34 goldens. It was prepared and

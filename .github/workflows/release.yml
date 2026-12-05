@@ -180,6 +180,17 @@ jobs:
           mkdir -p waybill-ebpf/target/bpfel-unknown-none/release
           cp ebpf-download/waybill-ebpf waybill-ebpf/target/bpfel-unknown-none/release/waybill-ebpf
 
+      # A stable release's tag and Cargo.toml state the same version. The
+      # binary is told the tag's version below, so without this check a
+      # stable tag pushed before the release PR's bump would publish a
+      # binary that disagrees with its own source. Nightly and other
+      # pre-release tags carry a suffix Cargo.toml never has, and are not
+      # compared.
+      - name: Check a stable tag matches Cargo.toml
+        run: |
+          set -euo pipefail
+          ./scripts/check-tag-matches-manifest.sh "$TAG_NAME" Cargo.toml
+
       # Spec 1691: the binary reports the tag it is released under. The
       # version is given explicitly, because the build may run where git
       # metadata is not readable (`cross` builds inside a container;

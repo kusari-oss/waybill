@@ -189,6 +189,64 @@ fn the_committed_tree_satisfies_the_version_gate() {
 }
 
 // ---------------------------------------------------------------------------
+// scripts/check-tag-matches-manifest.sh
+// ---------------------------------------------------------------------------
+
+/// Run the stable-tag check against a synthetic Cargo.toml.
+fn check_tag(tag: &str, manifest: &str) -> Output {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let ct = dir.path().join("Cargo.toml");
+    std::fs::write(&ct, manifest).expect("write cargo");
+    Command::new(repo_root().join("scripts/check-tag-matches-manifest.sh"))
+        .arg(tag)
+        .arg(&ct)
+        .output()
+        .expect("the script is executable")
+}
+
+const MANIFEST_0_20_0: &str =
+    "[workspace]\nmembers = [\"a\"]\n\n[workspace.package]\nedition = \"2021\"\nversion = \"0.20.0\"\n\n[workspace.dependencies]\nversion = \"9.9.9\"\n";
+
+/// The build no longer reads git tags, so the release workflow is where a
+/// stable tag is checked against `Cargo.toml`.
+#[test]
+fn a_stable_tag_must_state_the_manifests_version() {
+    let ok = check_tag("v0.20.0", MANIFEST_0_20_0);
+    assert!(ok.status.success(), "{}", stderr_of(&ok));
+    let bad = check_tag("v0.21.0", MANIFEST_0_20_0);
+    assert!(!bad.status.success(), "a stable tag ahead of Cargo.toml passed");
+    let message = stderr_of(&bad);
+    assert!(message.contains("v0.21.0") && message.contains("0.20.0"), "{message}");
+}
+
+/// A nightly or other pre-release tag is not compared: `Cargo.toml` holds
+/// the last stable release.
+#[test]
+fn a_pre_release_tag_is_not_compared_with_the_manifest() {
+    for tag in ["v0.20.1-nightly.20261205", "v0.21.0-rc.1"] {
+        let o = check_tag(tag, MANIFEST_0_20_0);
+        assert!(o.status.success(), "{tag}: {}", stderr_of(&o));
+        assert!(stdout_of(&o).contains("not a stable release tag"), "{tag}: {}", stdout_of(&o));
+    }
+}
+
+/// A manifest the script cannot read a version from fails; it does not
+/// pass by comparing nothing.
+#[test]
+fn a_manifest_without_a_workspace_version_fails_the_tag_check() {
+    let o = check_tag("v0.20.0", "[package]\nversion = \"0.20.0\"\n");
+    assert!(!o.status.success());
+    assert!(stderr_of(&o).contains("no [workspace.package] version"), "{}", stderr_of(&o));
+}
+
+/// The workflow calls the script, for the tag being released.
+#[test]
+fn the_release_workflow_checks_a_stable_tag_against_the_manifest() {
+    let workflow = std::fs::read_to_string(repo_root().join(".github/workflows/release.yml")).expect("release.yml");
+    assert!(workflow.contains("./scripts/check-tag-matches-manifest.sh \"$TAG_NAME\" Cargo.toml"));
+}
+
+// ---------------------------------------------------------------------------
 // scripts/gate.sh
 // ---------------------------------------------------------------------------
 
