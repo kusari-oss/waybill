@@ -7,10 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Added
+
+- **A document names a reader whose results are missing (#1483 slice 2b, spec 1692).** New row C255 `waybill:cataloger-failures`, document scope, in all three formats: for each reader (cataloger) whose whole output is not in the document, its identifier, a reason from a closed set (`unsupported-lockfile-version`, `undeclared-fact`, `registration-failed`) and, when the failure was about one file, that file's path relative to the scan root. The error's message and absolute paths are never recorded. When the row is present, `waybill:graph-completeness` is not `complete` and its reason gains `cataloger-failed: <readers>`, the root component's own `complete` dependency record is withheld, and CycloneDX `assemblies` for each ecosystem the failed reader covers is not `complete`. An error that stops the scan writes no document, as before.
+
+### Fixed
+
+- **A scan that skipped npm for a version 1 `package-lock.json` now says so (#1483 slice 2b, spec 1692).** One v1 lockfile anywhere in a tree makes the npm reader contribute nothing for the whole scan, other npm projects included. That has been logged as a warning since milestone 105, and the scan continues so that the tree's other ecosystems are still reported. The document carried no trace of it and reported `waybill:graph-completeness: complete` (measured on a tree with one readable and one v1 project: 0 mentions of npm in any format). It now carries C255 naming npm and the lockfile, and graph completeness is `partial`. Which npm entries are dropped is unchanged.
+
 ### Changed
 
 - **A build reports what it is, and a release is one PR (#1841, spec 1691).** A build that is not a release reports the next patch with `-dev` (`waybill 0.20.1-dev` after 0.20.0), which SemVer orders after the last release and before the next. A nightly's binary reports its tag (`0.20.1-nightly.<date>`); it used to report `Cargo.toml`'s version. A build from a source archive reports `Cargo.toml`'s version. `sbom edit` and `repo report` state the same version as `sbom scan` and `--version`; they used to ignore a build-time `WAYBILL_VERSION`. For maintainers: `Cargo.toml` holds the last released version, a version bump is three files and no golden (goldens state a placeholder version, which only debug builds can be made to state), and the post-release bump PR, its workflow and `scripts/check-version-bump.py` are removed. See `docs/development/versioning.md`.
-- **Internal: 18 readers run through one `Cataloger` interface, and `read_all` takes one context value (#1483 slices 1 and 2a, #1833, #1834, specs 1689 and 1690).** No document, flag or log line changes. A cataloger can also return a fact about the whole document; haskell, pants_jvm and gradle return their summaries that way, and gradle takes its options from the context. This is groundwork for selecting catalogers (#1484), a per-cataloger document (#1485) and external catalogers (#453). See `docs/architecture/scanning.md`.
+- **Internal: 20 readers run through one `Cataloger` interface, and `read_all` takes one context value (#1483 slices 1, 2a and 2b, #1833, #1834, specs 1689, 1690 and 1692).** Apart from the v1-lockfile fix above, no document, flag or log line changes. cargo and npm joined in spec 1692; an unsupported `Cargo.lock` version still stops the scan with the same message. A cataloger can also return a fact about the whole document; haskell, pants_jvm and gradle return their summaries that way, and gradle takes its options from the context. This is groundwork for selecting catalogers (#1484), a per-cataloger document (#1485) and external catalogers (#453). See `docs/architecture/scanning.md`.
 
 ## [0.20.0] - 2026-12-04
 

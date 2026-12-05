@@ -104,3 +104,15 @@ The control holds: tree (a) (no failure) still carries the root-specific `comple
 `waybill --help` and `waybill sbom scan --help` were saved from the base-commit binary (`NO_COLOR=1 COLUMNS=100`) outside the repository and are compared once, at the gate (T033). They are not a committed fixture: a permanent copy of the help text would fail on every later flag change.
 
 SHA-256 of the saved text, first line (which carries the build's version) included: `--help` `a436fea98d21cd8853b938a297de061120e605e0a044461c94358878437b6ae2`; `sbom scan --help` `e1dcbe84d0ef7a07be5e1c3439f8692a7df83bde9daacfbf0f3d82aaceb392fd`. The build reported `waybill 0.20.1-nightly.20261205`: the base commit carries that nightly's tag, and a clean build at a tag reports the tag (spec 1691).
+
+## The gate (T033, 2026-12-05)
+
+`cargo clippy --workspace --all-targets`: exit 0, no warning from this workspace. `./scripts/gate.sh … prepr -- ./scripts/pre-pr.sh`: `GATE_RESULT=pass`, `>>> all pre-PR checks passed.`, and
+
+```text
+     Summary [ 133.288s] 9944 tests run: 9944 passed, 56 skipped
+```
+
+The first run failed one test, unrelated to this change: `version_development::this_build_reports_what_the_rule_says_for_this_checkout` (9,943 of 9,944 passed). The binary reported `0.20.1-nightly.20261205`: this branch was created while `main`'s HEAD carried that nightly's tag, the build script recorded the tag's version, and commits on a branch do not make it re-run (spec 1691 watches `HEAD`, `packed-refs` and `refs/tags`). The test compares the stale value with the live checkout. Touching `build.rs` made the script re-run; the build then reported `0.20.1-dev` and the gate passed. The gap is spec 1691's and is being handled separately.
+
+FR-017: `waybill --help` (below its version line) and `waybill sbom scan --help` are byte-identical to the base commit's. FR-019: `git diff --stat origin/main` over the four manifest and lock files is empty.

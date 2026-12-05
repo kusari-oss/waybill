@@ -186,14 +186,14 @@ For readers whose skip set is a strict subset of the shared walker default (e.g.
 
 ### Catalogers (spec 1689)
 
-A *cataloger* is anything that contributes components to a scan. The interface is `scan_fs/catalog/` (`Cataloger`, `CatalogContext`, `CatalogOutput`); its contract is `specs/1689-cataloger-trait/contracts/cataloger.md`. It is internal and may change.
+A *cataloger* is anything that contributes components to a scan. The interface is `scan_fs/catalog/` (`Cataloger`, `CatalogContext`, `CatalogOutput`); its contract is `specs/1689-cataloger-trait/contracts/cataloger.md`, with the error rules in `specs/1692-cataloger-errors/contracts/errors.md`. It is internal and may change.
 
-**What runs through it today:** 18 shared-walker readers. 15 return only package entries (erlang, scala, kotlin_dsl, gem, nuget, pants_shell, cocoapods, composer, dart, the nix flake.lock reader, elixir, swift, vcpkg, conan, bazel); 3 also return a document fact (haskell, pants_jvm, gradle; spec 1690). The other readers and the non-reader producers (binary tier, file tier, archives) are still called by name; they move in later slices of #1483.
+**What runs through it today:** 20 shared-walker readers. 16 return only package entries (erlang, scala, kotlin_dsl, gem, npm, nuget, pants_shell, cocoapods, composer, dart, the nix flake.lock reader, elixir, swift, vcpkg, conan, bazel); 4 also return a document fact (haskell, pants_jvm, gradle; spec 1690; and cargo; spec 1692). The other readers and the non-reader producers (binary tier, file tier, archives) are still called by name; they move in later slices of #1483.
 
 **Adding a reader that discovers files through the shared walker and returns entries:**
 
 1. Write steps 1 to 4 above (identifier, state, callback, `registration` / `extract_paths` / `finalize`), with the three functions private to the module.
-2. Add a zero-sized `pub(crate) struct YourCataloger;` and `impl Cataloger` for it: `registration` returns the registration, and `finalize` returns `Ok(CatalogOutput::from_entries(..))`.
+2. Add a zero-sized `pub(crate) struct YourCataloger;` and `impl Cataloger` for it: `registration` returns the registration, `finalize` returns `Ok(CatalogOutput::from_entries(..))`, and `covers` returns the PURL types the reader inventories.
 3. Add `&your_reader::YourCataloger` to `BUILTIN_CATALOGERS` in `scan_fs/catalog/builtin.rs`.
 
 Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`, `SharedPilotOutput` or `read_all`. The new reader is registered after the existing ones, and its entries are appended after theirs.
@@ -203,14 +203,14 @@ Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`,
 - **Inputs come from the context.** `read_all` takes one `CatalogContext` (root, `include_dev`, scan mode, exclusion set and so on). A cataloger does not read an environment variable the scan command set from a flag.
 - **It names only what it produces.** `CatalogOutput`'s fields are private; a cataloger builds one with `from_entries`, `with_components` and `with_claims`. Adding a kind of result later changes no existing cataloger.
 - **It does not set its own identifier in the output.** The dispatcher stamps each output with the cataloger that produced it.
-- **A built-in cataloger does not return an error yet.** On an error the dispatcher logs one warning, keeps nothing from that cataloger and continues, which leaves no record in the document. Until errors are recorded there (#1483 slice 2), a built-in logs and skips unreadable input inside `finalize`, as readers always have. `tests/cataloger_reachability.rs` fails if a reader module constructs a `CatalogError`.
+- **An error has a kind and a reason (spec 1692).** `CatalogError::recoverable(reason, message)`: the scan continues, the dispatcher logs one warning and keeps nothing from that cataloger, and the document records it in C255 `waybill:cataloger-failures` (the cataloger, the reason, and the file given with `.at(path)`, made relative to the scan root; never the message). Graph completeness gains the reason code `cataloger-failed`, the root's own dependency claim is withheld, and each ecosystem in the cataloger's `covers()` loses its `complete` claims. `CatalogError::fatal(reason, &source)`: the scan stops with the source's message and writes no document; use it only where a document without the reader's results would break an existing contract (cargo's unsupported `Cargo.lock` version). A reason is a variant of the closed `Reason` enum, listed in the C255 row. An error is for losing the reader's whole result: one unreadable file among many is still logged and skipped inside `finalize`.
 
 **Pinned positions.** The migrated readers interleave with readers that have not moved, and dedup keeps the first of two equal-confidence duplicates, so their entries must reach the output where they always did. `PINNED_CATALOGERS` (`package_db/mod.rs`) lists them: the pilot registers each at its old position and `read_all` takes its entries at its old line. The pins disappear as the neighbouring readers migrate.
 
 **Document facts (spec 1690).** A cataloger that learns something about the whole scan (a parse summary, which resolution tier it used) returns it as a fact: `output.with_fact(&DECL, value)`. The contract is `specs/1690-catalog-document-facts/contracts/facts.md`.
 
 - **Declaring a fact:** a `static` `FactDecl<T>` in the module that owns `T`, with an identifier, a combining rule (`KeepFirst`, `Combine(fn)`, `KeepAll`) and a `to_json` function, plus one line in `DECLARED_FACTS` (`scan_fs/catalog/facts.rs`). The declaration's type parameter ties the identifier to the value's type.
-- **An undeclared fact** costs the cataloger its whole output (one warning), as an error does. A test fails if a built-in declaration is missing from the list.
+- **An undeclared fact** costs the cataloger its whole output (one warning), as a recoverable error does, and is recorded in C255 with the reason `undeclared-fact`. A test fails if a built-in declaration is missing from the list.
 - **Where a fact goes:** to `read_all`'s result. `read_all` takes each built-in fact by its declaration and puts it in the named field that carries it to the emitters (`diagnostics.haskell_parse_summary` and so on). The emitters do not read facts from the channel yet; a new document row still needs its field and its emitter code (#1834).
 - **A fact is not a way to pass something to another cataloger.** That is why git_submodule has not moved: its directories are an input to the cmake reader (#1483 slice 2c).
 
