@@ -845,7 +845,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign image (Sigstore keyless OIDC)
         env:
@@ -926,7 +926,7 @@ jobs:
 
       # cosign verifies the signature below, as a consumer would.
       - name: Install cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # waybill signs its own source SBOM with the binary this release just
       # built: Sigstore keyless via the runner's ambient OIDC token (m779),
