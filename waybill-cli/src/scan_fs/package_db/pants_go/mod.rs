@@ -154,7 +154,48 @@ fn on_pants_go_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// Build the `ReaderRegistration`. This reader is enrichment-only: its
 /// state is drained AFTER `read_all` returns and threaded to
 /// `pants_go::enrich` via `DbScanResult.pants_go_build_files`.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1694: the BUILD files the walk collected, for `enrich`, a later
+/// pass over the scan's result. Internal: absolute paths, never serialised.
+/// Always returned.
+pub(crate) static BUILD_FILES: crate::scan_fs::catalog::facts::FactDecl<Vec<PathBuf>> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "pants-go-build-files",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1694: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct PantsGoCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for PantsGoCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::PANTS_GO
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        // The toolchain pin, `pkg:generic/go@<version>`.
+        &["generic"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let build_files = extract_paths(registration).build_files;
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(read(ctx.root, ctx.exclude_set))
+            .with_fact(&BUILD_FILES, build_files))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/BUILD"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::PANTS_GO,
@@ -166,7 +207,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> PantsGoDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> PantsGoDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return PantsGoDiscoveredPaths::default();
     };
@@ -186,7 +227,7 @@ pub(crate) fn extract_paths(registration: &ReaderRegistration) -> PantsGoDiscove
 ///
 /// The `exclude_set` parameter is unused here (kept for API symmetry
 /// with the other Pants-family readers).
-pub fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
+fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
     let pants_toml = scan_root.join("pants.toml");
     if !pants_toml.is_file() {
         return Vec::new();

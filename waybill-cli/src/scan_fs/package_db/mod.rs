@@ -1907,28 +1907,7 @@ fn read_all_with(
     // added `.bb` recipe paths — the last remaining scan-tree
     // safe_walk in the yocto reader family. Emission-order preserved
     // relative to downstream splices (pip / pants / etc. all follow this).
-    let yocto_layer_conf_precomputed = if shared_pilot.yocto_layer_conf_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.yocto_layer_conf_paths))
-    };
-    let yocto_bbappend_precomputed = if shared_pilot.yocto_bbappend_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.yocto_bbappend_paths))
-    };
-    let yocto_bb_precomputed = if shared_pilot.yocto_bb_paths.is_empty() {
-        None
-    } else {
-        Some(std::mem::take(&mut shared_pilot.yocto_bb_paths))
-    };
-    out.extend(yocto::recipe::read(
-        rootfs,
-        exclude_set,
-        yocto_layer_conf_precomputed,
-        yocto_bbappend_precomputed,
-        yocto_bb_precomputed,
-    ));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::YOCTO_LAYERS));
 
     // Python: venv dist-info + lockfiles + requirements.txt per R13 tiers.
     // No fail-closed: an empty Python section is fine if the scan root
@@ -1985,7 +1964,10 @@ fn read_all_with(
     // `pkg:generic/go@<version>` component from `pants.toml`
     // `[golang] expected_version` (mirrors m225's shellcheck/shfmt
     // pattern). No-op when the pin is absent.
-    out.extend(pants_go::read(rootfs, exclude_set));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PANTS_GO));
+    // Spec 1694: the BUILD paths for `pants_go::enrich`, taken before the
+    // catalog's remainder is closed.
+    let pants_go_build_files = shared_pilot.catalog.resolve(&pants_go::BUILD_FILES).unwrap_or_default();
 
     // Spec 1536 (#1567): `RECORD` claims name an owner rather than joining
     // `claimed`, so the binary scan still analyses what a wheel vendors.
@@ -2542,7 +2524,7 @@ fn read_all_with(
         // Milestone 664 US2 T047: BUILD files collected by the pilot for
         // `pants_go::enrich` (called from `scan_fs/mod.rs` outside
         // `read_all`).
-        pants_go_build_files: std::mem::take(&mut shared_pilot.pants_go_build_files),
+        pants_go_build_files,
         installed_lib_records,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode back to the caller so the emitter can attach the
@@ -2626,24 +2608,10 @@ struct SharedPilotOutput {
     /// registered; `None` fallback → legacy safe_walk-based
     /// `read_with_claims` still available for test callers.
     maven_paths: Option<maven::MavenDiscoveredPaths>,
-    /// Milestone 664 US2 T047: BUILD file paths collected for
-    /// `pants_go::enrich`. Not a component vector — this is post-
-    /// walker enrichment state threaded to `DbScanResult`.
-    pants_go_build_files: Vec<std::path::PathBuf>,
     /// Milestone 664 US2 T058: `go.mod` paths threaded to
     /// `golang::read`'s new `precomputed_go_mod_paths` parameter to
     /// skip the reader's internal `candidate_project_roots` walk.
     golang_go_mod_paths: Vec<std::path::PathBuf>,
-    /// Milestone 664 US2 T059: `.bbappend` + `conf/layer.conf` paths
-    /// threaded to `yocto::recipe::read`'s new `precomputed_*_paths`
-    /// parameters to skip the two secondary yocto walkers.
-    yocto_bbappend_paths: Vec<std::path::PathBuf>,
-    yocto_layer_conf_paths: Vec<std::path::PathBuf>,
-    /// Milestone 664 US2 T029 (2026-08-23): `.bb` recipe paths threaded
-    /// to `yocto::recipe::read`'s new `precomputed_bb_paths` parameter
-    /// to skip the primary recipe walker (last scan-tree walker in the
-    /// yocto reader family).
-    yocto_bb_paths: Vec<std::path::PathBuf>,
     /// T057 (2026-08-23): candidate binary paths (files matching size
     /// plus non-intermediate-extension filter) for `go_binary::finalize`.
     /// Two-phase: pilot collects paths; post-pilot finalize runs the
@@ -2775,7 +2743,7 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::PANTS_SHELL).and_then(|reg| register("pants_shell", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("pants_go", pants_go::registration()) {
+    if let Some(r) = pinned(ReaderId::PANTS_GO).and_then(|reg| register("pants_go", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::COCOAPODS).and_then(|reg| register("cocoapods", reg)) {
@@ -2817,7 +2785,7 @@ fn build_pilot_registry(
     if let Some(r) = register("golang", golang::legacy::registration()) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("yocto_layers", yocto::registration()) {
+    if let Some(r) = pinned(ReaderId::YOCTO_LAYERS).and_then(|reg| register("yocto_layers", reg)) {
         builder = builder.register(r);
     }
     // Milestone 665 T009 (contract C1): skip go_binary registration
@@ -2888,6 +2856,9 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::GIT_SUBMODULE,
         ReaderId::INSTALLED_LIB,
         ReaderId::CMAKE,
+        // Spec 1694.
+        ReaderId::YOCTO_LAYERS,
+        ReaderId::PANTS_GO,
     ]
 };
 
@@ -2996,18 +2967,6 @@ fn run_shared_walker_pilot(
         .find(|r| r.reader_id == ReaderId::MAVEN)
         .map(maven::extract_paths);
 
-    // Pants Go — enrichment-only. Collects BUILD files in parallel
-    // with pants_shell (both dispatch on the same basename); the
-    // returned Vec threads to `DbScanResult.pants_go_build_files` so
-    // `pants_go::enrich` (called from `scan_fs/mod.rs` outside
-    // `read_all`) skips the m226 double-walk.
-    let pants_go_build_files = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::PANTS_GO)
-        .map(|reg| pants_go::extract_paths(reg).build_files)
-        .unwrap_or_default();
-
     // Golang — collects `go.mod` paths for `legacy::read`'s
     // `precomputed_go_mod_paths` parameter (skips the internal
     // `candidate_project_roots` safe_walk).
@@ -3017,20 +2976,6 @@ fn run_shared_walker_pilot(
         .find(|r| r.reader_id == ReaderId::GOLANG)
         .map(|reg| golang::legacy::extract_paths(reg).go_mod_paths)
         .unwrap_or_default();
-
-    // Yocto layers — collects `.bbappend` + `conf/layer.conf` paths
-    // for `recipe::read`'s two `precomputed_*_paths` parameters
-    // (skips the two secondary yocto walkers).
-    let yocto_paths = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::YOCTO_LAYERS)
-        .map(yocto::extract_paths)
-        .unwrap_or_default();
-    let yocto_bbappend_paths = yocto_paths.bbappend_paths;
-    let yocto_layer_conf_paths = yocto_paths.layer_conf_paths;
-    // T029 (2026-08-23): `.bb` recipe paths for the primary recipe walker.
-    let yocto_bb_paths = yocto_paths.bb_paths;
 
     // T057 (2026-08-23): candidate binary paths from the pilot.
     // Post-pilot `go_binary::finalize()` runs the read_binary probe
@@ -3052,11 +2997,7 @@ fn run_shared_walker_pilot(
         ipk: ipk_entries,
         rpm: rpm_entries,
         maven_paths,
-        pants_go_build_files,
         golang_go_mod_paths,
-        yocto_bbappend_paths,
-        yocto_layer_conf_paths,
-        yocto_bb_paths,
         go_binary_candidate_paths,
     })
 }
@@ -4640,6 +4581,8 @@ mod catalog_tests {
                 "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
                 // Spec 1693.
                 "pip", "git-submodule", "installed-lib", "cmake",
+                // Spec 1694.
+                "yocto_layers", "pants_go",
             ]
         );
     }
