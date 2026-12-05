@@ -188,11 +188,49 @@ fn on_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.paths.insert(path.to_path_buf());
 }
 
+/// Spec 1693: the parsed records, for `installed_lib::resolve` after the
+/// binary scan. Internal: working state, never serialised.
+pub(crate) static RECORDS: crate::scan_fs::catalog::facts::FactDecl<Phase1> = crate::scan_fs::catalog::facts::FactDecl {
+    id: "installed-lib-records",
+    rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+    to_json: None,
+};
+
+/// Spec 1693: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct InstalledLibCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for InstalledLibCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::INSTALLED_LIB
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        // The records resolve to `pkg:generic` components (`resolve.rs`).
+        &["generic"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let records = finalize(extract_marker(registration), ctx.root, ctx.exclude_set);
+        Ok(crate::scan_fs::catalog::CatalogOutput::default().with_fact(&RECORDS, records))
+    }
+}
+
 /// Research R1: three basename patterns. Python virtual environments, which
 /// the shared walker skips, are reached by [`venv_candidates`] instead of a
 /// `descend_into` override: walking a whole environment measured +44% scan
 /// time on 50,000 files (task T040, `measurements/venv-walk-timing.md`).
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/*.pc",
         "**/*ConfigVersion.cmake",
@@ -292,7 +330,7 @@ fn collect_matching(dir: &Path, depth: usize, out: &mut BTreeSet<PathBuf>) {
     }
 }
 
-pub(crate) fn extract_marker(registration: &ReaderRegistration) -> InstalledLibMarker {
+fn extract_marker(registration: &ReaderRegistration) -> InstalledLibMarker {
     let Some(state_arc) = registration.state.as_ref() else {
         return InstalledLibMarker::default();
     };
@@ -309,7 +347,7 @@ pub(crate) fn extract_marker(registration: &ReaderRegistration) -> InstalledLibM
 /// Parse every matched file, plus those in virtual environments
 /// ([`venv_candidates`]), in path order: #1531 records and spec 1532
 /// exported-targets files.
-pub(crate) fn finalize(
+fn finalize(
     mut marker: InstalledLibMarker,
     scan_root: &Path,
     exclude_set: &crate::scan_fs::package_db::exclude_path::ExclusionSet,

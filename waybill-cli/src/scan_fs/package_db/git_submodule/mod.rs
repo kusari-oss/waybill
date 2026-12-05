@@ -118,7 +118,68 @@ fn on_gitmodules(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.gitmodules.insert(path.to_path_buf());
 }
 
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn coverage_json(coverage: &SubmoduleCoverage) -> serde_json::Value {
+    serde_json::from_str(&coverage.wire()).unwrap_or(serde_json::Value::Null)
+}
+
+/// Spec 1693: row C222's value. Returned only when a `.gitmodules` file
+/// was seen.
+pub(crate) static COVERAGE: crate::scan_fs::catalog::facts::FactDecl<SubmoduleCoverage> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "git-submodule-coverage",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: Some(coverage_json),
+    };
+
+/// The identifier of [`DIRS`], for a cataloger that declares it as an input.
+pub(crate) const DIRS_ID: &str = "git-submodule-dirs";
+
+/// Spec 1693: every emitted submodule's directory. The CMake reader takes
+/// it as an input, and later passes of the scan read it. Internal: the
+/// paths are absolute, so it is never serialised. Always returned, empty
+/// when there is no submodule.
+pub(crate) static DIRS: crate::scan_fs::catalog::facts::FactDecl<SubmoduleDirs> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: DIRS_ID,
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1693: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct GitSubmoduleCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for GitSubmoduleCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::GIT_SUBMODULE
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        // `identity.rs`: a forge PURL when the URL names one, else generic.
+        &["bitbucket", "codeberg", "generic", "github", "gitlab"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let (entries, coverage, dirs) = finalize(extract_marker(registration), ctx.root);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&DIRS, dirs);
+        Ok(match coverage {
+            Some(coverage) => output.with_fact(&COVERAGE, coverage),
+            None => output,
+        })
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&["**/.gitmodules"])?;
     Ok(ReaderRegistration {
         reader_id: ReaderId::GIT_SUBMODULE,
@@ -130,7 +191,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_marker(registration: &ReaderRegistration) -> GitSubmoduleMarker {
+fn extract_marker(registration: &ReaderRegistration) -> GitSubmoduleMarker {
     let Some(state_arc) = registration.state.as_ref() else {
         return GitSubmoduleMarker::default();
     };
@@ -176,7 +237,7 @@ struct RepoDecls {
 /// find the project that owns a file under a submodule. Not a wire field.
 pub(crate) type SubmoduleDirs = BTreeMap<PathBuf, String>;
 
-pub(crate) fn finalize(
+fn finalize(
     marker: GitSubmoduleMarker,
     scan_root: &Path,
 ) -> (Vec<PackageDbEntry>, Option<SubmoduleCoverage>, SubmoduleDirs) {

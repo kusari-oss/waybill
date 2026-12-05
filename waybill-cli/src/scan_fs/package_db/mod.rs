@@ -2278,9 +2278,11 @@ fn read_all_with(
     // Milestone 664 US2 T054: conan splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CONAN));
     // Spec 1530 (#1515): git submodules, and their C222 coverage.
-    out.extend(std::mem::take(&mut shared_pilot.git_submodule));
-    diagnostics.git_submodule_coverage = shared_pilot.git_submodule_coverage.take();
-    diagnostics.git_submodule_dirs = std::mem::take(&mut shared_pilot.git_submodule_dirs);
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GIT_SUBMODULE));
+    diagnostics.git_submodule_coverage = shared_pilot.catalog.resolve(&git_submodule::COVERAGE);
+    diagnostics.git_submodule_dirs = shared_pilot.catalog.resolve(&git_submodule::DIRS).unwrap_or_default();
+    // Spec 1693: taken here, before the catalog's remainder is closed.
+    let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
     let mut cmake_fetches = std::mem::take(&mut shared_pilot.cmake_fetches);
 
     // Milestone 139: CocoaPods (iOS) ecosystem reader. One main-module
@@ -2549,7 +2551,7 @@ fn read_all_with(
         // `pants_go::enrich` (called from `scan_fs/mod.rs` outside
         // `read_all`).
         pants_go_build_files: std::mem::take(&mut shared_pilot.pants_go_build_files),
-        installed_lib_records: std::mem::take(&mut shared_pilot.installed_lib),
+        installed_lib_records,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode back to the caller so the emitter can attach the
         // document-scope annotation. `None` when the flag was absent.
@@ -2636,14 +2638,6 @@ struct SharedPilotOutput {
     /// `pants_go::enrich`. Not a component vector — this is post-
     /// walker enrichment state threaded to `DbScanResult`.
     pants_go_build_files: Vec<std::path::PathBuf>,
-    /// Spec 1530 (#1515): one entry per gitlink.
-    git_submodule: Vec<PackageDbEntry>,
-    /// Spec 1530 FR-011 (C222): `None` when no `.gitmodules` was seen.
-    git_submodule_coverage: Option<git_submodule::SubmoduleCoverage>,
-    /// Spec 1537: submodule directories, for the declared-requirements pass.
-    git_submodule_dirs: git_submodule::SubmoduleDirs,
-    /// Spec 1531 (#1531): parsed records, resolved after the binary scan.
-    installed_lib: installed_lib::Phase1,
     cmake: Vec<PackageDbEntry>,
     /// Spec 1535 (C229): declared-download counts, wire value.
     cmake_declared_downloads: Option<String>,
@@ -2822,10 +2816,10 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::CONAN).and_then(|reg| register("conan", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("git-submodule", git_submodule::registration()) {
+    if let Some(r) = pinned(ReaderId::GIT_SUBMODULE).and_then(|reg| register("git-submodule", reg)) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("installed-lib", installed_lib::registration()) {
+    if let Some(r) = pinned(ReaderId::INSTALLED_LIB).and_then(|reg| register("installed-lib", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::BAZEL).and_then(|reg| register("bazel", reg)) {
@@ -2905,6 +2899,8 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::BAZEL,
         // Spec 1693.
         ReaderId::PIP,
+        ReaderId::GIT_SUBMODULE,
+        ReaderId::INSTALLED_LIB,
     ]
 };
 
@@ -3026,25 +3022,11 @@ fn run_shared_walker_pilot(
         .map(|reg| pants_go::extract_paths(reg).build_files)
         .unwrap_or_default();
 
-    // Spec 1530 (#1515): git submodules. Runs `git` only when the walker
-    // saw a `.gitmodules` file (research R4).
-    let (git_submodule_entries, git_submodule_coverage, git_submodule_dirs) = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::GIT_SUBMODULE)
-        .map(|reg| {
-            let marker = git_submodule::extract_marker(reg);
-            git_submodule::finalize(marker, rootfs)
-        })
-        .unwrap_or_default();
-
-    // Spec 1531 (#1531): parse every matched `.pc` / CMake version file.
-    // Entries are built later, in `scan_fs::scan_path` (research R2).
-    let installed_lib_records = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::INSTALLED_LIB)
-        .map(|reg| installed_lib::finalize(installed_lib::extract_marker(reg), rootfs, exclude_set))
+    // Spec 1693: the submodule reader is a cataloger; the CMake reader,
+    // still run by hand here, borrows its directories.
+    let git_submodule_dirs = catalog
+        .peek_fact(ReaderId::GIT_SUBMODULE, &git_submodule::DIRS)
+        .cloned()
         .unwrap_or_default();
 
     // CMake — marker-detect only; the subdir-scoped safe_walk of
@@ -3108,10 +3090,6 @@ fn run_shared_walker_pilot(
         rpm: rpm_entries,
         maven_paths,
         pants_go_build_files,
-        git_submodule: git_submodule_entries,
-        git_submodule_coverage,
-        git_submodule_dirs,
-        installed_lib: installed_lib_records,
         cmake: cmake_entries,
         cmake_declared_downloads,
         cmake_fetches,
@@ -4686,7 +4664,7 @@ mod catalog_tests {
                 "haskell", "erlang", "scala", "cargo", "kotlin_dsl", "gradle", "gem", "npm", "nuget", "pants_jvm",
                 "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
                 // Spec 1693.
-                "pip",
+                "pip", "git-submodule", "installed-lib",
             ]
         );
     }

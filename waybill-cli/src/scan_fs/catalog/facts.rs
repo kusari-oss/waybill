@@ -43,7 +43,15 @@ pub(crate) enum Rule<T> {
 /// Every declared fact's identifier. An output carrying any other is
 /// discarded whole, as a failed cataloger's is.
 pub(crate) const DECLARED_FACTS: &[&str] =
-    &["cargo-divergences", "gradle-scan-summary", "haskell-parse-summary", "pants-resolve-part"];
+    &[
+    "cargo-divergences",
+    "git-submodule-coverage",
+    "git-submodule-dirs",
+    "gradle-scan-summary",
+    "haskell-parse-summary",
+    "installed-lib-records",
+    "pants-resolve-part",
+];
 
 /// One fact inside a cataloger's output.
 pub(crate) struct Fact {
@@ -78,7 +86,7 @@ mod tests {
     /// one is never discarded as undeclared. FR-008: each serialises.
     #[test]
     fn every_builtin_declaration_is_listed_and_serialises() {
-        use crate::scan_fs::package_db::{cargo, gradle, haskell, pants};
+        use crate::scan_fs::package_db::{cargo, git_submodule, gradle, haskell, installed_lib, pants};
         let haskell_json = (haskell::PARSE_SUMMARY.to_json.unwrap())(&haskell::HaskellParseSummary {
             skipped_entries: 2,
             ..Default::default()
@@ -98,7 +106,23 @@ mod tests {
         let divergences_json = (cargo::DIVERGENCES.to_json.unwrap())(&Vec::new());
         assert!(divergences_json.is_array());
 
-        let ids = [haskell::PARSE_SUMMARY.id, pants::RESOLVE_PART.id, gradle::SCAN_SUMMARY.id, cargo::DIVERGENCES.id];
+        // Spec 1693: the coverage counts serialise as row C222 does.
+        let coverage_json = (git_submodule::COVERAGE.to_json.unwrap())(&git_submodule::SubmoduleCoverage::default());
+        assert_eq!(coverage_json["pinned"], 0);
+        // Internal facts have no serialised form: absolute paths and
+        // working state must not be one missed `take` from a document.
+        assert!(git_submodule::DIRS.to_json.is_none());
+        assert!(installed_lib::RECORDS.to_json.is_none());
+
+        let ids = [
+            haskell::PARSE_SUMMARY.id,
+            pants::RESOLVE_PART.id,
+            gradle::SCAN_SUMMARY.id,
+            cargo::DIVERGENCES.id,
+            git_submodule::COVERAGE.id,
+            git_submodule::DIRS.id,
+            installed_lib::RECORDS.id,
+        ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");
         }
