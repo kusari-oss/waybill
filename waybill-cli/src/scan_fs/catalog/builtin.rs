@@ -32,7 +32,7 @@
 use super::Cataloger;
 use crate::scan_fs::package_db::{
     bazel, cargo, cocoapods, composer, conan, dart, elixir, erlang, gem, gradle, haskell, kotlin_dsl, nix,
-    npm, nuget, pants_jvm, pants_shell, scala, swift, vcpkg,
+    npm, nuget, pants_jvm, pants_shell, pip, scala, swift, vcpkg,
 };
 
 pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
@@ -56,6 +56,9 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &vcpkg::VcpkgCataloger,
     &conan::ConanCataloger,
     &bazel::BazelCataloger,
+    // Spec 1693: these four finalized after every cataloger above, in this
+    // order, when the pilot ran them by hand.
+    &pip::PipCataloger,
 ];
 
 #[cfg(test)]

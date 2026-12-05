@@ -1942,7 +1942,7 @@ fn read_all_with(
     // No fail-closed: an empty Python section is fine if the scan root
     // doesn't contain any Python artefacts.
     // Milestone 664 US2 T036: pip splice from consolidated shared-walker pilot.
-    out.extend(std::mem::take(&mut shared_pilot.pip));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PIP));
 
     // Milestone 223: Pants pex-lockfile reader — Python packages from
     // `3rdparty/python/*.lock` (default glob) + `pants.toml`-declared
@@ -2626,7 +2626,6 @@ struct SharedPilotOutput {
     catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
     ipk: Vec<PackageDbEntry>,
     rpm: Vec<PackageDbEntry>,
-    pip: Vec<PackageDbEntry>,
     /// T039 (2026-08-23): maven paths threaded to `maven::finalize()`
     /// in `read_all` (replaced the legacy `maven::read_with_claims`
     /// call site). `Some(paths)` when the pilot ran + the maven reader
@@ -2764,7 +2763,7 @@ fn build_pilot_registry(
     ) {
         builder = builder.register(r);
     }
-    if let Some(r) = register("pip", pip::registration()) {
+    if let Some(r) = pinned(ReaderId::PIP).and_then(|reg| register("pip", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::CARGO).and_then(|reg| register("cargo", reg)) {
@@ -2904,6 +2903,8 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::VCPKG,
         ReaderId::CONAN,
         ReaderId::BAZEL,
+        // Spec 1693.
+        ReaderId::PIP,
     ]
 };
 
@@ -2999,18 +3000,6 @@ fn run_shared_walker_pilot(
     // Haskell reader could not read. `None` when no `.cabal` file was read.
     // Spec 1690: the reader returns it as a fact.
     diagnostics.haskell_parse_summary = catalog.resolve(&haskell::PARSE_SUMMARY);
-
-    // Pip accumulates project-root dirs in state, then finalize()
-    // handles Tier-1 venv + Tier-2/3 lockfile emission.
-    let pip_entries = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::PIP)
-        .map(|reg| {
-            let paths = pip::extract_paths(reg);
-            pip::finalize(rootfs, paths, include_dev, exclude_set)
-        })
-        .unwrap_or_default();
 
     // Spec 1690: the gradle reader returns its summary as a fact.
     diagnostics.gradle_scan_summary = catalog.resolve(&gradle::SCAN_SUMMARY);
@@ -3117,7 +3106,6 @@ fn run_shared_walker_pilot(
         catalog,
         ipk: ipk_entries,
         rpm: rpm_entries,
-        pip: pip_entries,
         maven_paths,
         pants_go_build_files,
         git_submodule: git_submodule_entries,
@@ -4697,6 +4685,8 @@ mod catalog_tests {
             [
                 "haskell", "erlang", "scala", "cargo", "kotlin_dsl", "gradle", "gem", "npm", "nuget", "pants_jvm",
                 "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
+                // Spec 1693.
+                "pip",
             ]
         );
     }
