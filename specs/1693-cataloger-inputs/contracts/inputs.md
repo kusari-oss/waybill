@@ -10,7 +10,7 @@
 
 ## The dispatcher
 
-- Before the walk, rejects a cataloger whose producer is not in the list, or is listed at the same or a later position: one WARN, a `registration-failed` record, the cataloger is not registered and not finalized. It never reorders.
+- Before the walk, rejects a cataloger whose producer is not in the list, or is listed at the same or a later position, or which names one fact twice: one WARN, a `registration-failed` record, the cataloger is not registered and not finalized. It never reorders.
 - A rejected or failed producer does not reject its consumers.
 - Gives each cataloger only the inputs it declared.
 - Runs a consumer whose producer was lost, with that input `Unavailable`, and keeps its output.
@@ -22,7 +22,7 @@
 Row C255 `waybill:cataloger-failures` gains one reason and one optional field:
 
 ```json
-[{"cataloger":"cmake","reason":"input-unavailable","input":"git-submodule"},
+[{"cataloger":"cmake","input":"git-submodule","reason":"input-unavailable"},
  {"cataloger":"git-submodule","reason":"registration-failed"}]
 ```
 

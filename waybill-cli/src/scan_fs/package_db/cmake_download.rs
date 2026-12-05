@@ -74,6 +74,8 @@ pub(crate) struct DownloadCoverage {
     pub(crate) digest_mismatches: usize,
 }
 
+// The declaration's value type is `String`, so the serialiser takes one.
+#[allow(clippy::ptr_arg)]
 fn declared_downloads_json(wire: &String) -> serde_json::Value {
     serde_json::from_str(wire).unwrap_or(serde_json::Value::Null)
 }

@@ -186,9 +186,9 @@ For readers whose skip set is a strict subset of the shared walker default (e.g.
 
 ### Catalogers (spec 1689)
 
-A *cataloger* is anything that contributes components to a scan. The interface is `scan_fs/catalog/` (`Cataloger`, `CatalogContext`, `CatalogOutput`); its contract is `specs/1689-cataloger-trait/contracts/cataloger.md`, with the error rules in `specs/1692-cataloger-errors/contracts/errors.md`. It is internal and may change.
+A *cataloger* is anything that contributes components to a scan. The interface is `scan_fs/catalog/` (`Cataloger`, `CatalogContext`, `CatalogOutput`); its contract is `specs/1689-cataloger-trait/contracts/cataloger.md`, with the error rules in `specs/1692-cataloger-errors/contracts/errors.md` and the rules for inputs in `specs/1693-cataloger-inputs/contracts/inputs.md`. It is internal and may change.
 
-**What runs through it today:** 20 shared-walker readers. 16 return only package entries (erlang, scala, kotlin_dsl, gem, npm, nuget, pants_shell, cocoapods, composer, dart, the nix flake.lock reader, elixir, swift, vcpkg, conan, bazel); 4 also return a document fact (haskell, pants_jvm, gradle; spec 1690; and cargo; spec 1692). The other readers and the non-reader producers (binary tier, file tier, archives) are still called by name; they move in later slices of #1483.
+**What runs through it today:** 24 shared-walker readers. 17 return only package entries (erlang, scala, kotlin_dsl, gem, npm, nuget, pants_shell, cocoapods, composer, dart, the nix flake.lock reader, elixir, swift, vcpkg, conan, bazel, pip); 7 also return a fact (haskell, pants_jvm, gradle; spec 1690; cargo; spec 1692; git_submodule, installed_lib, cmake; spec 1693). Seven shared-walker readers are still registered by hand (ipk_file, rpm_file, maven, pants_go, golang, yocto, go_binary), and the non-reader producers (binary tier, file tier, archives) are still called by name; they move in later slices of #1483.
 
 **Adding a reader that discovers files through the shared walker and returns entries:**
 
@@ -212,9 +212,23 @@ Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`,
 - **Declaring a fact:** a `static` `FactDecl<T>` in the module that owns `T`, with an identifier, a combining rule (`KeepFirst`, `Combine(fn)`, `KeepAll`) and a `to_json` function, plus one line in `DECLARED_FACTS` (`scan_fs/catalog/facts.rs`). The declaration's type parameter ties the identifier to the value's type.
 - **An undeclared fact** costs the cataloger its whole output (one warning), as a recoverable error does, and is recorded in C255 with the reason `undeclared-fact`. A test fails if a built-in declaration is missing from the list.
 - **Where a fact goes:** to `read_all`'s result. `read_all` takes each built-in fact by its declaration and puts it in the named field that carries it to the emitters (`diagnostics.haskell_parse_summary` and so on). The emitters do not read facts from the channel yet; a new document row still needs its field and its emitter code (#1834).
-- **A fact is not a way to pass something to another cataloger.** That is why git_submodule has not moved: its directories are an input to the cmake reader (#1483 slice 2c).
+- **An internal fact (spec 1693)** is declared with `to_json: None`. It is working state another cataloger or a later phase of the scan reads (the submodule directories, the install records, cmake's fetch accounting). It is never serialised, and one that nobody takes is dropped, so it cannot reach a document. Use it for anything holding an absolute path.
 
-**Options come from the context, not the environment.** The scan command still exports some flags as environment variables. `scan_fs/catalog/context.rs` reads them once, where the context is built, and is the only place outside the scan command that names them. The gradle reader takes `ctx.gradle` and `ctx.offline`; `tests/cataloger_reachability.rs` fails if a file of that reader names one of the variables. (A `WAYBILL_GRADLE_*` variable set by hand has no effect on a scan: the scan command writes all five on every run.)
+**Inputs between catalogers (spec 1693).** A cataloger that needs another's result declares it: `fn inputs(&self) -> &'static [InputDecl]`, each a producer's identifier and a fact's identifier. At `finalize` it reads `ctx.inputs.get(&DECL)`, which is one of three states:
+
+| State | Meaning |
+|---|---|
+| `Input::Present(&value)` | the producer returned the fact (an empty value is still present) |
+| `Input::NotProduced` | the producer ran and returned no such fact, or this cataloger did not declare the input |
+| `Input::Unavailable` | the producer's results are not in the document: it failed, or was never run |
+
+- **List order is run order.** A cataloger must be listed in `BUILTIN_CATALOGERS` after every producer it names. The dispatcher never reorders. One listed before its producer, or naming a producer that is not registered, is not run and is recorded in C255 as `registration-failed`; a test fails if a built-in is.
+- **A lost producer does not stop its consumer.** The consumer runs with the input `Unavailable` and its output is kept. The dispatcher records it in C255 with the reason `input-unavailable` and the producer's name in `input`, graph completeness is `unknown` with the reason `cataloger-input-unavailable: <catalogers>`, and each ecosystem in the consumer's `covers()` is `unknown`. A consumer of a cataloger that itself ran that way gets the value and the same record. A consumer that cannot work without the input returns its own error.
+- **A producer always returns a fact that is someone's input**, even when empty, so that "nothing found" is `Present` and not `NotProduced`.
+- **Known limit.** A pass that runs after the dispatcher and reads a carried value (vendored marking, search pairing, declared-requirements ownership and install-record resolution all read the submodule directories or the install records) is not a cataloger and is not recorded as having run without it. No built-in can reach that today.
+- The one edge today: cmake reads `git_submodule::DIRS`.
+
+**Options come from the context, not the environment.** The scan command still exports some flags as environment variables. `scan_fs/catalog/context.rs` reads them once, where the context is built, and is the only place outside the scan command that names them. The gradle reader takes `ctx.gradle` and `ctx.offline`, and the cmake reader `ctx.include_vendored`; `tests/cataloger_reachability.rs` fails if a file of that reader names one of the variables. (A `WAYBILL_GRADLE_*` variable set by hand has no effect on a scan: the scan command writes all five on every run.)
 
 **Carried but not consumed yet.** A cataloger may return resolved components with relationships, and path claims. Claims join the shared claimed-path set. Components and relationships are returned on `DbScanResult` and `scan_path` does not use them yet (it asserts they are empty in debug builds); no built-in produces them.
 

@@ -73,9 +73,9 @@
 
 ## Phase 6: Verify and document
 
-- [ ] T029 Write `specs/1693-cataloger-inputs/measurements/mutate.py` and `mutations.md`: mutations on the listed-before-producer check, the missing-producer check, the value reaching its consumer (pass `NotProduced`), the absent/empty distinction (`Unavailable` given as `Present` of a default), the `input-unavailable` record, the new reason code's `unknown`, the internal-fact drop, and cmake's use of the directories; each caught by a named test (SC-007)
-- [ ] T030 [P] Update `docs/architecture/scanning.md` (inputs, internal facts, the seven readers left), `CHANGELOG.md` (`[Unreleased]`), `specs/1689-cataloger-trait/contracts/cataloger.md` (pointer to `contracts/inputs.md`), a draft comment for #1483 naming the known limit (later passes that read a lost producer's value are not recorded) and the seven readers left, and add the 1693 line to `CLAUDE.md` by hand (do not run the agent-context script)
-- [ ] T031 `cargo clippy --workspace --all-targets`, then the gate from `quickstart.md`; record the summary line in `measurements/mutations.md`
+- [X] T029 Write `specs/1693-cataloger-inputs/measurements/mutate.py` and `mutations.md`: mutations on the listed-before-producer check, the missing-producer check, the value reaching its consumer (pass `NotProduced`), the absent/empty distinction (`Unavailable` given as `Present` of a default), the `input-unavailable` record, the new reason code's `unknown`, the internal-fact drop, and cmake's use of the directories; each caught by a named test (SC-007)
+- [X] T030 [P] Update `docs/architecture/scanning.md` (inputs, internal facts, the seven readers left), `CHANGELOG.md` (`[Unreleased]`), `specs/1689-cataloger-trait/contracts/cataloger.md` (pointer to `contracts/inputs.md`), a draft comment for #1483 naming the known limit (later passes that read a lost producer's value are not recorded) and the seven readers left, and add the 1693 line to `CLAUDE.md` by hand (do not run the agent-context script)
+- [X] T031 `cargo clippy --workspace --all-targets`, then the gate from `quickstart.md`; record the summary line in `measurements/mutations.md`
 - [ ] T032 Privacy-check every added line; open the PR; dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, verify the `scanned commit:` line and `cmp` all 87 goldens (SC-002); confirm the format goldens are unchanged; check `git merge-base --is-ancestor origin/main` and every CI lane before reporting ready
 
 ## Dependencies
