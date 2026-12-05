@@ -134,3 +134,7 @@ FR-017: `waybill --help` (below its version line) and `waybill sbom scan --help`
 ## First CI run (2026-12-05)
 
 Windows passed; Linux and macOS failed one test each, `cataloger_errors::an_unsupported_cargo_lock_stops_the_scan_as_before`: CI sets `RUST_BACKTRACE=1`, and a failing scan then prints a stack trace after its error, which the test compared as part of the error text. Reproduced locally with the variable set (10 of 11 passed), and fixed in the test harness, which now runs the scan with `RUST_BACKTRACE=0` and `RUST_LIB_BACKTRACE` unset; 11 of 11 pass with the variable set to `1` and to `full`. The local gate had not set it. The product's output is unchanged.
+
+## The gate after the three-state change (2026-12-05)
+
+On `234fcbdb`: clippy exit 0; `GATE_RESULT=pass`; `Summary [ 161.516s] 9945 tests run: 9945 passed, 56 skipped`.
