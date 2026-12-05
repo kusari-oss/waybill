@@ -21,7 +21,10 @@ pub(crate) struct FactDecl<T> {
     /// How several values of this fact become one.
     pub(crate) rule: Rule<T>,
     /// The value's serialised form, for a per-cataloger document (#1485).
-    pub(crate) to_json: fn(&T) -> serde_json::Value,
+    /// `None` declares an internal fact (spec 1693): working state another
+    /// cataloger or a later phase reads. It is never serialised, and one
+    /// nobody takes is dropped, so it cannot reach a document.
+    pub(crate) to_json: Option<fn(&T) -> serde_json::Value>,
 }
 
 /// How values of one fact, from several catalogers, become one.
@@ -40,18 +43,29 @@ pub(crate) enum Rule<T> {
 /// Every declared fact's identifier. An output carrying any other is
 /// discarded whole, as a failed cataloger's is.
 pub(crate) const DECLARED_FACTS: &[&str] =
-    &["cargo-divergences", "gradle-scan-summary", "haskell-parse-summary", "pants-resolve-part"];
+    &[
+    "cargo-divergences",
+    "cmake-declared-downloads",
+    "cmake-fetch-coverage",
+    "git-submodule-coverage",
+    "git-submodule-dirs",
+    "gradle-scan-summary",
+    "haskell-parse-summary",
+    "installed-lib-records",
+    "pants-resolve-part",
+];
 
 /// One fact inside a cataloger's output.
 pub(crate) struct Fact {
     pub(crate) id: &'static str,
-    pub(crate) value: Box<dyn Any + Send>,
-    pub(crate) json: serde_json::Value,
+    pub(crate) value: Box<dyn Any + Send + Sync>,
+    /// `None` for an internal fact.
+    pub(crate) json: Option<serde_json::Value>,
 }
 
 impl Fact {
-    pub(crate) fn new<T: Send + 'static>(decl: &'static FactDecl<T>, value: T) -> Self {
-        let json = (decl.to_json)(&value);
+    pub(crate) fn new<T: Send + Sync + 'static>(decl: &'static FactDecl<T>, value: T) -> Self {
+        let json = decl.to_json.map(|to_json| to_json(&value));
         Self { id: decl.id, value: Box::new(value), json }
     }
 }
@@ -74,13 +88,13 @@ mod tests {
     /// one is never discarded as undeclared. FR-008: each serialises.
     #[test]
     fn every_builtin_declaration_is_listed_and_serialises() {
-        use crate::scan_fs::package_db::{cargo, gradle, haskell, pants};
-        let haskell_json = (haskell::PARSE_SUMMARY.to_json)(&haskell::HaskellParseSummary {
+        use crate::scan_fs::package_db::{cargo, cmake, cmake_download, git_submodule, gradle, haskell, installed_lib, pants};
+        let haskell_json = (haskell::PARSE_SUMMARY.to_json.unwrap())(&haskell::HaskellParseSummary {
             skipped_entries: 2,
             ..Default::default()
         });
         assert_eq!(haskell_json["skipped_entries"], 2);
-        let part_json = (pants::RESOLVE_PART.to_json)(&pants::ResolveSummaryPart {
+        let part_json = (pants::RESOLVE_PART.to_json.unwrap())(&pants::ResolveSummaryPart {
             namespace: crate::scan_fs::package_db::pants_resolve::LanguageNamespace::Jvm,
             declared: vec!["waybill-fixture".to_string()],
             discovered: Vec::new(),
@@ -88,13 +102,34 @@ mod tests {
             unanchored_lockfiles: 0,
         });
         assert_eq!(part_json["namespace"], "jvm");
-        let gradle_json = (gradle::SCAN_SUMMARY.to_json)(&gradle::ladder::GradleScanSummary::empty());
+        let gradle_json = (gradle::SCAN_SUMMARY.to_json.unwrap())(&gradle::ladder::GradleScanSummary::empty());
         assert!(gradle_json.is_object() && gradle_json.get("aggregate_tier").is_some());
 
-        let divergences_json = (cargo::DIVERGENCES.to_json)(&Vec::new());
+        let divergences_json = (cargo::DIVERGENCES.to_json.unwrap())(&Vec::new());
         assert!(divergences_json.is_array());
 
-        let ids = [haskell::PARSE_SUMMARY.id, pants::RESOLVE_PART.id, gradle::SCAN_SUMMARY.id, cargo::DIVERGENCES.id];
+        // Spec 1693: the coverage counts serialise as row C222 does.
+        let coverage_json = (git_submodule::COVERAGE.to_json.unwrap())(&git_submodule::SubmoduleCoverage::default());
+        assert_eq!(coverage_json["pinned"], 0);
+        // Internal facts have no serialised form: absolute paths and
+        // working state must not be one missed `take` from a document.
+        assert!(git_submodule::DIRS.to_json.is_none());
+        assert!(installed_lib::RECORDS.to_json.is_none());
+        assert!(cmake::FETCHES.to_json.is_none());
+        let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
+        assert_eq!(downloads_json["read"], 1);
+
+        let ids = [
+            haskell::PARSE_SUMMARY.id,
+            pants::RESOLVE_PART.id,
+            gradle::SCAN_SUMMARY.id,
+            cargo::DIVERGENCES.id,
+            git_submodule::COVERAGE.id,
+            git_submodule::DIRS.id,
+            installed_lib::RECORDS.id,
+            cmake::FETCHES.id,
+            cmake_download::DECLARED_DOWNLOADS.id,
+        ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");
         }

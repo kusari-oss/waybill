@@ -525,7 +525,9 @@ pub fn apply_closure_read(mut result: GraphCompletenessResult, gaps: Option<&Clo
 /// - a **known gap** (input waybill explicitly does not support): the
 ///   verdict is `partial`, as for any other named gap;
 /// - a **failure** (anything else): the verdict is `unknown`, because what
-///   was lost is not known. A failure outranks every other reason.
+///   was lost is not known. A failure outranks every other reason;
+/// - a cataloger that **ran without an input** (spec 1693): `unknown` too,
+///   under its own code, because its results are in the document.
 ///
 /// Applied after classification, as the scope drop and the closure read
 /// are: it changes the verdict and its reasons, never the reachable set.
@@ -535,12 +537,13 @@ pub fn apply_cataloger_failures(
     mut result: GraphCompletenessResult,
     failures: &[crate::scan_fs::catalog::failures::CatalogFailure],
 ) -> GraphCompletenessResult {
-    use crate::scan_fs::catalog::failures::{catalogers_of, ecosystems_of};
-    let (gaps, failed) = (catalogers_of(failures, true), catalogers_of(failures, false));
+    use crate::scan_fs::catalog::failures::{catalogers_of, ecosystems_of, Loss};
+    let (gaps, failed) = (catalogers_of(failures, Loss::KnownGap), catalogers_of(failures, Loss::Failure));
+    let ran_without = catalogers_of(failures, Loss::InputUnavailable);
     if !gaps.is_empty() {
         result.reason_codes.push(ReasonCode::CatalogerInputUnsupported {
             catalogers: gaps,
-            ecosystems: ecosystems_of(failures, true),
+            ecosystems: ecosystems_of(failures, Loss::KnownGap),
         });
         let empty_and_unread = result.total_count == 0 && result.value == GraphCompletenessValue::Unknown;
         if !empty_and_unread {
@@ -550,7 +553,16 @@ pub fn apply_cataloger_failures(
     if !failed.is_empty() {
         result.reason_codes.push(ReasonCode::CatalogerFailed {
             catalogers: failed,
-            ecosystems: ecosystems_of(failures, false),
+            ecosystems: ecosystems_of(failures, Loss::Failure),
+        });
+        result.value = GraphCompletenessValue::Unknown;
+    }
+    // Spec 1693: a cataloger that ran without an input did not fail, so it
+    // is named under its own code. What its results lack is not known.
+    if !ran_without.is_empty() {
+        result.reason_codes.push(ReasonCode::CatalogerInputUnavailable {
+            catalogers: ran_without,
+            ecosystems: ecosystems_of(failures, Loss::InputUnavailable),
         });
         result.value = GraphCompletenessValue::Unknown;
     }

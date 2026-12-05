@@ -31,8 +31,9 @@
 
 use super::Cataloger;
 use crate::scan_fs::package_db::{
-    bazel, cargo, cocoapods, composer, conan, dart, elixir, erlang, gem, gradle, haskell, kotlin_dsl, nix,
-    npm, nuget, pants_jvm, pants_shell, scala, swift, vcpkg,
+    bazel, cargo, cmake, cocoapods, composer, conan, dart, elixir, erlang, gem, git_submodule, gradle, haskell,
+    installed_lib, kotlin_dsl, nix,
+    npm, nuget, pants_jvm, pants_shell, pip, scala, swift, vcpkg,
 };
 
 pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
@@ -56,11 +57,27 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &vcpkg::VcpkgCataloger,
     &conan::ConanCataloger,
     &bazel::BazelCataloger,
+    // Spec 1693: these four finalized after every cataloger above, in this
+    // order, when the pilot ran them by hand.
+    &pip::PipCataloger,
+    &git_submodule::GitSubmoduleCataloger,
+    &installed_lib::InstalledLibCataloger,
+    // Reads the submodule reader's directories, so it is listed after it.
+    &cmake::CmakeCataloger,
 ];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Spec 1693 (FR-005): every built-in's producers are listed before
+    /// it, so `admit` rejects none.
+    #[test]
+    fn no_builtin_is_rejected_for_its_inputs() {
+        let (admitted, rejected) = crate::scan_fs::catalog::inputs::admit(BUILTIN_CATALOGERS);
+        assert_eq!(admitted.len(), BUILTIN_CATALOGERS.len());
+        assert!(rejected.is_empty(), "{:?}", rejected.iter().map(|f| f.cataloger).collect::<Vec<_>>());
+    }
 
     /// Spec 1692 (FR-008): a failed cataloger's completeness claims are
     /// withheld for what it declares, so each built-in declares something.

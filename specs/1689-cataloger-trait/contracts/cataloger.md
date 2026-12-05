@@ -1,5 +1,7 @@
 # Contract: `Cataloger` (internal, spec 1689)
 
+> **Extended by spec 1693.** A cataloger can declare inputs from other catalogers: `specs/1693-cataloger-inputs/contracts/inputs.md`.
+>
 > **Superseded in part by spec 1692.** The error rules below (items naming FR-010c, and "On `Err`") are replaced by `specs/1692-cataloger-errors/contracts/errors.md`: an error has a kind and a reason, a recoverable one is recorded in the document, and a fatal one ends the scan.
 
 Internal to `waybill-cli`. No stability promise (spec A5).

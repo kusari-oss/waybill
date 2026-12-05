@@ -31,6 +31,7 @@ pub(crate) mod context;
 pub(crate) mod dispatch;
 pub(crate) mod facts;
 pub(crate) mod failures;
+pub(crate) mod inputs;
 #[cfg(test)]
 pub(crate) mod testing;
 
@@ -54,6 +55,11 @@ pub struct CatalogContext<'a> {
     pub gradle: &'a crate::scan_fs::package_db::gradle::GradleOptions,
     /// Spec 1690: `--offline`.
     pub offline: bool,
+    /// Spec 1693: `--include-vendored` (the CMake reader).
+    pub include_vendored: bool,
+    /// Spec 1693: what this cataloger declared it reads from others. Empty
+    /// outside `finalize`.
+    pub inputs: &'a inputs::Inputs<'a>,
 }
 
 /// Paths a cataloger claims as owned by what it found, so later tiers do
@@ -109,7 +115,7 @@ impl CatalogOutput {
     }
 
     /// A fact about the whole scan (spec 1690). One value per declaration.
-    pub(crate) fn with_fact<T: Send + 'static>(
+    pub(crate) fn with_fact<T: Send + Sync + 'static>(
         mut self,
         decl: &'static facts::FactDecl<T>,
         value: T,
@@ -150,8 +156,12 @@ pub(crate) enum Reason {
     UnsupportedLockfileVersion,
     /// The output carried a fact no declaration lists (spec 1690).
     UndeclaredFact,
-    /// The shared-walker registration could not be built.
+    /// The shared-walker registration could not be built, or the cataloger
+    /// names a producer that is not listed before it (spec 1693).
     RegistrationFailed,
+    /// The cataloger ran, and its results are in the document, but a
+    /// cataloger it reads from was lost (spec 1693).
+    InputUnavailable,
 }
 
 impl Reason {
@@ -162,7 +172,7 @@ impl Reason {
     pub(crate) fn is_known_gap(self) -> bool {
         match self {
             Reason::UnsupportedLockfileVersion => true,
-            Reason::UndeclaredFact | Reason::RegistrationFailed => false,
+            Reason::UndeclaredFact | Reason::RegistrationFailed | Reason::InputUnavailable => false,
         }
     }
 
@@ -172,6 +182,7 @@ impl Reason {
             Reason::UnsupportedLockfileVersion => "unsupported-lockfile-version",
             Reason::UndeclaredFact => "undeclared-fact",
             Reason::RegistrationFailed => "registration-failed",
+            Reason::InputUnavailable => "input-unavailable",
         }
     }
 }
@@ -231,6 +242,12 @@ pub(crate) trait Cataloger: Send + Sync {
     /// document withholds the completeness claim for each (spec 1692,
     /// FR-008): a failed cataloger returned no entries to infer them from.
     fn covers(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// What this cataloger reads from others (spec 1693). Each producer
+    /// must be listed before it.
+    fn inputs(&self) -> &'static [inputs::InputDecl] {
         &[]
     }
 

@@ -166,6 +166,14 @@ pub enum ReasonCode {
         catalogers: Vec<String>,
         ecosystems: Vec<String>,
     },
+    /// Spec 1693 — a cataloger ran, and its results are in the document,
+    /// but a cataloger it reads from was lost, so they may differ from a
+    /// healthy scan's. Completeness is `unknown`. Same detail as above;
+    /// C255 names the missing producer.
+    CatalogerInputUnavailable {
+        catalogers: Vec<String>,
+        ecosystems: Vec<String>,
+    },
 }
 
 impl ReasonCode {
@@ -223,6 +231,9 @@ impl ReasonCode {
             }
             Self::CatalogerFailed { catalogers, .. } => {
                 format!("cataloger-failed: {}", catalogers.join(", "))
+            }
+            Self::CatalogerInputUnavailable { catalogers, .. } => {
+                format!("cataloger-input-unavailable: {}", catalogers.join(", "))
             }
             Self::BootLibraryEdgesIncomplete { incomplete, unknown } => format!(
                 "boot-library-edges-incomplete: {} hackage boot librar(ies), {incomplete} with dependencies not in the document, {unknown} without dependency data",

@@ -188,7 +188,9 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             // cataloger covers out of the document.
             ReasonCode::CatalogerInputUnsupported { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
             // A failure: what is missing is not known.
-            ReasonCode::CatalogerFailed { ecosystems, .. } => s.failed.extend(ecosystems.iter().cloned()),
+            ReasonCode::CatalogerFailed { ecosystems, .. }
+            // Spec 1693: so is a cataloger that ran without an input.
+            | ReasonCode::CatalogerInputUnavailable { ecosystems, .. } => s.failed.extend(ecosystems.iter().cloned()),
         }
     }
     s
@@ -355,7 +357,9 @@ pub(crate) fn degraded_ecosystems(
             // completed its resolution, for a known gap and a failure
             // alike. Explicit for the same reason as the arms above: the
             // `_` arm would drop them silently (#892).
-            ReasonCode::CatalogerInputUnsupported { ecosystems, .. } | ReasonCode::CatalogerFailed { ecosystems, .. } => {
+            ReasonCode::CatalogerInputUnsupported { ecosystems, .. }
+            | ReasonCode::CatalogerFailed { ecosystems, .. }
+            | ReasonCode::CatalogerInputUnavailable { ecosystems, .. } => {
                 degraded.extend(ecosystems.iter().cloned());
             }
             _ => {}
@@ -822,6 +826,23 @@ mod tests {
         assert!(!of(&failed, "npm").dependencies_complete);
         assert_eq!(of(&failed, "cargo").assemblies, Aggregate::Complete);
         assert!(!failed.root_complete);
+
+        // Spec 1693: a cataloger that ran without an input, as a failure.
+        let (catalogers, ecosystems) = named();
+        let ran_without = coverage(
+            &cs,
+            &ev,
+            Some(&gc_with(vec![ReasonCode::CatalogerInputUnavailable { catalogers, ecosystems }], &reach)),
+            &clean_integrity(),
+            false,
+            false,
+            Some(Aggregate::Unknown),
+        );
+        assert_eq!(of(&ran_without, "npm").assemblies, Aggregate::Unknown);
+        assert!(!of(&ran_without, "npm").dependencies_complete);
+        assert_eq!(of(&ran_without, "cargo").assemblies, Aggregate::Complete);
+        assert!(!ran_without.root_complete);
+        assert_eq!(ran_without.root_lowered, Some(Aggregate::Unknown));
 
         // Control: no loss, every claim as before.
         let clean = coverage(&cs, &ev, Some(&gc_with(vec![], &reach)), &clean_integrity(), false, false, None);

@@ -427,7 +427,7 @@ pub(crate) static DIVERGENCES: crate::scan_fs::catalog::facts::FactDecl<Vec<Dive
     crate::scan_fs::catalog::facts::FactDecl {
         id: "cargo-divergences",
         rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
-        to_json: divergences_json,
+        to_json: Some(divergences_json),
     };
 
 /// Spec 1692: this reader as a cataloger. The one way it is run.

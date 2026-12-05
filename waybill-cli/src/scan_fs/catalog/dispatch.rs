@@ -6,6 +6,7 @@ use waybill_common::resolution::{Relationship, ResolvedComponent};
 
 use super::facts::{FactDecl, Rule};
 use super::failures::{relative_file, CatalogFailure};
+use super::inputs::{Inputs, State};
 use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ErrorKind, PathClaims, Reason};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{ReaderRegistration, ReaderRegistry};
@@ -93,6 +94,12 @@ impl CatalogOutputs {
         }
     }
 
+    /// Spec 1693: one cataloger's value of a fact, left in place.
+    #[cfg(test)]
+    pub(crate) fn peek_fact<T: 'static>(&self, producer: CatalogerId, decl: &FactDecl<T>) -> Option<&T> {
+        peek(&self.outputs, producer, decl.id)?.downcast_ref::<T>()
+    }
+
     /// Spec 1692: the catalogers whose results are not in the document.
     /// Removes them.
     pub(crate) fn take_failures(&mut self) -> Vec<CatalogFailure> {
@@ -127,7 +134,9 @@ impl CatalogOutputs {
             rest.entries.extend(o.entries);
             rest.components.extend(o.components);
             rest.relationships.extend(o.relationships);
-            rest.facts.extend(o.facts.into_iter().map(|f| (id, f.id, f.json)));
+            // Spec 1693: an internal fact has no serialised form and is
+            // dropped here if nobody took it.
+            rest.facts.extend(o.facts.into_iter().filter_map(|f| f.json.map(|json| (id, f.id, json))));
         }
         rest
     }
@@ -139,7 +148,25 @@ impl CatalogOutputs {
     }
 }
 
+/// One cataloger's value of the fact `fact`, untyped.
+fn peek<'o>(
+    outputs: &'o [(CatalogerId, CatalogOutput)],
+    producer: CatalogerId,
+    fact: &str,
+) -> Option<&'o (dyn std::any::Any + Send + Sync)> {
+    let (_, output) = outputs.iter().find(|(id, _)| *id == producer)?;
+    output.facts.iter().find(|f| f.id == fact).map(|f| &*f.value)
+}
+
 /// Calls `finalize` for every cataloger the registry holds, in list order.
+///
+/// Inputs (spec 1693, `contracts/inputs.md`): each cataloger gets a context
+/// holding the inputs it declared, borrowed from the outputs collected so
+/// far. When a producer's results are not in the document (it failed, has
+/// no registration, or is in `rejected`), the input is unavailable; the
+/// consumer still runs and keeps its output, and an `input-unavailable`
+/// failure names the producer. A consumer of a cataloger that itself ran
+/// that way gets the value and the same record.
 ///
 /// The error policy (spec 1692, `contracts/errors.md`):
 ///
@@ -153,21 +180,49 @@ pub(crate) fn finalize_all(
     registry: &ReaderRegistry,
     ctx: &CatalogContext<'_>,
     declared_facts: &[&str],
+    rejected: &[CatalogerId],
 ) -> Result<CatalogOutputs, CatalogError> {
-    let mut outputs = Vec::new();
+    let mut outputs: Vec<(CatalogerId, CatalogOutput)> = Vec::new();
     let mut failures = Vec::new();
+    // Catalogers whose results are not in the document.
+    let mut lost: HashSet<CatalogerId> = rejected.iter().copied().collect();
+    // Catalogers that ran without an input, or on a value produced so.
+    let mut degraded: HashSet<CatalogerId> = HashSet::new();
     for cataloger in catalogers {
         let id = cataloger.id();
         let Some(registration) = registry.registrations().iter().find(|r| r.reader_id == id) else {
+            lost.insert(id);
             continue;
         };
-        let failure = |reason, file| CatalogFailure {
+        let failure = |reason, file, input| CatalogFailure {
             cataloger: id.as_str(),
             reason,
             file,
+            input,
             ecosystems: cataloger.covers().to_vec(),
         };
-        match cataloger.finalize(ctx, registration) {
+        let mut without: Vec<CatalogerId> = Vec::new();
+        let result = {
+            let mut items = Vec::with_capacity(cataloger.inputs().len());
+            for input in cataloger.inputs() {
+                let produced_without = lost.contains(&input.producer) || degraded.contains(&input.producer);
+                if produced_without && !without.contains(&input.producer) {
+                    without.push(input.producer);
+                }
+                let state = if lost.contains(&input.producer) {
+                    State::Unavailable
+                } else {
+                    peek(&outputs, input.producer, input.fact).map_or(State::NotProduced, State::Present)
+                };
+                items.push((input.fact, state));
+            }
+            let inputs = Inputs { items: &items };
+            cataloger.finalize(&CatalogContext { inputs: &inputs, ..*ctx }, registration)
+        };
+        for producer in &without {
+            failures.push(failure(Reason::InputUnavailable, None, Some(producer.as_str())));
+        }
+        match result {
             Ok(output) => {
                 // Spec 1690 (FR-006): an undeclared fact costs the
                 // cataloger its whole output, as an error does.
@@ -177,8 +232,12 @@ pub(crate) fn finalize_all(
                         fact = fact.id,
                         "cataloger returned an undeclared fact; its results are not in the document",
                     );
-                    failures.push(failure(Reason::UndeclaredFact, None));
+                    failures.push(failure(Reason::UndeclaredFact, None, None));
+                    lost.insert(id);
                     continue;
+                }
+                if !without.is_empty() {
+                    degraded.insert(id);
                 }
                 outputs.push((id, output));
             }
@@ -190,7 +249,8 @@ pub(crate) fn finalize_all(
                     "cataloger failed; its results are not in the document",
                 );
                 let file = error.file().and_then(|path| relative_file(ctx.root, path));
-                failures.push(failure(error.reason(), file));
+                failures.push(failure(error.reason(), file, None));
+                lost.insert(id);
             }
         }
     }
@@ -218,6 +278,8 @@ mod tests {
             no_binary_scan: None,
             gradle: &crate::scan_fs::package_db::gradle::OPTIONS_OFF,
             offline: false,
+            include_vendored: false,
+            inputs: &Inputs::NONE,
         }
     }
 
@@ -234,7 +296,7 @@ mod tests {
         let mut walker = SharedWalker::new(root, &registry, &exclude);
         walker.run();
         let _ = walker.finish();
-        finalize_all(catalogers, &registry, &ctx, &crate::scan_fs::catalog::testing::test_facts())
+        finalize_all(catalogers, &registry, &ctx, &crate::scan_fs::catalog::testing::test_facts(), &[])
     }
 
     fn run(root: &Path, catalogers: &[&dyn Cataloger]) -> CatalogOutputs {
@@ -464,6 +526,7 @@ mod tests {
                 cataloger: ID_A.as_str(),
                 reason: Reason::UnsupportedLockfileVersion,
                 file: Some(format!("sub/{FILE_A}")),
+                input: None,
                 ecosystems: vec!["npm"],
             }]
         );
@@ -522,5 +585,198 @@ mod tests {
         let second = row.find(ID_B.as_str()).unwrap();
         // ID_B's name extends ID_A's, so search for the longer one's suffix.
         assert!(first < second && row.matches("unsupported-lockfile-version").count() == 2, "{row}");
+    }
+
+    /// Spec 1693: inputs between catalogers.
+    mod inputs {
+        use super::*;
+        use crate::scan_fs::catalog::inputs::admit;
+        use crate::scan_fs::catalog::testing::{reads, FIRST_FACT, ID_C, INPUT_FACT};
+
+        /// What `run_shared_walker_pilot` does: admit, register, walk,
+        /// finalize, and add the rejections.
+        fn try_run_admitted(root: &Path, list: &[&dyn Cataloger]) -> Result<CatalogOutputs, CatalogError> {
+            let (admitted, rejections) = admit(list);
+            let rejected: Vec<CatalogerId> =
+                list.iter().map(|c| c.id()).filter(|id| admitted.iter().all(|a| a.id() != *id)).collect();
+            let exclude = ExclusionSet::default();
+            let ctx = ctx(root, &exclude);
+            let mut builder = ReaderRegistryBuilder::new();
+            for c in &admitted {
+                builder = builder.register(c.registration(&ctx).unwrap());
+            }
+            let registry = builder.build().unwrap();
+            let mut walker = SharedWalker::new(root, &registry, &exclude);
+            walker.run();
+            let _ = walker.finish();
+            let facts = crate::scan_fs::catalog::testing::test_facts();
+            let mut out = finalize_all(&admitted, &registry, &ctx, &facts, &rejected)?;
+            out.add_failures(rejections);
+            Ok(out)
+        }
+
+        fn run_admitted(root: &Path, list: &[&dyn Cataloger]) -> CatalogOutputs {
+            try_run_admitted(root, list).unwrap()
+        }
+
+        /// `(cataloger, reason, input)` of every record, in the order found.
+        fn records(out: &mut CatalogOutputs) -> Vec<(&'static str, Reason, Option<&'static str>)> {
+            out.take_failures().into_iter().map(|f| (f.cataloger, f.reason, f.input)).collect()
+        }
+
+        fn producer(id: CatalogerId, value: &'static str) -> Synthetic {
+            Synthetic::new(id, Behaviour::Entries).producing(value)
+        }
+
+        fn consumer(id: CatalogerId, of: CatalogerId) -> Synthetic {
+            Synthetic::new(id, Behaviour::Entries).reading(reads(of)).covering(&["npm"])
+        }
+
+        #[test]
+        fn a_consumer_receives_its_producers_value() {
+            let dir = tree(&[]);
+            let (a, b) = (producer(ID_A, "v"), consumer(ID_B, ID_A));
+            let mut out = run_admitted(dir.path(), &[&a, &b]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-present-v"]);
+            assert!(records(&mut out).is_empty(), "a healthy producer leaves no record");
+            // The value is still there for `read_all`, and for a later phase.
+            assert_eq!(out.peek_fact(ID_A, &INPUT_FACT).map(String::as_str), Some("v"));
+            assert_eq!(out.resolve(&INPUT_FACT).as_deref(), Some("v"));
+        }
+
+        /// Present and empty is not "not produced" and not "unavailable".
+        #[test]
+        fn an_empty_value_is_present() {
+            let dir = tree(&[]);
+            let (a, b) = (producer(ID_A, ""), consumer(ID_B, ID_A));
+            let mut out = run_admitted(dir.path(), &[&a, &b]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-present-"]);
+            assert!(records(&mut out).is_empty());
+        }
+
+        #[test]
+        fn a_producer_that_returns_no_such_fact_is_not_produced() {
+            let dir = tree(&[]);
+            let a = Synthetic::new(ID_A, Behaviour::Entries);
+            let b = consumer(ID_B, ID_A);
+            let mut out = run_admitted(dir.path(), &[&a, &b]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-not-produced"]);
+            assert!(records(&mut out).is_empty());
+        }
+
+        /// FR-007: a cataloger reads only what it declared.
+        #[test]
+        fn an_undeclared_input_reads_as_not_produced() {
+            use crate::scan_fs::catalog::inputs::{Input, Inputs, State};
+            assert!(matches!(Inputs::NONE.get(&INPUT_FACT), Input::NotProduced));
+            let value = String::from("v");
+            let items = [(FIRST_FACT.id, State::Present(&value))];
+            let declared_another = Inputs { items: &items };
+            assert!(matches!(declared_another.get(&INPUT_FACT), Input::NotProduced));
+            assert!(matches!(declared_another.get(&FIRST_FACT), Input::Present(v) if v == "v"));
+        }
+
+        /// An internal fact nobody takes is dropped; a serialised one is kept.
+        #[test]
+        fn an_untaken_internal_fact_is_not_in_the_remainder() {
+            let dir = tree(&[FILE_A]);
+            let a = Synthetic::new(ID_A, Behaviour::Facts).producing("v");
+            let mut out = run(dir.path(), &[&a]);
+            let facts: Vec<&str> = out.finish().facts.iter().map(|(_, id, _)| *id).collect();
+            assert!(!facts.contains(&INPUT_FACT.id), "{facts:?}");
+            assert!(facts.contains(&FIRST_FACT.id), "control: a serialised fact is listed: {facts:?}");
+        }
+
+        /// Clarification 1: the consumer runs, keeps its output, and is
+        /// recorded with the producer's name.
+        #[test]
+        fn a_lost_producer_leaves_its_consumer_running_and_recorded() {
+            let dir = tree(&[FILE_B]);
+            let a = Synthetic::new(ID_A, Behaviour::Fail).producing("v");
+            let b = consumer(ID_B, ID_A);
+            let mut out = run_admitted(dir.path(), &[&a, &b]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["waybill-fixture-b-0", "saw-unavailable"]);
+            let failures = out.take_failures();
+            let got: Vec<_> = failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();
+            assert_eq!(
+                got,
+                [
+                    (ID_A.as_str(), Reason::UnsupportedLockfileVersion, None),
+                    (ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str())),
+                ]
+            );
+            assert_eq!(failures[1].ecosystems, ["npm"]);
+        }
+
+        /// A producer `admit` rejected is lost too; and a mutual pair needs
+        /// no cycle check.
+        #[test]
+        fn a_rejected_producer_is_unavailable_to_its_consumer() {
+            let dir = tree(&[]);
+            let a = producer(ID_A, "a").reading(reads(ID_B));
+            let b = producer(ID_B, "b").reading(reads(ID_A));
+            let mut out = run_admitted(dir.path(), &[&a, &b]);
+            assert_eq!(out.ids(), [ID_B]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"]);
+            assert_eq!(
+                records(&mut out),
+                [
+                    (ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str())),
+                    (ID_A.as_str(), Reason::RegistrationFailed, None),
+                ]
+            );
+        }
+
+        /// A value produced without an input reaches its consumer, and the
+        /// consumer is recorded too.
+        #[test]
+        fn a_value_produced_without_an_input_marks_its_consumer() {
+            let dir = tree(&[]);
+            let a = Synthetic::new(ID_A, Behaviour::Fail);
+            let b = producer(ID_B, "b").reading(reads(ID_A));
+            let c = consumer(ID_C, ID_B);
+            let mut out = run_admitted(dir.path(), &[&a, &b, &c]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"]);
+            assert_eq!(names(&out.take_entries(ID_C)), ["saw-present-b"]);
+            assert_eq!(
+                records(&mut out),
+                [
+                    (ID_A.as_str(), Reason::UnsupportedLockfileVersion, None),
+                    (ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str())),
+                    (ID_C.as_str(), Reason::InputUnavailable, Some(ID_B.as_str())),
+                ]
+            );
+        }
+
+        /// A consumer may fail when told the input is unavailable: both of
+        /// its records are kept, and it is lost to its own consumers.
+        #[test]
+        fn a_consumer_that_also_fails_has_both_records() {
+            let dir = tree(&[]);
+            let a = Synthetic::new(ID_A, Behaviour::Fail);
+            let b = Synthetic::new(ID_B, Behaviour::Fail).reading(reads(ID_A));
+            let c = consumer(ID_C, ID_B);
+            let mut out = run_admitted(dir.path(), &[&a, &b, &c]);
+            assert_eq!(out.ids(), [ID_C]);
+            assert_eq!(names(&out.take_entries(ID_C)), ["saw-unavailable"]);
+            assert_eq!(
+                records(&mut out),
+                [
+                    (ID_A.as_str(), Reason::UnsupportedLockfileVersion, None),
+                    (ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str())),
+                    (ID_B.as_str(), Reason::UnsupportedLockfileVersion, None),
+                    (ID_C.as_str(), Reason::InputUnavailable, Some(ID_B.as_str())),
+                ]
+            );
+        }
+
+        #[test]
+        fn a_fatal_producer_ends_the_scan_before_its_consumer() {
+            let dir = tree(&[]);
+            let a = Synthetic::new(ID_A, Behaviour::FailFatal);
+            let b = consumer(ID_B, ID_A);
+            assert_eq!(try_run_admitted(dir.path(), &[&a, &b]).err().unwrap().kind(), ErrorKind::Fatal);
+            assert!(b.order.lock().unwrap().is_empty(), "the consumer was not run");
+        }
     }
 }

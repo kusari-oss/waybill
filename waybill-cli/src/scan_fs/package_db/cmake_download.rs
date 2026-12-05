@@ -74,6 +74,21 @@ pub(crate) struct DownloadCoverage {
     pub(crate) digest_mismatches: usize,
 }
 
+// The declaration's value type is `String`, so the serialiser takes one.
+#[allow(clippy::ptr_arg)]
+fn declared_downloads_json(wire: &String) -> serde_json::Value {
+    serde_json::from_str(wire).unwrap_or(serde_json::Value::Null)
+}
+
+/// Spec 1693: row C229's value, as [`DownloadCoverage::wire`] renders it.
+/// Returned only when a download was read.
+pub(crate) static DECLARED_DOWNLOADS: crate::scan_fs::catalog::facts::FactDecl<String> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "cmake-declared-downloads",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: Some(declared_downloads_json),
+    };
+
 impl DownloadCoverage {
     /// Sorted-key JSON, or `None` when no download was read.
     pub(crate) fn wire(&self) -> Option<String> {

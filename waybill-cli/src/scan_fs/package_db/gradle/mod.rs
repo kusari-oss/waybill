@@ -96,7 +96,7 @@ pub(crate) static SCAN_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<ladder:
     crate::scan_fs::catalog::facts::FactDecl {
         id: "gradle-scan-summary",
         rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
-        to_json: scan_summary_json,
+        to_json: Some(scan_summary_json),
     };
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.

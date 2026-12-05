@@ -1,0 +1,1 @@
+waybill::scan_fs::package_db::git_submodule: git is unavailable; no submodule is pinned reader="git-submodule" reason=git not found

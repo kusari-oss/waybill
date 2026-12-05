@@ -86,6 +86,8 @@ pub(crate) fn build(
         no_binary_scan: None,
         gradle: &gradle_options,
         offline: crate::scan_fs::catalog::context::offline_from_env(),
+        include_vendored: crate::scan_fs::catalog::context::include_vendored_from_env(),
+        inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
     })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 

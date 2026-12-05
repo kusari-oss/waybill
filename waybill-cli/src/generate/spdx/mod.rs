@@ -498,6 +498,7 @@ mod tests {
                 cataloger: "npm",
                 reason,
                 file: Some("legacy/package-lock.json".to_string()),
+                input: None,
                 ecosystems: vec!["npm"],
             }]
         };
@@ -566,11 +567,50 @@ mod tests {
             assert!(!doc.contains(r#""completeness": "complete""#) && !doc.contains(r#""completeness":"complete""#), "SPDX 3 still claims a complete relationship");
         }
 
+        // Spec 1693: a cataloger that ran without an input. Its results
+        // are in the document, so it is not listed as failed.
+        let ran_without = render(&[CatalogFailure {
+            cataloger: "npm",
+            reason: Reason::InputUnavailable,
+            file: None,
+            input: Some("waybill-fixture-producer"),
+            ecosystems: vec!["npm"],
+        }]);
+        for (format, doc) in ["cyclonedx", "spdx-2.3", "spdx-3"].iter().zip(&ran_without) {
+            assert!(doc.contains("waybill:cataloger-failures"), "{format}: no C255 row");
+            for part in ["input-unavailable", "waybill-fixture-producer"] {
+                assert!(doc.contains(part), "{format}: the record lacks {part}");
+            }
+            assert!(doc.contains("cataloger-input-unavailable: npm"), "{format}: no reason code");
+            assert!(!doc.contains("cataloger-failed"), "{format}: a cataloger that ran reported as failed");
+        }
+        assert_eq!(cdx_claims(&ran_without[0]), (s(&["unknown"]), "unknown".to_string(), "unknown".to_string()));
+        assert!(
+            !ran_without[2].contains(r#""completeness": "complete""#) && !ran_without[2].contains(r#""completeness":"complete""#),
+            "SPDX 3 still claims a complete relationship"
+        );
+        // With a known gap beside it, `unknown` still wins, and each
+        // cataloger is under its own code.
+        let mut both = lost(Reason::UnsupportedLockfileVersion).to_vec();
+        both.push(CatalogFailure {
+            cataloger: "waybill-fixture-consumer",
+            reason: Reason::InputUnavailable,
+            file: None,
+            input: Some("npm"),
+            ecosystems: vec![],
+        });
+        let both = render(&both);
+        assert_eq!(cdx_claims(&both[0]).2, "unknown");
+        assert!(both[0].contains("cataloger-input-unsupported: npm") && both[0].contains("cataloger-input-unavailable: waybill-fixture-consumer"));
+
         // Control: no loss.
         let clean = render(&[]);
         for (format, doc) in ["cyclonedx", "spdx-2.3", "spdx-3"].iter().zip(&clean) {
             assert!(!doc.contains("waybill:cataloger-failures"), "{format}: a C255 row with no loss");
-            assert!(!doc.contains("cataloger-failed") && !doc.contains("cataloger-input-unsupported"), "{format}: a reason code with no loss");
+            assert!(
+                !doc.contains("cataloger-failed") && !doc.contains("cataloger-input-unsupported") && !doc.contains("cataloger-input-unavailable"),
+                "{format}: a reason code with no loss"
+            );
         }
         assert_eq!(cdx_claims(&clean[0]), (s(&["complete"]), "complete".to_string(), "complete".to_string()));
         assert!(clean[2].contains(r#""completeness": "complete""#) || clean[2].contains(r#""completeness":"complete""#), "control: SPDX 3 claims a complete relationship");

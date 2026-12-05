@@ -182,7 +182,40 @@ fn on_pip_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 }
 
 /// Build the `ReaderRegistration` for this reader.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+/// Spec 1693: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct PipCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for PipCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::PIP
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["pypi"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(
+            ctx.root,
+            extract_paths(registration),
+            ctx.include_dev,
+            ctx.exclude_set,
+        )))
+    }
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/pyproject.toml",
         "**/poetry.lock",
@@ -202,7 +235,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
 }
 
 /// Extract the accumulated per-scan state via `std::mem::take`.
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> PipDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> PipDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return PipDiscoveredPaths::default();
     };
@@ -276,7 +309,7 @@ pub fn read(
 /// with the pre-milestone `read()` via defensive sort of project_roots
 /// before iteration (so lexicographic order of processing is stable
 /// regardless of walker vs safe_walk entry-point).
-pub(crate) fn finalize(
+fn finalize(
     rootfs: &Path,
     paths: PipDiscoveredPaths,
     include_dev: bool,

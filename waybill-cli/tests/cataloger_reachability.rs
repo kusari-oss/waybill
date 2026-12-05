@@ -80,15 +80,48 @@ fn sources() -> Vec<(PathBuf, String)> {
 }
 
 #[test]
-fn the_migrated_list_is_the_expected_twenty() {
+fn the_migrated_list_is_the_expected_twenty_four() {
     assert_eq!(
         migrated(),
         [
-            "bazel", "cargo", "cocoapods", "composer", "conan", "dart", "elixir", "erlang", "gem",
-            "gradle", "haskell", "kotlin_dsl", "nix", "npm", "nuget", "pants_jvm", "pants_shell",
-            "scala", "swift", "vcpkg",
+            "bazel", "cargo", "cmake", "cocoapods", "composer", "conan", "dart", "elixir", "erlang", "gem",
+            "git_submodule", "gradle", "haskell", "installed_lib", "kotlin_dsl", "nix", "npm", "nuget",
+            "pants_jvm", "pants_shell", "pip", "scala", "swift", "vcpkg",
         ]
     );
+}
+
+/// Spec 1693 (SC-004): the four readers' eight fields left the pilot's
+/// hand-carried output (18 fields before).
+#[test]
+fn the_pilot_output_has_ten_fields() {
+    let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
+    let body = text.split("struct SharedPilotOutput {").nth(1).unwrap().split("\n}\n").next().unwrap();
+    let fields: Vec<&str> = body
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with("//") && l.contains(": ") && l.ends_with(','))
+        .filter_map(|l| l.split(':').next())
+        .collect();
+    assert_eq!(fields.len(), 10, "{fields:?}");
+    for gone in ["pip", "cmake", "cmake_fetches", "git_submodule", "git_submodule_dirs", "installed_lib"] {
+        assert!(!fields.contains(&gone), "{gone} is still carried by hand");
+    }
+}
+
+/// Spec 1693: the CMake reader takes `--include-vendored` from the
+/// `CatalogContext`; the variable is named only where the context is built
+/// and where the scan command sets it.
+#[test]
+fn the_vendored_flag_is_read_in_one_place() {
+    let name = "\"WAYBILL_INCLUDE_VENDORED\"";
+    let mut readers: Vec<String> = sources()
+        .into_iter()
+        .filter(|(_, text)| text.contains(name))
+        .map(|(p, _)| p.strip_prefix(src()).unwrap().display().to_string())
+        .collect();
+    readers.sort();
+    assert_eq!(readers, ["cli/scan_cmd.rs", "scan_fs/catalog/context.rs"], "{readers:?}");
 }
 
 /// Spec 1690 (FR-014, SC-007): the gradle reader takes its options from

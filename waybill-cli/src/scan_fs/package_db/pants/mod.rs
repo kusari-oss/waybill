@@ -422,7 +422,7 @@ pub(crate) static RESOLVE_PART: crate::scan_fs::catalog::facts::FactDecl<Resolve
     crate::scan_fs::catalog::facts::FactDecl {
         id: "pants-resolve-part",
         rule: crate::scan_fs::catalog::facts::Rule::KeepAll,
-        to_json: resolve_part_json,
+        to_json: Some(resolve_part_json),
     };
 
 impl PantsResolveSummary {

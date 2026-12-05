@@ -399,6 +399,7 @@ mod tests {
             cataloger,
             reason: crate::scan_fs::catalog::Reason::UnsupportedLockfileVersion,
             file: file.map(str::to_string),
+            input: None,
             ecosystems: vec!["npm"],
         };
         parent.cataloger_failures.push(failure("waybill-fixture-outer", Some("package-lock.json")));
