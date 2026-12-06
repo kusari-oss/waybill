@@ -140,6 +140,15 @@ mod tests {
         assert!(last_claimer.is_some() && last_claimer < first_reader, "{last_claimer:?} {first_reader:?}");
     }
 
+    /// Spec 1697: the Helm reader emits three package types, and a chart
+    /// that cannot be read withholds the completeness claim for each. No
+    /// other reader emits `docker` or `oci`, so no document shows the
+    /// difference today; the declaration is pinned here.
+    #[test]
+    fn the_helm_cataloger_covers_charts_and_both_image_types() {
+        assert_eq!(helm::HelmCataloger.covers(), ["helm", "docker", "oci"]);
+    }
+
     /// Spec 1692 (FR-008): a failed cataloger's completeness claims are
     /// withheld for what it declares, so each built-in declares something.
     #[test]

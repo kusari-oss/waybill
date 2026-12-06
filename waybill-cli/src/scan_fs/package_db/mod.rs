@@ -4586,6 +4586,51 @@ mod catalog_tests {
         assert_eq!(coord.artifact, "waybill-fixture-app");
     }
 
+    /// Spec 1697 (FR-008): the entries of the three readers moved in that
+    /// slice join the list where they did when `read_all` called the
+    /// readers itself. Documents sort components, so only the entry list
+    /// shows this.
+    #[test]
+    fn the_last_readers_entries_keep_their_places() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let copy = |rel: &str, to: &str| {
+            let to = root.join(to);
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            std::fs::copy(fixtures.join(rel), to).unwrap();
+        };
+        write(root, "var/lib/opkg/status", "Package: waybill-fixture-opkg\nVersion: 1.0\nArchitecture: all\nStatus: install user installed\n");
+        copy(
+            "golden_inputs/yocto_manifest_basic/build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest",
+            "build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest",
+        );
+        write(root, "requirements.txt", "waybill-fixture-pylib==1.2.3\n");
+        copy("pants_namespace_collision/pants.toml", "pants.toml");
+        copy("pants_namespace_collision/3rdparty/python/default.lock", "3rdparty/python/default.lock");
+        copy("pants_namespace_collision/3rdparty/jvm/default.lock", "3rdparty/jvm/default.lock");
+        write(root, "Chart.yaml", "apiVersion: v2\nname: waybill-fixture-chart\nversion: 1.2.3\n");
+        write_jar(root, "app/waybill-fixture-free.jar", "waybill-fixture-free");
+        let exclude = exclude_path::ExclusionSet::default();
+        let r = read_all(&ctx(root, &exclude, false)).unwrap();
+        let at = |what: &str, found: Option<usize>| found.unwrap_or_else(|| panic!("no {what}: {:?}", purls(&r)));
+        let by_mechanism = |tier: &str, eco: &str| {
+            r.entries.iter().position(|e| e.purl.ecosystem() == eco && e.source_path.contains(tier))
+        };
+        let order = [
+            at("opkg database", by_mechanism("var/lib/opkg/status", "opkg")),
+            at("yocto manifest", by_mechanism("waybill-fixture-image.manifest", "opkg")),
+            at("pip", by_mechanism("requirements.txt", "pypi")),
+            at("pants", by_mechanism("3rdparty/python/default.lock", "pypi")),
+            at("pants_jvm", by_mechanism("3rdparty/jvm/default.lock", "maven")),
+            at("helm", r.entries.iter().position(|e| e.purl.ecosystem() == "helm")),
+            at("maven", by_mechanism("waybill-fixture-free.jar", "maven")),
+        ];
+        assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} in {:?}", purls(&r));
+        assert_eq!(r.diagnostics.helm_extraction_mode, Some(HelmExtractionMode::Unrendered));
+        assert!(r.diagnostics.pants_resolve_summary.is_some());
+    }
+
     /// A registry that cannot be built loses every cataloger. That was a
     /// warning and a document that said nothing; each is recorded.
     #[test]

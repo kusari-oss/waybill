@@ -77,8 +77,8 @@
 
 ## Phase 7: Polish and verification
 
-- [ ] T028 Write `M/mutate.py` (as spec 1696's) and run mutations on: each of the three catalogers returning no entries; the pants part not returned; the pants cataloger listed after `PantsJvmCataloger`; the Helm extraction-mode fact not returned; `read_all` not copying it; the render setting ignored (always off, always on); the timeout ignored; each chart-reading error swallowed; the record's file dropped; a failed render returned as an error; the flag's warning removed; entries of each of the three taken at another place. Record results in `M/mutations.md`; a survivor gets a test or a written reason
-- [ ] T029 [P] Docs: `docs/architecture/scanning.md` (no reader is called directly; Helm's options and error; the flag), `CHANGELOG.md` (`### Fixed` for the Helm record and the flag's help, `### Changed` for the move), one `CLAUDE.md` line by hand
+- [x] T028 Write `M/mutate.py` (as spec 1696's) and run mutations on: each of the three catalogers returning no entries; the pants part not returned; the pants cataloger listed after `PantsJvmCataloger`; the Helm extraction-mode fact not returned; `read_all` not copying it; the render setting ignored (always off, always on); the timeout ignored; each chart-reading error swallowed; the record's file dropped; a failed render returned as an error; the flag's warning removed; entries of each of the three taken at another place. Record results in `M/mutations.md`; a survivor gets a test or a written reason
+- [x] T029 [P] Docs: `docs/architecture/scanning.md` (no reader is called directly; Helm's options and error; the flag), `CHANGELOG.md` (`### Fixed` for the Helm record and the flag's help, `### Changed` for the move), one `CLAUDE.md` line by hand
 - [ ] T030 Confirm `git diff 18f4e022 -- Cargo.lock Cargo.toml waybill-cli/Cargo.toml` is empty (FR-017); run `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate (`quickstart.md`); read `target/gate/prepr.log` for the pass line and the nextest summary; a golden that fails and was not named in T008 is recorded in `M/predictions.md` before it is regenerated
 - [ ] T031 Privacy-grep every added line and file name; commit; push; open the PR (Refs #1483, #1865, #1863; AI-drafting line; no @-mentions)
 - [ ] T032 Dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, confirm `Scanned commit:` is the branch head, `cmp` all 87 goldens against the committed ones, and post the result on the PR
@@ -100,3 +100,14 @@ T003, T004 and T006 can be written together (measurement documents, read-only on
 ## Implementation strategy
 
 MVP is phases 1 to 3: the three readers behind the interface with no document changed. US2 is the one deliberate document change and is predicted in phase 2. US3 and US4 finish the removal. One PR at the end, after one gate run.
+
+## As done (differences from the task text)
+
+- **T004**: only two error kinds reach the caller, both about the root `Chart.yaml`. A lock file or packaged subchart that cannot be read is handled inside the reader. So the question of which file to name for a subchart (T009, T019) did not arise; the cataloger still maps every variant's path, and the dispatcher drops one outside the root.
+- **T007**: the Yocto and pants trees are copies of fixtures already in this repository. The baselines mask the temporary directory a packaged subchart is unpacked into, which is in the document at the base commit (found; `measurements/readers.md`).
+- **T013, T014, T016, T019, T022, T025**: done in two edits and compared after each, not task by task.
+- **T015**: the timeout's five unit tests became one table test in `catalog/context.rs`, with the same five values and two more.
+- **T016**: `helm::read` returns `Option<(entries, mode)>` and its typed error, so the cataloger can name the file.
+- **T017**: the merged-summary check is the `pants-pex-and-jvm` baseline and `the_last_readers_entries_keep_their_places`; no separate unit test of part order was added, because the merge does not depend on it (`measurements/pants-merge.md`).
+- **T023**: the migrated list has 40 entries of 39 module names (`yocto` holds two catalogers).
+- **T027**: six documentation passages said the flag enables a reader; all were corrected (`docs/ecosystems.md`, `docs/user-guide/cli-reference.md` twice, `docs/user-guide/configuration.md` twice, `README.md`, `docs/architecture/scanning.md`).

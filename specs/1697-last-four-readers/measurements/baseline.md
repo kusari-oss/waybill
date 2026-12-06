@@ -17,6 +17,10 @@ Every scan is `--offline --no-deep-hash`, with an empty `PATH` (so no `helm`), a
 | `helm-chart-flag` | a packaged chart given with `--helm-chart` | Helm components |
 | `other` | a `requirements.txt` | nothing from the four readers, neither document-scope statement, no warning |
 
+## After the move
+
+All ten baselines byte-identical with the three readers moved and the stub deleted (commit `14134740`).
+
 ## Masked
 
 The directory a packaged subchart is unpacked into has a random name and is in the document at the base commit (`readers.md`, "Found"). Baselines replace it with `<subchart>`, as they replace the scan root and the archive scratch directory.

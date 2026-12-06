@@ -53,6 +53,15 @@ The root is the placeholder with `lost-catalogers: ["helm"]` (spec 1695: a failu
 
 A scan with the flag, or with `WAYBILL_INCLUDE_LEGACY_RPMDB=1`: the same three documents as without it, exit 0, and one more WARN saying the flag has no effect. A command that does not scan: no such warning.
 
+## Result
+
+P1 to P7 hold in every field predicted, in the three formats, on the first run of the tests (`waybill-cli/tests/last_four_readers.rs`, the tests under "User Story 2" and "User Story 4"). The changed documents are saved as `*-after` baselines. No base-commit baseline file was changed.
+
 ## Mismatches
 
-Recorded here after the code, before either the prediction or the code is changed.
+None.
+
+## Thin spots
+
+- "A command that does not scan logs no such warning" is tested with `sbom --help` given the flag. The warning is logged in one place, where a scan starts, so the test cannot fail unless the warning moves; it is a guard, not a measurement.
+- The mode-000 `Chart.yaml` case (`helm-errors.md` row 4) was run by hand at the base commit and has no test of its own; it raises the same error kind as the not-text case, which does.
