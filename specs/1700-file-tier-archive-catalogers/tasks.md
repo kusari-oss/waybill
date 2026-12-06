@@ -142,10 +142,10 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T038 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`.
 - [X] T039 Release timing on the branch: run `measurements/timing.sh` base against branch on both trees and record the result in `measurements/timing.md`. The branch's median must fall within the base's minimum-to-maximum range. On a miss, repeat with ten runs each before looking for a cause.
 - [X] T040 Privacy check of every added line and file name. No host path goes in a committed file, and `git diff 890c212 -- Cargo.lock '*Cargo.toml'` must be empty (FR-018).
-- [ ] T041 Run the gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md), then read `target/gate/prepr.log`.
-- [ ] T042 Open the PR (Refs #1483) and wait for every CI lane.
+- [X] T041 Run the gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md), then read `target/gate/prepr.log`.
+- [X] T042 Open the PR (Refs #1483) and wait for every CI lane.
 - [ ] T043 Corpus: run `gh workflow run public-corpus.yml -f branch=1700-file-tier-archive-catalogers -f regen_goldens=true`. Verify `Scanned commit:`, `cmp` all corpus goldens, and post the result on the PR.
-- [ ] T044 File the found-not-changed issues the measurement confirmed (research R7: D3's counters, the rescan's exclusions), with synthetic repros and the attribution line.
+- [X] T044 File the found-not-changed issues the measurement confirmed (research R7: D3's counters, the rescan's exclusions), with synthetic repros and the attribution line.
 - [ ] T045 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1700-file-tier-archive-catalogers`.
 
 ## Dependencies

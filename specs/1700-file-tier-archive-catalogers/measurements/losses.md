@@ -16,6 +16,6 @@ Each prediction was written before the run. Runs use the base release binary (`w
 
 ## Result
 
-**No whole loss of either tier is unrecorded, except the unreadable scan root.** That one is not specific to either tier: the whole scan sees nothing and claims `complete`. A record naming only the file tier would be wrong, and so would one naming every cataloger, because the dispatcher never sees a failure. It is found, not changed, and filed as its own issue (T044). FR-012 therefore adds no record in this spec, and no document changes on its account.
+**No whole loss of either tier is unrecorded, except the unreadable scan root.** That one is not specific to either tier: the whole scan sees nothing and claims `complete`. A record naming only the file tier would be wrong, and so would one naming every cataloger, because the dispatcher never sees a failure. It is found, not changed, and filed as #1879. FR-012 therefore adds no record in this spec, and no document changes on its account.
 
 A panic in either part ends the scan, as it does today. It was not measured.
