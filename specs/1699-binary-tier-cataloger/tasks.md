@@ -56,17 +56,17 @@ No source file under `waybill-cli/src` changes in this phase.
 ## Phase 5: User Story 3 — a lost binary tier is in the document (P3)
 
 - [X] T028 [US3] Test in `waybill-cli/tests/binary_tier_cataloger.rs`: `lost-claimer` records the binary tier with `input-unavailable` and the lost reader as input, in three formats, and differs from its base baseline in nothing else (compared with the prediction); control: the same tree with a readable database has no such entry. The same for `lost-claimer-no-binary`. `lost-claimer-no-binary-scan-all` has no such entry and is byte-identical to its base baseline
-- [ ] T029 [US3] For each whole-tier loss T006 found: the recorded entry, its test and its predicted document. If none was found, state in `measurements/losses.md` the search and its result, and that no document changes
+- [X] T029 [US3] For each whole-tier loss T006 found: the recorded entry, its test and its predicted document. If none was found, state in `measurements/losses.md` the search and its result, and that no document changes
 - [X] T030 [US3] `docs/reference/sbom-format-mapping.md` (C255: the binary tier is among the catalogers recorded as having run without claims) and `docs/architecture/scanning.md` (the tier is a cataloger; what `scan_path` still does)
 
 ## Phase 6: Polish
 
-- [ ] T031 Baselines as tests for every tree, with `lost-claimer`'s saved again after the change; three scans identical; three formats hold the same packages, in `waybill-cli/tests/binary_tier_cataloger.rs`
-- [ ] T032 Mutations in `measurements/mutate.py`, results in `measurements/mutations.md`: the cataloger returns no entries; returns each fact empty (four); `read_all` does not take the tier's entries apart; `scan_path` does not append them; each join not fed (three); `os_claims` empty for the tier; `claims` empty for the tier; `RECORD` owners not read; installed-library records not read; each of the three computed values wrong; `include_test_binaries` ignored and always on; the tier added to `BUILTIN_CATALOGERS`; the tier not listed in `SCAN_CATALOGERS`; `--no-binary-scan=all` ignored. Every survivor gets a test or a written reason
+- [X] T031 Baselines as tests for every tree, with `lost-claimer`'s saved again after the change; three scans identical; three formats hold the same packages, in `waybill-cli/tests/binary_tier_cataloger.rs`
+- [X] T032 Mutations in `measurements/mutate.py`, results in `measurements/mutations.md`: the cataloger returns no entries; returns each fact empty (four); `read_all` does not take the tier's entries apart; `scan_path` does not append them; each join not fed (three); `os_claims` empty for the tier; `claims` empty for the tier; `RECORD` owners not read; installed-library records not read; each of the three computed values wrong; `include_test_binaries` ignored and always on; the tier added to `BUILTIN_CATALOGERS`; the tier not listed in `SCAN_CATALOGERS`; `--no-binary-scan=all` ignored. Every survivor gets a test or a written reason
 - [X] T033 [P] `CHANGELOG.md` entry under `[Unreleased]`
 - [X] T034 [P] `CLAUDE.md` "Recent Changes" line, by hand (do not run `update-agent-context.sh`)
-- [ ] T035 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
-- [ ] T036 Privacy check of every added line and file name; no host path in a committed file; `git diff 1593b881 -- Cargo.lock '*Cargo.toml'` is empty (FR-017)
+- [X] T035 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
+- [X] T036 Privacy check of every added line and file name; no host path in a committed file; `git diff 1593b881 -- Cargo.lock '*Cargo.toml'` is empty (FR-017)
 - [ ] T037 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`
 - [ ] T038 Open the PR (Refs #1483); wait for every CI lane
 - [ ] T039 Corpus: `gh workflow run public-corpus.yml -f branch=1699-binary-tier-cataloger -f regen_goldens=true`; verify `Scanned commit:`; `cmp` all 87 goldens; post the result on the PR

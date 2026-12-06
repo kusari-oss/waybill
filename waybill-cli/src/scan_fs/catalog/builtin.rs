@@ -158,7 +158,7 @@ mod tests {
         let tier = crate::scan_fs::walk_registry::ReaderId::BINARY_TIER;
         assert!(BUILTIN_CATALOGERS.iter().all(|c| c.id() != tier), "the default list holds the binary tier");
         assert_eq!(SCAN_CATALOGERS.len(), BUILTIN_CATALOGERS.len() + 1);
-        let last = SCAN_CATALOGERS.last().unwrap();
+        let last = SCAN_CATALOGERS[SCAN_CATALOGERS.len() - 1];
         assert_eq!(last.id(), tier);
         assert!(last.reads_claims());
         assert_eq!(last.claims(), crate::scan_fs::catalog::ClaimKind::None);

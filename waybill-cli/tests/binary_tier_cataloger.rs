@@ -566,14 +566,6 @@ fn completeness(run: &Run) -> (String, String) {
     )
 }
 
-/// The root the document states.
-fn root_purl(run: &Run) -> String {
-    run.cdx["metadata"]["component"]["purl"].as_str().unwrap_or_default().to_string()
-}
-
-const UNNAMED: How<'static> = How { extra: &[], env: &[], unnamed: true };
-
-
 const fn with(extra: &'static [&'static str]) -> How<'static> {
     How { extra, env: &[], unnamed: false }
 }
@@ -723,4 +715,27 @@ fn the_test_binaries_setting_reaches_the_tier() {
     assert!(has(&scan(&root, with(&["--include-test-binaries"])).cdx, core));
     let by_variable = How { extra: &[], env: &[("WAYBILL_INCLUDE_TEST_BINARIES", "1")], unnamed: false };
     assert!(has(&scan(&root, by_variable).cdx, core));
+}
+
+/// A tree in which an OS package database claims files is an installed
+/// system: a binary under a test-input directory is reported, not
+/// skipped (#1524, spec 1541). The tier decides this from the OS claims
+/// it is handed.
+#[test]
+fn a_tree_with_an_os_package_database_keeps_its_test_input_binaries() {
+    let core = "pkg:generic/waybill-fixture-core";
+    let (_d, root) = tree(|r| {
+        test_input_dir_tree(r);
+        dpkg_db(r, &[OWNED_TOOL]);
+        executable(r, OWNED_TOOL, &elf(OWNED_TOOL));
+    });
+    let run = scan(&root, How::default());
+    assert!(has(&run.cdx, "pkg:deb/"), "control: the dpkg reader ran and claimed a file");
+    assert!(has(&run.cdx, core), "{:?}", purls(&run.cdx));
+    assert_eq!(prop(&run.cdx["metadata"], "waybill:binary-scan-skipped-test-inputs"), None);
+    // Control: the same tree without the database skips it.
+    let (_t, plain) = tree(test_input_dir_tree);
+    let run = scan(&plain, How::default());
+    assert!(!has(&run.cdx, core));
+    assert_eq!(prop(&run.cdx["metadata"], "waybill:binary-scan-skipped-test-inputs"), Some("1"));
 }

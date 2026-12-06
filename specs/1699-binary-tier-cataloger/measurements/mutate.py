@@ -27,6 +27,11 @@ U = ["s1699"]
 T = ["--test", "binary_tier_cataloger"]
 MORE = ["--test", "python_owned_binaries", "--test", "binary_test_inputs", "--test", "os_readers_on_trait"]
 REACH = ["--test", "cataloger_reachability"]
+# The tests of the specs whose values the tier computes: embedded source
+# paths and bundled trees (1534, 1687), installed-tree test scope (1533),
+# the per-prefix test-input rule (1541).
+EMB = ["--test", "installed_lib_embedded_paths", "--test", "nested_vendored_trees"]
+SCOPE = ["--test", "installed_test_scope", "--test", "binary_test_inputs", "--test", "orphan_explanations"]
 ALL = U + T
 FACTS = """            .with_fact(&OWNED, owned_binaries)
             .with_fact(&ARCHIVES, archives)
@@ -43,7 +48,7 @@ M = [
      "            .with_fact(&ARCHIVES, archives)", "            .with_fact(&ARCHIVES, { let _ = archives; Default::default() })", ALL),
     ("M4 the embedded-path findings are returned empty", BIN,
      "            .with_fact(&EMBEDDED_FINDINGS, findings)", "            .with_fact(&EMBEDDED_FINDINGS, { let _ = findings; Default::default() })",
-     ALL + ["--test", "binary_source_paths"]),
+     ALL + EMB),
     ("M5 the skipped test inputs are returned empty", BIN,
      "            .with_fact(&TEST_INPUTS, TestInputsOutcome { skipped, installed_tree }))",
      "            .with_fact(&TEST_INPUTS, TestInputsOutcome { skipped: { let _ = skipped; Vec::new() }, installed_tree }))", ALL + MORE),
@@ -59,7 +64,7 @@ M = [
     ("M10 scan_path drops the embedded-path findings", OUTER,
      "        let embedded_findings = binary_tier.embedded_findings;",
      "        let embedded_findings: std::collections::BTreeMap<String, binary::embedded_paths::EmbeddedPathFinding> = { let _ = binary_tier.embedded_findings; Default::default() };",
-     ALL + ["--test", "binary_source_paths"]),
+     ALL + EMB),
     ("M11 scan_path drops the skipped test inputs", OUTER,
      "            binary_test_inputs_skipped = outcome.skipped;", "            let _ = outcome.skipped;", ALL + MORE),
     ("M12 the tier is handed no OS claims", DISPATCH,
@@ -72,19 +77,19 @@ M = [
     ("M15 the tier does not read the RECORD owners", BIN,
      "            Input::Present(owners) => owners,", "            Input::Present(_) => &no_owners,", ALL + MORE),
     ("M16 the tier does not read the installed-library records", BIN,
-     "            Input::Present(records) => records,", "            Input::Present(_) => &no_records,", ALL + MORE + ["--test", "binary_source_paths", "--test", "installed_record_scope"]),
+     "            Input::Present(records) => records,", "            Input::Present(_) => &no_records,", ALL + MORE + EMB + SCOPE),
     ("M17 a tree with OS claims is not an installed system", BIN,
      "    if !os_claims.paths.is_empty() || resolve::has_installed_record(records, root, os_claims) {",
-     "    if resolve::has_installed_record(records, root, os_claims) {", ALL + MORE + ["--test", "installed_record_scope"]),
+     "    if resolve::has_installed_record(records, root, os_claims) {", ALL + MORE + SCOPE),
     ("M18 test inputs are skipped although an OS package database claims files", BIN,
      "            && ctx.os_claims.paths.is_empty()\n            && !ctx.include_test_binaries;",
-     "            && !ctx.include_test_binaries;", ALL + MORE),
+     "            && !ctx.include_test_binaries;", ALL + MORE + SCOPE),
     ("M19 the installed prefixes are empty", BIN,
      "        let installed_prefixes = installed_lib::resolve::installed_prefixes(records, ctx.root, &os);",
-     "        let installed_prefixes: Vec<std::path::PathBuf> = { let _ = &os; Vec::new() };", ALL + MORE),
+     "        let installed_prefixes: Vec<std::path::PathBuf> = { let _ = &os; Vec::new() };", ALL + MORE + SCOPE),
     ("M20 the embedded-path names are empty", BIN,
      "        let embedded_names = installed_lib::resolve::versioned_names(records, ctx.root, &os);",
-     "        let embedded_names: std::collections::BTreeSet<String> = Default::default();", ALL + ["--test", "binary_source_paths"]),
+     "        let embedded_names: std::collections::BTreeSet<String> = Default::default();", ALL + EMB),
     ("M21 --include-test-binaries is ignored", BIN,
      "            && !ctx.include_test_binaries;", "            && true;", ALL + MORE),
     ("M22 --include-test-binaries is always on", CONTEXT,

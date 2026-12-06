@@ -343,6 +343,10 @@ pub struct DbScanResult {
     /// reader. Each claim is inserted in raw form + parent-canonical
     /// form so the walker's path matches against either representation
     /// on usrmerged rootfs.
+    // Spec 1699: the binary tier was this field's one reader outside tests,
+    // and now reads the same value through the catalog context. It stays
+    // part of `read_all`'s result, which the unit tests check.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub claimed_paths: std::collections::HashSet<std::path::PathBuf>,
     /// (device, inode) pairs of every claimed file that exists at
     /// claim-insert time. Provides symlink-robust matching that closes
@@ -350,6 +354,10 @@ pub struct DbScanResult {
     /// output-form differences, and multiarch path quirks. If the
     /// walker's binary and a claim share (dev, ino), they're the same
     /// physical file — no path-level reasoning required.
+    // Spec 1699: the binary tier was this field's one reader outside tests,
+    // and now reads the same value through the catalog context. It stays
+    // part of `read_all`'s result, which the unit tests check.
+    #[cfg_attr(not(test), allow(dead_code))]
     #[cfg(unix)]
     pub claimed_inodes: std::collections::HashSet<(u64, u64)>,
     /// #1531 (spec 1531, research R3): the claims made by an OS package
@@ -364,6 +372,10 @@ pub struct DbScanResult {
     /// Spec 1536 (#1567): pip `RECORD` claims, held apart from
     /// `claimed_paths`. They name the owning `.dist-info` and do not stop
     /// binary analysis; see `scan_fs::binary::owned`.
+    // Spec 1699: the binary tier was this field's one reader outside tests,
+    // and now reads the same value through the catalog context. It stays
+    // part of `read_all`'s result, which the unit tests check.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub record_owners: pip::RecordOwners,
     /// Feature 005 — non-fatal diagnostics collected during `read_all`.
     /// Surfaced into the SBOM's `metadata.properties` so consumers can
