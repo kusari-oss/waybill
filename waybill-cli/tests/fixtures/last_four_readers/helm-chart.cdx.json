@@ -1,0 +1,371 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"\"}",
+            "location": "templates/deployment.yaml"
+          }
+        ]
+      },
+      "name": "registry.example.invalid/waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"templates/deployment.yaml\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "helm-template-image-ref"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "helm-template-image-ref"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"templates\"]"
+        }
+      ],
+      "purl": "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3",
+      "type": "library",
+      "version": "1.2.3"
+    },
+    {
+      "bom-ref": "pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"\"}",
+            "location": "templates/deployment.yaml"
+          }
+        ]
+      },
+      "name": "__PLACEHOLDER_0__:__PLACEHOLDER_1__",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"templates/deployment.yaml\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "helm-template-image-ref"
+        },
+        {
+          "name": "waybill:image-ref-raw",
+          "value": "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        },
+        {
+          "name": "waybill:image-ref-unresolved",
+          "value": "true"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "helm-template-image-ref"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"templates\"]"
+        }
+      ],
+      "purl": "pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-dep",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable"
+        }
+      ],
+      "purl": "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6",
+      "type": "library",
+      "version": "4.5.6"
+    },
+    {
+      "bom-ref": "pkg:helm/local/waybill-fixture-chart@1.2.3",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "Chart.yaml"
+          }
+        ]
+      },
+      "name": "waybill-fixture-chart",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"Chart.yaml\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:helm/local/waybill-fixture-chart@1.2.3",
+      "type": "library",
+      "version": "1.2.3"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6",
+        "pkg:helm/local/waybill-fixture-chart@1.2.3"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3",
+        "pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__",
+        "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6",
+        "pkg:helm/local/waybill-fixture-chart@1.2.3"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:helm/local/waybill-fixture-chart@1.2.3"
+    },
+    {
+      "dependsOn": [
+        "pkg:docker/registry.example.invalid/waybill-fixture-app@1.2.3",
+        "pkg:generic/__PLACEHOLDER_0_____PLACEHOLDER_1__",
+        "pkg:helm/charts.example.invalid/waybill-fixture-dep@4.5.6",
+        "pkg:helm/local/waybill-fixture-chart@1.2.3"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":4,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: docker, generic, helm"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\",\"templates\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      },
+      {
+        "name": "waybill:image-extraction-completeness",
+        "value": "partial"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

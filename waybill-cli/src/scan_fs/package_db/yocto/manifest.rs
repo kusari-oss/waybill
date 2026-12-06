@@ -208,6 +208,36 @@ fn build_opkg_purl(name: &str, version: &str, arch: &str) -> Option<Purl> {
     .ok()
 }
 
+/// Spec 1697: the Yocto image-manifest reader as a cataloger. The one way a scan runs it.
+pub(crate) struct YoctoManifestCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for YoctoManifestCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["opkg"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // It reads one fixed place under the root and has no whole-reader
+        // failure: a manifest that cannot be read is skipped with a warning.
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(read(ctx.root)))
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {

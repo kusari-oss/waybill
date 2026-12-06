@@ -1,0 +1,1 @@
+waybill::scan_fs::package_db::helm: helm-render failed; falling back to unrendered extraction error=`helm` binary not found on $PATH chart_dir=<root>

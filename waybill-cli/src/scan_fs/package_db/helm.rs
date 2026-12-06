@@ -45,7 +45,7 @@ use serde::Deserialize;
 
 use waybill_common::types::purl::Purl;
 
-use super::{HelmExtractionMode, PackageDbEntry, ScanDiagnostics};
+use super::{HelmExtractionMode, PackageDbEntry};
 
 // -----------------------------------------------------------------
 // Milestone 203 (#553) — `--helm-render` subprocess types + helper.
@@ -70,23 +70,22 @@ pub(super) enum HelmRenderError {
     IoError(#[from] std::io::Error),
 }
 
-/// Milestone 203 (FR-002): read `WAYBILL_HELM_RENDER_TIMEOUT_SECS` env
-/// var, parse as `u64`, clamp to `[1, 3600]`, default to 60. Silent
-/// clamp semantics per research R4 — matches m173/m089 env-var handling
-/// posture (parse-fail or out-of-range value silently falls back to
-/// default rather than aborting the scan for an operator override
-/// experiment).
-fn resolve_render_timeout() -> Duration {
-    const DEFAULT_SECS: u64 = 60;
-    const MIN_SECS: u64 = 1;
-    const MAX_SECS: u64 = 3600;
-    let secs = std::env::var("WAYBILL_HELM_RENDER_TIMEOUT_SECS")
-        .ok()
-        .and_then(|s| s.parse::<u64>().ok())
-        .map(|n| n.clamp(MIN_SECS, MAX_SECS))
-        .unwrap_or(DEFAULT_SECS);
-    Duration::from_secs(secs)
+/// Spec 1697: the Helm reader's options. Built once per scan from the
+/// environment in `catalog/context.rs`; this file reads no variable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HelmOptions {
+    /// Whether to shell out to `helm template` (`--helm-render`).
+    pub render: HelmRenderMode,
+    /// How long one `helm template` run may take (milestone 203, FR-002).
+    pub timeout: Duration,
 }
+
+/// The render timeout when nothing sets one.
+pub(crate) const DEFAULT_RENDER_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// No rendering, the default timeout: a context built outside a scan.
+#[cfg(test)]
+pub static HELM_OPTIONS_OFF: HelmOptions = HelmOptions { render: HelmRenderMode::Off, timeout: DEFAULT_RENDER_TIMEOUT };
 
 /// Cap the first `max_lines` lines of a UTF-8-lossy stderr byte buffer
 /// per m188 FR-018 (secrets guard). Prevents kubeconfig / secret leakage
@@ -411,16 +410,22 @@ pub(crate) enum HelmParseError {
 ///      refs from `templates/*.yaml` + `crds/*.yaml`.
 ///   3. Phase D — convert `HelmComponent`s to `PackageDbEntry`s.
 #[allow(dead_code)] // wired into read_all in T016
-pub fn read(
+///
+/// The chart at `rootfs`: its components and how its image references
+/// were extracted. `Ok(None)` when there is no `Chart.yaml` there. An
+/// error is the root chart's own `Chart.yaml` being unreadable or
+/// unparsable; a lock file or packaged subchart that cannot be read is
+/// logged and skipped, and a failed render falls back to the unrendered
+/// result (`specs/1697-last-four-readers/measurements/helm-errors.md`).
+pub(crate) fn read(
     rootfs: &Path,
-    render_mode: HelmRenderMode,
-    diagnostics: &mut ScanDiagnostics,
-) -> anyhow::Result<Vec<PackageDbEntry>> {
+    options: &HelmOptions,
+) -> Result<Option<(Vec<PackageDbEntry>, HelmExtractionMode)>, HelmParseError> {
     let chart_yaml_path = rootfs.join("Chart.yaml");
     // Auto-detect gate per research §R1. Non-Helm scans see zero drift
     // (FR-016 / SC-005 byte-identity guarantee).
     if !chart_yaml_path.is_file() {
-        return Ok(Vec::new());
+        return Ok(None);
     }
 
     // Phase A — chart-level enumeration.
@@ -433,9 +438,9 @@ pub fn read(
     // Every failure class (BinaryNotFound, NonZeroExit, Timeout,
     // IoError) falls back to `extract_image_refs_unrendered` with a
     // WARN log per FR-007 + Constitution Principle III.
-    let (image_refs, extraction_mode) = match render_mode {
+    let (image_refs, extraction_mode) = match options.render {
         HelmRenderMode::OptIn => {
-            let timeout = resolve_render_timeout();
+            let timeout = options.timeout;
             match extract_image_refs_rendered(rootfs, timeout) {
                 Ok(refs) => (refs, HelmExtractionMode::Rendered),
                 Err(e) => {
@@ -460,10 +465,70 @@ pub fn read(
         image_ref: r,
     }));
 
-    // Phase D — mark ScanDiagnostics for document-scope annotation.
-    diagnostics.helm_extraction_mode = Some(extraction_mode);
+    // Phase D — the extraction mode travels with the entries; `read_all`
+    // copies it to the scan's diagnostics for the document-scope
+    // annotation.
+    Ok(Some((components_to_package_db_entries(components), extraction_mode)))
+}
 
-    Ok(components_to_package_db_entries(components))
+/// Spec 1697: how the chart's image references were extracted. Internal:
+/// `read_all` copies it into the scan's diagnostics.
+pub(crate) static EXTRACTION_MODE: crate::scan_fs::catalog::facts::FactDecl<HelmExtractionMode> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "helm-extraction-mode",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1697: this reader as a cataloger. The one way a scan runs it.
+pub(crate) struct HelmCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::HELM
+    }
+
+    /// Charts, tagged images and digested images.
+    fn covers(&self) -> &'static [&'static str] {
+        &["helm", "docker", "oci"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        match read(ctx.root, ctx.helm) {
+            Ok(Some((entries, mode))) => {
+                Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&EXTRACTION_MODE, mode))
+            }
+            Ok(None) => Ok(crate::scan_fs::catalog::CatalogOutput::default()),
+            // The root chart is there and could not be read: recorded in
+            // the document (spec 1697, #1865). It was one warning and an
+            // empty result.
+            Err(e) => {
+                let path = match &e {
+                    HelmParseError::ChartYamlRead { path, .. }
+                    | HelmParseError::ChartYamlParse { path, .. }
+                    | HelmParseError::ChartLockParse { path, .. }
+                    | HelmParseError::SubchartTarballFailed { path, .. }
+                    | HelmParseError::HelmChartTarballInvalid { path, .. } => path.clone(),
+                };
+                Err(crate::scan_fs::catalog::CatalogError::recoverable(
+                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                    format!("the Helm chart could not be read: {e}"),
+                )
+                .at(path))
+            }
+        }
+    }
 }
 
 // -----------------------------------------------------------------
@@ -1274,78 +1339,9 @@ dependencies:
         }
     }
 
-    // ── T007 m203 (#553) — HelmRenderError + resolve_render_timeout ──
-    //
-    // These tests mutate the process-wide `WAYBILL_HELM_RENDER_TIMEOUT_SECS`
-    // env var. Cargo test runs test functions in parallel by default,
-    // and the 4 timeout-env tests will race on the shared env var —
-    // observed as flaky pre-PR failures per reference_m203_helm_test_flake.
-    //
-    // Fix (m213 incidental): a module-static `std::sync::Mutex` inside
-    // `with_helm_render_timeout_env` serializes the wrapper across
-    // parallel test threads. Uses `.lock().unwrap_or_else(|e| e.into_inner())`
-    // to survive poisoning if a prior test panicked while holding the
-    // lock — we still need the CURRENT test to run against a known
-    // env-var state, so continuing past poison is correct.
-    //
-    // Zero new deps per plan Technical Context — `std::sync::Mutex` +
-    // `std::sync::OnceLock` are stdlib.
-
-    fn helm_env_mutex() -> &'static std::sync::Mutex<()> {
-        static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
-        LOCK.get_or_init(|| std::sync::Mutex::new(()))
-    }
-
-    fn with_helm_render_timeout_env<F: FnOnce()>(value: Option<&str>, f: F) {
-        let _guard = helm_env_mutex()
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let prev = std::env::var("WAYBILL_HELM_RENDER_TIMEOUT_SECS").ok();
-        match value {
-            Some(v) => std::env::set_var("WAYBILL_HELM_RENDER_TIMEOUT_SECS", v),
-            None => std::env::remove_var("WAYBILL_HELM_RENDER_TIMEOUT_SECS"),
-        }
-        f();
-        match prev {
-            Some(v) => std::env::set_var("WAYBILL_HELM_RENDER_TIMEOUT_SECS", v),
-            None => std::env::remove_var("WAYBILL_HELM_RENDER_TIMEOUT_SECS"),
-        }
-    }
-
-    #[test]
-    fn resolve_render_timeout_default_when_env_var_absent_m203() {
-        with_helm_render_timeout_env(None, || {
-            assert_eq!(resolve_render_timeout(), Duration::from_secs(60));
-        });
-    }
-
-    #[test]
-    fn resolve_render_timeout_honors_env_var_m203() {
-        with_helm_render_timeout_env(Some("42"), || {
-            assert_eq!(resolve_render_timeout(), Duration::from_secs(42));
-        });
-    }
-
-    #[test]
-    fn resolve_render_timeout_clamps_below_min_m203() {
-        with_helm_render_timeout_env(Some("0"), || {
-            assert_eq!(resolve_render_timeout(), Duration::from_secs(1));
-        });
-    }
-
-    #[test]
-    fn resolve_render_timeout_clamps_above_max_m203() {
-        with_helm_render_timeout_env(Some("99999"), || {
-            assert_eq!(resolve_render_timeout(), Duration::from_secs(3600));
-        });
-    }
-
-    #[test]
-    fn resolve_render_timeout_ignores_parse_error_m203() {
-        with_helm_render_timeout_env(Some("notanumber"), || {
-            assert_eq!(resolve_render_timeout(), Duration::from_secs(60));
-        });
-    }
+    // ── T007 m203 (#553) — HelmRenderError ──
+    // (The render timeout's parsing and its tests are in
+    // `catalog/context.rs` since spec 1697.)
 
     #[test]
     fn helm_render_error_display_formats_all_variants_m203() {

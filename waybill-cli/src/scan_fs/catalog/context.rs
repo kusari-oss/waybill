@@ -72,6 +72,27 @@ pub(crate) fn go_options_from_env() -> crate::scan_fs::package_db::golang::GoOpt
     }
 }
 
+/// The Helm reader's options. Spec 1697: read here, with the spellings
+/// `read_all` and the reader accepted when they read the variables
+/// themselves. Rendering is on for `1` or `true` (any case) in the
+/// variable `--helm-render` sets. The timeout (milestone 203, FR-002) is
+/// seconds clamped to 1 to 3600, default 60; a value that does not parse
+/// falls back to the default rather than stopping the scan.
+pub(crate) fn helm_options_from_env() -> crate::scan_fs::package_db::helm::HelmOptions {
+    use crate::scan_fs::package_db::helm::{HelmOptions, HelmRenderMode, DEFAULT_RENDER_TIMEOUT};
+    const MIN_SECS: u64 = 1;
+    const MAX_SECS: u64 = 3600;
+    let render = std::env::var("WAYBILL_HELM_RENDER").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false);
+    HelmOptions {
+        render: if render { HelmRenderMode::OptIn } else { HelmRenderMode::Off },
+        timeout: std::env::var("WAYBILL_HELM_RENDER_TIMEOUT_SECS")
+            .ok()
+            .and_then(|s| s.parse::<u64>().ok())
+            .map(|n| std::time::Duration::from_secs(n.clamp(MIN_SECS, MAX_SECS)))
+            .unwrap_or(DEFAULT_RENDER_TIMEOUT),
+    }
+}
+
 /// Whether the scan is offline: the variable `--offline` sets.
 pub(crate) fn offline_from_env() -> bool {
     std::env::var("WAYBILL_OFFLINE").is_ok()
@@ -121,6 +142,45 @@ mod tests {
                 None => g.remove("WAYBILL_RPM_DISTRO"),
             }
             assert_eq!(rpm_config_from_env().distro_override.as_deref(), want, "{distro:?}");
+        }
+    }
+
+    /// Spec 1697 (FR-010): the Helm reader's two variables, with the
+    /// values the reader's own tests held before they moved here.
+    #[test]
+    fn the_helm_options_keep_their_spellings() {
+        use crate::scan_fs::package_db::helm::HelmRenderMode;
+        use std::time::Duration;
+        let mut g = EnvGuard::acquire();
+        for (v, want) in [
+            (None, 60),
+            (Some("42"), 42),
+            (Some("0"), 1),
+            (Some("99999"), 3600),
+            (Some("notanumber"), 60),
+            (Some(""), 60),
+            (Some("-5"), 60),
+        ] {
+            match v {
+                Some(v) => g.set("WAYBILL_HELM_RENDER_TIMEOUT_SECS", v),
+                None => g.remove("WAYBILL_HELM_RENDER_TIMEOUT_SECS"),
+            }
+            assert_eq!(helm_options_from_env().timeout, Duration::from_secs(want), "{v:?}");
+        }
+        for (v, want) in [
+            (Some("1"), HelmRenderMode::OptIn),
+            (Some("true"), HelmRenderMode::OptIn),
+            (Some("TRUE"), HelmRenderMode::OptIn),
+            (Some("yes"), HelmRenderMode::Off),
+            (Some("0"), HelmRenderMode::Off),
+            (Some(""), HelmRenderMode::Off),
+            (None, HelmRenderMode::Off),
+        ] {
+            match v {
+                Some(v) => g.set("WAYBILL_HELM_RENDER", v),
+                None => g.remove("WAYBILL_HELM_RENDER"),
+            }
+            assert_eq!(helm_options_from_env().render, want, "{v:?}");
         }
     }
 

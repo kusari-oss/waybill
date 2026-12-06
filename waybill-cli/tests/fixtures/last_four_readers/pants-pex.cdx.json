@@ -1,0 +1,557 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-runtime-a@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-runtime-a:waybill-fixture-runtime-a:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/default.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "name": "waybill-fixture-runtime-a",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-runtime-a:waybill-fixture-runtime-a:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-runtime-a:waybill-fixture-runtime-a:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/default.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"default\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-runtime-a@1.0.0",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-runtime-b@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-runtime-b:waybill-fixture-runtime-b:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/default.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "name": "waybill-fixture-runtime-b",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-runtime-b:waybill-fixture-runtime-b:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-runtime-b:waybill-fixture-runtime-b:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/default.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"default\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-runtime-b@1.0.0",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-testing-a@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-testing-a:waybill-fixture-testing-a:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/pytest.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      ],
+      "name": "waybill-fixture-testing-a",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-testing-a:waybill-fixture-testing-a:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-testing-a:waybill-fixture-testing-a:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/pytest.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "development"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"pytest\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-testing-a@1.0.0",
+      "scope": "excluded",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-testing-b@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-testing-b:waybill-fixture-testing-b:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/pytest.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6666666666666666666666666666666666666666666666666666666666666666"
+        }
+      ],
+      "name": "waybill-fixture-testing-b",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-testing-b:waybill-fixture-testing-b:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-testing-b:waybill-fixture-testing-b:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/pytest.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "development"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"pytest\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-testing-b@1.0.0",
+      "scope": "excluded",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-typing-a@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-typing-a:waybill-fixture-typing-a:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/mypy.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "name": "waybill-fixture-typing-a",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-typing-a:waybill-fixture-typing-a:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-typing-a:waybill-fixture-typing-a:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/mypy.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "development"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"mypy\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-typing-a@1.0.0",
+      "scope": "excluded",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-typing-b@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-typing-b:waybill-fixture-typing-b:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/mypy.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      ],
+      "name": "waybill-fixture-typing-b",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-typing-b:waybill-fixture-typing-b:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-typing-b:waybill-fixture-typing-b:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/mypy.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "development"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"mypy\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-typing-b@1.0.0",
+      "scope": "excluded",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:pypi/waybill-fixture-runtime-a@1.0.0",
+        "pkg:pypi/waybill-fixture-runtime-b@1.0.0",
+        "pkg:pypi/waybill-fixture-testing-a@1.0.0",
+        "pkg:pypi/waybill-fixture-testing-b@1.0.0",
+        "pkg:pypi/waybill-fixture-typing-a@1.0.0",
+        "pkg:pypi/waybill-fixture-typing-b@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:pypi/waybill-fixture-runtime-a@1.0.0",
+        "pkg:pypi/waybill-fixture-runtime-b@1.0.0",
+        "pkg:pypi/waybill-fixture-testing-a@1.0.0",
+        "pkg:pypi/waybill-fixture-testing-b@1.0.0",
+        "pkg:pypi/waybill-fixture-typing-a@1.0.0",
+        "pkg:pypi/waybill-fixture-typing-b@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-runtime-a@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-runtime-b@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-testing-a@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-testing-b@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-typing-a@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-typing-b@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:pypi/waybill-fixture-runtime-a@1.0.0",
+        "pkg:pypi/waybill-fixture-runtime-b@1.0.0",
+        "pkg:pypi/waybill-fixture-testing-a@1.0.0",
+        "pkg:pypi/waybill-fixture-testing-b@1.0.0",
+        "pkg:pypi/waybill-fixture-typing-a@1.0.0",
+        "pkg:pypi/waybill-fixture-typing-b@1.0.0"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":6}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"3rdparty/python\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      },
+      {
+        "name": "waybill:resolve-ownership",
+        "value": "{\"declared\":[],\"discovered\":[\"python:default\",\"python:mypy\",\"python:pytest\"],\"unanchored_lockfiles\":3,\"weak_classification\":0}"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

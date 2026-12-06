@@ -77,10 +77,10 @@ pub(crate) fn build(
     let gradle_options = crate::scan_fs::catalog::context::gradle_options_from_env();
     let rpm_config = crate::scan_fs::catalog::context::rpm_config_from_env();
     let go_options = crate::scan_fs::catalog::context::go_options_from_env();
+    let helm_options = crate::scan_fs::catalog::context::helm_options_from_env();
     let scan = crate::scan_fs::package_db::read_all(&crate::scan_fs::catalog::CatalogContext {
         root,
         include_dev: true,
-        include_legacy_rpmdb: false,
         scan_mode: crate::scan_fs::ScanMode::Path,
         include_declared_deps: false,
         scan_target_name: None,
@@ -92,6 +92,7 @@ pub(crate) fn build(
         inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
         rpm: &rpm_config,
         go: &go_options,
+        helm: &helm_options,
         distro_version: None,
         os_id: None,
         claims: crate::scan_fs::catalog::PathClaims::none(),

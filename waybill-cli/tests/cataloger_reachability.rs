@@ -80,14 +80,16 @@ fn sources() -> Vec<(PathBuf, String)> {
 }
 
 #[test]
-fn the_migrated_list_is_the_expected_thirty_seven() {
+fn the_migrated_list_is_the_expected_forty() {
+    // 39 module names: `yocto` holds two catalogers (the recipe reader and,
+    // since spec 1697, the image-manifest reader).
     assert_eq!(
         migrated(),
         [
             "alpm", "apk", "bazel", "brew", "cargo", "cmake", "cocoapods", "composer", "conan", "dart", "dpkg",
-            "elixir", "erlang", "gem", "git_submodule", "go_binary", "golang", "gradle", "haskell", "installed_lib",
-            "ipk_file", "kotlin_dsl", "maven", "nix", "npm", "nuget", "opkg", "pants_go", "pants_jvm",
-            "pants_shell", "pip", "rpm", "rpm_file", "scala", "swift", "vcpkg", "yocto",
+            "elixir", "erlang", "gem", "git_submodule", "go_binary", "golang", "gradle", "haskell", "helm",
+            "installed_lib", "ipk_file", "kotlin_dsl", "maven", "nix", "npm", "nuget", "opkg", "pants", "pants_go",
+            "pants_jvm", "pants_shell", "pip", "rpm", "rpm_file", "scala", "swift", "vcpkg", "yocto", "yocto",
         ]
     );
 }
@@ -264,6 +266,79 @@ fn the_1696_path_search_finds_every_call_there_was() {
     // A reader's own module may name its own functions.
     let own = vec![(src().join("scan_fs/package_db/dpkg.rs"), "        let entries = match read(ctx.root, dpkg::read(".to_string())];
     assert!(calls_by(&own, SPEC_1696_CALL_PATHS).is_empty());
+}
+
+/// Spec 1697: the last readers `read_all` called by name, and the stub
+/// that was deleted.
+const SPEC_1697_CALL_PATHS: &[(&str, &str)] = &[
+    ("yocto", "yocto::manifest::read("),
+    ("pants", "pants::read_with_summary("),
+    ("pants", "pants::read("),
+    ("helm", "helm::read("),
+    ("rpmdb_bdb", "rpmdb_bdb::"),
+];
+
+/// Spec 1697 (FR-007, FR-016, SC-004): `read_all` calls no reader by name.
+#[test]
+fn none_of_the_last_four_is_called_around_the_interface() {
+    let calls = calls_by(&sources(), SPEC_1697_CALL_PATHS);
+    assert!(calls.is_empty(), "called around the Cataloger trait:\n{}", calls.join("\n"));
+    // The stub's module is gone, not only its call.
+    assert!(!src().join("scan_fs/package_db/rpmdb_bdb.rs").exists());
+    let named: Vec<String> = sources()
+        .into_iter()
+        .filter(|(_, text)| text.lines().any(|l| !l.trim_start().starts_with("//") && l.contains("rpmdb_bdb")))
+        .map(|(p, _)| p.display().to_string())
+        .collect();
+    assert!(named.is_empty(), "the deleted stub is still named: {named:?}");
+}
+
+/// Control: the search finds each of the four direct calls there were at
+/// the base commit (`18f4e022`, `package_db/mod.rs`; copied from it).
+#[test]
+fn the_1697_path_search_finds_every_call_there_was() {
+    let base = [
+        "    out.extend(yocto::manifest::read(rootfs));",
+        "    let (pants_components, python_resolve_part) = pants::read_with_summary(rootfs);",
+        "    match helm::read(rootfs, helm_render_mode, &mut diagnostics) {",
+        "    out.extend(rpmdb_bdb::read(rootfs, include_legacy_rpmdb));",
+    ];
+    for line in base {
+        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        assert_eq!(calls_by(&fake, SPEC_1697_CALL_PATHS).len(), 1, "not found, or found twice: {line}");
+    }
+    for line in [
+        "    // `helm::read(` used to be called here",
+        "    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::HELM));",
+        "    diagnostics.helm_extraction_mode = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE);",
+        "        shared_pilot.catalog.take_fact(&pants::RESOLVE_PART).into_iter().map(|(_, part)| part),",
+        "    out.extend(yocto::recipe_entries(rootfs));",
+    ] {
+        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        assert!(calls_by(&fake, SPEC_1697_CALL_PATHS).is_empty(), "{line}");
+    }
+    let own = vec![(src().join("scan_fs/package_db/helm.rs"), "match helm::read(ctx.root, ctx.helm) {".to_string())];
+    assert!(calls_by(&own, SPEC_1697_CALL_PATHS).is_empty());
+}
+
+/// Spec 1697 (FR-010): the Helm reader takes its options from the
+/// `CatalogContext`. Outside the context builder and the scan command,
+/// no source file reads or sets a Helm variable.
+#[test]
+fn the_helm_reader_names_no_variable() {
+    let name = "\"WAYBILL_HELM_";
+    let mut namers: Vec<String> = sources()
+        .into_iter()
+        .filter(|(_, text)| text.contains(name))
+        .map(|(p, _)| p.strip_prefix(src()).unwrap().display().to_string())
+        .collect();
+    namers.sort();
+    assert_eq!(namers, ["cli/scan_cmd.rs", "scan_fs/catalog/context.rs"], "{namers:?}");
+    // Control: the builder names both variables.
+    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    for variable in ["\"WAYBILL_HELM_RENDER\"", "\"WAYBILL_HELM_RENDER_TIMEOUT_SECS\""] {
+        assert!(context.contains(variable), "{variable} is not read in catalog/context.rs");
+    }
 }
 
 /// Spec 1694 (FR-009): the Go reader takes the options a flag sets from

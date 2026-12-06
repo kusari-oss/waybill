@@ -20,7 +20,7 @@ Global flags apply to every subcommand. They can be passed before the noun
 | `--offline` | — | Disables all outbound HTTP calls (deps.dev, ClearlyDefined). The scanner still produces a complete SBOM from local sources. |
 | `--exclude-scope <SCOPE>` | — | Drop components whose lifecycle scope matches any listed value. Valid: `dev`, `build`, `test`, `optional`. Comma-separated; runtime always retained. |
 | `--include-declared-deps` | — | Include declared-but-not-on-disk dependencies (manifest SBOM mode). Auto-on for `--path`; explicit for `--image`. |
-| `--include-legacy-rpmdb` | `WAYBILL_INCLUDE_LEGACY_RPMDB=1` | Read legacy Berkeley-DB rpmdb on pre-RHEL-8 / CentOS-7 / Amazon-Linux-2 images. |
+| `--include-legacy-rpmdb` | `WAYBILL_INCLUDE_LEGACY_RPMDB=1` | Currently has no effect: a legacy Berkeley DB rpm database is not read. Accepted for compatibility; a scan given it logs one warning. |
 
 ## Environment variables
 
@@ -32,7 +32,7 @@ These affect actual scan / trace / verify behavior.
 
 | Var | Accepted values | Default | Purpose |
 |---|---|---|---|
-| `WAYBILL_INCLUDE_LEGACY_RPMDB` | `1` (any non-empty value enables) | unset | Equivalent to the `--include-legacy-rpmdb` flag. Enables BDB-format rpmdb reading on legacy RHEL/CentOS images. |
+| `WAYBILL_INCLUDE_LEGACY_RPMDB` | `1` (any non-empty value enables) | unset | Equivalent to the `--include-legacy-rpmdb` flag, which currently has no effect. |
 | `WAYBILL_OFFLINE` | `1` (any non-empty value enables) | unset | Equivalent to the `--offline` flag. Disables all outbound HTTP. Useful for CI lanes that should never touch the network. |
 | `WAYBILL_OCI_CACHE` | `0` to disable; unset to enable | enabled | Disable the on-disk OCI blob cache for registry pulls. Equivalent to `--no-oci-cache`. |
 | `WAYBILL_OCI_CACHE_DIR` | absolute path | XDG cache convention | Override the OCI blob cache directory. Resolved before `XDG_CACHE_HOME` when set non-empty. |

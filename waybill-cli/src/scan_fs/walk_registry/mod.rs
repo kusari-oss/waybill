@@ -333,6 +333,12 @@ impl ReaderId {
     pub const BREW: ReaderId = ReaderId::new("brew");
     pub const OPKG: ReaderId = ReaderId::new("opkg");
     pub const RPM: ReaderId = ReaderId::new("rpm");
+
+    // Spec 1697: the last readers `read_all` called by name. None takes
+    // anything from the walk.
+    pub const YOCTO_MANIFEST: ReaderId = ReaderId::new("yocto_manifest");
+    pub const PANTS: ReaderId = ReaderId::new("pants");
+    pub const HELM: ReaderId = ReaderId::new("helm");
 }
 
 impl std::fmt::Display for ReaderId {
@@ -388,6 +394,9 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::BREW,
     ReaderId::OPKG,
     ReaderId::RPM,
+    ReaderId::YOCTO_MANIFEST,
+    ReaderId::PANTS,
+    ReaderId::HELM,
 ];
 
 /// Per-file callback signature. Fires when the shared walker visits a

@@ -336,7 +336,7 @@ fn resolve_exact_purl_dep<'a>(
 ///   the dpkg-provided `.md5sums` file content (no per-file detail).
 ///   Ignored when `read_package_db` is false.
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
-pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, include_legacy_rpmdb: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
+pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
     // Canonicalize the rootfs once at entry so downstream path
     // comparisons use a consistent base. Without this, macOS's
     // `/tmp` → `/private/tmp` symlink (and other host-level symlinks)
@@ -592,10 +592,10 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         // this scan's arguments are what the reader gets.
         let rpm_config = catalog::context::rpm_config_from_env();
         let go_options = catalog::context::go_options_from_env();
+        let helm_options = catalog::context::helm_options_from_env();
         let mut scan_result = package_db::read_all(&catalog::CatalogContext {
             root,
             include_dev,
-            include_legacy_rpmdb,
             scan_mode,
             include_declared_deps,
             scan_target_name,
@@ -607,6 +607,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             inputs: &catalog::inputs::Inputs::NONE,
             rpm: &rpm_config,
             go: &go_options,
+            helm: &helm_options,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -3500,7 +3501,7 @@ mod tests {
         std::fs::create_dir_all(&cache_dir).unwrap();
         std::fs::write(cache_dir.join("serde-1.0.197.crate"), b"bytes").unwrap();
 
-        let result = scan_path(dir.path(), None, 1024, false, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), None, 1024, false, true, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
         assert_eq!(result.components.len(), 1);
         assert!(result.relationships.is_empty());
         let c = &result.components[0];
@@ -3521,7 +3522,7 @@ mod tests {
         )
         .unwrap();
 
-        let result = scan_path(dir.path(), Some("bookworm"), 1024, false, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), Some("bookworm"), 1024, false, true, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
         assert_eq!(result.components.len(), 1);
         let purl = result.components[0].purl.as_str();
         assert!(
@@ -3536,7 +3537,7 @@ mod tests {
         std::fs::write(dir.path().join("README.md"), b"not a package").unwrap();
         std::fs::write(dir.path().join("build.log"), b"also not").unwrap();
 
-        let result = scan_path(dir.path(), None, 1024, false, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), None, 1024, false, true, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
         assert!(result.components.is_empty());
     }
 
@@ -3563,7 +3564,7 @@ Architecture: arm64
         )
         .unwrap();
 
-        let result = scan_path(dir.path(), Some("bookworm"), 1024, true, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), Some("bookworm"), 1024, true, true, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
         // Both packages resolve from the db.
         assert_eq!(result.components.len(), 2, "{:#?}", result.components);
         assert!(result
@@ -3600,7 +3601,7 @@ Architecture: arm64
         )
         .unwrap();
 
-        let result = scan_path(dir.path(), None, 1024, true, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), None, 1024, true, true, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
         assert_eq!(result.relationships.len(), 1);
         let rel = &result.relationships[0];
         assert!(rel.from.contains("jq@1.6"));
@@ -3645,7 +3646,7 @@ Architecture: arm64
         .unwrap();
 
         // Deep hash off so we don't depend on .list/.md5sums fixtures.
-        let result = scan_path(dir.path(), Some("bookworm"), 1024, true, false, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), Some("bookworm"), 1024, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
 
         // Exactly two components: jq (merged) + libjq1. NOT three.
         assert_eq!(
@@ -3730,7 +3731,7 @@ Maintainer: Some Maintainer <m@example.org>
         )
         .unwrap();
 
-        let result = scan_path(dir.path(), Some("bookworm"), 1024, true, false, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), Some("bookworm"), 1024, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
 
         // One merged component, not two.
         assert_eq!(
@@ -3784,7 +3785,7 @@ Architecture: amd64
         )
         .unwrap();
 
-        let result = scan_path(dir.path(), None, 1024, /*read_package_db=*/ false, true, false, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
+        let result = scan_path(dir.path(), None, 1024, /*read_package_db=*/ false, true, false, ScanMode::Path, true, None, None, None, &Default::default(), None).unwrap();
         assert!(
             result.components.is_empty(),
             "db should be ignored when flag is off"

@@ -724,6 +724,44 @@ pub fn read_with_summary(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<Resol
 // See data-model.md §"Struct 3" for the contract.
 // -------------------------------------------------------------------
 
+/// Spec 1697: the Pants Pex-lockfile reader as a cataloger. The one way a scan runs it.
+pub(crate) struct PantsCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for PantsCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::PANTS
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["pypi"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // Its part of the resolve summary is a fact, as the other
+        // producers' parts are; `read_all` merges them. Listed before
+        // them, so its part is first, as it was when `read_all` called
+        // this reader itself (the merge does not depend on the order:
+        // `specs/1697-last-four-readers/measurements/pants-merge.md`).
+        let (entries, part) = read_with_summary(ctx.root);
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        Ok(match part {
+            Some(part) => output.with_fact(&RESOLVE_PART, part),
+            None => output,
+        })
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {

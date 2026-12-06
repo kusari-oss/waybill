@@ -41,8 +41,8 @@
 use super::Cataloger;
 use crate::scan_fs::package_db::{
     alpm, apk, bazel, brew, cargo, cmake, cocoapods, composer, conan, dart, dpkg, elixir, erlang, gem, git_submodule,
-    go_binary, golang, gradle, haskell, installed_lib, ipk_file, kotlin_dsl, maven, nix, npm, nuget, opkg, pants_go,
-    pants_jvm, pants_shell, pip, rpm, rpm_file, scala, swift, vcpkg, yocto,
+    go_binary, golang, gradle, haskell, helm, installed_lib, ipk_file, kotlin_dsl, maven, nix, npm, nuget, opkg, pants,
+    pants_go, pants_jvm, pants_shell, pip, rpm, rpm_file, scala, swift, vcpkg, yocto,
 };
 
 pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
@@ -54,6 +54,8 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &alpm::AlpmCataloger,
     &brew::BrewCataloger,
     &opkg::OpkgCataloger,
+    // Spec 1697: `read_all` read the Yocto image manifest right after them.
+    &yocto::manifest::YoctoManifestCataloger,
     &haskell::HaskellCataloger,
     &erlang::ErlangCataloger,
     &scala::ScalaCataloger,
@@ -63,6 +65,9 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &gem::GemCataloger,
     &npm::NpmCataloger,
     &nuget::NugetCataloger,
+    // Spec 1697: before the other producer of the resolve summary's parts,
+    // so its part is first, as it was when `read_all` called this reader.
+    &pants::PantsCataloger,
     &pants_jvm::PantsJvmCataloger,
     &pants_shell::PantsShellCataloger,
     &cocoapods::CocoapodsCataloger,
@@ -95,6 +100,9 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     // claims is listed above them; one listed below would reject them
     // (`inputs::admit`). `read_all` ran go_binary first.
     &go_binary::GoBinaryCataloger,
+    // Spec 1697: `read_all` ran Helm between the two. It claims nothing
+    // and reads no claims.
+    &helm::HelmCataloger,
     &maven::MavenCataloger,
 ];
 
@@ -130,6 +138,15 @@ mod tests {
         let first_reader = BUILTIN_CATALOGERS.iter().position(|c| c.reads_claims());
         let last_claimer = BUILTIN_CATALOGERS.iter().rposition(|c| c.claims() != ClaimKind::None);
         assert!(last_claimer.is_some() && last_claimer < first_reader, "{last_claimer:?} {first_reader:?}");
+    }
+
+    /// Spec 1697: the Helm reader emits three package types, and a chart
+    /// that cannot be read withholds the completeness claim for each. No
+    /// other reader emits `docker` or `oci`, so no document shows the
+    /// difference today; the declaration is pinned here.
+    #[test]
+    fn the_helm_cataloger_covers_charts_and_both_image_types() {
+        assert_eq!(helm::HelmCataloger.covers(), ["helm", "docker", "oci"]);
     }
 
     /// Spec 1692 (FR-008): a failed cataloger's completeness claims are
