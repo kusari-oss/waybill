@@ -1,0 +1,1 @@
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="helm" error=the Helm chart could not be read: failed to parse Chart.yaml at <root>/Chart.yaml: name: invalid type: sequence, expected a string at line 2 column 7

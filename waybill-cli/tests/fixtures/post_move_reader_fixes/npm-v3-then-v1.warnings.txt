@@ -1,0 +1,2 @@
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="npm" error=package-lock.json v1 not supported; regenerate with npm ≥7
+waybill::scan_fs::package_db: npm package-lock.json v1 unsupported; skipping npm reader for this scan. Regenerate with npm >= 7 to include this project's npm dependencies (FR-014 + SC-008) path=<root>/b-legacy/package-lock.json

@@ -1,0 +1,322 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/kernel@unspecified",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "flat/waybill_fixture_flat.app.src"
+          }
+        ]
+      },
+      "name": "kernel",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"flat/waybill_fixture_flat.app.src\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "erlang-otp-runtime"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "app-src"
+        },
+        {
+          "name": "waybill:erlang-app-dep-kind",
+          "value": "required"
+        },
+        {
+          "name": "waybill:otp-stdlib",
+          "value": "true"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"flat\"]"
+        }
+      ],
+      "purl": "pkg:generic/kernel@unspecified",
+      "type": "library",
+      "version": "unspecified"
+    },
+    {
+      "bom-ref": "pkg:generic/stdlib@unspecified",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "flat/waybill_fixture_flat.app.src"
+          }
+        ]
+      },
+      "name": "stdlib",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"flat/waybill_fixture_flat.app.src\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "erlang-otp-runtime"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "app-src"
+        },
+        {
+          "name": "waybill:erlang-app-dep-kind",
+          "value": "required"
+        },
+        {
+          "name": "waybill:otp-stdlib",
+          "value": "true"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"flat\"]"
+        }
+      ],
+      "purl": "pkg:generic/stdlib@unspecified",
+      "type": "library",
+      "version": "unspecified"
+    },
+    {
+      "bom-ref": "pkg:hex/waybill_fixture_flat@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "flat/waybill_fixture_flat.app.src"
+          }
+        ]
+      },
+      "name": "waybill_fixture_flat",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"flat/waybill_fixture_flat.app.src\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "erlang-main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "app-src"
+        },
+        {
+          "name": "waybill:demoted-from-main-module",
+          "value": "true"
+        },
+        {
+          "name": "waybill:unresolved-declared-dep",
+          "value": "[\"kernel\",\"stdlib\"]"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "no matching entry in rebar.lock"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"flat\"]"
+        }
+      ],
+      "purl": "pkg:hex/waybill_fixture_flat@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/kernel@unspecified",
+        "pkg:generic/stdlib@unspecified"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:hex/waybill_fixture_flat@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/kernel@unspecified",
+        "pkg:generic/stdlib@unspecified",
+        "pkg:hex/waybill_fixture_flat@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/kernel@unspecified"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/stdlib@unspecified"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:hex/waybill_fixture_flat@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:hex/waybill_fixture_flat@1.0.0"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 2 component(s) not reachable from root; transitive-edges-unresolvable: hex"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"flat\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "2"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

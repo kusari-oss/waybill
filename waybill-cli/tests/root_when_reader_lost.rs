@@ -69,10 +69,13 @@ fn npm(root: &Path, dir: &str, name: &str) {
     );
 }
 
-/// An npm project whose lockfile is version 1: the known gap that makes
-/// the npm reader contribute nothing for the whole scan.
+/// A version 1 lockfile with no `package.json` beside it: a known gap
+/// that names a file, and a project of which nothing is in the document.
+/// (Until spec 1698 this also wrote a `package.json`; since then such a
+/// project is read as one with no lockfile and is no longer unseen. The
+/// baselines are byte-identical with and without that file at the commit
+/// before spec 1698, checked there.)
 fn npm_v1(root: &Path, dir: &str) {
-    write(root, &join(dir, "package.json"), r#"{"name":"waybill-fixture-legacy","version":"0.9.0"}"#);
     write(
         root,
         &join(dir, "package-lock.json"),
