@@ -1087,6 +1087,15 @@ fn build_cargo_main_module_entry(
             serde_json::Value::Bool(true),
         );
     }
+    // Spec 1695 (#1851): the crate's own directory. Its recorded source
+    // file is the workspace's `Cargo.lock`, which every member shares, so
+    // the directory of that file is the workspace's, not the crate's.
+    // Root selection reads this to tell whether the crate contains a
+    // project the scan lost. Never emitted (`is_internal_emission_key`).
+    extra_annotations.insert(
+        crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(),
+        serde_json::Value::String(format!("path+file://{}", manifest_dir.display())),
+    );
 
     // Milestone 116 — produces-binaries extraction per FR-005 (Cargo).
     // Three sources per Cargo's implicit-binary convention:
@@ -3955,6 +3964,20 @@ license = 42
             .expect("a malformed license must not cost the component");
         assert_eq!(entry.name, "waybill-fixture-badtype");
         assert!(entry.licenses.is_empty());
+    }
+
+    /// Spec 1695 (#1851): a crate records its own directory for root
+    /// selection, as a directory marker. Its recorded source file is the
+    /// workspace's shared `Cargo.lock`, which does not locate it.
+    #[test]
+    fn s1695_a_crate_records_its_manifest_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let manifest = write_manifest(tmp.path(), "[package]\nname = \"waybill-fixture-crate\"\nversion = \"0.1.0\"\n");
+        let entry = build_cargo_main_module_entry(&manifest, &WorkspaceContext::default()).unwrap();
+        assert_eq!(
+            entry.extra_annotations.get(crate::generate::root_selector::MANIFEST_DIR_KEY).and_then(|v| v.as_str()),
+            Some(format!("path+file://{}", manifest.parent().unwrap().display()).as_str())
+        );
     }
 
     #[test]

@@ -1002,17 +1002,11 @@ pub fn build_metadata(
     // count==1 fast path and on zero-main-module scans, which covers
     // every `holistic_parity` case until #1190 added one image with a
     // main module.
-    if let Some(h) = selection.heuristic {
-        if !selection.losers.is_empty() {
-            let value = json!({
-                "heuristic": h.name(),
-                "confidence": h.confidence(),
-            });
-            properties.push(json!({
-                "name": "waybill:root-selection-heuristic",
-                "value": serde_json::to_string(&value).unwrap_or_default(),
-            }));
-        }
+    if let Some(value) = selection.record() {
+        properties.push(json!({
+            "name": "waybill:root-selection-heuristic",
+            "value": serde_json::to_string(&value).unwrap_or_default(),
+        }));
     }
 
     // Milestone 158 US2 — always-emit `waybill:graph-completeness`

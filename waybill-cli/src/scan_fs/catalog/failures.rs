@@ -100,7 +100,7 @@ pub(crate) enum Loss {
 }
 
 impl Loss {
-    fn of(reason: Reason) -> Self {
+    pub(crate) fn of(reason: Reason) -> Self {
         match reason {
             Reason::UnsupportedLockfileVersion => Loss::KnownGap,
             Reason::UndeclaredFact | Reason::RegistrationFailed => Loss::Failure,

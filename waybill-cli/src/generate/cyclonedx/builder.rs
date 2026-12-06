@@ -1880,6 +1880,11 @@ impl CycloneDxBuilder {
             (subject_is_a_main_module
                 && main_module_count == 1
                 && is_main_module(c)
+                // Spec 1695 (#1851) — the same failure a third time: a lone
+                // main module the selector did not make the subject, because
+                // it does not contain what the scan lost, is a sibling of the
+                // placeholder root and stays in `components[]`.
+                && !crate::generate::root_selector::is_uncontained(c)
                 && evaluated.as_deref().is_none_or(|p| p == c.purl.as_str()))
                 || subject_cmake_project == Some(c.purl.as_str())
         };

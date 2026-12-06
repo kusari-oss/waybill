@@ -96,6 +96,7 @@ pub(crate) fn selection_with_main_module(idx: usize) -> RootSelectionResult {
         subject: ResolvedRootSubject::MainModule(idx),
         heuristic: None,
         losers: Vec::new(),
+        lost_catalogers: Vec::new(),
     }
 }
 
@@ -107,5 +108,6 @@ pub(crate) fn selection_with_operator_override() -> RootSelectionResult {
         subject: ResolvedRootSubject::OperatorOverride,
         heuristic: None,
         losers: Vec::new(),
+        lost_catalogers: Vec::new(),
     }
 }

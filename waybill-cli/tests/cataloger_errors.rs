@@ -327,8 +327,16 @@ fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
     for value in rows(&run, "waybill:graph-completeness-reason") {
         assert_eq!(value.as_deref(), Some("cataloger-input-unsupported: npm"));
     }
-    // The root here is the cargo main module, whose ecosystem is complete;
-    // it is still in no `complete` record.
+    // Spec 1695 (#1851): the cargo crate is not inferred as the root. The
+    // lost npm project is in `legacy/`, beside it, so the root is the
+    // placeholder, as for the same tree with every lockfile readable. (When
+    // this baseline was first saved the crate was the root; it was replaced
+    // with spec 1695.) The root is in no `complete` record.
+    assert_eq!(
+        run.cdx.as_ref().unwrap()["metadata"]["component"]["purl"],
+        "pkg:generic/waybill-fixture-root@0.0.0"
+    );
+    assert!(found.iter().any(|p| p.starts_with("pkg:cargo/waybill-fixture-app@")), "the crate is a component: {found:?}");
     assert_eq!(root_dependency_claims(run.cdx.as_ref().unwrap()), ["incomplete"]);
 
     // Control: the same tree without the v1 lockfile has no record, a
