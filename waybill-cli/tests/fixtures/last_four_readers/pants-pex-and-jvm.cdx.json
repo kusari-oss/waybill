@@ -1,0 +1,555 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/default?pants-namespace=jvm",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/jvm/default.lock"
+          }
+        ]
+      },
+      "name": "default",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/jvm/default.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-kind",
+          "value": "lockfile-resolve"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"default\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "jvm"
+        },
+        {
+          "name": "waybill:resolve-classification-source",
+          "value": "heuristic-or-default"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "by-construction"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/jvm\"]"
+        }
+      ],
+      "purl": "pkg:generic/default?pants-namespace=jvm",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/default?pants-namespace=python",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/default.lock"
+          }
+        ]
+      },
+      "name": "default",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/default.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-kind",
+          "value": "lockfile-resolve"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"default\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:resolve-classification-source",
+          "value": "heuristic-or-default"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "by-construction"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:generic/default?pants-namespace=python",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/lint?pants-namespace=python",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/lint.lock"
+          }
+        ]
+      },
+      "name": "lint",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/lint.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "development"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-kind",
+          "value": "lockfile-resolve"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"lint\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:resolve-classification-source",
+          "value": "heuristic-or-default"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "by-construction"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:generic/lint?pants-namespace=python",
+      "scope": "excluded",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-jvmside@1.0.0",
+      "cpe": "cpe:2.3:a:dev.waybill.fixture:waybill-fixture-jvmside:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/jvm/default.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0000000000000000000000000000000000000000000000000000000000000099"
+        }
+      ],
+      "name": "waybill-fixture-jvmside",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:dev.waybill.fixture:waybill-fixture-jvmside:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:fixture:waybill-fixture-jvmside:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-jvmside:waybill-fixture-jvmside:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/jvm/default.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"default\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "jvm"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/jvm\"]"
+        }
+      ],
+      "purl": "pkg:maven/dev.waybill.fixture/waybill-fixture-jvmside@1.0.0",
+      "supplier": {
+        "name": "dev.waybill.fixture"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-lintside@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-lintside:waybill-fixture-lintside:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/lint.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ],
+      "name": "waybill-fixture-lintside",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-lintside:waybill-fixture-lintside:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-lintside:waybill-fixture-lintside:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/lint.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "development"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"lint\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-lintside@1.0.0",
+      "scope": "excluded",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-pyside@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-pyside:waybill-fixture-pyside:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "3rdparty/python/default.lock"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "name": "waybill-fixture-pyside",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-pyside:waybill-fixture-pyside:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-pyside:waybill-fixture-pyside:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"3rdparty/python/default.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:pants-resolve",
+          "value": "[\"default\"]"
+        },
+        {
+          "name": "waybill:pants-resolve-namespace",
+          "value": "python"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"3rdparty/python\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-pyside@1.0.0",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/default?pants-namespace=jvm",
+        "pkg:generic/default?pants-namespace=python",
+        "pkg:generic/lint?pants-namespace=python"
+      ],
+      "dependencies": [
+        "pkg:generic/default?pants-namespace=jvm",
+        "pkg:generic/default?pants-namespace=python",
+        "pkg:generic/lint?pants-namespace=python"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-jvmside@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-jvmside@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:pypi/waybill-fixture-lintside@1.0.0",
+        "pkg:pypi/waybill-fixture-pyside@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:pypi/waybill-fixture-lintside@1.0.0",
+        "pkg:pypi/waybill-fixture-pyside@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:maven/dev.waybill.fixture/waybill-fixture-jvmside@1.0.0"
+      ],
+      "ref": "pkg:generic/default?pants-namespace=jvm"
+    },
+    {
+      "dependsOn": [
+        "pkg:pypi/waybill-fixture-pyside@1.0.0"
+      ],
+      "ref": "pkg:generic/default?pants-namespace=python"
+    },
+    {
+      "dependsOn": [
+        "pkg:pypi/waybill-fixture-lintside@1.0.0"
+      ],
+      "ref": "pkg:generic/lint?pants-namespace=python"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:maven/dev.waybill.fixture/waybill-fixture-jvmside@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-lintside@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-pyside@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/default?pants-namespace=jvm",
+        "pkg:generic/default?pants-namespace=python",
+        "pkg:generic/lint?pants-namespace=python"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":3}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"3rdparty/jvm\",\"3rdparty/python\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      },
+      {
+        "name": "waybill:resolve-ownership",
+        "value": "{\"declared\":[\"jvm:default\",\"python:default\",\"python:lint\"],\"discovered\":[],\"unanchored_lockfiles\":0,\"weak_classification\":3}"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

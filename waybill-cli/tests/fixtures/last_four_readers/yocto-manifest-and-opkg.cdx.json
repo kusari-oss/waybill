@@ -1,0 +1,417 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:opkg/nativesdk-waybill-fixture-cmake@3.27.0?arch=x86_64",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest"
+          }
+        ]
+      },
+      "name": "nativesdk-waybill-fixture-cmake",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "build"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:image-name",
+          "value": "waybill-fixture-image"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "yocto-image-manifest"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine\"]"
+        }
+      ],
+      "purl": "pkg:opkg/nativesdk-waybill-fixture-cmake@3.27.0?arch=x86_64",
+      "scope": "excluded",
+      "type": "library",
+      "version": "3.27.0"
+    },
+    {
+      "bom-ref": "pkg:opkg/waybill-fixture-app@1.0.0?arch=waybill-fixture-arch",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest"
+          }
+        ]
+      },
+      "name": "waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:image-name",
+          "value": "waybill-fixture-image"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "yocto-image-manifest"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine\"]"
+        }
+      ],
+      "purl": "pkg:opkg/waybill-fixture-app@1.0.0?arch=waybill-fixture-arch",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:opkg/waybill-fixture-gstreamer@1.22.7?arch=waybill-fixture-arch",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest"
+          }
+        ]
+      },
+      "name": "waybill-fixture-gstreamer",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:image-name",
+          "value": "waybill-fixture-image"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "yocto-image-manifest"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine\"]"
+        }
+      ],
+      "purl": "pkg:opkg/waybill-fixture-gstreamer@1.22.7?arch=waybill-fixture-arch",
+      "type": "library",
+      "version": "1.22.7"
+    },
+    {
+      "bom-ref": "pkg:opkg/waybill-fixture-libc@2.38?arch=waybill-fixture-arch",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "var/lib/opkg/status"
+          }
+        ]
+      },
+      "name": "waybill-fixture-libc",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest\",\"var/lib/opkg/status\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "opkg-status-db"
+        },
+        {
+          "name": "waybill:also-detected-via",
+          "value": "[\"yocto-image-manifest\"]"
+        },
+        {
+          "name": "waybill:image-name",
+          "value": "waybill-fixture-image"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "opkg-installed"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\",\"build/tmp/deploy/images/waybill-fixture-machine\"]"
+        }
+      ],
+      "purl": "pkg:opkg/waybill-fixture-libc@2.38?arch=waybill-fixture-arch",
+      "type": "library",
+      "version": "2.38"
+    },
+    {
+      "bom-ref": "pkg:opkg/waybill-fixture-openssl@3.0.5?arch=waybill-fixture-arch",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest"
+          }
+        ]
+      },
+      "name": "waybill-fixture-openssl",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine/waybill-fixture-image.manifest\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:image-name",
+          "value": "waybill-fixture-image"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "yocto-image-manifest"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"build/tmp/deploy/images/waybill-fixture-machine\"]"
+        }
+      ],
+      "purl": "pkg:opkg/waybill-fixture-openssl@3.0.5?arch=waybill-fixture-arch",
+      "type": "library",
+      "version": "3.0.5"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:opkg/nativesdk-waybill-fixture-cmake@3.27.0?arch=x86_64",
+        "pkg:opkg/waybill-fixture-app@1.0.0?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-gstreamer@1.22.7?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-libc@2.38?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-openssl@3.0.5?arch=waybill-fixture-arch"
+      ],
+      "dependencies": [
+        "pkg:opkg/nativesdk-waybill-fixture-cmake@3.27.0?arch=x86_64",
+        "pkg:opkg/waybill-fixture-app@1.0.0?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-gstreamer@1.22.7?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-libc@2.38?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-openssl@3.0.5?arch=waybill-fixture-arch"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:opkg/nativesdk-waybill-fixture-cmake@3.27.0?arch=x86_64"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:opkg/waybill-fixture-app@1.0.0?arch=waybill-fixture-arch"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:opkg/waybill-fixture-gstreamer@1.22.7?arch=waybill-fixture-arch"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:opkg/waybill-fixture-libc@2.38?arch=waybill-fixture-arch"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:opkg/waybill-fixture-openssl@3.0.5?arch=waybill-fixture-arch"
+    },
+    {
+      "dependsOn": [
+        "pkg:opkg/nativesdk-waybill-fixture-cmake@3.27.0?arch=x86_64",
+        "pkg:opkg/waybill-fixture-app@1.0.0?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-gstreamer@1.22.7?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-libc@2.38?arch=waybill-fixture-arch",
+        "pkg:opkg/waybill-fixture-openssl@3.0.5?arch=waybill-fixture-arch"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":5,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:file-inventory-skipped-build-dirs",
+        "value": "1"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\",\"build/tmp/deploy/images/waybill-fixture-machine\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}
