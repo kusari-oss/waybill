@@ -323,6 +323,16 @@ impl ReaderId {
     /// walker saw no signal but the layout is a pathological corner
     /// case. Migrated in milestone-664 US2 T045.
     pub const PANTS_JVM: ReaderId = ReaderId::new("pants_jvm");
+
+    // Spec 1696: the readers of installed operating-system package
+    // databases. They read fixed paths under the root and match no file
+    // of the walk (`ReaderRegistration::no_walk`).
+    pub const DPKG: ReaderId = ReaderId::new("dpkg");
+    pub const APK: ReaderId = ReaderId::new("apk");
+    pub const ALPM: ReaderId = ReaderId::new("alpm");
+    pub const BREW: ReaderId = ReaderId::new("brew");
+    pub const OPKG: ReaderId = ReaderId::new("opkg");
+    pub const RPM: ReaderId = ReaderId::new("rpm");
 }
 
 impl std::fmt::Display for ReaderId {
@@ -372,6 +382,12 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::GOLANG,
     ReaderId::YOCTO_LAYERS,
     ReaderId::GO_BINARY,
+    ReaderId::DPKG,
+    ReaderId::APK,
+    ReaderId::ALPM,
+    ReaderId::BREW,
+    ReaderId::OPKG,
+    ReaderId::RPM,
 ];
 
 /// Per-file callback signature. Fires when the shared walker visits a
@@ -424,6 +440,25 @@ pub struct ReaderRegistration {
     /// skip set unchanged."
     pub descend_into: Option<globset::GlobSet>,
 }
+
+impl ReaderRegistration {
+    /// Spec 1696: the registration of a reader that takes nothing from
+    /// the walk. It reads fixed paths under the root in its `finalize`.
+    pub(crate) fn no_walk(reader_id: ReaderId) -> Self {
+        Self {
+            reader_id,
+            patterns: globset::GlobSet::empty(),
+            state: None,
+            // The registry refuses a registration with no callback. This
+            // one is never called: the pattern set matches nothing.
+            on_file: Some(never_called),
+            on_dir: None,
+            descend_into: None,
+        }
+    }
+}
+
+fn never_called(_path: &Path, _ctx: &SharedWalkerContext<'_>) {}
 
 /// Reader ergonomics helper — compile a list of glob patterns into a
 /// `GlobSet`. Used by `<reader>::registration()` sites per quickstart.md.

@@ -478,6 +478,53 @@ fn parse_depends(raw: &str) -> Vec<String> {
     out
 }
 
+/// Spec 1696: the apk installed-package database as a cataloger. The one way a scan runs it.
+pub(crate) struct ApkCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for ApkCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::APK
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["apk"]
+    }
+
+    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
+        crate::scan_fs::catalog::ClaimKind::Os
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let entries = match read(ctx.root, ctx.os_id.unwrap_or("alpine"), ctx.distro_version) {
+            Ok(entries) => entries,
+            Err(e) => {
+                tracing::debug!(target: "waybill::scan_fs::package_db", error = %e, "apk db read failed (expected if no apk)");
+                return Ok(crate::scan_fs::catalog::CatalogOutput::default());
+            }
+        };
+        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        collect_claimed_paths(
+            ctx.root,
+            &mut claims.paths,
+            #[cfg(unix)]
+            &mut claims.inodes,
+        );
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims))
+    }
+}
+
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {

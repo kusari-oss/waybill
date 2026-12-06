@@ -1689,8 +1689,8 @@ fn read_all_with(
         include_dev,
         include_legacy_rpmdb,
         scan_mode,
-        include_declared_deps,
-        scan_target_name,
+        include_declared_deps: _,
+        scan_target_name: _,
         exclude_set,
         no_binary_scan,
         gradle: _,
@@ -1700,6 +1700,8 @@ fn read_all_with(
         rpm: _,
         go: _,
         distro_version: _,
+        os_id: _,
+        claims: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -1733,136 +1735,22 @@ fn read_all_with(
     let id_raw = crate::scan_fs::os_release::read_id_from_rootfs(rootfs);
     let distro_version =
         crate::scan_fs::os_release::read_version_id_from_rootfs(rootfs);
-    let deb_namespace: String = match &id_raw {
-        Some(id) if !id.is_empty() => id.to_ascii_lowercase(),
-        _ => {
-            diagnostics.record_missing_os_release_field("ID");
-            "debian".to_string()
-        }
-    };
-    // Milestone 135 — alpm PURL namespace derived from the same
-    // `/etc/os-release` `ID`. Defaults to `arch` when absent. Verbatim
-    // pass-through (no allowlist gate) so future derivative distros
-    // work without code changes (FR-010).
-    let alpm_namespace: String = match &id_raw {
-        Some(id) if !id.is_empty() => id.to_ascii_lowercase(),
-        _ => "arch".to_string(),
-    };
-    // #1253 — apk PURL namespace derived from the same `ID`, defaulting
-    // to `alpine` when absent. Hardcoded to `alpine` before this, which
-    // put Wolfi and Chainguard packages under a namespace OSV does not
-    // resolve: `pkg:apk/wolfi/openssl@3.0.0` returns 150 advisories
-    // where the `alpine` spelling of the same package returns 0.
-    // Verbatim pass-through with no allowlist, matching `alpm_namespace`
-    // above (m135 FR-010), so derivative distros need no code change.
-    let apk_namespace: String = match &id_raw {
-        Some(id) if !id.is_empty() => id.to_ascii_lowercase(),
-        _ => "alpine".to_string(),
-    };
+    // Spec 1696: the lowercased `ID`. Each OS-package reader turns it
+    // into its PURL namespace with its own default (`debian`, `alpine`,
+    // `arch`), verbatim and with no allowlist, so a derivative
+    // distribution needs no code change (m135 FR-010, #1253).
+    let os_id: Option<String> = id_raw.as_deref().filter(|id| !id.is_empty()).map(str::to_ascii_lowercase);
+    if os_id.is_none() {
+        diagnostics.record_missing_os_release_field("ID");
+    }
     if distro_version.is_none() {
         diagnostics.record_missing_os_release_field("VERSION_ID");
     }
 
-    match dpkg::read(rootfs, &deb_namespace, distro_version.as_deref()) {
-        Ok(entries) => {
-            out.extend(entries);
-            // Milestone 004 post-ship: collect dpkg-owned file paths
-            // (from /var/lib/dpkg/info/*.list) + inodes. Drives the
-            // binary walker's skip gate so /usr/bin/base64 et al.
-            // don't produce duplicate pkg:generic/ components.
-            dpkg::collect_claimed_paths(
-                rootfs,
-                &mut os_claimed,
-                #[cfg(unix)]
-                &mut os_claimed_inodes,
-            );
-        }
-        Err(e) => tracing::debug!(error = %e, "dpkg db read failed (expected if no dpkg)"),
-    }
-    match apk::read(rootfs, &apk_namespace, distro_version.as_deref()) {
-        Ok(entries) => {
-            out.extend(entries);
-            // Milestone 004 post-ship: collect apk-owned file paths.
-            apk::collect_claimed_paths(
-                rootfs,
-                &mut os_claimed,
-                #[cfg(unix)]
-                &mut os_claimed_inodes,
-            );
-        }
-        Err(e) => tracing::debug!(error = %e, "apk db read failed (expected if no apk)"),
-    }
-    // Milestone 135 (closes #429): Arch Linux pacman/alpm reader.
-    // Same dispatcher posture as dpkg/apk/rpm — present on
-    // Arch/Manjaro/SteamOS/EndeavourOS/CachyOS rootfs; clean no-op
-    // when the pacman DB is absent (FR-008).
-    match alpm::read(rootfs, &alpm_namespace, distro_version.as_deref()) {
-        Ok(entries) => {
-            out.extend(entries);
-            // Milestone 135 US3 (FR-007): collect pacman-owned file
-            // paths into the cross-reader claim set so the binary
-            // walker skips emission of pkg:generic/* components for
-            // files owned by an Arch package.
-            alpm::collect_claimed_paths(
-                rootfs,
-                &mut os_claimed,
-                #[cfg(unix)]
-                &mut os_claimed_inodes,
-            );
-        }
-        Err(e) => {
-            tracing::debug!(error = %e, "pacman db read failed (expected if no pacman)")
-        }
-    }
-    // Milestone 136 (closes #432): Homebrew (brew + Linuxbrew) reader.
-    // Three prefix locations: /opt/homebrew (Apple Silicon),
-    // /usr/local (Intel macOS), /home/linuxbrew/.linuxbrew (Linux).
-    // Clean no-op when none of the three Cellar/ subdirs exist
-    // (FR-006). File-claim integration deferred per spec
-    // Out-of-Scope (Homebrew's symlink-heavy bottling warrants its
-    // own spec); known soft regression: binary walker may emit
-    // pkg:generic/<binary> duplicates alongside pkg:brew/<formula>.
-    match brew::read(rootfs) {
-        Ok(entries) => out.extend(entries),
-        Err(e) => {
-            tracing::debug!(error = %e, "brew read failed (expected if no Homebrew install)")
-        }
-    }
-
-    // Milestone 107 US1+US3+US5: opkg installed-DB reader for Yocto /
-    // OpenEmbedded rootfs + SDK sysroot scans. The reader also returns
-    // the ScanContext detected by the two-signal sysroot heuristic so
-    // we can record any FR-005a ambiguity at the document level.
-    let (opkg_entries, opkg_ctx) = opkg::read(rootfs);
-    if let Some(reason) = opkg_ctx.ambiguity_reason() {
-        diagnostics.record_scan_ambiguity(reason);
-    }
-    out.extend(opkg_entries);
-    let _ = opkg::collect_claimed_paths(
-        rootfs,
-        &mut os_claimed,
-        #[cfg(unix)]
-        &mut os_claimed_inodes,
-    );
-    // Milestone 169 T029 (US4, FR-011): every `.ipk` archive-file's
-    // `data.tar.gz` payload declares the paths its package installs.
-    // Feed those into the binary walker's claim set so the same files
-    // don't also emit as `pkg:generic/*` from binary-tier analysis.
-    ipk_file::collect_claimed_paths(
-        rootfs,
-        &mut claimed,
-        #[cfg(unix)]
-        &mut claimed_inodes,
-    );
-    // Milestone 107 US2: Yocto image-manifest reader. Walks
-    // `build/tmp/deploy/images/<machine>/<image>.manifest` files and
-    // emits one `pkg:opkg/<name>@<version>?arch=<arch>` per line —
-    // same PURL ecosystem as opkg-installed, so the general deduplicator
-    // merges identical coords. The opkg-installed entry survives (by
-    // confidence and reader order, not milestone 105's ranking, which
-    // was never wired) and the manifest's mechanism is recorded in C56,
-    // `waybill:also-detected-via` (spec 1639).
-    out.extend(yocto::manifest::read(rootfs));
+    // Spec 1696: the dpkg, apk, pacman, Homebrew and opkg readers ran
+    // here, before the walk. They are catalogers now and finalize after
+    // it; their entries are taken below, in front of everything else, so
+    // the order of entries is what it was.
     // Milestone 107 US4 + milestone 128: BitBake recipe walker
     // with body-parser enrichment. Emits one
     // `pkg:generic/<recipe>@<version>?openembedded=true&layer=<layer>`
@@ -1889,7 +1777,11 @@ fn read_all_with(
     // registry can pack them into their state slots.
     // Spec 1694: the catalogers run with a context that holds the
     // distribution version read above (the rpm-file reader takes it).
-    let with_distro = crate::scan_fs::catalog::CatalogContext { distro_version: distro_version.as_deref(), ..*ctx };
+    let with_distro = crate::scan_fs::catalog::CatalogContext {
+        distro_version: distro_version.as_deref(),
+        os_id: os_id.as_deref(),
+        ..*ctx
+    };
     let mut shared_pilot = run_shared_walker_pilot(
         &with_distro,
         catalogers,
@@ -1899,6 +1791,30 @@ fn read_all_with(
         &mut diagnostics,
         no_binary_scan,
     )?;
+
+    // Spec 1696: the entries of the five OS-package readers that ran
+    // before the walk, in the order they ran.
+    {
+        use crate::scan_fs::walk_registry::ReaderId;
+        for id in [ReaderId::DPKG, ReaderId::APK, ReaderId::ALPM, ReaderId::BREW, ReaderId::OPKG] {
+            out.extend(shared_pilot.catalog.take_entries(id));
+        }
+    }
+    // Milestone 107 US1+US3+US5: the opkg reader's two-signal sysroot
+    // heuristic could not tell a root filesystem from an SDK sysroot
+    // (FR-005a); recorded at the document level.
+    if let Some(reason) = shared_pilot.catalog.resolve(&opkg::SCAN_AMBIGUITY) {
+        diagnostics.record_scan_ambiguity(&reason);
+    }
+    // Milestone 107 US2: Yocto image-manifest reader. Walks
+    // `build/tmp/deploy/images/<machine>/<image>.manifest` files and
+    // emits one `pkg:opkg/<name>@<version>?arch=<arch>` per line —
+    // same PURL ecosystem as opkg-installed, so the general deduplicator
+    // merges identical coords. The opkg-installed entry survives (by
+    // confidence and reader order, not milestone 105's ranking, which
+    // was never wired) and the manifest's mechanism is recorded in C56,
+    // `waybill:also-detected-via` (spec 1639).
+    out.extend(yocto::manifest::read(rootfs));
 
     // Milestone 664 US2 T059+T029: yocto::recipe::read moved down
     // from its legacy position so it can consume pilot-collected
@@ -1970,7 +1886,9 @@ fn read_all_with(
 
     // Spec 1536 (#1567): `RECORD` claims name an owner rather than joining
     // `claimed`, so the binary scan still analyses what a wheel vendors.
-    let record_owners = pip::collect_record_owners(rootfs);
+    // Spec 1696: the pip cataloger returns them as a fact; the Go binary
+    // reader read it during dispatch.
+    let record_owners = shared_pilot.catalog.resolve(&pip::RECORD_OWNERS).unwrap_or_default();
 
     // Node.js: the reader dispatches lockfile > node_modules > root
     // package.json internally.
@@ -2057,18 +1975,16 @@ fn read_all_with(
         diagnostics.go_toolchains_detected =
             Some(go_signals.toolchain_roots_detected.clone());
     }
-    out.extend(rpm::read(rootfs, include_dev, distro_version.as_deref()));
-    // v5 Phase B: rpm-owned file claim-skip — mirrors the dpkg / apk /
-    // pip pattern. Real RHEL / Fedora rpmdbs store file paths inside
-    // the header blob (BASENAMES / DIRNAMES / DIRINDEXES tags); the
-    // paths get reconstructed via `rpm_header::parse_header_blob` and
-    // inserted with `insert_claim_with_canonical`.
-    rpm::collect_claimed_paths(
-        rootfs,
-        &mut os_claimed,
-        #[cfg(unix)]
-        &mut os_claimed_inodes,
-    );
+    // Spec 1696: the sqlite rpm database reader's entries, where
+    // `rpm::read` was called. Its file claims arrive with every other
+    // cataloger's below (v5 Phase B: rpm-owned file claim-skip).
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::RPM));
+    // Spec 1696: what the catalogers claimed. OS-package claims join the
+    // OS set; every claim joins the shared set below.
+    let catalog_claims = shared_pilot.catalog.take_claims();
+    os_claimed.extend(catalog_claims.os.paths);
+    #[cfg(unix)]
+    os_claimed_inodes.extend(catalog_claims.os.inodes);
     // #1531: fold the OS claims into the shared set. Nothing reads
     // `claimed` before this point, so its contents for every consumer
     // below are exactly what they were when OS readers wrote to it
@@ -2078,10 +1994,9 @@ fn read_all_with(
     claimed_inodes.extend(os_claimed_inodes.iter().copied());
     // Spec 1689: paths claimed by catalogers join the shared set here,
     // before the readers below that consult it.
-    let catalog_claims = shared_pilot.catalog.take_claims();
-    claimed.extend(catalog_claims.paths);
+    claimed.extend(catalog_claims.all.paths);
     #[cfg(unix)]
-    claimed_inodes.extend(catalog_claims.inodes);
+    claimed_inodes.extend(catalog_claims.all.inodes);
     // v9 Phase O: go_binary runs AFTER rpm's claim-path collection so
     // its diagnostic emissions (Unsupported / Missing BuildInfo) can
     // be suppressed for Go toolchain binaries owned by an rpm/deb/apk
@@ -2089,27 +2004,14 @@ fn read_all_with(
     // the time go_binary iterates, and golang-owned `link`/`compile`/
     // `asm` tools (which ship with intentionally unreadable BuildInfo)
     // would leak as `pkg:generic/link` etc.
-    // T057 (2026-08-23): go_binary splice from shared-walker pilot.
-    // Two-phase: pilot collected candidate paths above; here we run
-    // the read_binary probe with claimed sets available. `_include_dev`
-    // + `exclude_set` no longer needed since path discovery moved to
-    // the pilot. Fall back to legacy `read()` when the pilot pass
-    // produced zero candidates AND we're in a non-pilot code path
-    // (defensive — realistic scans always populate at least a few
-    // candidates from /usr/bin etc.).
-    let go_binary_paths = go_binary::GoBinaryDiscoveredPaths {
-        candidate_paths: std::mem::take(&mut shared_pilot.go_binary_candidate_paths),
-    };
+    // Spec 1696: go_binary is a cataloger that reads the claims of the
+    // catalogers listed before it; a claiming cataloger listed after it
+    // rejects it, which is the order rule the comment above describes.
     let _ = include_dev;
     let _ = exclude_set;
-    let (go_binary_entries, go_binary_main_modules) = go_binary::finalize(
-        go_binary_paths,
-        rootfs,
-        &claimed,
-        #[cfg(unix)]
-        &claimed_inodes,
-        &record_owners,
-    );
+    let go_binary_entries =
+        shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GO_BINARY);
+    let go_binary_main_modules = shared_pilot.catalog.resolve(&go_binary::MAIN_MODULES).unwrap_or_default();
     // Milestone 050: capture binary count BEFORE moving entries
     // into `out`, for the source-tree-no-binary scope hint emitted
     // after the G3/G4/G5 chain finishes.
@@ -2150,32 +2052,10 @@ fn read_all_with(
     // Milestone 004 US4: legacy BDB rpmdb reader (stub until T061–T065
     // land). Gated behind --include-legacy-rpmdb; no-op when flag unset.
     out.extend(rpmdb_bdb::read(rootfs, include_legacy_rpmdb));
-    // T039 (2026-08-23): maven splice from shared-walker pilot.
-    // When the pilot ran, use pilot-collected pom/jar paths; otherwise
-    // fall back to the legacy safe_walk-based `read_with_claims`.
-    let (maven_entries, scan_target_coord) = match shared_pilot.maven_paths.take() {
-        Some(paths) => maven::finalize(
-            paths,
-            rootfs,
-            include_dev,
-            include_declared_deps,
-            &claimed,
-            #[cfg(unix)]
-            &claimed_inodes,
-            scan_target_name,
-            exclude_set,
-        ),
-        None => maven::read_with_claims(
-            rootfs,
-            include_dev,
-            include_declared_deps,
-            &claimed,
-            #[cfg(unix)]
-            &claimed_inodes,
-            scan_target_name,
-            exclude_set,
-        ),
-    };
+    // Spec 1696: maven is a cataloger that reads the claims of the
+    // catalogers listed before it.
+    let maven_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::MAVEN);
+    let scan_target_coord = shared_pilot.catalog.resolve(&maven::SCAN_TARGET_COORD);
     out.extend(maven_entries);
     // Milestone 106 US3 (closes #277): Gradle source-tree readers
     // (`gradle.lockfile` + `buildscript-gradle.lockfile`). Emits
@@ -2591,18 +2471,6 @@ struct SharedPilotOutput {
     /// Spec 1689: the output of every reader that runs through the
     /// `Cataloger` trait, stamped with its cataloger.
     catalog: crate::scan_fs::catalog::dispatch::CatalogOutputs,
-    /// T039 (2026-08-23): maven paths threaded to `maven::finalize()`
-    /// in `read_all` (replaced the legacy `maven::read_with_claims`
-    /// call site). `Some(paths)` when the pilot ran + the maven reader
-    /// registered; `None` fallback → legacy safe_walk-based
-    /// `read_with_claims` still available for test callers.
-    maven_paths: Option<maven::MavenDiscoveredPaths>,
-    /// T057 (2026-08-23): candidate binary paths (files matching size
-    /// plus non-intermediate-extension filter) for `go_binary::finalize`.
-    /// Two-phase: pilot collects paths; post-pilot finalize runs the
-    /// read_binary probe with `claimed_paths` and `claimed_inodes`
-    /// available from OS-package readers.
-    go_binary_candidate_paths: Vec<std::path::PathBuf>,
 }
 
 /// Every shared-walker registration of a scan: the existing readers in
@@ -2706,7 +2574,7 @@ fn build_pilot_registry(
     }
     // T039 (2026-08-23): maven now registered. Its `descend_into:
     // ["target"]` opts into target/ descent per contract C10.
-    if let Some(r) = register("maven", maven::registration()) {
+    if let Some(r) = pinned(ReaderId::MAVEN).and_then(|reg| register("maven", reg)) {
         builder = builder.register(r);
     }
     if let Some(r) = pinned(ReaderId::NPM).and_then(|reg| register("npm", reg)) {
@@ -2772,7 +2640,7 @@ fn build_pilot_registry(
     // candidate-path list, so one gate at the registration site
     // suffices to eliminate the ~2.4s BuildInfo probing cost.
     if !skip_go_binary {
-        if let Some(r) = register("go_binary", go_binary::registration()) {
+        if let Some(r) = pinned(ReaderId::GO_BINARY).and_then(|reg| register("go_binary", reg)) {
             builder = builder.register(r);
         }
     }
@@ -2840,6 +2708,10 @@ const PINNED_CATALOGERS: &[crate::scan_fs::walk_registry::ReaderId] = {
         ReaderId::GOLANG,
         ReaderId::RPM_FILE,
         ReaderId::IPK_FILE,
+        // Spec 1696. (The OS-package readers are not here: they have no
+        // place among the walker registrations to keep.)
+        ReaderId::GO_BINARY,
+        ReaderId::MAVEN,
     ]
 };
 
@@ -2931,31 +2803,7 @@ fn run_shared_walker_pilot(
     // Spec 1690: the gradle reader returns its summary as a fact.
     diagnostics.gradle_scan_summary = catalog.resolve(&gradle::SCAN_SUMMARY);
 
-    // T039 (2026-08-23): maven paths from the pilot. `read_all`
-    // consumes these + calls `maven::finalize()` (instead of the
-    // legacy `maven::read_with_claims`) to eliminate the last
-    // scan-tree safe_walk on the maven path.
-    let maven_paths: Option<maven::MavenDiscoveredPaths> = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::MAVEN)
-        .map(maven::extract_paths);
-
-    // T057 (2026-08-23): candidate binary paths from the pilot.
-    // Post-pilot `go_binary::finalize()` runs the read_binary probe
-    // once `claimed_paths` + `claimed_inodes` are available.
-    let go_binary_candidate_paths = registry
-        .registrations()
-        .iter()
-        .find(|r| r.reader_id == ReaderId::GO_BINARY)
-        .map(|reg| go_binary::extract_paths(reg).candidate_paths)
-        .unwrap_or_default();
-
-    Ok(SharedPilotOutput {
-        catalog,
-        maven_paths,
-        go_binary_candidate_paths,
-    })
+    Ok(SharedPilotOutput { catalog })
 }
 
 /// Milestone 169 T030 (US4 FR-016): partition emissions by
@@ -3181,6 +3029,8 @@ mod tests {
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             distro_version: None,
+            os_id: None,
+            claims: crate::scan_fs::catalog::PathClaims::none(),
         })
         .unwrap();
 
@@ -3237,6 +3087,8 @@ Architecture: arm64
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             distro_version: None,
+            os_id: None,
+            claims: crate::scan_fs::catalog::PathClaims::none(),
         })
         .unwrap();
 
@@ -3328,6 +3180,8 @@ o:waybill-fixture-ssl
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             distro_version: None,
+            os_id: None,
+            claims: crate::scan_fs::catalog::PathClaims::none(),
         })
         .unwrap();
 
@@ -3399,6 +3253,8 @@ A:x86_64
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             distro_version: None,
+            os_id: None,
+            claims: crate::scan_fs::catalog::PathClaims::none(),
         })
         .unwrap();
 
@@ -4454,6 +4310,8 @@ mod catalog_tests {
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             distro_version: None,
+            os_id: None,
+            claims: crate::scan_fs::catalog::PathClaims::none(),
         }
     }
 
@@ -4533,25 +4391,38 @@ mod catalog_tests {
         assert_eq!(
             ids,
             [
+                // Spec 1696: `read_all` called these before the walk.
+                "dpkg", "apk", "alpm", "brew", "opkg",
                 "haskell", "erlang", "scala", "cargo", "kotlin_dsl", "gradle", "gem", "npm", "nuget", "pants_jvm",
                 "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
                 // Spec 1693.
                 "pip", "git-submodule", "installed-lib", "cmake",
                 // Spec 1694.
                 "yocto_layers", "pants_go", "golang", "rpm_file", "ipk_file",
+                // Spec 1696: and these after it. The last two read the
+                // claims of every cataloger above.
+                "rpm", "go_binary", "maven",
             ]
         );
     }
 
-    /// Every built-in cataloger has a pinned position, and nothing is
-    /// pinned that is not a built-in cataloger.
+    /// Every built-in cataloger that takes something from the walk has a
+    /// pinned position, and nothing is pinned that is not a built-in
+    /// cataloger. Spec 1696: the six OS-package readers take nothing from
+    /// the walk, never had a place among its registrations, and are
+    /// registered after the pinned ones.
     #[test]
     fn pinned_positions_are_exactly_the_builtin_catalogers() {
-        let mut builtin: Vec<ReaderId> = BUILTIN_CATALOGERS.iter().map(|c| c.id()).collect();
+        let unpinned = [ReaderId::DPKG, ReaderId::APK, ReaderId::ALPM, ReaderId::BREW, ReaderId::OPKG, ReaderId::RPM];
+        let mut builtin: Vec<ReaderId> =
+            BUILTIN_CATALOGERS.iter().map(|c| c.id()).filter(|id| !unpinned.contains(id)).collect();
         let mut pinned = PINNED_CATALOGERS.to_vec();
         builtin.sort();
         pinned.sort();
         assert_eq!(builtin, pinned);
+        for id in unpinned {
+            assert!(BUILTIN_CATALOGERS.iter().any(|c| c.id() == id), "{} is not a built-in", id.as_str());
+        }
     }
 
     /// FR-011: the production registry (existing readers plus every

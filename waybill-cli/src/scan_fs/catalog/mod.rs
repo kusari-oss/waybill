@@ -69,23 +69,72 @@ pub struct CatalogContext<'a> {
     /// `None`; `read_all` reads it from the tree's `os-release` and runs
     /// the catalogers with a copy of the context that holds it.
     pub distro_version: Option<&'a str>,
+    /// Spec 1696: the scanned tree's `os-release` `ID`, lowercased; `None`
+    /// when missing or empty. Set as `distro_version` is. Each OS-package
+    /// reader applies its own default.
+    pub os_id: Option<&'a str>,
+    /// Spec 1696: the claims of every cataloger that finalized before
+    /// this one. Empty unless the cataloger declares
+    /// [`Cataloger::reads_claims`], and outside `finalize`.
+    pub claims: &'a PathClaims,
 }
 
 /// Paths a cataloger claims as owned by what it found, so later tiers do
 /// not report them again.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub(crate) struct PathClaims {
+pub struct PathClaims {
     pub(crate) paths: HashSet<PathBuf>,
     #[cfg(unix)]
     pub(crate) inodes: HashSet<(u64, u64)>,
 }
 
 impl PathClaims {
+    /// No claims: a context built outside the dispatcher.
+    pub fn none() -> &'static PathClaims {
+        static NONE: std::sync::LazyLock<PathClaims> = std::sync::LazyLock::new(PathClaims::default);
+        &NONE
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        #[cfg(unix)]
+        let no_inodes = self.inodes.is_empty();
+        #[cfg(not(unix))]
+        let no_inodes = true;
+        self.paths.is_empty() && no_inodes
+    }
+
+    fn extend_from(&mut self, other: &PathClaims) {
+        self.paths.extend(other.paths.iter().cloned());
+        #[cfg(unix)]
+        self.inodes.extend(other.inodes.iter().copied());
+    }
+
     fn extend(&mut self, other: PathClaims) {
         self.paths.extend(other.paths);
         #[cfg(unix)]
         self.inodes.extend(other.inodes);
     }
+}
+
+/// What kind of path claims a cataloger returns (spec 1696,
+/// `specs/1696-os-readers-claimed-paths/contracts/claims.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ClaimKind {
+    /// It claims nothing.
+    None,
+    /// Files an installed operating-system package owns. They reach both
+    /// claim sets.
+    Os,
+    /// Any other claim. It reaches the shared set only.
+    Other,
+}
+
+/// The two claim sets a scan ends with: what OS packages own, and every
+/// claim. The first is a subset of the second.
+#[derive(Debug, Default)]
+pub(crate) struct ClaimUnions {
+    pub(crate) os: PathClaims,
+    pub(crate) all: PathClaims,
 }
 
 /// Everything one cataloger found. A cataloger builds it from the kinds it
@@ -96,6 +145,8 @@ pub(crate) struct CatalogOutput {
     components: Vec<ResolvedComponent>,
     relationships: Vec<Relationship>,
     claims: PathClaims,
+    /// Spec 1696: claims on files an installed OS package owns.
+    os_claims: PathClaims,
     /// Spec 1690: document-scope facts.
     facts: Vec<facts::Fact>,
     /// FR-008a's control: test builds carry one more kind than release
@@ -139,11 +190,25 @@ impl CatalogOutput {
         self
     }
 
-    /// Paths this cataloger's findings own.
-    #[allow(dead_code)] // produced by test catalogers until #1483 slice 3
+    /// Paths this cataloger's findings own. The cataloger declares
+    /// [`ClaimKind::Other`].
     pub(crate) fn with_claims(mut self, claims: PathClaims) -> Self {
         self.claims = claims;
         self
+    }
+
+    /// Paths an installed operating-system package owns (spec 1696). The
+    /// cataloger declares [`ClaimKind::Os`].
+    pub(crate) fn with_os_claims(mut self, claims: PathClaims) -> Self {
+        self.os_claims = claims;
+        self
+    }
+
+    /// The kind of claims this output carries that `declared` does not
+    /// allow, if any.
+    fn undeclared_claims(&self, declared: ClaimKind) -> bool {
+        (!self.claims.is_empty() && declared != ClaimKind::Other)
+            || (!self.os_claims.is_empty() && declared != ClaimKind::Os)
     }
 }
 
@@ -258,6 +323,19 @@ pub(crate) trait Cataloger: Send + Sync {
     /// must be listed before it.
     fn inputs(&self) -> &'static [inputs::InputDecl] {
         &[]
+    }
+
+    /// The kind of path claims this cataloger returns (spec 1696). An
+    /// output with claims of another kind is discarded.
+    fn claims(&self) -> ClaimKind {
+        ClaimKind::None
+    }
+
+    /// Whether `finalize` is handed the claims of the catalogers listed
+    /// before this one, in `ctx.claims` (spec 1696). Every cataloger that
+    /// declares claims must be listed before it.
+    fn reads_claims(&self) -> bool {
+        false
     }
 
     /// The shared-walker registration: patterns, callbacks, state. Called

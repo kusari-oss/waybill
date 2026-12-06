@@ -71,6 +71,66 @@ fn on_maven_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     }
 }
 
+/// Spec 1696: the coordinate the scan target's own jar was recognised
+/// by, when there is one (`read_all` copies it to its result).
+pub(crate) static SCAN_TARGET_COORD: crate::scan_fs::catalog::facts::FactDecl<ScanTargetCoord> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "maven-scan-target-coord",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1696: this reader as a cataloger. The one way a scan runs it.
+///
+/// It reads the claimed paths of the catalogers before it: a jar on a
+/// claimed path is still reported, tagged as co-owned, and is not taken
+/// for the scan's own build output.
+pub(crate) struct MavenCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::MAVEN
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["maven"]
+    }
+
+    fn reads_claims(&self) -> bool {
+        true
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let (entries, scan_target_coord) = finalize(
+            extract_paths(registration),
+            ctx.root,
+            ctx.include_dev,
+            ctx.include_declared_deps,
+            &ctx.claims.paths,
+            #[cfg(unix)]
+            &ctx.claims.inodes,
+            ctx.scan_target_name,
+            ctx.exclude_set,
+        );
+        let output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        Ok(match scan_target_coord {
+            Some(coord) => output.with_fact(&SCAN_TARGET_COORD, coord),
+            None => output,
+        })
+    }
+}
+
 /// Build the `ReaderRegistration`.
 ///
 /// T039 (2026-08-23): declares `descend_into: ["target"]` per
@@ -82,7 +142,7 @@ fn on_maven_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// skipped, preserving byte-identity for the 21 other migrated readers.
 /// The main-module target/-skip is enforced inside `finalize()` via
 /// ancestor-path filter (see `pom_paths_for_main_modules` below).
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns_case_insensitive(&[
         "**/pom.xml",
         "**/*.jar",
@@ -100,7 +160,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(registration: &ReaderRegistration) -> MavenDiscoveredPaths {
+fn extract_paths(registration: &ReaderRegistration) -> MavenDiscoveredPaths {
     let Some(state_arc) = registration.state.as_ref() else {
         return MavenDiscoveredPaths::default();
     };

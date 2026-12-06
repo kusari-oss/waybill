@@ -608,6 +608,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             rpm: &rpm_config,
             go: &go_options,
             distro_version: None,
+            os_id: None,
+            claims: crate::scan_fs::catalog::PathClaims::none(),
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the

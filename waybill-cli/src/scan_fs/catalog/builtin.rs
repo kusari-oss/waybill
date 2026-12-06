@@ -31,12 +31,20 @@
 
 use super::Cataloger;
 use crate::scan_fs::package_db::{
-    bazel, cargo, cmake, cocoapods, composer, conan, dart, elixir, erlang, gem, git_submodule, golang, gradle, haskell,
-    installed_lib, ipk_file, kotlin_dsl, nix,
-    npm, nuget, pants_go, pants_jvm, pants_shell, pip, rpm_file, scala, swift, vcpkg, yocto,
+    alpm, apk, bazel, brew, cargo, cmake, cocoapods, composer, conan, dart, dpkg, elixir, erlang, gem, git_submodule,
+    go_binary, golang, gradle, haskell, installed_lib, ipk_file, kotlin_dsl, maven, nix, npm, nuget, opkg, pants_go,
+    pants_jvm, pants_shell, pip, rpm, rpm_file, scala, swift, vcpkg, yocto,
 };
 
 pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
+    // Spec 1696: the readers of installed OS-package databases, in the
+    // order `read_all` called them before the walk. They take nothing
+    // from the walk. Each claims the files its packages own.
+    &dpkg::DpkgCataloger,
+    &apk::ApkCataloger,
+    &alpm::AlpmCataloger,
+    &brew::BrewCataloger,
+    &opkg::OpkgCataloger,
     &haskell::HaskellCataloger,
     &erlang::ErlangCataloger,
     &scala::ScalaCataloger,
@@ -72,6 +80,13 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     // first.
     &rpm_file::RpmFileCataloger,
     &ipk_file::IpkFileCataloger,
+    // Spec 1696: `read_all` read the sqlite rpm database after the walk.
+    &rpm::RpmCataloger,
+    // Spec 1696: the two readers of claimed paths. Every cataloger that
+    // claims is listed above them; one listed below would reject them
+    // (`inputs::admit`). `read_all` ran go_binary first.
+    &go_binary::GoBinaryCataloger,
+    &maven::MavenCataloger,
 ];
 
 #[cfg(test)]

@@ -593,6 +593,48 @@ pub fn read(rootfs: &Path) -> Result<Vec<PackageDbEntry>, BrewError> {
     Ok(out)
 }
 
+/// Spec 1696: the Homebrew install metadata as a cataloger. The one way a scan runs it.
+pub(crate) struct BrewCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::BREW
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["brew"]
+    }
+
+    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
+        crate::scan_fs::catalog::ClaimKind::None
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // Homebrew claims no file (its symlinked layout needs its own
+        // rule): a binary in the Cellar is still reported by the binary
+        // tier.
+        match read(ctx.root) {
+            Ok(entries) => Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)),
+            Err(e) => {
+                tracing::debug!(target: "waybill::scan_fs::package_db", error = %e, "brew read failed (expected if no Homebrew install)");
+                Ok(crate::scan_fs::catalog::CatalogOutput::default())
+            }
+        }
+    }
+}
+
+
 // =========================================================================
 // Tests
 // =========================================================================

@@ -694,6 +694,69 @@ fn on_go_binary_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.candidate_paths.push(path.to_path_buf());
 }
 
+/// Spec 1696: the main modules of the Go binaries read (`read_all` uses
+/// them for the source-tree scope hint and the Go main-module set).
+pub(crate) static MAIN_MODULES: crate::scan_fs::catalog::facts::FactDecl<std::collections::HashSet<String>> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "go-binary-main-modules",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1696: this reader as a cataloger. The one way a scan runs it.
+///
+/// It reads the claimed paths of the catalogers before it (v9 Phase O: a
+/// Go toolchain binary an OS package owns ships with unreadable build
+/// information, and gets no diagnostic entry) and the pip reader's
+/// record owners (spec 1536).
+pub(crate) struct GoBinaryCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::GO_BINARY
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["golang"]
+    }
+
+    fn reads_claims(&self) -> bool {
+        true
+    }
+
+    fn inputs(&self) -> &'static [crate::scan_fs::catalog::inputs::InputDecl] {
+        &[crate::scan_fs::catalog::inputs::InputDecl { producer: ReaderId::PIP, fact: "pip-record-owners" }]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let no_owners = super::pip::RecordOwners::default();
+        let record_owners = match ctx.inputs.get(&super::pip::RECORD_OWNERS) {
+            crate::scan_fs::catalog::inputs::Input::Present(owners) => owners,
+            _ => &no_owners,
+        };
+        let (entries, main_modules) = finalize(
+            extract_paths(registration),
+            ctx.root,
+            &ctx.claims.paths,
+            #[cfg(unix)]
+            &ctx.claims.inodes,
+            record_owners,
+        );
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&MAIN_MODULES, main_modules))
+    }
+}
+
 /// Build the `ReaderRegistration`. Declares `descend_into: [build,
 /// dist, out, coverage, venv]` per contract C10 — Go binaries live
 /// in these build-output dirs, which the shared walker skips by
@@ -701,7 +764,7 @@ fn on_go_binary_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 /// Legacy skips NOT in the shared walker default (`_`-prefix,
 /// `testdata`, `proc`, `sys`, `go/pkg/mod`) are enforced in-callback
 /// via `under_legacy_only_skip_dir`.
-pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
+fn registration() -> anyhow::Result<ReaderRegistration> {
     // Match every file — Go binaries have no reliable filename
     // pattern (they're identified by size + content magic). Callback
     // does the actual filtering.
@@ -723,7 +786,7 @@ pub(crate) fn registration() -> anyhow::Result<ReaderRegistration> {
     })
 }
 
-pub(crate) fn extract_paths(reg: &ReaderRegistration) -> GoBinaryDiscoveredPaths {
+fn extract_paths(reg: &ReaderRegistration) -> GoBinaryDiscoveredPaths {
     let Some(state_arc) = reg.state.as_ref() else {
         return GoBinaryDiscoveredPaths::default();
     };

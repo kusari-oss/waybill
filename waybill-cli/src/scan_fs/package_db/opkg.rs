@@ -394,6 +394,60 @@ fn build_opkg_purl(
     Purl::new(&purl_str).ok()
 }
 
+/// Spec 1696: why the scanned tree could be either a root filesystem or an
+/// SDK sysroot, when the opkg reader could not tell. `read_all` records it
+/// at document scope.
+pub(crate) static SCAN_AMBIGUITY: crate::scan_fs::catalog::facts::FactDecl<String> = crate::scan_fs::catalog::facts::FactDecl {
+    id: "opkg-scan-ambiguity",
+    rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+    to_json: None,
+};
+
+/// Spec 1696: the opkg installed-package database as a cataloger. The one way a scan runs it.
+pub(crate) struct OpkgCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for OpkgCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::OPKG
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["opkg"]
+    }
+
+    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
+        crate::scan_fs::catalog::ClaimKind::Os
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let (entries, scan_context) = read(ctx.root);
+        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        let _ = collect_claimed_paths(
+            ctx.root,
+            &mut claims.paths,
+            #[cfg(unix)]
+            &mut claims.inodes,
+        );
+        let mut output = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims);
+        if let Some(reason) = scan_context.ambiguity_reason() {
+            output = output.with_fact(&SCAN_AMBIGUITY, reason.to_string());
+        }
+        Ok(output)
+    }
+}
+
+
 // NOTE (Milestone 169 T021): the previous `fn parse_depends` was
 // replaced by the shared `control_file::parse_depends_field_with_alternatives`
 // helper — see build_entry() above. The Q2 alternative-list treatment
