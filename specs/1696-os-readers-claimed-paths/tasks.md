@@ -80,7 +80,7 @@
 - [x] T035 [US3] Add `Reason::UnreadableInput` (`unreadable-input`, not a known gap) and `Reason::UnsupportedDatabaseFormat` (`unsupported-database-format`, a known gap; FR-017a) in `CAT/mod.rs` with every exhaustive match updated (`is_known_gap`, `wire`, `failures::Loss::of`), and the C255 row and reason list in `docs/reference/sbom-format-mapping.md`; update the `undeclared-fact` description there (R9)
 - [x] T036 [US3] In each of `PDB/{dpkg,apk,alpm,brew,opkg,rpm}.rs`: return `CatalogError::recoverable(Reason::UnreadableInput, ..).at(<database path>)` on each read-error path T004 found reachable or possible; correct any reader T004 found returning an error for an absent database (FR-018); remove the DEBUG "expected" lines
 - [x] T037 [US3] In `waybill-cli/tests/os_readers_on_trait.rs`: one test per tree of `M/predictions.md` asserting every predicted field in the three formats, including the maven and go_binary `input-unavailable` records and that both kept their entries on a tree with a jar and a Go binary (SC-004), and that an absent database records nothing for each of the six readers; regenerate the `*-after` baselines and record any mismatch with the prediction in `M/predictions.md` before changing either
-- [ ] T038 [US3] Check spec 1692's and spec 1695's tests still pass (`tests/cataloger_errors.rs`, `tests/root_when_reader_lost.rs`) and that the root in each predicted tree is the one predicted
+- [x] T038 [US3] Check spec 1692's and spec 1695's tests still pass (`tests/cataloger_errors.rs`, `tests/root_when_reader_lost.rs`) and that the root in each predicted tree is the one predicted
 
 **Checkpoint**: every loss this slice can produce is in the document.
 
@@ -99,8 +99,8 @@
 - [x] T042 Write `M/mutate.py` (as spec 1695's) and run mutations on: `reads_claims` returning false for maven and for go_binary; `admit`'s claims rule removed; OS claims routed to `other` and the reverse; the lost-producer record skipped; the undeclared-claims discard removed; each of the six readers returning no claims; `os_claims` not folded into `all_claims`; `UnreadableInput` made a known gap; each reader's error swallowed. Record caught/survived in `M/mutations.md`; a survivor gets a test or a written reason it is equivalent
 - [x] T043 [P] Docs: `docs/architecture/scanning.md` (claims between catalogers, the read-error rule), `CHANGELOG.md` (`### Changed` for the move, `### Fixed` for the recorded read errors), one `CLAUDE.md` line by hand (do not run the agent-context script)
 - [x] T044 Count for SC-003: direct reader calls in `read_all` and fields of `SharedPilotOutput` before and after, in `M/hand-called.md`
-- [ ] T045 Confirm `git diff d3793c98 -- Cargo.lock Cargo.toml waybill-cli/Cargo.toml` is empty (FR-016); run `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate (`quickstart.md`); read `target/gate/prepr.log` for the pass line and the nextest summary
-- [ ] T046 Privacy-grep every added line and file name; commit; push; open the PR (Refs #1483; AI-drafting line; no @-mentions)
+- [x] T045 Confirm `git diff d3793c98 -- Cargo.lock Cargo.toml waybill-cli/Cargo.toml` is empty (FR-016); run `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate (`quickstart.md`); read `target/gate/prepr.log` for the pass line and the nextest summary
+- [x] T046 Privacy-grep every added line and file name; commit; push; open the PR (Refs #1483; AI-drafting line; no @-mentions)
 - [ ] T047 Dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, confirm `scanned commit:` is the branch head, `cmp` all 87 goldens against the committed ones, and post the result on the PR
 - [ ] T048 Check every CI lane's conclusion (the Windows lane is the check that the build has no file-identity claim set there) and `git merge-base --is-ancestor origin/main origin/1696-os-readers-claimed-paths`; tick every task whose claim was verified
 
