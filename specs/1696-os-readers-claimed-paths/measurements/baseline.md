@@ -34,6 +34,14 @@ Fixture binaries are given distinct bytes: identical ELF files are one file-tier
 - maven tags a claimed jar under `/usr/share/java/` as co-owned by `rpm` whatever claimed it (here: dpkg, and an `.ipk`). Not changed.
 - `hard-link`: the jar and its hard link are one maven component, tagged `package-db` from the link's path.
 
+## After the move
+
+All 14 baselines byte-identical with the eight readers moved (commit `09795939`), and again with the read errors recorded (commit `c55e01b5`). No committed baseline file was changed by either commit.
+
 ## Reordered log lines
 
-Filled in at T027.
+None seen. The one baseline with a line from a moved reader (`alpm`: `pacman: missing files manifest`) holds a single WARN, and baselines compare WARN lines as a sorted set, so a reorder among different readers' lines would not show here; no line was lost or added.
+
+## Found during the move
+
+- A registration with no walker callback is refused by the registry, and a registry that cannot be built made the whole scan return no cataloger output with one WARN and `complete`. The first attempt at a no-walk registration hit this: every baseline came back with the walk's readers silent. The no-walk registration now carries a callback that is never called, and a registry that cannot be built records every cataloger as `registration-failed` (a unit test builds one with a repeated identifier).

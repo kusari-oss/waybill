@@ -33,4 +33,11 @@ Moved: 8 readers (dpkg, apk, alpm, brew, opkg, rpm, go_binary, maven), which are
 
 ## SC-003 count
 
-Filled in at the end of the work (T044).
+| | Base (`d3793c98`) | Branch |
+|---|---|---|
+| Readers `read_all` calls directly | 12 (dpkg, apk, pacman, Homebrew, opkg, yocto manifest, pants, rpm, go_binary, helm, the `rpmdb_bdb` stub, maven) | 4 (yocto manifest, pants, helm, the stub) |
+| Lines in `package_db/mod.rs` that call a moved reader (reads, claim collection, record owners, walker registration, path extraction) | 20 | 0 |
+| Fields of `SharedPilotOutput` | 3 | 1 (`catalog`) |
+| Readers on the cataloger interface | 29 | 37 |
+
+The 20 base lines are copied into `tests/cataloger_reachability.rs` as the control for the search that now finds none.

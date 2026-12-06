@@ -58,6 +58,17 @@ Spec 1695: dpkg's record is a failure, so what was lost could be anywhere, and `
 
 No C255 and every baseline byte-identical (`baseline.md`).
 
+## Result
+
+P1 to P10 hold in every field predicted, in the three formats (`waybill-cli/tests/os_readers_on_trait.rs`, the tests under "User Story 3"; P5 ran, as a user who cannot list a mode-000 directory). The documents are saved as `*-after` baselines.
+
 ## Mismatches
 
-Recorded here after the code, before either the prediction or the code is changed.
+None in a predicted field. Two things in the first test run were mistakes in the test, not in a prediction or the code:
+
+- The test's expected C255 listed the reader's own record first. C255 is ordered by cataloger name, as the prediction says, so `opkg` and `rpm` sort after `go_binary` and `maven`. The expectation is sorted now.
+- The absent-database tree first held an unowned binary, and a tree with one is `partial` at the base commit too (`transitive-edges-unresolvable: generic`, seen in the `dpkg` baseline). The tree now holds no binary and is `complete`.
+
+## Not predicted, seen
+
+- The rpm reader's own WARN (`rpmdb.sqlite could not be read…`, or the Berkeley DB one) appears twice where it appeared three times: the claims pass no longer runs after a failed read. The dispatcher's WARN is added.

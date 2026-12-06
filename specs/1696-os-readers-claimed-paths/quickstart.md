@@ -7,8 +7,9 @@ cargo nextest run -p waybill --test os_readers_on_trait --color never
 # No moved reader is called directly again
 cargo nextest run -p waybill --test cataloger_reachability --color never
 
-# The interface's own tests (claims, admit, lost producers)
-cargo nextest run -p waybill --lib --color never -E 'test(/catalog::/)'
+# The interface's own tests (claims, admit, lost producers) and read_all's.
+# They are in the binary target, not the library.
+cargo nextest run -p waybill --color never -E 'test(/scan_fs::catalog::/) | test(/package_db::catalog_tests::/)'
 
 # The full gate
 ./scripts/gate.sh \

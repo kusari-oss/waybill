@@ -4552,6 +4552,59 @@ mod catalog_tests {
         assert!(maven_entry(&r, "waybill-fixture-free").is_some());
     }
 
+    /// FR-012: the five readers that ran before the walk still put their
+    /// entries first, in the order they ran. Documents sort components, so
+    /// only the entry list shows this.
+    #[test]
+    fn the_os_package_entries_come_first_in_the_order_the_readers_ran() {
+        let dir = tree();
+        let root = dir.path();
+        write(root, "var/lib/dpkg/status", "Package: waybill-fixture-deb\nStatus: install ok installed\nVersion: 1.0\nArchitecture: amd64\n");
+        write(root, "lib/apk/db/installed", "P:waybill-fixture-apk\nV:1.0-r0\nA:x86_64\n\n");
+        write(root, "var/lib/pacman/local/waybill-fixture-alpm-1.0-1/desc", "%NAME%\nwaybill-fixture-alpm\n\n%VERSION%\n1.0-1\n\n%ARCH%\nx86_64\n");
+        write(root, "opt/homebrew/Cellar/waybill-fixture-formula/1.0/INSTALL_RECEIPT.json", r#"{"source":{"tap":"homebrew/core"},"runtime_dependencies":[]}"#);
+        write(root, "var/lib/opkg/status", "Package: waybill-fixture-opkg\nVersion: 1.0\nArchitecture: all\nStatus: install user installed\n");
+        let exclude = exclude_path::ExclusionSet::default();
+        let r = read_all(&ctx(root, &exclude, false)).unwrap();
+        let all = purls(&r);
+        let first = |prefix: &str| all.iter().position(|p| p.starts_with(prefix)).unwrap_or_else(|| panic!("no {prefix}: {all:?}"));
+        let order = ["pkg:deb/", "pkg:apk/", "pkg:alpm/", "pkg:brew/", "pkg:opkg/", "pkg:gem/"].map(first);
+        assert_eq!(order[0], 0, "{all:?}");
+        assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} in {all:?}");
+    }
+
+    /// FR-011: what two moved readers return besides entries still reaches
+    /// the result: the opkg reader's sysroot ambiguity and the maven
+    /// reader's scan-target coordinate.
+    #[test]
+    fn the_moved_readers_other_results_reach_the_result() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        // An SDK environment script beside an init.d directory: the opkg
+        // reader cannot tell a sysroot from a root filesystem.
+        write(root, "environment-setup-waybill-fixture", "export WAYBILL_FIXTURE=1\n");
+        std::fs::create_dir_all(root.join("etc/init.d")).unwrap();
+        write(root, "var/lib/opkg/status", "Package: waybill-fixture-opkg\nVersion: 1.0\nArchitecture: all\nStatus: install user installed\n");
+        // A jar named after one of several coordinates it embeds: the
+        // scan's own build output.
+        {
+            use std::io::Write as _;
+            let mut w = zip::ZipWriter::new(std::fs::File::create(root.join("waybill-fixture-app.jar")).unwrap());
+            let opts = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            for artifact in ["waybill-fixture-app", "waybill-fixture-lib-a", "waybill-fixture-lib-b"] {
+                w.start_file(format!("META-INF/maven/invalid.example.waybill/{artifact}/pom.properties"), opts).unwrap();
+                w.write_all(format!("groupId=invalid.example.waybill\nartifactId={artifact}\nversion=1.0.0\n").as_bytes())
+                    .unwrap();
+            }
+            w.finish().unwrap();
+        }
+        let exclude = exclude_path::ExclusionSet::default();
+        let r = read_all(&ctx(root, &exclude, false)).unwrap();
+        assert_eq!(r.diagnostics.scan_ambiguities.len(), 1, "{:?}", r.diagnostics.scan_ambiguities);
+        let coord = r.scan_target_coord.as_ref().expect("the scan-target coordinate did not reach the result");
+        assert_eq!(coord.artifact, "waybill-fixture-app");
+    }
+
     /// A registry that cannot be built loses every cataloger. That was a
     /// warning and a document that said nothing; each is recorded.
     #[test]
