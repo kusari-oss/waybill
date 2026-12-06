@@ -83,7 +83,7 @@ pub async fn execute(
         }
         SbomSubcommand::Verify(args) => super::verify::execute(args).await,
         SbomSubcommand::Scan(args) => {
-            super::scan_cmd::execute(
+            let status = super::scan_cmd::execute(
                 args,
                 offline,
                 exclude_scope,
@@ -93,7 +93,7 @@ pub async fn execute(
                 supplement_cdx,
             )
             .await?;
-            Ok(ExitCode::from(0))
+            Ok(ExitCode::from(status))
         }
         SbomSubcommand::ParityCheck(args) => super::parity_cmd::execute(args).await,
         SbomSubcommand::VerifyBinding(args) => {

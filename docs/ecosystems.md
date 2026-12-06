@@ -1688,8 +1688,14 @@ as m173's `go` shell-out and m053's `git describe` ladder.
 
 **Detection:** `package-lock.json` v2/v3, `pnpm-lock.yaml`, or flat walk
 of `node_modules/` as tertiary fallback. `package-lock.json` v1 is
-**refused** — its format doesn't give enough info for reproducible
-dependency graphs.
+**not read** — its format doesn't give enough info for reproducible
+dependency graphs. Its project is read as one with no
+`package-lock.json` (another lockfile beside it, the installed tree or
+the `package.json` declarations then apply), every other npm project in
+the scan is read as usual, and the document names each such lockfile in
+`waybill:cataloger-failures` and does not state npm complete (spec 1698,
+#1848). Until then one v1 lockfile anywhere in a tree left the document
+with no npm package at all.
 
 A `pnpm-lock.yaml` written as a multi-document YAML stream (pnpm 12,
 observed at 12.18.0) is read too (#1582). pnpm's own package-manager

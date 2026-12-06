@@ -1,0 +1,332 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:npm/waybill-fixture-legacy@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-legacy:waybill-fixture-legacy:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-legacy",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"b-legacy\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:demoted-from-main-module",
+          "value": "true"
+        },
+        {
+          "name": "waybill:unresolved-declared-dep",
+          "value": "waybill-fixture-old"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"b-legacy\"]"
+        }
+      ],
+      "purl": "pkg:npm/waybill-fixture-legacy@1.0.0",
+      "supplier": {
+        "name": "npmjs.com"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:npm/waybill-fixture-new@1.0.4",
+      "cpe": "cpe:2.3:a:waybill-fixture-new:waybill-fixture-new:1.0.4:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "a-web/package-lock.json"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/waybill-fixture-new/-/waybill-fixture-new-1.0.4.tgz"
+        }
+      ],
+      "name": "waybill-fixture-new",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"a-web/package-lock.json\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"a-web\"]"
+        }
+      ],
+      "purl": "pkg:npm/waybill-fixture-new@1.0.4",
+      "supplier": {
+        "name": "npmjs.com"
+      },
+      "type": "library",
+      "version": "1.0.4"
+    },
+    {
+      "bom-ref": "pkg:npm/waybill-fixture-web@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-web:waybill-fixture-web:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-web",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"a-web\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:demoted-from-main-module",
+          "value": "true"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"a-web\"]"
+        }
+      ],
+      "purl": "pkg:npm/waybill-fixture-web@1.0.0",
+      "supplier": {
+        "name": "npmjs.com"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=fc85ed946f524f04bc90abb8244e1be85dd2528d4284a0df9dfb873b4364ae31",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fc85ed946f524f04bc90abb8244e1be85dd2528d4284a0df9dfb873b4364ae31"
+        }
+      ],
+      "name": "package.json",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"b-legacy/package.json\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"b-legacy/package.json\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=fc85ed946f524f04bc90abb8244e1be85dd2528d4284a0df9dfb873b4364ae31"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:npm/waybill-fixture-legacy@1.0.0",
+        "pkg:npm/waybill-fixture-new@1.0.4",
+        "pkg:npm/waybill-fixture-web@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:npm/waybill-fixture-legacy@1.0.0",
+        "pkg:npm/waybill-fixture-new@1.0.4",
+        "pkg:npm/waybill-fixture-web@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=fc85ed946f524f04bc90abb8244e1be85dd2528d4284a0df9dfb873b4364ae31"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=fc85ed946f524f04bc90abb8244e1be85dd2528d4284a0df9dfb873b4364ae31"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:npm/waybill-fixture-legacy@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:npm/waybill-fixture-new@1.0.4"
+    },
+    {
+      "dependsOn": [
+        "pkg:npm/waybill-fixture-new@1.0.4"
+      ],
+      "ref": "pkg:npm/waybill-fixture-web@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:npm/waybill-fixture-legacy@1.0.0",
+        "pkg:npm/waybill-fixture-web@1.0.0"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":3}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"a-web\",\"b-legacy\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "1"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

@@ -1944,6 +1944,24 @@ pub struct ScanArgs {
     #[arg(long, env = "WAYBILL_FINGERPRINTS_CORPUS", value_parser = clap::builder::BoolishValueParser::new())]
     pub fingerprints_corpus: bool,
 
+    /// Exit with status 3 when a reader's results are missing from the
+    /// documents this scan wrote (spec 1698, #1850).
+    ///
+    /// A scan records every reader it lost in `waybill:cataloger-failures`:
+    /// a reader that failed, or input waybill does not support (for
+    /// example a `package-lock.json` at `lockfileVersion` 1). Without this
+    /// flag such a scan exits 0, like a clean one. With it the documents
+    /// are written exactly as before and the exit status is 3.
+    ///
+    /// Statuses of `sbom scan`: 0 documents written; 1 an error, no
+    /// document; 2 a usage error; 3 documents written with a reader's
+    /// results missing (only with this flag); 124 `--timeout` reached.
+    ///
+    /// Also enabled via `WAYBILL_FAIL_ON_LOST_READER=1` (or `true`, `yes`,
+    /// `on`; `0`, `false`, `no`, `off` leave it off).
+    #[arg(long, env = "WAYBILL_FAIL_ON_LOST_READER", value_parser = clap::builder::BoolishValueParser::new())]
+    pub fail_on_lost_reader: bool,
+
     /// Milestone 110 Phase 5-Slim (FR-006) — declare additional
     /// fingerprint-corpus sources. Repeatable. Each value is a URL
     /// pointing to a corpus tarball; the optional `=ENV_VAR` suffix
@@ -3341,7 +3359,7 @@ pub async fn execute(
     include_declared_deps: bool,
     exclude_set: crate::scan_fs::package_db::exclude_path::ExclusionSet,
     supplement_cdx: Option<std::path::PathBuf>,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<u8> {
     // Milestone 102 FR-016: propagate the `--include-vendored` flag to
     // the env var that the C/C++ readers read directly. This avoids
     // plumbing through `scan_path`'s 75-callsite chain. The clap derive
@@ -3749,7 +3767,8 @@ pub async fn execute(
                                     );
                                 }
                             }
-                            return Ok(());
+                            // No scan ran, so no reader was lost.
+                            return Ok(EXIT_OK);
                         }
                         (Ok(None), SbomSourceMode::Referrer) => {
                             anyhow::bail!(
@@ -4137,6 +4156,9 @@ pub async fn execute(
     // been selected yet. Mark the main modules that do not contain what
     // the scan lost; every later root selection reads the mark.
     crate::generate::root_selector::mark_uncontained(&mut components, &cataloger_failures, &root_path, scan_mode);
+    // Spec 1698 (#1850): decided here, where the list of lost readers is
+    // final, and returned only after every document is written.
+    let exit_status = lost_reader_status(&cataloger_failures, args.fail_on_lost_reader);
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
 
@@ -6691,7 +6713,7 @@ pub async fn execute(
                 });
                 println!("{}", serde_json::to_string_pretty(&summary)?);
             }
-            return Ok(());
+            return Ok(exit_status);
         }
         // else: zero-boundary fallback — fall through to normal emit.
     }
@@ -7125,7 +7147,34 @@ pub async fn execute(
         relationships = relationships.len(),
         "SBOM written"
     );
-    Ok(())
+    Ok(exit_status)
+}
+
+/// `sbom scan` wrote its documents.
+pub(crate) const EXIT_OK: u8 = 0;
+/// `sbom scan` wrote its documents, a reader's results are missing from
+/// them, and `--fail-on-lost-reader` was given (spec 1698, #1850).
+pub(crate) const EXIT_LOST_READER: u8 = 3;
+
+/// The exit status of a scan that wrote its documents (spec 1698).
+///
+/// With the flag, any reader lost to a failure or to a known gap gives
+/// [`EXIT_LOST_READER`]. A reader that ran without another's results is
+/// recorded only beside the loss that caused it, so it decides nothing.
+fn lost_reader_status(
+    failures: &[crate::scan_fs::catalog::failures::CatalogFailure],
+    fail_on_lost_reader: bool,
+) -> u8 {
+    use crate::scan_fs::catalog::failures::Loss;
+    let lost = failures.iter().any(|failure| match Loss::of(failure.reason) {
+        Loss::Failure | Loss::KnownGap => true,
+        Loss::InputUnavailable => false,
+    });
+    if fail_on_lost_reader && lost {
+        EXIT_LOST_READER
+    } else {
+        EXIT_OK
+    }
 }
 
 /// Milestone 173 — FR-004 advisory-log predicate. Fires the "prime
@@ -9667,6 +9716,7 @@ mod tests {
             // per FR-003).
             no_binary_scan: None,
             no_go_proxy_fetch: false,
+            fail_on_lost_reader: false,
         }
     }
 
@@ -12591,5 +12641,54 @@ fn existing_dir(s: &str) -> Result<PathBuf, String> {
         Err(format!("{s} is not a directory"))
     } else {
         Err(format!("{s} does not exist"))
+    }
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1698_exit_status_tests {
+    use super::{lost_reader_status, EXIT_LOST_READER, EXIT_OK};
+    use crate::scan_fs::catalog::failures::CatalogFailure;
+    use crate::scan_fs::catalog::Reason;
+
+    fn record(reason: Reason) -> CatalogFailure {
+        CatalogFailure { cataloger: "waybill-fixture", reason, file: None, input: None, ecosystems: vec![] }
+    }
+
+    #[test]
+    fn s1698_a_clean_scan_exits_0_with_or_without_the_flag() {
+        assert_eq!(lost_reader_status(&[], true), EXIT_OK);
+        assert_eq!(lost_reader_status(&[], false), EXIT_OK);
+    }
+
+    #[test]
+    fn s1698_a_known_gap_gives_the_status_only_with_the_flag() {
+        let gap = [record(Reason::UnsupportedLockfileVersion)];
+        assert_eq!(lost_reader_status(&gap, true), EXIT_LOST_READER);
+        assert_eq!(lost_reader_status(&gap, false), EXIT_OK);
+    }
+
+    #[test]
+    fn s1698_a_failure_gives_the_status_only_with_the_flag() {
+        let failed = [record(Reason::UnreadableInput)];
+        assert_eq!(lost_reader_status(&failed, true), EXIT_LOST_READER);
+        assert_eq!(lost_reader_status(&failed, false), EXIT_OK);
+    }
+
+    #[test]
+    fn s1698_a_known_gap_and_a_failure_give_the_one_status() {
+        let both = [record(Reason::UnsupportedDatabaseFormat), record(Reason::RegistrationFailed)];
+        assert_eq!(lost_reader_status(&both, true), EXIT_LOST_READER);
+    }
+
+    /// A reader that ran without another's results is not itself a loss.
+    #[test]
+    fn s1698_input_unavailable_alone_decides_nothing() {
+        assert_eq!(lost_reader_status(&[record(Reason::InputUnavailable)], true), EXIT_OK);
+    }
+
+    #[test]
+    fn s1698_the_status_is_3() {
+        assert_eq!((EXIT_OK, EXIT_LOST_READER), (0, 3));
     }
 }

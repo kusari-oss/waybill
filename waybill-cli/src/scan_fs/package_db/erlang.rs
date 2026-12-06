@@ -1472,6 +1472,14 @@ fn find_nearest_config<'a>(
     None
 }
 
+/// The project directory of an application descriptor that sits in a
+/// directory named `src`: that directory's parent. `None` for a
+/// descriptor anywhere else, whose own directory is the project's.
+fn project_dir_of(app_src_path: &Path) -> Option<&Path> {
+    let src = app_src_path.parent()?;
+    (src.file_name()? == "src").then(|| src.parent()).flatten()
+}
+
 fn build_main_module_component(
     app_src_path: &Path,
     manifest: &AppSrcManifest,
@@ -1504,6 +1512,19 @@ fn build_main_module_component(
         "waybill:source-type".to_string(),
         serde_json::Value::String("erlang-main-module".to_string()),
     );
+
+    // Spec 1698 (#1866): the project's own directory. An OTP application
+    // keeps its descriptor at `<project>/src/<name>.app.src`, so the
+    // directory of the recorded source file is `<project>/src`, one level
+    // too deep. Root selection reads this to tell whether the project
+    // contains a project the scan lost. Never emitted
+    // (`is_internal_emission_key`).
+    if let Some(project) = project_dir_of(app_src_path) {
+        extra_annotations.insert(
+            crate::generate::root_selector::MANIFEST_DIR_KEY.to_string(),
+            serde_json::Value::String(format!("path+file://{}", project.display())),
+        );
+    }
 
     let sbom_tier = if doc_has_lockfile { "source" } else { "design" };
     // Milestone 236 (C151): erlang main-module design-tier reason.
@@ -2238,5 +2259,33 @@ mod tests {
         assert!(out.contains("\"1.0%hash\""));
         assert!(!out.contains("this is a comment"));
         assert!(out.contains("{deps, []}"));
+    }
+
+    /// Spec 1698 (#1866).
+    #[test]
+    fn s1698_the_project_of_a_descriptor_under_src_is_the_parent_of_src() {
+        assert_eq!(project_dir_of(Path::new("/r/apps/one/src/one.app.src")), Some(Path::new("/r/apps/one")));
+        // Not under a directory named `src`: no hint, the file's own
+        // directory stands.
+        assert_eq!(project_dir_of(Path::new("/r/flat/one.app.src")), None);
+        assert_eq!(project_dir_of(Path::new("/r/srcs/one.app.src")), None);
+        assert_eq!(project_dir_of(Path::new("one.app.src")), None);
+    }
+
+    #[test]
+    fn s1698_a_main_module_under_src_carries_the_project_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        for (rel, want) in [("p/src/a.app.src", Some("p")), ("q/a.app.src", None)] {
+            let path = dir.path().join(rel);
+            let manifest = AppSrcManifest { app_name: "a".to_string(), version: "1.0.0".to_string(), ..Default::default() };
+            let entry = build_main_module_component(&path, &manifest, &[], &HashMap::new(), false).unwrap();
+            let hint = entry
+                .extra_annotations
+                .get(crate::generate::root_selector::MANIFEST_DIR_KEY)
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+            let want = want.map(|d| format!("path+file://{}", dir.path().join(d).display()));
+            assert_eq!(hint, want, "{rel}");
+        }
     }
 }

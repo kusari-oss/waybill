@@ -140,7 +140,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"npm\",\"file\":\"legacy/package-lock.json\",\"reason\":\"unsupported-lockfile-version\"}]"
+        "value": "[{\"cataloger\":\"npm\",\"file\":\"web/package-lock.json\",\"reason\":\"unsupported-lockfile-version\"}]"
       },
       {
         "name": "waybill:os-release-missing-fields",

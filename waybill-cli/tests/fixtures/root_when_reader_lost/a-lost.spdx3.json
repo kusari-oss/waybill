@@ -129,7 +129,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-A7P6QUN7D5YUFXD6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"npm\\\",\\\"file\\\":\\\"legacy/package-lock.json\\\",\\\"reason\\\":\\\"unsupported-lockfile-version\\\"}]\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"npm\\\",\\\"file\\\":\\\"web/package-lock.json\\\",\\\"reason\\\":\\\"unsupported-lockfile-version\\\"}]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

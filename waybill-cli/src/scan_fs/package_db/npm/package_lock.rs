@@ -504,7 +504,7 @@ fn derive_name_from_path_key(key: &str) -> String {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
-    use super::super::{read, NpmError};
+    use super::super::read;
     use super::*;
     #[test]
     fn derive_name_handles_flat_and_scoped_and_nested() {
@@ -603,24 +603,17 @@ mod tests {
         assert_eq!(out_all.len(), 1);
     }
 
+    /// Spec 1698 (#1848): a v1 lockfile is not read, and is no error.
     #[test]
-    fn v1_lockfile_returns_error() {
+    fn s1698_a_v1_lockfile_is_not_read() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("package-lock.json"),
-            r#"{"name":"old","lockfileVersion":1,"dependencies":{}}"#,
+            r#"{"name":"old","lockfileVersion":1,"dependencies":{"waybill-fixture-old":{"version":"1.0.4"}}}"#,
         )
         .unwrap();
-        let err = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default()).unwrap_err();
-        assert!(
-            matches!(err, NpmError::LockfileV1Unsupported { .. }),
-            "got {err:?}"
-        );
-        // Error message matches the contract.
-        assert_eq!(
-            err.to_string(),
-            "package-lock.json v1 not supported; regenerate with npm ≥7"
-        );
+        let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
+        assert!(out.is_empty(), "{:?}", out.iter().map(|e| e.purl.as_str().to_string()).collect::<Vec<_>>());
     }
 
     #[test]
@@ -632,8 +625,10 @@ mod tests {
                 format!(r#"{{"lockfileVersion":{v},"packages":{{}}}}"#),
             )
             .unwrap();
-            let res = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
-            assert!(res.is_ok(), "v{v} lockfile should parse without refusal");
+            assert!(
+                super::super::package_lock_is_v1(dir.path()).is_none(),
+                "a v{v} lockfile was taken for v1"
+            );
         }
     }
 
