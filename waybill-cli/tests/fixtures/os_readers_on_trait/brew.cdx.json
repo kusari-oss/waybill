@@ -1,0 +1,302 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-formula-dep@0.5.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-formula-dep/0.5.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "name": "waybill-fixture-formula-dep",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-formula-dep/0.5.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-formula-dep@0.5.0",
+      "type": "library",
+      "version": "0.5.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-formula@1.2.3",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-formula/1.2.3/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "name": "waybill-fixture-formula",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-formula/1.2.3/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-formula@1.2.3",
+      "type": "library",
+      "version": "1.2.3"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-formula/1.2.3/bin/waybill-fixture-brew-tool"
+          }
+        ]
+      },
+      "name": "waybill-fixture-brew-tool",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-formula/1.2.3/bin/waybill-fixture-brew-tool\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "true"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "static"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f",
+      "type": "library"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:brew/waybill-fixture-formula-dep@0.5.0",
+        "pkg:brew/waybill-fixture-formula@1.2.3"
+      ],
+      "dependencies": [
+        "pkg:brew/waybill-fixture-formula-dep@0.5.0",
+        "pkg:brew/waybill-fixture-formula@1.2.3"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-formula-dep@0.5.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:brew/waybill-fixture-formula-dep@0.5.0"
+      ],
+      "ref": "pkg:brew/waybill-fixture-formula@1.2.3"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f"
+    },
+    {
+      "dependsOn": [
+        "pkg:brew/waybill-fixture-formula@1.2.3",
+        "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      },
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"opt/homebrew\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

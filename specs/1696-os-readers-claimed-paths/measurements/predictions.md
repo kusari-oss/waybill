@@ -1,0 +1,63 @@
+# Predictions for the trees that reach a read error (FR-019)
+
+Written at the base commit, before any production change. Each tree is built by `waybill-cli/tests/os_readers_on_trait.rs`. "Before" was run on the base-commit binary (`os-readers.md`): in every tree the document has no C255, `waybill:graph-completeness` is `complete`, and the reader's packages are absent.
+
+C255 records are compared parsed, not as a string. Its order is by cataloger, then reason.
+
+## P1. An unreadable dpkg status file, with a jar and a Go binary in the tree (root named)
+
+| Field | After |
+|---|---|
+| C255 | `{cataloger: dpkg, reason: unreadable-input, file: var/lib/dpkg/status}`, `{cataloger: go_binary, reason: input-unavailable, input: dpkg}`, `{cataloger: maven, reason: input-unavailable, input: dpkg}` |
+| `waybill:graph-completeness` | `unknown` |
+| completeness reason | names `cataloger-failed: dpkg` and `cataloger-input-unavailable: go_binary, maven` |
+| CycloneDX compositions | no `complete` claim for `deb`, `maven` or `golang` components; the root's dependency list is not `complete` |
+| components | the jar's maven component (no `waybill:co-owned-by`) and the Go binary's diagnostic entry are both present, as before |
+| root | the named root, unchanged |
+| three formats | the same C255 value and the same packages |
+
+## P2. The same status file and nothing else (root named)
+
+C255 is the same three records: maven and go_binary run on every scan, so each is recorded as having run without dpkg's claims although the tree holds no jar and no Go binary. `unknown`.
+
+## P3. P2 scanned with `--no-binary-scan=go`
+
+go_binary is not registered: C255 holds the dpkg record and the maven record only.
+
+## P4. An unreadable apk installed file (root named)
+
+`{cataloger: apk, reason: unreadable-input, file: lib/apk/db/installed}`, and `input-unavailable` with `input: apk` for go_binary and maven. `unknown`.
+
+## P5. A pacman directory that cannot be listed (root named; skipped when the test runs as root)
+
+`{cataloger: alpm, reason: unreadable-input, file: var/lib/pacman/local}`, and the two `input-unavailable` records with `input: alpm`. `unknown`.
+
+## P6. An unreadable opkg status file (root named)
+
+`{cataloger: opkg, reason: unreadable-input, file: var/lib/opkg/status}`, and the two `input-unavailable` records with `input: opkg`. `unknown`.
+
+## P7. An `rpmdb.sqlite` that is not a sqlite database (root named)
+
+`{cataloger: rpm, reason: unreadable-input, file: var/lib/rpm/rpmdb.sqlite}`, and the two `input-unavailable` records with `input: rpm`. `unknown`.
+
+## P8. A Berkeley DB `Packages` file and no `rpmdb.sqlite` (root named)
+
+`{cataloger: rpm, reason: unsupported-database-format, file: var/lib/rpm/Packages}`: a known gap. The two `input-unavailable` records with `input: rpm` are still present, and spec 1693 makes a scan with one `unknown`. So: `waybill:graph-completeness: unknown`; the `rpm` ecosystem is `incomplete` (known gap), `maven` and `golang` are `unknown`.
+
+## P9. An unreadable dpkg status file and one Go module in `app/` (root not named)
+
+| Field | Before | After |
+|---|---|---|
+| root | `pkg:golang/example.invalid/waybill-fixture/app@…` (the only project) | the placeholder `pkg:generic/waybill-fixture-root@0.0.0` |
+| `waybill:root-selection-heuristic` | absent | `synthetic-placeholder`, confidence 0.3, `lost-catalogers: ["dpkg"]` |
+| the Go module | the root | an ordinary component |
+
+Spec 1695: dpkg's record is a failure, so what was lost could be anywhere, and `app/` does not contain the scan root. `go_binary` and `maven` are not in `lost-catalogers`: their results are in the document.
+
+## P10. Every healthy tree
+
+No C255 and every baseline byte-identical (`baseline.md`).
+
+## Mismatches
+
+Recorded here after the code, before either the prediction or the code is changed.

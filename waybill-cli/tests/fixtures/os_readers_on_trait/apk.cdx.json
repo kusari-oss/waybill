@@ -1,0 +1,378 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:apk/alpine/waybill-fixture-apk-dep@0.5-r1?arch=x86_64&distro=alpine-3.20.0",
+      "cpe": "cpe:2.3:a:alpinelinux:waybill-fixture-apk-dep:0.5-r1:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c3b0903078c445b6c854f2da21a5cc6a28d90951387da3ac1e5cbcaec898fa79"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "waybill-fixture-apk-dep",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:alpinelinux:waybill-fixture-apk-dep:0.5-r1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-apk-dep:waybill-fixture-apk-dep:0.5-r1:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"lib/apk/db/installed\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:apk/alpine/waybill-fixture-apk-dep@0.5-r1?arch=x86_64&distro=alpine-3.20.0",
+      "supplier": {
+        "name": "Alpine Package Maintainer"
+      },
+      "type": "library",
+      "version": "0.5-r1"
+    },
+    {
+      "bom-ref": "pkg:apk/alpine/waybill-fixture-apk@1.2.3-r0?arch=x86_64&distro=alpine-3.20.0",
+      "cpe": "cpe:2.3:a:alpinelinux:waybill-fixture-apk:1.2.3-r0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "29762e165c495610586847c868d4ef143612709b2a81f9023e95441265ebfce1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "concluded",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "waybill-fixture-apk",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:alpinelinux:waybill-fixture-apk:1.2.3-r0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-apk:waybill-fixture-apk:1.2.3-r0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"lib/apk/db/installed\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:apk/alpine/waybill-fixture-apk@1.2.3-r0?arch=x86_64&distro=alpine-3.20.0",
+      "supplier": {
+        "name": "Alpine Package Maintainer"
+      },
+      "type": "library",
+      "version": "1.2.3-r0"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture-free/waybill-fixture-free-tool"
+          }
+        ]
+      },
+      "name": "waybill-fixture-free-tool",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture-free/waybill-fixture-free-tool\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "true"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "static"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=ac8acb954c979354268c2b4376c63f72b409030a6ea35bda85749957bd3da8f5",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ac8acb954c979354268c2b4376c63f72b409030a6ea35bda85749957bd3da8f5"
+        }
+      ],
+      "name": "waybill-fixture-apk-tool",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"usr/bin/waybill-fixture-apk-tool\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"usr/bin/waybill-fixture-apk-tool\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:apk/alpine/waybill-fixture-apk-dep@0.5-r1?arch=x86_64&distro=alpine-3.20.0",
+        "pkg:apk/alpine/waybill-fixture-apk@1.2.3-r0?arch=x86_64&distro=alpine-3.20.0"
+      ],
+      "dependencies": [
+        "pkg:apk/alpine/waybill-fixture-apk-dep@0.5-r1?arch=x86_64&distro=alpine-3.20.0",
+        "pkg:apk/alpine/waybill-fixture-apk@1.2.3-r0?arch=x86_64&distro=alpine-3.20.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=ac8acb954c979354268c2b4376c63f72b409030a6ea35bda85749957bd3da8f5"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=ac8acb954c979354268c2b4376c63f72b409030a6ea35bda85749957bd3da8f5",
+        "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:apk/alpine/waybill-fixture-apk-dep@0.5-r1?arch=x86_64&distro=alpine-3.20.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:apk/alpine/waybill-fixture-apk-dep@0.5-r1?arch=x86_64&distro=alpine-3.20.0"
+      ],
+      "ref": "pkg:apk/alpine/waybill-fixture-apk@1.2.3-r0?arch=x86_64&distro=alpine-3.20.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=ac8acb954c979354268c2b4376c63f72b409030a6ea35bda85749957bd3da8f5"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+    },
+    {
+      "dependsOn": [
+        "pkg:apk/alpine/waybill-fixture-apk@1.2.3-r0?arch=x86_64&distro=alpine-3.20.0",
+        "pkg:generic/file-tier?content-sha256=ac8acb954c979354268c2b4376c63f72b409030a6ea35bda85749957bd3da8f5",
+        "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      },
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":2}"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

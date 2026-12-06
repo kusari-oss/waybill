@@ -1,0 +1,4 @@
+waybill::scan_fs::binary::scan: skipping binary parse path=<root>/opt/waybill-fixture-app/waybill-fixture-free-go error=Unknown file magic
+waybill::scan_fs::binary::scan: skipping binary parse path=<root>/usr/bin/waybill-fixture-go error=Unknown file magic
+waybill::scan_fs::package_db::go_binary: go binary has no readable BuildInfo binary=<root>/opt/waybill-fixture-app/waybill-fixture-free-go status="unsupported"
+waybill::scan_fs::package_db::go_binary: go binary has no readable BuildInfo binary=<root>/usr/bin/waybill-fixture-go status="unsupported"
