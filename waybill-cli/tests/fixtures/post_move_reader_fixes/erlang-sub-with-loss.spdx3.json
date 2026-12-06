@@ -35,18 +35,18 @@
       "comment": "Scope: manifest (declared transitives included). Observed lifecycle phases: design, pre-build. Per-component scope detail in waybill:sbom-tier annotations.",
       "creationInfo": "<masked>",
       "dataLicense": "https://spdx.org/licenses/CC0-1.0",
-      "name": "Waybill source scan (identity unavailable)",
+      "name": "waybill_fixture_app 1.0.0",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-45ACGQQULF5AKMN3"
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "SpdxDocument"
     },
     {
       "creationInfo": "<masked>",
-      "name": "Waybill source scan (identity unavailable)",
+      "name": "waybill_fixture_app 1.0.0",
       "rootElement": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-45ACGQQULF5AKMN3"
       ],
       "software_sbomType": [
         "design",
@@ -54,21 +54,6 @@
       ],
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/sbom",
       "type": "software_Sbom"
-    },
-    {
-      "creationInfo": "<masked>",
-      "externalIdentifier": [
-        {
-          "externalIdentifierType": "packageUrl",
-          "identifier": "pkg:generic/waybill-fixture-root@0.0.0",
-          "type": "ExternalIdentifier"
-        }
-      ],
-      "name": "waybill-fixture-root",
-      "software_packageUrl": "pkg:generic/waybill-fixture-root@0.0.0",
-      "software_packageVersion": "0.0.0",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
-      "type": "software_Package"
     },
     {
       "creationInfo": "<masked>",
@@ -117,26 +102,24 @@
       "type": "software_Package"
     },
     {
-      "completeness": "incomplete",
       "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-CUKG6TC33PDDMBB5",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "relationshipType": "describes",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-T75H6PNL4H34QITC",
       "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-45ACGQQULF5AKMN3",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4P3MEJM7ZYTJGNSN",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DDXWS57BHB63BNY5"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-45ACGQQULF5AKMN3"
       ],
       "type": "Relationship"
     },
     {
-      "completeness": "noAssertion",
+      "completeness": "incomplete",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-45ACGQQULF5AKMN3",
       "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-MLQFG65RLH7ODUSJ",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-TXCIPS5BBS2LB3PU",
       "to": [
-        "NoAssertionElement"
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4P3MEJM7ZYTJGNSN",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DDXWS57BHB63BNY5"
       ],
       "type": "Relationship"
     },
@@ -202,14 +185,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-B3EMRENJU3PQTX2J",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-type\",\"value\":\"erlang-otp-runtime\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-DDXWS57BHB63BNY5",
-      "type": "Annotation"
-    },
-    {
-      "annotationType": "other",
-      "creationInfo": "<masked>",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-CGDLV7BL6ALC57M7",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:root-selection-heuristic\",\"value\":{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\",\"lost-catalogers\":[\"npm\"]}}",
-      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

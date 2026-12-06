@@ -65,7 +65,7 @@ specs/1698-post-move-reader-fixes/
 
 ```text
 waybill-cli/src/
-├── scan_fs/catalog/mod.rs            # KnownGap, Reason::as_known_gap, CatalogOutput::with_known_gap(gap, file)
+├── scan_fs/catalog/mod.rs            # KnownGap, CatalogOutput::with_known_gap(gap, file)
 ├── scan_fs/catalog/dispatch.rs       # records each as a CatalogFailure; output kept; cataloger not marked lost
 ├── scan_fs/package_db/npm/mod.rs     # no early return; per-project skip; NpmError removed
 ├── scan_fs/package_db/erlang.rs      # main module carries MANIFEST_DIR_KEY when under src/
@@ -75,7 +75,8 @@ waybill-cli/src/
 waybill-cli/tests/
 ├── post_move_reader_fixes.rs         # new: baselines, the three behaviours, controls
 ├── fixtures/post_move_reader_fixes/  # baselines saved at the base commit
-└── cataloger_errors.rs               # spec 1692's v1 test: updated only if its tree's document changes (predicted first)
+├── cataloger_errors.rs               # spec 1692's v1 test: baseline and assertions updated (predicted first)
+└── root_when_reader_lost.rs          # spec 1695's lost-project helper writes the lockfile alone
 docs/
 ├── reference/sbom-format-mapping.md  # C255: one sentence
 ├── user-guide/cli-reference.md, configuration.md   # the flag, the variable, exit statuses

@@ -33,16 +33,16 @@ No source file under `waybill-cli/src` changes in this phase.
 **Goal**: a version 1 `package-lock.json` skips only its own project.
 **Independent test**: `npm-v3-then-v1` holds the version 3 project's dependency and names `legacy/package-lock.json` in C255.
 
-- [ ] T014 [US1] Add `KnownGap` (private constructor), `Reason::as_known_gap(self) -> Option<KnownGap>` as an exhaustive match beside `is_known_gap`, and `CatalogOutput::with_known_gap(gap, file)` (private field, repeatable) in `waybill-cli/src/scan_fs/catalog/mod.rs`; a unit test that `as_known_gap().is_some() == is_known_gap()` for every reason
-- [ ] T015 [US1] In `finalize_all`, for a kept output append one `CatalogFailure { cataloger, reason, file relative to the root }` per record; keep entries, facts and claims; do not add the cataloger to `lost` or `degraded`; an output discarded for another reason records only that reason. In `waybill-cli/src/scan_fs/catalog/dispatch.rs`
-- [ ] T016 [US1] Unit tests `s1698_*` in `waybill-cli/src/scan_fs/catalog/dispatch.rs`: output kept with one record; two records in order; a consumer's input from the cataloger is `Present`
-- [ ] T017 [US1] npm reader: remove the early return; on `lockfileVersion` 1 push the lockfile path to `skipped_v1`, skip the package-lock branch of tier A for that project and continue; `finalize` returns `NpmRead { entries, skipped_v1 }`; remove `NpmError`; update the module doc and the test-only `read`; a unit test that a `package-lock.json` that is not valid JSON, or has no `lockfileVersion`, is still not treated as version 1. In `waybill-cli/src/scan_fs/package_db/npm/mod.rs`
-- [ ] T018 [US1] npm cataloger `finalize`: one WARN per skipped lockfile under target `waybill::scan_fs::package_db` naming the project (not "for this scan"), and `with_known_gap(gap, path)` per lockfile. In `waybill-cli/src/scan_fs/package_db/npm/mod.rs`
-- [ ] T019 [US1] Tests in `waybill-cli/tests/post_move_reader_fixes.rs`: each npm tree equals its `-removed` twin in three formats apart from the C255 entries, the reason code and the completeness claims (FR-009); both walk orders hold the version 3 dependency (SC-001); `npm-two-v1` names both files; no document names a skipped lockfile and states npm complete (SC-002); one warning per lockfile
-- [ ] T020 [US1] Control: a test that a tree with no version 1 lockfile has no C255 value and states npm as it did (the `-removed` twin of `npm-v3-then-v1` against its base baseline), in `waybill-cli/tests/post_move_reader_fixes.rs`
-- [ ] T021 [US1] Compare every changed committed baseline from T009 with `predictions.md`; regenerate those predicted to change (`tests/fixtures/cataloger_errors/`, `tests/fixtures/root_when_reader_lost/`) and record each mismatch in `measurements/predictions.md` before editing anything to fit
-- [ ] T022 [US1] Run `tests/polyglot_legacy_lockfile_robustness.rs` unchanged (SC-009); if an assertion other than the exit status fails, stop and record why in `measurements/npm-v1.md`
-- [ ] T023 [US1] C255's definition gains the sentence from data-model.md in `docs/reference/sbom-format-mapping.md`; npm version 1 wording in `docs/ecosystems.md`
+- [X] T014 [US1] Add `KnownGap` (private constructor), `Reason::as_known_gap(self) -> Option<KnownGap>` as an exhaustive match beside `is_known_gap`, and `CatalogOutput::with_known_gap(gap, file)` (private field, repeatable) in `waybill-cli/src/scan_fs/catalog/mod.rs`; a unit test that `as_known_gap().is_some() == is_known_gap()` for every reason
+- [X] T015 [US1] In `finalize_all`, for a kept output append one `CatalogFailure { cataloger, reason, file relative to the root }` per record; keep entries, facts and claims; do not add the cataloger to `lost` or `degraded`; an output discarded for another reason records only that reason. In `waybill-cli/src/scan_fs/catalog/dispatch.rs`
+- [X] T016 [US1] Unit tests `s1698_*` in `waybill-cli/src/scan_fs/catalog/dispatch.rs`: output kept with one record; two records in order; a consumer's input from the cataloger is `Present`
+- [X] T017 [US1] npm reader: remove the early return; on `lockfileVersion` 1 push the lockfile path to `skipped_v1`, skip the package-lock branch of tier A for that project and continue; `finalize` returns `NpmRead { entries, skipped_v1 }`; remove `NpmError`; update the module doc and the test-only `read`; a unit test that a `package-lock.json` that is not valid JSON, or has no `lockfileVersion`, is still not treated as version 1. In `waybill-cli/src/scan_fs/package_db/npm/mod.rs`
+- [X] T018 [US1] npm cataloger `finalize`: one WARN per skipped lockfile under target `waybill::scan_fs::package_db` naming the project (not "for this scan"), and `with_known_gap(gap, path)` per lockfile. In `waybill-cli/src/scan_fs/package_db/npm/mod.rs`
+- [X] T019 [US1] Tests in `waybill-cli/tests/post_move_reader_fixes.rs`: each npm tree equals its `-removed` twin in three formats apart from the C255 entries, the reason code and the completeness claims (FR-009); both walk orders hold the version 3 dependency (SC-001); `npm-two-v1` names both files; no document names a skipped lockfile and states npm complete (SC-002); one warning per lockfile
+- [X] T020 [US1] Control: a test that a tree with no version 1 lockfile has no C255 value and states npm as it did (the `-removed` twin of `npm-v3-then-v1` against its base baseline), in `waybill-cli/tests/post_move_reader_fixes.rs`
+- [X] T021 [US1] Compare every changed committed baseline from T009 with `predictions.md`; regenerate those predicted to change (`tests/fixtures/cataloger_errors/`, `tests/fixtures/root_when_reader_lost/`) and record each mismatch in `measurements/predictions.md` before editing anything to fit
+- [X] T022 [US1] Run `tests/polyglot_legacy_lockfile_robustness.rs` unchanged (SC-009); if an assertion other than the exit status fails, stop and record why in `measurements/npm-v1.md`
+- [X] T023 [US1] C255's definition gains the sentence from data-model.md in `docs/reference/sbom-format-mapping.md`; npm version 1 wording in `docs/ecosystems.md`
 
 **Checkpoint**: US1 passes alone.
 
@@ -51,11 +51,11 @@ No source file under `waybill-cli/src` changes in this phase.
 **Goal**: `--fail-on-lost-reader` gives status 3 when a reader's results are missing.
 **Independent test**: clean tree 0, `npm-v1-alone` with the flag 3 and a document on disk, a fatal error 1.
 
-- [ ] T024 [US2] Add `--fail-on-lost-reader` (env `WAYBILL_FAIL_ON_LOST_READER`, `1`/`true`) to the scan arguments with help text stating status 3, in `waybill-cli/src/cli/scan_cmd.rs`
-- [ ] T025 [US2] A pure function `lost_reader_status(failures, flag) -> u8` with an exhaustive match on `failures::Loss` (`Failure`, `KnownGap` → 3; `InputUnavailable` → no effect), with `s1698_*` unit tests for each case, for a known gap and a failure together (3, once) and for the flag off, in `waybill-cli/src/cli/scan_cmd.rs`
-- [ ] T026 [US2] `scan_cmd::execute` returns the status, computed after every document (single and `--split`) is written; `sbom_cmd.rs` passes it through. In `waybill-cli/src/cli/scan_cmd.rs` and `waybill-cli/src/cli/sbom_cmd.rs`
-- [ ] T027 [US2] Tests in `waybill-cli/tests/post_move_reader_fixes.rs`: clean 0 with and without the flag; known gap 3 with, 0 without; a failure (a tree from spec 1696 or 1697 that records one, e.g. an unparsable Helm `Chart.yaml`) 3 with, 0 without; fatal error 1 with the flag and no document; `--split` 3 with every document written; the variable equals the flag; documents are byte-identical with and without the flag; a tar holding a version 1 lockfile, scanned with the flag, gives 3 (the loss is recorded inside an opened archive); `repo report` rejects the flag
-- [ ] T028 [US2] Document the flag, the variable and the table of exit statuses in `docs/user-guide/cli-reference.md` and `docs/user-guide/configuration.md`
+- [X] T024 [US2] Add `--fail-on-lost-reader` (env `WAYBILL_FAIL_ON_LOST_READER`, `1`/`true`) to the scan arguments with help text stating status 3, in `waybill-cli/src/cli/scan_cmd.rs`
+- [X] T025 [US2] A pure function `lost_reader_status(failures, flag) -> u8` with an exhaustive match on `failures::Loss` (`Failure`, `KnownGap` → 3; `InputUnavailable` → no effect), with `s1698_*` unit tests for each case, for a known gap and a failure together (3, once) and for the flag off, in `waybill-cli/src/cli/scan_cmd.rs`
+- [X] T026 [US2] `scan_cmd::execute` returns the status, computed after every document (single and `--split`) is written; `sbom_cmd.rs` passes it through. In `waybill-cli/src/cli/scan_cmd.rs` and `waybill-cli/src/cli/sbom_cmd.rs`
+- [X] T027 [US2] Tests in `waybill-cli/tests/post_move_reader_fixes.rs`: clean 0 with and without the flag; known gap 3 with, 0 without; a failure (a tree from spec 1696 or 1697 that records one, e.g. an unparsable Helm `Chart.yaml`) 3 with, 0 without; fatal error 1 with the flag and no document; `--split` 3 with every document written; the variable equals the flag; documents are byte-identical with and without the flag; a tar holding a version 1 lockfile, scanned with the flag, gives 3 (the loss is recorded inside an opened archive); `repo report` rejects the flag
+- [X] T028 [US2] Document the flag, the variable and the table of exit statuses in `docs/user-guide/cli-reference.md` and `docs/user-guide/configuration.md`
 
 **Checkpoint**: US2 passes alone (it needs a tree that records a loss, which exists at the base commit).
 
@@ -64,18 +64,18 @@ No source file under `waybill-cli/src` changes in this phase.
 **Goal**: for root inference, `<p>/src/<name>.app.src` is in project `<p>`.
 **Independent test**: `erlang-sub-with-loss` has the Erlang project as root.
 
-- [ ] T029 [US3] Set `root_selector::MANIFEST_DIR_KEY` to `path+file://<p>` on a main module whose `*.app.src` parent directory is named `src`, in `waybill-cli/src/scan_fs/package_db/erlang.rs`; unit test `s1698_*` for under-`src` and not-under-`src`
-- [ ] T030 [US3] Tests in `waybill-cli/tests/post_move_reader_fixes.rs`: `erlang-sub-with-loss` root is the Erlang project (SC-004); `erlang-umbrella`, `erlang-flat`, `erlang-config-only` and every Erlang tree without a loss are byte-identical to their base baselines; the hint is in no document
+- [X] T029 [US3] Set `root_selector::MANIFEST_DIR_KEY` to `path+file://<p>` on a main module whose `*.app.src` parent directory is named `src`, in `waybill-cli/src/scan_fs/package_db/erlang.rs`; unit test `s1698_*` for under-`src` and not-under-`src`
+- [X] T030 [US3] Tests in `waybill-cli/tests/post_move_reader_fixes.rs`: `erlang-sub-with-loss` root is the Erlang project (SC-004); `erlang-umbrella`, `erlang-flat`, `erlang-config-only` and every Erlang tree without a loss are byte-identical to their base baselines; the hint is in no document
 - [ ] T031 [US3] File an issue for each of the three other derivations T007 found wrong (text drafted in `measurements/erlang-directories.md`; filed after the PR is open), or state that none is wrong
 
 **Checkpoint**: US3 passes alone.
 
 ## Phase 6: Polish
 
-- [ ] T032 Baselines as tests: every tree, three formats, warnings and exit status against the saved files, with the predicted `-after` baselines saved beside the base ones; three scans identical; three formats hold the same packages (SC-005, SC-007), in `waybill-cli/tests/post_move_reader_fixes.rs`
-- [ ] T033 Mutations in `specs/1698-post-move-reader-fixes/measurements/mutate.py` (spec 1697's script as the model), results in `measurements/mutations.md`: the early return restored; the package-lock branch not skipped; no record returned; the record's file dropped; the dispatcher discarding the output; the dispatcher marking the cataloger lost; each arm of `lost_reader_status`; the status computed before the documents are written; the flag ignored; the variable ignored; the Erlang hint not set; the hint set to the `src` directory. Every survivor gets a test or a written reason
-- [ ] T034 [P] `CHANGELOG.md` entry under `[Unreleased]`
-- [ ] T035 [P] `CLAUDE.md` "Recent Changes" line, by hand (do not run `update-agent-context.sh`)
+- [X] T032 Baselines as tests: every tree, three formats, warnings and exit status against the saved files, with the predicted `-after` baselines saved beside the base ones; three scans identical; three formats hold the same packages (SC-005, SC-007), in `waybill-cli/tests/post_move_reader_fixes.rs`
+- [X] T033 Mutations in `specs/1698-post-move-reader-fixes/measurements/mutate.py` (spec 1697's script as the model), results in `measurements/mutations.md`: the early return restored; the package-lock branch not skipped; no record returned; the record's file dropped; the dispatcher discarding the output; the dispatcher marking the cataloger lost; each arm of `lost_reader_status`; the status computed before the documents are written; the flag ignored; the variable ignored; the Erlang hint not set; the hint set to the `src` directory. Every survivor gets a test or a written reason
+- [X] T034 [P] `CHANGELOG.md` entry under `[Unreleased]`
+- [X] T035 [P] `CLAUDE.md` "Recent Changes" line, by hand (do not run `update-agent-context.sh`)
 - [ ] T036 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
 - [ ] T037 Privacy check of every added line and file name; no host path in a committed file; `git diff 5da4d0a5 -- Cargo.lock '*Cargo.toml'` is empty (FR-018)
 - [ ] T038 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`

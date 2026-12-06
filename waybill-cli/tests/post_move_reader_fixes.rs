@@ -9,10 +9,13 @@
 //!   `<p>/src/<name>.app.src` is in directory `<p>`.
 //!
 //! Every expected file under `tests/fixtures/post_move_reader_fixes/` was
-//! written by this test (`WAYBILL_UPDATE_POST_MOVE_BASELINE=1`): those
-//! without a suffix at the base commit, before any production change;
-//! the `*-after` files hold the documents this change predicted
+//! written by this test (`WAYBILL_UPDATE_POST_MOVE_BASELINE=1`), all of
+//! them first at the base commit, before any production change (commit
+//! `0ab13169`). The seven trees this change alters (the six with a
+//! version 1 lockfile, and `erlang-sub-with-loss`) were saved again after
+//! it, each compared first with its prediction
 //! (`specs/1698-post-move-reader-fixes/measurements/predictions.md`).
+//! The other twelve are the bytes saved at the base commit.
 //!
 //! Trees are written here with `waybill-fixture-*` names. Scans run
 //! offline with an empty `PATH` and a temporary `HOME`.
@@ -498,26 +501,427 @@ macro_rules! baseline {
     };
 }
 
-baseline!(base_npm_v3_then_v1, "npm-v3-then-v1", |r: &Path| npm_v3_then_v1(r, V1::Present));
-baseline!(base_npm_v3_then_v1_removed, "npm-v3-then-v1-removed", |r: &Path| npm_v3_then_v1(r, V1::Removed));
-baseline!(base_npm_v1_then_v3, "npm-v1-then-v3", |r: &Path| npm_v1_then_v3(r, V1::Present));
-baseline!(base_npm_v1_then_v3_removed, "npm-v1-then-v3-removed", |r: &Path| npm_v1_then_v3(r, V1::Removed));
-baseline!(base_npm_v1_alone, "npm-v1-alone", |r: &Path| npm_v1_alone(r, V1::Present));
-baseline!(base_npm_v1_alone_removed, "npm-v1-alone-removed", |r: &Path| npm_v1_alone(r, V1::Removed));
-baseline!(base_npm_v1_with_yarn, "npm-v1-with-yarn", |r: &Path| npm_v1_with_yarn(r, V1::Present));
-baseline!(base_npm_v1_with_yarn_removed, "npm-v1-with-yarn-removed", |r: &Path| npm_v1_with_yarn(r, V1::Removed));
-baseline!(base_npm_v1_workspace, "npm-v1-workspace", |r: &Path| npm_v1_workspace(r, V1::Present));
-baseline!(base_npm_v1_workspace_removed, "npm-v1-workspace-removed", |r: &Path| npm_v1_workspace(r, V1::Removed));
-baseline!(base_npm_two_v1, "npm-two-v1", |r: &Path| npm_two_v1(r, V1::Present));
-baseline!(base_npm_two_v1_removed, "npm-two-v1-removed", |r: &Path| npm_two_v1(r, V1::Removed));
-baseline!(base_erlang_umbrella, "erlang-umbrella", erlang_umbrella);
-baseline!(base_erlang_flat, "erlang-flat", erlang_flat);
-baseline!(base_erlang_config_only, "erlang-config-only", erlang_config_only);
-baseline!(base_other, "other", other_tree);
-baseline!(base_failing_reader, "failing-reader", failing_reader_tree);
+baseline!(tree_npm_v3_then_v1, "npm-v3-then-v1", |r: &Path| npm_v3_then_v1(r, V1::Present));
+baseline!(tree_npm_v3_then_v1_removed, "npm-v3-then-v1-removed", |r: &Path| npm_v3_then_v1(r, V1::Removed));
+baseline!(tree_npm_v1_then_v3, "npm-v1-then-v3", |r: &Path| npm_v1_then_v3(r, V1::Present));
+baseline!(tree_npm_v1_then_v3_removed, "npm-v1-then-v3-removed", |r: &Path| npm_v1_then_v3(r, V1::Removed));
+baseline!(tree_npm_v1_alone, "npm-v1-alone", |r: &Path| npm_v1_alone(r, V1::Present));
+baseline!(tree_npm_v1_alone_removed, "npm-v1-alone-removed", |r: &Path| npm_v1_alone(r, V1::Removed));
+baseline!(tree_npm_v1_with_yarn, "npm-v1-with-yarn", |r: &Path| npm_v1_with_yarn(r, V1::Present));
+baseline!(tree_npm_v1_with_yarn_removed, "npm-v1-with-yarn-removed", |r: &Path| npm_v1_with_yarn(r, V1::Removed));
+baseline!(tree_npm_v1_workspace, "npm-v1-workspace", |r: &Path| npm_v1_workspace(r, V1::Present));
+baseline!(tree_npm_v1_workspace_removed, "npm-v1-workspace-removed", |r: &Path| npm_v1_workspace(r, V1::Removed));
+baseline!(tree_npm_two_v1, "npm-two-v1", |r: &Path| npm_two_v1(r, V1::Present));
+baseline!(tree_npm_two_v1_removed, "npm-two-v1-removed", |r: &Path| npm_two_v1(r, V1::Removed));
+baseline!(tree_erlang_umbrella, "erlang-umbrella", erlang_umbrella);
+baseline!(tree_erlang_flat, "erlang-flat", erlang_flat);
+baseline!(tree_erlang_config_only, "erlang-config-only", erlang_config_only);
+baseline!(tree_other, "other", other_tree);
+baseline!(tree_failing_reader, "failing-reader", failing_reader_tree);
 
 #[test]
-fn base_erlang_sub_with_loss() {
+fn tree_erlang_sub_with_loss() {
     case_how("erlang-sub-with-loss", |r: &Path| erlang_sub_with_loss(r, V1::Present), UNNAMED);
     case_how("erlang-sub-with-loss-removed", |r: &Path| erlang_sub_with_loss(r, V1::Removed), UNNAMED);
+}
+
+// ---------------------------------------------------------------------
+// User Story 1 (#1848): a version 1 lockfile skips only its own project
+// ---------------------------------------------------------------------
+
+const V1_WARNING: &str = "package-lock.json v1 unsupported";
+
+fn npm_record(file: &str) -> Value {
+    record("npm", "unsupported-lockfile-version", Some(file), None)
+}
+
+/// What a document says about its packages: every package (a component
+/// with a PURL) in full, and CycloneDX's edges among them. Left out: the
+/// document-scope statements a recorded loss changes (checked apart), and
+/// file components, which follow a rule about the files on disk (a
+/// `package.json` with no lockfile beside it can be reported as a file;
+/// with the version 1 lockfile there it is not: `predictions.md`,
+/// "Mismatches").
+fn inventory(run: &Run) -> [String; 4] {
+    let is_file = |r: &str| r.starts_with("pkg:generic/file-tier");
+    let mut cdx: Vec<Value> = components(&run.cdx).into_iter().filter(|c| c["purl"].is_string()).cloned().collect();
+    cdx.sort_by_key(|c| c["bom-ref"].to_string());
+    let edges: Vec<Value> = run.cdx["dependencies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|d| !d["ref"].as_str().is_some_and(is_file))
+        .cloned()
+        .collect();
+    let spdx: Vec<&Value> = run.spdx["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| p["externalRefs"].as_array().is_some_and(|r| r.iter().any(|x| x["referenceType"] == "purl")))
+        .collect();
+    let mut spdx3: Vec<&Value> = run.spdx3["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| e["type"] == "software_Package")
+        .collect();
+    spdx3.sort_by_key(|e| e.to_string());
+    [
+        stable(run, &serde_json::json!(cdx)),
+        stable(run, &serde_json::json!(edges)),
+        stable(run, &serde_json::json!(spdx)),
+        stable(run, &serde_json::json!(spdx3)),
+    ]
+}
+
+/// FR-009 and the contract's first two points: `tree` holds exactly what
+/// its twin without the version 1 lockfiles holds, names each lockfile,
+/// and does not state npm complete.
+fn assert_reads_as_its_twin(name: &str, build: fn(&Path, V1), lockfiles: &[&str]) {
+    let (_a, with) = tree(|r| build(r, V1::Present));
+    let (_b, without) = tree(|r| build(r, V1::Removed));
+    let (run, twin) = (scan(&with, How::default()), scan(&without, How::default()));
+    assert_eq!(inventory(&run), inventory(&twin), "{name}: not what the tree holds with the lockfile removed");
+    assert!(purls(&run.cdx).iter().any(|p| p.starts_with("pkg:npm/")), "{name}: control: no npm package at all");
+
+    // One record per lockfile, the same in three formats.
+    let want: Vec<Value> = lockfiles.iter().map(|f| npm_record(f)).collect();
+    assert_eq!(c255_everywhere(&run), want, "{name}");
+    assert!(c255_everywhere(&twin).is_empty(), "{name}: control: the twin records a loss");
+
+    // npm is not stated complete.
+    let (value, reason) = completeness(&run);
+    assert_eq!(value, "partial", "{name}");
+    let (_, twin_reason) = completeness(&twin);
+    let expected = if twin_reason.is_empty() {
+        "cataloger-input-unsupported: npm".to_string()
+    } else {
+        format!("{twin_reason}; cataloger-input-unsupported: npm")
+    };
+    assert_eq!(reason, expected, "{name}");
+    assert_npm_is_not_stated_complete(name, &run);
+
+    // One warning per lockfile, naming it; the twin's warnings otherwise.
+    let v1: Vec<&String> = run.warnings.iter().filter(|w| w.contains(V1_WARNING)).collect();
+    assert_eq!(v1.len(), lockfiles.len(), "{name}: {:?}", run.warnings);
+    for file in lockfiles {
+        assert!(v1.iter().any(|w| w.contains(&format!("path=<root>/{file}"))), "{name}: {file} not named: {v1:?}");
+    }
+    let rest: Vec<&String> = run.warnings.iter().filter(|w| !w.contains(V1_WARNING)).collect();
+    assert_eq!(rest, twin.warnings.iter().collect::<Vec<_>>(), "{name}");
+    assert!(!run.warnings.iter().any(|w| w.contains("its results are not in the document")), "{name}");
+    assert_eq!((run.status, twin.status), (0, 0));
+}
+
+/// SC-002: no composition that holds an npm component, and no dependency
+/// claim over one, says `complete`; the root's dependency claim does not
+/// either.
+fn assert_npm_is_not_stated_complete(name: &str, run: &Run) {
+    let npm_refs: Vec<String> = components(&run.cdx)
+        .iter()
+        .filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:npm/")))
+        .filter_map(|c| c["bom-ref"].as_str().map(str::to_string))
+        .collect();
+    assert!(!npm_refs.is_empty(), "{name}: control: no npm component");
+    let root_ref = run.cdx["metadata"]["component"]["bom-ref"].as_str().unwrap_or_default().to_string();
+    let mut covered = 0;
+    for composition in run.cdx["compositions"].as_array().into_iter().flatten() {
+        let listed = |key: &str| -> Vec<String> {
+            composition[key].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect()
+        };
+        let (assemblies, dependencies) = (listed("assemblies"), listed("dependencies"));
+        let about_npm = assemblies.iter().chain(&dependencies).any(|r| npm_refs.contains(r));
+        let about_root = dependencies.contains(&root_ref);
+        if about_npm || about_root {
+            covered += 1;
+            assert_ne!(composition["aggregate"], "complete", "{name}: {composition}");
+        }
+    }
+    assert!(covered >= 2, "{name}: control: the compositions do not cover npm and the root");
+
+    // SPDX 3: no relationship from an npm package or from the root says
+    // its list is complete.
+    let graph: Vec<&Value> = run.spdx3["@graph"].as_array().into_iter().flatten().collect();
+    let subjects: Vec<&str> = graph
+        .iter()
+        .filter(|e| {
+            e["software_packageUrl"]
+                .as_str()
+                .is_some_and(|p| p.starts_with("pkg:npm/") || p.starts_with("pkg:generic/waybill-fixture-root"))
+        })
+        .filter_map(|e| e["spdxId"].as_str())
+        .collect();
+    let mut from_them = 0;
+    for r in graph.iter().filter(|e| e["type"] == "Relationship") {
+        if r["from"].as_str().is_some_and(|f| subjects.contains(&f)) && !r["completeness"].is_null() {
+            from_them += 1;
+            assert_ne!(r["completeness"], "complete", "{name}: {r}");
+        }
+    }
+    assert!(from_them >= 1, "{name}: control: no SPDX 3 relationship states completeness for npm or the root");
+}
+
+#[test]
+fn a_v1_lockfile_does_not_hide_the_other_npm_projects() {
+    // SC-001: both walk orders hold the readable project's dependency.
+    for (name, build, lockfile) in [
+        ("npm-v3-then-v1", npm_v3_then_v1 as fn(&Path, V1), "b-legacy/package-lock.json"),
+        ("npm-v1-then-v3", npm_v1_then_v3, "a-legacy/package-lock.json"),
+    ] {
+        assert_reads_as_its_twin(name, build, &[lockfile]);
+        let (_d, root) = tree(|r| build(r, V1::Present));
+        let run = scan(&root, How::default());
+        for format in [purls(&run.cdx), spdx_purls(&run.spdx), spdx3_purls(&run.spdx3)] {
+            assert!(format.contains(&"pkg:npm/waybill-fixture-new@1.0.4".to_string()), "{name}: {format:?}");
+            assert!(format.contains(&"pkg:npm/waybill-fixture-web@1.0.0".to_string()), "{name}: {format:?}");
+        }
+        // Nothing is taken from the version 1 lockfile: it pins 1.0.4 of
+        // the old project's dependency, and no document says so.
+        assert!(!purls(&run.cdx).iter().any(|p| p == "pkg:npm/waybill-fixture-old@1.0.4"), "{name}");
+    }
+}
+
+#[test]
+fn a_v1_project_is_read_as_one_without_its_lockfile() {
+    assert_reads_as_its_twin("npm-v1-alone", npm_v1_alone, &["legacy/package-lock.json"]);
+    assert_reads_as_its_twin("npm-v1-workspace", npm_v1_workspace, &["mono/package-lock.json"]);
+}
+
+/// The project's other lockfile is read (spec edge case): the version
+/// comes from `yarn.lock`, not from the version 1 `package-lock.json`.
+#[test]
+fn a_v1_project_with_another_lockfile_is_read_from_that_lockfile() {
+    assert_reads_as_its_twin("npm-v1-with-yarn", npm_v1_with_yarn, &["legacy/package-lock.json"]);
+    let (_d, root) = tree(|r| npm_v1_with_yarn(r, V1::Present));
+    let run = scan(&root, How::default());
+    assert!(has(&run.cdx, "pkg:npm/waybill-fixture-old@1.0.7"), "{:?}", purls(&run.cdx));
+}
+
+#[test]
+fn every_v1_lockfile_is_named() {
+    assert_reads_as_its_twin(
+        "npm-two-v1",
+        npm_two_v1,
+        &["a-legacy/package-lock.json", "b-legacy/package-lock.json"],
+    );
+}
+
+/// Control for the story (T020): with no version 1 lockfile nothing is
+/// recorded, and npm is stated as it was.
+#[test]
+fn a_tree_with_no_v1_lockfile_records_nothing() {
+    let (_d, root) = tree(|r| npm_v3_then_v1(r, V1::Removed));
+    let run = scan(&root, How::default());
+    assert!(c255_everywhere(&run).is_empty());
+    assert_eq!(completeness(&run), ("complete".to_string(), String::new()));
+    assert!(!run.warnings.iter().any(|w| w.contains(V1_WARNING)));
+}
+
+/// A lone version 1 project is seen: with no named root it is the
+/// document's root, because its own directory contains the loss.
+#[test]
+fn a_lone_v1_project_is_the_inferred_root() {
+    let (_d, root) = tree(|r| npm_v1_alone(r, V1::Present));
+    let run = scan(&root, UNNAMED);
+    assert_eq!(root_purl(&run), "pkg:npm/waybill-fixture-legacy@1.0.0");
+    let (_t, twin_root) = tree(|r| npm_v1_alone(r, V1::Removed));
+    assert_eq!(root_purl(&scan(&twin_root, UNNAMED)), "pkg:npm/waybill-fixture-legacy@1.0.0", "control: the twin");
+}
+
+// ---------------------------------------------------------------------
+// User Story 2 (#1850): --fail-on-lost-reader
+// ---------------------------------------------------------------------
+
+const FLAG: How<'static> = How { extra: &["--fail-on-lost-reader"], env: &[], unnamed: false };
+const VARIABLE: How<'static> = How { extra: &[], env: &[("WAYBILL_FAIL_ON_LOST_READER", "1")], unnamed: false };
+
+/// The status with and without the flag, and that the documents are the
+/// same bytes either way.
+fn statuses(name: &str, build: impl Fn(&Path)) -> (i32, i32) {
+    let (_d, root) = tree(build);
+    let (plain, flagged) = (scan(&root, How::default()), scan(&root, FLAG));
+    assert!(plain.written && flagged.written, "{name}: a document is missing: {}", flagged.stderr);
+    assert_eq!(documents(&plain)[..4], documents(&flagged)[..4], "{name}: the flag changed a document or a warning");
+    (plain.status, flagged.status)
+}
+
+#[test]
+fn a_clean_scan_exits_0_with_the_flag() {
+    assert_eq!(statuses("other", other_tree), (0, 0));
+    assert_eq!(statuses("npm-v1-alone-removed", |r: &Path| npm_v1_alone(r, V1::Removed)), (0, 0));
+}
+
+#[test]
+fn a_known_gap_exits_3_with_the_flag_and_0_without() {
+    let (_d, root) = tree(|r| npm_v1_alone(r, V1::Present));
+    assert!(!failures(&scan(&root, How::default()).cdx).is_empty(), "control: the tree records a loss");
+    assert_eq!(statuses("npm-v1-alone", |r: &Path| npm_v1_alone(r, V1::Present)), (0, 3));
+}
+
+#[test]
+fn a_failed_reader_exits_3_with_the_flag_and_0_without() {
+    let (_d, root) = tree(failing_reader_tree);
+    let run = scan(&root, How::default());
+    assert_eq!(failures(&run.cdx), [record("helm", "unreadable-input", Some("Chart.yaml"), None)], "control");
+    assert_eq!(completeness(&run).0, "unknown", "control: a failure, not a known gap");
+    assert_eq!(statuses("failing-reader", failing_reader_tree), (0, 3));
+}
+
+#[test]
+fn the_variable_is_the_flag() {
+    let (_d, root) = tree(|r| npm_v1_alone(r, V1::Present));
+    assert_eq!(scan(&root, VARIABLE).status, 3);
+    for off in ["0", "false"] {
+        let how = How { extra: &[], env: &[("WAYBILL_FAIL_ON_LOST_READER", off)], unnamed: false };
+        assert_eq!(scan(&root, how).status, 0, "WAYBILL_FAIL_ON_LOST_READER={off}");
+    }
+}
+
+/// A scan that cannot write a document exits 1, as before, with the flag
+/// or without: the new status never stands for "no document".
+#[test]
+fn a_scan_that_writes_no_document_exits_1() {
+    let (_d, root) = tree(fatal_tree);
+    for how in [How::default(), FLAG] {
+        let run = scan(&root, how);
+        assert!(!run.written, "a document was written");
+        assert_eq!(run.status, 1, "{}", run.stderr);
+    }
+}
+
+/// A loss recorded inside an opened archive is the scan's loss.
+#[test]
+fn a_loss_inside_an_archive_exits_3_with_the_flag() {
+    let build = |root: &Path| {
+        other_tree(root);
+        let members = vec![
+            file("inner/package.json", package_json("waybill-fixture-legacy", "waybill-fixture-old").as_bytes()),
+            file("inner/package-lock.json", lock_v1("waybill-fixture-legacy", "waybill-fixture-old").as_bytes()),
+        ];
+        put(root, "waybill-fixture-inner.tar.gz", &gzip(&tar(&members)));
+    };
+    let (_d, root) = tree(build);
+    let run = scan(&root, How::default());
+    assert_eq!(
+        failures(&run.cdx),
+        [npm_record("waybill-fixture-inner.tar.gz!/inner/package-lock.json")],
+        "control: the loss is the archive's"
+    );
+    assert_eq!(statuses("loss-in-archive", build), (0, 3));
+}
+
+/// Under `--split` the scan has one status, and every document is
+/// written before it is returned.
+#[test]
+fn a_split_scan_exits_3_with_the_flag() {
+    let (_d, root) = tree(|r| {
+        current(r, "a-web");
+        legacy(r, "b-legacy", "waybill-fixture-legacy", "waybill-fixture-old", V1::Present);
+    });
+    let run = |flag: bool| {
+        let out = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let mut cmd = Command::new(common::bin());
+        common::normalize::apply_placeholder_version(&mut cmd);
+        cmd.env("HOME", home.path())
+            .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
+            .env_remove("WAYBILL_FAIL_ON_LOST_READER")
+            .env("PATH", out.path())
+            .args(["--offline", "sbom", "scan", "--path"])
+            .arg(&root)
+            .args(["--no-deep-hash", "--split", "--output-dir"])
+            .arg(out.path());
+        if flag {
+            cmd.arg("--fail-on-lost-reader");
+        }
+        let o = cmd.output().unwrap();
+        let mut documents: Vec<String> = std::fs::read_dir(out.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".cdx.json"))
+            .collect();
+        documents.sort();
+        let recorded = documents
+            .iter()
+            .filter(|n| std::fs::read_to_string(out.path().join(n)).unwrap().contains(C255))
+            .count();
+        (o.status.code().unwrap(), documents, recorded)
+    };
+    let (plain, plain_docs, recorded) = run(false);
+    let (flagged, flagged_docs, _) = run(true);
+    assert!(plain_docs.len() >= 2, "control: the scan split: {plain_docs:?}");
+    assert_eq!(recorded, plain_docs.len(), "control: every document carries the record");
+    assert_eq!(plain_docs, flagged_docs, "the flag changed which documents were written");
+    assert_eq!((plain, flagged), (0, 3));
+}
+
+/// The flag belongs to `sbom scan`; `repo report` does not take it.
+#[test]
+fn repo_report_does_not_take_the_flag() {
+    let (_d, root) = tree(other_tree);
+    let o = Command::new(common::bin())
+        .args(["repo", "report", "--fail-on-lost-reader", "--path"])
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("--fail-on-lost-reader"));
+}
+
+// ---------------------------------------------------------------------
+// User Story 3 (#1866): an Erlang project's directory
+// ---------------------------------------------------------------------
+
+const ERLANG_APP: &str = "pkg:hex/waybill_fixture_app@1.0.0";
+const HINT: &str = "waybill:manifest-dir";
+
+/// SC-004: a loss inside the Erlang project's directory, outside `src/`,
+/// does not withdraw the project as the root.
+#[test]
+fn an_erlang_project_contains_a_loss_beside_its_src() {
+    let (_d, root) = tree(|r| erlang_sub_with_loss(r, V1::Present));
+    let run = scan(&root, UNNAMED);
+    // Controls: the loss is recorded, it is where the tree put it, and it
+    // adds no npm package that could be the root in the project's place.
+    assert_eq!(c255_everywhere(&run), [npm_record("sub/erl/assets/package-lock.json")]);
+    assert!(!purls(&run.cdx).iter().any(|p| p.starts_with("pkg:npm/")), "{:?}", purls(&run.cdx));
+
+    assert_eq!(root_purl(&run), ERLANG_APP);
+    let heuristic = prop(&run.cdx["metadata"], "waybill:root-selection-heuristic").unwrap_or_default();
+    assert!(!heuristic.contains("lost-catalogers"), "the choice was withdrawn: {heuristic}");
+    assert!(!run.warnings.iter().any(|w| w.contains("synthetic-placeholder")), "{:?}", run.warnings);
+
+    // What it is without the loss.
+    let (_t, twin) = tree(|r| erlang_sub_with_loss(r, V1::Removed));
+    assert_eq!(root_purl(&scan(&twin, UNNAMED)), ERLANG_APP, "control: the twin");
+}
+
+/// Control: a loss outside the Erlang project still withdraws it. The
+/// hint moved the directory up one level, not to the scan root.
+#[test]
+fn an_erlang_project_does_not_contain_a_loss_outside_it() {
+    let (_d, root) = tree(|r| {
+        erlang_sub_with_loss(r, V1::Removed);
+        write(r, "sub/other/package-lock.json", &lock_v1("waybill-fixture-assets", "waybill-fixture-old"));
+    });
+    let run = scan(&root, UNNAMED);
+    assert_ne!(root_purl(&run), ERLANG_APP);
+    let heuristic = prop(&run.cdx["metadata"], "waybill:root-selection-heuristic").unwrap_or_default();
+    assert!(heuristic.contains(r#""lost-catalogers":["npm"]"#), "{heuristic}");
+}
+
+/// The hint is internal: no document of any tree carries it.
+#[test]
+fn the_directory_hint_is_in_no_document() {
+    for build in [erlang_umbrella as fn(&Path), erlang_flat, |r: &Path| erlang_sub_with_loss(r, V1::Present)] {
+        let (_d, root) = tree(build);
+        let run = scan(&root, UNNAMED);
+        assert!(
+            has(&run.cdx, "pkg:hex/") || root_purl(&run).starts_with("pkg:hex/"),
+            "control: an Erlang project was read"
+        );
+        for doc in [&run.cdx, &run.spdx, &run.spdx3] {
+            assert!(!doc.to_string().contains(HINT));
+        }
+    }
 }

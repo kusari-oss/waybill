@@ -770,6 +770,7 @@ Exactly one of `--path` or `--image` is required.
 | `--deb-codename <VALUE>` | string | auto-detect | Override `distro=` qualifier on deb PURLs. |
 | `--no-package-db` | bool | off | Skip installed-package DB reads (dpkg/apk). |
 | `--no-binary-scan <MODE>` | enum (`go`, `all`) | (unset) | Skip binary-scanning reader(s). `all` drops the entire binary tier for max speed; `go` is a component filter (deprecated as perf lever post-[#781](https://github.com/kusari-oss/waybill/issues/781)). Also via `WAYBILL_NO_BINARY_SCAN=<MODE>`. See [`--no-binary-scan`](#--no-binary-scan-mode). |
+| `--fail-on-lost-reader` | bool | off | Exit with status 3 when a reader's results are missing from the documents the scan wrote. Also `WAYBILL_FAIL_ON_LOST_READER=1`. See [`--fail-on-lost-reader`](#--fail-on-lost-reader). |
 | `--include-vendored` | bool | off | Emit CMake `add_subdirectory(third_party/\|vendor/...)` entries. |
 | `--cmake-build-tree <PATH>` | path (repeatable) | (none) | Read a CMake build tree of the scanned source to settle which fetch declarations the build took (C245, C246). Directory scans only. |
 | `--include-test-binaries` | bool | off | In a `--path` scan, also read binaries under `test/`, `tests/`, `unittests/` and `Inputs/`. Also via `WAYBILL_INCLUDE_TEST_BINARIES=1`. See [`--include-test-binaries`](#--include-test-binaries). |
@@ -1122,6 +1123,35 @@ env WAYBILL_NO_BINARY_SCAN=all waybill sbom scan --path . --output sbom.cdx.json
 ```
 
 Full recipe: `specs/665-no-binary-scan-flag/quickstart.md`.
+
+### `--fail-on-lost-reader`
+
+Makes a scan that lost a reader distinguishable by its exit status.
+
+A scan records every reader whose results are missing from the document
+in `waybill:cataloger-failures`: a reader that failed, or input waybill
+does not support (for example a `package-lock.json` at `lockfileVersion`
+1, or a Berkeley DB rpm database). Without this flag such a scan exits 0,
+like a clean one, and a caller has to parse the document to tell them
+apart.
+
+With the flag, the documents are written exactly as before (the same
+bytes), and the scan then exits with status 3. A failure and unsupported
+input give the same status. Under `--split` the scan has one status: 3 if
+a reader was lost.
+
+`WAYBILL_FAIL_ON_LOST_READER=1` (or `true`, `yes`, `on`) is the same as
+giving the flag.
+
+Exit statuses of `sbom scan`:
+
+| Status | Meaning |
+|---|---|
+| 0 | Documents written. |
+| 1 | An error; no document was written. |
+| 2 | A usage error. |
+| 3 | Documents written, a reader's results are missing from them, and `--fail-on-lost-reader` was given. |
+| 124 | `--timeout` was reached. |
 
 ### `--cmake-build-tree`
 

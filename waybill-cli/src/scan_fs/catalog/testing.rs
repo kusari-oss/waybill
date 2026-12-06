@@ -96,6 +96,11 @@ pub(crate) enum Behaviour {
     PushesThenUndeclaredFact,
     /// Spec 1696: entries, and an OS claim on each matched file.
     OsClaims,
+    /// Spec 1698: entries (and the fact it produces, if any), and each
+    /// matched file reported as a known gap.
+    KnownGaps,
+    /// Spec 1698: an undeclared fact and a known gap on each matched file.
+    KnownGapsAndUndeclaredFact,
     /// Spec 1696: entries, and a claim on each matched file of a kind the
     /// cataloger does not declare.
     UndeclaredClaims,
@@ -391,13 +396,24 @@ impl Cataloger for Synthetic {
         if let Some(value) = self.produces {
             output = output.with_fact(&INPUT_FACT, value.to_string());
         }
+        if matches!(self.behaviour, Behaviour::KnownGaps | Behaviour::KnownGapsAndUndeclaredFact) {
+            for path in &found {
+                output = output.with_known_gap(super::KnownGap::UNSUPPORTED_LOCKFILE_VERSION, path);
+            }
+            if self.behaviour == Behaviour::KnownGaps {
+                return Ok(output);
+            }
+        }
         if self.behaviour == Behaviour::Facts {
             return Ok(output
                 .with_fact(&COUNT_FACT, found.len())
                 .with_fact(&FIRST_FACT, self.id.as_str().to_string())
                 .with_fact(&ALL_FACT, self.id.as_str().to_string()));
         }
-        if matches!(self.behaviour, Behaviour::UndeclaredFact | Behaviour::PushesThenUndeclaredFact) {
+        if matches!(
+            self.behaviour,
+            Behaviour::UndeclaredFact | Behaviour::PushesThenUndeclaredFact | Behaviour::KnownGapsAndUndeclaredFact
+        ) {
             return Ok(output.with_fact(&UNDECLARED_FACT, found.len()));
         }
         if matches!(self.behaviour, Behaviour::Entries | Behaviour::PushesDuringWalk) || found.is_empty() {

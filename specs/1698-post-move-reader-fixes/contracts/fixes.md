@@ -26,4 +26,4 @@
 
 ## Interface
 
-`CatalogOutput::with_known_gap(gap, file)`: the output is kept; one C255 entry is recorded; consumers of this cataloger's facts see them as present. `gap` is a `KnownGap`, which only a known-gap reason can produce, so a failure reason does not compile.
+`CatalogOutput::with_known_gap(gap, file)`: the output is kept; one C255 entry is recorded; consumers of this cataloger's facts see them as present. `gap` is a `KnownGap`, whose only values are constants for known-gap reasons, so a failure reason does not compile.

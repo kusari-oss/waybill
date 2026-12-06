@@ -115,7 +115,7 @@ Someone scans a tree with an Erlang project in a subdirectory, and another reade
 ### Behaviour
 
 - **FR-008**: A `package-lock.json` at version 1 MUST cause only its own project to be skipped. Every other npm project of the scan is read as if the version 1 project were absent, whatever the order they are met in.
-- **FR-009**: The skipped project MUST contribute exactly what the same project contributes with its `package-lock.json` removed (FR-003), compared in three formats apart from the record of FR-010 and the completeness claim of FR-011.
+- **FR-009**: The skipped project MUST contribute exactly what the same project contributes with its `package-lock.json` removed (FR-003), compared in three formats: every package and every edge among packages. (Measured: a file component for a `package.json` with no lockfile beside it follows the files on disk, so the twin can hold one the tree does not; that rule is not this change's.)
 - **FR-010**: Each skipped lockfile MUST be recorded in the document, by path relative to the scan root, as a C255 entry with reason `unsupported-lockfile-version`, one per lockfile, in all three formats. The row's definition in the format-mapping document MUST say that an entry naming a file can mean only that file's project is missing.
 - **FR-011**: When any project is skipped, the document MUST NOT state the npm inventory or the npm dependency graph complete.
 - **FR-012**: One warning is logged per skipped lockfile, naming the lockfile and saying that its project's lockfile was not read. The old text said the npm reader was skipped for the scan, which is no longer true.

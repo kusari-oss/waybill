@@ -372,10 +372,13 @@ fn lost_npm(run: &Run) -> bool {
 
 // ---- (a) the reproduction ------------------------------------------------
 
+/// A cargo project and a sibling project the scan does not see. (Until
+/// spec 1698 the tree was a readable npm project plus a version 1 one,
+/// which lost both; a version 1 lockfile now hides only its own project,
+/// so the unseen sibling is the version 1 one.)
 fn reproduction(root: &Path) {
     cargo(root, "rust", "waybill-fixture-app");
-    npm(root, "web", "waybill-fixture-web");
-    npm_v1(root, "legacy");
+    npm_v1(root, "web");
 }
 
 fn reproduction_control(root: &Path) {

@@ -8,7 +8,7 @@
 
 ## KnownGap (new)
 
-A value that can only be built from a reason for which `Reason::is_known_gap()` holds: `Reason::as_known_gap(self) -> Option<KnownGap>`, an exhaustive match beside `is_known_gap`. A failure reason cannot be passed to `with_known_gap`, in any build. A failure with partial output is #1864.
+A value whose only instances are constants, one per known-gap reason in use (`KnownGap::UNSUPPORTED_LOCKFILE_VERSION`); the field is private. A failure reason cannot be passed to `with_known_gap`, in any build, and a unit test holds each constant to `Reason::is_known_gap()`. (As planned this was a conversion `Reason::as_known_gap`; nothing called it outside tests, so the constant replaced it.) A failure with partial output is #1864.
 
 ## Dispatcher (changed)
 
@@ -22,7 +22,7 @@ An entry that names a file can mean that only that file's project is missing fro
 
 | Before | After |
 |---|---|
-| `finalize(..) -> Result<Vec<PackageDbEntry>, NpmError>` | `finalize(..) -> NpmRead { entries, skipped_v1: Vec<PathBuf> }` |
+| `finalize(..) -> Result<Vec<PackageDbEntry>, NpmError>` | `finalize(..) -> NpmRead { entries, skipped_v1: Vec<PathBuf> }`; the test-only `read` and `build_and_run` return the entries |
 | `NpmError::LockfileV1Unsupported` | removed |
 | one warning, "skipping npm reader for this scan" | one warning per skipped lockfile, naming the project |
 

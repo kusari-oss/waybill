@@ -13,7 +13,7 @@ Read at `5da4d0a5`. "Read" means read in the code; each is measured in phase 1 b
 
 **Alternatives**: return `Err` plus a side channel for entries (two ways to say one thing); a document fact listing skipped files (a new row; rejected at clarify).
 
-**New on the interface**: `KnownGap` and `with_known_gap(gap, file)`. The dispatcher appends a `CatalogFailure { cataloger, reason, file }` per record and keeps the output. The cataloger is not added to the `lost` or `degraded` sets, because its facts and entries are present; a consumer's input from it is `Present`. The method takes a `KnownGap`, a value only a known-gap reason can produce (`Reason::as_known_gap`), so a failure reason cannot be passed: a failure with partial output is #1864's design, not this one.
+**New on the interface**: `KnownGap` and `with_known_gap(gap, file)`. The dispatcher appends a `CatalogFailure { cataloger, reason, file }` per record and keeps the output. The cataloger is not added to the `lost` or `degraded` sets, because its facts and entries are present; a consumer's input from it is `Present`. The method takes a `KnownGap`, whose only values are constants for known-gap reasons, so a failure reason cannot be passed: a failure with partial output is #1864's design, not this one.
 
 **What already follows from a C255 known gap with a file** (to confirm by measurement, not change): reason code `cataloger-input-unsupported: npm`, npm `incomplete` in compositions and the SPDX equivalents, graph completeness `partial`, the root's dependency claim lowered, and spec 1695 placing the loss at the lockfile's directory.
 
