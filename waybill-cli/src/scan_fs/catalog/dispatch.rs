@@ -315,7 +315,6 @@ mod tests {
         CatalogContext {
             root,
             include_dev: false,
-            include_legacy_rpmdb: false,
             scan_mode: crate::scan_fs::ScanMode::Path,
             include_declared_deps: false,
             scan_target_name: None,
@@ -327,6 +326,7 @@ mod tests {
             inputs: &Inputs::NONE,
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: PathClaims::none(),

@@ -280,12 +280,15 @@ Flag or env var — either one disables. Milestone 112.\
     #[arg(long, global = true)]
     include_declared_deps: bool,
 
-    /// Enable reading of legacy Berkeley-DB rpmdb (`/var/lib/rpm/Packages`)
-    /// on pre-RHEL-8 / CentOS-7 / Amazon-Linux-2 images. Off by default;
-    /// preserves milestone-003 behaviour (diagnostic log, zero components)
-    /// so existing scans don't silently change output. Canonical
-    /// invocation: `waybill sbom scan --include-legacy-rpmdb …`. Also
-    /// enabled via `WAYBILL_INCLUDE_LEGACY_RPMDB=1`. Milestone 004 US4.
+    /// Currently has no effect. A legacy Berkeley DB rpm database
+    /// (`/var/lib/rpm/Packages`, on pre-RHEL-8, CentOS 7 and Amazon
+    /// Linux 2 images) is not read: no reader for that format exists.
+    /// Such a database is recorded in the document as a known gap
+    /// (`waybill:cataloger-failures`, reason
+    /// `unsupported-database-format`) whether or not this flag is
+    /// passed. The flag and `WAYBILL_INCLUDE_LEGACY_RPMDB` are still
+    /// accepted so that existing invocations keep working; a scan given
+    /// either logs one warning.
     #[arg(long, global = true, env = "WAYBILL_INCLUDE_LEGACY_RPMDB")]
     include_legacy_rpmdb: bool,
 

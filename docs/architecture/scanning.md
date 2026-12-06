@@ -70,7 +70,7 @@ idiom. The coverage matrix:
 | maven | `maven.rs` | Project `pom.xml`, JAR `META-INF/maven/.../pom.properties,pom.xml`, `~/.m2/repository/.../*.pom`, `/usr/share/maven-poms/` sidecar | Layered: project → JAR-embedded → M2 BFS → parent POM chain → deps.dev → empty | Most complex ecosystem — see [Dep-graph resolution strategy (Maven)](../ecosystems.md#dep-graph-resolution-strategy-maven). Shade-plugin fat-jars also parsed via `META-INF/DEPENDENCIES` with bytecode-presence gating (feature 009); see [`ecosystems.md#maven`](../ecosystems.md#maven). |
 | npm | `npm.rs` | `package-lock.json` v2/v3, `pnpm-lock.yaml`, `node_modules/` | Lockfile | v1 rejected |
 | pip | `pip.rs` | venv `dist-info/METADATA`, Poetry/Pipfile locks, `requirements.txt --hash=` | Poetry/Pipfile (full), venv flat | `requirements.txt --hash=alg:hex` flags captured for per-component integrity |
-| rpm | `rpm.rs` + `rpmdb_sqlite/` | `/var/lib/rpm/rpmdb.sqlite` (pure-Rust reader) | DB (`REQUIRES`) | BDB `Packages` format detected but not parsed — diagnostic log, zero components (flag `--include-legacy-rpmdb` threads through for future BDB reader) |
+| rpm | `rpm.rs` + `rpmdb_sqlite/` | `/var/lib/rpm/rpmdb.sqlite` (pure-Rust reader) | DB (`REQUIRES`) | BDB `Packages` format detected but not read: a warning, zero components, and a known-gap record in C255 (`--include-legacy-rpmdb` has no effect, #1863) |
 
 See [`ecosystems.md`](../ecosystems.md) for per-ecosystem detail including
 PURL format notes, hash sources, and known limitations.
@@ -242,6 +242,12 @@ A cataloger that declares `reads_claims()` (maven, go_binary) finds in `ctx.clai
 What the two readers do with a claim: maven still reports a jar on a claimed path, tags it `waybill:co-owned-by`, and does not take it for the scan's own build output; go_binary still reads a claimed Go binary and withholds only the diagnostic entry for unreadable build information. Removing the package-less file component of an owned file is the later passes' work.
 
 **A package database that cannot be read (spec 1696).** An absent database is no error: every OS-package reader returns nothing for one. A database that is there and cannot be read is recorded in C255 as `unreadable-input` with its path (a failure: completeness `unknown`); a Berkeley DB rpm database as `unsupported-database-format` (a known gap). Before spec 1696 these were a log line, at DEBUG for dpkg, apk and pacman, and a document that said `complete`. The same holds for a walker registry that cannot be built, which loses every cataloger: each is recorded as `registration-failed`.
+
+**No reader is called by name (spec 1697).** The scan's central function, `read_all`, runs the dispatcher, takes each cataloger's entries by identifier at the place they always joined the result, copies facts into the fields that carry them, and runs the passes that need several readers' output at once (the Go filters, the installed-over-archive de-duplication, the CMake fetch merge). `specs/1697-last-four-readers/measurements/read-all-steps.md` lists every step.
+
+**Helm (spec 1697).** The Helm reader looks only at `Chart.yaml` in the scan root. Its options, whether to render templates (`--helm-render`) and the render timeout (`WAYBILL_HELM_RENDER_TIMEOUT_SECS`), are read once in `catalog/context.rs` and reach it as `ctx.helm`. How the chart's image references were extracted comes back as an internal fact. A root `Chart.yaml` that cannot be read or parsed is recorded in C255 as `unreadable-input`. A `Chart.lock` or packaged subchart that cannot be read, and a render that fails, cost only that part and are a warning (#1864).
+
+**`--include-legacy-rpmdb`.** No reader for a Berkeley DB rpm database exists. The flag is accepted and a scan given it logs one warning; such a database is recorded as a known gap whether or not the flag is passed (#1863).
 
 **Readers that take nothing from the walk.** The OS-package readers read fixed paths under the root. They register with `ReaderRegistration::no_walk` (an empty pattern set), do their work in `finalize`, and have no pinned place among the walker registrations; their entries are still taken by identifier where `read_all` always appended them.
 

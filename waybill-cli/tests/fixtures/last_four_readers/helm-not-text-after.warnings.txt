@@ -1,0 +1,1 @@
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="helm" error=the Helm chart could not be read: failed to read Chart.yaml at <root>/Chart.yaml: stream did not contain valid UTF-8

@@ -53,6 +53,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "golang-scan-signals",
     "gradle-scan-summary",
     "haskell-parse-summary",
+    "helm-extraction-mode",
     "installed-lib-records",
     "maven-scan-target-coord",
     "opkg-scan-ambiguity",
@@ -95,7 +96,8 @@ mod tests {
     #[test]
     fn every_builtin_declaration_is_listed_and_serialises() {
         use crate::scan_fs::package_db::{
-            cargo, cmake, cmake_download, git_submodule, go_binary, golang, gradle, haskell, installed_lib, maven, opkg,
+            cargo, cmake, cmake_download, git_submodule, go_binary, golang, gradle, haskell, helm, installed_lib, maven,
+            opkg,
             pants, pants_go, pip,
         };
         let haskell_json = (haskell::PARSE_SUMMARY.to_json.unwrap())(&haskell::HaskellParseSummary {
@@ -131,6 +133,7 @@ mod tests {
         assert!(pip::RECORD_OWNERS.to_json.is_none());
         assert!(go_binary::MAIN_MODULES.to_json.is_none());
         assert!(maven::SCAN_TARGET_COORD.to_json.is_none());
+        assert!(helm::EXTRACTION_MODE.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -150,6 +153,7 @@ mod tests {
             pip::RECORD_OWNERS.id,
             go_binary::MAIN_MODULES.id,
             maven::SCAN_TARGET_COORD.id,
+            helm::EXTRACTION_MODE.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

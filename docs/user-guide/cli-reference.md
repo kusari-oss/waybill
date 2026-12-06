@@ -46,7 +46,7 @@ noun on every subcommand (clap's flag-position-tolerant parser).
 | `--offline` | bool | off | Disable all outbound network calls (deps.dev, ClearlyDefined). |
 | `--exclude-scope <SCOPE>` | enum (repeatable, comma-separated) | (none) | Drop components whose lifecycle scope matches any listed value. Valid: `dev`, `build`, `test`, `optional`. Runtime scope is always retained. |
 | `--include-declared-deps` | bool | off (`--image`) / on (`--path`) | Include declared-but-not-on-disk dependencies (manifest SBOM mode). |
-| `--include-legacy-rpmdb` | bool | off | Read legacy Berkeley-DB rpmdb on pre-RHEL-8 / CentOS-7 / Amazon-Linux-2 images. Also enabled via `WAYBILL_INCLUDE_LEGACY_RPMDB=1`. |
+| `--include-legacy-rpmdb` | bool | off | Currently has no effect: a legacy Berkeley DB rpm database is not read. Accepted for compatibility; a scan given it (or `WAYBILL_INCLUDE_LEGACY_RPMDB=1`) logs one warning. |
 | `--timeout <SECONDS>` | u64 | disabled | Wall-clock time limit for the entire waybill invocation. Exits with status 124 (POSIX `timeout(1)` convention) when exceeded. Set to `0` (or omit) to disable. |
 | `--no-go-mod-why` | bool | off | Disable Go build-graph classification via `go mod why`. Also via `WAYBILL_NO_GO_MOD_WHY=1`. |
 | `--exclude-path <PATH_OR_PATTERN>` | string (repeatable) | (none) | Skip directory subtrees matching the given path or glob pattern during scan. Entries with `*`/`?`/`[` are patterns at any depth; otherwise literal paths anchored at scan root. Also via `WAYBILL_EXCLUDE_PATH`. See [`--exclude-path`](#--exclude-path-path_or_pattern). |
@@ -123,17 +123,17 @@ See `docs/architecture/overview.md` for the full artifact-vs-manifest SBOM ratio
 
 ### `--include-legacy-rpmdb`
 
-Enable reading of the legacy Berkeley-DB rpmdb (`/var/lib/rpm/Packages`) on
-pre-RHEL-8 / CentOS-7 / Amazon-Linux-2 images. Off by default. Also enabled
-via `WAYBILL_INCLUDE_LEGACY_RPMDB=1`.
+Currently has no effect. A legacy Berkeley DB rpm database
+(`/var/lib/rpm/Packages`, on pre-RHEL-8, CentOS 7 and Amazon Linux 2 images)
+is not read: no reader for that format exists. A scan of such an image emits
+no rpm component, and the database is recorded in the document as a known gap (`waybill:cataloger-failures`, reason `unsupported-database-format`)
+whether or not this flag is passed.
 
-```bash
-waybill sbom scan --image centos7.tar --include-legacy-rpmdb --output centos7.cdx.json
-```
+The flag and `WAYBILL_INCLUDE_LEGACY_RPMDB=1` are still accepted, so existing
+invocations keep working; a scan given either logs one warning.
 
 Modern RHEL-8+ / Fedora / Amazon-Linux-2023 images use the SQLite rpmdb
-(`/var/lib/rpm/rpmdb.sqlite`) which waybill reads by default; the BDB format
-is opt-in to keep the modern hot-path slim.
+(`/var/lib/rpm/rpmdb.sqlite`), which waybill reads.
 
 ### `--timeout <SECONDS>`
 

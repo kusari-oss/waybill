@@ -3571,11 +3571,15 @@ pub async fn execute(
     // #101 — see CHANGELOG `[Unreleased]` BREAKING. Per-reader
     // drop gates that still consume the parameter are dead code,
     // slated for removal in a follow-on refactor.
-    // Milestone 004 US4: the flag is threaded all the way to
-    // `scan_path` so the (future) BDB rpmdb reader can consume it.
-    // Until the BDB reader lands (T064), the parameter rides through
-    // as a no-op; default behaviour is unchanged from milestone 003.
-    let _ = include_legacy_rpmdb;
+    // Spec 1697 (#1863): `--include-legacy-rpmdb` has no reader behind
+    // it. It is still accepted; a scan given it says so once. A
+    // Berkeley DB rpm database is recorded in the document as a known
+    // gap whether or not the flag is passed (spec 1696).
+    if include_legacy_rpmdb {
+        tracing::warn!(
+            "--include-legacy-rpmdb (WAYBILL_INCLUDE_LEGACY_RPMDB) currently has no effect: a Berkeley DB rpm database is not read, and is recorded in the document as a known gap"
+        );
+    }
 
     // Milestone 188 (#455) — `--helm-chart <path>` input resolution.
     // When `<path>` ends in `.tgz`, extract to a tempdir + descend into
@@ -4013,7 +4017,6 @@ pub async fn execute(
         !args.no_package_db,
         !args.no_deep_hash,
         true, // include_dev — see comment above the scan_path call site
-        include_legacy_rpmdb,
         scan_mode,
         effective_include_declared_deps,
         // Scan-target filter: the Maven walker uses this to skip
@@ -4058,7 +4061,6 @@ pub async fn execute(
                 !args.no_package_db,
                 !args.no_deep_hash,
                 true,
-                include_legacy_rpmdb,
                 scan_mode,
                 effective_include_declared_deps,
                 None,

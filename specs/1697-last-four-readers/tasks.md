@@ -30,14 +30,14 @@
 
 **Independent test**: every T007 baseline byte-identical.
 
-- [ ] T011 [US1] In `T` add one test per baseline of T007 with its control assertion (the manifest's `pkg:opkg/` packages; the Pex lockfile's `pkg:pypi/` packages and the resolve-summary annotation; the chart's components and the extraction-mode annotation `unrendered`, with the fallback warning under `--helm-render`)
-- [ ] T012 [US1] Add `ReaderId::{YOCTO_MANIFEST, PANTS, HELM}` to `waybill-cli/src/scan_fs/walk_registry/mod.rs` and `ALL_READER_IDS`
-- [ ] T013 [US1] `YoctoManifestCataloger` in `PDB/yocto/manifest.rs` (`no_walk`; covers `opkg`; `finalize` returns `read(ctx.root)`); listed after `OpkgCataloger` in `CAT/builtin.rs`; in `PDB/mod.rs::read_all_with` replace the direct call with `take_entries(ReaderId::YOCTO_MANIFEST)` on the same line
-- [ ] T014 [US1] `PantsCataloger` in `PDB/pants/mod.rs` (`no_walk`; covers `pypi`; `finalize` returns the entries of `read_with_summary(ctx.root)` and, when there is a part, `with_fact(&RESOLVE_PART, part)`); listed before `PantsJvmCataloger` in `CAT/builtin.rs`; in `read_all_with` take its entries where the call was and build the summary from `take_fact(&pants::RESOLVE_PART)` alone
-- [ ] T015 [US1] In `CAT/mod.rs` add `helm: &HelmOptions` to `CatalogContext`; define `HelmOptions { render, timeout }` and `HELM_OPTIONS_OFF` in `PDB/helm.rs`; add `helm_options_from_env` to `CAT/context.rs`, moving `resolve_render_timeout`'s parse-and-clamp and its unit tests there unchanged; set the field at every construction of the context (`cli/scan_cmd.rs`, `scan_fs/mod.rs`, `report/mod.rs`, tests)
-- [ ] T016 [US1] `HelmCataloger` in `PDB/helm.rs` (`no_walk`; `covers` is `["helm", "docker", "oci"]`, the three PURL types its entries carry; `finalize` calls the reader with `ctx.helm`, returns the entries and the internal fact `helm::EXTRACTION_MODE` (declared in `CAT/facts.rs::DECLARED_FACTS`); a chart-reading error is, for this task only, logged with today's WARN text and returns empty); `helm::read` takes `&HelmOptions` and no `&mut ScanDiagnostics`; listed after `GoBinaryCataloger` in `CAT/builtin.rs`; in `read_all_with` take its entries where the call was, copy the fact to `diagnostics.helm_extraction_mode`, and delete the `WAYBILL_HELM_RENDER` read
-- [ ] T017 [US1] Update the list tests in `PDB/mod.rs` (`the_builtin_list_is_in_the_old_finalize_order`, `pinned_positions_are_exactly_the_builtin_catalogers` with the three as unpinned) and `CAT/facts.rs`'s declared-facts test; add a `PDB/mod.rs` unit test that the merged resolve summary of a tree with a Pex and a JVM lockfile has the pants part first
-- [ ] T018 [US1] Run `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, the `scan_fs::` unit tests and `--test last_four_readers`; every baseline identical
+- [x] T011 [US1] In `T` add one test per baseline of T007 with its control assertion (the manifest's `pkg:opkg/` packages; the Pex lockfile's `pkg:pypi/` packages and the resolve-summary annotation; the chart's components and the extraction-mode annotation `unrendered`, with the fallback warning under `--helm-render`)
+- [x] T012 [US1] Add `ReaderId::{YOCTO_MANIFEST, PANTS, HELM}` to `waybill-cli/src/scan_fs/walk_registry/mod.rs` and `ALL_READER_IDS`
+- [x] T013 [US1] `YoctoManifestCataloger` in `PDB/yocto/manifest.rs` (`no_walk`; covers `opkg`; `finalize` returns `read(ctx.root)`); listed after `OpkgCataloger` in `CAT/builtin.rs`; in `PDB/mod.rs::read_all_with` replace the direct call with `take_entries(ReaderId::YOCTO_MANIFEST)` on the same line
+- [x] T014 [US1] `PantsCataloger` in `PDB/pants/mod.rs` (`no_walk`; covers `pypi`; `finalize` returns the entries of `read_with_summary(ctx.root)` and, when there is a part, `with_fact(&RESOLVE_PART, part)`); listed before `PantsJvmCataloger` in `CAT/builtin.rs`; in `read_all_with` take its entries where the call was and build the summary from `take_fact(&pants::RESOLVE_PART)` alone
+- [x] T015 [US1] In `CAT/mod.rs` add `helm: &HelmOptions` to `CatalogContext`; define `HelmOptions { render, timeout }` and `HELM_OPTIONS_OFF` in `PDB/helm.rs`; add `helm_options_from_env` to `CAT/context.rs`, moving `resolve_render_timeout`'s parse-and-clamp and its unit tests there unchanged; set the field at every construction of the context (`cli/scan_cmd.rs`, `scan_fs/mod.rs`, `report/mod.rs`, tests)
+- [x] T016 [US1] `HelmCataloger` in `PDB/helm.rs` (`no_walk`; `covers` is `["helm", "docker", "oci"]`, the three PURL types its entries carry; `finalize` calls the reader with `ctx.helm`, returns the entries and the internal fact `helm::EXTRACTION_MODE` (declared in `CAT/facts.rs::DECLARED_FACTS`); a chart-reading error is, for this task only, logged with today's WARN text and returns empty); `helm::read` takes `&HelmOptions` and no `&mut ScanDiagnostics`; listed after `GoBinaryCataloger` in `CAT/builtin.rs`; in `read_all_with` take its entries where the call was, copy the fact to `diagnostics.helm_extraction_mode`, and delete the `WAYBILL_HELM_RENDER` read
+- [x] T017 [US1] Update the list tests in `PDB/mod.rs` (`the_builtin_list_is_in_the_old_finalize_order`, `pinned_positions_are_exactly_the_builtin_catalogers` with the three as unpinned) and `CAT/facts.rs`'s declared-facts test; add a `PDB/mod.rs` unit test that the merged resolve summary of a tree with a Pex and a JVM lockfile has the pants part first
+- [x] T018 [US1] Run `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, the `scan_fs::` unit tests and `--test last_four_readers`; every baseline identical
 
 **Checkpoint**: the three readers are behind the interface and no document changed.
 
@@ -47,9 +47,9 @@
 
 **Independent test**: an unparsable `Chart.yaml` gives the predicted document in three formats.
 
-- [ ] T019 [US2] In `PDB/helm.rs` return `CatalogError::recoverable(Reason::UnreadableInput, …)` for each chart-reading error T004 found reaching the caller, with `.at(<path>)`: the variant's path when it is under the scan root, and for an error inside an extracted subchart the subchart tarball's path under the root; leave every render failure as it is
-- [ ] T020 [US2] In `T` add one test per prediction of T009 asserting every predicted field in the three formats (C255 parsed, completeness and reason, the root, no maven or go_binary record), a readable chart recording nothing, a tree with no `Chart.yaml` recording nothing, a failed render recording nothing and keeping its warning and `unrendered`; save the `*-after` baselines; record any mismatch in `M/predictions.md` before changing the prediction or the code
-- [ ] T021 [US2] Add `helm` to the readers the C255 row of `docs/reference/sbom-format-mapping.md` lists under `unreadable-input`
+- [x] T019 [US2] In `PDB/helm.rs` return `CatalogError::recoverable(Reason::UnreadableInput, …)` for each chart-reading error T004 found reaching the caller, with `.at(<path>)`: the variant's path when it is under the scan root, and for an error inside an extracted subchart the subchart tarball's path under the root; leave every render failure as it is
+- [x] T020 [US2] In `T` add one test per prediction of T009 asserting every predicted field in the three formats (C255 parsed, completeness and reason, the root, no maven or go_binary record), a readable chart recording nothing, a tree with no `Chart.yaml` recording nothing, a failed render recording nothing and keeping its warning and `unrendered`; save the `*-after` baselines; record any mismatch in `M/predictions.md` before changing the prediction or the code
+- [x] T021 [US2] Add `helm` to the readers the C255 row of `docs/reference/sbom-format-mapping.md` lists under `unreadable-input`
 
 **Checkpoint**: #1865's case is in the document.
 
@@ -59,9 +59,9 @@
 
 **Independent test**: the reachability test with its control; the committed list.
 
-- [ ] T022 [US3] Delete `PDB/rpmdb_bdb.rs`, its `mod` line and its call in `read_all_with`; remove `include_legacy_rpmdb` from `CatalogContext` (`CAT/mod.rs`) and the matching parameter of `scan_fs::scan_path`, updating every caller T006 listed
-- [ ] T023 [US3] Extend `waybill-cli/tests/cataloger_reachability.rs`: the migrated list (40 names); call paths `yocto::manifest::read(`, `pants::read_with_summary(`, `pants::read(`, `helm::read(`, `rpmdb_bdb::read(`; a control built from the base commit's four lines in `PDB/mod.rs`; a test that no file under `PDB/helm.rs` names `WAYBILL_HELM_` in an `env::var` call, with a control that finds both names in `CAT/context.rs`; a test that `rpmdb_bdb` is named nowhere under `waybill-cli/src`
-- [ ] T024 [US3] Write `M/read-all-steps.md` (FR-005) from `read_all_with` as it now stands: each remaining step in order, with its line, classed as reading `os-release`, running the dispatcher, taking entries, copying a fact to a diagnostics field, a pass across readers' entries, or building the result; state the count of direct reader calls (4 at the base commit, 0 now) and how the count was taken
+- [x] T022 [US3] Delete `PDB/rpmdb_bdb.rs`, its `mod` line and its call in `read_all_with`; remove `include_legacy_rpmdb` from `CatalogContext` (`CAT/mod.rs`) and the matching parameter of `scan_fs::scan_path`, updating every caller T006 listed
+- [x] T023 [US3] Extend `waybill-cli/tests/cataloger_reachability.rs`: the migrated list (40 names); call paths `yocto::manifest::read(`, `pants::read_with_summary(`, `pants::read(`, `helm::read(`, `rpmdb_bdb::read(`; a control built from the base commit's four lines in `PDB/mod.rs`; a test that no file under `PDB/helm.rs` names `WAYBILL_HELM_` in an `env::var` call, with a control that finds both names in `CAT/context.rs`; a test that `rpmdb_bdb` is named nowhere under `waybill-cli/src`
+- [x] T024 [US3] Write `M/read-all-steps.md` (FR-005) from `read_all_with` as it now stands: each remaining step in order, with its line, classed as reading `os-release`, running the dispatcher, taking entries, copying a fact to a diagnostics field, a pass across readers' entries, or building the result; state the count of direct reader calls (4 at the base commit, 0 now) and how the count was taken
 
 **Checkpoint**: #1484's starting point is committed.
 
@@ -71,9 +71,9 @@
 
 **Independent test**: `--help`; a scan with the flag.
 
-- [ ] T025 [US4] In `waybill-cli/src/main.rs` rewrite the flag's help: it currently has no effect; a Berkeley DB rpm database (`/var/lib/rpm/Packages`) is not read and is recorded in the document as a known gap. In `waybill-cli/src/cli/scan_cmd.rs` log one WARN with the same statement when the flag or `WAYBILL_INCLUDE_LEGACY_RPMDB` is set, and do not pass the value on (`sbom_cmd.rs` included)
-- [ ] T026 [US4] In `T`: `--help` output contains the new statement and not "Enable reading"; a scan with `--include-legacy-rpmdb`, and one with the variable, exits 0, logs the warning once, and writes the same three documents as the same scan without it; a command that does not scan (`sbom edit`) given the flag logs no such warning; a Berkeley-DB-only tree with the flag still carries spec 1696's `unsupported-database-format` record
-- [ ] T027 [US4] Update the flag's entry wherever the docs describe it (`grep -rn 'include-legacy-rpmdb' docs README.md`) to the same statement
+- [x] T025 [US4] In `waybill-cli/src/main.rs` rewrite the flag's help: it currently has no effect; a Berkeley DB rpm database (`/var/lib/rpm/Packages`) is not read and is recorded in the document as a known gap. In `waybill-cli/src/cli/scan_cmd.rs` log one WARN with the same statement when the flag or `WAYBILL_INCLUDE_LEGACY_RPMDB` is set, and do not pass the value on (`sbom_cmd.rs` included)
+- [x] T026 [US4] In `T`: `--help` output contains the new statement and not "Enable reading"; a scan with `--include-legacy-rpmdb`, and one with the variable, exits 0, logs the warning once, and writes the same three documents as the same scan without it; a command that does not scan (`sbom edit`) given the flag logs no such warning; a Berkeley-DB-only tree with the flag still carries spec 1696's `unsupported-database-format` record
+- [x] T027 [US4] Update the flag's entry wherever the docs describe it (`grep -rn 'include-legacy-rpmdb' docs README.md`) to the same statement
 
 ## Phase 7: Polish and verification
 

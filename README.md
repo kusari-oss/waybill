@@ -294,7 +294,7 @@ summary below.
 |-------------------|-------------------------------------|-----------------------------------------------------------------------------|------------------------------------|
 | **deb**           | `/var/lib/dpkg/status`              | —                                                                           | Full (via `Depends:`)              |
 | **apk**           | `/lib/apk/db/installed`             | —                                                                           | Direct only (apk encodes no transitive) |
-| **rpm**           | `/var/lib/rpm/rpmdb.sqlite` + `.rpm`| —                                                                           | Full (via `REQUIRES`). BDB opt-in via `--include-legacy-rpmdb`. |
+| **rpm**           | `/var/lib/rpm/rpmdb.sqlite` + `.rpm`| —                                                                           | Full (via `REQUIRES`). A legacy BDB database is not read and is recorded as a known gap. |
 | **cargo**         | —                                   | `Cargo.lock` v1-v4                                                          | Full                                |
 | **gem**           | —                                   | `Gemfile.lock` (indent-6 edges), `specifications/*.gemspec`                 | Full                                |
 | **golang (src)**  | —                                   | `go.mod` + `go.sum` + `$GOMODCACHE/`                                        | Full when cache warm                |

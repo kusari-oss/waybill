@@ -2442,12 +2442,12 @@ Waybill can use. This is why rpm scans score 6.1/10 on sbomqs (Integrity
 
 **Known limitations:**
 - **Berkeley DB rpmdb** (`/var/lib/rpm/Packages`, pre-RHEL 8) is
-  **detected but not parsed.** Diagnostic logged, zero rpm components
-  emitted. The `--include-legacy-rpmdb` flag (or
-  `WAYBILL_INCLUDE_LEGACY_RPMDB=1`) threads through to
-  `rpmdb_bdb::read`, which is a stub pending the concrete Hash/BTree
-  page parser (milestone 004 US4 tasks T061–T065). Until those land,
-  flipping the flag changes nothing about scan output.
+  **detected but not read.** A warning is logged, no rpm component is
+  emitted, and the database is recorded in the document as a known gap (`waybill:cataloger-failures`, reason `unsupported-database-format`),
+  with graph completeness lowered. The `--include-legacy-rpmdb` flag
+  (or `WAYBILL_INCLUDE_LEGACY_RPMDB=1`) has no effect: no reader for
+  the format exists (#1863). It is still accepted, and a scan given it
+  logs one warning.
 - **rpmdb.sqlite size cap** is 200 MB (defense-in-depth; real rpmdbs are
   ~5 MB).
 - **Pure-Rust SQLite reader** handles leaf-table + interior-table pages

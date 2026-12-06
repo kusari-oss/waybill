@@ -561,3 +561,171 @@ fn a_tree_with_none_of_the_four_is_unchanged() {
     assert_eq!(doc_prop(&run, RESOLVE_OWNERSHIP), None);
     assert!(run.warnings.is_empty(), "{:?}", run.warnings);
 }
+
+// ---------------------------------------------------------------------
+// User Story 2: a Helm chart that cannot be read is in the document
+// (measurements/predictions.md).
+// ---------------------------------------------------------------------
+
+const HELM_LOST: &str = r#"[{"cataloger":"helm","file":"Chart.yaml","reason":"unreadable-input"}]"#;
+
+fn chart_with(chart_yaml: &'static [u8]) -> impl Fn(&Path) {
+    move |root: &Path| {
+        put(root, "Chart.yaml", chart_yaml);
+        write(root, "templates/deployment.yaml", DEPLOYMENT);
+    }
+}
+
+/// The CycloneDX references under a `complete` claim.
+fn complete_claims(run: &Run) -> Vec<String> {
+    run.cdx["compositions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["aggregate"] == "complete")
+        .flat_map(|c| {
+            c["assemblies"].as_array().into_iter().flatten().chain(c["dependencies"].as_array().into_iter().flatten())
+        })
+        .filter_map(|r| r.as_str().map(str::to_string))
+        .collect()
+}
+
+/// P1 to P3: the root chart's `Chart.yaml` cannot be read.
+fn assert_helm_lost(run: &Run) {
+    assert_eq!(c255_everywhere(run), vec![record("helm", "unreadable-input", Some("Chart.yaml"), None)]);
+    assert_eq!(doc_prop(run, C255), Some(HELM_LOST));
+    let (value, reason) = completeness(run);
+    assert_eq!(value, "unknown", "{reason}");
+    assert!(reason.contains("cataloger-failed: helm"), "{reason}");
+    // Helm claims no file, so it is not an input of the readers of claims.
+    assert!(!reason.contains("cataloger-input-unavailable"), "{reason}");
+    assert!(!has(&run.cdx, "pkg:helm/") && !has(&run.cdx, "pkg:docker/"), "{:?}", purls(&run.cdx));
+    assert_eq!(doc_prop(run, IMAGE_EXTRACTION), None);
+    assert!(complete_claims(run).is_empty(), "{:?}", complete_claims(run));
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], "pkg:generic/waybill-fixture-root@1");
+}
+
+#[test]
+fn a_chart_that_cannot_be_read_is_recorded() {
+    assert_helm_lost(&case("helm-unparsable-after", chart_with(b"name: [unclosed\n  version: : :\n")));
+    assert_helm_lost(&case("helm-not-text-after", chart_with(b"name: \xff\xfe\n")));
+    assert_helm_lost(&case("helm-no-name-after", chart_with(b"apiVersion: v2\nversion: 1.0.0\n")));
+}
+
+/// P4: inside an opened archive, the record names the file there.
+#[test]
+fn a_chart_that_cannot_be_read_inside_an_archive_is_recorded() {
+    let run = case("helm-unparsable-in-tar-after", |root: &Path| {
+        let members = vec![file("Chart.yaml", b"name: [unclosed\n"), file("templates/deployment.yaml", DEPLOYMENT.as_bytes())];
+        put(root, "waybill-fixture-inner.tar.gz", &gzip(&tar(&members)));
+    });
+    assert_eq!(
+        c255_everywhere(&run),
+        vec![record("helm", "unreadable-input", Some("waybill-fixture-inner.tar.gz!/Chart.yaml"), None)]
+    );
+    assert_eq!(completeness(&run).0, "unknown");
+}
+
+/// P5: the root is inferred, and what the scan lost could be anywhere
+/// (spec 1695).
+#[test]
+fn an_unreadable_chart_withdraws_an_inferred_root() {
+    let run = case_how(
+        "helm-unparsable-project-after",
+        |root: &Path| {
+            put(root, "Chart.yaml", b"name: [unclosed\n");
+            write(root, "app/go.mod", "module example.invalid/waybill-fixture/app\n\ngo 1.21\n");
+            write(root, "app/main.go", "package main\n\nfunc main() {}\n");
+        },
+        How { unnamed: true, ..How::default() },
+    );
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], "pkg:generic/waybill-fixture-root@0.0.0");
+    let selection: Value =
+        serde_json::from_str(doc_prop(&run, "waybill:root-selection-heuristic").unwrap()).unwrap();
+    assert_eq!(selection["lost-catalogers"], serde_json::json!(["helm"]));
+    assert!(has(&run.cdx, "pkg:golang/example.invalid/waybill-fixture/app"), "{:?}", purls(&run.cdx));
+}
+
+/// P6: what is not a whole-reader loss is not recorded. A lock file or a
+/// packaged subchart that cannot be read costs that part only, and a
+/// render that fails falls back (the `helm-chart-render` baseline).
+#[test]
+fn a_partial_helm_loss_is_not_recorded() {
+    let lock = scan(
+        &tree(|root: &Path| {
+            helm_chart_tree(root);
+            write(root, "Chart.lock", "dependencies: [unclosed\n");
+        })
+        .1,
+        How::default(),
+    );
+    assert!(failures(&lock.cdx).is_empty());
+    assert!(has(&lock.cdx, "pkg:helm/local/waybill-fixture-chart@1.2.3"), "{:?}", purls(&lock.cdx));
+
+    let subchart = scan(
+        &tree(|root: &Path| {
+            helm_chart_tree(root);
+            write(root, "charts/waybill-fixture-broken-0.1.0.tgz", "not a gzip tar");
+        })
+        .1,
+        How::default(),
+    );
+    assert!(failures(&subchart.cdx).is_empty());
+    assert!(has(&subchart.cdx, "pkg:helm/local/waybill-fixture-chart@1.2.3"));
+    assert!(subchart.warnings.iter().any(|w| w.contains("failed to process subchart tarball")), "{:?}", subchart.warnings);
+
+    // No `Chart.yaml` at all: nothing from Helm, nothing recorded.
+    let none = scan(&tree(other_tree).1, How::default());
+    assert!(failures(&none.cdx).is_empty());
+}
+
+// ---------------------------------------------------------------------
+// User Story 4: `--include-legacy-rpmdb` says what it does (P7).
+// ---------------------------------------------------------------------
+
+const NO_EFFECT: &str = "--include-legacy-rpmdb (WAYBILL_INCLUDE_LEGACY_RPMDB) currently has no effect";
+
+fn berkeley_rpm_tree(root: &Path) {
+    write(root, "etc/os-release", "ID=rocky\nVERSION_ID=9.3\n");
+    write(root, "var/lib/rpm/Packages", "waybill-fixture berkeley db\n");
+}
+
+#[test]
+fn the_legacy_rpmdb_flag_warns_and_changes_nothing() {
+    for build in [other_tree as fn(&Path), berkeley_rpm_tree] {
+        let (_dir, root) = tree(build);
+        let plain = scan(&root, How::default());
+        assert!(!plain.warnings.iter().any(|w| w.contains(NO_EFFECT)), "{:?}", plain.warnings);
+        let flagged = scan(&root, How { global: &["--include-legacy-rpmdb"], ..How::default() });
+        let by_variable = scan(&root, How { env: &[("WAYBILL_INCLUDE_LEGACY_RPMDB", "true")], ..How::default() });
+        for run in [&flagged, &by_variable] {
+            assert_eq!(run.warnings.iter().filter(|w| w.contains(NO_EFFECT)).count(), 1, "{:?}", run.warnings);
+            assert_eq!(documents(run)[..3], documents(&plain)[..3], "the flag changed a document");
+            let mut rest = run.warnings.clone();
+            rest.retain(|w| !w.contains(NO_EFFECT));
+            assert_eq!(rest, plain.warnings, "the flag changed another warning");
+        }
+    }
+    // A Berkeley DB database is still recorded as a known gap (spec 1696).
+    let (_dir, root) = tree(berkeley_rpm_tree);
+    let run = scan(&root, How { global: &["--include-legacy-rpmdb"], ..How::default() });
+    assert!(failures(&run.cdx).contains(&record("rpm", "unsupported-database-format", Some("var/lib/rpm/Packages"), None)));
+}
+
+#[test]
+fn the_help_says_the_legacy_rpmdb_flag_has_no_effect() {
+    let o = Command::new(common::bin()).args(["sbom", "scan", "--help"]).output().unwrap();
+    let help = String::from_utf8_lossy(&o.stdout).to_string();
+    let at = help.find("--include-legacy-rpmdb").expect("the flag is not in --help");
+    let entry: String = help[at..].lines().take(14).collect::<Vec<_>>().join(" ");
+    assert!(entry.contains("Currently has no effect"), "{entry}");
+    assert!(!entry.contains("Enable reading"), "{entry}");
+}
+
+/// A command that does not scan accepts the flag and says nothing of it.
+#[test]
+fn a_command_that_does_not_scan_does_not_warn_about_the_flag() {
+    let o = Command::new(common::bin()).args(["--include-legacy-rpmdb", "sbom", "--help"]).output().unwrap();
+    assert!(o.status.success());
+    assert!(!String::from_utf8_lossy(&o.stderr).contains(NO_EFFECT));
+}

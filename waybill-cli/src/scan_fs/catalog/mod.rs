@@ -45,7 +45,6 @@ pub(crate) type CatalogerId = ReaderId;
 pub struct CatalogContext<'a> {
     pub root: &'a Path,
     pub include_dev: bool,
-    pub include_legacy_rpmdb: bool,
     pub scan_mode: crate::scan_fs::ScanMode,
     pub include_declared_deps: bool,
     pub scan_target_name: Option<&'a str>,
@@ -65,6 +64,9 @@ pub struct CatalogContext<'a> {
     pub rpm: &'a super::package_db::rpm_file::RpmReaderConfig,
     /// Spec 1694: the Go reader's options that flags set.
     pub go: &'a super::package_db::golang::GoOptions,
+    /// Spec 1697: the Helm reader's options (`--helm-render`, the render
+    /// timeout).
+    pub helm: &'a super::package_db::helm::HelmOptions,
     /// Spec 1694: the scanned tree's distribution version. Callers pass
     /// `None`; `read_all` reads it from the tree's `os-release` and runs
     /// the catalogers with a copy of the context that holds it.

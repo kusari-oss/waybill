@@ -304,7 +304,6 @@ mod tests {
             false,
             true,
             false,
-            false,
             crate::scan_fs::ScanMode::Path,
             true,
             None,

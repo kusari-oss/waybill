@@ -64,7 +64,6 @@ pub mod pip;
 pub(crate) mod project_roots;
 pub mod rpm;
 pub mod rpm_file;
-pub mod rpmdb_bdb;
 pub mod rpmdb_sqlite;
 pub mod scala;
 pub mod swift;
@@ -1687,7 +1686,6 @@ fn read_all_with(
     let crate::scan_fs::catalog::CatalogContext {
         root: rootfs,
         include_dev,
-        include_legacy_rpmdb,
         scan_mode,
         include_declared_deps: _,
         scan_target_name: _,
@@ -1699,6 +1697,7 @@ fn read_all_with(
         inputs: _,
         rpm: _,
         go: _,
+        helm: _,
         distro_version: _,
         os_id: _,
         claims: _,
@@ -1814,7 +1813,7 @@ fn read_all_with(
     // confidence and reader order, not milestone 105's ranking, which
     // was never wired) and the manifest's mechanism is recorded in C56,
     // `waybill:also-detected-via` (spec 1639).
-    out.extend(yocto::manifest::read(rootfs));
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST));
 
     // Milestone 664 US2 T059+T029: yocto::recipe::read moved down
     // from its legacy position so it can consume pilot-collected
@@ -1836,16 +1835,14 @@ fn read_all_with(
     // PURL-level dedup (lockfile-tier with hashes wins over
     // requirements.txt-tier without). Reader is a no-op (empty return,
     // no log) on repos without any Pex lockfiles per FR-007 / SC-003.
-    let (pants_components, python_resolve_part) = pants::read_with_summary(rootfs);
+    let pants_components = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PANTS);
     // Milestone 868 (#887) / 1064 (#924): one doc-scope resolve-ownership
     // statement for the repository. Left `None` when no Pants lockfile was
     // found in any namespace, so non-Pants scans are unchanged.
     diagnostics.pants_resolve_summary = pants::PantsResolveSummary::merge(
-        python_resolve_part
-            .into_iter()
-            // Spec 1690: catalogers return their part as a fact. The
-            // pants reader above is not a cataloger; its part leads.
-            .chain(shared_pilot.catalog.take_fact(&pants::RESOLVE_PART).into_iter().map(|(_, part)| part)),
+        // Spec 1690, 1697: every producer returns its part as a fact, in
+        // list order (the pants reader's first).
+        shared_pilot.catalog.take_fact(&pants::RESOLVE_PART).into_iter().map(|(_, part)| part),
     );
 
     out.extend(pants_components);
@@ -2032,26 +2029,10 @@ fn read_all_with(
     // WAYBILL_INCLUDE_VENDORED precedent for avoiding read_all
     // signature-churn. Composability preserved per m188 Clarifications
     // Q1 — helm components emit alongside other package-DB readers.
-    let helm_render_mode = if std::env::var("WAYBILL_HELM_RENDER")
-        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(false)
-    {
-        helm::HelmRenderMode::OptIn
-    } else {
-        helm::HelmRenderMode::Off
-    };
-    match helm::read(rootfs, helm_render_mode, &mut diagnostics) {
-        Ok(helm_entries) => out.extend(helm_entries),
-        Err(e) => {
-            tracing::warn!(
-                error = %e,
-                "helm reader failed; continuing without helm components"
-            );
-        }
-    }
-    // Milestone 004 US4: legacy BDB rpmdb reader (stub until T061–T065
-    // land). Gated behind --include-legacy-rpmdb; no-op when flag unset.
-    out.extend(rpmdb_bdb::read(rootfs, include_legacy_rpmdb));
+    // Spec 1697: Helm is a cataloger; its options come from the context,
+    // and how the chart was extracted comes back as a fact.
+    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::HELM));
+    diagnostics.helm_extraction_mode = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE);
     // Spec 1696: maven is a cataloger that reads the claims of the
     // catalogers listed before it.
     let maven_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::MAVEN);
@@ -3032,7 +3013,6 @@ mod tests {
         let result = read_all(&crate::scan_fs::catalog::CatalogContext {
             root: rootfs,
             include_dev: false,
-            include_legacy_rpmdb: false,
             scan_mode: crate::scan_fs::ScanMode::Path,
             include_declared_deps: true,
             scan_target_name: None,
@@ -3044,6 +3024,7 @@ mod tests {
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -3090,7 +3071,6 @@ Architecture: arm64
         let result = read_all(&crate::scan_fs::catalog::CatalogContext {
             root: rootfs,
             include_dev: false,
-            include_legacy_rpmdb: false,
             scan_mode: crate::scan_fs::ScanMode::Path,
             include_declared_deps: true,
             scan_target_name: None,
@@ -3102,6 +3082,7 @@ Architecture: arm64
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -3183,7 +3164,6 @@ o:waybill-fixture-ssl
         let result = read_all(&crate::scan_fs::catalog::CatalogContext {
             root: rootfs,
             include_dev: false,
-            include_legacy_rpmdb: false,
             scan_mode: crate::scan_fs::ScanMode::Path,
             include_declared_deps: true,
             scan_target_name: None,
@@ -3195,6 +3175,7 @@ o:waybill-fixture-ssl
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -3256,7 +3237,6 @@ A:x86_64
         let result = read_all(&crate::scan_fs::catalog::CatalogContext {
             root: rootfs,
             include_dev: false,
-            include_legacy_rpmdb: false,
             scan_mode: crate::scan_fs::ScanMode::Path,
             include_declared_deps: true,
             scan_target_name: None,
@@ -3268,6 +3248,7 @@ A:x86_64
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -4313,7 +4294,6 @@ mod catalog_tests {
         CatalogContext {
             root,
             include_dev,
-            include_legacy_rpmdb: false,
             scan_mode: crate::scan_fs::ScanMode::Path,
             include_declared_deps: false,
             scan_target_name: None,
@@ -4325,6 +4305,7 @@ mod catalog_tests {
             inputs: &crate::scan_fs::catalog::inputs::Inputs::NONE,
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
@@ -4634,7 +4615,9 @@ mod catalog_tests {
             [
                 // Spec 1696: `read_all` called these before the walk.
                 "dpkg", "apk", "alpm", "brew", "opkg",
-                "haskell", "erlang", "scala", "cargo", "kotlin_dsl", "gradle", "gem", "npm", "nuget", "pants_jvm",
+                // Spec 1697.
+                "yocto_manifest",
+                "haskell", "erlang", "scala", "cargo", "kotlin_dsl", "gradle", "gem", "npm", "nuget", "pants", "pants_jvm",
                 "pants_shell", "cocoapods", "composer", "dart", "nix", "elixir", "swift", "vcpkg", "conan", "bazel",
                 // Spec 1693.
                 "pip", "git-submodule", "installed-lib", "cmake",
@@ -4642,7 +4625,10 @@ mod catalog_tests {
                 "yocto_layers", "pants_go", "golang", "rpm_file", "ipk_file",
                 // Spec 1696: and these after it. The last two read the
                 // claims of every cataloger above.
-                "rpm", "go_binary", "maven",
+                "rpm", "go_binary",
+                // Spec 1697.
+                "helm",
+                "maven",
             ]
         );
     }
@@ -4654,7 +4640,18 @@ mod catalog_tests {
     /// registered after the pinned ones.
     #[test]
     fn pinned_positions_are_exactly_the_builtin_catalogers() {
-        let unpinned = [ReaderId::DPKG, ReaderId::APK, ReaderId::ALPM, ReaderId::BREW, ReaderId::OPKG, ReaderId::RPM];
+        let unpinned = [
+            ReaderId::DPKG,
+            ReaderId::APK,
+            ReaderId::ALPM,
+            ReaderId::BREW,
+            ReaderId::OPKG,
+            ReaderId::RPM,
+            // Spec 1697: these take nothing from the walk either.
+            ReaderId::YOCTO_MANIFEST,
+            ReaderId::PANTS,
+            ReaderId::HELM,
+        ];
         let mut builtin: Vec<ReaderId> =
             BUILTIN_CATALOGERS.iter().map(|c| c.id()).filter(|id| !unpinned.contains(id)).collect();
         let mut pinned = PINNED_CATALOGERS.to_vec();
