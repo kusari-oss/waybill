@@ -473,7 +473,9 @@ fn no_cataloger_error_is_built_without_a_kind_and_a_reason() {
     // Control: the search finds the constructors where the two readers
     // that return an error call them.
     let text = |rel: &str| std::fs::read_to_string(src().join(rel)).unwrap();
-    assert!(text("scan_fs/package_db/npm/mod.rs").contains("CatalogError::recoverable("));
+    // (npm was the recoverable example until spec 1698, when a version 1
+    // lockfile stopped being an error of the whole reader.)
+    assert!(text("scan_fs/package_db/helm.rs").contains("CatalogError::recoverable("));
     assert!(text("scan_fs/package_db/cargo.rs").contains("CatalogError::fatal("));
     // And the definition has exactly the two constructors.
     let def = text("scan_fs/catalog/mod.rs");
