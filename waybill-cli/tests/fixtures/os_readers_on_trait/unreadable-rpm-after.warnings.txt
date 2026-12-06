@@ -1,0 +1,3 @@
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="rpm" error=the sqlite rpm database could not be read: rpmdb at <root>/var/lib/rpm/rpmdb.sqlite is not a SQLite 3 file (bad magic)
+waybill::scan_fs::package_db::rpm: rpmdb.sqlite could not be read — emitting zero rpm components path=<root>/var/lib/rpm/rpmdb.sqlite error=rpmdb at <root>/var/lib/rpm/rpmdb.sqlite is not a SQLite 3 file (bad magic) wal_mode=false
+waybill::scan_fs::package_db::rpm: rpmdb.sqlite could not be read — emitting zero rpm components path=<root>/var/lib/rpm/rpmdb.sqlite error=rpmdb at <root>/var/lib/rpm/rpmdb.sqlite is not a SQLite 3 file (bad magic) wal_mode=false

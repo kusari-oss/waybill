@@ -15,6 +15,15 @@
 //! **Adding a reader of this kind:** implement [`Cataloger`] in the
 //! reader's module and add one line here. Nothing else.
 //!
+//! **A reader that knows which files its packages own** (spec 1696)
+//! declares `claims()` and returns them with `with_os_claims` (an
+//! installed operating-system package's files) or `with_claims`. Its line
+//! goes **before `GoBinaryCataloger`**: the two readers of claims see the
+//! claims of the catalogers listed before them, and one that claims and
+//! is listed after them rejects both (`inputs::admit`; a test below fails
+//! first). A reader that takes nothing from the walk registers with
+//! `ReaderRegistration::no_walk`.
+//!
 //! **Moving an existing reader `x` here** (the recipe each entry below
 //! followed):
 //! 1. In `x`'s module add `pub(crate) struct XCataloger;` and
@@ -100,6 +109,27 @@ mod tests {
         let (admitted, rejected) = crate::scan_fs::catalog::inputs::admit(BUILTIN_CATALOGERS);
         assert_eq!(admitted.len(), BUILTIN_CATALOGERS.len());
         assert!(rejected.is_empty(), "{:?}", rejected.iter().map(|f| f.cataloger).collect::<Vec<_>>());
+    }
+
+    /// Spec 1696: what each built-in declares about path claims. A
+    /// cataloger that returns claims of a kind it does not declare loses
+    /// its output, and one that declares none is never named as a lost
+    /// producer, so the declarations are pinned here by name.
+    #[test]
+    fn the_claim_declarations_are_the_expected_ones() {
+        use crate::scan_fs::catalog::ClaimKind;
+        let declared = |kind: ClaimKind| -> Vec<&'static str> {
+            BUILTIN_CATALOGERS.iter().filter(|c| c.claims() == kind).map(|c| c.id().as_str()).collect()
+        };
+        assert_eq!(declared(ClaimKind::Os), ["dpkg", "apk", "alpm", "opkg", "rpm"]);
+        assert_eq!(declared(ClaimKind::Other), ["ipk_file"]);
+        let readers: Vec<&str> =
+            BUILTIN_CATALOGERS.iter().filter(|c| c.reads_claims()).map(|c| c.id().as_str()).collect();
+        assert_eq!(readers, ["go_binary", "maven"]);
+        // Every cataloger that claims is listed before the first reader.
+        let first_reader = BUILTIN_CATALOGERS.iter().position(|c| c.reads_claims()).unwrap();
+        let last_claimer = BUILTIN_CATALOGERS.iter().rposition(|c| c.claims() != ClaimKind::None).unwrap();
+        assert!(last_claimer < first_reader);
     }
 
     /// Spec 1692 (FR-008): a failed cataloger's completeness claims are

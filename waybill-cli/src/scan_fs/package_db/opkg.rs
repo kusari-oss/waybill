@@ -50,7 +50,20 @@ const NATIVESDK_PREFIX: &str = "nativesdk-";
 /// The second return value is the `ScanContext` produced by the
 /// sysroot-vs-rootfs heuristic — the dispatcher uses it to drive the
 /// scan-ambiguity diagnostic annotation (FR-005a).
+#[cfg(test)]
 pub fn read(rootfs: &Path) -> (Vec<PackageDbEntry>, ScanContext) {
+    try_read(rootfs).unwrap_or_else(|_| (Vec::new(), detect_scan_context(rootfs)))
+}
+
+/// The status file is there and could not be read.
+pub(crate) struct UnreadableStatus {
+    pub(crate) path: std::path::PathBuf,
+    pub(crate) error: std::io::Error,
+}
+
+/// An unreadable status file is returned to the caller, whose cataloger
+/// records it (spec 1696). An absent one is `Ok` and empty.
+pub(crate) fn try_read(rootfs: &Path) -> Result<(Vec<PackageDbEntry>, ScanContext), UnreadableStatus> {
     let status_path = rootfs.join(OPKG_STATUS_PATH);
     let ctx = detect_scan_context(rootfs);
     // Milestone 169 T033 (US5, FR-010): read the distro tag once at the
@@ -70,24 +83,17 @@ pub fn read(rootfs: &Path) -> (Vec<PackageDbEntry>, ScanContext) {
                 "opkg installed-DB: status file absent; falling back to info/*.control per FR-014"
             );
             let out = parse_info_dir_fallback(&info_dir, &ctx, distro_tag_ref);
-            return (out, ctx);
+            return Ok((out, ctx));
         }
-        return (Vec::new(), ctx);
+        return Ok((Vec::new(), ctx));
     }
     let text = match std::fs::read_to_string(&status_path) {
         Ok(t) => t,
-        Err(e) => {
-            tracing::warn!(
-                path = %status_path.display(),
-                error = %e,
-                "failed to read opkg status file (skipping; FR-012)"
-            );
-            return (Vec::new(), ctx);
-        }
+        Err(error) => return Err(UnreadableStatus { path: status_path, error }),
     };
     let source_path = status_path.to_string_lossy().into_owned();
     let out = parse(&text, &source_path, &ctx, distro_tag_ref);
-    (out, ctx)
+    Ok((out, ctx))
 }
 
 /// Milestone 169 (T020, FR-014): fallback enumeration of
@@ -431,7 +437,15 @@ impl crate::scan_fs::catalog::Cataloger for OpkgCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let (entries, scan_context) = read(ctx.root);
+        // An absent database is `Ok` and empty; a status file that is
+        // there and could not be read is a failure (spec 1696, FR-017).
+        let (entries, scan_context) = try_read(ctx.root).map_err(|unreadable| {
+            crate::scan_fs::catalog::CatalogError::recoverable(
+                crate::scan_fs::catalog::Reason::UnreadableInput,
+                format!("the opkg status file could not be read: {}", unreadable.error),
+            )
+            .at(unreadable.path)
+        })?;
         let mut claims = crate::scan_fs::catalog::PathClaims::default();
         let _ = collect_claimed_paths(
             ctx.root,

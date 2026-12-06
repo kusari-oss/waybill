@@ -2635,10 +2635,10 @@ fn build_pilot_registry(
         builder = builder.register(r);
     }
     // Milestone 665 T009 (contract C1): skip go_binary registration
-    // when the operator set `--no-binary-scan=go` (CLI or env). The
-    // downstream `go_binary::finalize()` self-elides on an empty
-    // candidate-path list, so one gate at the registration site
-    // suffices to eliminate the ~2.4s BuildInfo probing cost.
+    // when the operator set `--no-binary-scan=go` (CLI or env). An
+    // unregistered cataloger is not run, so one gate at the
+    // registration site suffices to eliminate the ~2.4s BuildInfo
+    // probing cost.
     if !skip_go_binary {
         if let Some(r) = pinned(ReaderId::GO_BINARY).and_then(|reg| register("go_binary", reg)) {
             builder = builder.register(r);
@@ -2777,9 +2777,25 @@ fn run_shared_walker_pilot(
         Err(err) => {
             tracing::warn!(
                 error = %err,
-                "shared-walker pilot: registry.build() failed; falling back to empty outputs across all 5 readers",
+                "shared-walker registry could not be built; no cataloger ran and none of their results are in the document",
             );
-            return Ok(SharedPilotOutput::default());
+            // Spec 1696: every reader the scan has is a cataloger or reads
+            // one's output, so this loses the whole inventory. It was a
+            // warning and nothing in the document; it is recorded.
+            let mut catalog = crate::scan_fs::catalog::dispatch::CatalogOutputs::default();
+            catalog.add_failures(
+                catalogers
+                    .iter()
+                    .map(|c| crate::scan_fs::catalog::failures::CatalogFailure {
+                        cataloger: c.id().as_str(),
+                        reason: crate::scan_fs::catalog::Reason::RegistrationFailed,
+                        file: None,
+                        input: None,
+                        ecosystems: c.covers().to_vec(),
+                    })
+                    .collect(),
+            );
+            return Ok(SharedPilotOutput { catalog });
         }
     };
 
@@ -4381,6 +4397,178 @@ mod catalog_tests {
 
     fn purls(r: &DbScanResult) -> Vec<String> {
         r.entries.iter().map(|e| e.purl.as_str().to_string()).collect()
+    }
+
+    // ---- Spec 1696: claims between catalogers ----
+
+    /// A jar the maven reader identifies, written at `rel`.
+    fn write_jar(root: &Path, rel: &str, artifact: &str) {
+        use std::io::Write as _;
+        let p = root.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        let mut w = zip::ZipWriter::new(std::fs::File::create(p).unwrap());
+        let opts = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        w.start_file(format!("META-INF/maven/invalid.example.waybill/{artifact}/pom.properties"), opts).unwrap();
+        w.write_all(format!("groupId=invalid.example.waybill\nartifactId={artifact}\nversion=1.0.0\n").as_bytes())
+            .unwrap();
+        w.finish().unwrap();
+    }
+
+    /// The built-in list with `extra` inserted in front of the two readers
+    /// of claims, where a cataloger that claims belongs.
+    fn before_the_claims_readers(extra: &dyn Cataloger) -> Vec<&dyn Cataloger> {
+        let mut list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        let at = list.iter().position(|c| c.id() == ReaderId::GO_BINARY).unwrap();
+        list.insert(at, extra);
+        list
+    }
+
+    fn records(r: &DbScanResult) -> Vec<(&'static str, crate::scan_fs::catalog::Reason, Option<&'static str>)> {
+        r.cataloger_failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect()
+    }
+
+    fn maven_entry<'r>(r: &'r DbScanResult, artifact: &str) -> Option<&'r PackageDbEntry> {
+        let prefix = format!("pkg:maven/invalid.example.waybill/{artifact}@");
+        r.entries.iter().find(|e| e.purl.as_str().starts_with(&prefix))
+    }
+
+    /// User Story 4: a new cataloger that claims a file as OS-owned needs
+    /// its own code and one place in the list. Its claim is in both claim
+    /// sets and the maven reader treats the jar as owned.
+    #[cfg(unix)]
+    #[test]
+    fn a_new_os_claim_reaches_both_sets_and_the_maven_reader() {
+        let dir = tempfile::tempdir().unwrap();
+        write_jar(dir.path(), "app/waybill-fixture-claimed.jar", "waybill-fixture-claimed");
+        write_jar(dir.path(), "app/waybill-fixture-free.jar", "waybill-fixture-free");
+        // The synthetic cataloger claims the files named `FILE_A`, by path
+        // and by file identity; this one is the first jar by another name.
+        std::fs::hard_link(dir.path().join("app/waybill-fixture-claimed.jar"), dir.path().join(FILE_A)).unwrap();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+
+        let baseline = read_all(&ctx).unwrap();
+        assert_eq!(maven_entry(&baseline, "waybill-fixture-claimed").unwrap().co_owned_by, None, "control");
+
+        let claimer = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let list = before_the_claims_readers(&claimer);
+        let r = read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        let claimed = std::fs::canonicalize(dir.path()).unwrap().join(FILE_A);
+        let in_set = |set: &std::collections::HashSet<std::path::PathBuf>| {
+            set.iter().any(|p| std::fs::canonicalize(p).is_ok_and(|c| c == claimed))
+        };
+        assert!(in_set(&r.os_claimed_paths), "the claim is not in the OS set");
+        assert!(in_set(&r.claimed_paths), "the claim is not in the shared set");
+        assert!(r.os_claimed_paths.is_subset(&r.claimed_paths));
+        assert!(maven_entry(&r, "waybill-fixture-claimed").unwrap().co_owned_by.is_some(), "{:?}", purls(&r));
+        assert_eq!(maven_entry(&r, "waybill-fixture-free").unwrap().co_owned_by, None);
+        assert!(r.cataloger_failures.is_empty(), "{:?}", records(&r));
+    }
+
+    /// FR-013: the claims a reader of claims is handed are the claims the
+    /// scan ends with.
+    #[test]
+    fn a_claims_reader_listed_last_sees_the_scans_claim_set() {
+        use crate::scan_fs::catalog::testing::ID_B;
+        let dir = tempfile::tempdir().unwrap();
+        write(
+            dir.path(),
+            "var/lib/dpkg/status",
+            "Package: waybill-fixture-deb\nStatus: install ok installed\nVersion: 1.0\nArchitecture: amd64\n",
+        );
+        write(dir.path(), "var/lib/dpkg/info/waybill-fixture-deb.list", "/usr/bin/waybill-fixture-tool\n/usr/share/waybill-fixture/data\n");
+        write(dir.path(), "usr/bin/waybill-fixture-tool", "waybill-fixture");
+        write(dir.path(), "usr/share/waybill-fixture/data", "waybill-fixture");
+        write(dir.path(), "lib/apk/db/installed", "P:waybill-fixture-apk\nV:1.0-r0\nA:x86_64\nF:usr/lib\nR:waybill-fixture-lib\n\n");
+        write(dir.path(), "usr/lib/waybill-fixture-lib", "waybill-fixture");
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let reader = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let mut list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        list.push(&reader);
+        let r = read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        let seen = reader.seen_claims.lock().unwrap().clone().unwrap();
+        assert!(seen.paths.len() >= 3, "control: the two databases claimed {} paths", seen.paths.len());
+        assert_eq!(seen.paths, r.claimed_paths);
+        assert_eq!(seen.paths, r.os_claimed_paths, "every claim on this tree is an OS package's");
+        #[cfg(unix)]
+        assert_eq!(seen.inodes, r.claimed_inodes);
+        assert!(r.cataloger_failures.is_empty());
+    }
+
+    /// User Story 3: with a claiming cataloger lost, the two readers of
+    /// claims still run, keep their output, and are recorded.
+    #[test]
+    fn a_lost_claim_producer_is_recorded_against_maven_and_go_binary() {
+        use crate::scan_fs::catalog::{ClaimKind, Reason};
+        let dir = tempfile::tempdir().unwrap();
+        write_jar(dir.path(), "app/waybill-fixture-free.jar", "waybill-fixture-free");
+        write(dir.path(), FILE_A, "waybill-fixture");
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let producer = Synthetic::new(ID_A, Behaviour::Fail).declaring(ClaimKind::Os).covering(&["deb"]);
+        let list = before_the_claims_readers(&producer);
+        let r = read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        assert!(maven_entry(&r, "waybill-fixture-free").is_some(), "maven lost its output: {:?}", purls(&r));
+        let got = records(&r);
+        assert!(got.contains(&("maven", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
+        assert!(got.contains(&("go_binary", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
+        assert_eq!(got.len(), 3, "{got:?}");
+
+        // The scan does not run go_binary: nothing is recorded for it.
+        let no_go = CatalogContext { no_binary_scan: Some(crate::cli::scan_cmd::BinaryScanMode::Go), ..ctx };
+        let got = records(&read_all_with(&no_go, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap());
+        assert!(!got.iter().any(|(c, ..)| *c == "go_binary"), "{got:?}");
+        assert!(got.contains(&("maven", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
+
+        // A lost cataloger that does not claim is not their input.
+        let plain = Synthetic::new(ID_A, Behaviour::Fail);
+        let list = before_the_claims_readers(&plain);
+        let got = records(&read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap());
+        assert!(!got.iter().any(|(_, reason, _)| *reason == Reason::InputUnavailable), "{got:?}");
+    }
+
+    /// User Story 3, scenario 2: a reader of claims with a claiming
+    /// cataloger listed after it is rejected; everything else runs.
+    #[test]
+    fn a_claiming_cataloger_listed_after_the_claims_readers_rejects_them() {
+        use crate::scan_fs::catalog::Reason;
+        let dir = tree();
+        write_jar(dir.path(), "app/waybill-fixture-free.jar", "waybill-fixture-free");
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let late = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let list = with_synthetic(&late);
+        let r = read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        let got = records(&r);
+        assert!(got.contains(&("maven", Reason::RegistrationFailed, None)), "{got:?}");
+        assert!(got.contains(&("go_binary", Reason::RegistrationFailed, None)), "{got:?}");
+        assert!(maven_entry(&r, "waybill-fixture-free").is_none(), "a rejected cataloger ran");
+        assert!(purls(&r).iter().any(|p| p.starts_with("pkg:gem/waybill-fixture-gem-a@")), "{:?}", purls(&r));
+        // In its place, nothing is rejected.
+        let list = before_the_claims_readers(&late);
+        let r = read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        assert!(r.cataloger_failures.is_empty(), "{:?}", records(&r));
+        assert!(maven_entry(&r, "waybill-fixture-free").is_some());
+    }
+
+    /// A registry that cannot be built loses every cataloger. That was a
+    /// warning and a document that said nothing; each is recorded.
+    #[test]
+    fn a_registry_that_cannot_be_built_records_every_cataloger() {
+        use crate::scan_fs::catalog::Reason;
+        let dir = tree();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let a = Synthetic::new(ID_A, Behaviour::Entries);
+        let again = Synthetic::new(ID_A, Behaviour::Entries);
+        let mut list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+        list.extend([&a as &dyn Cataloger, &again]);
+        let r = read_all_with(&ctx, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap();
+        let got = records(&r);
+        assert_eq!(got.len(), list.len(), "{got:?}");
+        assert!(got.iter().all(|(_, reason, input)| *reason == Reason::RegistrationFailed && input.is_none()));
+        assert!(got.iter().any(|(c, ..)| *c == "dpkg") && got.iter().any(|(c, ..)| *c == "maven"));
     }
 
     /// FR-013: the list is in the order the readers' `finalize` ran before

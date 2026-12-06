@@ -1,0 +1,1 @@
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="opkg" error=the opkg status file could not be read: stream did not contain valid UTF-8

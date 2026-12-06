@@ -508,9 +508,14 @@ impl crate::scan_fs::catalog::Cataloger for ApkCataloger {
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         let entries = match read(ctx.root, ctx.os_id.unwrap_or("alpine"), ctx.distro_version) {
             Ok(entries) => entries,
+            // An absent database is `Ok` and empty; this one is there and could
+            // not be read (spec 1696, FR-017).
             Err(e) => {
-                tracing::debug!(target: "waybill::scan_fs::package_db", error = %e, "apk db read failed (expected if no apk)");
-                return Ok(crate::scan_fs::catalog::CatalogOutput::default());
+                return Err(crate::scan_fs::catalog::CatalogError::recoverable(
+                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                    format!("the apk installed file could not be read: {e:#}"),
+                )
+                .at(ctx.root.join(APK_INSTALLED_PATH)));
             }
         };
         let mut claims = crate::scan_fs::catalog::PathClaims::default();

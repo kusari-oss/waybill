@@ -405,6 +405,15 @@ impl Cataloger for Synthetic {
         }
         if matches!(self.behaviour, Behaviour::OsClaims | Behaviour::UndeclaredClaims) {
             let mut claims = PathClaims::default();
+            // By file identity too, as the OS-package readers claim: a
+            // hard link to a matched file is then claimed with it.
+            #[cfg(unix)]
+            for path in &found {
+                use std::os::unix::fs::MetadataExt;
+                if let Ok(meta) = std::fs::metadata(path) {
+                    claims.inodes.insert((meta.dev(), meta.ino()));
+                }
+            }
             claims.paths.extend(found);
             return Ok(match self.behaviour {
                 Behaviour::OsClaims => {

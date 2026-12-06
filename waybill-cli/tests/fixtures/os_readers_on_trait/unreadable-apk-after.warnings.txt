@@ -1,0 +1,1 @@
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="apk" error=the apk installed file could not be read: reading <root>/lib/apk/db/installed: stream did not contain valid UTF-8

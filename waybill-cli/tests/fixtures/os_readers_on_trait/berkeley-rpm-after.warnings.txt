@@ -1,0 +1,3 @@
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="rpm" error=the rpm database is in the Berkeley DB format, which is not read
+waybill::scan_fs::package_db::rpm: detected legacy rpmdb (Berkeley DB) — BDB is not supported in this waybill version; regenerate on rpmdb.sqlite-based RHEL ≥8 to scan path=<root>/var/lib/rpm/Packages
+waybill::scan_fs::package_db::rpm: detected legacy rpmdb (Berkeley DB) — BDB is not supported in this waybill version; regenerate on rpmdb.sqlite-based RHEL ≥8 to scan path=<root>/var/lib/rpm/Packages

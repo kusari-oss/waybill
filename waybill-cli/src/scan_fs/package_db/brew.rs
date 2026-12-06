@@ -626,9 +626,16 @@ impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
         // tier.
         match read(ctx.root) {
             Ok(entries) => Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)),
+            // No path of `read` returns this today (a broken receipt drops
+            // one formula with a warning). If one ever does, it is recorded.
             Err(e) => {
-                tracing::debug!(target: "waybill::scan_fs::package_db", error = %e, "brew read failed (expected if no Homebrew install)");
-                Ok(crate::scan_fs::catalog::CatalogOutput::default())
+                let BrewError::Io { path, .. } = &e;
+                let path = path.clone();
+                Err(crate::scan_fs::catalog::CatalogError::recoverable(
+                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                    format!("the Homebrew install metadata could not be read: {e}"),
+                )
+                .at(path))
             }
         }
     }

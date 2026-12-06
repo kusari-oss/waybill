@@ -236,6 +236,11 @@ pub(crate) enum Reason {
     /// The cataloger ran, and its results are in the document, but a
     /// cataloger it reads from was lost (spec 1693).
     InputUnavailable,
+    /// Spec 1696: a package database is there and could not be read.
+    UnreadableInput,
+    /// Spec 1696: a package database is in a format the reader does not
+    /// read (a Berkeley DB rpm database).
+    UnsupportedDatabaseFormat,
 }
 
 impl Reason {
@@ -245,8 +250,11 @@ impl Reason {
     /// failure: something did not work, and what was lost is unknown.
     pub(crate) fn is_known_gap(self) -> bool {
         match self {
-            Reason::UnsupportedLockfileVersion => true,
-            Reason::UndeclaredFact | Reason::RegistrationFailed | Reason::InputUnavailable => false,
+            Reason::UnsupportedLockfileVersion | Reason::UnsupportedDatabaseFormat => true,
+            Reason::UndeclaredFact
+            | Reason::RegistrationFailed
+            | Reason::InputUnavailable
+            | Reason::UnreadableInput => false,
         }
     }
 
@@ -257,6 +265,8 @@ impl Reason {
             Reason::UndeclaredFact => "undeclared-fact",
             Reason::RegistrationFailed => "registration-failed",
             Reason::InputUnavailable => "input-unavailable",
+            Reason::UnreadableInput => "unreadable-input",
+            Reason::UnsupportedDatabaseFormat => "unsupported-database-format",
         }
     }
 }

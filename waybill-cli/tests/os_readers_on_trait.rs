@@ -347,6 +347,36 @@ fn unreadable_apk_tree(root: &Path) {
     put(root, "lib/apk/db/installed", b"P:waybill-fixture-apk\nV:\xff\xfe\n");
 }
 
+/// A pacman local database that cannot be listed.
+fn unreadable_alpm_tree(root: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    write(root, "etc/os-release", ARCH);
+    write(root, "var/lib/pacman/local/waybill-fixture-alpm-1.2.3-1/desc", "%NAME%\nwaybill-fixture-alpm\n\n%VERSION%\n1.2.3-1\n");
+    std::fs::set_permissions(root.join("var/lib/pacman/local"), std::fs::Permissions::from_mode(0o000)).unwrap();
+}
+
+/// An opkg status file that is there and is not text.
+fn unreadable_opkg_tree(root: &Path) {
+    put(root, "var/lib/opkg/status", b"Package: waybill-fixture-opkg\nVersion: \xff\xfe\n");
+}
+
+/// A file named as the sqlite rpm database that is not one.
+fn unreadable_rpm_tree(root: &Path) {
+    write(root, "etc/os-release", FEDORA);
+    write(root, "var/lib/rpm/rpmdb.sqlite", "this is not a sqlite database, waybill-fixture\n");
+}
+
+/// A Berkeley DB rpm database and no sqlite one.
+fn berkeley_rpm_tree(root: &Path) {
+    write(root, "etc/os-release", FEDORA);
+    write(root, "var/lib/rpm/Packages", "waybill-fixture berkeley db\n");
+}
+
+/// None of the databases.
+fn no_database_tree(root: &Path) {
+    write(root, "etc/os-release", DEBIAN);
+}
+
 /// One project in a subdirectory, and an unreadable dpkg database: the
 /// root is inferred, so spec 1695 applies.
 fn unreadable_dpkg_with_project_tree(root: &Path) {
@@ -747,4 +777,214 @@ fn a_go_binary_a_wheel_owns_is_unchanged() {
     assert!(has(&run.cdx, "pkg:pypi/waybill-fixture-whl@1.0.0"), "{:?}", purls(&run.cdx));
     assert!(!go_diagnostic(&run.cdx, "waybill-fixture-whl-go"), "{:?}", names(&run.cdx));
     assert!(go_diagnostic(&run.cdx, "waybill-fixture-free-go"), "{:?}", names(&run.cdx));
+}
+
+// ---------------------------------------------------------------------
+// User Story 3: a database that cannot be read is in the document
+// (measurements/predictions.md).
+// ---------------------------------------------------------------------
+
+fn record(cataloger: &str, reason: &str, file: Option<&str>, input: Option<&str>) -> Value {
+    let mut r = serde_json::Map::new();
+    r.insert("cataloger".into(), cataloger.into());
+    r.insert("reason".into(), reason.into());
+    if let Some(file) = file {
+        r.insert("file".into(), file.into());
+    }
+    if let Some(input) = input {
+        r.insert("input".into(), input.into());
+    }
+    Value::Object(r)
+}
+
+/// The reader's own record, and one for each of the two readers of
+/// claimed paths that ran without its claims.
+fn lost(cataloger: &str, reason: &str, file: &str) -> Vec<Value> {
+    let mut all = vec![
+        record(cataloger, reason, Some(file), None),
+        record("go_binary", "input-unavailable", None, Some(cataloger)),
+        record("maven", "input-unavailable", None, Some(cataloger)),
+    ];
+    // C255 is ordered by cataloger.
+    all.sort_by(|a, b| a["cataloger"].as_str().cmp(&b["cataloger"].as_str()));
+    all
+}
+
+/// C255 as SPDX 2.3 and SPDX 3 carry it: the same value as CycloneDX.
+fn c255_everywhere(run: &Run) -> Vec<Value> {
+    let cdx = prop(&run.cdx["metadata"], C255).map(str::to_string);
+    let text = |doc: &Value| -> Option<String> {
+        let all = serde_json::to_string(doc).unwrap();
+        // The row's value is a JSON array inside a JSON string inside the
+        // annotation envelope; find the field and take the value's text.
+        let v = find_field(doc, C255)?;
+        let _ = all;
+        Some(v)
+    };
+    assert_eq!(cdx, text(&run.spdx), "SPDX 2.3 carries a different C255");
+    assert_eq!(cdx, text(&run.spdx3), "SPDX 3 carries a different C255");
+    failures(&run.cdx)
+}
+
+/// The value of a `waybill` annotation envelope's `field` anywhere in an
+/// SPDX document (2.3 `annotations[].comment`, 3 `Annotation.statement`).
+fn find_field(doc: &Value, field: &str) -> Option<String> {
+    let mut stack = vec![doc];
+    while let Some(v) = stack.pop() {
+        match v {
+            Value::String(s) if s.contains(field) => {
+                if let Ok(envelope) = serde_json::from_str::<Value>(s) {
+                    if envelope["field"] == field {
+                        return Some(match &envelope["value"] {
+                            Value::String(text) => text.clone(),
+                            other => other.to_string(),
+                        });
+                    }
+                }
+            }
+            Value::Array(a) => stack.extend(a),
+            Value::Object(o) => stack.extend(o.values()),
+            _ => {}
+        }
+    }
+    None
+}
+
+fn completeness(run: &Run) -> (String, String) {
+    let meta = &run.cdx["metadata"];
+    (
+        prop(meta, "waybill:graph-completeness").unwrap_or_default().to_string(),
+        prop(meta, "waybill:graph-completeness-reason").unwrap_or_default().to_string(),
+    )
+}
+
+/// The CycloneDX aggregate claimed for the components of one PURL type,
+/// when the document has such components.
+fn complete_claims(run: &Run) -> Vec<String> {
+    run.cdx["compositions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["aggregate"] == "complete")
+        .flat_map(|c| {
+            c["assemblies"].as_array().into_iter().flatten().chain(c["dependencies"].as_array().into_iter().flatten())
+        })
+        .filter_map(|r| r.as_str().map(str::to_string))
+        .collect()
+}
+
+fn assert_unknown_naming(run: &Run, failed: &str) {
+    let (value, reason) = completeness(run);
+    assert_eq!(value, "unknown", "{reason}");
+    assert!(reason.contains(&format!("cataloger-failed: {failed}")), "{reason}");
+    assert!(reason.contains("cataloger-input-unavailable: go_binary, maven"), "{reason}");
+}
+
+/// P1: an unreadable dpkg status file, a jar and a Go binary.
+#[test]
+fn an_unreadable_dpkg_database_is_recorded() {
+    let run = case("unreadable-dpkg-after", unreadable_dpkg_tree);
+    assert_eq!(c255_everywhere(&run), lost("dpkg", "unreadable-input", "var/lib/dpkg/status"));
+    assert_unknown_naming(&run, "dpkg");
+    // SC-004: the two readers ran and kept their output.
+    assert!(has(&run.cdx, "pkg:maven/invalid.example.waybill/waybill-fixture-free@1.0.0"), "{:?}", purls(&run.cdx));
+    assert_eq!(co_owner(&run.cdx, "waybill-fixture-free"), None);
+    assert!(go_diagnostic(&run.cdx, "waybill-fixture-free-go"), "{:?}", names(&run.cdx));
+    // No `complete` claim covers a maven or Go component, or the root.
+    let claimed = complete_claims(&run);
+    for c in components(&run.cdx) {
+        let reference = c["bom-ref"].as_str().unwrap();
+        assert!(!claimed.iter().any(|r| r == reference), "{reference} is claimed complete");
+    }
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], "pkg:generic/waybill-fixture-root@1");
+    assert!(!has(&run.cdx, "pkg:deb/"));
+}
+
+/// P2, P3: the same file and nothing else. The two readers of claimed
+/// paths run on every scan, so each is recorded; go_binary is not when
+/// the scan does not run it.
+#[test]
+fn the_readers_of_claims_are_recorded_whatever_the_tree_holds() {
+    let run = case("unreadable-dpkg-alone-after", unreadable_dpkg_alone_tree);
+    assert_eq!(c255_everywhere(&run), lost("dpkg", "unreadable-input", "var/lib/dpkg/status"));
+    assert_unknown_naming(&run, "dpkg");
+
+    let run = case_with("unreadable-dpkg-no-go-after", unreadable_dpkg_alone_tree, true, &["--no-binary-scan", "go"], false);
+    assert_eq!(
+        c255_everywhere(&run),
+        vec![
+            record("dpkg", "unreadable-input", Some("var/lib/dpkg/status"), None),
+            record("maven", "input-unavailable", None, Some("dpkg")),
+        ]
+    );
+}
+
+/// P4, P6, P7.
+#[test]
+fn an_unreadable_apk_opkg_or_rpm_database_is_recorded() {
+    let run = case("unreadable-apk-after", unreadable_apk_tree);
+    assert_eq!(c255_everywhere(&run), lost("apk", "unreadable-input", "lib/apk/db/installed"));
+    assert_unknown_naming(&run, "apk");
+
+    let run = case("unreadable-opkg-after", unreadable_opkg_tree);
+    assert_eq!(c255_everywhere(&run), lost("opkg", "unreadable-input", "var/lib/opkg/status"));
+    assert_unknown_naming(&run, "opkg");
+
+    let run = case("unreadable-rpm-after", unreadable_rpm_tree);
+    assert_eq!(c255_everywhere(&run), lost("rpm", "unreadable-input", "var/lib/rpm/rpmdb.sqlite"));
+    assert_unknown_naming(&run, "rpm");
+}
+
+/// P5. Not run as root, for whom no directory is unlistable.
+#[test]
+fn an_unlistable_pacman_database_is_recorded() {
+    use std::os::unix::fs::PermissionsExt;
+    let (dir, root) = tree(unreadable_alpm_tree);
+    let local = root.join("var/lib/pacman/local");
+    let listable = std::fs::read_dir(&local).is_ok();
+    let run = (!listable).then(|| scan(&root, true, &[]));
+    // Restore before anything can fail, so the temporary tree is removable.
+    std::fs::set_permissions(&local, std::fs::Permissions::from_mode(0o755)).unwrap();
+    drop(dir);
+    let Some(run) = run else {
+        eprintln!("running as a user who can list a mode-000 directory; skipped");
+        return;
+    };
+    assert_eq!(c255_everywhere(&run), lost("alpm", "unreadable-input", "var/lib/pacman/local"));
+    assert_unknown_naming(&run, "alpm");
+}
+
+/// P8: a Berkeley DB rpm database is a known gap. The readers of claims
+/// still ran without rpm's claims, which makes the scan `unknown`.
+#[test]
+fn a_berkeley_db_rpm_database_is_a_known_gap() {
+    let run = case("berkeley-rpm-after", berkeley_rpm_tree);
+    assert_eq!(c255_everywhere(&run), lost("rpm", "unsupported-database-format", "var/lib/rpm/Packages"));
+    let (value, reason) = completeness(&run);
+    assert_eq!(value, "unknown", "{reason}");
+    assert!(reason.contains("cataloger-input-unsupported: rpm"), "{reason}");
+    assert!(!reason.contains("cataloger-failed"), "{reason}");
+    assert!(reason.contains("cataloger-input-unavailable: go_binary, maven"), "{reason}");
+}
+
+/// P9: the root is inferred, and what the scan lost could be anywhere
+/// (spec 1695).
+#[test]
+fn an_unreadable_database_withdraws_an_inferred_root() {
+    let run = case_with("unreadable-dpkg-project-after", unreadable_dpkg_with_project_tree, false, &[], false);
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], "pkg:generic/waybill-fixture-root@0.0.0");
+    let record: Value =
+        serde_json::from_str(prop(&run.cdx["metadata"], "waybill:root-selection-heuristic").unwrap()).unwrap();
+    assert_eq!(record["heuristic"], "synthetic-placeholder");
+    assert_eq!(record["lost-catalogers"], serde_json::json!(["dpkg"]));
+    assert!(has(&run.cdx, "pkg:golang/example.invalid/waybill-fixture/app"), "{:?}", purls(&run.cdx));
+}
+
+/// FR-018, P10: an absent database is no error, in every reader.
+#[test]
+fn an_absent_database_records_nothing() {
+    let run = case("no-database", no_database_tree);
+    assert!(c255_everywhere(&run).is_empty());
+    assert_eq!(completeness(&run).0, "complete");
+    assert!(run.warnings.is_empty(), "{:?}", run.warnings);
 }
