@@ -3,7 +3,7 @@
 ## Documents
 
 **Byte-identical**:
-- every baseline in `tests/fixtures/file_tier_archive_catalogers/` (27 trees, three formats, warnings, status);
+- every baseline in `tests/fixtures/file_tier_archive_catalogers/` (22 scanned trees, three formats, warnings, status; the `repo report` and invalid-flag baselines);
 - `tar-members.repo-report.txt`;
 - the format goldens;
 - the 39 committed documents with file-tier components and the 19 with C252 (`baseline.md`);

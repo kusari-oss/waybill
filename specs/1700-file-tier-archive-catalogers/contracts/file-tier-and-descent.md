@@ -5,13 +5,13 @@ Internal interface with no stability promise. It extends `specs/1689-cataloger-t
 ## The resolved phase
 
 - `Cataloger::phase() -> Phase` defaults to `Phase::Tree`. A cataloger returns `Phase::Resolved` when what it reports depends on the components the scan already holds.
-- `dispatch::run_resolved(catalogers, ctx)` runs `inputs::admit`, then `finalize_all` with no walk. The same rules hold as in the tree phase: a recoverable error loses the output and is recorded in C255, and a fatal one ends the scan.
+- `dispatch::run_resolved(catalogers, ctx)` runs `inputs::admit_in(Phase::Resolved, ..)`, then `finalize_all` with no walk. The same rules hold as in the tree phase: a recoverable error loses the output and is recorded in C255, and a fatal one ends the scan.
 - **Phase checks.** A resolved-phase cataloger in a tree list, or a tree cataloger in a resolved list, is rejected with `registration-failed` and does not run.
 - **Walking.** A resolved-phase cataloger registers `ReaderRegistration::no_walk`. If it needs a walk, it walks the tree itself, as the binary tier does.
 - **Context.** `ctx.resolved` holds what is in hand. `ctx.inputs` is empty, and `ctx.claims` and `ctx.os_claims` are empty: no resolved-phase cataloger reads another cataloger's output this slice.
 - **Output.** A resolved-phase cataloger returns components with `CatalogOutput::with_components`, and facts. It returns no package entries, because the passes that turn entries into components have already run.
-  - **Open, decided in phase 2 before the code (T017):** what an output carrying entries does. Default: it is discarded under an existing C255 reason (`undeclared-fact`). If a new reason is chosen instead, it is a C255 vocabulary change: the `docs/reference/sbom-format-mapping.md` row and its parity extractor change in the same task (Principle V).
-- **No main modules.** A resolved-phase output holds no main module. `run_resolved` drops any component carrying a main-module marker and records the drop in C255 (`undeclared-fact`). This is why a scan-site resolved-phase failure does not take part in root containment (research R5).
+  - **Decided at T017:** an output carrying package entries is discarded whole, under the existing reason `undeclared-fact`, as an output with an undeclared fact or claim is (specs 1690, 1696). No C255 vocabulary change.
+- **No main modules.** A resolved-phase output holds no main module (`root_selector::is_main_module`). `run_resolved` discards an output that does, whole, and records `undeclared-fact`. This is why a scan-site resolved-phase failure does not take part in root containment (research R5).
 
 ## FileTierCataloger
 

@@ -108,40 +108,40 @@ No source file under `waybill-cli/src` changes in this phase.
   - `repo report` on `tar-members` gives the saved output;
   - the invalid flag pair gives the saved message and status;
   - a tar whose member holds a reader-claimed file reports that file in neither the member's file tier nor the scan's (D6 in miniature).
-- [ ] T026 [US1] FR-016: write `measurements/execute-steps.md`. List every step `scan_cmd::execute` performs between `scan_fs::scan` returning and the documents being written, in order, each classed as a pass, a copy, a resolved-phase run or other. Check each call named by searching for it.
+- [X] T026 [US1] FR-016: write `measurements/execute-steps.md`. List every step `scan_cmd::execute` performs between `scan_fs::scan` returning and the documents being written, in order, each classed as a pass, a copy, a resolved-phase run or other. Check each call named by searching for it.
 
 **Checkpoint**: US1 passes alone.
 
 ## Phase 4: User Story 2 — the file tier is defined once (P2)
 
-- [ ] T027 [US2] In `waybill-cli/tests/cataloger_reachability.rs`, assert that `WalkerConfig {` is built in exactly one non-test place (`file_tier/mod.rs`), and that `build_orphan_exclusion_globs(` and `DedupeIndex::build(` each have one non-test caller. Include a control that counts two of each at the base commit.
-- [ ] T028 [US2] In `measurements/site-differences.md`, mark each of D1 to D6 with how the one definition carries it: a context value, the caller's choice, or a predicted change. Cite the test that pins each.
+- [X] T027 [US2] In `waybill-cli/tests/cataloger_reachability.rs`, assert that `WalkerConfig {` is built in exactly one non-test place (`file_tier/mod.rs`), and that `build_orphan_exclusion_globs(` and `DedupeIndex::build(` each have one non-test caller. Include a control that counts two of each at the base commit.
+- [X] T028 [US2] In `measurements/site-differences.md`, mark each of D1 to D6 with how the one definition carries it: a context value, the caller's choice, or a predicted change. Cite the test that pins each.
 
 ## Phase 5: User Story 3 — a lost file tier or descent is in the document (P3)
 
-- [ ] T029 [US3] In `waybill-cli/tests/file_tier_archive_catalogers.rs`: `no-scratch` (or the unit test T005 fell back to) lists every tar in C252 as `unreadable` and is byte-identical to its base baseline.
-- [ ] T030 [US3] For each whole loss T005 found, add the recorded entry, its test and its predicted document. If none was found, state in `measurements/losses.md` the search and its result, and that no document changes.
-- [ ] T031 [US3] A test that `no-binary-scan-all-tar` and `no-package-db-tar` are byte-identical to their base baselines.
+- [X] T029 [US3] In `waybill-cli/tests/file_tier_archive_catalogers.rs`: `no-scratch` (or the unit test T005 fell back to) lists every tar in C252 as `unreadable` and is byte-identical to its base baseline.
+- [X] T030 [US3] For each whole loss T005 found, add the recorded entry, its test and its predicted document. If none was found, state in `measurements/losses.md` the search and its result, and that no document changes.
+- [X] T031 [US3] A test that `no-binary-scan-all-tar` and `no-package-db-tar` are byte-identical to their base baselines.
 
 ## Phase 6: User Story 4 — the next slice starts from a list (P3)
 
-- [ ] T032 [US4] Check `measurements/execute-steps.md` (T026) against the code: every call named exists, and every call in that stretch is named. Add a "What this says for #1484" section, as spec 1699's list has.
+- [X] T032 [US4] Check `measurements/execute-steps.md` (T026) against the code: every call named exists, and every call in that stretch is named. Add a "What this says for #1484" section, as spec 1699's list has.
 
 ## Phase 7: Polish
 
-- [ ] T033 Turn every tree into a baseline test, with three scans identical and the three formats holding the same packages and files, in `waybill-cli/tests/file_tier_archive_catalogers.rs`.
-- [ ] T034 Write the mutations in `measurements/mutate.py` and record the results in `measurements/mutations.md`. Every survivor gets a test or a written reason. Mutations:
+- [X] T033 Turn every tree into a baseline test, with three scans identical and the three formats holding the same packages and files, in `waybill-cli/tests/file_tier_archive_catalogers.rs`.
+- [X] T034 Write the mutations in `measurements/mutate.py` and record the results in `measurements/mutations.md`. Every survivor gets a test or a written reason. Mutations:
   - **Phase and dispatch:** the phase check removed; `run_resolved` returns nothing; `RESOLVED_CATALOGERS` empty; the file tier listed in `SCAN_CATALOGERS`.
   - **File tier output:** `FileTierCataloger` returns no components; returns no stats; the scan site does not take the stats; the scan site uses an empty resolved set.
   - **File tier inputs:** the member site uses the scan's exclusions; `accounted` ignored; `Full` builds the index anyway; the restriction ignored; `skip_build_dirs` inverted; the root-excluded check removed.
   - **Descent:** `scan_member` skips the resolved phase; `for_member` keeps the scan-target name; `for_member` keeps the exclusions; `scan` skips `descend`.
   - **Failures and status:** `lost_reader_status` moved back before the resolved phase; resolved-phase failures not appended (scan site and member site); `run_resolved` keeps a main-module component.
-- [ ] T035 Update `docs/architecture/scanning.md` (the resolved phase; the scan's entry point; what `scan_cmd` still does) and the contract's link from `specs/1689-cataloger-trait/contracts/cataloger.md`, if that file lists the phases.
-- [ ] T036 [P] Add a `CHANGELOG.md` entry under `[Unreleased]`.
-- [ ] T037 [P] Add the `CLAUDE.md` "Recent Changes" line by hand. Do not run `update-agent-context.sh`.
-- [ ] T038 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`.
-- [ ] T039 Release timing on the branch: run `measurements/timing.sh` base against branch on both trees and record the result in `measurements/timing.md`. The branch's median must fall within the base's minimum-to-maximum range. On a miss, repeat with ten runs each before looking for a cause.
-- [ ] T040 Privacy check of every added line and file name. No host path goes in a committed file, and `git diff 890c212 -- Cargo.lock '*Cargo.toml'` must be empty (FR-018).
+- [X] T035 Update `docs/architecture/scanning.md` (the resolved phase; the scan's entry point; what `scan_cmd` still does) and the contract's link from `specs/1689-cataloger-trait/contracts/cataloger.md`, if that file lists the phases.
+- [X] T036 [P] Add a `CHANGELOG.md` entry under `[Unreleased]`.
+- [X] T037 [P] Add the `CLAUDE.md` "Recent Changes" line by hand. Do not run `update-agent-context.sh`.
+- [X] T038 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`.
+- [X] T039 Release timing on the branch: run `measurements/timing.sh` base against branch on both trees and record the result in `measurements/timing.md`. The branch's median must fall within the base's minimum-to-maximum range. On a miss, repeat with ten runs each before looking for a cause.
+- [X] T040 Privacy check of every added line and file name. No host path goes in a committed file, and `git diff 890c212 -- Cargo.lock '*Cargo.toml'` must be empty (FR-018).
 - [ ] T041 Run the gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md), then read `target/gate/prepr.log`.
 - [ ] T042 Open the PR (Refs #1483) and wait for every CI lane.
 - [ ] T043 Corpus: run `gh workflow run public-corpus.yml -f branch=1700-file-tier-archive-catalogers -f regen_goldens=true`. Verify `Scanned commit:`, `cmp` all corpus goldens, and post the result on the PR.

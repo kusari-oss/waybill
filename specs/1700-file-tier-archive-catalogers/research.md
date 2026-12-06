@@ -108,7 +108,7 @@ It declares no claims, reads no claims and covers nothing.
 **Rationale**:
 - Spec 1695 treats a failure as a loss "anywhere" because a failed reader may have missed a project anywhere.
 - A resolved-phase cataloger runs after every project has been found, and produces no main module. Its loss cannot hide a project, so no inferred root could become wrong through it.
-- The contract makes that premise checked rather than assumed. `run_resolved` drops any component in a resolved-phase output that carries a main-module marker, and records the drop in C255 as `undeclared-fact`.
+- The contract makes that premise checked rather than assumed. `run_resolved` discards a resolved-phase output that carries a main module, whole, and records it in C255 as `undeclared-fact` (as T017 implemented: whole, like an undeclared fact or claim).
 
 A member's resolved-phase failure is merged into the member result before the destructure, so it reaches `mark_uncontained` as any member failure does (spec 1692's `<archive>!/` file).
 

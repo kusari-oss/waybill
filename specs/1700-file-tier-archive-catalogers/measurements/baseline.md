@@ -1,8 +1,8 @@
 # Baselines (FR-006)
 
-Written by `waybill-cli/tests/file_tier_archive_catalogers.rs` at the base source (`WAYBILL_UPDATE_FILE_TIER_BASELINE=1`), then re-run without the switch: 25 of 25 passed. Each tree is scanned three times and must give identical output, and the three formats must hold the same packages.
+Written by `waybill-cli/tests/file_tier_archive_catalogers.rs` at the base source (`WAYBILL_UPDATE_FILE_TIER_BASELINE=1`), then re-run without the switch (25 of 25 passed). `tar-top-orphan`, `no-binary-scan-all-tar-top` and `no-scratch` were added and saved the same way, still at the base source, and the rest of the file's tests were added later. Each tree is scanned three times and must give identical output, and the three formats must hold the same packages.
 
-**Masks**: the scan root (real and given spelling), the archive scratch directory (`waybill-archives-…`), and the fields `mask_nondeterministic` masks; `metadata.tools` is removed. **Run conditions**: `--offline`, `--no-deep-hash`, a temporary `HOME`, `PATH` set to an empty directory, a fixed timestamp, the placeholder version, `--root-name waybill-fixture-root`. None of the 98 saved files holds a host path (searched for `/var/folders`, `/private/`, `/Users/`, `/tmp/`, `waybill-archives-`).
+**Masks**: the scan root (real and given spelling), the archive scratch directory (`waybill-archives-…`), and the fields `mask_nondeterministic` masks; `metadata.tools` is removed. **Run conditions**: `--offline`, `--no-deep-hash`, a temporary `HOME`, `PATH` set to an empty directory, a fixed timestamp, the placeholder version, `--root-name waybill-fixture-root`. None of the 113 saved files (22 scanned trees × 5, the `repo report` output, the invalid-flag error and status) holds a host path (searched for `/var/folders`, `/private/`, `/Users/`, `/tmp/`, `waybill-archives-`).
 
 | Tree | Flags | What it shows |
 |---|---|---|

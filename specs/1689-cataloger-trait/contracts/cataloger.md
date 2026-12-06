@@ -13,6 +13,7 @@ Internal to `waybill-cli`. No stability promise (spec A5).
 | `id()` | Constant for the life of the process. Unique among registered catalogers. |
 | `registration(ctx)` | The walker registration: patterns, callbacks, state. Called once per scan, before the walk. May fail; then the cataloger is not run and one WARN is logged. |
 | `finalize(ctx, registration)` | Called once per scan, after the walk, with the same registration. Returns everything the cataloger found, or an error. |
+| `phase()` | Spec 1700. `Tree` (the default): finalized after the walk, as above. `Resolved`: finalized by `dispatch::run_resolved` once the components it depends on exist, with them in `ctx.resolved`; it returns components and facts only. Listed for the other phase, it is not run and is recorded as `registration-failed`. See `specs/1700-file-tier-archive-catalogers/contracts/file-tier-and-descent.md`. |
 
 ## What a cataloger may do
 - Read files under `ctx.root`, honouring `ctx.exclude_set` where it walks or reads on its own.

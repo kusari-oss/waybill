@@ -590,6 +590,37 @@ fn an_archive_members_file_tier_runs_against_the_members_own_components() {
     assert!(!off.iter().any(|n| n.contains("waybill-fixture-inner-run")), "{off:?}");
 }
 
+/// An archive member is scanned without the scan's `--exclude-path`
+/// patterns (spec 1683, research R8; `ScanRequest::for_member`): a pattern
+/// that removes the scan's own `bin/` leaves the member's. Found, not
+/// changed (spec 1700, research R7); this pins today's behaviour.
+#[test]
+fn an_archive_members_scan_has_no_exclusions() {
+    let (_d, root) = tree(tar_members_tree);
+    let run = scan(Target::Path(&root), with(&["--file-inventory", "orphan", "--exclude-path", "**/bin"]));
+    let names = file_tier_names(&run.cdx);
+    assert!(names.iter().any(|n| n.contains("waybill-fixture-inner-run")), "the member's bin/ was excluded: {names:?}");
+    assert!(!names.iter().any(|n| n == "waybill-fixture-run"), "control: the scan's own bin/ is excluded: {names:?}");
+}
+
+/// A JAR whose artifact is named like the scan target, outside and inside
+/// an archive. The scan treats its own as the subject and does not list
+/// it; an archive member's scan has no scan-target name, so the one inside
+/// the archive is listed (spec 1683, research R8; `ScanRequest::for_member`).
+#[test]
+fn an_archive_members_scan_has_no_scan_target_name() {
+    let jar = common::archives::zip(&[(
+        "META-INF/maven/org.example.waybill/waybill-fixture-root/pom.properties",
+        b"groupId=org.example.waybill\nartifactId=waybill-fixture-root\nversion=1.0.0\n",
+    )]);
+    let maven = |doc: &Value| purls(doc).into_iter().filter(|p| p.contains("waybill-fixture-root@1.0.0")).count();
+    let (_d, inside) = tree(|r| put(r, "dist/waybill-fixture-app.tar", &tar(&[file("lib/waybill-fixture-root.jar", &jar)])));
+    let listed = maven(&scan(Target::Path(&inside), How::default()).cdx);
+    assert_eq!(listed, 1, "the archive's JAR was taken for the scan's subject");
+    let (_t, outside) = tree(|r| put(r, "lib/waybill-fixture-root.jar", &jar));
+    assert_eq!(maven(&scan(Target::Path(&outside), How::default()).cdx), 0, "control: the scan's own JAR is the subject");
+}
+
 fn has(doc: &Value, purl_prefix: &str) -> bool {
     purls(doc).iter().any(|p| p.starts_with(purl_prefix))
 }

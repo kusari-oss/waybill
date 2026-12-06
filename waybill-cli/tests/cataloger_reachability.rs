@@ -630,6 +630,14 @@ fn the_resolved_phase_runs_after_the_marking_and_before_the_status() {
     let status = at("let exit_status = lost_reader_status(");
     assert!(mark < resolved, "the resolved phase runs before the main modules are marked");
     assert!(resolved < status, "the exit status is decided before the resolved phase");
+    // The phase's failures join the list at both points. No built-in
+    // resolved-phase cataloger can fail in a released binary, so this is
+    // checked on the source (mutations M19, M20).
+    let taken = at("cataloger_failures.extend(outputs.take_failures());");
+    assert!(resolved < taken && taken < status, "the scan site's resolved-phase failures are not recorded before the status");
+    let outer = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    let member = outer.split("fn scan_member(").nth(1).unwrap().split("\n}\n").next().unwrap();
+    assert!(member.contains("result.cataloger_failures.extend(outputs.take_failures());"), "a member's resolved-phase failures are dropped");
 }
 
 /// Spec 1700 (US2, SC-004): the file tier's settings are built in one
