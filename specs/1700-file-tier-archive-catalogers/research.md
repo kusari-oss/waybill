@@ -101,6 +101,19 @@ It declares no claims, reads no claims and covers nothing.
 - **Member site (`scan_member`).** Run `run_resolved` over the member's result, append the components, and take `WALKER_STATS` and drop it, with the reason in a comment (D3). Append the run's failures to the member result's `cataloger_failures`. `merge` already carries those up with the `<archive>!/` prefix (spec 1692).
 - **`repo report`.** It calls `read_all` and runs neither part. It is unchanged, and a test pins that.
 
+**Root containment (spec 1695).** `mark_uncontained` runs at the destructure, before the scan-site resolved phase. Read at plan: `select_root` is already called at `scan_cmd.rs` ~5632, also before the file tier's position, to seed the propagation of non-runtime scope. Moving `mark_uncontained` after the resolved phase would put it after a pass that has already used the root, and the spec forbids reordering passes.
+
+**Decision**: a scan-site resolved-phase failure does not take part in root containment.
+
+**Rationale**:
+- Spec 1695 treats a failure as a loss "anywhere" because a failed reader may have missed a project anywhere.
+- A resolved-phase cataloger runs after every project has been found, and produces no main module. Its loss cannot hide a project, so no inferred root could become wrong through it.
+- The contract makes that premise checked rather than assumed. `run_resolved` drops any component in a resolved-phase output that carries a main-module marker, and records the drop in C255 as `undeclared-fact`.
+
+A member's resolved-phase failure is merged into the member result before the destructure, so it reaches `mark_uncontained` as any member failure does (spec 1692's `<archive>!/` file).
+
+**Alternative considered**: move `mark_uncontained` after the resolved phase. Rejected: it would move it past the propagation seeding at ~5632 and change which components are propagated.
+
 ## R6. Losses (FR-003, FR-012)
 
 Read, to be measured and predicted in phase 1.

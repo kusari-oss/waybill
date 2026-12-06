@@ -34,7 +34,7 @@ This spec moves both (`specs/1699-binary-tier-cataloger/measurements/scan-path-s
   - It extracts each tar to a scratch directory and rescans it through the outer function, with this scan's flags. The rescan has no scan-target name and no exclusions.
   - It merges the member results by occurrence path (`<archive>!/<member>`).
   - Archives it does not open are listed in C252.
-- **One whole-descent loss is visible in the code.** When no scratch directory can be created, no archive is opened and only a WARN says so. What the document says then is not known.
+- **One whole-descent loss is visible in the code.** When no scratch directory can be created, no archive is opened and a WARN says so. Read at plan: C252 also lists every tar as `unreadable` on this path (research R6), so the document records it.
 
 **The standing assumption**, stated by the maintainer for the plugin work: documents change only where a defect is fixed deliberately, and each change is predicted before the code.
 

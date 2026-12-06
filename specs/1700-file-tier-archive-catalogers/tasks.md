@@ -59,7 +59,7 @@ No source file under `waybill-cli/src` changes in this phase.
   - `tar-over-bytes`, `tar-over-members`, `tar-nested-too-deep`, `tar-budget-zero`;
   - `root-excluded-orphan`;
   - `test-inputs-orphan` and `test-inputs-full`;
-  - `rootfs-orphan` (the image-rootfs setting of `skip_build_dirs`);
+  - `rootfs-orphan`: an `--image` scan of a `docker save` tarball built with the pattern of `tests/scan_image.rs::build_synthetic_image` (as `tests/binary_test_inputs.rs` does), whose layer holds a `build/` directory with an unclaimed file. This is the only setting with `skip_build_dirs` false;
   - `no-binary-scan-all-tar` and `no-package-db-tar`;
   - `no-scratch`, if T005 found a way to reach it.
   
@@ -87,7 +87,9 @@ No source file under `waybill-cli/src` changes in this phase.
 - [ ] T017 [US1] Add `dispatch::run_resolved(catalogers, ctx) -> Result<CatalogOutputs, CatalogError>` in `waybill-cli/src/scan_fs/catalog/dispatch.rs`. It runs `admit` for `Resolved`, builds the registry with no walk, and calls `finalize_all`. Decide, and record in the contract, what an output carrying entries does in this phase. Add unit tests `s1700_*` covering:
   - a synthetic resolved-phase cataloger that sees `ctx.resolved`;
   - one that fails recoverably, which is recorded in C255;
-  - one that returns entries, handled as decided.
+  - one that returns entries, handled as decided;
+  - one that returns a component with a main-module marker: the component is dropped and C255 records `undeclared-fact` (research R5);
+  - a scan-site failure beside an inferred root: the root stays, and no main module gains `waybill:root-uncontained-losses`. Control: the same failure from a tree-phase cataloger withdraws the root.
 - [ ] T018 [US1] Add `FileTierOptions` in `waybill-cli/src/scan_fs/file_tier/mod.rs`, built and validated once by a function that `waybill-cli/src/cli/scan_cmd.rs` calls before the scan. It keeps the error text of today's two validation errors byte for byte, with a unit test pinning both.
 - [ ] T019 [US1] In `waybill-cli/src/scan_fs/file_tier/mod.rs` and `walk_registry/mod.rs`, add `ReaderId::FILE_TIER` (wire id `file`), `FileTierCataloger` and the internal fact `WALKER_STATS`, listed in `catalog/facts.rs` `DECLARED_FACTS`. `finalize` follows research R4 step by step; `walk_file_tier` is not edited.
 - [ ] T020 [US1] Add `builtin::RESOLVED_CATALOGERS = [&FileTierCataloger]` in `waybill-cli/src/scan_fs/catalog/builtin.rs`, with a unit test that it is not in `BUILTIN_CATALOGERS` or `SCAN_CATALOGERS` and that `admit` for `Resolved` accepts the list.
@@ -98,7 +100,10 @@ No source file under `waybill-cli/src` changes in this phase.
   - move `lost_reader_status` after it;
   - delete the second copy of the mode parsing and settings.
 - [ ] T023 [US1] Run the baselines and every test T007 named. Every document must be byte-identical. Compare each change in logs or error text with its prediction. Record any mismatch in `measurements/predictions.md` before editing anything to fit.
-- [ ] T024 [US1] FR-014: in `waybill-cli/tests/cataloger_reachability.rs`, search `scan_cmd.rs` for a call to `walk_file_tier`, `archive::descend` or `scan_fs::scan_path`, and `scan_fs/` outside `archive/` for `descend(`. Each search has a control built from the base commit's lines.
+- [ ] T024 [US1] FR-014 and FR-010, in `waybill-cli/tests/cataloger_reachability.rs`. Each search has a control built from the base commit's lines:
+  - search `scan_cmd.rs` for a call to `walk_file_tier`, `archive::descend` or `scan_fs::scan_path`;
+  - search `scan_fs/` outside `archive/` for `descend(`;
+  - search `scan_fs/file_tier/` and `scan_fs/archive/` for `env::var` reads beyond those T003 listed. The control is a fixture line with one added read.
 - [ ] T025 [US1] Tests in `waybill-cli/tests/file_tier_archive_catalogers.rs`:
   - `repo report` on `tar-members` gives the saved output;
   - the invalid flag pair gives the saved message and status;
@@ -130,7 +135,7 @@ No source file under `waybill-cli/src` changes in this phase.
   - **File tier output:** `FileTierCataloger` returns no components; returns no stats; the scan site does not take the stats; the scan site uses an empty resolved set.
   - **File tier inputs:** the member site uses the scan's exclusions; `accounted` ignored; `Full` builds the index anyway; the restriction ignored; `skip_build_dirs` inverted; the root-excluded check removed.
   - **Descent:** `scan_member` skips the resolved phase; `for_member` keeps the scan-target name; `for_member` keeps the exclusions; `scan` skips `descend`.
-  - **Failures and status:** `lost_reader_status` moved back before the resolved phase; resolved-phase failures not appended (scan site and member site).
+  - **Failures and status:** `lost_reader_status` moved back before the resolved phase; resolved-phase failures not appended (scan site and member site); `run_resolved` keeps a main-module component.
 - [ ] T035 Update `docs/architecture/scanning.md` (the resolved phase; the scan's entry point; what `scan_cmd` still does) and the contract's link from `specs/1689-cataloger-trait/contracts/cataloger.md`, if that file lists the phases.
 - [ ] T036 [P] Add a `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] T037 [P] Add the `CLAUDE.md` "Recent Changes" line by hand. Do not run `update-agent-context.sh`.
