@@ -310,25 +310,35 @@ fn root_dependency_claims(cdx: &Value) -> Vec<String> {
 /// as a known gap (waybill does not support that input, and says so): the
 /// graph is `partial` and the root's dependency list `incomplete`. The
 /// same tree without it keeps every claim.
+///
+/// Spec 1698 (#1848): only the v1 project is affected. It is read as a
+/// project with no lockfile and the scan's other npm project is read;
+/// until then the tree had no npm package at all.
 #[test]
 fn a_v1_package_lock_is_recorded_and_lowers_the_claims() {
     let run = succeeding_case("v1-lockfile", v1_lockfile_tree, true);
-    // The reader's own warning, unchanged (FR-014), plus the dispatcher's.
-    assert!(run.warnings.iter().any(|w| w.contains("package-lock.json v1 unsupported")), "{:?}", run.warnings);
-    assert_eq!(run.warnings.iter().filter(|w| w.contains("cataloger failed")).count(), 1, "{:?}", run.warnings);
-    // As at the base commit: no npm entry from any project.
+    // The reader's own warning. The reader is not lost, so the
+    // dispatcher has nothing to say.
+    assert_eq!(run.warnings.iter().filter(|w| w.contains("package-lock.json v1 unsupported")).count(), 1, "{:?}", run.warnings);
+    assert_eq!(run.warnings.iter().filter(|w| w.contains("cataloger failed")).count(), 0, "{:?}", run.warnings);
     let found = purls(run.cdx.as_ref().unwrap());
-    assert!(!found.iter().any(|p| p.starts_with("pkg:npm/")), "{found:?}");
+    // The readable project, from its lockfile.
+    assert!(found.contains(&"pkg:npm/waybill-fixture-lib@2.1.0".to_string()), "{found:?}");
+    // The v1 project as one with no lockfile: its declaration, and not
+    // the 1.0.3 its lockfile pins.
+    assert!(found.contains(&"pkg:npm/waybill-fixture-legacy@0.9.0".to_string()), "{found:?}");
+    assert!(found.contains(&"pkg:npm/waybill-fixture-old".to_string()), "{found:?}");
+    assert!(!found.iter().any(|p| p.starts_with("pkg:npm/waybill-fixture-old@")), "{found:?}");
 
     assert_eq!(rows(&run, C255), [Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string()), Some(NPM_RECORD.to_string())]);
     for value in rows(&run, "waybill:graph-completeness") {
         assert_eq!(value.as_deref(), Some("partial"));
     }
     for value in rows(&run, "waybill:graph-completeness-reason") {
-        assert_eq!(value.as_deref(), Some("cataloger-input-unsupported: npm"));
+        assert_eq!(value.as_deref(), Some("transitive-edges-unresolvable: npm; cataloger-input-unsupported: npm"));
     }
     // Spec 1695 (#1851): the cargo crate is not inferred as the root. The
-    // lost npm project is in `legacy/`, beside it, so the root is the
+    // v1 npm project is in `legacy/`, beside it, so the root is the
     // placeholder, as for the same tree with every lockfile readable. (When
     // this baseline was first saved the crate was the root; it was replaced
     // with spec 1695.) The root is in no `complete` record.

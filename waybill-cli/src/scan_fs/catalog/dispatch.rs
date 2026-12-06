@@ -280,6 +280,12 @@ pub(crate) fn finalize_all(
                 if !without.is_empty() {
                     degraded.insert(id);
                 }
+                // Spec 1698: files the cataloger could not read while
+                // returning the rest. Its output is kept and it is not
+                // lost: what it produced is there for its consumers.
+                for (gap, file) in std::mem::take(&mut output.known_gaps) {
+                    failures.push(failure(gap.reason(), relative_file(ctx.root, &file), None));
+                }
                 if !pushed.is_empty() {
                     let returned = std::mem::replace(&mut output.entries, pushed);
                     output.entries.extend(returned);
@@ -587,6 +593,50 @@ mod tests {
         assert!(run(&root, &[&ok, &b]).take_failures().is_empty());
     }
 
+    /// Spec 1698: a cataloger that returns its output and names a file it
+    /// could not read keeps the output, and the file is recorded.
+    #[test]
+    fn s1698_a_known_gap_keeps_the_output_and_records_the_file() {
+        let (_dir, root) = rooted_tree();
+        std::fs::write(root.join(FILE_A), "").unwrap();
+        let a = Synthetic::new(ID_A, Behaviour::KnownGaps).covering(&["npm"]);
+        let b = Synthetic::new(ID_B, Behaviour::Entries);
+        let mut out = run(&root, &[&a, &b]);
+        assert_eq!(out.ids(), [ID_A, ID_B], "the cataloger's output was not kept");
+        let record = |file: String| CatalogFailure {
+            cataloger: ID_A.as_str(),
+            reason: Reason::UnsupportedLockfileVersion,
+            file: Some(file),
+            input: None,
+            ecosystems: vec!["npm"],
+        };
+        // One record per file, in the order the cataloger gave them.
+        assert_eq!(out.take_failures(), [record(format!("sub/{FILE_A}")), record(FILE_A.to_string())]);
+        assert_eq!(out.take_entries(ID_A).len(), 2);
+        assert_eq!(out.take_entries(ID_B).len(), 1);
+        // Control: the same cataloger without the gaps leaves no record.
+        let plain = Synthetic::new(ID_A, Behaviour::Entries);
+        assert!(run(&root, &[&plain, &b]).take_failures().is_empty());
+    }
+
+    /// Spec 1698: an output discarded for another reason records only
+    /// that reason.
+    #[test]
+    fn s1698_a_discarded_output_records_only_why_it_was_discarded() {
+        let (_dir, root) = rooted_tree();
+        let a = Synthetic::new(ID_A, Behaviour::KnownGapsAndUndeclaredFact);
+        let mut out = run(&root, &[&a]);
+        assert!(out.ids().is_empty());
+        let reasons: Vec<Reason> = out.take_failures().into_iter().map(|f| f.reason).collect();
+        assert_eq!(reasons, [Reason::UndeclaredFact]);
+    }
+
+    /// Spec 1698: the only values of `KnownGap` are known gaps.
+    #[test]
+    fn s1698_every_known_gap_constant_is_a_known_gap() {
+        assert!(crate::scan_fs::catalog::KnownGap::UNSUPPORTED_LOCKFILE_VERSION.reason().is_known_gap());
+    }
+
     /// FR-004: a fatal error is returned, and the cataloger after it is
     /// not finalized.
     #[test]
@@ -767,6 +817,19 @@ mod tests {
             // The value is still there for `read_all`, and for a later phase.
             assert_eq!(out.peek_fact(ID_A, &INPUT_FACT).map(String::as_str), Some("v"));
             assert_eq!(out.resolve(&INPUT_FACT).as_deref(), Some("v"));
+        }
+
+        /// Spec 1698: a producer that reports a known gap is not lost: its
+        /// value is present for its consumer, and the consumer is not
+        /// recorded as having run without it.
+        #[test]
+        fn s1698_a_producer_with_a_known_gap_still_feeds_its_consumer() {
+            let dir = tree(&[FILE_A]);
+            let a = Synthetic::new(ID_A, Behaviour::KnownGaps).producing("v");
+            let b = consumer(ID_B, ID_A);
+            let mut out = run_admitted(dir.path(), &[&a, &b]);
+            assert!(names(&out.take_entries(ID_B)).contains(&"saw-present-v"));
+            assert_eq!(records(&mut out), [(ID_A.as_str(), Reason::UnsupportedLockfileVersion, None)]);
         }
 
         /// Present and empty is not "not produced" and not "unavailable".

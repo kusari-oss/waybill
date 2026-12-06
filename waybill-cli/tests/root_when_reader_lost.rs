@@ -69,10 +69,13 @@ fn npm(root: &Path, dir: &str, name: &str) {
     );
 }
 
-/// An npm project whose lockfile is version 1: the known gap that makes
-/// the npm reader contribute nothing for the whole scan.
+/// A version 1 lockfile with no `package.json` beside it: a known gap
+/// that names a file, and a project of which nothing is in the document.
+/// (Until spec 1698 this also wrote a `package.json`; since then such a
+/// project is read as one with no lockfile and is no longer unseen. The
+/// baselines are byte-identical with and without that file at the commit
+/// before spec 1698, checked there.)
 fn npm_v1(root: &Path, dir: &str) {
-    write(root, &join(dir, "package.json"), r#"{"name":"waybill-fixture-legacy","version":"0.9.0"}"#);
     write(
         root,
         &join(dir, "package-lock.json"),
@@ -369,10 +372,13 @@ fn lost_npm(run: &Run) -> bool {
 
 // ---- (a) the reproduction ------------------------------------------------
 
+/// A cargo project and a sibling project the scan does not see. (Until
+/// spec 1698 the tree was a readable npm project plus a version 1 one,
+/// which lost both; a version 1 lockfile now hides only its own project,
+/// so the unseen sibling is the version 1 one.)
 fn reproduction(root: &Path) {
     cargo(root, "rust", "waybill-fixture-app");
-    npm(root, "web", "waybill-fixture-web");
-    npm_v1(root, "legacy");
+    npm_v1(root, "web");
 }
 
 fn reproduction_control(root: &Path) {

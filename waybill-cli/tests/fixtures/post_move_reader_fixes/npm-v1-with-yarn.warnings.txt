@@ -1,0 +1,1 @@
+waybill::scan_fs::package_db: npm package-lock.json v1 unsupported; this lockfile was not read and its project is read as one without it. Regenerate with npm >= 7 to include the project's locked npm dependencies path=<root>/legacy/package-lock.json

@@ -33,6 +33,7 @@ These affect actual scan / trace / verify behavior.
 | Var | Accepted values | Default | Purpose |
 |---|---|---|---|
 | `WAYBILL_INCLUDE_LEGACY_RPMDB` | `1` (any non-empty value enables) | unset | Equivalent to the `--include-legacy-rpmdb` flag, which currently has no effect. |
+| `WAYBILL_FAIL_ON_LOST_READER` | `1`, `true`, `yes`, `on` enable; `0`, `false`, `no`, `off` leave it off | unset | Equivalent to `sbom scan --fail-on-lost-reader`: exit with status 3 when a reader's results are missing from the documents the scan wrote. |
 | `WAYBILL_OFFLINE` | `1` (any non-empty value enables) | unset | Equivalent to the `--offline` flag. Disables all outbound HTTP. Useful for CI lanes that should never touch the network. |
 | `WAYBILL_OCI_CACHE` | `0` to disable; unset to enable | enabled | Disable the on-disk OCI blob cache for registry pulls. Equivalent to `--no-oci-cache`. |
 | `WAYBILL_OCI_CACHE_DIR` | absolute path | XDG cache convention | Override the OCI blob cache directory. Resolved before `XDG_CACHE_HOME` when set non-empty. |

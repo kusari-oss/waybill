@@ -308,8 +308,6 @@ pub struct PackageDbEntry {
 #[derive(Debug, thiserror::Error)]
 pub enum PackageDbError {
     #[error(transparent)]
-    Npm(#[from] npm::NpmError),
-    #[error(transparent)]
     Cargo(#[from] cargo::CargoError),
     /// Spec 1692: a cataloger's fatal error. It displays as the reader's
     /// own refusal and has no source, so the chain names it once (#748).

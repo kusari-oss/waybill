@@ -151,6 +151,9 @@ pub(crate) struct CatalogOutput {
     os_claims: PathClaims,
     /// Spec 1690: document-scope facts.
     facts: Vec<facts::Fact>,
+    /// Spec 1698: files this cataloger could not read while returning the
+    /// rest of its output.
+    known_gaps: Vec<(KnownGap, PathBuf)>,
     /// FR-008a's control: test builds carry one more kind than release
     /// builds, and every cataloger compiles against both unchanged.
     #[cfg(test)]
@@ -203,6 +206,15 @@ impl CatalogOutput {
     /// cataloger declares [`ClaimKind::Os`].
     pub(crate) fn with_os_claims(mut self, claims: PathClaims) -> Self {
         self.os_claims = claims;
+        self
+    }
+
+    /// "This is my output, and I could not read this file" (spec 1698).
+    /// The output is kept and the document records the file under the
+    /// gap's reason. Repeatable. Only a known gap can be reported this
+    /// way: a failure that leaves partial output is #1864.
+    pub(crate) fn with_known_gap(mut self, gap: KnownGap, file: impl Into<PathBuf>) -> Self {
+        self.known_gaps.push((gap, file.into()));
         self
     }
 
@@ -270,6 +282,21 @@ impl Reason {
             Reason::UnreadableInput => "unreadable-input",
             Reason::UnsupportedDatabaseFormat => "unsupported-database-format",
         }
+    }
+}
+
+/// A reason that is a known gap (spec 1698). The only values are the
+/// constants below, so [`CatalogOutput::with_known_gap`] cannot be given a
+/// failure; a unit test holds each constant to [`Reason::is_known_gap`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct KnownGap(Reason);
+
+impl KnownGap {
+    /// A lockfile at a format version the reader does not read.
+    pub(crate) const UNSUPPORTED_LOCKFILE_VERSION: KnownGap = KnownGap(Reason::UnsupportedLockfileVersion);
+
+    pub(crate) fn reason(self) -> Reason {
+        self.0
     }
 }
 
