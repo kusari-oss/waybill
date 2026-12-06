@@ -66,7 +66,7 @@ No source file under `waybill-cli/src` changes in this phase.
 
 - [X] T029 [US3] Set `root_selector::MANIFEST_DIR_KEY` to `path+file://<p>` on a main module whose `*.app.src` parent directory is named `src`, in `waybill-cli/src/scan_fs/package_db/erlang.rs`; unit test `s1698_*` for under-`src` and not-under-`src`
 - [X] T030 [US3] Tests in `waybill-cli/tests/post_move_reader_fixes.rs`: `erlang-sub-with-loss` root is the Erlang project (SC-004); `erlang-umbrella`, `erlang-flat`, `erlang-config-only` and every Erlang tree without a loss are byte-identical to their base baselines; the hint is in no document
-- [ ] T031 [US3] File an issue for each of the three other derivations T007 found wrong (text drafted in `measurements/erlang-directories.md`; filed after the PR is open), or state that none is wrong
+- [X] T031 [US3] File an issue for each of the three other derivations T007 found wrong (text drafted in `measurements/erlang-directories.md`; filed after the PR is open), or state that none is wrong
 
 **Checkpoint**: US3 passes alone.
 
@@ -79,9 +79,9 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T036 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
 - [X] T037 Privacy check of every added line and file name; no host path in a committed file; `git diff 5da4d0a5 -- Cargo.lock '*Cargo.toml'` is empty (FR-018)
 - [X] T038 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`
-- [ ] T039 Open the PR (Refs #1848, #1850, #1866, #1483); wait for every CI lane
-- [ ] T040 Corpus: `gh workflow run public-corpus.yml -f branch=1698-post-move-reader-fixes -f regen_goldens=true`; verify `Scanned commit:`; `cmp` all 87 goldens; compare any difference with T006's prediction; post the result on the PR
-- [ ] T041 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1698-post-move-reader-fixes`
+- [X] T039 Open the PR (Refs #1848, #1850, #1866, #1483); wait for every CI lane
+- [X] T040 Corpus: `gh workflow run public-corpus.yml -f branch=1698-post-move-reader-fixes -f regen_goldens=true`; verify `Scanned commit:`; `cmp` all 87 goldens; compare any difference with T006's prediction; post the result on the PR
+- [X] T041 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1698-post-move-reader-fixes`
 
 ## Dependencies
 
@@ -98,3 +98,19 @@ T005 to T010 are independent measurements. T034 and T035. The three stories touc
 ## Implementation strategy
 
 US1 is the MVP: it is the only story that adds missing packages. US2 and US3 are small and independent. One gate, one PR.
+
+## As done
+
+Each task's claim was checked against the tree. Where the work differs from the task's text:
+
+- **T011, T032 (baselines).** Changed trees keep their names; there are no `-after` files. All 19 trees were saved at the base commit (commit `0ab13169`); the seven this change alters were saved again after it, each compared first with its prediction. The other twelve are the bytes saved at the base commit.
+- **T014.** `KnownGap` has constants, not a conversion `Reason::as_known_gap`: nothing outside tests called the conversion. The unit test holds the constant to `Reason::is_known_gap`.
+- **T016.** Three dispatcher tests and one consumer test; no source-search test (the type makes it unnecessary, as the analysis decided).
+- **T019.** A tree is compared with its twin in packages and edges, not byte for byte: the twin can hold a file component for a `package.json` with no lockfile beside it (`predictions.md`, mismatch 1). FR-009 was reworded.
+- **T021.** `cataloger_errors/v1-lockfile` as predicted. `root_when_reader_lost` was predicted byte-identical and was not: eight warning files changed with the warning text, and the `a-lost` tree was rebuilt (`predictions.md`, mismatch 3).
+- **T022.** `polyglot_legacy_lockfile_robustness.rs` passes unchanged; the new warning keeps the phrase it looks for.
+- **T031.** Filed as #1873.
+- **T033.** 24 mutations, not 12; one survived the first run and got a test.
+- **T038.** The gate passed on its second run (`10139 tests run: 10139 passed, 56 skipped`). The first failed `cataloger_reachability`'s constructor-search control, which named npm as the reader that builds a recoverable error; it names Helm now.
+- **T040.** Run 47665182092 at `c6b034fe`: 87 goldens compared, 0 differing.
+- Not in any task: the changes to `tests/root_when_reader_lost.rs`, `tests/cataloger_errors.rs` and `tests/cataloger_reachability.rs`, each described in the PR.
