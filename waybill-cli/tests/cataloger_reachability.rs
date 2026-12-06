@@ -80,14 +80,14 @@ fn sources() -> Vec<(PathBuf, String)> {
 }
 
 #[test]
-fn the_migrated_list_is_the_expected_twenty_nine() {
+fn the_migrated_list_is_the_expected_thirty_seven() {
     assert_eq!(
         migrated(),
         [
-            "bazel", "cargo", "cmake", "cocoapods", "composer", "conan", "dart", "elixir", "erlang", "gem",
-            "git_submodule", "golang", "gradle", "haskell", "installed_lib", "ipk_file", "kotlin_dsl", "nix",
-            "npm", "nuget", "pants_go", "pants_jvm", "pants_shell", "pip", "rpm_file", "scala", "swift",
-            "vcpkg", "yocto",
+            "alpm", "apk", "bazel", "brew", "cargo", "cmake", "cocoapods", "composer", "conan", "dart", "dpkg",
+            "elixir", "erlang", "gem", "git_submodule", "go_binary", "golang", "gradle", "haskell", "installed_lib",
+            "ipk_file", "kotlin_dsl", "maven", "nix", "npm", "nuget", "opkg", "pants_go", "pants_jvm",
+            "pants_shell", "pip", "rpm", "rpm_file", "scala", "swift", "vcpkg", "yocto",
         ]
     );
 }
@@ -112,11 +112,43 @@ const SPEC_1694_CALL_PATHS: &[(&str, &str)] = &[
     ("ipk_file", "ipk_file::registration"),
 ];
 
+/// Spec 1696: the call paths of the eight readers that moved in that
+/// slice, of the claim collection that moved into the `.ipk` cataloger,
+/// and of the record owners that became a fact of the pip cataloger.
+const SPEC_1696_CALL_PATHS: &[(&str, &str)] = &[
+    ("dpkg", "dpkg::read("),
+    ("dpkg", "dpkg::collect_claimed_paths("),
+    ("apk", "apk::read("),
+    ("apk", "apk::collect_claimed_paths("),
+    ("alpm", "alpm::read("),
+    ("alpm", "alpm::collect_claimed_paths("),
+    ("brew", "brew::read("),
+    ("opkg", "opkg::read("),
+    ("opkg", "opkg::try_read("),
+    ("opkg", "opkg::collect_claimed_paths("),
+    ("rpm", "rpm::read("),
+    ("rpm", "rpm::try_read("),
+    ("rpm", "rpm::collect_claimed_paths("),
+    ("ipk_file", "ipk_file::collect_claimed_paths("),
+    ("pip", "pip::collect_record_owners("),
+    ("go_binary", "go_binary::finalize("),
+    ("go_binary", "go_binary::registration"),
+    ("go_binary", "go_binary::extract_paths"),
+    ("maven", "maven::finalize("),
+    ("maven", "maven::read_with_claims("),
+    ("maven", "maven::registration"),
+    ("maven", "maven::extract_paths"),
+];
+
 /// Lines outside a reader's own module, and outside comments, that name
 /// one of its call paths.
 fn calls_by_path(files: &[(PathBuf, String)]) -> Vec<String> {
+    calls_by(files, SPEC_1694_CALL_PATHS)
+}
+
+fn calls_by(files: &[(PathBuf, String)], paths: &[(&str, &str)]) -> Vec<String> {
     let mut found = Vec::new();
-    for (module, needle) in SPEC_1694_CALL_PATHS {
+    for (module, needle) in paths {
         for (path, text) in files {
             if in_module(path, module) {
                 continue;
@@ -177,6 +209,63 @@ fn the_path_search_finds_every_call_there_was() {
     assert!(calls_by_path(&own).is_empty());
 }
 
+/// Spec 1696 (FR-006, FR-015, SC-003).
+#[test]
+fn none_of_the_eight_is_called_around_the_interface() {
+    let calls = calls_by(&sources(), SPEC_1696_CALL_PATHS);
+    assert!(calls.is_empty(), "called around the Cataloger trait:\n{}", calls.join("\n"));
+}
+
+/// Control: the search finds every direct call there was at the base
+/// commit (`d3793c98`, `package_db/mod.rs`; the 20 lines below are copied
+/// from it).
+#[test]
+fn the_1696_path_search_finds_every_call_there_was() {
+    let base = [
+        "    match dpkg::read(rootfs, &deb_namespace, distro_version.as_deref()) {",
+        "            dpkg::collect_claimed_paths(",
+        "    match apk::read(rootfs, &apk_namespace, distro_version.as_deref()) {",
+        "            apk::collect_claimed_paths(",
+        "    match alpm::read(rootfs, &alpm_namespace, distro_version.as_deref()) {",
+        "            alpm::collect_claimed_paths(",
+        "    match brew::read(rootfs) {",
+        "    let (opkg_entries, opkg_ctx) = opkg::read(rootfs);",
+        "    let _ = opkg::collect_claimed_paths(",
+        "    ipk_file::collect_claimed_paths(",
+        "    let record_owners = pip::collect_record_owners(rootfs);",
+        "    out.extend(rpm::read(rootfs, include_dev, distro_version.as_deref()));",
+        "    rpm::collect_claimed_paths(",
+        "    let (go_binary_entries, go_binary_main_modules) = go_binary::finalize(",
+        "        Some(paths) => maven::finalize(",
+        "        None => maven::read_with_claims(",
+        "    if let Some(r) = register(\"maven\", maven::registration()) {",
+        "        if let Some(r) = register(\"go_binary\", go_binary::registration()) {",
+        "        .map(maven::extract_paths);",
+        "        .map(|reg| go_binary::extract_paths(reg).candidate_paths)",
+    ];
+    for line in base {
+        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        assert_eq!(calls_by(&fake, SPEC_1696_CALL_PATHS).len(), 1, "not found, or found twice: {line}");
+    }
+    // Not calls: a comment, the readers that stay, and the deep-hash
+    // passes that read a database's file lists.
+    for line in [
+        "    // `dpkg::read(` used to be called here",
+        "    out.extend(yocto::manifest::read(rootfs));",
+        "    out.extend(rpmdb_bdb::read(rootfs, include_legacy_rpmdb));",
+        "    match helm::read(rootfs, helm_render_mode, &mut diagnostics) {",
+        "    let lists = rpm::read_file_lists(rootfs);",
+        "    let lists = apk::read_file_lists(rootfs);",
+        "    out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::RPM));",
+    ] {
+        let fake = vec![(src().join("scan_fs/package_db/mod.rs"), line.to_string())];
+        assert!(calls_by(&fake, SPEC_1696_CALL_PATHS).is_empty(), "{line}");
+    }
+    // A reader's own module may name its own functions.
+    let own = vec![(src().join("scan_fs/package_db/dpkg.rs"), "        let entries = match read(ctx.root, dpkg::read(".to_string())];
+    assert!(calls_by(&own, SPEC_1696_CALL_PATHS).is_empty());
+}
+
 /// Spec 1694 (FR-009): the Go reader takes the options a flag sets from
 /// the `CatalogContext`. No file of the reader reads one of those
 /// variables. (`WAYBILL_OFFLINE` stays read in the graph resolver:
@@ -202,11 +291,11 @@ fn the_go_reader_reads_no_flag_set_option() {
     assert_eq!(reads(&context), moved, "the control found less than the three in catalog/context.rs");
 }
 
-/// Spec 1693 and 1694 (SC-004): what the pilot still carries by hand is
-/// the catalog, and the two readers that wait for claims as an input
-/// (18 fields before spec 1693, 10 before spec 1694).
+/// Spec 1693, 1694 and 1696 (SC-003): what the pilot carries is the
+/// catalog and nothing by hand (18 fields before spec 1693, 10 before
+/// spec 1694, 3 before spec 1696).
 #[test]
-fn the_pilot_output_has_three_fields() {
+fn the_pilot_output_has_one_field() {
     let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
     let body = text.split("struct SharedPilotOutput {").nth(1).unwrap().split("\n}\n").next().unwrap();
     let fields: Vec<&str> = body
@@ -215,7 +304,7 @@ fn the_pilot_output_has_three_fields() {
         .filter(|l| !l.starts_with("//") && l.contains(": ") && l.ends_with(','))
         .filter_map(|l| l.split(':').next())
         .collect();
-    assert_eq!(fields, ["catalog", "maven_paths", "go_binary_candidate_paths"]);
+    assert_eq!(fields, ["catalog"]);
 }
 
 /// Spec 1693: the CMake reader takes `--include-vendored` from the

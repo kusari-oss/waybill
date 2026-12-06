@@ -1,0 +1,1 @@
+waybill::scan_fs::package_db::alpm: pacman: missing files manifest, skipping file-claim registration path=<root>/var/lib/pacman/local/waybill-fixture-alpm-dep-0.5-2/files

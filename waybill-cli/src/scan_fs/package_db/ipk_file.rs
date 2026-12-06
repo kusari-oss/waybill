@@ -126,6 +126,10 @@ impl crate::scan_fs::catalog::Cataloger for IpkFileCataloger {
         &["opkg"]
     }
 
+    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
+        crate::scan_fs::catalog::ClaimKind::Other
+    }
+
     fn registration(
         &self,
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
@@ -135,12 +139,24 @@ impl crate::scan_fs::catalog::Cataloger for IpkFileCataloger {
 
     fn finalize(
         &self,
-        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         _registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         // Its entries are produced during the walk; the dispatcher puts
         // them in front of this output (`contracts/walk-entries.md`).
-        Ok(crate::scan_fs::catalog::CatalogOutput::default())
+        //
+        // Milestone 169 T029 (US4, FR-011): every `.ipk` archive's
+        // payload declares the paths its package installs. They are not
+        // an installed OS package's files, so they join the shared claim
+        // set only (spec 1696).
+        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        collect_claimed_paths(
+            ctx.root,
+            &mut claims.paths,
+            #[cfg(unix)]
+            &mut claims.inodes,
+        );
+        Ok(crate::scan_fs::catalog::CatalogOutput::default().with_claims(claims))
     }
 }
 

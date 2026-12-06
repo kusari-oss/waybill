@@ -206,14 +206,28 @@ impl crate::scan_fs::catalog::Cataloger for PipCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // Spec 1536 (#1567): `RECORD` claims name an owner rather than
+        // joining the claim sets, so the binary scan still analyses what
+        // a wheel vendors. Spec 1696: returned as a fact, which the Go
+        // binary reader reads and `read_all` takes.
         Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(finalize(
             ctx.root,
             extract_paths(registration),
             ctx.include_dev,
             ctx.exclude_set,
-        )))
+        ))
+        .with_fact(&RECORD_OWNERS, collect_record_owners(ctx.root)))
     }
 }
+
+/// Spec 1696: which installed distribution's `RECORD` lists which file.
+/// Internal: it holds absolute paths.
+pub(crate) static RECORD_OWNERS: crate::scan_fs::catalog::facts::FactDecl<RecordOwners> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "pip-record-owners",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
 
 fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[

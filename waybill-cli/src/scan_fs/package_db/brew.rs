@@ -593,6 +593,55 @@ pub fn read(rootfs: &Path) -> Result<Vec<PackageDbEntry>, BrewError> {
     Ok(out)
 }
 
+/// Spec 1696: the Homebrew install metadata as a cataloger. The one way a scan runs it.
+pub(crate) struct BrewCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::BREW
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["brew"]
+    }
+
+    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
+        crate::scan_fs::catalog::ClaimKind::None
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // Homebrew claims no file (its symlinked layout needs its own
+        // rule): a binary in the Cellar is still reported by the binary
+        // tier.
+        match read(ctx.root) {
+            Ok(entries) => Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)),
+            // No path of `read` returns this today (a broken receipt drops
+            // one formula with a warning). If one ever does, it is recorded.
+            Err(e) => {
+                let BrewError::Io { path, .. } = &e;
+                let path = path.clone();
+                Err(crate::scan_fs::catalog::CatalogError::recoverable(
+                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                    format!("the Homebrew install metadata could not be read: {e}"),
+                )
+                .at(path))
+            }
+        }
+    }
+}
+
+
 // =========================================================================
 // Tests
 // =========================================================================

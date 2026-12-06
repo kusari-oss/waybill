@@ -542,6 +542,60 @@ pub fn collect_claimed_paths(
     }
 }
 
+/// Spec 1696: the pacman local database as a cataloger. The one way a scan runs it.
+pub(crate) struct AlpmCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::ALPM
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["alpm"]
+    }
+
+    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
+        crate::scan_fs::catalog::ClaimKind::Os
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let entries = match read(ctx.root, ctx.os_id.unwrap_or("arch"), ctx.distro_version) {
+            Ok(entries) => entries,
+            // An absent database is `Ok` and empty; this one is there and could
+            // not be read (spec 1696, FR-017).
+            Err(e) => {
+                let AlpmError::Io { path, .. } = &e;
+                let path = path.clone();
+                return Err(crate::scan_fs::catalog::CatalogError::recoverable(
+                    crate::scan_fs::catalog::Reason::UnreadableInput,
+                    format!("the pacman local database could not be read: {e}"),
+                )
+                .at(path));
+            }
+        };
+        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        collect_claimed_paths(
+            ctx.root,
+            &mut claims.paths,
+            #[cfg(unix)]
+            &mut claims.inodes,
+        );
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims))
+    }
+}
+
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {

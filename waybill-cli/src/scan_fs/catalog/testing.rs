@@ -16,7 +16,7 @@ use waybill_common::types::purl::Purl;
 
 use super::facts::{FactDecl, Rule, DECLARED_FACTS};
 use super::inputs::{Input, InputDecl};
-use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, PathClaims, Reason};
+use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ClaimKind, PathClaims, Reason};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
 
@@ -94,6 +94,11 @@ pub(crate) enum Behaviour {
     PushesThenFails,
     /// Pushes during the walk, then returns a fact no list declares.
     PushesThenUndeclaredFact,
+    /// Spec 1696: entries, and an OS claim on each matched file.
+    OsClaims,
+    /// Spec 1696: entries, and a claim on each matched file of a kind the
+    /// cataloger does not declare.
+    UndeclaredClaims,
 }
 
 pub(crate) struct Synthetic {
@@ -109,11 +114,33 @@ pub(crate) struct Synthetic {
     pub(crate) inputs: &'static [InputDecl],
     /// Spec 1693: returned as [`INPUT_FACT`].
     pub(crate) produces: Option<&'static str>,
+    /// Spec 1696: what `reads_claims()` returns. When set, `finalize`
+    /// stores the claims it was handed in `seen_claims`.
+    pub(crate) reads_claims: bool,
+    /// The claims the last `finalize` was handed.
+    pub(crate) seen_claims: Arc<Mutex<Option<PathClaims>>>,
+    /// Spec 1696: what `claims()` returns, when not what the behaviour
+    /// implies (a cataloger that declares claims and fails).
+    pub(crate) declares: Option<ClaimKind>,
 }
+
+/// A path outside any scan root that an [`Behaviour::OsClaims`] cataloger
+/// also claims.
+pub(crate) const OUTSIDE_CLAIM: &str = "/waybill-fixture-outside/owned";
 
 impl Synthetic {
     pub(crate) fn new(id: ReaderId, behaviour: Behaviour) -> Self {
-        Self { id, behaviour, order: Arc::default(), covers: &[], inputs: &[], produces: None }
+        Self {
+            id,
+            behaviour,
+            order: Arc::default(),
+            covers: &[],
+            inputs: &[],
+            produces: None,
+            reads_claims: false,
+            seen_claims: Arc::default(),
+            declares: None,
+        }
     }
 
     fn pushes(&self) -> bool {
@@ -130,6 +157,18 @@ impl Synthetic {
 
     pub(crate) fn reading(mut self, inputs: &'static [InputDecl]) -> Self {
         self.inputs = inputs;
+        self
+    }
+
+    /// Spec 1696: `claims()` returns `kind` whatever the behaviour.
+    pub(crate) fn declaring(mut self, kind: ClaimKind) -> Self {
+        self.declares = Some(kind);
+        self
+    }
+
+    /// Spec 1696: this cataloger reads the claims of those before it.
+    pub(crate) fn reading_claims(mut self) -> Self {
+        self.reads_claims = true;
         self
     }
 
@@ -266,6 +305,21 @@ impl Cataloger for Synthetic {
         self.inputs
     }
 
+    fn claims(&self) -> ClaimKind {
+        if let Some(kind) = self.declares {
+            return kind;
+        }
+        match self.behaviour {
+            Behaviour::EveryKind => ClaimKind::Other,
+            Behaviour::OsClaims => ClaimKind::Os,
+            _ => ClaimKind::None,
+        }
+    }
+
+    fn reads_claims(&self) -> bool {
+        self.reads_claims
+    }
+
     fn registration(&self, _ctx: &CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
         if self.behaviour == Behaviour::FailRegistration {
             anyhow::bail!("waybill-fixture registration failure");
@@ -303,6 +357,7 @@ impl Cataloger for Synthetic {
             .map(|m| std::mem::take(&mut *m.lock().unwrap()))
             .unwrap_or_default();
         found.sort();
+        *self.seen_claims.lock().unwrap() = Some(ctx.claims.clone());
         if matches!(self.behaviour, Behaviour::Fail | Behaviour::PushesThenFails) {
             let error = CatalogError::recoverable(Reason::UnsupportedLockfileVersion, "waybill-fixture failure");
             return Err(match found.first() {
@@ -347,6 +402,26 @@ impl Cataloger for Synthetic {
         }
         if matches!(self.behaviour, Behaviour::Entries | Behaviour::PushesDuringWalk) || found.is_empty() {
             return Ok(output);
+        }
+        if matches!(self.behaviour, Behaviour::OsClaims | Behaviour::UndeclaredClaims) {
+            let mut claims = PathClaims::default();
+            // By file identity too, as the OS-package readers claim: a
+            // hard link to a matched file is then claimed with it.
+            #[cfg(unix)]
+            for path in &found {
+                use std::os::unix::fs::MetadataExt;
+                if let Ok(meta) = std::fs::metadata(path) {
+                    claims.inodes.insert((meta.dev(), meta.ino()));
+                }
+            }
+            claims.paths.extend(found);
+            return Ok(match self.behaviour {
+                Behaviour::OsClaims => {
+                    claims.paths.insert(PathBuf::from(OUTSIDE_CLAIM));
+                    output.with_os_claims(claims)
+                }
+                _ => output.with_claims(claims),
+            });
         }
         let c = component("waybill-fixture-resolved");
         let r = relationship(c.purl.as_str(), "pkg:generic/waybill-fixture-a-0@1.0.0");

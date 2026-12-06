@@ -1,0 +1,2 @@
+waybill::cli::scan_cmd: --no-binary-scan=go is deprecated as a perf lever (#781 makes the default path fast on non-Go trees). The flag still works as a Go-component filter; use --no-binary-scan=all if your goal is to skip the entire binary-scanning tier.
+waybill::scan_fs::catalog::dispatch: cataloger failed; its results are not in the document cataloger="dpkg" error=the dpkg status file could not be read: reading <root>/var/lib/dpkg/status: stream did not contain valid UTF-8

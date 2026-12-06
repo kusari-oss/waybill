@@ -79,14 +79,32 @@ fn resolve_rpmdb_path(rootfs: &Path, candidates: &[&str]) -> Option<std::path::P
         .find(|p| p.is_file())
 }
 
+#[cfg(test)]
 pub fn read(
     rootfs: &Path,
     _include_dev: bool,
     distro_version: Option<&str>,
 ) -> Vec<PackageDbEntry> {
+    try_read(rootfs, distro_version).unwrap_or_default()
+}
+
+/// Why the rpm database gave no package (spec 1696).
+#[derive(Debug)]
+pub(crate) enum RpmDbLoss {
+    /// A Berkeley DB database and no sqlite one: a format this reader
+    /// does not read.
+    UnsupportedFormat(std::path::PathBuf),
+    /// The sqlite file is there and could not be opened as one.
+    Unreadable(std::path::PathBuf, String),
+}
+
+/// The rpm database's packages. A database that gave nothing is returned
+/// to the caller, whose cataloger records it. An absent database is `Ok`
+/// and empty.
+pub(crate) fn try_read(rootfs: &Path, distro_version: Option<&str>) -> Result<Vec<PackageDbEntry>, RpmDbLoss> {
     let mut out: Vec<PackageDbEntry> = Vec::new();
-    iter_rpmdb(rootfs, distro_version, |entry, _files| out.push(entry));
-    out
+    iter_rpmdb(rootfs, distro_version, |entry, _files| out.push(entry))?;
+    Ok(out)
 }
 
 /// One rpm file-list entry as exposed to the deep-hash path:
@@ -121,7 +139,9 @@ pub fn read_file_lists(
 ) -> std::collections::HashMap<String, Vec<RpmFileListEntry>> {
     let mut out: std::collections::HashMap<String, Vec<RpmFileListEntry>> =
         std::collections::HashMap::new();
-    iter_rpmdb(rootfs, None, |entry, files| {
+    // A database that gave nothing is recorded by the cataloger's own
+    // pass (`try_read`); this pass has nothing to add.
+    let _ = iter_rpmdb(rootfs, None, |entry, files| {
         if files.is_empty() {
             return;
         }
@@ -159,7 +179,9 @@ pub fn collect_claimed_paths(
         std::path::PathBuf,
         Option<std::path::PathBuf>,
     > = std::collections::HashMap::new();
-    iter_rpmdb(rootfs, None, |_entry, files| {
+    // A database that gave nothing is recorded by the cataloger's own
+    // pass (`try_read`); this pass has nothing to add.
+    let _ = iter_rpmdb(rootfs, None, |_entry, files| {
         for entry in files {
             let rel = entry.path;
             // `rel` is absolute on the packaged system (e.g.
@@ -183,7 +205,7 @@ pub fn collect_claimed_paths(
 /// with the decoded `PackageDbEntry` and its files (path + optional
 /// upstream FILEDIGESTS cross-ref). Files are empty for
 /// fixture-shaped rows that carry no file list.
-fn iter_rpmdb<F>(rootfs: &Path, distro_version: Option<&str>, mut visitor: F)
+fn iter_rpmdb<F>(rootfs: &Path, distro_version: Option<&str>, mut visitor: F) -> Result<(), RpmDbLoss>
 where
     F: FnMut(PackageDbEntry, Vec<RpmFileEntry>),
 {
@@ -201,8 +223,9 @@ where
                     path = %bdb_path.display(),
                     "detected legacy rpmdb (Berkeley DB) — BDB is not supported in this waybill version; regenerate on rpmdb.sqlite-based RHEL ≥8 to scan",
                 );
+                return Err(RpmDbLoss::UnsupportedFormat(bdb_path));
             }
-            return;
+            return Ok(());
         }
     };
 
@@ -251,7 +274,7 @@ where
                 wal_mode = wal_mode,
                 "rpmdb.sqlite could not be read — emitting zero rpm components",
             );
-            return;
+            return Err(RpmDbLoss::Unreadable(sqlite_path, e.to_string()));
         }
     };
 
@@ -292,6 +315,7 @@ where
             "rpmdb.sqlite parsed",
         );
     }
+    Ok(())
 }
 
 /// Convert a Packages table row into a `PackageDbEntry` plus its
@@ -759,6 +783,62 @@ fn assemble_entry(
         binary_role: None,
     }
 }
+
+/// Spec 1696: the sqlite rpm database as a cataloger. The one way a scan runs it.
+pub(crate) struct RpmCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for RpmCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::RPM
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        &["rpm"]
+    }
+
+    fn claims(&self) -> crate::scan_fs::catalog::ClaimKind {
+        crate::scan_fs::catalog::ClaimKind::Os
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // An absent database is `Ok` and empty. One that is there and gave
+        // nothing is recorded: a Berkeley DB database as a known gap, a
+        // file that is not a sqlite database as a failure (spec 1696,
+        // FR-017, FR-017a).
+        let entries = try_read(ctx.root, ctx.distro_version).map_err(|loss| match loss {
+            RpmDbLoss::UnsupportedFormat(path) => crate::scan_fs::catalog::CatalogError::recoverable(
+                crate::scan_fs::catalog::Reason::UnsupportedDatabaseFormat,
+                "the rpm database is in the Berkeley DB format, which is not read",
+            )
+            .at(path),
+            RpmDbLoss::Unreadable(path, error) => crate::scan_fs::catalog::CatalogError::recoverable(
+                crate::scan_fs::catalog::Reason::UnreadableInput,
+                format!("the sqlite rpm database could not be read: {error}"),
+            )
+            .at(path),
+        })?;
+        let mut claims = crate::scan_fs::catalog::PathClaims::default();
+        collect_claimed_paths(
+            ctx.root,
+            &mut claims.paths,
+            #[cfg(unix)]
+            &mut claims.inodes,
+        );
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_os_claims(claims))
+    }
+}
+
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]

@@ -7,7 +7,10 @@ use waybill_common::resolution::{Relationship, ResolvedComponent};
 use super::facts::{FactDecl, Rule};
 use super::failures::{relative_file, CatalogFailure};
 use super::inputs::{Inputs, State};
-use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ErrorKind, PathClaims, Reason};
+use super::{
+    CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ClaimKind, ClaimUnions, ErrorKind, PathClaims,
+    Reason,
+};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{ReaderRegistration, ReaderRegistry};
 
@@ -29,6 +32,8 @@ pub(crate) struct CatalogOutputs {
     pinned: HashSet<CatalogerId>,
     /// Spec 1692: catalogers whose whole output was discarded.
     failures: Vec<CatalogFailure>,
+    /// Spec 1696: the claims of every cataloger whose output was kept.
+    claims: ClaimUnions,
 }
 
 /// What is left once the pinned entries have been taken.
@@ -112,13 +117,10 @@ impl CatalogOutputs {
         self.failures.extend(more);
     }
 
-    /// Every cataloger's path claims, merged.
-    pub(crate) fn take_claims(&mut self) -> PathClaims {
-        let mut all = PathClaims::default();
-        for (_, o) in &mut self.outputs {
-            all.extend(std::mem::take(&mut o.claims));
-        }
-        all
+    /// Every cataloger's path claims: what OS packages own, and all of
+    /// them (spec 1696). Removes them.
+    pub(crate) fn take_claims(&mut self) -> ClaimUnions {
+        std::mem::take(&mut self.claims)
     }
 
     /// Everything not yet taken: the entries of catalogers no caller
@@ -195,7 +197,9 @@ pub(crate) fn finalize_all(
     let mut lost: HashSet<CatalogerId> = rejected.iter().copied().collect();
     // Catalogers that ran without an input, or on a value produced so.
     let mut degraded: HashSet<CatalogerId> = HashSet::new();
-    for cataloger in catalogers {
+    // Spec 1696: the claims of every cataloger kept so far.
+    let mut claims = ClaimUnions::default();
+    for (position, cataloger) in catalogers.iter().enumerate() {
         let id = cataloger.id();
         let Some(registration) = registry.registrations().iter().find(|r| r.reader_id == id) else {
             lost.insert(id);
@@ -223,8 +227,20 @@ pub(crate) fn finalize_all(
                 };
                 items.push((input.fact, state));
             }
+            // Spec 1696: a claims reader ran without the claims of every
+            // claiming cataloger before it whose results are missing.
+            if cataloger.reads_claims() {
+                for producer in &catalogers[..position] {
+                    let producer_id = producer.id();
+                    let without_it = lost.contains(&producer_id) || degraded.contains(&producer_id);
+                    if producer.claims() != ClaimKind::None && without_it && !without.contains(&producer_id) {
+                        without.push(producer_id);
+                    }
+                }
+            }
             let inputs = Inputs { items: &items };
-            cataloger.finalize(&CatalogContext { inputs: &inputs, ..*ctx }, registration)
+            let seen: &PathClaims = if cataloger.reads_claims() { &claims.all } else { PathClaims::none() };
+            cataloger.finalize(&CatalogContext { inputs: &inputs, claims: seen, ..*ctx }, registration)
         };
         for producer in &without {
             failures.push(failure(Reason::InputUnavailable, None, Some(producer.as_str())));
@@ -246,6 +262,21 @@ pub(crate) fn finalize_all(
                     lost.insert(id);
                     continue;
                 }
+                // Spec 1696: so do claims of a kind it did not declare. A
+                // lost producer is recorded against its readers only if it
+                // declared that it claims.
+                if output.undeclared_claims(cataloger.claims()) {
+                    tracing::warn!(
+                        cataloger = id.as_str(),
+                        "cataloger returned path claims it did not declare; its results are not in the document",
+                    );
+                    failures.push(failure(Reason::UndeclaredFact, None, None));
+                    lost.insert(id);
+                    continue;
+                }
+                claims.all.extend_from(&output.os_claims);
+                claims.os.extend(std::mem::take(&mut output.os_claims));
+                claims.all.extend(std::mem::take(&mut output.claims));
                 if !without.is_empty() {
                     degraded.insert(id);
                 }
@@ -268,7 +299,7 @@ pub(crate) fn finalize_all(
             }
         }
     }
-    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures })
+    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims })
 }
 
 #[cfg(test)]
@@ -297,6 +328,8 @@ mod tests {
             rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
             go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
             distro_version: None,
+            os_id: None,
+            claims: PathClaims::none(),
         }
     }
 
@@ -360,7 +393,7 @@ mod tests {
         let dir = tree(&[FILE_A]);
         let a = Synthetic::new(ID_A, Behaviour::Fail);
         let mut out = run(dir.path(), &[&a]);
-        assert!(out.take_claims().paths.is_empty());
+        assert!(out.take_claims().all.paths.is_empty());
         let rest = out.finish();
         assert!(rest.entries.is_empty() && rest.components.is_empty() && rest.relationships.is_empty());
     }
@@ -410,8 +443,9 @@ mod tests {
         let a = Synthetic::new(ID_A, Behaviour::EveryKind);
         let mut out = run(dir.path(), &[&a]);
         let claims = out.take_claims();
-        assert_eq!(claims.paths.len(), 1);
-        assert!(claims.paths.iter().all(|p| p.ends_with(FILE_A)));
+        assert!(claims.os.is_empty());
+        assert_eq!(claims.all.paths.len(), 1);
+        assert!(claims.all.paths.iter().all(|p| p.ends_with(FILE_A)));
         let rest = out.finish();
         assert_eq!(names(&rest.entries), ["waybill-fixture-a-0"]);
         assert_eq!(rest.components.len(), 1);
@@ -511,7 +545,7 @@ mod tests {
         let dir = tree(&["unrelated.txt"]);
         let a = Synthetic::new(ID_A, Behaviour::EveryKind);
         let mut out = run(dir.path(), &[&a]);
-        assert!(out.take_claims().paths.is_empty());
+        assert!(out.take_claims().all.paths.is_empty());
         let rest = out.finish();
         assert!(rest.entries.is_empty() && rest.components.is_empty());
     }
@@ -869,5 +903,145 @@ mod tests {
             assert_eq!(try_run_admitted(dir.path(), &[&a, &b]).err().unwrap().kind(), ErrorKind::Fatal);
             assert!(b.order.lock().unwrap().is_empty(), "the consumer was not run");
         }
+    }
+
+    // ---- Spec 1696: path claims (contracts/claims.md) ----
+
+    use crate::scan_fs::catalog::testing::{FILE_C, ID_C, OUTSIDE_CLAIM};
+
+    fn seen(c: &Synthetic) -> PathClaims {
+        c.seen_claims.lock().unwrap().clone().unwrap()
+    }
+
+    fn ends(claims: &PathClaims) -> Vec<String> {
+        let mut v: Vec<String> =
+            claims.paths.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        v.sort();
+        v
+    }
+
+    fn records(out: &mut CatalogOutputs) -> Vec<(&'static str, Reason, Option<&'static str>)> {
+        out.take_failures().into_iter().map(|f| (f.cataloger, f.reason, f.input)).collect()
+    }
+
+    /// Items 1, 2, 12: an OS claim reaches both unions, any other claim
+    /// the second only, and a claim outside the scan root is carried as
+    /// given.
+    #[test]
+    fn os_claims_reach_both_unions_and_other_claims_one() {
+        let dir = tree(&[FILE_A, FILE_B]);
+        let a = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let b = Synthetic::new(ID_B, Behaviour::EveryKind);
+        let mut out = run(dir.path(), &[&a, &b]);
+        let claims = out.take_claims();
+        assert_eq!(ends(&claims.os), ["owned", FILE_A]);
+        assert_eq!(ends(&claims.all), ["owned", FILE_B, FILE_A]);
+        assert!(claims.os.paths.contains(Path::new(OUTSIDE_CLAIM)));
+        assert!(claims.os.paths.is_subset(&claims.all.paths));
+        // Taken once.
+        assert!(out.take_claims().all.is_empty());
+    }
+
+    /// Item 3: claims of a kind the cataloger did not declare cost it its
+    /// whole output.
+    #[test]
+    fn undeclared_claims_discard_the_output() {
+        let dir = tree(&[FILE_A, FILE_B]);
+        let a = Synthetic::new(ID_A, Behaviour::UndeclaredClaims);
+        let b = Synthetic::new(ID_B, Behaviour::Entries);
+        let mut out = run(dir.path(), &[&a, &b]);
+        assert_eq!(out.ids(), vec![ID_B]);
+        assert_eq!(records(&mut out), [(ID_A.as_str(), Reason::UndeclaredFact, None)]);
+        assert!(out.take_claims().all.is_empty());
+        // An OS claim from a cataloger that declares the other kind, and
+        // the reverse, are undeclared too.
+        for (behaviour, declared) in [(Behaviour::OsClaims, ClaimKind::Other), (Behaviour::EveryKind, ClaimKind::Os)] {
+            let a = Synthetic::new(ID_A, behaviour).declaring(declared);
+            let mut out = run(dir.path(), &[&a]);
+            assert!(out.ids().is_empty());
+            assert_eq!(records(&mut out), [(ID_A.as_str(), Reason::UndeclaredFact, None)]);
+        }
+    }
+
+    /// Item 4: a cataloger that fails contributes no claims.
+    #[test]
+    fn a_failed_cataloger_contributes_no_claims() {
+        let dir = tree(&[FILE_A]);
+        let a = Synthetic::new(ID_A, Behaviour::Fail).declaring(ClaimKind::Os);
+        let mut out = run(dir.path(), &[&a]);
+        let claims = out.take_claims();
+        assert!(claims.os.is_empty() && claims.all.is_empty());
+    }
+
+    /// Items 5, 6: a claims reader is handed the claims, of both kinds, of
+    /// the catalogers before it; any other cataloger is handed none.
+    #[test]
+    fn a_claims_reader_sees_the_claims_before_it_and_nobody_else_does() {
+        let dir = tree(&[FILE_A, FILE_B, FILE_C]);
+        let a = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let b = Synthetic::new(ID_B, Behaviour::EveryKind);
+        let c = Synthetic::new(ID_C, Behaviour::Entries).reading_claims();
+        let mut out = run(dir.path(), &[&a, &b, &c]);
+        assert_eq!(ends(&seen(&c)), ["owned", FILE_B, FILE_A]);
+        assert!(seen(&a).is_empty());
+        assert!(seen(&b).is_empty(), "a cataloger that does not read claims was handed some");
+        assert!(records(&mut out).is_empty());
+        // The reader's view is what the scan ends with.
+        assert_eq!(seen(&c), out.take_claims().all);
+    }
+
+    /// Items 7, 10: a claims reader runs without a lost producer's claims,
+    /// keeps its output, and is recorded once for that producer.
+    #[test]
+    fn a_lost_claim_producer_is_recorded_against_each_reader() {
+        let dir = tree(&[FILE_A, FILE_B, FILE_C]);
+        let a = Synthetic::new(ID_A, Behaviour::Fail).declaring(ClaimKind::Os);
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let c = Synthetic::new(ID_C, Behaviour::Entries).reading_claims();
+        let mut out = run(dir.path(), &[&a, &b, &c]);
+        assert_eq!(names(&out.take_entries(ID_B)), ["waybill-fixture-b-0"]);
+        assert_eq!(names(&out.take_entries(ID_C)), ["waybill-fixture-c-0"]);
+        assert!(seen(&b).is_empty());
+        assert_eq!(
+            records(&mut out),
+            [
+                (ID_A.as_str(), Reason::UnsupportedLockfileVersion, None),
+                (ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str())),
+                (ID_C.as_str(), Reason::InputUnavailable, Some(ID_A.as_str())),
+            ]
+        );
+    }
+
+    /// Item 10: a lost cataloger that does not declare claims is not an
+    /// input of a claims reader.
+    #[test]
+    fn a_lost_cataloger_that_does_not_claim_is_not_recorded_against_a_reader() {
+        let dir = tree(&[FILE_A, FILE_B]);
+        let a = Synthetic::new(ID_A, Behaviour::Fail);
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let mut out = run(dir.path(), &[&a, &b]);
+        assert_eq!(records(&mut out), [(ID_A.as_str(), Reason::UnsupportedLockfileVersion, None)]);
+    }
+
+    /// Item 11: a claiming cataloger that is not in the list is not a lost
+    /// producer.
+    #[test]
+    fn a_reader_with_no_producer_listed_records_nothing() {
+        let dir = tree(&[FILE_B]);
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let mut out = run(dir.path(), &[&b]);
+        assert!(records(&mut out).is_empty());
+        assert!(seen(&b).is_empty());
+    }
+
+    /// A healthy producer and reader record nothing.
+    #[test]
+    fn a_healthy_producer_and_reader_record_nothing() {
+        let dir = tree(&[FILE_A, FILE_B]);
+        let a = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let mut out = run(dir.path(), &[&a, &b]);
+        assert!(records(&mut out).is_empty());
+        assert_eq!(ends(&seen(&b)), ["owned", FILE_A]);
     }
 }

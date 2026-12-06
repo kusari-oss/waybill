@@ -1,0 +1,390 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2?arch=amd64&distro=debian-12",
+      "cpe": "cpe:2.3:a:debian:waybill-fixture-deb-dep:0.5-2:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-deb-dep",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:debian:waybill-fixture-deb-dep:0.5-2:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-deb-dep:waybill-fixture-deb-dep:0.5-2:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"var/lib/dpkg/status\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:source-package",
+          "value": "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2?arch=source&distro=debian-12"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2?arch=amd64&distro=debian-12",
+      "supplier": {
+        "name": "Waybill Fixture <fixture@example.invalid>"
+      },
+      "type": "library",
+      "version": "0.5-2"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/waybill-fixture-deb@1.2.3-1?arch=amd64&distro=debian-12",
+      "cpe": "cpe:2.3:a:debian:waybill-fixture-deb:1.2.3-1:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-deb",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:debian:waybill-fixture-deb:1.2.3-1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-deb:waybill-fixture-deb:1.2.3-1:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"var/lib/dpkg/status\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:source-package",
+          "value": "pkg:deb/debian/waybill-fixture-deb@1.2.3-1?arch=source&distro=debian-12"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:deb/debian/waybill-fixture-deb@1.2.3-1?arch=amd64&distro=debian-12",
+      "supplier": {
+        "name": "Waybill Fixture <fixture@example.invalid>"
+      },
+      "type": "library",
+      "version": "1.2.3-1"
+    },
+    {
+      "bom-ref": "pkg:maven/invalid.example.waybill/waybill-fixture-owned@1.0.0",
+      "cpe": "cpe:2.3:a:invalid.example.waybill:waybill-fixture-owned:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture-links/waybill-fixture-link.jar"
+          }
+        ]
+      },
+      "name": "waybill-fixture-owned",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:invalid.example.waybill:waybill-fixture-owned:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill:waybill-fixture-owned:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-owned:waybill-fixture-owned:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture-links/waybill-fixture-link.jar\"]"
+        },
+        {
+          "name": "waybill:co-owned-by",
+          "value": "package-db"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        }
+      ],
+      "purl": "pkg:maven/invalid.example.waybill/waybill-fixture-owned@1.0.0",
+      "supplier": {
+        "name": "invalid.example.waybill"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=0ecc06e28a6573ebeb912bf7102eb958195110c2dcfa576e9287b72ba8fe28af",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0ecc06e28a6573ebeb912bf7102eb958195110c2dcfa576e9287b72ba8fe28af"
+        }
+      ],
+      "name": "waybill-fixture-owned.jar",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"usr/share/java/waybill-fixture-owned.jar\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"usr/share/java/waybill-fixture-owned.jar\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=ad6746965e4d4ab4bb0acbd67dca5f35746f2bc1561bc03973a5a6c0c8cf2a05",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ad6746965e4d4ab4bb0acbd67dca5f35746f2bc1561bc03973a5a6c0c8cf2a05"
+        }
+      ],
+      "name": "waybill-fixture-tool-link",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture-links/waybill-fixture-tool-link\",\"usr/bin/waybill-fixture-tool\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"opt/waybill-fixture-links/waybill-fixture-tool-link\",\"usr/bin/waybill-fixture-tool\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2?arch=amd64&distro=debian-12",
+        "pkg:deb/debian/waybill-fixture-deb@1.2.3-1?arch=amd64&distro=debian-12"
+      ],
+      "dependencies": [
+        "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2?arch=amd64&distro=debian-12",
+        "pkg:deb/debian/waybill-fixture-deb@1.2.3-1?arch=amd64&distro=debian-12"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=0ecc06e28a6573ebeb912bf7102eb958195110c2dcfa576e9287b72ba8fe28af",
+        "pkg:generic/file-tier?content-sha256=ad6746965e4d4ab4bb0acbd67dca5f35746f2bc1561bc03973a5a6c0c8cf2a05"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:maven/invalid.example.waybill/waybill-fixture-owned@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=0ecc06e28a6573ebeb912bf7102eb958195110c2dcfa576e9287b72ba8fe28af",
+        "pkg:generic/file-tier?content-sha256=ad6746965e4d4ab4bb0acbd67dca5f35746f2bc1561bc03973a5a6c0c8cf2a05",
+        "pkg:maven/invalid.example.waybill/waybill-fixture-owned@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2?arch=amd64&distro=debian-12"
+    },
+    {
+      "dependsOn": [
+        "pkg:deb/debian/waybill-fixture-deb-dep@0.5-2?arch=amd64&distro=debian-12"
+      ],
+      "ref": "pkg:deb/debian/waybill-fixture-deb@1.2.3-1?arch=amd64&distro=debian-12"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=0ecc06e28a6573ebeb912bf7102eb958195110c2dcfa576e9287b72ba8fe28af"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=ad6746965e4d4ab4bb0acbd67dca5f35746f2bc1561bc03973a5a6c0c8cf2a05"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:maven/invalid.example.waybill/waybill-fixture-owned@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:deb/debian/waybill-fixture-deb@1.2.3-1?arch=amd64&distro=debian-12",
+        "pkg:generic/file-tier?content-sha256=0ecc06e28a6573ebeb912bf7102eb958195110c2dcfa576e9287b72ba8fe28af",
+        "pkg:generic/file-tier?content-sha256=ad6746965e4d4ab4bb0acbd67dca5f35746f2bc1561bc03973a5a6c0c8cf2a05",
+        "pkg:maven/invalid.example.waybill/waybill-fixture-owned@1.0.0"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      },
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":2,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":3}"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: maven"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

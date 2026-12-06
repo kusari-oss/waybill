@@ -93,6 +93,8 @@ pub(crate) fn build(
         rpm: &rpm_config,
         go: &go_options,
         distro_version: None,
+        os_id: None,
+        claims: crate::scan_fs::catalog::PathClaims::none(),
     })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 

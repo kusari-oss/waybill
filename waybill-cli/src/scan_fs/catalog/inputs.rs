@@ -13,7 +13,7 @@ use std::collections::HashSet;
 
 use super::facts::FactDecl;
 use super::failures::CatalogFailure;
-use super::{Cataloger, CatalogerId, Reason};
+use super::{Cataloger, CatalogerId, ClaimKind, Reason};
 
 /// One input: the fact `fact` as the cataloger `producer` returned it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +81,27 @@ pub(crate) fn admit<'c>(catalogers: &[&'c dyn Cataloger]) -> (Vec<&'c dyn Catalo
             let earlier = catalogers[..position].iter().any(|c| c.id() == input.producer);
             !earlier || !facts.insert(input.fact)
         });
+        // Spec 1696: a claims reader sees the claims of the catalogers
+        // before it, so every cataloger that claims is listed before it.
+        let late_claimer = cataloger
+            .reads_claims()
+            .then(|| catalogers[position + 1..].iter().find(|c| c.claims() != ClaimKind::None))
+            .flatten();
+        if let (None, Some(producer)) = (unmet, late_claimer) {
+            tracing::warn!(
+                cataloger = cataloger.id().as_str(),
+                producer = producer.id().as_str(),
+                "cataloger reads path claims and a cataloger that claims is listed after it; its results are not in the document",
+            );
+            rejected.push(CatalogFailure {
+                cataloger: cataloger.id().as_str(),
+                reason: Reason::RegistrationFailed,
+                file: None,
+                input: None,
+                ecosystems: cataloger.covers().to_vec(),
+            });
+            continue;
+        }
         let Some(input) = unmet else {
             admitted.push(*cataloger);
             continue;
@@ -198,5 +219,47 @@ mod tests {
         let (admitted, failures) = admit(&[&a, &b]);
         assert_eq!(ids(&admitted), [ID_A]);
         assert_eq!(rejected(&failures), [ID_B.as_str()]);
+    }
+
+    // ---- Spec 1696: claims (contracts/claims.md item 9) ----
+
+    #[test]
+    fn a_claims_reader_after_every_producer_is_admitted() {
+        let a = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let b = Synthetic::new(ID_B, Behaviour::EveryKind);
+        let c = Synthetic::new(ID_C, Behaviour::Entries).reading_claims();
+        let (admitted, failures) = admit(&[&a, &b, &c]);
+        assert_eq!(ids(&admitted), [ID_A, ID_B, ID_C]);
+        assert!(failures.is_empty());
+    }
+
+    #[test]
+    fn a_claims_reader_with_one_producer_after_it_is_rejected() {
+        let a = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let c = Synthetic::new(ID_C, Behaviour::EveryKind);
+        let (admitted, failures) = admit(&[&a, &b, &c]);
+        assert_eq!(ids(&admitted), [ID_A, ID_C]);
+        assert_eq!(rejected(&failures), [ID_B.as_str()]);
+    }
+
+    #[test]
+    fn a_claims_reader_with_no_producer_listed_is_admitted() {
+        let a = Synthetic::new(ID_A, Behaviour::Entries);
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let (admitted, failures) = admit(&[&b, &a]);
+        assert_eq!(ids(&admitted), [ID_B, ID_A]);
+        assert!(failures.is_empty());
+    }
+
+    /// Two claims readers do not reject each other.
+    #[test]
+    fn two_claims_readers_in_a_row_are_admitted() {
+        let a = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let b = Synthetic::new(ID_B, Behaviour::Entries).reading_claims();
+        let c = Synthetic::new(ID_C, Behaviour::Entries).reading_claims();
+        let (admitted, failures) = admit(&[&a, &b, &c]);
+        assert_eq!(ids(&admitted), [ID_A, ID_B, ID_C]);
+        assert!(failures.is_empty());
     }
 }
