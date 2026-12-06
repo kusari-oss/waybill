@@ -7,6 +7,12 @@
       "assemblies": [
         "bdb-only@0.0.0"
       ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "bdb-only@0.0.0"
+      ]
     }
   ],
   "dependencies": [
@@ -49,6 +55,10 @@
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"go_binary\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"maven\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"rpm\",\"file\":\"var/lib/rpm/Packages\",\"reason\":\"unsupported-database-format\"}]"
+      },
+      {
         "name": "waybill:os-release-missing-fields",
         "value": "[\"ID\",\"VERSION_ID\"]"
       },
@@ -70,7 +80,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "unknown"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "cataloger-input-unsupported: rpm; cataloger-input-unavailable: go_binary, maven"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

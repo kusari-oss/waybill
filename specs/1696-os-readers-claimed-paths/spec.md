@@ -153,7 +153,7 @@ A contributor adding a reader for another package database writes the reader and
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: Every baseline of FR-005 is byte-identical after the change in all three formats, with the same set of warnings. The trees of FR-019 match their predictions in every field predicted.
-- **SC-002**: The format goldens pass unchanged, and all 87 corpus goldens, regenerated on CI from the branch, are byte-identical to the committed ones.
+- **SC-002**: The format goldens pass unchanged except the rpm one, whose fixture is a Berkeley DB database with no sqlite one and which changes as FR-017a says (found by the gate, `measurements/predictions.md`); and all 87 corpus goldens, regenerated on CI from the branch, are byte-identical to the committed ones.
 - **SC-003**: The number of readers called by hand from the central function drops by the number FR-001 says this slice moves, and the reachability test fails if any returns.
 - **SC-004**: In a scan where one OS-package reader is made to fail, the document names maven and go_binary as having run without that reader's input, in all three formats, and both kept their output.
 - **SC-005**: Three scans of each baseline tree give identical results.

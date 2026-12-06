@@ -68,6 +68,14 @@
     {
       "annotationType": "other",
       "creationInfo": "_:creation-info",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5/anno-A7P6QUN7D5YUFXD6",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"rpm\\\",\\\"file\\\":\\\"var/lib/rpm/Packages\\\",\\\"reason\\\":\\\"unsupported-database-format\\\"}]\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5/anno-CUCW44FV3BSQOJDG",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-kprobe-attach-failures\",\"value\":\"[]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5",
@@ -77,7 +85,7 @@
       "annotationType": "other",
       "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5/anno-EFHKOK3QW4IMEQS4",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"complete\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"unknown\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5",
       "type": "Annotation"
     },
@@ -118,6 +126,14 @@
       "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5/anno-MPVYNDEK6GNLRLCD",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cisa-2026-lifecycle\",\"value\":\"after-build\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "_:creation-info",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5/anno-MVSJNKJPCFZTHVYE",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-input-unsupported: rpm; cataloger-input-unavailable: go_binary, maven\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5",
       "type": "Annotation"
     },

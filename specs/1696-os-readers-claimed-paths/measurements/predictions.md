@@ -69,6 +69,12 @@ None in a predicted field. Two things in the first test run were mistakes in the
 - The test's expected C255 listed the reader's own record first. C255 is ordered by cataloger name, as the prediction says, so `opkg` and `rpm` sort after `go_binary` and `maven`. The expectation is sorted now.
 - The absent-database tree first held an unowned binary, and a tree with one is `partial` at the base commit too (`transitive-edges-unresolvable: generic`, seen in the `dpkg` baseline). The tree now holds no binary and is `complete`.
 
+## A file the predictions did not name
+
+The first run of the full gate failed three tests: `cdx_regression_rpm` and the two `rpm_byte_identity` tests. The format golden for rpm (`tests/fixtures/golden/{cyclonedx,spdx-2.3,spdx-3}/rpm.*`) scans the fixture `rpm/bdb-only`: a Berkeley DB database and no sqlite one. That is P8's tree, and the golden had held a document with no package and `complete`.
+
+The content is what P8 predicts, field for field: C255 with `{rpm, unsupported-database-format, var/lib/rpm/Packages}` and the two `input-unavailable` records, `waybill:graph-completeness: unknown`, the reason `cataloger-input-unsupported: rpm; cataloger-input-unavailable: go_binary, maven`, and an `unknown` composition for the root's dependency list. Nothing else in the three files differs. What was not predicted is that a committed golden was such a tree; the spec's SC-002 said the format goldens pass unchanged, and is corrected. The three files were regenerated (`WAYBILL_UPDATE_{CDX,SPDX,SPDX3}_GOLDENS=1`), 11 tests each.
+
 ## Not predicted, seen
 
 - The rpm reader's own WARN (`rpmdb.sqlite could not be read…`, or the Berkeley DB one) appears twice where it appeared three times: the claims pass no longer runs after a failed read. The dispatcher's WARN is added.
