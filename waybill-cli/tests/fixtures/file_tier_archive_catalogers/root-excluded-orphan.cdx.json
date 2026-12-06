@@ -136,7 +136,7 @@
       },
       {
         "name": "waybill:exclude-path",
-        "value": "private<root>"
+        "value": "<root>"
       },
       {
         "name": "waybill:trace-integrity-ring-buffer-overflows",

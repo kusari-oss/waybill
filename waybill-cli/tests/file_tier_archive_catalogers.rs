@@ -176,6 +176,9 @@ fn scan(target: Target<'_>, how: How<'_>) -> Run {
         .env_remove("WAYBILL_INCLUDE_TEST_BINARIES")
         .env_remove("WAYBILL_NO_BINARY_SCAN")
         .env_remove("WAYBILL_FINGERPRINTS_CORPUS")
+        // CI sets these; an error would then carry a stack backtrace.
+        .env_remove("RUST_BACKTRACE")
+        .env_remove("RUST_LIB_BACKTRACE")
         .env("PATH", out.path())
         .envs(how.env.iter().copied())
         .arg("--offline")
@@ -184,8 +187,16 @@ fn scan(target: Target<'_>, how: How<'_>) -> Run {
     match target {
         Target::Path(root) => {
             cmd.arg("--path").arg(root);
-            masks.push(std::fs::canonicalize(root).unwrap().to_str().unwrap().to_string());
-            masks.push(root.to_str().unwrap().to_string());
+            // Each spelling with and without its leading `/`: the
+            // `waybill:exclude-path` record stores an absolute pattern
+            // stripped of it. The real path first, so a given path that is
+            // a suffix of it (macOS: `/var` under `/private/var`) does not
+            // mask half of it.
+            for path in [std::fs::canonicalize(root).unwrap(), root.to_path_buf()] {
+                let text = path.to_str().unwrap().to_string();
+                masks.push(text.clone());
+                masks.push(text.trim_start_matches('/').to_string());
+            }
         }
         Target::Image(image) => {
             cmd.arg("--image").arg(image);

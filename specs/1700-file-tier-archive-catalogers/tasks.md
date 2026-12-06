@@ -144,9 +144,9 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T040 Privacy check of every added line and file name. No host path goes in a committed file, and `git diff 890c212 -- Cargo.lock '*Cargo.toml'` must be empty (FR-018).
 - [X] T041 Run the gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md), then read `target/gate/prepr.log`.
 - [X] T042 Open the PR (Refs #1483) and wait for every CI lane.
-- [ ] T043 Corpus: run `gh workflow run public-corpus.yml -f branch=1700-file-tier-archive-catalogers -f regen_goldens=true`. Verify `Scanned commit:`, `cmp` all corpus goldens, and post the result on the PR.
+- [X] T043 Corpus: run `gh workflow run public-corpus.yml -f branch=1700-file-tier-archive-catalogers -f regen_goldens=true`. Verify `Scanned commit:`, `cmp` all corpus goldens, and post the result on the PR.
 - [X] T044 File the found-not-changed issues the measurement confirmed (research R7: D3's counters, the rescan's exclusions), with synthetic repros and the attribution line.
-- [ ] T045 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1700-file-tier-archive-catalogers`.
+- [X] T045 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1700-file-tier-archive-catalogers`.
 
 ## Dependencies
 
@@ -167,3 +167,26 @@ No source file under `waybill-cli/src` changes in this phase.
 ## Implementation strategy
 
 US1 is the whole change; US2 to US4 check and record it. One gate, one PR. If T004 or T006 stops the work, nothing after it starts, and the spec is narrowed.
+
+## As done
+
+Each task's claim was checked against the tree. Where the work differs from the task's text:
+
+- **T004, T006.** Neither stop condition was met: D6 holds structurally (an archive's scratch directory is deleted before the scan's own file tier runs), and D1, D2 and D5 cannot change a document.
+- **T005.** Four of five predictions matched. The fifth did not: a scan of an unreadable root exits 0 and claims `complete` with no record. That loss is not either tier's, so it is filed (#1879), not recorded here. The no-scratch path was reachable with a read-only `TMPDIR` and leaves only the descent's warning, so it is a real baseline (`no-scratch`), not the unit-test fallback.
+- **T009.** 22 scanned trees. Two were added beyond the list: `tar-top-orphan` and `no-binary-scan-all-tar-top`, after the first baselines showed that a tar under `dist/` (a build directory) is not walked by the file tier at all. `tar-nested` was added beside `tar-nested-too-deep`. The image tree uses `tests/common/synthetic_image.rs`.
+- **T011.** The largest cached corpus checkout gives the file tier 226 files (`node_modules/` is excluded), so both timing trees are synthetic: 20,000 files under `full`, and one tar of 4,000 members.
+- **T014, T015.** Four default option values (`rpm_file::CONFIG_DEFAULT`, `golang::GO_OPTIONS_OFF`, `gradle::OPTIONS_OFF`, `helm::HELM_OPTIONS_OFF`) were `#[cfg(test)]`; the resolved-phase context uses them, so they are no longer test-only.
+- **T017.** Decided: an output with package entries or a main module is discarded whole, as `undeclared-fact`, as an undeclared fact or claim is. The contract and research R5 were corrected from "drops the component".
+- **T021.** `ScanRequest` is `Copy`. `scan_path`'s signature is unchanged, so its unit-test callers are untouched.
+- **T024.** The reachability tests also check the statement order in the scan command (mark, resolved phase, status) and that both sites append the resolved phase's failures (mutations M18 to M20).
+- **T025.** Two more tests were added after mutations M9 and M16 survived: an archive member's scan has no exclusions, and no scan-target name. Both pin today's behaviour (#1881 is about the first).
+- **T034.** 23 mutations, all caught. M5's and M23's first edits did not compile and were rewritten; M9 and M16 survived the first run and gained the tests above.
+- **T039.** The host was under load (load average about 10) and the base itself ran about 60% slower than in phase 2. So each comparison is within one alternating run, with a base-against-base run in the same conditions. The branch's median is inside the base's range every time.
+- **T041.** `10213 tests run: 10213 passed, 56 skipped`.
+- **T042.** CI's first run failed two tests in this spec's file, both in the harness:
+  - CI sets `RUST_BACKTRACE`, which appends a backtrace to the error text. The base would do the same. The test now clears it for the scan.
+  - The `waybill:exclude-path` value stores the root without its leading `/`, which the mask only half-caught on macOS and missed on Linux. The mask now covers that spelling, and the three `root-excluded-orphan` baselines change only in that masked value (`private<root>` became `<root>`).
+- **T043.** Run 47707880683, `scanned commit: c6d4e9b6`. 28 targets × 3 formats, 84 goldens, each `unchanged`. The other 3 JSON files under `public_corpus/` are `recall-truth.json` inputs, not scan output.
+- **T044.** Filed #1879 (an unreadable root claims complete), #1880 (counters omit skips inside archives) and #1881 (`--exclude-path` does not reach inside archives).
+- **T045.** `git merge-base --is-ancestor origin/main HEAD` holds.
