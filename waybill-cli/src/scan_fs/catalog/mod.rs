@@ -85,6 +85,76 @@ pub struct CatalogContext<'a> {
     /// Spec 1699: `--include-test-binaries` (the binary tier's skip of
     /// binaries under test-input directories).
     pub include_test_binaries: bool,
+    /// Spec 1700: the file tier's options (`--file-inventory` and its
+    /// companions), validated once before the scan.
+    pub file_tier: &'a crate::scan_fs::file_tier::FileTierOptions,
+    /// Spec 1700: what the scan holds when a [`Phase::Resolved`] cataloger
+    /// runs. Empty in the tree phase.
+    pub resolved: &'a ResolvedSet<'a>,
+}
+
+impl<'a> CatalogContext<'a> {
+    /// The context of a resolved-phase run (spec 1700). Only the four
+    /// values a resolved-phase cataloger reads are taken; every
+    /// tree-phase field holds its default, which no resolved-phase
+    /// cataloger reads.
+    pub(crate) fn for_resolved_phase(
+        root: &'a Path,
+        exclude_set: &'a ExclusionSet,
+        file_tier: &'a crate::scan_fs::file_tier::FileTierOptions,
+        resolved: &'a ResolvedSet<'a>,
+    ) -> Self {
+        CatalogContext {
+            root,
+            include_dev: false,
+            scan_mode: crate::scan_fs::ScanMode::Path,
+            include_declared_deps: false,
+            scan_target_name: None,
+            exclude_set,
+            no_binary_scan: None,
+            gradle: &crate::scan_fs::package_db::gradle::OPTIONS_OFF,
+            offline: false,
+            include_vendored: false,
+            inputs: &inputs::Inputs::NONE,
+            rpm: &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT,
+            go: &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF,
+            helm: &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF,
+            distro_version: None,
+            os_id: None,
+            claims: PathClaims::none(),
+            os_claims: PathClaims::none(),
+            include_test_binaries: false,
+            file_tier,
+            resolved,
+        }
+    }
+}
+
+/// When a cataloger is finalized (spec 1700).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Phase {
+    /// After the shared walk, inside the scan's outer function, with the
+    /// other package readers. Every cataloger before spec 1700.
+    Tree,
+    /// After the components it depends on exist, with them in
+    /// [`CatalogContext::resolved`]: after the scan command's passes, and
+    /// after each opened archive's scan. Its output holds components and
+    /// facts only, and no main module.
+    Resolved,
+}
+
+/// What the scan holds at a resolved-phase run (spec 1700).
+pub struct ResolvedSet<'a> {
+    /// The components in hand.
+    pub components: &'a [ResolvedComponent],
+    /// Paths accounted for without a component: the binaries the binary
+    /// tier skipped as test inputs (C223).
+    pub accounted: &'a [PathBuf],
+}
+
+impl ResolvedSet<'static> {
+    /// Nothing: the tree phase.
+    pub const EMPTY: ResolvedSet<'static> = ResolvedSet { components: &[], accounted: &[] };
 }
 
 /// Paths a cataloger claims as owned by what it found, so later tiers do
@@ -173,8 +243,7 @@ impl CatalogOutput {
     }
 
     /// Resolved components and the relationships among them, for a
-    /// producer that builds them directly.
-    #[allow(dead_code)] // produced by test catalogers until #1483 slice 3
+    /// producer that builds them directly (the file tier, spec 1700).
     pub(crate) fn with_components(
         mut self,
         components: Vec<ResolvedComponent>,
@@ -357,6 +426,12 @@ pub(crate) trait Cataloger: Send + Sync {
     /// Constant, and unique among registered catalogers.
     fn id(&self) -> CatalogerId;
 
+    /// When it is finalized (spec 1700). A cataloger listed for the other
+    /// phase is not run, and is recorded as `registration-failed`.
+    fn phase(&self) -> Phase {
+        Phase::Tree
+    }
+
     /// The PURL types this cataloger inventories. When it fails, the
     /// document withholds the completeness claim for each (spec 1692,
     /// FR-008): a failed cataloger returned no entries to infer them from.
@@ -395,4 +470,57 @@ pub(crate) trait Cataloger: Send + Sync {
         ctx: &CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<CatalogOutput, CatalogError>;
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1700_tests {
+    use super::*;
+
+    /// Spec 1700: the resolved phase's context carries exactly what it was
+    /// given, and every tree-phase field holds its default. The
+    /// destructure has no `..`, so a field added later must be named here.
+    #[test]
+    fn s1700_the_resolved_phase_context_holds_only_what_it_was_given() {
+        let exclude = ExclusionSet::default();
+        let options = crate::scan_fs::file_tier::FileTierOptions::OFF;
+        let held = [crate::scan_fs::catalog::testing::component("one")];
+        let accounted = [PathBuf::from("t/x")];
+        let resolved = ResolvedSet { components: &held, accounted: &accounted };
+        let ctx = CatalogContext::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved);
+        let CatalogContext {
+            root,
+            include_dev,
+            scan_mode,
+            include_declared_deps,
+            scan_target_name,
+            exclude_set,
+            no_binary_scan,
+            gradle,
+            offline,
+            include_vendored,
+            inputs,
+            rpm,
+            go,
+            helm,
+            distro_version,
+            os_id,
+            claims,
+            os_claims,
+            include_test_binaries,
+            file_tier,
+            resolved: got,
+        } = ctx;
+        assert_eq!(root, Path::new("/waybill-fixture-root"));
+        assert!(std::ptr::eq(exclude_set, &exclude) && std::ptr::eq(file_tier, &options));
+        assert_eq!((got.components.len(), got.accounted.len()), (1, 1));
+        assert!(!include_dev && !include_declared_deps && !offline && !include_vendored && !include_test_binaries);
+        assert_eq!(scan_mode, crate::scan_fs::ScanMode::Path);
+        assert!(scan_target_name.is_none() && no_binary_scan.is_none() && distro_version.is_none() && os_id.is_none());
+        assert!(inputs.items.is_empty() && claims.is_empty() && os_claims.is_empty());
+        assert!(std::ptr::eq(gradle, &crate::scan_fs::package_db::gradle::OPTIONS_OFF));
+        assert!(std::ptr::eq(rpm, &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT));
+        assert!(std::ptr::eq(go, &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF));
+        assert!(std::ptr::eq(helm, &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF));
+    }
 }

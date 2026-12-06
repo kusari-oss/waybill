@@ -81,30 +81,30 @@ No source file under `waybill-cli/src` changes in this phase.
 **Goal**: both parts run behind the interface, and every document is unchanged.
 **Independent test**: every baseline is byte-identical.
 
-- [ ] T014 [US1] Add `Phase { Tree, Resolved }` and `Cataloger::phase()` (default `Tree`) in `waybill-cli/src/scan_fs/catalog/mod.rs`. Add `ResolvedSet { components, accounted }` with `ResolvedSet::EMPTY`, and the context fields `resolved` and `file_tier`. Update every place a context is built: `scan_fs/mod.rs`, `report/mod.rs`, the `package_db/mod.rs` tests and the `catalog/dispatch.rs` tests.
-- [ ] T015 [US1] Add `CatalogContext::for_resolved_phase(root, exclude_set, file_tier, resolved)` in `waybill-cli/src/scan_fs/catalog/mod.rs`. The tree-phase fields take their defaults. Add a unit test that destructures the context and names each defaulted field.
-- [ ] T016 [US1] Phase check in `waybill-cli/src/scan_fs/catalog/inputs.rs`: `admit` takes the phase it admits for and rejects a cataloger of the other phase with `registration-failed`. Add unit tests `s1700_*` for both directions.
-- [ ] T017 [US1] Add `dispatch::run_resolved(catalogers, ctx) -> Result<CatalogOutputs, CatalogError>` in `waybill-cli/src/scan_fs/catalog/dispatch.rs`. It runs `admit` for `Resolved`, builds the registry with no walk, and calls `finalize_all`. Decide, and record in the contract, what an output carrying entries does in this phase. Add unit tests `s1700_*` covering:
+- [X] T014 [US1] Add `Phase { Tree, Resolved }` and `Cataloger::phase()` (default `Tree`) in `waybill-cli/src/scan_fs/catalog/mod.rs`. Add `ResolvedSet { components, accounted }` with `ResolvedSet::EMPTY`, and the context fields `resolved` and `file_tier`. Update every place a context is built: `scan_fs/mod.rs`, `report/mod.rs`, the `package_db/mod.rs` tests and the `catalog/dispatch.rs` tests.
+- [X] T015 [US1] Add `CatalogContext::for_resolved_phase(root, exclude_set, file_tier, resolved)` in `waybill-cli/src/scan_fs/catalog/mod.rs`. The tree-phase fields take their defaults. Add a unit test that destructures the context and names each defaulted field.
+- [X] T016 [US1] Phase check in `waybill-cli/src/scan_fs/catalog/inputs.rs`: `admit` takes the phase it admits for and rejects a cataloger of the other phase with `registration-failed`. Add unit tests `s1700_*` for both directions.
+- [X] T017 [US1] Add `dispatch::run_resolved(catalogers, ctx) -> Result<CatalogOutputs, CatalogError>` in `waybill-cli/src/scan_fs/catalog/dispatch.rs`. It runs `admit` for `Resolved`, builds the registry with no walk, and calls `finalize_all`. Decide, and record in the contract, what an output carrying entries does in this phase. Add unit tests `s1700_*` covering:
   - a synthetic resolved-phase cataloger that sees `ctx.resolved`;
   - one that fails recoverably, which is recorded in C255;
   - one that returns entries, handled as decided;
   - one that returns a component with a main-module marker: the component is dropped and C255 records `undeclared-fact` (research R5);
   - a scan-site failure beside an inferred root: the root stays, and no main module gains `waybill:root-uncontained-losses`. Control: the same failure from a tree-phase cataloger withdraws the root.
-- [ ] T018 [US1] Add `FileTierOptions` in `waybill-cli/src/scan_fs/file_tier/mod.rs`, built and validated once by a function that `waybill-cli/src/cli/scan_cmd.rs` calls before the scan. It keeps the error text of today's two validation errors byte for byte, with a unit test pinning both.
-- [ ] T019 [US1] In `waybill-cli/src/scan_fs/file_tier/mod.rs` and `walk_registry/mod.rs`, add `ReaderId::FILE_TIER` (wire id `file`), `FileTierCataloger` and the internal fact `WALKER_STATS`, listed in `catalog/facts.rs` `DECLARED_FACTS`. `finalize` follows research R4 step by step; `walk_file_tier` is not edited.
-- [ ] T020 [US1] Add `builtin::RESOLVED_CATALOGERS = [&FileTierCataloger]` in `waybill-cli/src/scan_fs/catalog/builtin.rs`, with a unit test that it is not in `BUILTIN_CATALOGERS` or `SCAN_CATALOGERS` and that `admit` for `Resolved` accepts the list.
-- [ ] T021 [US1] Add `ScanRequest` (named fields for `scan_path`'s 13 arguments, `budget`, `file_tier`) and `ScanRequest::for_member()` in `waybill-cli/src/scan_fs/mod.rs`. Add `scan_fs::scan(&ScanRequest)`, which runs `scan_path` then `archive::descend` with `Rescan` = `scan_member`. Add `scan_member`, which runs `scan_path(for_member())`, then `run_resolved` over the member result, appends the components, takes `WALKER_STATS` and drops it with the D3 comment, and appends failures to the member's `cataloger_failures`. `scan_path`'s signature does not change.
-- [ ] T022 [US1] In `waybill-cli/src/cli/scan_cmd.rs`:
+- [X] T018 [US1] Add `FileTierOptions` in `waybill-cli/src/scan_fs/file_tier/mod.rs`, built and validated once by a function that `waybill-cli/src/cli/scan_cmd.rs` calls before the scan. It keeps the error text of today's two validation errors byte for byte, with a unit test pinning both.
+- [X] T019 [US1] In `waybill-cli/src/scan_fs/file_tier/mod.rs` and `walk_registry/mod.rs`, add `ReaderId::FILE_TIER` (wire id `file`), `FileTierCataloger` and the internal fact `WALKER_STATS`, listed in `catalog/facts.rs` `DECLARED_FACTS`. `finalize` follows research R4 step by step; `walk_file_tier` is not edited.
+- [X] T020 [US1] Add `builtin::RESOLVED_CATALOGERS = [&FileTierCataloger]` in `waybill-cli/src/scan_fs/catalog/builtin.rs`, with a unit test that it is not in `BUILTIN_CATALOGERS` or `SCAN_CATALOGERS` and that `admit` for `Resolved` accepts the list.
+- [X] T021 [US1] Add `ScanRequest` (named fields for `scan_path`'s 13 arguments, `budget`, `file_tier`) and `ScanRequest::for_member()` in `waybill-cli/src/scan_fs/mod.rs`. Add `scan_fs::scan(&ScanRequest)`, which runs `scan_path` then `archive::descend` with `Rescan` = `scan_member`. Add `scan_member`, which runs `scan_path(for_member())`, then `run_resolved` over the member result, appends the components, takes `WALKER_STATS` and drops it with the D3 comment, and appends failures to the member's `cataloger_failures`. `scan_path`'s signature does not change.
+- [X] T022 [US1] In `waybill-cli/src/cli/scan_cmd.rs`:
   - replace the `scan_path` call, the closure and the `descend` call with one `scan_fs::scan` call;
   - replace the file tier at the old point with `run_resolved` over `ResolvedSet { &components, &binary_test_inputs_skipped }`, taking `WALKER_STATS` into `file_inventory_stats` and appending failures to `cataloger_failures`;
   - move `lost_reader_status` after it;
   - delete the second copy of the mode parsing and settings.
-- [ ] T023 [US1] Run the baselines and every test T007 named. Every document must be byte-identical. Compare each change in logs or error text with its prediction. Record any mismatch in `measurements/predictions.md` before editing anything to fit.
-- [ ] T024 [US1] FR-014 and FR-010, in `waybill-cli/tests/cataloger_reachability.rs`. Each search has a control built from the base commit's lines:
+- [X] T023 [US1] Run the baselines and every test T007 named. Every document must be byte-identical. Compare each change in logs or error text with its prediction. Record any mismatch in `measurements/predictions.md` before editing anything to fit.
+- [X] T024 [US1] FR-014 and FR-010, in `waybill-cli/tests/cataloger_reachability.rs`. Each search has a control built from the base commit's lines:
   - search `scan_cmd.rs` for a call to `walk_file_tier`, `archive::descend` or `scan_fs::scan_path`;
   - search `scan_fs/` outside `archive/` for `descend(`;
   - search `scan_fs/file_tier/` and `scan_fs/archive/` for `env::var` reads beyond those T003 listed. The control is a fixture line with one added read.
-- [ ] T025 [US1] Tests in `waybill-cli/tests/file_tier_archive_catalogers.rs`:
+- [X] T025 [US1] Tests in `waybill-cli/tests/file_tier_archive_catalogers.rs`:
   - `repo report` on `tar-members` gives the saved output;
   - the invalid flag pair gives the saved message and status;
   - a tar whose member holds a reader-claimed file reports that file in neither the member's file tier nor the scan's (D6 in miniature).

@@ -1731,6 +1731,8 @@ fn read_all_with(
         claims: _,
         os_claims: _,
         include_test_binaries: _,
+        file_tier: _,
+        resolved: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -3081,6 +3083,8 @@ mod tests {
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
+            file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
+            resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
         })
         .unwrap();
 
@@ -3141,6 +3145,8 @@ Architecture: arm64
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
+            file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
+            resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
         })
         .unwrap();
 
@@ -3236,6 +3242,8 @@ o:waybill-fixture-ssl
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
+            file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
+            resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
         })
         .unwrap();
 
@@ -3311,6 +3319,8 @@ A:x86_64
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
+            file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
+            resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
         })
         .unwrap();
 
@@ -4370,6 +4380,8 @@ mod catalog_tests {
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
+            file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
+            resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
         }
     }
 

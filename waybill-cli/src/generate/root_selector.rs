@@ -1056,7 +1056,7 @@ pub(crate) fn apply_main_module_drop_or_demote(
 }
 
 #[inline]
-fn is_main_module(c: &ResolvedComponent) -> bool {
+pub(crate) fn is_main_module(c: &ResolvedComponent) -> bool {
     c.extra_annotations
         .get(COMPONENT_ROLE_KEY)
         .and_then(|v| v.as_str())
@@ -2171,6 +2171,26 @@ mod tests {
             let mut archived = module("crate", "pkgs/x.tar!/inner/Cargo.lock");
             archived.extra_annotations.insert(MANIFEST_DIR_KEY.to_string(), serde_json::json!(format!("path+file://{SCAN}")));
             assert_eq!(dir_of(&archived).as_deref(), Some("pkgs/x.tar!/inner"), "the hint is ignored");
+        }
+
+        /// Spec 1700 (research R5): the scan command marks main modules
+        /// before the resolved phase runs and appends that phase's
+        /// failures after, so a lost file tier leaves the inferred root.
+        /// Control: the same failure from a tree-phase cataloger, present
+        /// when the modules are marked, withdraws it.
+        #[test]
+        fn s1700_a_resolved_phase_failure_does_not_withdraw_the_root() {
+            let lost_file_tier = failure("file", Reason::UnreadableInput, None);
+            let mut failures: Vec<CatalogFailure> = Vec::new();
+            let comps = marked(vec![module("only", "sub/only/go.mod")], &failures);
+            failures.push(lost_file_tier.clone());
+            let r = select(&comps);
+            assert!(matches!(r.subject, ResolvedRootSubject::MainModule(0)), "{:?}", r.subject);
+            assert!(r.lost_catalogers.is_empty());
+            let comps = marked(vec![module("only", "sub/only/go.mod")], &[lost_file_tier]);
+            let r = select(&comps);
+            assert!(!matches!(r.subject, ResolvedRootSubject::MainModule(_)), "{:?}", r.subject);
+            assert_eq!(r.lost_catalogers, ["file"]);
         }
 
         #[test]

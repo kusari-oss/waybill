@@ -316,6 +316,98 @@ fn resolve_exact_purl_dep<'a>(
     (dep_name.starts_with("pkg:") && emitted_purls.contains(dep_name)).then_some(dep_name)
 }
 
+/// One scan's flags (spec 1700): [`scan_path`]'s arguments by name, and
+/// what [`scan`] adds (the archive budget, the file tier's options).
+#[derive(Clone, Copy)]
+pub struct ScanRequest<'a> {
+    pub root: &'a Path,
+    pub deb_codename: Option<&'a str>,
+    pub size_cap: u64,
+    pub read_package_db: bool,
+    pub deep_hash: bool,
+    pub include_dev: bool,
+    pub scan_mode: ScanMode,
+    pub include_declared_deps: bool,
+    pub scan_target_name: Option<&'a str>,
+    pub max_rpm_bytes: Option<u64>,
+    pub rpm_distro: Option<&'a str>,
+    pub exclude_set: &'a package_db::exclude_path::ExclusionSet,
+    pub no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    pub archive_budget: archive::Budget,
+    pub file_tier: &'a file_tier::FileTierOptions,
+}
+
+/// The empty exclusion set of an archive member's scan.
+static NO_EXCLUSIONS: std::sync::LazyLock<package_db::exclude_path::ExclusionSet> =
+    std::sync::LazyLock::new(package_db::exclude_path::ExclusionSet::default);
+
+impl<'a> ScanRequest<'a> {
+    /// The scan of an opened archive's directory (spec 1683, research R8):
+    /// the archive is not the subject, so there is no scan-target name, and
+    /// `--exclude-path` patterns, relative to the scan root, have nothing
+    /// inside it to match. Every other flag is the parent's.
+    pub(crate) fn for_member(&self, dir: &'a Path) -> ScanRequest<'a> {
+        ScanRequest { root: dir, scan_target_name: None, exclude_set: &NO_EXCLUSIONS, ..*self }
+    }
+
+    fn scan_path(&self) -> Result<ScanResult, ScanError> {
+        scan_path(
+            self.root,
+            self.deb_codename,
+            self.size_cap,
+            self.read_package_db,
+            self.deep_hash,
+            self.include_dev,
+            self.scan_mode,
+            self.include_declared_deps,
+            self.scan_target_name,
+            self.max_rpm_bytes,
+            self.rpm_distro,
+            self.exclude_set,
+            self.no_binary_scan,
+        )
+    }
+}
+
+/// Spec 1700: the scan's one entry point. The tree phase ([`scan_path`]),
+/// then the archive descent (spec 1683) over the archives the binary tier
+/// found, each member scanned by [`scan_member`]. The resolved phase of
+/// the scan itself runs later, after the scan command's passes
+/// (`catalog::dispatch::run_resolved`).
+pub fn scan(request: &ScanRequest<'_>) -> Result<ScanResult, ScanError> {
+    let mut result = request.scan_path()?;
+    let rescan = |dir: &Path| scan_member(request, dir);
+    archive::descend(&mut result, request.root, &request.archive_budget, &rescan);
+    Ok(result)
+}
+
+/// The scan of one opened archive's directory: the tree phase with the
+/// member's flags, then the resolved phase over what it found. Each member
+/// de-duplicates against its own components, because its scratch
+/// directory is gone before the scan's own resolved phase runs
+/// (`specs/1700-file-tier-archive-catalogers/measurements/resolved-sets.md`).
+fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, ScanError> {
+    let member = request.for_member(dir);
+    let mut result = member.scan_path()?;
+    let mut outputs = {
+        let resolved = catalog::ResolvedSet {
+            components: &result.components,
+            accounted: &result.binary_test_inputs_skipped,
+        };
+        let ctx = catalog::CatalogContext::for_resolved_phase(dir, member.exclude_set, member.file_tier, &resolved);
+        catalog::dispatch::run_resolved(catalog::builtin::RESOLVED_CATALOGERS, &ctx)
+            .map_err(|e| ScanError::PackageDb(package_db::PackageDbError::Catalog(e)))?
+    };
+    // D3: the scan's file-inventory counters count the scan's own walk;
+    // a member's are dropped, as they always were.
+    let _ = outputs.resolve(&file_tier::WALKER_STATS);
+    result.cataloger_failures.extend(outputs.take_failures());
+    let rest = outputs.finish();
+    result.components.extend(rest.components);
+    result.relationships.extend(rest.relationships);
+    Ok(result)
+}
+
 /// Walk `root`, hash matching artifact files, match each against the path
 /// resolver, optionally consult OS package databases, and return
 /// components + a real dependency graph. The caller (typically the
@@ -616,6 +708,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries,
+            file_tier: &file_tier::FileTierOptions::OFF,
+            resolved: &catalog::ResolvedSet::EMPTY,
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the

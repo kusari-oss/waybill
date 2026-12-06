@@ -116,6 +116,12 @@ pub(crate) static SCAN_CATALOGERS: std::sync::LazyLock<Vec<&'static dyn Cataloge
     all
 });
 
+/// Spec 1700: the resolved phase's catalogers, run by
+/// `dispatch::run_resolved` after the scan command's passes and after each
+/// opened archive's scan. Not in [`BUILTIN_CATALOGERS`] or
+/// [`SCAN_CATALOGERS`]: `admit` would reject them there.
+pub(crate) const RESOLVED_CATALOGERS: &[&dyn Cataloger] = &[&crate::scan_fs::file_tier::FileTierCataloger];
+
 #[cfg(test)]
 mod tests {
     use super::*;

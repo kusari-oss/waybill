@@ -528,6 +528,28 @@ fn an_invalid_flag_pair_is_an_error() {
     assert!(!error.is_empty(), "control: the error is printed");
     check("invalid-flag-pair.stderr.txt", &(error.join("\n") + "\n"));
     check("invalid-flag-pair.status.txt", &format!("{}\n", run.status));
+    // Spec 1700 (D5, predicted): the pair is refused before the scan runs.
+    // At the base commit the whole scan ran first (21 INFO lines).
+    assert!(!run.stderr.contains("shared walker completed"), "the scan ran before the error:\n{}", run.stderr);
+    // Control: a valid scan of the same tree logs the walk.
+    let valid = scan(Target::Path(&root), with(&["--file-inventory", "orphan"]));
+    assert!(valid.stderr.contains("shared walker completed"), "control: the line is logged");
+}
+
+/// An unknown `--file-inventory` value is refused before the scan, with
+/// the text it has always had.
+#[test]
+fn an_unknown_mode_is_an_error() {
+    let (_d, root) = tree(inventory_tree);
+    let run = scan(Target::Path(&root), with(&["--file-inventory", "sideways"]));
+    assert!(!run.written);
+    assert_eq!(run.status, 1);
+    assert!(
+        run.stderr.contains(r#"--file-inventory expects one of: off, orphan, full, source-tree (got: "sideways")"#),
+        "{}",
+        run.stderr
+    );
+    assert!(!run.stderr.contains("shared walker completed"), "the scan ran before the error");
 }
 
 // ---------------------------------------------------------------------

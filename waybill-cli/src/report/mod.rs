@@ -98,6 +98,8 @@ pub(crate) fn build(
         claims: crate::scan_fs::catalog::PathClaims::none(),
         os_claims: crate::scan_fs::catalog::PathClaims::none(),
         include_test_binaries: false,
+        file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
+        resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
     })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 

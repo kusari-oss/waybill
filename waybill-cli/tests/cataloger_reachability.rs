@@ -537,3 +537,129 @@ fn the_1699_path_search_finds_the_call_there_was() {
     let base = "        let include_test_binaries = std::env::var(\"WAYBILL_INCLUDE_TEST_BINARIES\")";
     assert!(base.contains("\"WAYBILL_INCLUDE_TEST_BINARIES\""));
 }
+
+/// Spec 1700 (#1483 slice 3c-3): what the scan command called by hand
+/// until then.
+const SPEC_1700_SCAN_CMD_CALLS: &[&str] = &["scan_fs::scan_path(", "walk_file_tier(", "archive::descend("];
+
+/// Lines of `text` that are not comments and contain `needle`.
+fn code_lines<'t>(text: &'t str, needle: &str) -> Vec<&'t str> {
+    text.lines().filter(|l| !l.trim_start().starts_with("//") && l.contains(needle)).collect()
+}
+
+/// `text` up to its first `#[cfg(test)]`: the production part of a file
+/// whose tests are at its end.
+fn production(text: &str) -> &str {
+    text.split("#[cfg(test)]").next().unwrap()
+}
+
+fn scan_cmd_calls(text: &str) -> Vec<String> {
+    SPEC_1700_SCAN_CMD_CALLS.iter().flat_map(|n| code_lines(text, n)).map(str::to_string).collect()
+}
+
+/// Spec 1700 (FR-007, FR-014): the scan command calls neither the file
+/// tier's walker nor the descent, nor `scan_path`; the descent's one caller
+/// is the scan's entry point; and (FR-010) neither module reads an
+/// environment variable.
+#[test]
+fn the_file_tier_and_the_descent_are_not_called_around_the_interface() {
+    let scan_cmd = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
+    let calls = scan_cmd_calls(&scan_cmd);
+    assert!(calls.is_empty(), "the scan command calls around the interface:\n{}", calls.join("\n"));
+    let mut descend = Vec::new();
+    for (path, text) in sources() {
+        if path.starts_with(src().join("scan_fs/archive")) {
+            continue;
+        }
+        for line in code_lines(production(&text), "archive::descend(") {
+            descend.push(format!("{}: {}", path.display(), line.trim()));
+        }
+    }
+    assert_eq!(descend.len(), 1, "{descend:?}");
+    assert!(descend[0].contains("scan_fs/mod.rs"), "{descend:?}");
+    for dir in ["scan_fs/file_tier", "scan_fs/archive"] {
+        let mut files = Vec::new();
+        rust_files(&src().join(dir), &mut files);
+        for f in files {
+            let text = std::fs::read_to_string(&f).unwrap();
+            let reads = code_lines(production(&text), "env::var");
+            assert!(reads.is_empty(), "{} reads the environment: {reads:?}", f.display());
+        }
+    }
+}
+
+/// Control: the search finds each call the scan command made at the base
+/// commit (`890c212`, `cli/scan_cmd.rs`; copied from it), and the
+/// environment search finds an added read.
+#[test]
+fn the_1700_search_finds_the_calls_there_were() {
+    let base = [
+        "    let mut scan_result = scan_fs::scan_path(",
+        "            let mut result = scan_fs::scan_path(",
+        "                let (entries, _stats) = scan_fs::file_tier::walker::walk_file_tier(dir, &cfg);",
+        "        scan_fs::archive::descend(&mut scan_result, &root_path, &budget, &rescan);",
+        "            scan_fs::file_tier::walker::walk_file_tier(&root_path, &walker_cfg);",
+    ];
+    assert_eq!(scan_cmd_calls(&base.join("\n")).len(), 5);
+    for line in [
+        "    // `scan_fs::scan_path(` used to be called here",
+        "    let scan_result = scan_fs::scan(&scan_fs::ScanRequest {",
+        "            scan_fs::catalog::dispatch::run_resolved(scan_fs::catalog::builtin::RESOLVED_CATALOGERS, &ctx)?",
+    ] {
+        assert!(scan_cmd_calls(line).is_empty(), "{line}");
+    }
+    let added = "fn f() { let _ = std::env::var(\"WAYBILL_FIXTURE\"); }\n#[cfg(test)]\nmod tests {}";
+    assert_eq!(code_lines(production(added), "env::var").len(), 1);
+    assert!(code_lines(production("#[cfg(test)]\nfn t() { std::env::var(\"X\"); }"), "env::var").is_empty());
+}
+
+/// Spec 1700 (research R5): the scan command marks main modules before
+/// the resolved phase runs, so a resolved-phase failure cannot withdraw
+/// the root; and decides the exit status after it, so such a failure
+/// counts for `--fail-on-lost-reader`.
+#[test]
+fn the_resolved_phase_runs_after_the_marking_and_before_the_status() {
+    let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
+    let at = |needle: &str| {
+        let hits: Vec<usize> = text.match_indices(needle).map(|(i, _)| i).collect();
+        assert_eq!(hits.len(), 1, "{needle}: {hits:?}");
+        hits[0]
+    };
+    let mark = at("root_selector::mark_uncontained(");
+    let resolved = at("dispatch::run_resolved(");
+    let status = at("let exit_status = lost_reader_status(");
+    assert!(mark < resolved, "the resolved phase runs before the main modules are marked");
+    assert!(resolved < status, "the exit status is decided before the resolved phase");
+}
+
+/// Spec 1700 (US2, SC-004): the file tier's settings are built in one
+/// place. Control: two of each in the scan command at the base commit.
+#[test]
+fn the_file_tier_is_set_up_in_one_place() {
+    let needles = ["WalkerConfig {", "build_orphan_exclusion_globs(", "DedupeIndex::build("];
+    for needle in needles {
+        let mut hits = Vec::new();
+        for (path, text) in sources() {
+            for line in code_lines(production(&text), needle) {
+                if line.contains("fn build_orphan_exclusion_globs(") || line.contains("pub(crate) struct WalkerConfig") {
+                    continue;
+                }
+                hits.push(format!("{}: {}", path.display(), line.trim()));
+            }
+        }
+        assert_eq!(hits.len(), 1, "{needle}: {hits:#?}");
+        assert!(hits[0].contains("file_tier/mod.rs"), "{needle}: {hits:?}");
+    }
+    let base = [
+        "                let globs = scan_fs::file_tier::content_shape::build_orphan_exclusion_globs();",
+        "                    _ => scan_fs::file_tier::dedupe::DedupeIndex::build(&result.components)",
+        "                let cfg = scan_fs::file_tier::walker::WalkerConfig {",
+        "        let exclusion_globs = scan_fs::file_tier::content_shape::build_orphan_exclusion_globs();",
+        "            _ => scan_fs::file_tier::dedupe::DedupeIndex::build(&components)",
+        "        let walker_cfg = scan_fs::file_tier::walker::WalkerConfig {",
+    ]
+    .join("\n");
+    for needle in needles {
+        assert_eq!(code_lines(&base, needle).len(), 2, "control: {needle}");
+    }
+}
