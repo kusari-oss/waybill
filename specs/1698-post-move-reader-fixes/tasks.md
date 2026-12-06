@@ -76,9 +76,9 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T033 Mutations in `specs/1698-post-move-reader-fixes/measurements/mutate.py` (spec 1697's script as the model), results in `measurements/mutations.md`: the early return restored; the package-lock branch not skipped; no record returned; the record's file dropped; the dispatcher discarding the output; the dispatcher marking the cataloger lost; each arm of `lost_reader_status`; the status computed before the documents are written; the flag ignored; the variable ignored; the Erlang hint not set; the hint set to the `src` directory. Every survivor gets a test or a written reason
 - [X] T034 [P] `CHANGELOG.md` entry under `[Unreleased]`
 - [X] T035 [P] `CLAUDE.md` "Recent Changes" line, by hand (do not run `update-agent-context.sh`)
-- [ ] T036 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
-- [ ] T037 Privacy check of every added line and file name; no host path in a committed file; `git diff 5da4d0a5 -- Cargo.lock '*Cargo.toml'` is empty (FR-018)
-- [ ] T038 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`
+- [X] T036 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
+- [X] T037 Privacy check of every added line and file name; no host path in a committed file; `git diff 5da4d0a5 -- Cargo.lock '*Cargo.toml'` is empty (FR-018)
+- [X] T038 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`
 - [ ] T039 Open the PR (Refs #1848, #1850, #1866, #1483); wait for every CI lane
 - [ ] T040 Corpus: `gh workflow run public-corpus.yml -f branch=1698-post-move-reader-fixes -f regen_goldens=true`; verify `Scanned commit:`; `cmp` all 87 goldens; compare any difference with T006's prediction; post the result on the PR
 - [ ] T041 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1698-post-move-reader-fixes`
