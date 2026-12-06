@@ -16,23 +16,23 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the environment (commit, toolchain, OS, nextest version) in `specs/1700-file-tier-archive-catalogers/measurements/environment.md`.
-- [ ] T002 Build the base-commit binaries: debug for baselines, release for timing. Keep the release one as `target/release/waybill-base-1700` and note it in `measurements/environment.md`.
+- [X] T001 Record the environment (commit, toolchain, OS, nextest version) in `specs/1700-file-tier-archive-catalogers/measurements/environment.md`.
+- [X] T002 Build the base-commit binaries: debug for baselines, release for timing. Keep the release one as `target/release/waybill-base-1700` and note it in `measurements/environment.md`.
 
 ## Phase 2: Foundational — measure and save baselines at the base commit (blocks every story)
 
 No source file under `waybill-cli/src` changes in this phase.
 
-- [ ] T003 FR-001: write `measurements/inputs-outputs.md`.
+- [X] T003 FR-001: write `measurements/inputs-outputs.md`.
   - **File tier:** every value it reads at each of its two sites in `waybill-cli/src/cli/scan_cmd.rs` and where each comes from: flags, the components in hand, the skipped test inputs, `--image`, the exclusion set.
   - **Descent:** every value `archive::descend` and the rescan closure read, including the 13 `scan_path` arguments, with the two member differences marked.
   - **Outputs:** every output of each part and every document row it feeds (C91, C93 to C97, C156, C168, C223 as an input, C252), traced from `ScanArtifacts` to the emitters.
   - **Environment:** every environment variable read inside `scan_fs/file_tier/` and `scan_fs/archive/`.
   - **Callers:** whether `repo report` or `--split` reaches either part.
-- [ ] T004 FR-002: write `measurements/site-differences.md`. For each of research R1's differences D1 to D6, and any other found by diffing the two sites line by line, give either a tree on which it changes a document or the reason no tree can.
+- [X] T004 FR-002: write `measurements/site-differences.md`. For each of research R1's differences D1 to D6, and any other found by diffing the two sites line by line, give either a tree on which it changes a document or the reason no tree can.
   - Pin D6 by measurement: on a tar whose member holds a file a reader claims, count what the member's file tier de-duplicates against, and what it would report against the scan's post-pass set.
   - **Stop and report before any code if D6 does not hold, or if D1, D2 or D5 can change a document.**
-- [ ] T005 FR-003: write `measurements/losses.md`. Predict each loss path in writing first, then check it:
+- [X] T005 FR-003: write `measurements/losses.md`. Predict each loss path in writing first, then check it:
   - no scratch directory (point `TMPDIR` at a non-writable directory; if that cannot be made to fail, say so and fall back to a unit test of `descend` with no scratch);
   - an extraction that fails;
   - a member rescan that returns an error;
@@ -46,14 +46,14 @@ No source file under `waybill-cli/src` changes in this phase.
   - `--no-package-db` with a tar.
   
   For each, give the tree and what the document and log say today. State whether any whole loss exists that the document does not record.
-- [ ] T006 FR-004: write `measurements/resolved-sets.md`. For each site, list which components the file tier de-duplicates against: the statement it runs after, the passes before it, and the components and accounted paths on one tree with a tar. Confirm or refute research R2's decision. **Stop and report if it is refuted.**
-- [ ] T007 Search `waybill-cli/tests/fixtures` (format goldens, `public_corpus/`, per-spec baselines) for documents holding file-tier components (C91 `file`) or C252, and list them with counts in `measurements/baseline.md`. Search spec 1683's and milestone 133's tests for a reusable tree of each kind in research R8.
-- [ ] T008 Write the tree and tar builders and the scan helper in `waybill-cli/tests/file_tier_archive_catalogers.rs`.
+- [X] T006 FR-004: write `measurements/resolved-sets.md`. For each site, list which components the file tier de-duplicates against: the statement it runs after, the passes before it, and the components and accounted paths on one tree with a tar. Confirm or refute research R2's decision. **Stop and report if it is refuted.**
+- [X] T007 Search `waybill-cli/tests/fixtures` (format goldens, `public_corpus/`, per-spec baselines) for documents holding file-tier components (C91 `file`) or C252, and list them with counts in `measurements/baseline.md`. Search spec 1683's and milestone 133's tests for a reusable tree of each kind in research R8.
+- [X] T008 Write the tree and tar builders and the scan helper in `waybill-cli/tests/file_tier_archive_catalogers.rs`.
   - **The helper captures:** three formats, WARN lines as a sorted set, and the exit status.
   - **Run conditions:** `--offline`, a temporary `HOME`, a fixed timestamp, the placeholder version, and a named root.
   - **Masks:** the scan root and the archive scratch directory.
   - **Saving:** an update switch saves to `waybill-cli/tests/fixtures/file_tier_archive_catalogers/`.
-- [ ] T009 Write the trees (research R8) in `waybill-cli/tests/file_tier_archive_catalogers.rs`:
+- [X] T009 Write the trees (research R8) in `waybill-cli/tests/file_tier_archive_catalogers.rs`:
   - `inventory-off`, `inventory-orphan`, `inventory-full`, `inventory-source-tree`, `inventory-source-tree-restricted`;
   - `tar-members` and `tar-members-orphan`, each holding a manifest, a binary, an unclaimed file, and a file a reader claims;
   - `tar-over-bytes`, `tar-over-members`, `tar-nested-too-deep`, `tar-budget-zero`;
@@ -64,15 +64,15 @@ No source file under `waybill-cli/src` changes in this phase.
   - `no-scratch`, if T005 found a way to reach it.
   
   Also save `repo report` output on `tar-members`, and the error text and exit status of an invalid flag pair (`--file-inventory-source-shapes` with `orphan`).
-- [ ] T010 FR-006: save the baselines at the base commit, then re-run without the update switch. Write `measurements/baseline.md`: the trees, the masks, and what each tree shows. Confirm three scans give identical output and the three formats hold the same packages and files.
-- [ ] T011 FR-005, research R8: write `measurements/timing.sh`. It alternates five runs each on two trees: the largest cached corpus checkout under `--file-inventory=full` (chosen by counting files), and a synthetic tree it writes with one tar of many members, under `orphan`. Run it base against base to get the run-to-run spread, and record the minimum, median and maximum in `measurements/timing.md`.
-- [ ] T012 Write `measurements/predictions.md` before any code.
+- [X] T010 FR-006: save the baselines at the base commit, then re-run without the update switch. Write `measurements/baseline.md`: the trees, the masks, and what each tree shows. Confirm three scans give identical output and the three formats hold the same packages and files.
+- [X] T011 FR-005, research R8: write `measurements/timing.sh`. It alternates five runs each on two trees: the largest cached corpus checkout under `--file-inventory=full` (chosen by counting files), and a synthetic tree it writes with one tar of many members, under `orphan`. Run it base against base to get the run-to-run spread, and record the minimum, median and maximum in `measurements/timing.md`.
+- [X] T012 Write `measurements/predictions.md` before any code.
   - **Byte-identical:** every baseline document and every committed golden.
   - **Changed:**
     - one more INFO line per opened archive with a file inventory (D4), not in the warning sets;
     - the invalid flag pair fails before the scan, with the same message and status, and no WARN lines from a scan before it (D5).
   - **Any whole loss T005 found,** with its predicted document.
-- [ ] T013 Commit phase 2 (baselines, measurements, predictions) with no source change.
+- [X] T013 Commit phase 2 (baselines, measurements, predictions) with no source change.
 
 **Checkpoint**: D6 holds, every number is measured, and every change is predicted.
 
