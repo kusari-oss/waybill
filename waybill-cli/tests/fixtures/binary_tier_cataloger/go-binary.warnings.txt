@@ -1,0 +1,1 @@
+waybill::scan_fs::binary::scan: skipping binary parse path=<root>/app/waybill-fixture-goapp error=Unknown file magic

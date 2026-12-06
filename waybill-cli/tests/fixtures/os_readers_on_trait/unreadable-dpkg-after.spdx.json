@@ -29,7 +29,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"dpkg\\\",\\\"file\\\":\\\"var/lib/dpkg/status\\\",\\\"reason\\\":\\\"unreadable-input\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"}]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"dpkg\\\",\\\"file\\\":\\\"var/lib/dpkg/status\\\",\\\"reason\\\":\\\"unreadable-input\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"}]\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -41,7 +41,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"transitive-edges-unresolvable: generic, maven; cataloger-failed: dpkg; cataloger-input-unavailable: go_binary, maven\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"transitive-edges-unresolvable: generic, maven; cataloger-failed: dpkg; cataloger-input-unavailable: binary, go_binary, maven\"}"
     },
     {
       "annotationDate": "<masked>",

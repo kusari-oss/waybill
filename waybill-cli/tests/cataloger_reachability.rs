@@ -500,3 +500,40 @@ fn every_failure_reason_is_in_the_catalog_row() {
         assert!(row.contains(&format!("`{reason}`")), "{reason} is not in the C255 row");
     }
 }
+
+/// Spec 1699 (#1483 slice 3c-2): the binary tier's entry point, called by
+/// `scan_path` until then.
+const SPEC_1699_CALL_PATHS: &[(&str, &str)] = &[("binary", "binary::read(")];
+
+/// Spec 1699 (FR-014): the scan's outer function does not call the binary
+/// tier, and (FR-008) does not read the tier's setting from the
+/// environment.
+#[test]
+fn the_binary_tier_is_not_called_around_the_interface() {
+    let calls = calls_by(&sources(), SPEC_1699_CALL_PATHS);
+    assert!(calls.is_empty(), "called around the Cataloger trait:\n{}", calls.join("\n"));
+    let outer = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    assert!(!outer.contains("\"WAYBILL_INCLUDE_TEST_BINARIES\""), "scan_path reads the binary tier's setting itself");
+    // It is read in the one place the context is built.
+    let context = std::fs::read_to_string(src().join("scan_fs/catalog/context.rs")).unwrap();
+    assert!(context.contains("\"WAYBILL_INCLUDE_TEST_BINARIES\""));
+}
+
+/// Control: the search finds the call there was at the base commit
+/// (`1593b881`, `scan_fs/mod.rs`; copied from it), and the variable read.
+#[test]
+fn the_1699_path_search_finds_the_call_there_was() {
+    let line = "        let (binary_entries, owned_binaries, archive_findings) = binary::read(";
+    let fake = vec![(src().join("scan_fs/mod.rs"), line.to_string())];
+    assert_eq!(calls_by(&fake, SPEC_1699_CALL_PATHS).len(), 1, "not found, or found twice");
+    for line in [
+        "        // `binary::read(` used to be called here",
+        "        let binary_tier = scan_result.binary_tier;",
+        "            None => binary::installed_tree(",
+    ] {
+        let fake = vec![(src().join("scan_fs/mod.rs"), line.to_string())];
+        assert!(calls_by(&fake, SPEC_1699_CALL_PATHS).is_empty(), "{line}");
+    }
+    let base = "        let include_test_binaries = std::env::var(\"WAYBILL_INCLUDE_TEST_BINARIES\")";
+    assert!(base.contains("\"WAYBILL_INCLUDE_TEST_BINARIES\""));
+}

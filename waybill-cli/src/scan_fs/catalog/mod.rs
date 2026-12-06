@@ -79,6 +79,12 @@ pub struct CatalogContext<'a> {
     /// this one. Empty unless the cataloger declares
     /// [`Cataloger::reads_claims`], and outside `finalize`.
     pub claims: &'a PathClaims,
+    /// Spec 1699: of those, the claims of installed operating-system
+    /// packages (a subset of `claims`). Empty when `claims` is.
+    pub os_claims: &'a PathClaims,
+    /// Spec 1699: `--include-test-binaries` (the binary tier's skip of
+    /// binaries under test-input directories).
+    pub include_test_binaries: bool,
 }
 
 /// Paths a cataloger claims as owned by what it found, so later tiers do

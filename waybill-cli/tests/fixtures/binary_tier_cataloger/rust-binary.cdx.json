@@ -1,0 +1,334 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
+      "components": [
+        {
+          "bom-ref": "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
+          "cpe": "cpe:2.3:a:waybill-fixture-crate:waybill-fixture-crate:1.2.3:*:*:*:*:*:*:*",
+          "evidence": {
+            "identity": [
+              {
+                "confidence": 0.85,
+                "field": "purl",
+                "methods": [
+                  {
+                    "confidence": 0.85,
+                    "technique": "manifest-analysis"
+                  }
+                ]
+              }
+            ],
+            "occurrences": [
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "app/waybill-fixture-rsapp"
+              }
+            ]
+          },
+          "externalReferences": [
+            {
+              "type": "distribution",
+              "url": "https://crates.io/api/v1/crates/waybill-fixture-crate/1.2.3/download"
+            },
+            {
+              "type": "website",
+              "url": "https://crates.io/crates/waybill-fixture-crate/1.2.3"
+            }
+          ],
+          "name": "waybill-fixture-crate",
+          "properties": [
+            {
+              "name": "waybill:source-files",
+              "value": "[\"app/waybill-fixture-rsapp\"]"
+            },
+            {
+              "name": "waybill:sbom-tier",
+              "value": "analyzed"
+            },
+            {
+              "name": "waybill:evidence-kind",
+              "value": "cargo-auditable"
+            },
+            {
+              "name": "waybill:confidence",
+              "value": "high"
+            },
+            {
+              "name": "waybill:cargo-auditable-source",
+              "value": "crates.io"
+            },
+            {
+              "name": "waybill:license-source",
+              "value": "registry-required"
+            }
+          ],
+          "purl": "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io",
+          "supplier": {
+            "name": "crates.io"
+          },
+          "type": "library",
+          "version": "1.2.3"
+        },
+        {
+          "bom-ref": "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
+          "cpe": "cpe:2.3:a:waybill-fixture-rsapp:waybill-fixture-rsapp:0.1.0:*:*:*:*:*:*:*",
+          "evidence": {
+            "identity": [
+              {
+                "confidence": 0.85,
+                "field": "purl",
+                "methods": [
+                  {
+                    "confidence": 0.85,
+                    "technique": "manifest-analysis"
+                  }
+                ]
+              }
+            ],
+            "occurrences": [
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "app/waybill-fixture-rsapp"
+              }
+            ]
+          },
+          "externalReferences": [
+            {
+              "type": "distribution",
+              "url": "https://crates.io/api/v1/crates/waybill-fixture-rsapp/0.1.0/download"
+            },
+            {
+              "type": "website",
+              "url": "https://crates.io/crates/waybill-fixture-rsapp/0.1.0"
+            }
+          ],
+          "name": "waybill-fixture-rsapp",
+          "properties": [
+            {
+              "name": "waybill:source-files",
+              "value": "[\"app/waybill-fixture-rsapp\"]"
+            },
+            {
+              "name": "waybill:sbom-tier",
+              "value": "analyzed"
+            },
+            {
+              "name": "waybill:evidence-kind",
+              "value": "cargo-auditable"
+            },
+            {
+              "name": "waybill:confidence",
+              "value": "high"
+            },
+            {
+              "name": "waybill:cargo-auditable-source",
+              "value": "crates.io"
+            },
+            {
+              "name": "waybill:license-source",
+              "value": "registry-required"
+            }
+          ],
+          "purl": "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io",
+          "supplier": {
+            "name": "crates.io"
+          },
+          "type": "library",
+          "version": "0.1.0"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "app/waybill-fixture-rsapp"
+          }
+        ]
+      },
+      "name": "waybill-fixture-rsapp",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"app/waybill-fixture-rsapp\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "true"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "static"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        },
+        {
+          "name": "waybill:detected-cargo-auditable",
+          "value": "true"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
+      "type": "library"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io",
+        "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io",
+        "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io",
+        "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+    },
+    {
+      "dependsOn": [
+        "pkg:cargo/waybill-fixture-crate@1.2.3?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+      ],
+      "ref": "pkg:cargo/waybill-fixture-rsapp@0.1.0?source=crates.io#pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":2}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: cargo, generic"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

@@ -1,0 +1,41 @@
+{
+  "directories": [
+    {
+      "claim_status": "unclaimed",
+      "claimed_by": [],
+      "components_emitted": 0,
+      "covered_by": null,
+      "ecosystems": [],
+      "files_aggregated": 2,
+      "files_direct": 0,
+      "observation": {
+        "content_kind": "empty",
+        "content_sample_bytes": 8192,
+        "extension_histogram": {},
+        "file_count": 2,
+        "max_depth": 3
+      },
+      "path": "."
+    }
+  ],
+  "readers": [],
+  "redaction_mode": "none",
+  "schema_stability": "alpha",
+  "schema_version": {
+    "major": 0,
+    "minor": 2
+  },
+  "significance_threshold": 25,
+  "totals": {
+    "directories_recorded": 1,
+    "directories_walked": 5,
+    "files_claimed": 0,
+    "files_skipped": {},
+    "files_unclaimed": 2,
+    "files_walked": 2
+  },
+  "volatile_fields": [
+    "tool_version",
+    "generated_at"
+  ]
+}

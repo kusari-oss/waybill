@@ -124,6 +124,8 @@ pub(crate) struct Synthetic {
     pub(crate) reads_claims: bool,
     /// The claims the last `finalize` was handed.
     pub(crate) seen_claims: Arc<Mutex<Option<PathClaims>>>,
+    /// Spec 1699: the OS-only claims the last `finalize` was handed.
+    pub(crate) seen_os_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1696: what `claims()` returns, when not what the behaviour
     /// implies (a cataloger that declares claims and fails).
     pub(crate) declares: Option<ClaimKind>,
@@ -144,6 +146,7 @@ impl Synthetic {
             produces: None,
             reads_claims: false,
             seen_claims: Arc::default(),
+            seen_os_claims: Arc::default(),
             declares: None,
         }
     }
@@ -204,6 +207,9 @@ fn on_file_b(path: &Path, ctx: &SharedWalkerContext<'_>) {
 
 fn on_file_c(path: &Path, ctx: &SharedWalkerContext<'_>) {
     record(ID_C, path, ctx);
+    // Spec 1699: a synthetic cataloger standing in for the binary tier
+    // matches the same files; only one of the two is ever registered.
+    record(ReaderId::BINARY_TIER, path, ctx);
 }
 
 pub(crate) fn entry(name: &str) -> PackageDbEntry {
@@ -363,6 +369,7 @@ impl Cataloger for Synthetic {
             .unwrap_or_default();
         found.sort();
         *self.seen_claims.lock().unwrap() = Some(ctx.claims.clone());
+        *self.seen_os_claims.lock().unwrap() = Some(ctx.os_claims.clone());
         if matches!(self.behaviour, Behaviour::Fail | Behaviour::PushesThenFails) {
             let error = CatalogError::recoverable(Reason::UnsupportedLockfileVersion, "waybill-fixture failure");
             return Err(match found.first() {

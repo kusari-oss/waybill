@@ -96,6 +96,8 @@ pub(crate) fn build(
         distro_version: None,
         os_id: None,
         claims: crate::scan_fs::catalog::PathClaims::none(),
+        os_claims: crate::scan_fs::catalog::PathClaims::none(),
+        include_test_binaries: false,
     })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 

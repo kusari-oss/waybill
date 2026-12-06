@@ -219,6 +219,167 @@ mod binary_evidence_kind_drift {
     }
 }
 
+// ---------------------------------------------------------------------
+// Spec 1699 (#1483 slice 3c-2): the binary tier as a cataloger
+// ---------------------------------------------------------------------
+
+use crate::scan_fs::catalog::facts::{FactDecl, Rule};
+
+/// The binaries a Python package's `RECORD` owns, for [`owned::attach`].
+pub(crate) static OWNED: FactDecl<Vec<owned::OwnedBinary>> =
+    FactDecl { id: "binary-owned", rule: Rule::KeepFirst, to_json: None };
+/// The archives the tier's walk found, for the archive descent.
+pub(crate) static ARCHIVES: FactDecl<crate::scan_fs::archive::ArchiveFindings> =
+    FactDecl { id: "binary-archives", rule: Rule::KeepFirst, to_json: None };
+/// What binaries' embedded source paths showed, by binary.
+pub(crate) static EMBEDDED_FINDINGS: FactDecl<std::collections::BTreeMap<String, embedded_paths::EmbeddedPathFinding>> =
+    FactDecl { id: "binary-embedded-findings", rule: Rule::KeepFirst, to_json: None };
+/// The test-input binaries not reported, and what the tier decided the
+/// tree is.
+pub(crate) static TEST_INPUTS: FactDecl<TestInputsOutcome> =
+    FactDecl { id: "binary-test-inputs", rule: Rule::KeepFirst, to_json: None };
+
+/// What the tier decided about test inputs.
+#[derive(Debug, Clone)]
+pub(crate) struct TestInputsOutcome {
+    /// Root-relative paths of the binaries under test-input directories
+    /// that were not reported (#1524).
+    pub(crate) skipped: Vec<std::path::PathBuf>,
+    /// Spec 1533 FR-015: whether the tree is an installed system. The
+    /// test-scope pass needs it after the tier has run.
+    pub(crate) installed_tree: crate::scan_fs::test_scope::InstalledTree,
+}
+
+/// Everything the binary tier produced, as `read_all` hands it back: its
+/// entries apart from the package readers' entries, and its four facts.
+/// All empty when the cataloger list has no binary tier, or the tier did
+/// not run (`--no-binary-scan=all`).
+#[derive(Debug, Default)]
+pub struct TierResult {
+    pub(crate) entries: Vec<PackageDbEntry>,
+    pub(crate) owned: Vec<owned::OwnedBinary>,
+    pub(crate) archives: crate::scan_fs::archive::ArchiveFindings,
+    pub(crate) embedded_findings: std::collections::BTreeMap<String, embedded_paths::EmbeddedPathFinding>,
+    /// `None` when the tier did not run.
+    pub(crate) test_inputs: Option<TestInputsOutcome>,
+}
+
+/// Whether the tree is an installed system (spec 1533 FR-015): an image,
+/// or a directory holding an installed library no OS package owns, or one
+/// in which an OS package database claimed files.
+pub(crate) fn installed_tree(
+    scan_mode: crate::scan_fs::ScanMode,
+    records: &crate::scan_fs::package_db::installed_lib::Phase1,
+    root: &Path,
+    os_claims: &crate::scan_fs::package_db::installed_lib::resolve::OsClaims<'_>,
+) -> crate::scan_fs::test_scope::InstalledTree {
+    use crate::scan_fs::package_db::installed_lib::resolve;
+    use crate::scan_fs::test_scope::InstalledTree;
+    if scan_mode == crate::scan_fs::ScanMode::Image {
+        return InstalledTree::Image;
+    }
+    if !os_claims.paths.is_empty() || resolve::has_installed_record(records, root, os_claims) {
+        InstalledTree::Recognised
+    } else {
+        InstalledTree::NotRecognised
+    }
+}
+
+/// The binary tier: what compiled files in the tree say about themselves.
+///
+/// It runs after every package reader, because what it reports depends on
+/// what they found: which files an installed package owns, which files a
+/// Python `RECORD` lists, and which C libraries are installed in the tree.
+/// It walks the tree itself. Under `--no-binary-scan=all` it is not
+/// registered and does not run (`package_db::build_pilot_registry`).
+pub(crate) struct BinaryTierCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::BINARY_TIER
+    }
+
+    // `covers()` is the default, empty: the tier is recorded only as
+    // having run without a claiming reader's claims, and the ecosystems
+    // that loses are the lost reader's.
+
+    fn reads_claims(&self) -> bool {
+        true
+    }
+
+    fn inputs(&self) -> &'static [crate::scan_fs::catalog::inputs::InputDecl] {
+        use crate::scan_fs::catalog::inputs::InputDecl;
+        use crate::scan_fs::walk_registry::ReaderId;
+        &[
+            InputDecl { producer: ReaderId::PIP, fact: "pip-record-owners" },
+            InputDecl { producer: ReaderId::INSTALLED_LIB, fact: "installed-lib-records" },
+        ]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        use crate::scan_fs::catalog::inputs::Input;
+        use crate::scan_fs::package_db::{installed_lib, pip};
+        // A producer that contributed nothing, or was lost, is the empty
+        // value: what the tier was given before in the same case.
+        let no_owners = pip::RecordOwners::default();
+        let record_owners = match ctx.inputs.get(&pip::RECORD_OWNERS) {
+            Input::Present(owners) => owners,
+            Input::NotProduced | Input::Unavailable => &no_owners,
+        };
+        let no_records = installed_lib::Phase1::default();
+        let records = match ctx.inputs.get(&installed_lib::RECORDS) {
+            Input::Present(records) => records,
+            Input::NotProduced | Input::Unavailable => &no_records,
+        };
+        let os = installed_lib::resolve::OsClaims {
+            paths: &ctx.os_claims.paths,
+            #[cfg(unix)]
+            inodes: &ctx.os_claims.inodes,
+        };
+        let installed_tree = installed_tree(ctx.scan_mode, records, ctx.root, &os);
+        // Spec 1541 (#1593): #1524's skip is decided per binary. An image
+        // or a tree an OS package database claims files in is an installed
+        // system, and keeps every binary. Otherwise a test-input binary is
+        // kept only under an installed library's own prefix.
+        let skip_test_inputs = installed_tree != crate::scan_fs::test_scope::InstalledTree::Image
+            && ctx.os_claims.paths.is_empty()
+            && !ctx.include_test_binaries;
+        let installed_prefixes = installed_lib::resolve::installed_prefixes(records, ctx.root, &os);
+        // Spec 1534 (#1532, research R5): the versioned package names the
+        // binary scan matches embedded source paths against.
+        let embedded_names = installed_lib::resolve::versioned_names(records, ctx.root, &os);
+        let mut skipped: Vec<std::path::PathBuf> = Vec::new();
+        let mut findings = std::collections::BTreeMap::new();
+        let (entries, owned_binaries, archives) = read(
+            ctx.root,
+            &ctx.claims.paths,
+            #[cfg(unix)]
+            &ctx.claims.inodes,
+            record_owners,
+            ctx.exclude_set,
+            ctx.no_binary_scan,
+            skip_test_inputs.then_some(TestInputs { skipped: &mut skipped, installed_prefixes: &installed_prefixes }),
+            Some(embedded_paths::EmbeddedPathsCtx { names: &embedded_names, findings: &mut findings }),
+        );
+        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
+            .with_fact(&OWNED, owned_binaries)
+            .with_fact(&ARCHIVES, archives)
+            .with_fact(&EMBEDDED_FINDINGS, findings)
+            .with_fact(&TEST_INPUTS, TestInputsOutcome { skipped, installed_tree }))
+    }
+}
+
 use discover::discover_binaries;
 
 /// #1524 (C223): how many binaries a directory scan did not read because

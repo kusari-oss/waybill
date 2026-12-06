@@ -44,6 +44,10 @@ pub(crate) enum Rule<T> {
 /// discarded whole, as a failed cataloger's is.
 pub(crate) const DECLARED_FACTS: &[&str] =
     &[
+    "binary-archives",
+    "binary-embedded-findings",
+    "binary-owned",
+    "binary-test-inputs",
     "cargo-divergences",
     "cmake-declared-downloads",
     "cmake-fetch-coverage",
@@ -134,6 +138,13 @@ mod tests {
         assert!(go_binary::MAIN_MODULES.to_json.is_none());
         assert!(maven::SCAN_TARGET_COORD.to_json.is_none());
         assert!(helm::EXTRACTION_MODE.to_json.is_none());
+        // Spec 1699: the binary tier's four facts are working state for
+        // the steps after it.
+        use crate::scan_fs::binary;
+        assert!(binary::OWNED.to_json.is_none());
+        assert!(binary::ARCHIVES.to_json.is_none());
+        assert!(binary::EMBEDDED_FINDINGS.to_json.is_none());
+        assert!(binary::TEST_INPUTS.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -154,6 +165,10 @@ mod tests {
             go_binary::MAIN_MODULES.id,
             maven::SCAN_TARGET_COORD.id,
             helm::EXTRACTION_MODE.id,
+            binary::OWNED.id,
+            binary::ARCHIVES.id,
+            binary::EMBEDDED_FINDINGS.id,
+            binary::TEST_INPUTS.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");
