@@ -67,7 +67,7 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T034 [P] `CLAUDE.md` "Recent Changes" line, by hand (do not run `update-agent-context.sh`)
 - [X] T035 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
 - [X] T036 Privacy check of every added line and file name; no host path in a committed file; `git diff 1593b881 -- Cargo.lock '*Cargo.toml'` is empty (FR-017)
-- [ ] T037 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`
+- [X] T037 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`
 - [ ] T038 Open the PR (Refs #1483); wait for every CI lane
 - [ ] T039 Corpus: `gh workflow run public-corpus.yml -f branch=1699-binary-tier-cataloger -f regen_goldens=true`; verify `Scanned commit:`; `cmp` all 87 goldens; post the result on the PR
 - [ ] T040 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1699-binary-tier-cataloger`
