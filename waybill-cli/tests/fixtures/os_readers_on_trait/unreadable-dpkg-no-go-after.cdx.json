@@ -56,7 +56,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"dpkg\",\"file\":\"var/lib/dpkg/status\",\"reason\":\"unreadable-input\"},{\"cataloger\":\"maven\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"}]"
+        "value": "[{\"cataloger\":\"binary\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"dpkg\",\"file\":\"var/lib/dpkg/status\",\"reason\":\"unreadable-input\"},{\"cataloger\":\"maven\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"}]"
       },
       {
         "name": "waybill:trace-integrity-ring-buffer-overflows",
@@ -80,7 +80,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "cataloger-failed: dpkg; cataloger-input-unavailable: maven"
+        "value": "cataloger-failed: dpkg; cataloger-input-unavailable: binary, maven"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

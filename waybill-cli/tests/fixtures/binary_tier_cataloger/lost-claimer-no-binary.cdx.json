@@ -134,7 +134,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"dpkg\",\"file\":\"var/lib/dpkg/status\",\"reason\":\"unreadable-input\"},{\"cataloger\":\"go_binary\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"maven\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"}]"
+        "value": "[{\"cataloger\":\"binary\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"dpkg\",\"file\":\"var/lib/dpkg/status\",\"reason\":\"unreadable-input\"},{\"cataloger\":\"go_binary\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"maven\",\"input\":\"dpkg\",\"reason\":\"input-unavailable\"}]"
       },
       {
         "name": "waybill:trace-integrity-ring-buffer-overflows",
@@ -158,7 +158,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "cataloger-failed: dpkg; cataloger-input-unavailable: go_binary, maven"
+        "value": "cataloger-failed: dpkg; cataloger-input-unavailable: binary, go_binary, maven"
       },
       {
         "name": "waybill:workspaces-detected",

@@ -239,8 +239,9 @@ pub(crate) fn finalize_all(
                 }
             }
             let inputs = Inputs { items: &items };
-            let seen: &PathClaims = if cataloger.reads_claims() { &claims.all } else { PathClaims::none() };
-            cataloger.finalize(&CatalogContext { inputs: &inputs, claims: seen, ..*ctx }, registration)
+            let (seen, seen_os): (&PathClaims, &PathClaims) =
+                if cataloger.reads_claims() { (&claims.all, &claims.os) } else { (PathClaims::none(), PathClaims::none()) };
+            cataloger.finalize(&CatalogContext { inputs: &inputs, claims: seen, os_claims: seen_os, ..*ctx }, registration)
         };
         for producer in &without {
             failures.push(failure(Reason::InputUnavailable, None, Some(producer.as_str())));
@@ -336,6 +337,8 @@ mod tests {
             distro_version: None,
             os_id: None,
             claims: PathClaims::none(),
+            os_claims: PathClaims::none(),
+            include_test_binaries: false,
         }
     }
 
@@ -1051,6 +1054,24 @@ mod tests {
         assert!(records(&mut out).is_empty());
         // The reader's view is what the scan ends with.
         assert_eq!(seen(&c), out.take_claims().all);
+    }
+
+    /// Spec 1699: a claims reader is also handed the OS-only claims, a
+    /// subset of the others; a cataloger that does not read claims is
+    /// handed neither.
+    #[test]
+    fn s1699_a_claims_reader_sees_the_os_claims_apart() {
+        let dir = tree(&[FILE_A, FILE_B, FILE_C]);
+        let a = Synthetic::new(ID_A, Behaviour::OsClaims);
+        let b = Synthetic::new(ID_B, Behaviour::EveryKind);
+        let c = Synthetic::new(ID_C, Behaviour::Entries).reading_claims();
+        let mut out = run(dir.path(), &[&a, &b, &c]);
+        let seen_os = |s: &Synthetic| s.seen_os_claims.lock().unwrap().clone().unwrap();
+        assert_eq!(ends(&seen_os(&c)), ["owned", FILE_A]);
+        assert_eq!(ends(&seen(&c)), ["owned", FILE_B, FILE_A], "control: the other claim is in the full set only");
+        assert!(seen_os(&a).is_empty() && seen_os(&b).is_empty(), "a cataloger that does not read claims was handed OS claims");
+        // What the reader was handed is what the scan ends with.
+        assert_eq!(seen_os(&c), out.take_claims().os);
     }
 
     /// Items 7, 10: a claims reader runs without a lost producer's claims,

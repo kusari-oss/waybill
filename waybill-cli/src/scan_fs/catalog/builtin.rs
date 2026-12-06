@@ -106,6 +106,16 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     &maven::MavenCataloger,
 ];
 
+/// What a scan runs: the package readers, then the binary tier (spec
+/// 1699). The tier is last because it reads what the readers claimed and
+/// two of their facts. `read_all` alone runs [`BUILTIN_CATALOGERS`], which
+/// is what `repo report` uses; it has never run the binary tier.
+pub(crate) static SCAN_CATALOGERS: std::sync::LazyLock<Vec<&'static dyn Cataloger>> = std::sync::LazyLock::new(|| {
+    let mut all: Vec<&'static dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+    all.push(&crate::scan_fs::binary::BinaryTierCataloger);
+    all
+});
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,6 +148,29 @@ mod tests {
         let first_reader = BUILTIN_CATALOGERS.iter().position(|c| c.reads_claims());
         let last_claimer = BUILTIN_CATALOGERS.iter().rposition(|c| c.claims() != ClaimKind::None);
         assert!(last_claimer.is_some() && last_claimer < first_reader, "{last_claimer:?} {first_reader:?}");
+    }
+
+    /// Spec 1699: the binary tier is a cataloger of a scan and not one of
+    /// the package readers; it is last, and the scan's list is admitted
+    /// whole (its producers and every claimer are before it).
+    #[test]
+    fn s1699_the_binary_tier_is_last_in_the_scans_list_only() {
+        let tier = crate::scan_fs::walk_registry::ReaderId::BINARY_TIER;
+        assert!(BUILTIN_CATALOGERS.iter().all(|c| c.id() != tier), "the default list holds the binary tier");
+        assert_eq!(SCAN_CATALOGERS.len(), BUILTIN_CATALOGERS.len() + 1);
+        let last = SCAN_CATALOGERS.last().unwrap();
+        assert_eq!(last.id(), tier);
+        assert!(last.reads_claims());
+        assert_eq!(last.claims(), crate::scan_fs::catalog::ClaimKind::None);
+        assert!(last.covers().is_empty());
+        let (admitted, rejected) = crate::scan_fs::catalog::inputs::admit(&SCAN_CATALOGERS);
+        assert_eq!(admitted.len(), SCAN_CATALOGERS.len(), "a cataloger of the scan's list was rejected");
+        assert!(rejected.is_empty());
+        // Every input it declares is a declared fact some earlier cataloger produces.
+        for input in last.inputs() {
+            assert!(crate::scan_fs::catalog::facts::DECLARED_FACTS.contains(&input.fact), "{}", input.fact);
+            assert!(BUILTIN_CATALOGERS.iter().any(|c| c.id() == input.producer), "{:?}", input.producer.as_str());
+        }
     }
 
     /// Spec 1697: the Helm reader emits three package types, and a chart

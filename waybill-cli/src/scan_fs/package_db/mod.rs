@@ -392,6 +392,10 @@ pub struct DbScanResult {
     /// the binary scan, when OS ownership and binaries are both known
     /// (`installed_lib::resolve`).
     pub(crate) installed_lib_records: installed_lib::Phase1,
+    /// Spec 1699: what the binary tier produced, apart from `entries`.
+    /// Empty unless the cataloger list holds the binary tier (a scan's
+    /// does; `read_all`'s default list does not) and it ran.
+    pub(crate) binary_tier: crate::scan_fs::binary::TierResult,
     /// Milestone 665: the active `--no-binary-scan` mode for this scan,
     /// echoed back from the CLI layer so the emitter can add a
     /// document-scope `waybill:binary-scan-suppressed=<mode>` annotation
@@ -1674,6 +1678,20 @@ pub fn read_all(
     )
 }
 
+/// What a scan runs (spec 1699): [`read_all`] over the package readers
+/// and then the binary tier, whose results come back in
+/// [`DbScanResult::binary_tier`]. `read_all` itself runs the package
+/// readers only, which is what `repo report` uses.
+pub fn read_all_for_scan(
+    ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+) -> Result<DbScanResult, PackageDbError> {
+    read_all_with(
+        ctx,
+        &crate::scan_fs::catalog::builtin::SCAN_CATALOGERS,
+        crate::scan_fs::catalog::facts::DECLARED_FACTS,
+    )
+}
+
 /// [`read_all`] over a given cataloger list. Production passes the
 /// built-in list; tests pass it plus a synthetic cataloger.
 fn read_all_with(
@@ -1699,6 +1717,8 @@ fn read_all_with(
         distro_version: _,
         os_id: _,
         claims: _,
+        os_claims: _,
+        include_test_binaries: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -1884,6 +1904,16 @@ fn read_all_with(
     // Spec 1696: the pip cataloger returns them as a fact; the Go binary
     // reader read it during dispatch.
     let record_owners = shared_pilot.catalog.resolve(&pip::RECORD_OWNERS).unwrap_or_default();
+    // Spec 1699: the binary tier's entries are taken out here, before any
+    // pass below runs over `out`, and returned apart: no pass over the
+    // package readers' entries has ever seen a binary-tier entry.
+    let binary_tier = crate::scan_fs::binary::TierResult {
+        entries: shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::BINARY_TIER),
+        owned: shared_pilot.catalog.resolve(&crate::scan_fs::binary::OWNED).unwrap_or_default(),
+        archives: shared_pilot.catalog.resolve(&crate::scan_fs::binary::ARCHIVES).unwrap_or_default(),
+        embedded_findings: shared_pilot.catalog.resolve(&crate::scan_fs::binary::EMBEDDED_FINDINGS).unwrap_or_default(),
+        test_inputs: shared_pilot.catalog.resolve(&crate::scan_fs::binary::TEST_INPUTS),
+    };
 
     // Node.js: the reader dispatches lockfile > node_modules > root
     // package.json internally.
@@ -2376,6 +2406,7 @@ fn read_all_with(
         // `read_all`).
         pants_go_build_files,
         installed_lib_records,
+        binary_tier,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode back to the caller so the emitter can attach the
         // document-scope annotation. `None` when the flag was absent.
@@ -2460,6 +2491,7 @@ fn build_pilot_registry(
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
     catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
     skip_go_binary: bool,
+    skip_binary_tier: bool,
 ) -> Result<
     (
         crate::scan_fs::walk_registry::ReaderRegistry,
@@ -2641,6 +2673,9 @@ fn build_pilot_registry(
         if PINNED_CATALOGERS.contains(&id) {
             continue;
         }
+        if skip_binary_tier && id == ReaderId::BINARY_TIER {
+            continue;
+        }
         if let Some(r) = register(id.as_str(), cataloger.registration(ctx)) {
             builder = builder.register(r);
         }
@@ -2738,6 +2773,11 @@ fn run_shared_walker_pilot(
     use crate::scan_fs::walk_registry::{
         ReaderId, SharedWalker,
     };
+    // Spec 1699: `--no-binary-scan=all` switches the binary tier off. Like
+    // go_binary under either mode, it is then not registered: it does not
+    // run, returns nothing, and is not recorded as having run without an
+    // input.
+    let skip_binary_tier = matches!(no_binary_scan, Some(crate::cli::scan_cmd::BinaryScanMode::All));
 
     // Spec 1693: a cataloger whose producer is not listed before it is not
     // run, and is recorded.
@@ -2750,6 +2790,7 @@ fn run_shared_walker_pilot(
         ctx,
         catalogers,
         skip_go_binary,
+        skip_binary_tier,
     );
     let (registry, registration_failures) = match registry {
         Ok(r) => r,
@@ -3026,6 +3067,8 @@ mod tests {
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
+            os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            include_test_binaries: false,
         })
         .unwrap();
 
@@ -3084,6 +3127,8 @@ Architecture: arm64
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
+            os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            include_test_binaries: false,
         })
         .unwrap();
 
@@ -3177,6 +3222,8 @@ o:waybill-fixture-ssl
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
+            os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            include_test_binaries: false,
         })
         .unwrap();
 
@@ -3250,6 +3297,8 @@ A:x86_64
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
+            os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            include_test_binaries: false,
         })
         .unwrap();
 
@@ -4307,6 +4356,8 @@ mod catalog_tests {
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
+            os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            include_test_binaries: false,
         }
     }
 
@@ -4376,6 +4427,57 @@ mod catalog_tests {
 
     fn purls(r: &DbScanResult) -> Vec<String> {
         r.entries.iter().map(|e| e.purl.as_str().to_string()).collect()
+    }
+
+    /// Spec 1699 (FR-007): the binary tier's entries come back apart from
+    /// the package readers' entries, so no pass over those sees them.
+    #[test]
+    fn s1699_the_binary_tiers_entries_are_returned_apart() {
+        use crate::scan_fs::walk_registry::ReaderId;
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(crate::scan_fs::catalog::testing::FILE_C), "").unwrap();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let facts = crate::scan_fs::catalog::testing::test_facts();
+        let names = |entries: &[PackageDbEntry]| -> Vec<String> { entries.iter().map(|e| e.name.clone()).collect() };
+
+        // A stand-in with the tier's identifier, returning one entry.
+        let tier = Synthetic::new(ReaderId::BINARY_TIER, Behaviour::Entries);
+        let r = read_all_with(&ctx, &with_synthetic(&tier), &facts).unwrap();
+        assert_eq!(names(&r.binary_tier.entries), ["waybill-fixture-c-0"]);
+        assert!(!names(&r.entries).contains(&"waybill-fixture-c-0".to_string()), "the entry is among the readers' entries");
+
+        // Control: the same cataloger under another identifier is a
+        // reader like any other.
+        let reader = Synthetic::new(crate::scan_fs::catalog::testing::ID_C, Behaviour::Entries);
+        let r = read_all_with(&ctx, &with_synthetic(&reader), &facts).unwrap();
+        assert!(names(&r.entries).contains(&"waybill-fixture-c-0".to_string()));
+        assert!(r.binary_tier.entries.is_empty());
+
+        // `--no-binary-scan=all`: the tier is not registered and returns
+        // nothing.
+        let all = crate::scan_fs::catalog::CatalogContext {
+            no_binary_scan: Some(crate::cli::scan_cmd::BinaryScanMode::All),
+            ..ctx
+        };
+        let r = read_all_with(&all, &with_synthetic(&tier), &facts).unwrap();
+        assert!(r.binary_tier.entries.is_empty());
+        assert!(tier.order.lock().unwrap().len() == 1, "the tier ran under --no-binary-scan=all");
+    }
+
+    /// Spec 1699: `read_all` with its default list does not run the
+    /// binary tier (it is what `repo report` uses).
+    #[test]
+    fn s1699_read_all_alone_does_not_run_the_binary_tier() {
+        let dir = tempfile::tempdir().unwrap();
+        let exclude = exclude_path::ExclusionSet::default();
+        let ctx = ctx(dir.path(), &exclude, false);
+        let alone = read_all(&ctx).unwrap();
+        assert!(alone.binary_tier.entries.is_empty() && alone.binary_tier.test_inputs.is_none());
+        let scan = read_all_for_scan(&ctx).unwrap();
+        // Control: a scan's list runs it (the tier always says what it
+        // decided the tree is).
+        assert!(scan.binary_tier.test_inputs.is_some());
     }
 
     // ---- Spec 1696: claims between catalogers ----
@@ -4718,6 +4820,7 @@ mod catalog_tests {
             &ctx,
             BUILTIN_CATALOGERS,
             false,
+            false,
         )
         .unwrap()
         .0;
@@ -4731,6 +4834,7 @@ mod catalog_tests {
         assert!(build_pilot_registry(
             &ctx,
             &list,
+            false,
             false,
         )
         .is_err());

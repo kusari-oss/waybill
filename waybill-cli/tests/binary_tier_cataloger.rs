@@ -654,3 +654,73 @@ fn repo_report_on_the_elf_tree() {
     assert_eq!(out, repo_report(&root), "two reports of one tree differ");
     check("elf.repo-report.txt", &out);
 }
+
+// ---------------------------------------------------------------------
+// User Story 3: the binary tier is recorded as having run without the
+// claims of a lost reader
+// ---------------------------------------------------------------------
+
+fn tier_record(lost: &str) -> Value {
+    record("binary", "input-unavailable", None, Some(lost))
+}
+
+/// FR-011: a scan that loses a claiming reader records the binary tier
+/// beside the two package readers of claims, with or without a binary in
+/// the tree, in three formats.
+#[test]
+fn the_tier_is_recorded_as_run_without_a_lost_readers_claims() {
+    for (name, build) in [("lost-claimer", lost_claimer_tree as fn(&Path)), ("lost-claimer-no-binary", lost_claimer_no_binary_tree)] {
+        let (_d, root) = tree(build);
+        let run = scan(&root, How::default());
+        let records = c255_everywhere(&run);
+        assert!(records.contains(&tier_record("dpkg")), "{name}: {records:?}");
+        // Controls: the reader is lost, and the readers already recorded
+        // this way still are.
+        assert!(records.contains(&record("dpkg", "unreadable-input", Some("var/lib/dpkg/status"), None)), "{name}");
+        assert!(records.contains(&record("maven", "input-unavailable", None, Some("dpkg"))), "{name}");
+        let (value, reason) = completeness(&run);
+        assert_eq!(value, "unknown", "{name}");
+        assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, maven"), "{name}: {reason}");
+    }
+    // The tier still analysed the binaries it could see.
+    let (_d, root) = tree(lost_claimer_tree);
+    assert!(has(&scan(&root, How::default()).cdx, "pkg:generic/waybill-fixture-free-tool"));
+}
+
+/// Control: with a readable database nothing is recorded, and the owned
+/// binary is treated as owned.
+#[test]
+fn a_readable_database_records_nothing_for_the_tier() {
+    let (_d, root) = tree(elf_dpkg_owned_tree);
+    let run = scan(&root, How::default());
+    assert!(failures(&run.cdx).is_empty(), "{:?}", failures(&run.cdx));
+    assert!(has(&run.cdx, "pkg:deb/"), "control: the dpkg reader ran");
+    assert!(!purls(&run.cdx).iter().any(|p| p.contains("waybill-fixture-tool?file-sha256")), "the owned binary was reported as unowned");
+    assert!(has(&run.cdx, "pkg:generic/waybill-fixture-free-tool"), "control: the unowned binary was reported");
+}
+
+/// Under `--no-binary-scan=all` the tier does not run, so it is not
+/// recorded as having run without anything (as the Go binary reader is
+/// not under that mode).
+#[test]
+fn a_tier_that_did_not_run_is_not_recorded() {
+    let (_d, root) = tree(lost_claimer_tree);
+    let run = scan(&root, with(&["--no-binary-scan=all"]));
+    let records = c255_everywhere(&run);
+    assert!(!records.iter().any(|r| r["cataloger"] == "binary" || r["cataloger"] == "go_binary"), "{records:?}");
+    assert!(records.contains(&record("maven", "input-unavailable", None, Some("dpkg"))), "control: {records:?}");
+    assert_eq!(prop(&run.cdx["metadata"], "waybill:binary-scan-suppressed"), Some("all"));
+    assert!(!has(&run.cdx, "pkg:generic/waybill-fixture-free-tool"), "the tier ran");
+}
+
+/// `--include-test-binaries` reaches the tier through the context: the
+/// flag and its variable both report the test-input binary.
+#[test]
+fn the_test_binaries_setting_reaches_the_tier() {
+    let (_d, root) = tree(test_input_dir_tree);
+    let core = "pkg:generic/waybill-fixture-core";
+    assert!(!has(&scan(&root, How::default()).cdx, core), "control: skipped by default");
+    assert!(has(&scan(&root, with(&["--include-test-binaries"])).cdx, core));
+    let by_variable = How { extra: &[], env: &[("WAYBILL_INCLUDE_TEST_BINARIES", "1")], unnamed: false };
+    assert!(has(&scan(&root, by_variable).cdx, core));
+}

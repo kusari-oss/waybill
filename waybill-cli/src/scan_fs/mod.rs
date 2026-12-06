@@ -593,7 +593,10 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         let rpm_config = catalog::context::rpm_config_from_env();
         let go_options = catalog::context::go_options_from_env();
         let helm_options = catalog::context::helm_options_from_env();
-        let mut scan_result = package_db::read_all(&catalog::CatalogContext {
+        // Spec 1699: read once here, for the binary tier and for the
+        // test-scope pass after it.
+        let include_test_binaries = catalog::context::include_test_binaries_from_env();
+        let mut scan_result = package_db::read_all_for_scan(&catalog::CatalogContext {
             root,
             include_dev,
             scan_mode,
@@ -611,6 +614,8 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             distro_version: None,
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
+            os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            include_test_binaries,
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the
@@ -660,97 +665,40 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         // `pants_go::enrich` below to skip the m226 double-walk.
         pants_go_build_files = std::mem::take(&mut scan_result.pants_go_build_files);
         let mut db_entries = scan_result.entries;
-        let claimed_paths = scan_result.claimed_paths;
-        #[cfg(unix)]
-        let claimed_inodes = scan_result.claimed_inodes;
         // Spec 1531 (#1531): resolved after the binary scan, below.
         let os_claimed_paths = scan_result.os_claimed_paths;
         #[cfg(unix)]
         let os_claimed_inodes = scan_result.os_claimed_inodes;
-        let record_owners = scan_result.record_owners;
         let installed_lib_records = scan_result.installed_lib_records;
         let binary_start = db_entries.len();
-        // Milestone 004 US2 + post-ship claim-skip: generic-binary
-        // reader consumes path + inode claim sets populated by dpkg
-        // `.list`, apk `R:` / `F:`, and pip RECORD. Binaries whose
-        // path OR inode match a claim skip file-level + linkage
-        // emissions. `.note.package` + embedded-version-string
-        // emissions remain unconditional (TLS preservation).
-        // #1524: a directory scan does not report the binaries under a
-        // test-input directory (core dumps, corrupt ELF, cross-platform
-        // objects in a toolchain's source tree). An image or rootfs scan
-        // does, because an installed system's `tests/` is not a fixture.
-        // `--include-test-binaries` sets the env var scan_cmd bridges.
-        let include_test_binaries = std::env::var("WAYBILL_INCLUDE_TEST_BINARIES")
-            .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-            .unwrap_or(false);
-        // Spec 1533 FR-015: an image, or a directory holding an installed
-        // library no OS package owns, or an OS package database that claimed
-        // files, is an installed tree. Its tests are reported (test-scoped by
-        // `test_scope`), not skipped: #1524's skip is for source trees.
-        let installed_tree = if scan_mode == ScanMode::Image {
-            test_scope::InstalledTree::Image
-        } else {
-            let claims = package_db::installed_lib::resolve::OsClaims {
-                paths: &os_claimed_paths,
-                #[cfg(unix)]
-                inodes: &os_claimed_inodes,
-            };
-            if !os_claimed_paths.is_empty()
-                || package_db::installed_lib::resolve::has_installed_record(&installed_lib_records, root, &claims)
-            {
-                test_scope::InstalledTree::Recognised
-            } else {
-                test_scope::InstalledTree::NotRecognised
-            }
+        // Spec 1699 (#1483 slice 3c-2): the binary tier ran as the last
+        // cataloger, with the claims, `RECORD` owners and installed-library
+        // records the readers before it produced. Its entries come back
+        // apart from theirs and join here, where they always have; its
+        // other results feed the steps below.
+        let binary_tier = scan_result.binary_tier;
+        let installed_tree = match &binary_tier.test_inputs {
+            Some(outcome) => outcome.installed_tree,
+            // The tier did not run (`--no-binary-scan=all`). The
+            // test-scope pass still needs to know what the tree is.
+            None => binary::installed_tree(
+                scan_mode,
+                &installed_lib_records,
+                root,
+                &package_db::installed_lib::resolve::OsClaims {
+                    paths: &os_claimed_paths,
+                    #[cfg(unix)]
+                    inodes: &os_claimed_inodes,
+                },
+            ),
         };
-        // Spec 1541 (#1593): #1524's skip is decided per binary. An image or
-        // a tree an OS package database claims files in is an installed
-        // system, and keeps every binary. Otherwise a test-input binary is
-        // kept only under an installed library's own prefix: one vendored
-        // `lib/cmake/<pkg>/` in a source tree used to mark the whole tree
-        // installed (`installed_tree` above, which `test_scope` still uses)
-        // and report every test input in it.
-        let skip_test_inputs = installed_tree != test_scope::InstalledTree::Image
-            && os_claimed_paths.is_empty()
-            && !include_test_binaries;
-        let installed_prefixes: Vec<std::path::PathBuf> = {
-            let claims = package_db::installed_lib::resolve::OsClaims {
-                paths: &os_claimed_paths,
-                #[cfg(unix)]
-                inodes: &os_claimed_inodes,
-            };
-            package_db::installed_lib::resolve::installed_prefixes(&installed_lib_records, root, &claims)
-        };
-        // Spec 1534 (#1532, research R5): the versioned package names the
-        // binary scan matches embedded source paths against. Extraction runs
-        // even when this is empty: bundled-tree detection needs no names.
-        let embedded_names = {
-            let claims = package_db::installed_lib::resolve::OsClaims {
-                paths: &os_claimed_paths,
-                #[cfg(unix)]
-                inodes: &os_claimed_inodes,
-            };
-            package_db::installed_lib::resolve::versioned_names(&installed_lib_records, root, &claims)
-        };
-        let mut embedded_findings: std::collections::BTreeMap<String, binary::embedded_paths::EmbeddedPathFinding> =
-            std::collections::BTreeMap::new();
-        let (binary_entries, owned_binaries, archive_findings) = binary::read(
-            root,
-            &claimed_paths,
-            #[cfg(unix)]
-            &claimed_inodes,
-            &record_owners,
-            exclude_set,
-            no_binary_scan,
-            skip_test_inputs.then_some(binary::TestInputs {
-                skipped: &mut binary_test_inputs_skipped,
-                installed_prefixes: &installed_prefixes,
-            }),
-            Some(binary::embedded_paths::EmbeddedPathsCtx { names: &embedded_names, findings: &mut embedded_findings }),
-        );
-        db_entries.extend(binary_entries);
-        archives = archive_findings;
+        if let Some(outcome) = binary_tier.test_inputs {
+            binary_test_inputs_skipped = outcome.skipped;
+        }
+        let embedded_findings = binary_tier.embedded_findings;
+        let owned_binaries = binary_tier.owned;
+        db_entries.extend(binary_tier.entries);
+        archives = binary_tier.archives;
         let archive_entries = std::mem::take(&mut archives.components);
         // Spec 1534 FR-006: C228, from the findings the binary scan reported.
         {

@@ -37,6 +37,13 @@ pub(crate) fn include_vendored_from_env() -> bool {
     std::env::var("WAYBILL_INCLUDE_VENDORED").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false)
 }
 
+/// Whether the binary tier reports binaries under test-input directories:
+/// the variable `--include-test-binaries` sets. Spec 1699: read here, where
+/// `scan_path` read it before. The accepted spellings are unchanged.
+pub(crate) fn include_test_binaries_from_env() -> bool {
+    std::env::var("WAYBILL_INCLUDE_TEST_BINARIES").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false)
+}
+
 /// The `.rpm` file reader's configuration: the variables `scan_path` sets
 /// from `--max-rpm-bytes` and `--rpm-distro` on every scan. Spec 1694: read
 /// here, after `scan_path` has set them. The accepted spellings are the
@@ -142,6 +149,28 @@ mod tests {
                 None => g.remove("WAYBILL_RPM_DISTRO"),
             }
             assert_eq!(rpm_config_from_env().distro_override.as_deref(), want, "{distro:?}");
+        }
+    }
+
+    /// Spec 1699: `--include-test-binaries`, with the spellings
+    /// `scan_path` accepted when it read the variable itself.
+    #[test]
+    fn s1699_include_test_binaries_keeps_its_spellings() {
+        let mut g = EnvGuard::acquire();
+        for (v, want) in [
+            (Some("1"), true),
+            (Some("true"), true),
+            (Some("TRUE"), true),
+            (Some("yes"), false),
+            (Some("0"), false),
+            (Some(""), false),
+            (None, false),
+        ] {
+            match v {
+                Some(v) => g.set("WAYBILL_INCLUDE_TEST_BINARIES", v),
+                None => g.remove("WAYBILL_INCLUDE_TEST_BINARIES"),
+            }
+            assert_eq!(include_test_binaries_from_env(), want, "{v:?}");
         }
     }
 

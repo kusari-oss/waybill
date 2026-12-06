@@ -339,6 +339,9 @@ impl ReaderId {
     pub const YOCTO_MANIFEST: ReaderId = ReaderId::new("yocto_manifest");
     pub const PANTS: ReaderId = ReaderId::new("pants");
     pub const HELM: ReaderId = ReaderId::new("helm");
+    // Spec 1699: the binary tier. It is a cataloger of a scan, not one of
+    // the package readers (`catalog::builtin::SCAN_CATALOGERS`).
+    pub const BINARY_TIER: ReaderId = ReaderId::new("binary");
 }
 
 impl std::fmt::Display for ReaderId {
@@ -395,6 +398,7 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::OPKG,
     ReaderId::RPM,
     ReaderId::YOCTO_MANIFEST,
+    ReaderId::BINARY_TIER,
     ReaderId::PANTS,
     ReaderId::HELM,
 ];
