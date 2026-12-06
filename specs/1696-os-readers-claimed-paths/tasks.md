@@ -101,8 +101,8 @@
 - [x] T044 Count for SC-003: direct reader calls in `read_all` and fields of `SharedPilotOutput` before and after, in `M/hand-called.md`
 - [x] T045 Confirm `git diff d3793c98 -- Cargo.lock Cargo.toml waybill-cli/Cargo.toml` is empty (FR-016); run `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate (`quickstart.md`); read `target/gate/prepr.log` for the pass line and the nextest summary
 - [x] T046 Privacy-grep every added line and file name; commit; push; open the PR (Refs #1483; AI-drafting line; no @-mentions)
-- [ ] T047 Dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, confirm `scanned commit:` is the branch head, `cmp` all 87 goldens against the committed ones, and post the result on the PR
-- [ ] T048 Check every CI lane's conclusion (the Windows lane is the check that the build has no file-identity claim set there) and `git merge-base --is-ancestor origin/main origin/1696-os-readers-claimed-paths`; tick every task whose claim was verified
+- [x] T047 Dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, confirm `scanned commit:` is the branch head, `cmp` all 87 goldens against the committed ones, and post the result on the PR
+- [x] T048 Check every CI lane's conclusion (the Windows lane is the check that the build has no file-identity claim set there) and `git merge-base --is-ancestor origin/main origin/1696-os-readers-claimed-paths`; tick every task whose claim was verified
 
 ## Dependencies
 
