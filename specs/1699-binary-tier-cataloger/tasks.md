@@ -68,9 +68,9 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T035 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
 - [X] T036 Privacy check of every added line and file name; no host path in a committed file; `git diff 1593b881 -- Cargo.lock '*Cargo.toml'` is empty (FR-017)
 - [X] T037 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`
-- [ ] T038 Open the PR (Refs #1483); wait for every CI lane
-- [ ] T039 Corpus: `gh workflow run public-corpus.yml -f branch=1699-binary-tier-cataloger -f regen_goldens=true`; verify `Scanned commit:`; `cmp` all 87 goldens; post the result on the PR
-- [ ] T040 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1699-binary-tier-cataloger`
+- [X] T038 Open the PR (Refs #1483); wait for every CI lane
+- [X] T039 Corpus: `gh workflow run public-corpus.yml -f branch=1699-binary-tier-cataloger -f regen_goldens=true`; verify `Scanned commit:`; `cmp` all 87 goldens; post the result on the PR
+- [X] T040 Verify each task's claim against the tree, add an "As done" section here, and confirm `git merge-base --is-ancestor origin/main origin/1699-binary-tier-cataloger`
 
 ## Dependencies
 
@@ -87,3 +87,24 @@ T003, T006, T007 and T011 are independent measurements. T014 and T016 touch diff
 ## Implementation strategy
 
 US1 is the whole change; US2 and US3 check it. One gate, one PR. If T004 fails, nothing after it starts.
+
+## As done
+
+Each task's claim was checked against the tree. Where the work differs from the task's text:
+
+- **T002.** The release base binary is `target/release/waybill-base-1699`, not committed.
+- **T004.** Both checks held, so the work did not stop. One thing reading found changed the spec: under `--no-binary-scan=all` a cataloger the mode switches off is not registered and so is not recorded (`inputs-outputs.md`, last section). FR-011, the contract and T028 were corrected before any code.
+- **T009.** 19 trees; `test-input-dir` is two (with and without the flag). The Python tree first used a site-packages path the pip reader does not recognise and was corrected before baselines were relied on.
+- **T011.** No cached corpus checkout holds many compiled files, so the first timing tree measures the tier's probe of every file, not its analysis (`timing.md` says so). The second tree is 2,000 binaries.
+- **T012, T023.** As predicted: 33 documents changed, each in the record and the reason string and nothing else. No mismatch was recorded. Spec 1696's test also asserted exact record lists and the reason string; those assertions were updated.
+- **T017, T020.** The four facts and the tier's entries come back in one field, `DbScanResult::binary_tier` (`binary::TierResult`), not five fields.
+- **T019.** `SCAN_CATALOGERS` is built once at first use, because a list cannot be appended to at compile time.
+- **T021.** The test shows the tier's entries are returned apart and are absent from the readers' entries, with a control under another identifier. It does not construct an entry each later pass would change; "absent from the list those passes run over" is the property checked.
+- **T022.** `scan_path` calls `package_db::read_all_for_scan`. When the tier did not run it computes what the tree is itself, with the same function, for the test-scope pass.
+- **T026.** 20 steps. The file tier and the test-scope pass are called from the scan command, not from `scan_path`; a first draft of the list had them in the wrong function and was corrected after searching for each call.
+- **T027.** Five runs sufficed.
+- **T029.** No whole-tier loss was found; no new kind of entry.
+- **T032.** 28 mutations, not the 22 or so the task lists. Seven survived the first run (`mutations.md`): six needed the right test files named, one needed a new test.
+- **T035.** Clippy needed three fixes: an `unwrap` in a test, two unused test helpers, and an allowance on three fields of `read_all`'s result that only tests read now.
+- **T037.** The gate passed on its first run: `10170 tests run: 10170 passed (1 slow), 56 skipped`.
+- **T039.** Run 47684073400 at `e12890d7`: 87 goldens compared, 0 differing.
