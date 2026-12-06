@@ -81,8 +81,8 @@
 - [x] T029 [P] Docs: `docs/architecture/scanning.md` (no reader is called directly; Helm's options and error; the flag), `CHANGELOG.md` (`### Fixed` for the Helm record and the flag's help, `### Changed` for the move), one `CLAUDE.md` line by hand
 - [x] T030 Confirm `git diff 18f4e022 -- Cargo.lock Cargo.toml waybill-cli/Cargo.toml` is empty (FR-017); run `cargo clippy --workspace --all-targets`, `./scripts/check-walker-audit.sh`, then the gate (`quickstart.md`); read `target/gate/prepr.log` for the pass line and the nextest summary; a golden that fails and was not named in T008 is recorded in `M/predictions.md` before it is regenerated
 - [x] T031 Privacy-grep every added line and file name; commit; push; open the PR (Refs #1483, #1865, #1863; AI-drafting line; no @-mentions)
-- [ ] T032 Dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, confirm `Scanned commit:` is the branch head, `cmp` all 87 goldens against the committed ones, and post the result on the PR
-- [ ] T033 Check every CI lane's conclusion and `git merge-base --is-ancestor origin/main origin/1697-last-four-readers`; tick every task whose claim was verified and list differences from the task text at the end of this file
+- [x] T032 Dispatch `public-corpus.yml` on the branch with `regen_goldens=true`, confirm `Scanned commit:` is the branch head, `cmp` all 87 goldens against the committed ones, and post the result on the PR
+- [x] T033 Check every CI lane's conclusion and `git merge-base --is-ancestor origin/main origin/1697-last-four-readers`; tick every task whose claim was verified and list differences from the task text at the end of this file
 
 ## Dependencies
 
