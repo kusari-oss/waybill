@@ -1,0 +1,2 @@
+waybill::cli::scan_cmd: --no-binary-scan=go is deprecated as a perf lever (#781 makes the default path fast on non-Go trees). The flag still works as a Go-component filter; use --no-binary-scan=all if your goal is to skip the entire binary-scanning tier.
+waybill::scan_fs::binary::scan: skipping binary parse path=<root>/app/waybill-fixture-goapp error=Unknown file magic

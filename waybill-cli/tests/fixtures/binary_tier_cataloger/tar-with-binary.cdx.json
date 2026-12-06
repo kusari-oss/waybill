@@ -1,0 +1,232 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-inner.tar.gz"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1"
+        }
+      ],
+      "name": "waybill-fixture-inner.tar.gz",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-inner.tar.gz\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "archive"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "by-construction"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+      "type": "file"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-inner.tar.gz!/bin/waybill-fixture-inner"
+          }
+        ]
+      },
+      "name": "waybill-fixture-inner",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-inner.tar.gz!/bin/waybill-fixture-inner\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "true"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "static"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
+      "type": "library"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+        "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+        "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-inner.tar.gz?file-sha256=ee9d571be966571b5812a5b2e0a57622606d554f287e02ac460d9ac5674d10e1",
+        "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}
