@@ -127,9 +127,9 @@ mod tests {
             BUILTIN_CATALOGERS.iter().filter(|c| c.reads_claims()).map(|c| c.id().as_str()).collect();
         assert_eq!(readers, ["go_binary", "maven"]);
         // Every cataloger that claims is listed before the first reader.
-        let first_reader = BUILTIN_CATALOGERS.iter().position(|c| c.reads_claims()).unwrap();
-        let last_claimer = BUILTIN_CATALOGERS.iter().rposition(|c| c.claims() != ClaimKind::None).unwrap();
-        assert!(last_claimer < first_reader);
+        let first_reader = BUILTIN_CATALOGERS.iter().position(|c| c.reads_claims());
+        let last_claimer = BUILTIN_CATALOGERS.iter().rposition(|c| c.claims() != ClaimKind::None);
+        assert!(last_claimer.is_some() && last_claimer < first_reader, "{last_claimer:?} {first_reader:?}");
     }
 
     /// Spec 1692 (FR-008): a failed cataloger's completeness claims are
