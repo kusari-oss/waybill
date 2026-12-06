@@ -45,26 +45,26 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T023 [US1] Run the baselines and the earlier specs' tests T007 named; every document with no lost claiming reader byte-identical, and each changed one compared with its prediction before it is regenerated. Record any mismatch in `measurements/predictions.md` before editing anything to fit
 - [X] T024 [US1] FR-014: in `waybill-cli/tests/cataloger_reachability.rs`, a search for a call path to `binary::read` outside `scan_fs/binary/`, and for `WAYBILL_INCLUDE_TEST_BINARIES` in `scan_fs/mod.rs`, each with a control built from the base commit's line
 - [X] T025 [US1] A test in `waybill-cli/tests/binary_tier_cataloger.rs` that `repo report` on the `elf` tree gives the output it gave at the base commit (saved as a baseline in T010)
-- [ ] T026 [US1] FR-015: write `measurements/scan-path-steps.md`: every step `scan_path` still performs between `read_all` returning and its own return, classed as a join, a pass over all entries, the file tier, or other
+- [X] T026 [US1] FR-015: write `measurements/scan-path-steps.md`: every step `scan_path` still performs between `read_all` returning and its own return, classed as a join, a pass over all entries, the file tier, or other
 
 **Checkpoint**: US1 passes alone.
 
 ## Phase 4: User Story 2 — a scan is no slower (P2)
 
-- [ ] T027 [US2] Build the branch in release and run `measurements/timing.sh` base against branch on both trees; record in `measurements/timing.md`; the branch's median is within the base's minimum-to-maximum range. On a miss, repeat with ten runs each before looking for a cause; a miss on ten is investigated before going on
+- [X] T027 [US2] Build the branch in release and run `measurements/timing.sh` base against branch on both trees; record in `measurements/timing.md`; the branch's median is within the base's minimum-to-maximum range. On a miss, repeat with ten runs each before looking for a cause; a miss on ten is investigated before going on
 
 ## Phase 5: User Story 3 — a lost binary tier is in the document (P3)
 
 - [X] T028 [US3] Test in `waybill-cli/tests/binary_tier_cataloger.rs`: `lost-claimer` records the binary tier with `input-unavailable` and the lost reader as input, in three formats, and differs from its base baseline in nothing else (compared with the prediction); control: the same tree with a readable database has no such entry. The same for `lost-claimer-no-binary`. `lost-claimer-no-binary-scan-all` has no such entry and is byte-identical to its base baseline
 - [ ] T029 [US3] For each whole-tier loss T006 found: the recorded entry, its test and its predicted document. If none was found, state in `measurements/losses.md` the search and its result, and that no document changes
-- [ ] T030 [US3] `docs/reference/sbom-format-mapping.md` (C255: the binary tier is among the catalogers recorded as having run without claims) and `docs/architecture/scanning.md` (the tier is a cataloger; what `scan_path` still does)
+- [X] T030 [US3] `docs/reference/sbom-format-mapping.md` (C255: the binary tier is among the catalogers recorded as having run without claims) and `docs/architecture/scanning.md` (the tier is a cataloger; what `scan_path` still does)
 
 ## Phase 6: Polish
 
 - [ ] T031 Baselines as tests for every tree, with `lost-claimer`'s saved again after the change; three scans identical; three formats hold the same packages, in `waybill-cli/tests/binary_tier_cataloger.rs`
 - [ ] T032 Mutations in `measurements/mutate.py`, results in `measurements/mutations.md`: the cataloger returns no entries; returns each fact empty (four); `read_all` does not take the tier's entries apart; `scan_path` does not append them; each join not fed (three); `os_claims` empty for the tier; `claims` empty for the tier; `RECORD` owners not read; installed-library records not read; each of the three computed values wrong; `include_test_binaries` ignored and always on; the tier added to `BUILTIN_CATALOGERS`; the tier not listed in `SCAN_CATALOGERS`; `--no-binary-scan=all` ignored. Every survivor gets a test or a written reason
-- [ ] T033 [P] `CHANGELOG.md` entry under `[Unreleased]`
-- [ ] T034 [P] `CLAUDE.md` "Recent Changes" line, by hand (do not run `update-agent-context.sh`)
+- [X] T033 [P] `CHANGELOG.md` entry under `[Unreleased]`
+- [X] T034 [P] `CLAUDE.md` "Recent Changes" line, by hand (do not run `update-agent-context.sh`)
 - [ ] T035 `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
 - [ ] T036 Privacy check of every added line and file name; no host path in a committed file; `git diff 1593b881 -- Cargo.lock '*Cargo.toml'` is empty (FR-017)
 - [ ] T037 The gate: `./scripts/gate.sh` with both `--expect` patterns (quickstart.md); read `target/gate/prepr.log`

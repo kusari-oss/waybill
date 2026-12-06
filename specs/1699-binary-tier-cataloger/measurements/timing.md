@@ -20,4 +20,11 @@ Range of the base over all ten runs: repo 0.175 to 0.287 s; bins 0.818 to 0.885 
 
 ## Base against branch
 
-(Filled in after the change.)
+A is the base commit's binary, B the branch's; 5 alternating runs each, the same session as nothing else.
+
+| Tree | A (base): min / median / max | B (branch): min / median / max |
+|---|---|---|
+| repo | 0.170 / 0.172 / 0.173 | 0.171 / 0.172 / 0.237 |
+| bins | 0.793 / 0.795 / 0.856 | 0.769 / 0.807 / 0.809 |
+
+The branch's median is 0.172 s on repo (base in this session 0.172; base range above 0.175 to 0.287) and 0.807 s on bins (base in this session 0.795; base range above 0.818 to 0.885). On both trees it is at or below the base's range from the base-against-base run, and within 2% of the base's median in the same session, which is less than the spread between the two sessions' base medians (0.826 against 0.795 on bins). No slowdown was measured. The criterion is met; ten runs were not needed.
