@@ -4026,96 +4026,53 @@ pub async fn execute(
             );
         }
     }
-    // Spec 1683: `archive::descend` merges each opened archive's contents
-    // into this result before it is taken apart.
-    let mut scan_result = scan_fs::scan_path(
-
-        &root_path,
-        effective_codename,
-        args.max_file_size,
-        !args.no_package_db,
-        !args.no_deep_hash,
-        true, // include_dev — see comment above the scan_path call site
+    // Spec 1700: the file tier's options, validated once, before the scan
+    // (an invalid pair used to fail only after the whole scan had run).
+    let file_tier_options = scan_fs::file_tier::FileTierOptions::from_flags(
+        &args.file_inventory,
+        args.file_inventory_source_shapes.take(),
+        args.file_inventory_size_limit,
+        // #934: directory scans honor the shared default-descent skip
+        // set; `--image` rootfs scans keep the full inventory.
+        args.image.is_some(),
+    )
+    .map_err(|e| anyhow::anyhow!(e))?;
+    // Spec 1700: the scan's one entry point: the tree phase, then the
+    // archive descent (spec 1683), whose members are scanned with these
+    // flags except that the archive is not the subject (no scan-target
+    // name) and `--exclude-path` patterns, relative to the scan root, have
+    // nothing inside it to match.
+    let scan_result = scan_fs::scan(&scan_fs::ScanRequest {
+        root: &root_path,
+        deb_codename: effective_codename,
+        size_cap: args.max_file_size,
+        read_package_db: !args.no_package_db,
+        deep_hash: !args.no_deep_hash,
+        include_dev: true, // include_dev — see comment above the scan call site
         scan_mode,
-        effective_include_declared_deps,
+        include_declared_deps: effective_include_declared_deps,
         // Scan-target filter: the Maven walker uses this to skip
         // emitting the scan target's own primary coord as a component
         // (it represents the SBOM subject, not a dependency). See
         // `maven::read_with_claims` and docs/reference/sbom-scopes.md ("Scan
         // target identity" for rationale.
-        Some(&target_name),
-        // Milestone 144: pass `--max-rpm-bytes` + `--rpm-distro` through
-        // to the rpm-file reader. `scan_path` sets the corresponding
-        // env vars before calling `package_db::read_all`, which builds
-        // the per-scan `RpmReaderConfig` from them.
-        args.max_rpm_bytes,
-        args.rpm_distro.as_deref(),
-        &exclude_set,
-        args.no_binary_scan,
-    )
-    .with_context(|| format!("scan failed for {}", root_path.display()))?;
-    // Spec 1683 (research R8): each opened archive is scanned by `scan_path`
-    // with this scan's flags, except that the archive is not the subject
-    // (no scan-target name) and `--exclude-path` patterns, relative to the
-    // scan root, have nothing inside it to match.
-    {
-        let budget = scan_fs::archive::Budget {
+        scan_target_name: Some(&target_name),
+        // Milestone 144: `--max-rpm-bytes` + `--rpm-distro` for the
+        // rpm-file reader. `scan_path` sets the corresponding env vars
+        // before calling `package_db::read_all`, which builds the per-scan
+        // `RpmReaderConfig` from them.
+        max_rpm_bytes: args.max_rpm_bytes,
+        rpm_distro: args.rpm_distro.as_deref(),
+        exclude_set: &exclude_set,
+        no_binary_scan: args.no_binary_scan,
+        archive_budget: scan_fs::archive::Budget {
             max_bytes: args.archive_max_bytes,
             max_members: args.archive_max_members,
             max_depth: args.archive_max_depth,
-        };
-        let no_exclusions = scan_fs::package_db::exclude_path::ExclusionSet::default();
-        // The file tier runs in this function, not in `scan_path`, so each
-        // extracted archive gets its own pass, with the parent's mode and
-        // size limit, deduplicated against that archive's own components
-        // (measured on the ROCm devel wheel: 3 file-tier components were
-        // otherwise missing from the archive's members).
-        let file_tier_mode = scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
-            .filter(|m| *m != scan_fs::file_tier::FileInventoryMode::Off);
-        let rescan = |dir: &std::path::Path| {
-            let mut result = scan_fs::scan_path(
-                dir,
-                effective_codename,
-                args.max_file_size,
-                !args.no_package_db,
-                !args.no_deep_hash,
-                true,
-                scan_mode,
-                effective_include_declared_deps,
-                None,
-                args.max_rpm_bytes,
-                args.rpm_distro.as_deref(),
-                &no_exclusions,
-                args.no_binary_scan,
-            )?;
-            if let Some(mode) = &file_tier_mode {
-                let globs = scan_fs::file_tier::content_shape::build_orphan_exclusion_globs();
-                let dedupe = match mode {
-                    scan_fs::file_tier::FileInventoryMode::Full => scan_fs::file_tier::dedupe::DedupeIndex::default(),
-                    _ => scan_fs::file_tier::dedupe::DedupeIndex::build(&result.components)
-                        .with_claimed_paths(&result.binary_test_inputs_skipped),
-                };
-                let restriction = match mode {
-                    scan_fs::file_tier::FileInventoryMode::SourceTree { .. } => {
-                        Some(args.file_inventory_source_shapes.as_ref())
-                    }
-                    _ => None,
-                };
-                let cfg = scan_fs::file_tier::walker::WalkerConfig {
-                    size_limit_bytes: args.file_inventory_size_limit,
-                    exclusion_globs: &globs,
-                    dedupe_index: &dedupe,
-                    exclude_set: &no_exclusions,
-                    source_tree_restriction: restriction,
-                    skip_build_dirs: args.image.is_none(),
-                };
-                let (entries, _stats) = scan_fs::file_tier::walker::walk_file_tier(dir, &cfg);
-                result.components.extend(entries.into_iter().map(|e| e.into_resolved_component()));
-            }
-            Ok(result)
-        };
-        scan_fs::archive::descend(&mut scan_result, &root_path, &budget, &rescan);
-    }
+        },
+        file_tier: &file_tier_options,
+    })
+    .with_context(|| format!("scan failed for {}", root_path.display()))?;
     let scan_fs::ScanResult {
         mut components,
         mut relationships,
@@ -4146,7 +4103,7 @@ pub async fn execute(
         gradle_scan_summary,
         scan_target_coord,
         divergence_records,
-        cataloger_failures,
+        mut cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
         archives: archive_findings,
@@ -4156,9 +4113,6 @@ pub async fn execute(
     // been selected yet. Mark the main modules that do not contain what
     // the scan lost; every later root selection reads the mark.
     crate::generate::root_selector::mark_uncontained(&mut components, &cataloger_failures, &root_path, scan_mode);
-    // Spec 1698 (#1850): decided here, where the list of lost readers is
-    // final, and returned only after every document is written.
-    let exit_status = lost_reader_status(&cataloger_failures, args.fail_on_lost_reader);
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
 
@@ -6013,120 +5967,43 @@ pub async fn execute(
         _ => None,
     };
 
-    // `orphan`. `full` mode forwards an empty `DedupeIndex` so every
-    // surviving content-shape match emits regardless of coverage.
-    let file_inventory_mode = scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
-        .ok_or_else(|| {
-            anyhow::anyhow!(
-                "--file-inventory expects one of: off, orphan, full, source-tree (got: {:?})",
-                args.file_inventory
-            )
-        })?;
-    // Milestone 671 T009: cross-arg validation + composition. The
-    // companion flag `--file-inventory-source-shapes` is ONLY
-    // meaningful under `--file-inventory=source-tree` (FR-001). When
-    // both are present, combine into a single
-    // `FileInventoryMode::SourceTree { restriction: Some(set) }`; if
-    // the companion flag is present under any other mode, fail loudly.
-    let file_inventory_mode = match (
-        file_inventory_mode,
-        args.file_inventory_source_shapes.take(),
-    ) {
-        (scan_fs::file_tier::FileInventoryMode::SourceTree { .. }, Some(set)) => {
-            scan_fs::file_tier::FileInventoryMode::SourceTree {
-                restriction: Some(set),
-            }
-        }
-        (scan_fs::file_tier::FileInventoryMode::SourceTree { .. }, None) => {
-            scan_fs::file_tier::FileInventoryMode::SourceTree { restriction: None }
-        }
-        (_, Some(_)) => {
-            return Err(anyhow::anyhow!(
-                "--file-inventory-source-shapes is only meaningful when \
-                 --file-inventory=source-tree (got: --file-inventory={:?}). \
-                 See specs/671-file-tier-cpython/contracts/source_shape_restriction.md.",
-                args.file_inventory
-            ));
-        }
-        (other, None) => other,
-    };
-    // Milestone 133 US3: hoist `WalkerStats` so the per-format
-    // document-level annotation emission paths can read the
-    // diagnostic counters via `ScanArtifacts::file_inventory_stats`.
+    // Spec 1700: the resolved phase (the file tier, `--file-inventory`),
+    // here because it reports what nothing above accounts for: after the
+    // propagation of non-runtime scope and before the CI- and test-scope
+    // passes. Each opened archive ran its own, against its own components
+    // (`scan_fs::scan`).
+    //
+    // Milestone 133 US3: the walker's counters ride to the document-level
+    // annotations through `ScanArtifacts::file_inventory_stats`.
     let mut file_inventory_stats: Option<scan_fs::file_tier::walker::WalkerStats> = None;
-    if file_inventory_mode != scan_fs::file_tier::FileInventoryMode::Off {
-        // Milestone 133 US1.C: if the operator excluded the scan root
-        // itself via `--exclude-path=<abs-root>`, every package-DB
-        // reader emits zero components — the file-tier walker MUST
-        // honor the same contract. Pre-strip the leading `/` so the
-        // absolute root matches the leading-`/`-stripped literal in
-        // the exclusion set.
-        let root_excluded = {
-            let canon =
-                std::fs::canonicalize(&root_path).unwrap_or_else(|_| root_path.clone());
-            let s = canon.to_string_lossy().into_owned();
-            let stripped = s.trim_start_matches('/');
-            !exclude_set.is_empty() && exclude_set.matches(stripped)
-        };
-        if root_excluded {
-            tracing::info!(
-                scan_root = %root_path.display(),
-                "file-tier walker skipped: scan root is on --exclude-path"
+    {
+        let mut outputs = {
+            let resolved = scan_fs::catalog::ResolvedSet {
+                components: &components,
+                accounted: &binary_test_inputs_skipped,
+            };
+            let ctx = scan_fs::catalog::CatalogContext::for_resolved_phase(
+                &root_path,
+                &exclude_set,
+                &file_tier_options,
+                &resolved,
             );
-        } else {
-        let exclusion_globs = scan_fs::file_tier::content_shape::build_orphan_exclusion_globs();
-        let dedupe_index = match file_inventory_mode {
-            scan_fs::file_tier::FileInventoryMode::Full => {
-                // Full mode bypasses dedupe — caller wants every
-                // content-shape-passing file regardless of coverage.
-                scan_fs::file_tier::dedupe::DedupeIndex::default()
-            }
-            // #1524: the binaries the binary scan skipped as test inputs are
-            // accounted for by C223, so the file tier must not emit them
-            // in their place. `Full` above still does, by its contract.
-            _ => scan_fs::file_tier::dedupe::DedupeIndex::build(&components)
-                .with_claimed_paths(&binary_test_inputs_skipped),
+            scan_fs::catalog::dispatch::run_resolved(scan_fs::catalog::builtin::RESOLVED_CATALOGERS, &ctx)?
         };
-        // Milestone 671 T008: derive the source-tree-restriction
-        // parameter from the effective mode. `SourceTree { restriction }`
-        // → `Some(restriction.as_ref())`; every other mode → `None`
-        // (default classifier behavior preserved).
-        let source_tree_restriction: Option<
-            Option<&scan_fs::file_tier::source_shape::SourceShapeSet>,
-        > = match &file_inventory_mode {
-            scan_fs::file_tier::FileInventoryMode::SourceTree { restriction } => {
-                Some(restriction.as_ref())
-            }
-            _ => None,
-        };
-        let walker_cfg = scan_fs::file_tier::walker::WalkerConfig {
-            size_limit_bytes: args.file_inventory_size_limit,
-            exclusion_globs: &exclusion_globs,
-            dedupe_index: &dedupe_index,
-            exclude_set: &exclude_set,
-            source_tree_restriction,
-            // #934: directory scans honor the shared default-descent
-            // skip set; `--image` rootfs scans keep the full inventory.
-            skip_build_dirs: args.image.is_none(),
-        };
-        let (entries, stats) =
-            scan_fs::file_tier::walker::walk_file_tier(&root_path, &walker_cfg);
-        tracing::info!(
-            file_tier_components = entries.len(),
-            mode = ?file_inventory_mode,
-            shape_skipped = stats.shape_skipped,
-            dedupe_skipped = stats.dedupe_skipped,
-            oversize_skipped = stats.oversize_skipped,
-            special_skipped = stats.special_skipped,
-            unreadable_skipped = stats.unreadable_skipped,
-            "file-tier walker complete"
-        );
-        components.extend(entries.into_iter().map(|e| e.into_resolved_component()));
+        if let Some(stats) = outputs.resolve(&scan_fs::file_tier::WALKER_STATS) {
+            file_inventory_stats = Some(stats);
+        }
+        cataloger_failures.extend(outputs.take_failures());
+        let rest = outputs.finish();
+        components.extend(rest.components);
+        relationships.extend(rest.relationships);
         // (milestone 1374, #1380) — the C209 counts are taken after this
         // point; see the `cpe_coverage` call below.
-        file_inventory_stats = Some(stats);
-        } // end `else` branch for !root_excluded
     }
+    // Spec 1698 (#1850): decided here, where the list of lost readers is
+    // final (spec 1700: after the resolved phase, which can add to it),
+    // and returned only after every document is written.
+    let exit_status = lost_reader_status(&cataloger_failures, args.fail_on_lost_reader);
 
     // Spec 1533 (#1564): the test scope for an installed tree's test payload.
     // Here, after the file-tier walker (so file-tier components are scoped
@@ -6588,7 +6465,7 @@ pub async fn execute(
         // (`off`), `Some("orphan")` for the default mode (silent
         // passthrough — no doc-level marker), and `Some("full")`
         // for the explicit override that triggers the marker.
-        file_inventory_mode: match file_inventory_mode {
+        file_inventory_mode: match file_tier_options.mode {
             scan_fs::file_tier::FileInventoryMode::Off => None,
             scan_fs::file_tier::FileInventoryMode::Orphan => Some("orphan"),
             scan_fs::file_tier::FileInventoryMode::Full => Some("full"),
@@ -6606,7 +6483,7 @@ pub async fn execute(
         // (SC-005). Also `None` under source-tree without a companion
         // restriction — the emitter treats that as
         // `"restriction": null`.
-        file_inventory_source_shapes: match &file_inventory_mode {
+        file_inventory_source_shapes: match &file_tier_options.mode {
             scan_fs::file_tier::FileInventoryMode::SourceTree {
                 restriction: Some(set),
             } => {

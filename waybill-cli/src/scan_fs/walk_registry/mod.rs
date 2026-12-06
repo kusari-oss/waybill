@@ -342,6 +342,8 @@ impl ReaderId {
     // Spec 1699: the binary tier. It is a cataloger of a scan, not one of
     // the package readers (`catalog::builtin::SCAN_CATALOGERS`).
     pub const BINARY_TIER: ReaderId = ReaderId::new("binary");
+    /// Spec 1700: the file tier (a resolved-phase cataloger; no walk).
+    pub const FILE_TIER: ReaderId = ReaderId::new("file");
 }
 
 impl std::fmt::Display for ReaderId {
@@ -399,6 +401,7 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::RPM,
     ReaderId::YOCTO_MANIFEST,
     ReaderId::BINARY_TIER,
+    ReaderId::FILE_TIER,
     ReaderId::PANTS,
     ReaderId::HELM,
 ];

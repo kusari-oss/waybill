@@ -51,6 +51,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "cargo-divergences",
     "cmake-declared-downloads",
     "cmake-fetch-coverage",
+    "file-tier-walker-stats",
     "git-submodule-coverage",
     "git-submodule-dirs",
     "go-binary-main-modules",
@@ -145,6 +146,9 @@ mod tests {
         assert!(binary::ARCHIVES.to_json.is_none());
         assert!(binary::EMBEDDED_FINDINGS.to_json.is_none());
         assert!(binary::TEST_INPUTS.to_json.is_none());
+        // Spec 1700: the file tier's counters reach the document through
+        // their own field, never this channel.
+        assert!(crate::scan_fs::file_tier::WALKER_STATS.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -169,6 +173,7 @@ mod tests {
             binary::ARCHIVES.id,
             binary::EMBEDDED_FINDINGS.id,
             binary::TEST_INPUTS.id,
+            crate::scan_fs::file_tier::WALKER_STATS.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

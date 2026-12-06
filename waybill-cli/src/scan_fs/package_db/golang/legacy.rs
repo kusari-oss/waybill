@@ -1529,8 +1529,8 @@ pub struct GoOptions {
     pub warm_cache_concurrency: u32,
 }
 
-/// No flag set, for a context built in a test.
-#[cfg(test)]
+/// No flag set: a context built in a test, and the resolved phase's
+/// (spec 1700).
 pub static GO_OPTIONS_OFF: GoOptions = GoOptions {
     no_proxy_fetch: false,
     warm_cache_mode: crate::scan_fs::package_db::golang::warm_cache::CacheWarmingMode::Off,

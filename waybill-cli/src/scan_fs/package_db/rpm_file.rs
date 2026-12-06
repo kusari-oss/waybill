@@ -106,9 +106,8 @@ impl VendorSource {
 /// Milestone 144: per-scan configuration bundle for the standalone-`.rpm`
 /// reader. Constructed once per scan from `ScanArgs` and threaded into
 /// every `read()` / `parse_rpm_file()` call.
-/// The configuration of a scan that sets neither flag (spec 1694), for a
-/// context built in a test.
-#[cfg(test)]
+/// The configuration of a scan that sets neither flag (spec 1694): a
+/// context built in a test, and the resolved phase's (spec 1700).
 pub(crate) static CONFIG_DEFAULT: RpmReaderConfig =
     RpmReaderConfig { cap_bytes: DEFAULT_RPM_FILE_BYTES, distro_override: None };
 

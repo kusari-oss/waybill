@@ -1,0 +1,1 @@
+Error: --file-inventory-source-shapes is only meaningful when --file-inventory=source-tree (got: --file-inventory="orphan"). See specs/671-file-tier-cpython/contracts/source_shape_restriction.md.

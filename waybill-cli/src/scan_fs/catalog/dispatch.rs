@@ -309,6 +309,107 @@ pub(crate) fn finalize_all(
     Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims })
 }
 
+/// Spec 1700: runs resolved-phase catalogers, in list order, with
+/// `ctx.resolved` holding what the scan has at this point.
+///
+/// The phase's catalogers do not walk (each registers `no_walk`), so no
+/// walk is run. The rules are the tree phase's (`finalize_all`), plus the
+/// phase's contract: an output with package entries (whose passes have
+/// already run) or a main module (whose projects have already been found,
+/// and whose loss could not change which component is the root) is
+/// discarded whole and recorded as `undeclared-fact`, as an undeclared
+/// fact or claim is.
+pub(crate) fn run_resolved(
+    catalogers: &[&dyn Cataloger],
+    ctx: &CatalogContext<'_>,
+) -> Result<CatalogOutputs, CatalogError> {
+    use crate::scan_fs::walk_registry::ReaderRegistryBuilder;
+    let (admitted, mut failures) = super::inputs::admit_in(super::Phase::Resolved, catalogers);
+    let mut builder = ReaderRegistryBuilder::new();
+    let mut registered: Vec<&dyn Cataloger> = Vec::with_capacity(admitted.len());
+    for cataloger in &admitted {
+        match cataloger.registration(ctx) {
+            Ok(registration) => {
+                builder = builder.register(registration);
+                registered.push(*cataloger);
+            }
+            Err(error) => {
+                tracing::warn!(
+                    cataloger = cataloger.id().as_str(),
+                    error = %error,
+                    "cataloger registration failed; its results are not in the document",
+                );
+                failures.push(CatalogFailure {
+                    cataloger: cataloger.id().as_str(),
+                    reason: Reason::RegistrationFailed,
+                    file: None,
+                    input: None,
+                    ecosystems: cataloger.covers().to_vec(),
+                });
+            }
+        }
+    }
+    let registry = match builder.build() {
+        Ok(registry) => registry,
+        Err(error) => {
+            tracing::warn!(error = %error, "resolved-phase registry could not be built; no cataloger in it ran");
+            let mut outputs = CatalogOutputs::default();
+            outputs.add_failures(failures);
+            outputs.add_failures(
+                registered
+                    .iter()
+                    .map(|c| CatalogFailure {
+                        cataloger: c.id().as_str(),
+                        reason: Reason::RegistrationFailed,
+                        file: None,
+                        input: None,
+                        ecosystems: c.covers().to_vec(),
+                    })
+                    .collect(),
+            );
+            return Ok(outputs);
+        }
+    };
+    let rejected: Vec<CatalogerId> =
+        catalogers.iter().map(|c| c.id()).filter(|id| registered.iter().all(|r| r.id() != *id)).collect();
+    let mut outputs = finalize_all(
+        &registered,
+        &registry,
+        ctx,
+        super::facts::DECLARED_FACTS,
+        &rejected,
+        &mut HashMap::new(),
+    )?;
+    let mut broken = Vec::new();
+    outputs.outputs.retain(|(id, output)| {
+        let entries = !output.entries.is_empty();
+        let main_module = output.components.iter().any(crate::generate::root_selector::is_main_module);
+        if !(entries || main_module) {
+            return true;
+        }
+        tracing::warn!(
+            cataloger = id.as_str(),
+            package_entries = entries,
+            main_module,
+            "resolved-phase cataloger returned package entries or a main module; its results are not in the document",
+        );
+        broken.push(*id);
+        false
+    });
+    for id in broken {
+        let covers = catalogers.iter().find(|c| c.id() == id).map(|c| c.covers().to_vec()).unwrap_or_default();
+        failures.push(CatalogFailure {
+            cataloger: id.as_str(),
+            reason: Reason::UndeclaredFact,
+            file: None,
+            input: None,
+            ecosystems: covers,
+        });
+    }
+    outputs.add_failures(failures);
+    Ok(outputs)
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
@@ -339,6 +440,8 @@ mod tests {
             claims: PathClaims::none(),
             os_claims: PathClaims::none(),
             include_test_binaries: false,
+            file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
+            resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
         }
     }
 
@@ -1127,5 +1230,148 @@ mod tests {
         let mut out = run(dir.path(), &[&a, &b]);
         assert!(records(&mut out).is_empty());
         assert_eq!(ends(&seen(&b)), ["owned", FILE_A]);
+    }
+
+    /// Spec 1700: the resolved phase.
+    mod s1700 {
+        use super::*;
+        use crate::scan_fs::catalog::testing::{component, ID_C};
+        use crate::scan_fs::catalog::{Phase, ResolvedSet};
+        use std::path::PathBuf;
+
+        #[derive(Clone, Copy, PartialEq, Eq)]
+        enum Late {
+            /// One component per component in hand, named after it.
+            Mirrors,
+            /// A recoverable error.
+            Fails,
+            /// Package entries (the passes that read them have run).
+            Entries,
+            /// A main module.
+            MainModule,
+        }
+
+        struct LateCataloger(Late);
+
+        impl Cataloger for LateCataloger {
+            fn id(&self) -> CatalogerId {
+                crate::scan_fs::catalog::testing::ID_C
+            }
+            fn phase(&self) -> Phase {
+                Phase::Resolved
+            }
+            fn covers(&self) -> &'static [&'static str] {
+                &["generic"]
+            }
+            fn registration(&self, _ctx: &CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
+                Ok(ReaderRegistration::no_walk(self.id()))
+            }
+            fn finalize(&self, ctx: &CatalogContext<'_>, _r: &ReaderRegistration) -> Result<CatalogOutput, CatalogError> {
+                match self.0 {
+                    Late::Mirrors => {
+                        let mut out: Vec<ResolvedComponent> =
+                            ctx.resolved.components.iter().map(|c| component(&format!("late-{}", c.name))).collect();
+                        out.extend(ctx.resolved.accounted.iter().map(|p| component(&format!("accounted-{}", p.display()))));
+                        Ok(CatalogOutput::default().with_components(out, Vec::new()))
+                    }
+                    Late::Fails => Err(CatalogError::recoverable(Reason::UnreadableInput, "waybill-fixture late failure")),
+                    Late::Entries => Ok(CatalogOutput::from_entries(vec![crate::scan_fs::catalog::testing::entry("x")])),
+                    Late::MainModule => {
+                        let mut c = component("waybill-fixture-main");
+                        c.extra_annotations.insert(
+                            "waybill:component-role".to_string(),
+                            serde_json::Value::String("main-module".to_string()),
+                        );
+                        Ok(CatalogOutput::default().with_components(vec![c], Vec::new()))
+                    }
+                }
+            }
+        }
+
+        fn run_late(cataloger: &dyn Cataloger, held: &[ResolvedComponent], accounted: &[PathBuf]) -> CatalogOutputs {
+            let exclude = ExclusionSet::default();
+            let options = crate::scan_fs::file_tier::FileTierOptions::OFF;
+            let resolved = ResolvedSet { components: held, accounted };
+            let ctx = CatalogContext::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved);
+            run_resolved(&[cataloger], &ctx).unwrap()
+        }
+
+        fn names(out: &mut CatalogOutputs) -> Vec<String> {
+            out.finish().components.into_iter().map(|c| c.name).collect()
+        }
+
+        #[test]
+        fn s1700_a_resolved_phase_cataloger_sees_what_is_in_hand() {
+            let held = [component("one"), component("two")];
+            let mut out = run_late(&LateCataloger(Late::Mirrors), &held, &[PathBuf::from("t/x")]);
+            assert!(out.take_failures().is_empty());
+            assert_eq!(names(&mut out), ["late-one", "late-two", "accounted-t/x"]);
+            // Control: with nothing in hand it returns nothing.
+            let mut empty = run_late(&LateCataloger(Late::Mirrors), &[], &[]);
+            assert!(names(&mut empty).is_empty());
+        }
+
+        #[test]
+        fn s1700_a_resolved_phase_failure_is_recorded_and_loses_the_output() {
+            let mut out = run_late(&LateCataloger(Late::Fails), &[component("one")], &[]);
+            let failures = out.take_failures();
+            assert_eq!(failures.len(), 1, "{failures:?}");
+            assert_eq!((failures[0].cataloger, failures[0].reason), (ID_C.as_str(), Reason::UnreadableInput));
+            assert_eq!(failures[0].ecosystems, ["generic"]);
+            assert!(names(&mut out).is_empty());
+        }
+
+        #[test]
+        fn s1700_package_entries_lose_the_output() {
+            let mut out = run_late(&LateCataloger(Late::Entries), &[], &[]);
+            let failures = out.take_failures();
+            assert_eq!(failures.iter().map(|f| (f.cataloger, f.reason)).collect::<Vec<_>>(), [(ID_C.as_str(), Reason::UndeclaredFact)]);
+            let rest = out.finish();
+            assert!(rest.entries.is_empty() && rest.components.is_empty());
+        }
+
+        #[test]
+        fn s1700_a_main_module_loses_the_output() {
+            let mut out = run_late(&LateCataloger(Late::MainModule), &[], &[]);
+            let failures = out.take_failures();
+            assert_eq!(failures.iter().map(|f| (f.cataloger, f.reason)).collect::<Vec<_>>(), [(ID_C.as_str(), Reason::UndeclaredFact)]);
+            assert!(names(&mut out).is_empty());
+        }
+
+        /// A tree-phase cataloger in the resolved list is not run, and is
+        /// recorded.
+        #[test]
+        fn s1700_a_tree_cataloger_in_the_resolved_list_is_rejected() {
+            let tree = Synthetic::new(ID_A, Behaviour::Entries);
+            let mut out = run_late(&tree, &[], &[]);
+            let failures = out.take_failures();
+            assert_eq!(failures.iter().map(|f| (f.cataloger, f.reason)).collect::<Vec<_>>(), [(ID_A.as_str(), Reason::RegistrationFailed)]);
+            assert!(tree.order.lock().unwrap().is_empty(), "it ran");
+        }
+
+        /// A resolved-phase cataloger in a tree list is not run, and is
+        /// recorded; the tree cataloger beside it runs.
+        #[test]
+        fn s1700_a_resolved_cataloger_in_a_tree_list_is_rejected() {
+            let (tree, late) = (Synthetic::new(ID_A, Behaviour::Entries), LateCataloger(Late::Mirrors));
+            let (admitted, rejected) = crate::scan_fs::catalog::inputs::admit(&[&tree, &late]);
+            assert_eq!(admitted.iter().map(|c| c.id()).collect::<Vec<_>>(), [ID_A]);
+            assert_eq!(rejected.iter().map(|f| (f.cataloger, f.reason)).collect::<Vec<_>>(), [(ID_C.as_str(), Reason::RegistrationFailed)]);
+        }
+
+        /// The built-in resolved list holds the file tier only, and admits
+        /// it; neither tree list holds it.
+        #[test]
+        fn s1700_the_built_in_lists_hold_the_file_tier_in_its_phase() {
+            use crate::scan_fs::catalog::builtin::{BUILTIN_CATALOGERS, RESOLVED_CATALOGERS, SCAN_CATALOGERS};
+            use crate::scan_fs::walk_registry::ReaderId;
+            assert_eq!(RESOLVED_CATALOGERS.iter().map(|c| c.id()).collect::<Vec<_>>(), [ReaderId::FILE_TIER]);
+            let (admitted, rejected) =
+                crate::scan_fs::catalog::inputs::admit_in(Phase::Resolved, RESOLVED_CATALOGERS);
+            assert_eq!(admitted.len(), 1);
+            assert!(rejected.is_empty());
+            assert!(BUILTIN_CATALOGERS.iter().chain(SCAN_CATALOGERS.iter()).all(|c| c.id() != ReaderId::FILE_TIER));
+            assert!(BUILTIN_CATALOGERS.iter().chain(SCAN_CATALOGERS.iter()).all(|c| c.phase() == Phase::Tree));
+        }
     }
 }

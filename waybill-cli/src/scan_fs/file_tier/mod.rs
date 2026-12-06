@@ -352,11 +352,179 @@ impl FileInventoryMode {
     }
 }
 
+/// The file tier's options for one scan (spec 1700): built and validated
+/// once, before the scan, and read by every run of the file tier (the
+/// scan's and each opened archive's).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileTierOptions {
+    /// `--file-inventory`, with `--file-inventory-source-shapes` folded
+    /// into `SourceTree`.
+    pub mode: FileInventoryMode,
+    /// `--file-inventory-size-limit`.
+    pub size_limit_bytes: u64,
+    /// #934: honour the default-descent skip set (`build/`, `dist/`, …):
+    /// `true` for a directory scan, `false` for an image rootfs.
+    pub skip_build_dirs: bool,
+}
+
+impl FileTierOptions {
+    /// No file tier: a context built outside a scan.
+    pub(crate) const OFF: FileTierOptions =
+        FileTierOptions { mode: FileInventoryMode::Off, size_limit_bytes: 0, skip_build_dirs: true };
+
+    /// The options from the flags. An unknown mode, or a shape
+    /// restriction under any mode but `source-tree`, is an error; the
+    /// texts are the ones the scan command has always printed.
+    pub fn from_flags(
+        mode: &str,
+        source_shapes: Option<source_shape::SourceShapeSet>,
+        size_limit_bytes: u64,
+        image_scan: bool,
+    ) -> Result<Self, String> {
+        let parsed = FileInventoryMode::parse(mode).ok_or_else(|| {
+            format!("--file-inventory expects one of: off, orphan, full, source-tree (got: {mode:?})")
+        })?;
+        let mode = match (parsed, source_shapes) {
+            (FileInventoryMode::SourceTree { .. }, restriction) => FileInventoryMode::SourceTree { restriction },
+            (_, Some(_)) => {
+                return Err(format!(
+                    "--file-inventory-source-shapes is only meaningful when \
+                     --file-inventory=source-tree (got: --file-inventory={mode:?}). \
+                     See specs/671-file-tier-cpython/contracts/source_shape_restriction.md."
+                ));
+            }
+            (other, None) => other,
+        };
+        Ok(FileTierOptions { mode, size_limit_bytes, skip_build_dirs: !image_scan })
+    }
+}
+
+/// The file tier's skip counters (C93 to C95, C168). Internal: the scan
+/// command takes the scan's; an opened archive's are dropped (spec 1700
+/// D3, as before).
+pub(crate) static WALKER_STATS: crate::scan_fs::catalog::facts::FactDecl<walker::WalkerStats> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "file-tier-walker-stats",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1700: the file tier as a resolved-phase cataloger. It reports the
+/// files no component in `ctx.resolved` accounts for, and walks the tree
+/// itself.
+pub(crate) struct FileTierCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for FileTierCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::FILE_TIER
+    }
+
+    fn phase(&self) -> crate::scan_fs::catalog::Phase {
+        crate::scan_fs::catalog::Phase::Resolved
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let options = ctx.file_tier;
+        if options.mode == FileInventoryMode::Off {
+            return Ok(crate::scan_fs::catalog::CatalogOutput::default());
+        }
+        // Milestone 133 US1.C: when `--exclude-path` names the scan root
+        // itself, every reader emits nothing and so does this walker. The
+        // leading `/` is stripped so the absolute root matches the
+        // stripped literal in the set.
+        let root_excluded = {
+            let canon = std::fs::canonicalize(ctx.root).unwrap_or_else(|_| ctx.root.to_path_buf());
+            let s = canon.to_string_lossy().into_owned();
+            !ctx.exclude_set.is_empty() && ctx.exclude_set.matches(s.trim_start_matches('/'))
+        };
+        if root_excluded {
+            tracing::info!(
+                scan_root = %ctx.root.display(),
+                "file-tier walker skipped: scan root is on --exclude-path"
+            );
+            return Ok(crate::scan_fs::catalog::CatalogOutput::default());
+        }
+        let exclusion_globs = content_shape::build_orphan_exclusion_globs();
+        let dedupe_index = match options.mode {
+            // Full mode bypasses de-duplication: every file that passes the
+            // content-shape allowlist is reported.
+            FileInventoryMode::Full => dedupe::DedupeIndex::default(),
+            // #1524: the binaries the binary tier skipped as test inputs are
+            // accounted for by C223, so they are not reported in their place.
+            _ => dedupe::DedupeIndex::build(ctx.resolved.components)
+                .with_claimed_paths(ctx.resolved.accounted),
+        };
+        let source_tree_restriction = match &options.mode {
+            FileInventoryMode::SourceTree { restriction } => Some(restriction.as_ref()),
+            _ => None,
+        };
+        let walker_cfg = walker::WalkerConfig {
+            size_limit_bytes: options.size_limit_bytes,
+            exclusion_globs: &exclusion_globs,
+            dedupe_index: &dedupe_index,
+            exclude_set: ctx.exclude_set,
+            source_tree_restriction,
+            skip_build_dirs: options.skip_build_dirs,
+        };
+        let (entries, stats) = walker::walk_file_tier(ctx.root, &walker_cfg);
+        tracing::info!(
+            file_tier_components = entries.len(),
+            mode = ?options.mode,
+            shape_skipped = stats.shape_skipped,
+            dedupe_skipped = stats.dedupe_skipped,
+            oversize_skipped = stats.oversize_skipped,
+            special_skipped = stats.special_skipped,
+            unreadable_skipped = stats.unreadable_skipped,
+            "file-tier walker complete"
+        );
+        let components = entries.into_iter().map(FileTierEntry::into_resolved_component).collect();
+        Ok(crate::scan_fs::catalog::CatalogOutput::default()
+            .with_components(components, Vec::new())
+            .with_fact(&WALKER_STATS, stats))
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    /// Spec 1700: the options are validated once, with the texts the scan
+    /// command has always printed.
+    #[test]
+    fn s1700_the_options_keep_their_validation() {
+        let py: source_shape::SourceShapeSet = std::iter::once(source_shape::SourceShape::Py).collect();
+        let o = FileTierOptions::from_flags("orphan", None, 7, false).unwrap();
+        assert_eq!(o, FileTierOptions { mode: FileInventoryMode::Orphan, size_limit_bytes: 7, skip_build_dirs: true });
+        let o = FileTierOptions::from_flags("FULL", None, 7, true).unwrap();
+        assert_eq!((o.mode, o.skip_build_dirs), (FileInventoryMode::Full, false), "an image scan inventories build directories");
+        let o = FileTierOptions::from_flags("source-tree", Some(py.clone()), 7, false).unwrap();
+        assert_eq!(o.mode, FileInventoryMode::SourceTree { restriction: Some(py.clone()) });
+        let o = FileTierOptions::from_flags("source-tree", None, 7, false).unwrap();
+        assert_eq!(o.mode, FileInventoryMode::SourceTree { restriction: None });
+        assert_eq!(
+            FileTierOptions::from_flags("sideways", None, 7, false).unwrap_err(),
+            r#"--file-inventory expects one of: off, orphan, full, source-tree (got: "sideways")"#
+        );
+        assert_eq!(
+            FileTierOptions::from_flags("orphan", Some(py), 7, false).unwrap_err(),
+            "--file-inventory-source-shapes is only meaningful when --file-inventory=source-tree \
+             (got: --file-inventory=\"orphan\"). See specs/671-file-tier-cpython/contracts/source_shape_restriction.md."
+        );
+        assert_eq!(FileTierOptions::OFF.mode, FileInventoryMode::Off);
+    }
 
     #[test]
     fn new_entry_starts_with_one_path() {

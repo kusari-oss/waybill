@@ -193,9 +193,8 @@ impl GradleOptions {
     };
 }
 
-/// [`GradleOptions::OFF`] with a `'static` address, for a test context
-/// that borrows its options.
-#[cfg(test)]
+/// [`GradleOptions::OFF`] with a `'static` address, for a context that
+/// borrows its options: a test's, and the resolved phase's (spec 1700).
 pub static OPTIONS_OFF: GradleOptions = GradleOptions::OFF;
 
 impl Default for GradleOptions {

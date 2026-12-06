@@ -13,7 +13,7 @@ use std::collections::HashSet;
 
 use super::facts::FactDecl;
 use super::failures::CatalogFailure;
-use super::{Cataloger, CatalogerId, ClaimKind, Reason};
+use super::{Cataloger, CatalogerId, ClaimKind, Phase, Reason};
 
 /// One input: the fact `fact` as the cataloger `producer` returned it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,14 +67,42 @@ impl<'a> Inputs<'a> {
     }
 }
 
-/// The catalogers that can run, in list order, and a `registration-failed`
-/// record for each that cannot: one that names a producer which is not
-/// listed before it (not listed at all, itself, or later), or names one
-/// fact twice. A producer that was itself rejected does not reject its
-/// consumers; they run without the input.
+/// [`admit_in`] for the tree phase: every list the scan's outer function
+/// runs.
 pub(crate) fn admit<'c>(catalogers: &[&'c dyn Cataloger]) -> (Vec<&'c dyn Cataloger>, Vec<CatalogFailure>) {
+    admit_in(Phase::Tree, catalogers)
+}
+
+/// The catalogers that can run in `phase`, in list order, and a
+/// `registration-failed` record for each that cannot: one declared for the
+/// other phase (spec 1700), one that names a producer which is not listed
+/// before it (not listed at all, itself, or later), or names one fact
+/// twice. A producer that was itself rejected does not reject its
+/// consumers; they run without the input.
+pub(crate) fn admit_in<'c>(
+    phase: Phase,
+    catalogers: &[&'c dyn Cataloger],
+) -> (Vec<&'c dyn Cataloger>, Vec<CatalogFailure>) {
     let mut admitted = Vec::with_capacity(catalogers.len());
     let mut rejected = Vec::new();
+    let (in_phase, other): (Vec<&'c dyn Cataloger>, Vec<&'c dyn Cataloger>) =
+        catalogers.iter().partition(|c| c.phase() == phase);
+    for cataloger in other {
+        tracing::warn!(
+            cataloger = cataloger.id().as_str(),
+            listed_for = ?phase,
+            declared = ?cataloger.phase(),
+            "cataloger is listed for a phase it does not declare; its results are not in the document",
+        );
+        rejected.push(CatalogFailure {
+            cataloger: cataloger.id().as_str(),
+            reason: Reason::RegistrationFailed,
+            file: None,
+            input: None,
+            ecosystems: cataloger.covers().to_vec(),
+        });
+    }
+    let catalogers: &[&'c dyn Cataloger] = &in_phase;
     for (position, cataloger) in catalogers.iter().enumerate() {
         let mut facts = HashSet::new();
         let unmet = cataloger.inputs().iter().find(|input| {

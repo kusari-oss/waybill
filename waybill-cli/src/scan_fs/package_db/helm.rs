@@ -83,8 +83,8 @@ pub struct HelmOptions {
 /// The render timeout when nothing sets one.
 pub(crate) const DEFAULT_RENDER_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// No rendering, the default timeout: a context built outside a scan.
-#[cfg(test)]
+/// No rendering, the default timeout: a context built outside a scan (a
+/// test's, and the resolved phase's, spec 1700).
 pub static HELM_OPTIONS_OFF: HelmOptions = HelmOptions { render: HelmRenderMode::Off, timeout: DEFAULT_RENDER_TIMEOUT };
 
 /// Cap the first `max_lines` lines of a UTF-8-lossy stderr byte buffer
