@@ -16,7 +16,7 @@ Read at `8c850bf8`. "Read" means read in the code; phase 1 measures each point b
 - **`deselected`** on the deselected cataloger's own entry. It is a new `Loss::Chosen` that `apply_cataloger_failures` maps to a new `ReasonCode::CatalogerDeselected { catalogers, ecosystems }`:
   - wire `cataloger-deselected: <ids>`;
   - graph completeness **`partial`**;
-  - each ecosystem in the cataloger's `covers()` **`incomplete`**, as a known gap is (clarification Q4);
+  - each ecosystem it covers that is **present in the document** **`incomplete`**, as a known gap is (clarification Q4). An absent ecosystem gets no composition; the reason code names only catalogers in the default set (data-model) that did not run;
   - **never `unknown`**.
 - **`input-deselected`** on each consumer of a deselected producer, which `finalize_all` emits instead of `input-unavailable` when the producer is in the deselected set. It lowers nothing on its own account (FR-009): the producer's own `deselected` entry already makes the document `partial`.
 - **Root containment:** `mark_uncontained` treats `Loss::Chosen` as **no loss**. The operator chose not to look, so the root is inferred from what ran, not withdrawn. Without this, `--catalogers -npm` would replace every inferred root that is not at the scan root with a placeholder.
@@ -43,8 +43,8 @@ An archive member's scan inherits the selection: `ScanRequest::for_member` keeps
 ## R4. Tags (FR-005)
 
 **Decision**: `Cataloger::tags() -> &'static [Tag]`, with `Tag` one of:
-- `Ecosystem(&str)`: equal to `covers()`;
-- `Tier(&str)`: `source`, `design`, `build`, `deployed` or `analyzed`, the `waybill:sbom-tier` values;
+- `Ecosystem(&str)`: the ecosystems the cataloger **emits**, from the measurement. This may exceed `covers()`: the binary tier, the file tier and the Nix closure read declare no `covers()` (read: no `fn covers` in their modules) but emit many ecosystems. T002 decides whether `covers()` should gain them, since FR-009a's `incomplete` marking reads `covers()`;
+- `Tier(&str)`: the `waybill:sbom-tier` values the cataloger emits, as measured. The code sets at least `source`, `design`, `build`, `deployed`, `analyzed` and `image` (nuget);
 - `Evidence(&str)`: `manifest`, `lockfile`, `installed-db`, `binary`, `archive` or `file`.
 
 The values are set from phase 1's measurement table (FR-001), not chosen by hand. A test checks that each cataloger's emitted components on the measurement trees have tiers and ecosystems within its tags, so a tag cannot drift from what the cataloger emits.
@@ -80,6 +80,8 @@ Phase 1's measurement confirms or revises this split before any code.
 
 ## R7. Contradicting flags (FR-011, clarification Q3)
 
+**The default set** (spec FR-006a) is what this invocation's other flags would run. Contradiction follows from it: only **adding** a cataloger that a flag keeps out of the default set contradicts the flag. **Removing** one narrows what the flag asked for and is recorded as a deselection, never refused.
+
 Read; phase 1 lists them exhaustively (FR-003):
 
 | Selection | Flag | Contradiction |
@@ -88,4 +90,5 @@ Read; phase 1 lists them exhaustively (FR-003):
 | `+go_binary` | `--no-binary-scan=go` or `all` | refused |
 | any package reader selected | `--no-package-db` | refused (the readers do not run under it) |
 | `+file` | `--file-inventory=off` | refused |
-| `+nix_closure` | `--nix-closure` absent | **not** refused: the closure read is in the default set and does nothing unless requested, so selecting it is not a contradiction |
+| `+nix_closure` | `--nix-closure` absent | to be decided by T004: refused if a selection cannot turn the read on (it needs `--nix-closure`'s attribute and policy options) |
+| `-nix_closure`, `-file`, `-binary`, … | the flag that turns it on | **not** a contradiction: recorded as a deselection |

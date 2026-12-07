@@ -24,7 +24,8 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
   - Then measure what each emits on the format fixtures and the cached corpus targets: the distinct PURL types, `waybill:sbom-tier` values, and the kind of evidence (manifest, lockfile, installed-db, binary, archive, file).
   - Attribute components to catalogers with a throwaway debug log in `finalize_all` that prints each output's cataloger id and its entries' PURL type and tier. Revert it with `cp` and confirm with `cmp`.
   - List every cataloger that emits nothing on any tree, with the reason.
-  - End with the proposed tag table: the ecosystem, tier and evidence tags for each cataloger.
+  - End with the proposed tag table: the ecosystem, tier and evidence tags for each cataloger, from what it emits (spec FR-005), with the tier vocabulary as measured.
+  - For each cataloger whose emitted ecosystems exceed `covers()` (at least the binary tier, the file tier and the Nix closure read), decide whether `covers()` gains them, since FR-009a's `incomplete` marking reads `covers()`.
 - [ ] T003 FR-002: write `measurements/dependencies.md`.
   - List every producer→consumer edge: declared inputs (`InputDecl`), path claims (`ClaimKind` producers → `reads_claims` consumers), and any internal fact that a later step of `read_all` or `scan_path` reads.
   - For each edge, record what the consumer does today without it. Measure it by leaving the producer unregistered in a test build, and record the C255 entries and the verdict.
@@ -32,7 +33,8 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 - [ ] T004 FR-003, research R7: write `measurements/flags.md`.
   - Search `waybill-cli/src/cli/scan_cmd.rs` for every flag that turns a cataloger on or off or changes what one does: `--no-binary-scan` (each mode), `--no-package-db`, `--file-inventory`, `--nix-closure`, `--nix-eval`, `--gradle-resolve`, `--helm-render`, `--include-legacy-rpmdb`, and any others found.
   - For each, predict first, then check in the code and with a scan: is it a selection of catalogers, or a feature inside one?
-  - Finish R7's table of contradicting pairs from the result.
+  - For each, record what it does to the default set (spec FR-006a).
+  - Finish R7's table of contradicting pairs from the result, including whether `+nix_closure` without `--nix-closure` can be honoured.
 - [ ] T005 FR-004: write `measurements/native-audit.md`.
   - Audit CycloneDX 1.6 (`metadata.tools.components`, `metadata.tools.services`, `compositions`), SPDX 2.3 (`creationInfo.creators` `Tool:` entries) and SPDX 3 (`CreationInfo.createdUsing`, `Tool` elements) for a native way to record which catalogers ran and which were left out.
   - Cite the schema and the specification text for each.
@@ -53,15 +55,15 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 - [ ] T009 [US1] `waybill-cli/src/scan_fs/catalog/mod.rs`:
   - add `Tag` (`Ecosystem`, `Tier`, `Evidence`, each with a `&'static str`) and its `key:value` rendering;
   - add `Cataloger::tags() -> &'static [Tag]` with no default, so every cataloger must declare its tags.
-- [ ] T010 [US1] Give each of the 43 catalogers its tags from T002's table, in its own module. Each ecosystem tag equals an entry of `covers()`.
+- [ ] T010 [US1] Give each of the 43 catalogers its tags from T002's table, in its own module, and apply T002's `covers()` decisions.
 - [ ] T011 [US1] `waybill-cli/src/scan_fs/catalog/builtin.rs`: add `ALL_CATALOGERS`, every cataloger in all four lists, deduplicated, each with its phase, its list and whether it is in the default set. Add a test that checks it against the four lists, so a cataloger added to a list but not to `ALL_CATALOGERS` fails.
 - [ ] T012 [US1] Add `waybill-cli/src/cli/catalogers_cmd.rs` and the `Catalogers { List { json } }` noun in `waybill-cli/src/main.rs`, implementing `contracts/cli.md`'s human and `--json` forms, sorted by id. `inputs` names producers, plus `"claims"` for a claims reader.
 - [ ] T013 [US1] Tests in `waybill-cli/tests/cataloger_selection.rs`:
   - SC-001: the `--json` ids equal `ALL_CATALOGERS`' ids;
   - the human form lists the same ids;
   - every tag is `key:value` with a known key;
-  - every ecosystem tag appears in its cataloger's `covers()`.
-- [ ] T014 [US1] Tag consistency test (research R4): on T002's measurement trees, every component a cataloger emits has its PURL type among the cataloger's ecosystem tags and its tier among its tier tags. Use a test-only attribution hook in `dispatch.rs`, gated `#[cfg(test)]`.
+  - every tag value is in the measured vocabulary.
+- [ ] T014 [US1] Tag consistency test (research R4): on T002's measurement trees, every component a cataloger emits has its PURL type among the cataloger's ecosystem tags and its tier among its tier tags. Write it as a **unit test inside the library** (in `waybill-cli/src/scan_fs/catalog/`), because it uses a `#[cfg(test)]` attribution hook in `dispatch.rs` that an integration test cannot see.
 
 ## Phase 4: User Story 2 — choose which catalogers run (P1)
 
@@ -71,11 +73,11 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 - [ ] T015 [US2] Add `waybill-cli/src/scan_fs/catalog/selection.rs`:
   - `Selection { mode, selected, deselected, added }`;
   - `Selection::parse(&str, &ALL_CATALOGERS) -> Result<Selection, SelectionError>`, with errors for unknown terms (all listed), a mix of bare and prefixed terms, and an empty term;
-  - `Selection::default_set()`.
+  - `Selection::default_set(&flags)`: the catalogers this invocation's other flags would run (spec FR-006a).
 
   Bare terms replace the default set; `+` / `-` terms apply in order; a tag expands to every cataloger carrying it. Unit tests cover each rule and each error.
-- [ ] T016 [US2] `waybill-cli/src/cli/scan_cmd.rs`: add `--catalogers` and parse it before any other scan work. On error, print `contracts/cli.md`'s message and exit 1, with no document written.
-- [ ] T017 [US2] Contradiction checks (clarification Q3), from T004's table: refuse before the scan, exit 1, with `--catalogers: <term> contradicts <flag>`. One test per pair.
+- [ ] T016 [US2] `waybill-cli/src/cli/scan_cmd.rs`: add `--catalogers` as a plain string (no clap `value_parser`, which would exit 2) and parse it after clap, before any other scan work. On error, print `contracts/cli.md`'s message and exit 1, with no document written.
+- [ ] T017 [US2] Contradiction checks (clarification Q3), from T004's table: refuse before the scan, exit 1, with `--catalogers: <term> contradicts <flag>`. One test per pair. One test that a `-` term naming a flag-enabled cataloger (`-nix_closure` with `--nix-closure`, stub `nix` only) is **not** refused and is recorded as a deselection.
 - [ ] T018 [US2] Carry the selection in `CatalogContext.selection` and `ScanRequest`:
   - `ScanRequest::for_member` keeps it;
   - `read_all_with`, `run_unwalked` and `run_resolved` register only selected catalogers;
@@ -88,6 +90,7 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
   - `ecosystem:pypi` keeps exactly the pypi components;
   - SC-003: an unknown id, an unknown tag, a mixed value and an empty term are each refused with exit 1 before any cataloger runs (no document, no reader log line);
   - an archive member's scan uses the selection;
+  - removing every cataloger with `-` terms runs, finds nothing, exits 0, and records an empty `ran`;
   - deselecting a pinned cataloger leaves every other cataloger's components identical to the default scan.
 
 ## Phase 5: User Story 3 — deselecting a dependency is honest (P2)
@@ -100,13 +103,14 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
   - add `Loss::Chosen`, with `Loss::of` mapping both reasons to it;
   - fix every exhaustive match the new variant breaks, and record each decision in `measurements/loss-matches.md`.
 - [ ] T021 [US3] `waybill-cli/src/scan_fs/catalog/dispatch.rs`: `finalize_all` (and `finalize_unwalked`, `run_resolved`) take the deselected set. For each deselected cataloger, record a `deselected` entry. For a consumer whose producer is deselected, record `input-deselected` instead of `input-unavailable`. A producer lost for any other reason is unchanged.
-- [ ] T022 [US3] `waybill-cli/src/generate/graph_completeness/`: add `ReasonCode::CatalogerDeselected { catalogers, ecosystems }`, wire `cataloger-deselected: <ids>`. `apply_cataloger_failures` maps `Loss::Chosen` `deselected` entries to it, with completeness `partial`. `input-deselected` adds no reason code. Update C105's count of codes.
-- [ ] T023 [US3] `waybill-cli/src/generate/cyclonedx/compositions.rs` and the SPDX equivalents: each ecosystem in a `CatalogerDeselected` is `incomplete`, never `unknown`. Root coverage follows the known-gap rule.
+- [ ] T022 [US3] `waybill-cli/src/generate/graph_completeness/`: add `ReasonCode::CatalogerDeselected { catalogers, ecosystems }`, wire `cataloger-deselected: <ids>`, naming only catalogers in the default set that did not run. `apply_cataloger_failures` maps `Loss::Chosen` `deselected` entries to it, with completeness `partial`. `input-deselected` adds no reason code. Update C105's count of codes.
+- [ ] T023 [US3] `waybill-cli/src/generate/cyclonedx/compositions.rs` and the SPDX equivalents: each ecosystem in a `CatalogerDeselected` that is present in the document is `incomplete`, never `unknown`. No composition is added for an absent ecosystem. Root coverage follows the known-gap rule.
 - [ ] T024 [US3] `waybill-cli/src/generate/root_selector.rs`: `mark_uncontained` treats `Loss::Chosen` as no loss. In `scan_cmd.rs`, `lost_reader_status` (`--fail-on-lost-reader`) treats it as not lost.
 - [ ] T025 [US3] Tests:
   - SC-004: for each producer in T003's list, deselecting it gives `input-deselected` on its consumers, completeness `partial`, and no `unknown` in any of the three formats;
   - a test-only forced failure of the same producer still gives `input-unavailable` and `unknown`;
-  - SC-004a: each ecosystem a deselected cataloger covers is `incomplete` in all three formats;
+  - SC-004a: each ecosystem a deselected cataloger covers that is present in the document is `incomplete` in all three formats, and an absent one gets no composition;
+  - the reason code names only catalogers in the default set: `ecosystem:pypi` without `--nix-closure` does not name `nix_closure`;
   - the inferred root is the same as in a scan of the same tree without the deselected ecosystem's files;
   - `--fail-on-lost-reader` exits 0 after a deselection.
 
@@ -144,7 +148,7 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
   - `CHANGELOG.md`;
   - CLAUDE.md's Recent Changes entry for 1703, written by hand (the agent-context script truncates the list);
   - `quickstart.md` verified by running it.
-- [ ] T032 Run the pre-PR gate through `scripts/gate.sh` with both `--expect` patterns. Read the log's last lines.
+- [ ] T032 Run the pre-PR gate through `scripts/gate.sh` with both `--expect` patterns. Read the log's last lines. Confirm FR-014: `git diff 8c850bf8 -- Cargo.lock '*/Cargo.toml'` shows no new dependency.
 - [ ] T033 Open the PR. The body ends with the attribution line, and part 2 (per-target defaults, folding `--no-binary-scan`) is listed as remaining. Get CI green, enumerating every job's conclusion.
 - [ ] T034 Corpus: `gh workflow run public-corpus.yml -f branch=1703-cataloger-selection -f regen_goldens=true`. Check the `scanned commit:` line, and that all 84 goldens are unchanged.
 
