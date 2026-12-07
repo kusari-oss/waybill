@@ -3084,6 +3084,11 @@ pub(crate) static SIGNALS: crate::scan_fs::catalog::facts::FactDecl<GoScanSignal
 pub(crate) struct GolangCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for GolangCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("golang"), Tier("deployed"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::GOLANG
     }

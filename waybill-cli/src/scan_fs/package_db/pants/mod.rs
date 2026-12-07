@@ -728,6 +728,11 @@ pub fn read_with_summary(scan_root: &Path) -> (Vec<PackageDbEntry>, Option<Resol
 pub(crate) struct PantsCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for PantsCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("pypi"), Tier("source"), Evidence("lockfile")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::PANTS
     }

@@ -149,6 +149,11 @@ pub(crate) static DIRS: crate::scan_fs::catalog::facts::FactDecl<SubmoduleDirs> 
 pub(crate) struct GitSubmoduleCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for GitSubmoduleCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("bitbucket"), Ecosystem("codeberg"), Ecosystem("generic"), Ecosystem("github"), Ecosystem("gitlab"), Tier("source"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::GIT_SUBMODULE
     }

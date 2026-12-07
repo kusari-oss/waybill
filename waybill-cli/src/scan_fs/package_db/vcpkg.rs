@@ -89,6 +89,11 @@ fn on_vcpkg_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct VcpkgCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for VcpkgCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("vcpkg"), Tier("source"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::VCPKG
     }

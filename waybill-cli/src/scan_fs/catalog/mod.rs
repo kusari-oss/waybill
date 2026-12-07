@@ -32,6 +32,12 @@ pub(crate) mod dispatch;
 pub(crate) mod facts;
 pub(crate) mod failures;
 pub(crate) mod inputs;
+pub(crate) mod selection;
+#[cfg(test)]
+mod tag_consistency;
+pub(crate) mod tags;
+
+pub(crate) use tags::Tag;
 #[cfg(test)]
 pub(crate) mod testing;
 
@@ -434,6 +440,10 @@ pub(crate) trait Cataloger: Send + Sync {
     fn phase(&self) -> Phase {
         Phase::Tree
     }
+
+    /// What it finds, for selection and the listing (spec 1703). No
+    /// default: a new cataloger states its tags.
+    fn tags(&self) -> &'static [Tag];
 
     /// The PURL types this cataloger inventories. When it fails, the
     /// document withholds the completeness claim for each (spec 1692,

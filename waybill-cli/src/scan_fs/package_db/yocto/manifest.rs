@@ -212,6 +212,11 @@ fn build_opkg_purl(name: &str, version: &str, arch: &str) -> Option<Purl> {
 pub(crate) struct YoctoManifestCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for YoctoManifestCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("opkg"), Tier("source"), Evidence("installed-db")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::YOCTO_MANIFEST
     }

@@ -101,6 +101,11 @@ fn on_yocto_layers_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct YoctoCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for YoctoCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Tier("design"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::YOCTO_LAYERS
     }

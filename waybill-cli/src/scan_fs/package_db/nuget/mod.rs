@@ -101,6 +101,11 @@ fn on_nuget_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct NugetCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for NugetCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("nuget"), Tier("image"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::NUGET
     }

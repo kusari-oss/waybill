@@ -121,3 +121,11 @@
 - **Evidence tags**: `installed-db`, `lockfile`, `manifest`, `archive`, `binary`, `file`, `build-graph`. Assigned from the source files each cataloger read (measured column) or reads (code).
 
 The table is `tags.tsv`, from which the declarations in code are written.
+
+## Found by the consistency test (T014)
+
+The test (`scan_fs/catalog/tag_consistency.rs`) checks every emission on 15 trees against its cataloger's tags. Five emissions on four readers were outside them:
+- kotlin_dsl's `workspace-root` (`pkg:generic/kmp-app@0.0.0`) and pants' resolve-namespace components (`pkg:generic/default?pants-namespace=…`): structural components.
+- uv.lock packages from git, path and url sources (`pkg:generic/…`), and a Yocto recipe fetched from GitHub (`pkg:github/…`): packages of the reader's own ecosystem whose identity falls back to their source.
+
+**Rule:** an ecosystem tag is the package ecosystem the cataloger reads. A package whose identity falls back to a source PURL (`generic` or a forge type) is not a separate ecosystem. The test allows those types for every cataloger. Tagging pip `ecosystem:generic` instead would make `-ecosystem:generic` remove pip.

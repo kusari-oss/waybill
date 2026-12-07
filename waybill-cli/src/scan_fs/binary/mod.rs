@@ -295,6 +295,11 @@ pub(crate) fn installed_tree(
 pub(crate) struct BinaryTierCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Tier("analyzed"), Evidence("binary")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::BINARY_TIER
     }

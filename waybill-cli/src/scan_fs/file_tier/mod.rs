@@ -415,6 +415,11 @@ pub(crate) static WALKER_STATS: crate::scan_fs::catalog::facts::FactDecl<walker:
 pub(crate) struct FileTierCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for FileTierCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Tier("file"), Evidence("file")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::FILE_TIER
     }

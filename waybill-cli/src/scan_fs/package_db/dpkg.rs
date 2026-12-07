@@ -519,6 +519,11 @@ fn parse_depends(raw: &str) -> Vec<String> {
 pub(crate) struct DpkgCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for DpkgCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("deb"), Tier("deployed"), Evidence("installed-db")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::DPKG
     }

@@ -346,6 +346,9 @@ enum Commands {
     /// Repository observation — what waybill understood, ignored, and could
     /// not determine (milestone 924, issue #932).
     Repo(cli::report_cmd::RepoCommand),
+    /// The catalogers a scan can run, and what `sbom scan --catalogers`
+    /// selects them by (spec 1703).
+    Catalogers(cli::catalogers_cmd::CatalogersCommand),
 }
 
 #[tokio::main]
@@ -475,6 +478,7 @@ async fn main() -> anyhow::Result<std::process::ExitCode> {
         Commands::Fingerprints(cmd) => cli::fingerprints_cmd::execute(cmd).await,
         Commands::Debug(cmd) => cli::debug_cmd::execute(cmd),
         Commands::Repo(cmd) => cli::report_cmd::execute(cmd),
+        Commands::Catalogers(cmd) => cli::catalogers_cmd::execute(cmd),
     }
 }
 

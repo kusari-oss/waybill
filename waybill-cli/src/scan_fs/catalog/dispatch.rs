@@ -291,6 +291,8 @@ pub(crate) fn finalize_all(
                     let returned = std::mem::replace(&mut output.entries, pushed);
                     output.entries.extend(returned);
                 }
+                #[cfg(test)]
+                emitted::record(id, &output);
                 outputs.push((id, output));
             }
             Err(error) if error.kind() == ErrorKind::Fatal => return Err(error),
@@ -307,6 +309,45 @@ pub(crate) fn finalize_all(
         }
     }
     Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims })
+}
+
+/// Spec 1703 (T014): what each kept output held, recorded on the calling
+/// thread while a test asks for it, so a test can check every emission
+/// against its cataloger's tags.
+#[cfg(test)]
+pub(crate) mod emitted {
+    use super::{CatalogOutput, CatalogerId};
+    use std::cell::RefCell;
+
+    /// Cataloger, PURL type, tier, and whether it is a main module.
+    pub(crate) type Emission = (CatalogerId, String, Option<String>, bool);
+
+    thread_local! {
+        static LOG: RefCell<Option<Vec<Emission>>> = const { RefCell::new(None) };
+    }
+
+    pub(super) fn record(id: CatalogerId, output: &CatalogOutput) {
+        LOG.with(|log| {
+            if let Some(log) = log.borrow_mut().as_mut() {
+                for e in &output.entries {
+                    let main = e.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str())
+                        == Some("main-module");
+                    log.push((id, e.purl.ecosystem().to_string(), e.sbom_tier.clone(), main));
+                }
+                for c in &output.components {
+                    let main = crate::generate::root_selector::is_main_module(c);
+                    log.push((id, c.purl.ecosystem().to_string(), c.sbom_tier.clone(), main));
+                }
+            }
+        });
+    }
+
+    /// Runs `f`, returning what every output kept during it held.
+    pub(crate) fn during(f: impl FnOnce()) -> Vec<Emission> {
+        LOG.with(|log| *log.borrow_mut() = Some(Vec::new()));
+        f();
+        LOG.with(|log| log.borrow_mut().take().unwrap_or_default())
+    }
 }
 
 /// Spec 1700: runs resolved-phase catalogers, in list order, with
@@ -1274,6 +1315,9 @@ mod tests {
         impl Cataloger for LateCataloger {
             fn id(&self) -> CatalogerId {
                 crate::scan_fs::catalog::testing::ID_C
+            }
+            fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+                &[]
             }
             fn phase(&self) -> Phase {
                 Phase::Resolved

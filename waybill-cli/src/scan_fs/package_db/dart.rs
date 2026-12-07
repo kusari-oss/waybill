@@ -166,6 +166,11 @@ fn on_dart_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct DartCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for DartCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("pub"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::DART
     }

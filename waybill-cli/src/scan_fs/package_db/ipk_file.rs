@@ -118,6 +118,11 @@ fn on_ipk_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct IpkFileCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for IpkFileCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("opkg"), Tier("analyzed"), Evidence("archive")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::IPK_FILE
     }

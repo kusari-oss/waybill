@@ -484,6 +484,11 @@ pub(crate) static EXTRACTION_MODE: crate::scan_fs::catalog::facts::FactDecl<Helm
 pub(crate) struct HelmCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for HelmCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("helm"), Ecosystem("docker"), Ecosystem("oci"), Tier("design"), Evidence("archive"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::HELM
     }

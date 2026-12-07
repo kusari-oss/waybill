@@ -186,6 +186,11 @@ fn on_cocoapods_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct CocoapodsCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for CocoapodsCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("cocoapods"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::COCOAPODS
     }

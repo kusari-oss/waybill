@@ -951,6 +951,11 @@ pub(crate) fn read(options: &ClosureOptions) -> ClosureRead {
 pub(crate) struct ClosureCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for ClosureCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Ecosystem("hackage"), Tier("build"), Evidence("build-graph")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::NIX_CLOSURE
     }

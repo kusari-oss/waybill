@@ -148,6 +148,11 @@ fn on_npm_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct NpmCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for NpmCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("npm"), Tier("deployed"), Tier("design"), Tier("source"), Evidence("installed-db"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::NPM
     }

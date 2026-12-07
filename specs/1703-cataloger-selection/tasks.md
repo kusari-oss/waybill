@@ -52,18 +52,18 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 **Goal**: `waybill catalogers list [--json]`.
 **Independent test**: the listing's identifiers equal the registry's, in both forms.
 
-- [ ] T009 [US1] `waybill-cli/src/scan_fs/catalog/mod.rs`:
+- [X] T009 [US1] `waybill-cli/src/scan_fs/catalog/mod.rs`:
   - add `Tag` (`Ecosystem`, `Tier`, `Evidence`, each with a `&'static str`) and its `key:value` rendering;
   - add `Cataloger::tags() -> &'static [Tag]` with no default, so every cataloger must declare its tags.
-- [ ] T010 [US1] Give each of the 43 catalogers its tags from T002's table, in its own module, and apply T002's `covers()` decisions.
-- [ ] T011 [US1] `waybill-cli/src/scan_fs/catalog/builtin.rs`: add `ALL_CATALOGERS`, every cataloger in all four lists, deduplicated, each with its phase, its list and whether it is in the default set. Add a test that checks it against the four lists, so a cataloger added to a list but not to `ALL_CATALOGERS` fails.
-- [ ] T012 [US1] Add `waybill-cli/src/cli/catalogers_cmd.rs` and the `Catalogers { List { json } }` noun in `waybill-cli/src/main.rs`, implementing `contracts/cli.md`'s human and `--json` forms, sorted by id. `inputs` names producers, plus `"claims"` for a claims reader.
-- [ ] T013 [US1] Tests in `waybill-cli/tests/cataloger_selection.rs`:
+- [X] T010 [US1] Give each of the 43 catalogers its tags from T002's table, in its own module, and apply T002's `covers()` decisions.
+- [X] T011 [US1] `waybill-cli/src/scan_fs/catalog/builtin.rs`: add `ALL_CATALOGERS`, every cataloger in all four lists, deduplicated, each with its phase, its list and whether it is in the default set. Add a test that checks it against the four lists, so a cataloger added to a list but not to `ALL_CATALOGERS` fails.
+- [X] T012 [US1] Add `waybill-cli/src/cli/catalogers_cmd.rs` and the `Catalogers { List { json } }` noun in `waybill-cli/src/main.rs`, implementing `contracts/cli.md`'s human and `--json` forms, sorted by id. `inputs` names producers, plus `"claims"` for a claims reader.
+- [X] T013 [US1] Tests in `waybill-cli/tests/cataloger_selection.rs`:
   - SC-001: the `--json` ids equal `ALL_CATALOGERS`' ids;
   - the human form lists the same ids;
   - every tag is `key:value` with a known key;
   - every tag value is in the measured vocabulary.
-- [ ] T014 [US1] Tag consistency test (research R4): on T002's measurement trees, every component a cataloger emits has its PURL type among the cataloger's ecosystem tags and its tier among its tier tags. Write it as a **unit test inside the library** (in `waybill-cli/src/scan_fs/catalog/`), because it uses a `#[cfg(test)]` attribution hook in `dispatch.rs` that an integration test cannot see.
+- [X] T014 [US1] Tag consistency test (research R4): on T002's measurement trees, every component a cataloger emits has its PURL type among the cataloger's ecosystem tags and its tier among its tier tags. Write it as a **unit test inside the library** (in `waybill-cli/src/scan_fs/catalog/`), because it uses a `#[cfg(test)]` attribution hook in `dispatch.rs` that an integration test cannot see.
 
 ## Phase 4: User Story 2 — choose which catalogers run (P1)
 

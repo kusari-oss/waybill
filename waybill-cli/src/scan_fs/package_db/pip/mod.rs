@@ -186,6 +186,11 @@ fn on_pip_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct PipCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for PipCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("pypi"), Tier("deployed"), Tier("design"), Tier("source"), Evidence("installed-db"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::PIP
     }

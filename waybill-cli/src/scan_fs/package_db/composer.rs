@@ -209,6 +209,11 @@ fn on_composer_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct ComposerCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for ComposerCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("composer"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::COMPOSER
     }

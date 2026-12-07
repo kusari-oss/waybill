@@ -244,3 +244,86 @@ fn s1703_baseline_no_binary_scan_go() {
 fn s1703_baseline_no_binary_scan_all() {
     compare("baseline-no-binary-scan-all", &["--no-binary-scan=all"]);
 }
+
+// ---------------------------------------------------------------------
+// US1, SC-001: the listing
+// ---------------------------------------------------------------------
+
+fn waybill(args: &[&str]) -> std::process::Output {
+    let home = tempfile::tempdir().unwrap();
+    Command::new(common::bin()).env("HOME", home.path()).env("NO_COLOR", "1").args(args).output().unwrap()
+}
+
+fn listing() -> Vec<Value> {
+    let o = waybill(&["catalogers", "list", "--json"]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    serde_json::from_slice::<Value>(&o.stdout).unwrap().as_array().unwrap().clone()
+}
+
+/// The measured table the tags were written from (`emissions.md`).
+fn measured_tags() -> Vec<(String, Vec<String>)> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../specs/1703-cataloger-selection/measurements/tags.tsv");
+    let mut rows: Vec<(String, Vec<String>)> = std::fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            let mut tags = Vec::new();
+            for (key, values) in [("ecosystem", f[1]), ("tier", f[2]), ("evidence", f[3])] {
+                tags.extend(values.split(',').map(|v| format!("{key}:{v}")));
+            }
+            tags.sort();
+            (f[0].to_string(), tags)
+        })
+        .collect();
+    rows.sort();
+    rows
+}
+
+#[test]
+fn s1703_the_listing_names_every_cataloger_once_with_its_measured_tags() {
+    let rows = listing();
+    let ids: Vec<&str> = rows.iter().map(|r| r["id"].as_str().unwrap()).collect();
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(ids, sorted, "the listing is sorted by identifier, with no repeat");
+    let listed: Vec<(String, Vec<String>)> = rows
+        .iter()
+        .map(|r| {
+            let tags = r["tags"].as_array().unwrap().iter().map(|t| t.as_str().unwrap().to_string()).collect();
+            (r["id"].as_str().unwrap().to_string(), tags)
+        })
+        .collect();
+    assert_eq!(listed, measured_tags(), "the listing's tags are not the measured table");
+    assert_eq!(rows.len(), 43);
+}
+
+#[test]
+fn s1703_the_listing_says_what_runs_by_default_and_what_each_reads() {
+    let rows = listing();
+    let row = |id: &str| rows.iter().find(|r| r["id"] == id).unwrap().clone();
+    let not_default: Vec<&str> =
+        rows.iter().filter(|r| r["default"] == false).map(|r| r["id"].as_str().unwrap()).collect();
+    assert_eq!(not_default, ["nix_closure"], "only the closure read needs a flag to run");
+    assert_eq!(row("binary")["inputs"], serde_json::json!(["pip", "installed-lib", "claims"]));
+    assert_eq!(row("go_binary")["inputs"], serde_json::json!(["pip", "claims"]));
+    assert_eq!(row("maven")["inputs"], serde_json::json!(["claims"]));
+    assert_eq!(row("cmake")["inputs"], serde_json::json!(["git-submodule"]));
+    assert_eq!(row("npm")["inputs"], serde_json::json!([]));
+    assert_eq!(row("file")["phase"], "resolved");
+    assert_eq!(row("npm")["phase"], "tree");
+}
+
+#[test]
+fn s1703_the_human_listing_holds_the_same_catalogers() {
+    let o = waybill(&["catalogers", "list"]);
+    assert!(o.status.success());
+    let text = String::from_utf8(o.stdout).unwrap();
+    let mut lines = text.lines();
+    assert_eq!(lines.next().unwrap().split_whitespace().collect::<Vec<_>>(), ["ID", "PHASE", "DEFAULT", "TAGS", "INPUTS"]);
+    let ids: Vec<&str> = lines.map(|l| l.split_whitespace().next().unwrap()).collect();
+    let json: Vec<String> = listing().iter().map(|r| r["id"].as_str().unwrap().to_string()).collect();
+    assert_eq!(ids, json);
+}
