@@ -148,7 +148,7 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
   - `CHANGELOG.md`;
   - CLAUDE.md's Recent Changes entry for 1703, written by hand (the agent-context script truncates the list);
   - `quickstart.md` verified by running it.
-- [ ] T032 Run the pre-PR gate through `scripts/gate.sh` with both `--expect` patterns. Read the log's last lines. Confirm FR-014: `git diff 8c850bf8 -- Cargo.lock '*/Cargo.toml'` shows no new dependency.
+- [X] T032 Run the pre-PR gate through `scripts/gate.sh` with both `--expect` patterns. Read the log's last lines. Confirm FR-014: `git diff 8c850bf8 -- Cargo.lock '*/Cargo.toml'` shows no new dependency.
 - [ ] T033 Open the PR. The body ends with the attribution line, and part 2 (per-target defaults, folding `--no-binary-scan`) is listed as remaining. Get CI green, enumerating every job's conclusion.
 - [ ] T034 Corpus: `gh workflow run public-corpus.yml -f branch=1703-cataloger-selection -f regen_goldens=true`. Check the `scanned commit:` line, and that all 84 goldens are unchanged.
 
