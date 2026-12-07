@@ -185,8 +185,10 @@ fn inventory_signal(gc: &crate::generate::graph_completeness::GraphCompletenessR
             | ReasonCode::MultiEcosystemPartialRoot { .. }
             | ReasonCode::BootLibraryEdgesIncomplete { .. } => {}
             // Spec 1692 (FR-008): a known gap leaves members of what the
-            // cataloger covers out of the document.
-            ReasonCode::CatalogerInputUnsupported { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
+            // cataloger covers out of the document. Spec 1703: so does a
+            // deselection, the operator's own known gap (FR-009a).
+            ReasonCode::CatalogerInputUnsupported { ecosystems, .. }
+            | ReasonCode::CatalogerDeselected { ecosystems, .. } => s.named.extend(ecosystems.iter().cloned()),
             // A failure: what is missing is not known.
             ReasonCode::CatalogerFailed { ecosystems, .. }
             // Spec 1693: so is a cataloger that ran without an input.
@@ -221,13 +223,18 @@ fn is_resolved(c: &ResolvedComponent) -> bool {
 /// `Unknown` when any failed, `Incomplete` when every loss is a known gap,
 /// `None` when no cataloger was lost.
 pub(crate) fn root_loss(failures: &[crate::scan_fs::catalog::failures::CatalogFailure]) -> Option<Aggregate> {
-    if failures.is_empty() {
-        None
-    } else if failures.iter().all(|f| f.reason.is_known_gap()) {
-        Some(Aggregate::Incomplete)
-    } else {
-        Some(Aggregate::Unknown)
+    use crate::scan_fs::catalog::failures::Loss;
+    let mut loss = None;
+    for f in failures {
+        match Loss::of(f.reason) {
+            Loss::Failure | Loss::InputUnavailable => return Some(Aggregate::Unknown),
+            // Spec 1703: a deselection is a known gap (FR-009a).
+            Loss::KnownGap | Loss::Chosen => loss = Some(Aggregate::Incomplete),
+            // Spec 1703 (FR-009): lowers nothing on its own account.
+            Loss::InputChosen => {}
+        }
     }
+    loss
 }
 
 /// Spec 1677 — decide [`Coverage`] for one document (data-model.md).
@@ -359,7 +366,8 @@ pub(crate) fn degraded_ecosystems(
             // `_` arm would drop them silently (#892).
             ReasonCode::CatalogerInputUnsupported { ecosystems, .. }
             | ReasonCode::CatalogerFailed { ecosystems, .. }
-            | ReasonCode::CatalogerInputUnavailable { ecosystems, .. } => {
+            | ReasonCode::CatalogerInputUnavailable { ecosystems, .. }
+            | ReasonCode::CatalogerDeselected { ecosystems, .. } => {
                 degraded.extend(ecosystems.iter().cloned());
             }
             _ => {}

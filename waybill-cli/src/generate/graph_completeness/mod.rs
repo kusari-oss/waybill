@@ -557,6 +557,19 @@ pub fn apply_cataloger_failures(
         });
         result.value = GraphCompletenessValue::Unknown;
     }
+    // Spec 1703 (FR-009a): a deselection is a known gap. A consumer that
+    // ran without a deselected input adds nothing of its own (FR-009).
+    let deselected = catalogers_of(failures, Loss::Chosen);
+    if !deselected.is_empty() {
+        result.reason_codes.push(ReasonCode::CatalogerDeselected {
+            catalogers: deselected,
+            ecosystems: ecosystems_of(failures, Loss::Chosen),
+        });
+        let empty_and_unread = result.total_count == 0 && result.value == GraphCompletenessValue::Unknown;
+        if !empty_and_unread && result.value == GraphCompletenessValue::Complete {
+            result.value = GraphCompletenessValue::Partial;
+        }
+    }
     // Spec 1693: a cataloger that ran without an input did not fail, so it
     // is named under its own code. What its results lack is not known.
     if !ran_without.is_empty() {

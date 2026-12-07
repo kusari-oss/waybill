@@ -88,6 +88,11 @@ pub(crate) static SCAN_TARGET_COORD: crate::scan_fs::catalog::facts::FactDecl<Sc
 pub(crate) struct MavenCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("maven"), Tier("analyzed"), Tier("design"), Tier("source"), Evidence("archive"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::MAVEN
     }

@@ -288,6 +288,11 @@ fn on_rpm_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct RpmFileCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for RpmFileCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("rpm"), Tier("source"), Evidence("archive")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::RPM_FILE
     }

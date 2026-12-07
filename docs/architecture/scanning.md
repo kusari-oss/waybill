@@ -279,6 +279,15 @@ What the two readers do with a claim: maven still reports a jar on a claimed pat
 
 **Carried but not consumed yet.** A cataloger may return resolved components with relationships. Components and relationships are returned on `DbScanResult` and `scan_path` does not use them yet (it asserts they are empty in debug builds); no built-in produces them.
 
+**Operator selection (spec 1703).** `sbom scan --catalogers` chooses which catalogers run; the contract is `specs/1703-cataloger-selection/contracts/cli.md`.
+
+- **Tags.** `Cataloger::tags()` is required: ecosystem, tier and evidence, written from what each cataloger was measured to emit (`specs/1703-cataloger-selection/measurements/emissions.md`, `tags.tsv`). `scan_fs/catalog/tag_consistency.rs` checks every emission on 15 trees against them. A reader's ecosystem tags are its `covers()`; a package whose identity falls back to a source PURL (`generic`, a forge) is not a separate ecosystem. A new cataloger states its tags.
+- **The default set and the selection** are `scan_fs/catalog/selection.rs`: the default set is every cataloger in `builtin::ALL_CATALOGERS` (the four lists) that no flag keeps out (`FlagState::kept_out_by`), and `Selection::parse` resolves the terms against it, refusing unknown, empty, mixed and contradicting terms before the scan starts.
+- **A deselected cataloger is not registered**, at the same sites `--no-binary-scan` uses (`build_pilot_registry`, `finalize_unwalked`), and is carried in `CatalogContext.deselected` and `ScanRequest` (an archive member inherits it). `finalize_all` records it in C255 as `deselected`, and a consumer of it as `input-deselected` where a lost producer would give `input-unavailable`.
+- **A choice is not a loss.** `failures::Loss` has two more classes, `Chosen` and `InputChosen`, matched exhaustively: graph completeness gains `cataloger-deselected` (a known gap: `partial`); compositions mark the deselected catalogers' ecosystems (their ecosystem tags) that are present `incomplete`; root containment, `--fail-on-lost-reader` and the root's own claim treat `InputChosen` as nothing and `Chosen` as a known gap with no place. A failure outranks a choice in a chain of inputs.
+- **The record**: C256 `waybill:catalogers-selected`, from `Selection::record()`, only when the set differs from the default.
+- **Not done here** (the second part of #1484): defaults per scan target expressed as tags, and expressing `--no-binary-scan` as a selection (it would then record `deselected` and make those documents `partial`, which they are not today).
+
 ### Root selection when a reader was lost (spec 1695)
 
 The document's root is chosen by a ladder of rules (`generate/root_selector.rs::select_root`). Some are told the subject: an operator override, an explicitly named image, the evaluated Nix package, a workspace root at the scan root. The others infer it from which projects (main modules) the scan found, and so assume the scan saw every project.

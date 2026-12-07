@@ -168,6 +168,11 @@ pub(crate) static BUILD_FILES: crate::scan_fs::catalog::facts::FactDecl<Vec<Path
 pub(crate) struct PantsGoCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for PantsGoCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Tier("design"), Tier("source"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::PANTS_GO
     }

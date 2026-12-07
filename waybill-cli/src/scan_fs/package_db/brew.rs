@@ -597,6 +597,11 @@ pub fn read(rootfs: &Path) -> Result<Vec<PackageDbEntry>, BrewError> {
 pub(crate) struct BrewCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("brew"), Tier("deployed"), Evidence("installed-db")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::BREW
     }

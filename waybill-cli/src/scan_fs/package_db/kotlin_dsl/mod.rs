@@ -84,6 +84,11 @@ fn on_kotlin_dsl_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct KotlinDslCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for KotlinDslCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("maven"), Tier("design"), Tier("source"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::KOTLIN_DSL
     }

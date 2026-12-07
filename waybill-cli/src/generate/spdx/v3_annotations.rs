@@ -738,6 +738,10 @@ fn push_document_fields(
     if let Some(record) = crate::scan_fs::catalog::failures::wire(scan.cataloger_failures) {
         push(out, crate::scan_fs::catalog::failures::ANN_CATALOGER_FAILURES, json!(record));
     }
+    // C256 (spec 1703).
+    if let Some(record) = scan.catalogers_selected {
+        push(out, crate::scan_fs::catalog::selection::ANN_CATALOGERS_SELECTED, json!(record));
+    }
     // C229 (spec 1535).
     if let Some(record) = scan.declared_downloads {
         push(out, crate::scan_fs::package_db::cmake_download::ANN_DECLARED_DOWNLOADS, json!(record));

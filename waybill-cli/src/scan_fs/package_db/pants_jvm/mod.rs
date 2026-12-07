@@ -220,6 +220,11 @@ fn on_pants_jvm_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct PantsJvmCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for PantsJvmCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("maven"), Tier("source"), Evidence("lockfile")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::PANTS_JVM
     }

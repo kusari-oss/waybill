@@ -308,6 +308,10 @@ impl Cataloger for Synthetic {
         self.id
     }
 
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        &[]
+    }
+
     fn covers(&self) -> &'static [&'static str] {
         self.covers
     }

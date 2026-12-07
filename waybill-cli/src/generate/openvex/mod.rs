@@ -681,6 +681,7 @@ pub(crate) mod tests {
             bundled_source_trees: None,
             archives_not_opened: None,
             cataloger_failures: &[],
+            catalogers_selected: None,
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,

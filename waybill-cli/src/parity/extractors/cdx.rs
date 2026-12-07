@@ -1076,6 +1076,7 @@ cdx_anno!(c253_cdx, "waybill:record-declared-name", component);
 // Spec 1687 (#1819): C254 — a bundled tree's directory, when an alias renamed it.
 cdx_anno!(c254_cdx, "waybill:bundled-tree-directory", component);
 cdx_anno!(c255_cdx, "waybill:cataloger-failures", document);
+cdx_anno!(c256_cdx, "waybill:catalogers-selected", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

@@ -174,6 +174,11 @@ pub(crate) static FETCHES: crate::scan_fs::catalog::facts::FactDecl<FetchCoverag
 pub(crate) struct CmakeCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for CmakeCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Ecosystem("github"), Tier("design"), Tier("source"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::CMAKE
     }

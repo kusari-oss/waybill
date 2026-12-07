@@ -2229,6 +2229,22 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     )]
     pub no_binary_scan: Option<BinaryScanMode>,
 
+    /// Spec 1703 (#1484) — choose which catalogers run. Comma-separated
+    /// terms, each a cataloger identifier or a `key:value` tag
+    /// (`ecosystem:npm`, `tier:deployed`, `evidence:lockfile`); `waybill
+    /// catalogers list` shows both. Bare terms replace the default set
+    /// (`npm,pip`); `+term` and `-term` add to and remove from it, in order
+    /// (`-ecosystem:maven,+gradle`). The two forms cannot be mixed. An
+    /// unknown term, or an identifier another flag turns off, stops the scan
+    /// before anything runs. A scan that runs a different set says so in
+    /// `waybill:catalogers-selected`, and records each deselected cataloger
+    /// in `waybill:cataloger-failures` as `deselected`: completeness is then
+    /// `partial`, and each ecosystem it covers `incomplete`.
+    // `allow_hyphen_values`: `--catalogers -npm` is the natural spelling
+    // of a removal, which clap would otherwise read as the option `-n`.
+    #[arg(long, value_name = "TERMS", allow_hyphen_values = true)]
+    pub catalogers: Option<String>,
+
     /// Milestone 850 (#850) — skip the Go module-proxy fetch step.
     ///
     /// During Go transitive resolution, modules that `go mod graph`
@@ -3363,6 +3379,26 @@ pub async fn execute(
     exclude_set: crate::scan_fs::package_db::exclude_path::ExclusionSet,
     supplement_cdx: Option<std::path::PathBuf>,
 ) -> anyhow::Result<u8> {
+    // Spec 1703 (FR-007): a selection is resolved before anything else, so
+    // a refused one leaves no document and no other work behind. Taken as a
+    // plain string (no clap parser), so a refusal exits 1, not clap's 2.
+    let selection = {
+        use crate::scan_fs::catalog::selection::{FlagState, Selection};
+        let flags = FlagState {
+            go_binary_off: matches!(args.no_binary_scan, Some(BinaryScanMode::Go | BinaryScanMode::All)),
+            binary_tier_off: matches!(args.no_binary_scan, Some(BinaryScanMode::All)),
+            package_db_off: args.no_package_db,
+            file_tier_off: scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
+                == Some(scan_fs::file_tier::FileInventoryMode::Off),
+            closure_requested: args.nix_closure,
+        };
+        match args.catalogers.as_deref() {
+            Some(value) => Selection::parse(value, &flags).map_err(anyhow::Error::msg)?,
+            None => Selection::default_for(&flags),
+        }
+    };
+    let deselected = selection.deselected();
+    let catalogers_selected = selection.record();
     // Milestone 102 FR-016: propagate the `--include-vendored` flag to
     // the env var that the C/C++ readers read directly. This avoids
     // plumbing through `scan_path`'s 75-callsite chain. The clap derive
@@ -4097,6 +4133,7 @@ pub async fn execute(
         },
         file_tier: &file_tier_options,
         nix_closure: &closure_options,
+        deselected: &deselected,
     })
     .with_context(|| format!("scan failed for {}", root_path.display()))?;
     let scan_fs::ScanResult {
@@ -5929,12 +5966,15 @@ pub async fn execute(
                 components: &components,
                 accounted: &binary_test_inputs_skipped,
             };
-            let ctx = scan_fs::catalog::CatalogContext::for_resolved_phase(
-                &root_path,
-                &exclude_set,
-                &file_tier_options,
-                &resolved,
-            );
+            let ctx = scan_fs::catalog::CatalogContext {
+                deselected: &deselected,
+                ..scan_fs::catalog::CatalogContext::for_resolved_phase(
+                    &root_path,
+                    &exclude_set,
+                    &file_tier_options,
+                    &resolved,
+                )
+            };
             scan_fs::catalog::dispatch::run_resolved(scan_fs::catalog::builtin::RESOLVED_CATALOGERS, &ctx)?
         };
         if let Some(stats) = outputs.resolve(&scan_fs::file_tier::WALKER_STATS) {
@@ -6298,6 +6338,7 @@ pub async fn execute(
         bundled_source_trees: bundled_source_trees.as_deref(),
         archives_not_opened: archives_not_opened.as_deref(),
         cataloger_failures: &cataloger_failures,
+        catalogers_selected: catalogers_selected.as_deref(),
         declared_downloads: declared_downloads.as_deref(),
         cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
         cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),
@@ -6992,7 +7033,8 @@ fn lost_reader_status(
     use crate::scan_fs::catalog::failures::Loss;
     let lost = failures.iter().any(|failure| match Loss::of(failure.reason) {
         Loss::Failure | Loss::KnownGap => true,
-        Loss::InputUnavailable => false,
+        // Spec 1703: an operator's choice loses nothing.
+        Loss::InputUnavailable | Loss::Chosen | Loss::InputChosen => false,
     });
     if fail_on_lost_reader && lost {
         EXIT_LOST_READER
@@ -9539,6 +9581,7 @@ mod tests {
             // behavior (no binary-scan suppression; byte-identity
             // per FR-003).
             no_binary_scan: None,
+            catalogers: None,
             no_go_proxy_fetch: false,
             fail_on_lost_reader: false,
         }

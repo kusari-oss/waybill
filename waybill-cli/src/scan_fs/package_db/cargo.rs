@@ -434,6 +434,11 @@ pub(crate) static DIVERGENCES: crate::scan_fs::catalog::facts::FactDecl<Vec<Dive
 pub(crate) struct CargoCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for CargoCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("cargo"), Tier("source"), Evidence("lockfile")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::CARGO
     }

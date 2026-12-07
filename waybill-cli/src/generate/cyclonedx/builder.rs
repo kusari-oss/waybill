@@ -212,6 +212,8 @@ pub struct CycloneDxBuilder {
     archives_not_opened: Option<String>,
     /// Spec 1692 (C255).
     cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
+    /// C256 (spec 1703).
+    catalogers_selected: Option<String>,
     /// C229 (spec 1535).
     declared_downloads: Option<String>,
     cmake_fetch_coverage: Option<String>,
@@ -324,6 +326,7 @@ impl CycloneDxBuilder {
             bundled_source_trees: None,
             archives_not_opened: None,
             cataloger_failures: Vec::new(),
+            catalogers_selected: None,
             declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,
@@ -507,6 +510,11 @@ impl CycloneDxBuilder {
     /// C255 (spec 1692).
     pub fn with_cataloger_failures(mut self, value: Vec<crate::scan_fs::catalog::failures::CatalogFailure>) -> Self {
         self.cataloger_failures = value;
+        self
+    }
+    /// C256 (spec 1703).
+    pub fn with_catalogers_selected(mut self, value: Option<String>) -> Self {
+        self.catalogers_selected = value;
         self
     }
     /// C229 (spec 1535).
@@ -1056,6 +1064,7 @@ impl CycloneDxBuilder {
                 bundled_source_trees: self.bundled_source_trees.as_deref(),
                 archives_not_opened: self.archives_not_opened.as_deref(),
                 cataloger_failures: crate::scan_fs::catalog::failures::wire(&self.cataloger_failures).as_deref(),
+                catalogers_selected: self.catalogers_selected.as_deref(),
                 declared_downloads: self.declared_downloads.as_deref(),
                 cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
                 cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),

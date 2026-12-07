@@ -712,6 +712,11 @@ pub(crate) static MAIN_MODULES: crate::scan_fs::catalog::facts::FactDecl<std::co
 pub(crate) struct GoBinaryCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("golang"), Tier("analyzed"), Evidence("binary")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::GO_BINARY
     }

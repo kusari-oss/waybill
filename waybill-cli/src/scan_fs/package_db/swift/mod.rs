@@ -72,6 +72,11 @@ fn on_swift_dir(dir: &Path, ctx: &SharedWalkerContext<'_>) {
 pub(crate) struct SwiftCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for SwiftCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("swift"), Tier("source"), Evidence("lockfile")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::SWIFT
     }

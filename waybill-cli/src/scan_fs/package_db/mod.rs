@@ -1734,6 +1734,8 @@ fn read_all_with(
         file_tier: _,
         resolved: _,
         nix_closure: _,
+        // Read by `build_pilot_registry` and `finalize_all` through `ctx`.
+        deselected: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -2567,7 +2569,14 @@ fn build_pilot_registry(
     };
     // Spec 1689: a reader that moved onto the `Cataloger` trait is still
     // registered at the position it always had (`PINNED_CATALOGERS`).
-    let pinned = |id: ReaderId| crate::scan_fs::catalog::dispatch::registration_of(catalogers, id, ctx);
+    // Spec 1703: a deselected cataloger is not registered, as go_binary is
+    // not under `--no-binary-scan=go`; `finalize_all` records it.
+    let pinned = |id: ReaderId| {
+        if ctx.deselected.contains(&id) {
+            return None;
+        }
+        crate::scan_fs::catalog::dispatch::registration_of(catalogers, id, ctx)
+    };
     if let Some(r) = pinned(ReaderId::HASKELL).and_then(|reg| register("haskell", reg)) {
         builder = builder.register(r);
     }
@@ -2689,6 +2698,9 @@ fn build_pilot_registry(
             continue;
         }
         if skip_binary_tier && id == ReaderId::BINARY_TIER {
+            continue;
+        }
+        if ctx.deselected.contains(&id) {
             continue;
         }
         if let Some(r) = register(id.as_str(), cataloger.registration(ctx)) {
@@ -3087,6 +3099,7 @@ mod tests {
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
         })
         .unwrap();
 
@@ -3150,6 +3163,7 @@ Architecture: arm64
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
         })
         .unwrap();
 
@@ -3248,6 +3262,7 @@ o:waybill-fixture-ssl
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
         })
         .unwrap();
 
@@ -3326,6 +3341,7 @@ A:x86_64
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
         })
         .unwrap();
 
@@ -4388,6 +4404,7 @@ mod catalog_tests {
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
         }
     }
 

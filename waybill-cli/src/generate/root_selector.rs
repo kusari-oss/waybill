@@ -761,6 +761,9 @@ fn unseen_project(failure: &crate::scan_fs::catalog::failures::CatalogFailure) -
     match Loss::of(failure.reason) {
         // The reader ran and its results are in the document.
         Loss::InputUnavailable => None,
+        // Spec 1703: the operator chose not to look. The root is inferred
+        // from what ran, as for a tree without those projects.
+        Loss::Chosen | Loss::InputChosen => None,
         // What was lost is not known, so neither is where.
         Loss::Failure => Some(None),
         Loss::KnownGap => Some(failure.file.as_deref().map(|file| {

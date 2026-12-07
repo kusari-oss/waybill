@@ -128,6 +128,17 @@ pub(crate) const RESOLVED_CATALOGERS: &[&dyn Cataloger] = &[&crate::scan_fs::fil
 /// always run under `--no-package-db`.
 pub(crate) const SCAN_WIDE_CATALOGERS: &[&dyn Cataloger] = &[&crate::scan_fs::package_db::nix::closure::ClosureCataloger];
 
+/// Spec 1703: every cataloger a scan can run, from the four lists above, in
+/// their order: what `--catalogers` resolves against and `waybill catalogers
+/// list` prints. A cataloger added to a list is here without another edit.
+pub(crate) static ALL_CATALOGERS: std::sync::LazyLock<Vec<&'static dyn Cataloger>> =
+    std::sync::LazyLock::new(|| {
+        let mut all: Vec<&'static dyn Cataloger> = SCAN_CATALOGERS.clone();
+        all.extend_from_slice(RESOLVED_CATALOGERS);
+        all.extend_from_slice(SCAN_WIDE_CATALOGERS);
+        all
+    });
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,6 +200,55 @@ mod tests {
     /// that cannot be read withholds the completeness claim for each. No
     /// other reader emits `docker` or `oci`, so no document shows the
     /// difference today; the declaration is pinned here.
+    #[test]
+    fn s1703_all_catalogers_is_the_four_lists_with_no_repeat() {
+        let mut from_lists: Vec<&str> = SCAN_CATALOGERS.iter().map(|c| c.id().as_str()).collect();
+        from_lists.extend(RESOLVED_CATALOGERS.iter().map(|c| c.id().as_str()));
+        from_lists.extend(SCAN_WIDE_CATALOGERS.iter().map(|c| c.id().as_str()));
+        let all: Vec<&str> = ALL_CATALOGERS.iter().map(|c| c.id().as_str()).collect();
+        assert_eq!(all, from_lists);
+        let mut unique = all.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(unique.len(), all.len(), "a cataloger is in two lists");
+        assert_eq!(all.len(), 43);
+    }
+
+    #[test]
+    fn s1703_every_cataloger_states_measured_tags() {
+        use crate::scan_fs::catalog::tags::{Tag, EVIDENCE, TIERS};
+        for c in ALL_CATALOGERS.iter() {
+            let id = c.id().as_str();
+            let tags = c.tags();
+            for key in crate::scan_fs::catalog::tags::KEYS {
+                assert!(tags.iter().any(|t| t.key() == key), "{id} has no {key} tag");
+            }
+            for t in tags {
+                match t {
+                    Tag::Ecosystem(v) => assert!(
+                        !v.is_empty() && v.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit()),
+                        "{id}: {v:?} is not a PURL type"
+                    ),
+                    Tag::Tier(v) => assert!(TIERS.contains(v), "{id}: tier {v:?} was not measured"),
+                    Tag::Evidence(v) => assert!(EVIDENCE.contains(v), "{id}: evidence {v:?} is not a kind"),
+                }
+            }
+            let mut sorted = tags.to_vec();
+            sorted.dedup();
+            assert_eq!(sorted.len(), tags.len(), "{id} repeats a tag");
+        }
+    }
+
+    #[test]
+    fn s1703_a_readers_ecosystem_tags_are_what_it_covers() {
+        use crate::scan_fs::catalog::tags::Tag;
+        for c in BUILTIN_CATALOGERS {
+            let ecosystems: Vec<&str> =
+                c.tags().iter().filter_map(|t| if let Tag::Ecosystem(v) = t { Some(*v) } else { None }).collect();
+            assert_eq!(ecosystems, c.covers(), "{}", c.id().as_str());
+        }
+    }
+
     #[test]
     fn the_helm_cataloger_covers_charts_and_both_image_types() {
         assert_eq!(helm::HelmCataloger.covers(), ["helm", "docker", "oci"]);

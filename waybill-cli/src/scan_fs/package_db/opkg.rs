@@ -413,6 +413,11 @@ pub(crate) static SCAN_AMBIGUITY: crate::scan_fs::catalog::facts::FactDecl<Strin
 pub(crate) struct OpkgCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for OpkgCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("opkg"), Tier("deployed"), Evidence("installed-db")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::OPKG
     }

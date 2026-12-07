@@ -197,12 +197,28 @@ pub(crate) fn finalize_all(
     let mut lost: HashSet<CatalogerId> = rejected.iter().copied().collect();
     // Catalogers that ran without an input, or on a value produced so.
     let mut degraded: HashSet<CatalogerId> = HashSet::new();
+    // Spec 1703: the same two, for the operator's choice. A cataloger the
+    // operator deselected, and one that ran without (or on a value produced
+    // without) a deselected input. A loss above outranks a choice.
+    let mut chosen: HashSet<CatalogerId> = HashSet::new();
+    let mut chosen_degraded: HashSet<CatalogerId> = HashSet::new();
     // Spec 1696: the claims of every cataloger kept so far.
     let mut claims = ClaimUnions::default();
     for (position, cataloger) in catalogers.iter().enumerate() {
         let id = cataloger.id();
         let Some(registration) = registry.registrations().iter().find(|r| r.reader_id == id) else {
-            lost.insert(id);
+            if ctx.deselected.contains(&id) {
+                failures.push(CatalogFailure {
+                    cataloger: id.as_str(),
+                    reason: Reason::Deselected,
+                    file: None,
+                    input: None,
+                    ecosystems: super::ecosystem_tags(*cataloger),
+                });
+                chosen.insert(id);
+            } else {
+                lost.insert(id);
+            }
             continue;
         };
         let failure = |reason, file, input| CatalogFailure {
@@ -213,6 +229,7 @@ pub(crate) fn finalize_all(
             ecosystems: cataloger.covers().to_vec(),
         };
         let mut without: Vec<CatalogerId> = Vec::new();
+        let mut without_chosen: Vec<CatalogerId> = Vec::new();
         let result = {
             let mut items = Vec::with_capacity(cataloger.inputs().len());
             for input in cataloger.inputs() {
@@ -220,7 +237,11 @@ pub(crate) fn finalize_all(
                 if produced_without && !without.contains(&input.producer) {
                     without.push(input.producer);
                 }
-                let state = if lost.contains(&input.producer) {
+                let by_choice = chosen.contains(&input.producer) || chosen_degraded.contains(&input.producer);
+                if !produced_without && by_choice && !without_chosen.contains(&input.producer) {
+                    without_chosen.push(input.producer);
+                }
+                let state = if lost.contains(&input.producer) || chosen.contains(&input.producer) {
                     State::Unavailable
                 } else {
                     peek(&outputs, input.producer, input.fact).map_or(State::NotProduced, State::Present)
@@ -236,6 +257,14 @@ pub(crate) fn finalize_all(
                     if producer.claims() != ClaimKind::None && without_it && !without.contains(&producer_id) {
                         without.push(producer_id);
                     }
+                    let by_choice = chosen.contains(&producer_id) || chosen_degraded.contains(&producer_id);
+                    if producer.claims() != ClaimKind::None
+                        && !without_it
+                        && by_choice
+                        && !without_chosen.contains(&producer_id)
+                    {
+                        without_chosen.push(producer_id);
+                    }
                 }
             }
             let inputs = Inputs { items: &items };
@@ -245,6 +274,9 @@ pub(crate) fn finalize_all(
         };
         for producer in &without {
             failures.push(failure(Reason::InputUnavailable, None, Some(producer.as_str())));
+        }
+        for producer in &without_chosen {
+            failures.push(failure(Reason::InputDeselected, None, Some(producer.as_str())));
         }
         // Entries this cataloger pushed during the walk. Taken whatever
         // happens next: a cataloger that fails keeps none of its output.
@@ -280,6 +312,8 @@ pub(crate) fn finalize_all(
                 claims.all.extend(std::mem::take(&mut output.claims));
                 if !without.is_empty() {
                     degraded.insert(id);
+                } else if !without_chosen.is_empty() {
+                    chosen_degraded.insert(id);
                 }
                 // Spec 1698: files the cataloger could not read while
                 // returning the rest. Its output is kept and it is not
@@ -291,6 +325,8 @@ pub(crate) fn finalize_all(
                     let returned = std::mem::replace(&mut output.entries, pushed);
                     output.entries.extend(returned);
                 }
+                #[cfg(test)]
+                emitted::record(id, &output);
                 outputs.push((id, output));
             }
             Err(error) if error.kind() == ErrorKind::Fatal => return Err(error),
@@ -307,6 +343,45 @@ pub(crate) fn finalize_all(
         }
     }
     Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims })
+}
+
+/// Spec 1703 (T014): what each kept output held, recorded on the calling
+/// thread while a test asks for it, so a test can check every emission
+/// against its cataloger's tags.
+#[cfg(test)]
+pub(crate) mod emitted {
+    use super::{CatalogOutput, CatalogerId};
+    use std::cell::RefCell;
+
+    /// Cataloger, PURL type, tier, and whether it is a main module.
+    pub(crate) type Emission = (CatalogerId, String, Option<String>, bool);
+
+    thread_local! {
+        static LOG: RefCell<Option<Vec<Emission>>> = const { RefCell::new(None) };
+    }
+
+    pub(super) fn record(id: CatalogerId, output: &CatalogOutput) {
+        LOG.with(|log| {
+            if let Some(log) = log.borrow_mut().as_mut() {
+                for e in &output.entries {
+                    let main = e.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str())
+                        == Some("main-module");
+                    log.push((id, e.purl.ecosystem().to_string(), e.sbom_tier.clone(), main));
+                }
+                for c in &output.components {
+                    let main = crate::generate::root_selector::is_main_module(c);
+                    log.push((id, c.purl.ecosystem().to_string(), c.sbom_tier.clone(), main));
+                }
+            }
+        });
+    }
+
+    /// Runs `f`, returning what every output kept during it held.
+    pub(crate) fn during(f: impl FnOnce()) -> Vec<Emission> {
+        LOG.with(|log| *log.borrow_mut() = Some(Vec::new()));
+        f();
+        LOG.with(|log| log.borrow_mut().take().unwrap_or_default())
+    }
 }
 
 /// Spec 1700: runs resolved-phase catalogers, in list order, with
@@ -379,6 +454,18 @@ fn finalize_unwalked(
     let mut builder = ReaderRegistryBuilder::new();
     let mut registered: Vec<&dyn Cataloger> = Vec::with_capacity(admitted.len());
     for cataloger in &admitted {
+        // Spec 1703: not registered and not lost. These catalogers have no
+        // consumers, so their own record is the whole of it.
+        if ctx.deselected.contains(&cataloger.id()) {
+            failures.push(CatalogFailure {
+                cataloger: cataloger.id().as_str(),
+                reason: Reason::Deselected,
+                file: None,
+                input: None,
+                ecosystems: super::ecosystem_tags(*cataloger),
+            });
+            continue;
+        }
         match cataloger.registration(ctx) {
             Ok(registration) => {
                 builder = builder.register(registration);
@@ -414,8 +501,11 @@ fn finalize_unwalked(
             return Ok((CatalogOutputs::default(), failures));
         }
     };
-    let rejected: Vec<CatalogerId> =
-        catalogers.iter().map(|c| c.id()).filter(|id| registered.iter().all(|r| r.id() != *id)).collect();
+    let rejected: Vec<CatalogerId> = catalogers
+        .iter()
+        .map(|c| c.id())
+        .filter(|id| registered.iter().all(|r| r.id() != *id) && !ctx.deselected.contains(id))
+        .collect();
     let outputs = finalize_all(
         &registered,
         &registry,
@@ -460,6 +550,7 @@ mod tests {
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
         }
     }
 
@@ -758,7 +849,8 @@ mod tests {
     /// Spec 1698: the only values of `KnownGap` are known gaps.
     #[test]
     fn s1698_every_known_gap_constant_is_a_known_gap() {
-        assert!(crate::scan_fs::catalog::KnownGap::UNSUPPORTED_LOCKFILE_VERSION.reason().is_known_gap());
+        let reason = crate::scan_fs::catalog::KnownGap::UNSUPPORTED_LOCKFILE_VERSION.reason();
+        assert_eq!(super::super::failures::Loss::of(reason), super::super::failures::Loss::KnownGap);
     }
 
     /// FR-004: a fatal error is returned, and the cataloger after it is
@@ -1274,6 +1366,9 @@ mod tests {
         impl Cataloger for LateCataloger {
             fn id(&self) -> CatalogerId {
                 crate::scan_fs::catalog::testing::ID_C
+            }
+            fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+                &[]
             }
             fn phase(&self) -> Phase {
                 Phase::Resolved

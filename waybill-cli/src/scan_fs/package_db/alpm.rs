@@ -546,6 +546,11 @@ pub fn collect_claimed_paths(
 pub(crate) struct AlpmCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for AlpmCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("alpm"), Tier("deployed"), Evidence("installed-db")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::ALPM
     }

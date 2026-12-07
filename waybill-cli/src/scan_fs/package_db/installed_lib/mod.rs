@@ -200,6 +200,11 @@ pub(crate) static RECORDS: crate::scan_fs::catalog::facts::FactDecl<Phase1> = cr
 pub(crate) struct InstalledLibCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for InstalledLibCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Tier("deployed"), Evidence("installed-db")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         ReaderId::INSTALLED_LIB
     }

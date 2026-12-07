@@ -181,6 +181,11 @@ pub(crate) static PARSE_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<Haskel
 pub(crate) struct HaskellCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for HaskellCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("hackage"), Tier("design"), Tier("source"), Evidence("lockfile"), Evidence("manifest")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::HASKELL
     }

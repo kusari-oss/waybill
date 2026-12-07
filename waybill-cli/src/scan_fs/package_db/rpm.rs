@@ -788,6 +788,11 @@ fn assemble_entry(
 pub(crate) struct RpmCataloger;
 
 impl crate::scan_fs::catalog::Cataloger for RpmCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("rpm"), Tier("deployed"), Evidence("installed-db")]
+    }
+
     fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
         crate::scan_fs::walk_registry::ReaderId::RPM
     }
