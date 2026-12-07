@@ -13,37 +13,37 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base-commit release binary as `target/release/waybill-base-1703`. Record the commit, toolchain and OS in `specs/1703-cataloger-selection/measurements/environment.md`.
+- [X] T001 Build the base-commit release binary as `target/release/waybill-base-1703`. Record the commit, toolchain and OS in `specs/1703-cataloger-selection/measurements/environment.md`.
 
 ## Phase 2: Foundational — measure at the base commit (blocks every story)
 
 No source file under `waybill-cli/src` changes in this phase, except the throwaway probe in T002, which is reverted.
 
-- [ ] T002 FR-001: write `measurements/emissions.md`.
+- [X] T002 FR-001: write `measurements/emissions.md`.
   - For each of the 43 catalogers (40 in `builtin::BUILTIN_CATALOGERS`, the binary tier, the file tier, the Nix closure read): record its wire id, phase, list, `covers()`, `inputs()`, `claims()` and `reads_claims()`, from the code.
   - Then measure what each emits on the format fixtures and the cached corpus targets: the distinct PURL types, `waybill:sbom-tier` values, and the kind of evidence (manifest, lockfile, installed-db, binary, archive, file).
   - Attribute components to catalogers with a throwaway debug log in `finalize_all` that prints each output's cataloger id and its entries' PURL type and tier. Revert it with `cp` and confirm with `cmp`.
   - List every cataloger that emits nothing on any tree, with the reason.
   - End with the proposed tag table: the ecosystem, tier and evidence tags for each cataloger, from what it emits (spec FR-005), with the tier vocabulary as measured.
   - For each cataloger whose emitted ecosystems exceed `covers()` (at least the binary tier, the file tier and the Nix closure read), decide whether `covers()` gains them, since FR-009a's `incomplete` marking reads `covers()`.
-- [ ] T003 FR-002: write `measurements/dependencies.md`.
+- [X] T003 FR-002: write `measurements/dependencies.md`.
   - List every producer→consumer edge: declared inputs (`InputDecl`), path claims (`ClaimKind` producers → `reads_claims` consumers), and any internal fact that a later step of `read_all` or `scan_path` reads.
   - For each edge, record what the consumer does today without it. Measure it by leaving the producer unregistered in a test build, and record the C255 entries and the verdict.
   - Confirm or refute research R1: an unregistered producer's consumers get `input-unavailable` and the verdict becomes `unknown`.
-- [ ] T004 FR-003, research R7: write `measurements/flags.md`.
+- [X] T004 FR-003, research R7: write `measurements/flags.md`.
   - Search `waybill-cli/src/cli/scan_cmd.rs` for every flag that turns a cataloger on or off or changes what one does: `--no-binary-scan` (each mode), `--no-package-db`, `--file-inventory`, `--nix-closure`, `--nix-eval`, `--gradle-resolve`, `--helm-render`, `--include-legacy-rpmdb`, and any others found.
   - For each, predict first, then check in the code and with a scan: is it a selection of catalogers, or a feature inside one?
   - For each, record what it does to the default set (spec FR-006a).
   - Finish R7's table of contradicting pairs from the result, including whether `+nix_closure` without `--nix-closure` can be honoured.
-- [ ] T005 FR-004: write `measurements/native-audit.md`.
+- [X] T005 FR-004: write `measurements/native-audit.md`.
   - Audit CycloneDX 1.6 (`metadata.tools.components`, `metadata.tools.services`, `compositions`), SPDX 2.3 (`creationInfo.creators` `Tool:` entries) and SPDX 3 (`CreationInfo.createdUsing`, `Tool` elements) for a native way to record which catalogers ran and which were left out.
   - Cite the schema and the specification text for each.
   - Decide: native construct, row, or both (the row as a parity bridge).
-- [ ] T006 Research R3: confirm that a pinned cataloger (one in `PINNED_CATALOGERS`) can be left unregistered without shifting any other cataloger's entries. Deselect one by hand in a test build, scan a tree it does not touch, and compare the documents with the base scan. Record the result in `measurements/dependencies.md`.
-- [ ] T007 FR-013: write `measurements/split.md`. From T002 to T006, confirm or revise research R6's split. **If the split changes, stop and report before any code.**
-- [ ] T008 Save the baselines at the base source, in `waybill-cli/tests/fixtures/cataloger_selection/`, through `waybill-cli/tests/cataloger_selection.rs` with an update switch. For each, save the three formats, the warnings and the exit status:
+- [X] T006 Research R3: confirm that a pinned cataloger (one in `PINNED_CATALOGERS`) can be left unregistered without shifting any other cataloger's entries. Deselect one by hand in a test build, scan a tree it does not touch, and compare the documents with the base scan. Record the result in `measurements/dependencies.md`.
+- [X] T007 FR-013: write `measurements/split.md`. From T002 to T006, confirm or revise research R6's split. **If the split changes, stop and report before any code.**
+- [X] T008 Save the baselines at the base source, in `waybill-cli/tests/fixtures/cataloger_selection/`, through `waybill-cli/tests/cataloger_selection.rs` with an update switch. For each, save the three formats, the warnings and the exit status:
   - a multi-ecosystem tree (`waybill-fixture-*` npm, pypi, cargo and an OS database), scanned with no selection;
-  - the same tree under each `--no-binary-scan` mode.
+  - the same tree under each `--no-binary-scan` mode (`go`, `all`: the only two, measurements/flags.md).
 
   Commit phase 2 with no source change.
 

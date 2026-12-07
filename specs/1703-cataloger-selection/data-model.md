@@ -25,12 +25,12 @@ Built from `--catalogers <terms>` before the scan.
 
 | Reason (wire) | `Loss` | Reason code | Graph completeness | Ecosystems | Root containment |
 |---|---|---|---|---|---|
-| `deselected` | `Chosen` | `cataloger-deselected: <ids>` | `partial` | each in `covers()` **and present in the document** `incomplete` | no loss |
+| `deselected` | `Chosen` | `cataloger-deselected: <ids>` | `partial` | each in its **ecosystem tags** and present in the document `incomplete` (measurement: `covers()` is unchanged) | no loss |
 | `input-deselected` | `Chosen` | none of its own | unchanged | unchanged | no loss |
 
 ## The row `waybill:catalogers-selected`
 
-Document-scope, JSON, keys sorted. Present only when `ran` differs from the default set.
+Document-scope, JSON, keys sorted. Present only when `ran` differs from the default set. `added` is present only when non-empty, which in this part is never (measurements/flags.md).
 
 ```json
 {"added": [], "deselected": ["npm"], "ran": ["…"]}

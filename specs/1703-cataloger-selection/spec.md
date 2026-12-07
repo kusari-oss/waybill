@@ -16,7 +16,7 @@
 Each has a stable identifier. Each declares the ecosystems it inventories, what it reads from other catalogers, and whether it claims files.
 
 **The gap.** Operators still cannot choose which catalogers run. The only controls are per-feature flags:
-- `--no-binary-scan` (with modes `go`, `elf`, `symbols`, `all`);
+- `--no-binary-scan` (modes `go` and `all`; the input named `elf` and `symbols` too, which measurement found do not exist);
 - `--file-inventory`;
 - `--nix-closure`;
 - `--no-package-db`.
@@ -158,7 +158,7 @@ An operator's existing commands, using `--no-binary-scan`, keep doing what they 
   - `deselected`: the sorted identifiers of the default set that did not run.
 
   The `--catalogers` expression itself is not recorded: equivalent expressions give the same record.
-- **FR-011**: `--no-binary-scan` MUST keep its behaviour and its own code path in this part. Expressing its `all` and `go` modes as a selection is the second part (FR-013); its `elf` and `symbols` modes select inside the binary tier and stay flags. A selection that **adds** a cataloger an existing flag turns off MUST be refused before any cataloger runs, with exit status 1 and a message naming the selection term and the flag.
+- **FR-011**: `--no-binary-scan` MUST keep its behaviour and its own code path in this part. Expressing its two modes, `all` and `go`, as a selection is the second part (FR-013). A selection that **adds** a cataloger an existing flag turns off MUST be refused before any cataloger runs, with exit status 1 and a message naming the selection term and the flag.
 - **FR-012**: With no selection given, every document, warning set and exit status MUST be byte-identical to today's: the format goldens, the corpus goldens and the existing suites. The new record is absent.
 - **FR-013**: If FR-001 to FR-004 show this is too much for one change, it MUST be split before any code. First: tags, the listing, and selection by identifier. Second: tag expressions, per-target defaults and folding the existing flags. The spec says what is left.
 - **FR-014**: No new dependency is added.

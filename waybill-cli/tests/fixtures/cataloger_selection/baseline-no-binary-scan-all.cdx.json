@@ -1,0 +1,611 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:cargo/waybill-fixture-crate@0.3.1",
+      "cpe": "cpe:2.3:a:waybill-fixture-crate:waybill-fixture-crate:0.3.1:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "rs/Cargo.lock"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://crates.io/api/v1/crates/waybill-fixture-crate/0.3.1/download"
+        },
+        {
+          "type": "website",
+          "url": "https://crates.io/crates/waybill-fixture-crate/0.3.1"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "name": "waybill-fixture-crate",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"rs/Cargo.lock\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"rs\"]"
+        }
+      ],
+      "purl": "pkg:cargo/waybill-fixture-crate@0.3.1",
+      "supplier": {
+        "name": "crates.io"
+      },
+      "type": "library",
+      "version": "0.3.1"
+    },
+    {
+      "bom-ref": "pkg:cargo/waybill-fixture-rs@0.1.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-rs:waybill-fixture-rs:0.1.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "rs/Cargo.lock"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://crates.io/crates/waybill-fixture-rs/0.1.0"
+        }
+      ],
+      "name": "waybill-fixture-rs",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"rs/Cargo.lock\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "workspace"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:produces-binaries",
+          "value": "[\"waybill-fixture-rs\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"rs\"]"
+        }
+      ],
+      "purl": "pkg:cargo/waybill-fixture-rs@0.1.0",
+      "supplier": {
+        "name": "crates.io"
+      },
+      "type": "library",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
+      "cpe": "cpe:2.3:a:debian:waybill-fixture-libalpha:1.2.3-1:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-libalpha",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:debian:waybill-fixture-libalpha:1.2.3-1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-libalpha:waybill-fixture-libalpha:1.2.3-1:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"var/lib/dpkg/status\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:source-package",
+          "value": "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=source&distro=debian-12"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
+      "supplier": {
+        "name": "Fixture <fixture@example.invalid>"
+      },
+      "type": "library",
+      "version": "1.2.3-1"
+    },
+    {
+      "bom-ref": "pkg:npm/waybill-fixture-left@1.0.1",
+      "cpe": "cpe:2.3:a:waybill-fixture-left:waybill-fixture-left:1.0.1:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "web/package-lock.json"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/waybill-fixture-left/-/waybill-fixture-left-1.0.1.tgz"
+        }
+      ],
+      "name": "waybill-fixture-left",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"web/package-lock.json\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"web\"]"
+        }
+      ],
+      "purl": "pkg:npm/waybill-fixture-left@1.0.1",
+      "supplier": {
+        "name": "npmjs.com"
+      },
+      "type": "library",
+      "version": "1.0.1"
+    },
+    {
+      "bom-ref": "pkg:npm/waybill-fixture-web@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-web:waybill-fixture-web:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-web",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"web\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"web\"]"
+        }
+      ],
+      "purl": "pkg:npm/waybill-fixture-web@1.0.0",
+      "supplier": {
+        "name": "npmjs.com"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/waybill-fixture-py@2.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-py:waybill-fixture-py:2.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "py/requirements.txt"
+          }
+        ]
+      },
+      "name": "waybill-fixture-py",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:waybill-fixture-py:waybill-fixture-py:2.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-py:waybill-fixture-py:2.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"py/requirements.txt\"]"
+        },
+        {
+          "name": "waybill:requirement-ranges",
+          "value": "[\"waybill-fixture-py==2.0.0\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "pip-requirements-txt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"py\"]"
+        }
+      ],
+      "purl": "pkg:pypi/waybill-fixture-py@2.0.0",
+      "supplier": {
+        "name": "PyPI"
+      },
+      "type": "library",
+      "version": "2.0.0"
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a"
+        }
+      ],
+      "name": "libwaybill-fixture-free.so.1",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"lib/libwaybill-fixture-free.so.1\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"lib/libwaybill-fixture-free.so.1\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    },
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678"
+        }
+      ],
+      "name": "waybill-fixture-run",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"bin/waybill-fixture-run\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"bin/waybill-fixture-run\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:cargo/waybill-fixture-crate@0.3.1",
+        "pkg:cargo/waybill-fixture-rs@0.1.0"
+      ],
+      "dependencies": [
+        "pkg:cargo/waybill-fixture-crate@0.3.1",
+        "pkg:cargo/waybill-fixture-rs@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12"
+      ],
+      "dependencies": [
+        "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
+        "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:npm/waybill-fixture-left@1.0.1",
+        "pkg:npm/waybill-fixture-web@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:npm/waybill-fixture-left@1.0.1",
+        "pkg:npm/waybill-fixture-web@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:pypi/waybill-fixture-py@2.0.0"
+      ],
+      "dependencies": [
+        "pkg:pypi/waybill-fixture-py@2.0.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
+        "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:cargo/waybill-fixture-crate@0.3.1"
+    },
+    {
+      "dependsOn": [
+        "pkg:cargo/waybill-fixture-crate@0.3.1"
+      ],
+      "ref": "pkg:cargo/waybill-fixture-rs@0.1.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:npm/waybill-fixture-left@1.0.1"
+    },
+    {
+      "dependsOn": [
+        "pkg:npm/waybill-fixture-left@1.0.1"
+      ],
+      "ref": "pkg:npm/waybill-fixture-web@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/waybill-fixture-py@2.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:cargo/waybill-fixture-rs@0.1.0",
+        "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
+        "pkg:generic/file-tier?content-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
+        "pkg:generic/file-tier?content-sha256=974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678",
+        "pkg:npm/waybill-fixture-web@1.0.0",
+        "pkg:pypi/waybill-fixture-py@2.0.0"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":2,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":6}"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:root-selection-heuristic",
+        "value": "{\"confidence\":0.3,\"heuristic\":\"synthetic-placeholder\"}"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\",\"py\",\"rs\",\"web\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      },
+      {
+        "name": "waybill:binary-scan-suppressed",
+        "value": "all"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}
