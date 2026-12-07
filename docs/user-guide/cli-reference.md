@@ -771,6 +771,7 @@ Exactly one of `--path` or `--image` is required.
 | `--no-package-db` | bool | off | Skip installed-package DB reads (dpkg/apk). |
 | `--no-binary-scan <MODE>` | enum (`go`, `all`) | (unset) | Skip binary-scanning reader(s). `all` drops the entire binary tier for max speed; `go` is a component filter (deprecated as perf lever post-[#781](https://github.com/kusari-oss/waybill/issues/781)). Also via `WAYBILL_NO_BINARY_SCAN=<MODE>`. See [`--no-binary-scan`](#--no-binary-scan-mode). |
 | `--fail-on-lost-reader` | bool | off | Exit with status 3 when a reader's results are missing from the documents the scan wrote. Also `WAYBILL_FAIL_ON_LOST_READER=1`. See [`--fail-on-lost-reader`](#--fail-on-lost-reader). |
+| `--catalogers <TERMS>` | string | (the default set) | Choose which catalogers run, by identifier or `key:value` tag. See [`--catalogers`](#--catalogers-terms). |
 | `--include-vendored` | bool | off | Emit CMake `add_subdirectory(third_party/\|vendor/...)` entries. |
 | `--cmake-build-tree <PATH>` | path (repeatable) | (none) | Read a CMake build tree of the scanned source to settle which fetch declarations the build took (C245, C246). Directory scans only. |
 | `--include-test-binaries` | bool | off | In a `--path` scan, also read binaries under `test/`, `tests/`, `unittests/` and `Inputs/`. Also via `WAYBILL_INCLUDE_TEST_BINARIES=1`. See [`--include-test-binaries`](#--include-test-binaries). |
@@ -1123,6 +1124,60 @@ env WAYBILL_NO_BINARY_SCAN=all waybill sbom scan --path . --output sbom.cdx.json
 ```
 
 Full recipe: `specs/665-no-binary-scan-flag/quickstart.md`.
+
+### `--catalogers <TERMS>`
+
+Choose which catalogers run (spec 1703, #1484). A *cataloger* is one part of
+the scan that finds components: a package reader, the binary tier, the file
+tier or the Nix closure read. `waybill catalogers list` names them all.
+
+**The default set** is every cataloger that no other flag turns off:
+`--no-binary-scan` (go_binary, and the binary tier under `all`),
+`--no-package-db` (every reader and the binary tier), `--file-inventory=off`
+(the file tier), and the absence of `--nix-closure` (the closure read).
+
+**Terms** are comma-separated. Each is a cataloger's identifier (`npm`,
+`go_binary`) or a `key:value` tag (`ecosystem:pypi`, `tier:deployed`,
+`evidence:installed-db`), as the listing prints them:
+
+| Form | Meaning |
+|---|---|
+| `npm,pip` | Run exactly these (replace the default set). |
+| `-npm` | The default set without npm. |
+| `-ecosystem:maven,+gradle` | Remove, then add, in order: every Maven cataloger except gradle. |
+
+The two forms cannot be mixed in one value. A tag selects every cataloger
+carrying it that no flag turns off. An ecosystem tag is the package
+ecosystem a cataloger reads: a package from a git source, whose identity
+falls back to `pkg:generic` or `pkg:github`, still belongs to its reader.
+
+**Refused before anything runs** (exit status 1, no document): an unknown
+identifier or tag (every one is named), an empty term, a mix of bare and
+`+`/`-` terms, and an identifier that another flag turns off
+(`--catalogers +binary --no-binary-scan=all`). Removing a cataloger a flag
+turned on is not a contradiction: `--nix-closure --catalogers -nix_closure`
+reads no closure and says so.
+
+**What the document says** when the set differs from the default:
+
+- `waybill:catalogers-selected` (C256): `{"deselected": […], "ran": […]}`.
+- `waybill:cataloger-failures` (C255): each deselected cataloger as
+  `deselected`, and each cataloger that ran without one's output (for
+  example the binary tier without pip's file ownership) as
+  `input-deselected`.
+- Graph completeness is `partial`, with `cataloger-deselected: <ids>`, and
+  each ecosystem a deselected cataloger reads that is still in the document
+  is `incomplete` in CycloneDX `compositions`. A deselection is never
+  `unknown` and does not set off `--fail-on-lost-reader`: nothing failed.
+
+The root is inferred from what ran, as for a tree without the deselected
+projects: `-npm` on a tree with an npm project and a cargo crate makes the
+crate the root. A deselected reader's manifests can appear as `file`
+components (the file tier reports files no reader claimed). An archive
+member's scan uses the same selection.
+
+With no `--catalogers`, or a selection equal to the default set, the
+documents are byte-identical to a scan without the flag.
 
 ### `--fail-on-lost-reader`
 
@@ -1921,6 +1976,33 @@ See also: [SBOM format mapping](../reference/sbom-format-mapping.md)
 rows B2 + C42 for the full cross-format consumer story.
 
 ---
+
+## `waybill catalogers list`
+
+Lists every cataloger a scan can run (spec 1703), sorted by identifier:
+
+```
+ID              PHASE     DEFAULT  TAGS                                              INPUTS
+alpm            tree      yes      ecosystem:alpm,evidence:installed-db,tier:deployed  -
+binary          tree      yes      ecosystem:generic,evidence:binary,tier:analyzed     pip,installed-lib,claims
+...
+nix_closure     tree      no       ecosystem:generic,ecosystem:hackage,evidence:build-graph,tier:build  -
+```
+
+- **PHASE**: `tree` (with the package readers) or `resolved` (after them:
+  the file tier).
+- **DEFAULT**: whether a scan given no flags runs it.
+- **TAGS**: what `--catalogers` selects it by. `ecosystem` is the package
+  ecosystem it reads, `tier` the `waybill:sbom-tier` its components carry
+  (`file` for the file tier), `evidence` the kind of input it reads
+  (`installed-db`, `lockfile`, `manifest`, `archive`, `binary`, `file`,
+  `build-graph`). The tags were measured from what each cataloger emits.
+- **INPUTS**: catalogers whose output it reads, and `claims` when it reads
+  other catalogers' file ownership. Deselecting one of these is recorded as
+  `input-deselected` on this cataloger.
+
+`--json` prints the same as an array of
+`{"id", "phase", "default", "tags", "inputs"}` objects.
 
 ## `waybill sbom verify`
 

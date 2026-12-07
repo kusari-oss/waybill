@@ -132,7 +132,7 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 
 ## Phase 8: Polish
 
-- [ ] T030 Mutations, recorded in `measurements/mutations.md`. Each must be caught by a test:
+- [X] T030 Mutations, recorded in `measurements/mutations.md`. Each must be caught by a test:
   - selection parsing: ignore `-`, ignore order, accept unknown terms, accept mixed values;
   - expanding a tag to one cataloger only;
   - `for_member` dropping the selection;
@@ -142,7 +142,7 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
   - `mark_uncontained` counting `Chosen`;
   - the row emitted with no selection;
   - the contradiction check skipped.
-- [ ] T031 Docs:
+- [X] T031 Docs:
   - the selection option and the listing in the user guide;
   - `docs/architecture/scanning.md` (selection, the `Chosen` class);
   - `CHANGELOG.md`;

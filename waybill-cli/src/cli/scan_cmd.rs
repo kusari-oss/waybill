@@ -2240,7 +2240,9 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// `waybill:catalogers-selected`, and records each deselected cataloger
     /// in `waybill:cataloger-failures` as `deselected`: completeness is then
     /// `partial`, and each ecosystem it covers `incomplete`.
-    #[arg(long, value_name = "TERMS")]
+    // `allow_hyphen_values`: `--catalogers -npm` is the natural spelling
+    // of a removal, which clap would otherwise read as the option `-n`.
+    #[arg(long, value_name = "TERMS", allow_hyphen_values = true)]
     pub catalogers: Option<String>,
 
     /// Milestone 850 (#850) — skip the Go module-proxy fetch step.

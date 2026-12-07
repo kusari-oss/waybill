@@ -709,3 +709,53 @@ fn s1703_equivalent_selections_give_the_same_record() {
     let by_tag = doc_string(&selected("-ecosystem:npm", &[]), "waybill:catalogers-selected").unwrap();
     assert_eq!(removal, by_tag);
 }
+
+/// The multi-ecosystem tree without the ELF library and the script: a tree
+/// whose default scan is `complete`, so a deselection's own effect on the
+/// verdict and on the root's claim can be seen (mutations M9, M13).
+fn complete_tree(root: &Path) {
+    multi_tree(root);
+    std::fs::remove_dir_all(root.join("lib")).unwrap();
+    std::fs::remove_dir_all(root.join("bin")).unwrap();
+}
+
+/// The aggregate of the composition listing the root's dependencies.
+fn root_dependencies_claim(run: &Run) -> String {
+    let root = run.cdx["metadata"]["component"]["bom-ref"].as_str().unwrap();
+    run.cdx["compositions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["dependencies"].as_array().is_some_and(|d| d.iter().any(|r| r == root)))
+        .and_then(|c| c["aggregate"].as_str())
+        .unwrap_or_else(|| panic!("no composition lists the root's dependencies"))
+        .to_string()
+}
+
+/// FR-009a: a deselection lowers `complete` to `partial`, and the root's
+/// own claim to `incomplete`, never to `unknown`.
+#[test]
+fn s1703_a_deselection_lowers_complete_to_partial_and_the_root_to_incomplete() {
+    let (_dir, root) = tree(complete_tree);
+    let base = scan(&root, &[]);
+    assert_eq!(completeness(&base), "complete", "{}", reasons(&base));
+    assert_eq!(root_dependencies_claim(&base), "complete");
+    let run = scan(&root, &["--catalogers=-pants"]);
+    assert_eq!(completeness(&run), "partial", "{}", reasons(&run));
+    assert_eq!(reasons(&run), "cataloger-deselected: pants");
+    assert_eq!(root_dependencies_claim(&run), "incomplete");
+}
+
+/// `--catalogers -npm`, with a space, is a removal, not the option `-n`.
+#[test]
+fn s1703_a_removal_can_follow_the_option_after_a_space() {
+    let (_dir, root) = tree(multi_tree);
+    let spaced = scan(&root, &["--catalogers", "-npm"]);
+    assert_eq!(spaced.status, 0, "{}", spaced.stderr);
+    let joined = scan(&root, &["--catalogers=-npm"]);
+    assert_eq!(documents(&spaced), documents(&joined));
+    // A flag given where the terms belong is an unknown term, and is named.
+    let swallowed = scan(&root, &["--catalogers", "--no-hashes"]);
+    assert_eq!(swallowed.status, 1);
+    assert!(swallowed.stderr.contains("unknown cataloger or tag: --no-hashes"), "{}", swallowed.stderr);
+}
