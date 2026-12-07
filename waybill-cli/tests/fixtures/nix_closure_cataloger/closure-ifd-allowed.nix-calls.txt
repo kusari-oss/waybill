@@ -1,0 +1,89 @@
+                    in if c.success then c.value else null; };
+              cpe = let c = builtins.tryEval (p.meta.identifiers.cpe or null);
+              out = "${p}"; licenses = lic (p.meta.license or null);
+              version = p.version or null;
+          node = terms: { spdx = null; name = null; op = str (l.operator or null); inherit terms; };
+        kv = cand.meta.knownVulnerabilities or [];
+        out = cand.outPath;
+        p = if pr.success then pr.value else null;
+        r = builtins.tryEval (builtins.deepSeq v v);
+        setId = s.id;
+      cand = s.set.${n} or null;
+      else if t == "exception" then node [ (one (l.license or null)) (one (l.exception or null)) ]
+      else if t == "plus" then node [ (one (l.license or null)) ]
+      else { spdx = l.spdxId or null; name = l.shortName or l.fullName or null; }
+      if t == "compound" then node (map one (if builtins.isList (l.licenses or null) then l.licenses else [ ]))
+      in
+      let t = l.licenseType or "simple";
+      r = builtins.tryEval (builtins.deepSeq raw raw);
+      raw = if cand == null then null else {
+      };
+    config = { allowInsecurePredicate = _: true; allowUnfree = true; };
+    else [ (one l) ];
+    else if builtins.isString l then { spdx = null; name = l; }
+    else if l == null then [ ]
+    else { spdx = null; name = null; };
+    if ! (builtins.hasAttr name root.set) then [ ] else
+    if builtins.isAttrs l then
+    if builtins.isList l then map one l
+    in if ! (builtins.isAttrs p) || ! (p ? drvPath) then [ ] else
+    in if r.success then [ r.value ] else [ ];
+    in if r.success then r.value else null;
+    let
+    let pr = builtins.tryEval (builtins.getAttr name root.set);
+    let v = { attr = name; root = root.id; drv = baseNameOf p.drvPath;
+    system = "aarch64-darwin";
+    { id = "haskell"; set = pkgs.haskellPackages or {}; }
+    { id = "perl"; set = pkgs.perlPackages or {}; }
+    { id = "python3"; set = pkgs.python3Packages or {}; }
+    { id = "top-level"; set = pkgs; }
+  #
+  #
+  #
+  # EVERY set's candidate, in precedence order -- not the first one found.
+  # Importing with the gates open fixes it. `allowInsecurePredicate` and
+  # Stopping at the first non-null candidate conflates "an attribute of this
+  # The caller walks this list and takes the first whose output path matches
+  # `allowUnfree` govern whether evaluation is PERMITTED, not what is built:
+  # `legacyPackages` carries nixpkgs' default config, under which evaluating
+  # `lens-desktop`, an unrelated application. Taking the first hit yields
+  # an insecure package's `outPath` THROWS. That is fatal here: the probe
+  # and still rejects an attribute that builds something else. Nothing is
+  # built here regardless -- the probe reads paths and metadata.
+  # contains the Haskell library `lens`, and top-level `pkgs.lens` is
+  # could be confirmed is filed unchecked.
+  # exists for, and "declarations=0" read as "nothing to declare".
+  # lens-desktop, whose output path rightly fails verification -- and the
+  # measured, `hello.outPath` is byte-identical under this config and under
+  # name exists" with "this is the attribute". Measured: moat's closure
+  # plain `legacyPackages`, so output-path verification keeps its meaning
+  # reads the output path to verify the candidate, so the throw discarded
+  # real match in `haskellPackages` is then never tried, so a member that
+  # shadows a right one.
+  # that carry declarations. The feature could not fire on the case it
+  # the candidate -- and the packages that throw are exactly the packages
+  # the member, so precedence is preserved while a wrong guess no longer
+  ];
+  all = n: builtins.filter (c: c != null) (map (s: probeIn s n) sets);
+  lic = l:
+  one = l:
+  pkgs = (builtins.getFlake "github:NixOS/nixpkgs/a799d3e3886da994fa307f817a6bc705ae538eeb").legacyPackages.aarch64-darwin;
+  pkgs = import (builtins.getFlake "github:NixOS/nixpkgs/a799d3e3886da994fa307f817a6bc705ae538eeb") {
+  probeIn = s: n:
+  roots = [ { id = "pkgs"; set = pkgs; } { id = "haskellPackages"; set = pkgs.haskellPackages; } ];
+  rowIn = root: name:
+  sets = [
+  str = v: if builtins.isString v then v else null;
+  };
+config show --option allow-import-from-derivation true
+derivation show -r --option allow-import-from-derivation true <root>#packages.aarch64-darwin.default
+eval --impure --raw --expr builtins.currentSystem
+eval --impure --raw --expr builtins.currentSystem
+eval --json --option allow-import-from-derivation true --apply builtins.attrNames <root>#packages
+eval --json --option allow-import-from-derivation true --apply builtins.attrNames <root>#packages.aarch64-darwin
+eval --json --option allow-import-from-derivation true --apply d: if d.outputSpecified or false then { source = "output-specified"; outputs = [ d.outputName ]; } else { source = "outputs-to-install"; outputs = d.meta.outputsToInstall or null; } <root>#packages.aarch64-darwin.default
+eval --json --option allow-import-from-derivation true --expr let
+eval --json --option allow-import-from-derivation true --expr let
+in builtins.concatMap (n: builtins.concatMap (r: rowIn r n) roots) [ "waybill-fixture-app" "waybill-fixture-bash-get-version-5.3" "waybill-fixture-clang-src-21.1.8" "waybill-fixture-fix-16.patch" "waybill-fixture-gcc-simple-program-15.2.0" "waybill-fixture-libc-mini-0.27.1" "waybill-fixture-local.patch" "waybill-fixture-python3-3.13.12-env" "waybill-fixture-tool-0.7.2-vendor" "waybill-fixture-tree-9.10.3" ]
+in builtins.listToAttrs (map (n: { name = n; value = all n; }) [ "waybill-fixture-app" ])
+path-info -r --json /nix/store/o-app

@@ -91,6 +91,8 @@ pub struct CatalogContext<'a> {
     /// Spec 1700: what the scan holds when a [`Phase::Resolved`] cataloger
     /// runs. Empty in the tree phase.
     pub resolved: &'a ResolvedSet<'a>,
+    /// Spec 1701: the Nix closure read's options.
+    pub nix_closure: &'a crate::scan_fs::package_db::nix::closure::ClosureOptions,
 }
 
 impl<'a> CatalogContext<'a> {
@@ -126,6 +128,7 @@ impl<'a> CatalogContext<'a> {
             include_test_binaries: false,
             file_tier,
             resolved,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         }
     }
 }
@@ -510,6 +513,7 @@ mod s1700_tests {
             include_test_binaries,
             file_tier,
             resolved: got,
+            nix_closure,
         } = ctx;
         assert_eq!(root, Path::new("/waybill-fixture-root"));
         assert!(std::ptr::eq(exclude_set, &exclude) && std::ptr::eq(file_tier, &options));
@@ -522,5 +526,7 @@ mod s1700_tests {
         assert!(std::ptr::eq(rpm, &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT));
         assert!(std::ptr::eq(go, &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF));
         assert!(std::ptr::eq(helm, &crate::scan_fs::package_db::helm::HELM_OPTIONS_OFF));
+        assert!(std::ptr::eq(nix_closure, crate::scan_fs::package_db::nix::closure::ClosureOptions::off()));
+        assert!(!nix_closure.requested, "the resolved phase never reads a closure");
     }
 }

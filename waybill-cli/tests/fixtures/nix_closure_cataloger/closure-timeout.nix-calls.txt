@@ -1,0 +1,5 @@
+config show --option allow-import-from-derivation false
+derivation show -r --option allow-import-from-derivation false <root>#packages.aarch64-darwin.default
+eval --impure --raw --expr builtins.currentSystem
+eval --json --option allow-import-from-derivation false --apply builtins.attrNames <root>#packages
+eval --json --option allow-import-from-derivation false --apply builtins.attrNames <root>#packages.aarch64-darwin

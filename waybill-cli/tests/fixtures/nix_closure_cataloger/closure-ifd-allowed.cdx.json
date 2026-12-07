@@ -1,0 +1,1159 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "flake.lock"
+          }
+        ]
+      },
+      "name": "nixpkgs",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"flake.lock\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "build"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "nix-flake-input"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "nix-flake-lock"
+        },
+        {
+          "name": "waybill:nix-nar-hash",
+          "value": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        {
+          "name": "waybill:nix-original-pin-state",
+          "value": "branch-or-tag"
+        },
+        {
+          "name": "waybill:nix-original-ref",
+          "value": "nixos-unstable"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb",
+      "scope": "excluded",
+      "type": "library",
+      "version": "a799d3e3886da994fa307f817a6bc705ae538eeb"
+    },
+    {
+      "bom-ref": "pkg:hackage/base",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-roleproj.cabal"
+          }
+        ]
+      },
+      "name": "base",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-roleproj.cabal\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-cabal-design"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "cabal-pkg-descriptor"
+        },
+        {
+          "name": "waybill:ghc-stdlib",
+          "value": "true"
+        },
+        {
+          "name": "waybill:haskell-version-unresolved-reason",
+          "value": "source-unreachable"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in .cabal / package.yaml; no cabal.project.freeze fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:hackage/base",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:hackage/waybill-fixture-roleproj@0.1.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-roleproj.cabal"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "waybill-fixture-roleproj",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-roleproj.cabal\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "cabal-pkg-descriptor"
+        },
+        {
+          "name": "waybill:demoted-from-main-module",
+          "value": "true"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:hackage/waybill-fixture-roleproj@0.1.0",
+      "type": "library",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "pkg:hackage/waybill-fixture-roletest",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-roleproj.cabal"
+          }
+        ]
+      },
+      "name": "waybill-fixture-roletest",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-roleproj.cabal\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "optional"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-cabal-design"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "cabal-pkg-descriptor"
+        },
+        {
+          "name": "waybill:haskell-version-unresolved-reason",
+          "value": "source-unreachable"
+        },
+        {
+          "name": "waybill:optional-derivation",
+          "value": "cabal-flag-disabled-stanza"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in .cabal / package.yaml; no cabal.project.freeze fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:hackage/waybill-fixture-roletest",
+      "scope": "excluded",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:hackage/waybill-fixture-roletext",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-roleproj.cabal"
+          }
+        ]
+      },
+      "name": "waybill-fixture-roletext",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-roleproj.cabal\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-cabal-design"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "cabal-pkg-descriptor"
+        },
+        {
+          "name": "waybill:haskell-version-unresolved-reason",
+          "value": "source-unreachable"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in .cabal / package.yaml; no cabal.project.freeze fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:hackage/waybill-fixture-roletext",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:hackage/waybill-fixture-roletoolhask",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-roleproj.cabal"
+          }
+        ]
+      },
+      "name": "waybill-fixture-roletoolhask",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-roleproj.cabal\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "optional"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-cabal-design"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "cabal-pkg-descriptor"
+        },
+        {
+          "name": "waybill:haskell-version-unresolved-reason",
+          "value": "source-unreachable"
+        },
+        {
+          "name": "waybill:optional-derivation",
+          "value": "cabal-flag-disabled-stanza"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "declared in .cabal / package.yaml; no cabal.project.freeze fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:hackage/waybill-fixture-roletoolhask",
+      "scope": "excluded",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-app@2.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-app",
+      "pedigree": {
+        "patches": [
+          {
+            "type": "backport"
+          },
+          {
+            "type": "backport"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "exempt-evaluated-package"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "not-in-package-set"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "unreferenced"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-app@2.0",
+      "type": "library",
+      "version": "2.0"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-bash-get-version-5.3-m6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-bash-get-version-5.3",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "check"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-bash-get-version-5.3-m6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-clang-src-21.1.8-m4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-clang-src-21.1.8",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "source"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-clang-src-21.1.8-m4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-fix-16.patch-m1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-fix-16.patch",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "source"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-fix-16.patch-m1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-gcc-simple-program-15.2.0-m7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-gcc-simple-program-15.2.0",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "check"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-gcc-simple-program-15.2.0-m7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-libc-mini-0.27.1-m8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-libc-mini-0.27.1",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "package"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-libc-mini-0.27.1-m8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-local.patch-m2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-local.patch",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "source"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-local.patch-m2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-python3-3.13.12-env-m9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-python3-3.13.12-env",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "package"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-python3-3.13.12-env-m9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-tool-0.7.2-vendor-m5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-tool-0.7.2-vendor",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "source"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-tool-0.7.2-vendor-m5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-tree-9.10.3-m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.95,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.95,
+                "technique": "instrumentation"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-tree-9.10.3",
+      "properties": [
+        {
+          "name": "waybill:scope-classification-source",
+          "value": "reachability-walk"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "build"
+        },
+        {
+          "name": "waybill:closure-contents",
+          "value": "absent"
+        },
+        {
+          "name": "waybill:closure-identity",
+          "value": "no-version-recorded"
+        },
+        {
+          "name": "waybill:closure-member-role",
+          "value": "source"
+        },
+        {
+          "name": "waybill:closure-role",
+          "value": "artifact-input"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "reachable-only-through-unemitted-package"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-tree-9.10.3-m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "library"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-app@2.0",
+        "pkg:generic/waybill-fixture-bash-get-version-5.3-m6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-clang-src-21.1.8-m4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-fix-16.patch-m1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-gcc-simple-program-15.2.0-m7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-libc-mini-0.27.1-m8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-local.patch-m2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-python3-3.13.12-env-m9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-tool-0.7.2-vendor-m5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-tree-9.10.3-m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:hackage/base",
+        "pkg:hackage/waybill-fixture-roleproj@0.1.0",
+        "pkg:hackage/waybill-fixture-roletest",
+        "pkg:hackage/waybill-fixture-roletext",
+        "pkg:hackage/waybill-fixture-roletoolhask"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-app@2.0",
+        "pkg:generic/waybill-fixture-bash-get-version-5.3-m6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-clang-src-21.1.8-m4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-fix-16.patch-m1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-gcc-simple-program-15.2.0-m7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-libc-mini-0.27.1-m8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-local.patch-m2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-python3-3.13.12-env-m9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-tool-0.7.2-vendor-m5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-tree-9.10.3-m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb",
+        "pkg:hackage/base",
+        "pkg:hackage/waybill-fixture-roleproj@0.1.0",
+        "pkg:hackage/waybill-fixture-roletest",
+        "pkg:hackage/waybill-fixture-roletext",
+        "pkg:hackage/waybill-fixture-roletoolhask"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-bash-get-version-5.3-m6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-clang-src-21.1.8-m4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-fix-16.patch-m1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-gcc-simple-program-15.2.0-m7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-libc-mini-0.27.1-m8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-local.patch-m2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-python3-3.13.12-env-m9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-tool-0.7.2-vendor-m5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "pkg:generic/waybill-fixture-tree-9.10.3-m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "ref": "pkg:generic/waybill-fixture-app@2.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-bash-get-version-5.3-m6xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-clang-src-21.1.8-m4xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-fix-16.patch-m1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-gcc-simple-program-15.2.0-m7xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-libc-mini-0.27.1-m8xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-local.patch-m2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-python3-3.13.12-env-m9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-tool-0.7.2-vendor-m5xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-tree-9.10.3-m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:hackage/base"
+    },
+    {
+      "dependsOn": [
+        "pkg:github/nixos/nixpkgs@a799d3e3886da994fa307f817a6bc705ae538eeb",
+        "pkg:hackage/base",
+        "pkg:hackage/waybill-fixture-roletest",
+        "pkg:hackage/waybill-fixture-roletext",
+        "pkg:hackage/waybill-fixture-roletoolhask"
+      ],
+      "ref": "pkg:hackage/waybill-fixture-roleproj@0.1.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:hackage/waybill-fixture-roletest"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:hackage/waybill-fixture-roletext"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:hackage/waybill-fixture-roletoolhask"
+    },
+    {
+      "dependsOn": [
+        "pkg:hackage/waybill-fixture-roleproj@0.1.0"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "build"
+      },
+      {
+        "phase": "design"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:nixpkgs-haskell-degraded",
+        "value": "source-unreachable"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":5,\"excluded_files\":0,\"excluded_members\":9,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:closure-graph-admission",
+        "value": "{\"admitted\":0,\"relabelled\":0,\"schema\":\"waybill-closure-graph-admission/v1\"}"
+      },
+      {
+        "name": "waybill:ghc-boot-libraries",
+        "value": "{\"compilers\":{},\"project\":null,\"schema\":1,\"system\":\"aarch64-darwin\",\"table\":\"2026-11-12\"}"
+      },
+      {
+        "name": "waybill:nix-evaluation-policy",
+        "value": "{\"import-from-derivation\":\"allowed\",\"sandbox\":null,\"schema\":1,\"verified\":true}"
+      },
+      {
+        "name": "waybill:nix-closure-contents",
+        "value": "{\"absent\":10,\"failed\":0,\"members\":10,\"modules\":{\"cargo\":0,\"golang\":0},\"no-outputs\":0,\"partial\":0,\"read\":0,\"root\":\"absent\",\"schema\":\"waybill-nix-closure-contents/v1\",\"yielded\":0}"
+      },
+      {
+        "name": "waybill:closure-ecosystem-identity-outcome",
+        "value": "{\"candidates\":0,\"confirmed\":0,\"declined\":0,\"ecosystem\":\"pypi\",\"schema\":\"waybill-closure-ecosystem-identity/v1\",\"unchecked\":0}"
+      },
+      {
+        "name": "waybill:nixpkgs-haskell-resolution",
+        "value": "{\"disagreements\":0,\"resolved\":0,\"revision\":null,\"unresolved\":{\"source-unreachable\":4}}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 10 component(s) not reachable from root; transitive-edges-unresolvable: hackage; closure-contents-unread: 10 of 10 member(s)"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      },
+      {
+        "name": "waybill:cabal-entries-skipped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:nix-closure",
+        "value": "{\"attribute\":\"default\",\"components-emitted\":10,\"components-without-member-role\":1,\"derivations\":10,\"distinct-cves\":0,\"edge-ineligible-components\":0,\"edges\":9,\"identifiers\":{\"by-drv\":0,\"by-name-version\":0,\"declared\":0,\"received\":0,\"rejected\":0,\"wanted\":10},\"licenses\":{\"degraded\":\"evaluation-failed\",\"received\":0,\"wanted\":10,\"withheld-ambiguous\":0},\"member-roles\":{\"check\":2,\"fragment\":0,\"package\":2,\"scaffolding\":0,\"source\":5},\"patches\":2,\"patches-without-cve\":2,\"roles\":{\"artifact-input\":9,\"unreferenced\":1}}"
+      },
+      {
+        "name": "waybill:closure-scope-method",
+        "value": "{\"c-runtime-libraries\":\"not-assessed\",\"doc-only-excluded\":null,\"lib-links-excluded\":null,\"method\":\"reachability-walk\",\"outputs\":[\"out\"],\"outputs-source\":\"default-output\",\"schema\":1,\"static-c-linking-detected\":false,\"static-link-roots\":{\"declared-edges\":0,\"derivation-fields\":0},\"static-link-source\":\"none\",\"store\":null,\"unavailable-reason\":\"not-in-any-store\",\"unmatched-runtime-paths\":null,\"verified\":null,\"walk-outcome\":\"used\"}"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

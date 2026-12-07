@@ -1,0 +1,1 @@
+waybill::cli::scan_cmd: nix-closure: the closure root `waybill-fixture-app 2.0` could not be read (absent); the modules compiled into it are NOT in this document. Build or fetch the package first, or pass --nix-closure-require-root-contents to make this an error root="waybill-fixture-app 2.0" state="absent"

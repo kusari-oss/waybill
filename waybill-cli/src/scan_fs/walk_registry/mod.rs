@@ -344,6 +344,8 @@ impl ReaderId {
     pub const BINARY_TIER: ReaderId = ReaderId::new("binary");
     /// Spec 1700: the file tier (a resolved-phase cataloger; no walk).
     pub const FILE_TIER: ReaderId = ReaderId::new("file");
+    /// Spec 1701: the Nix closure read (a tree-phase cataloger; no walk).
+    pub const NIX_CLOSURE: ReaderId = ReaderId::new("nix_closure");
 }
 
 impl std::fmt::Display for ReaderId {
@@ -402,6 +404,7 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::YOCTO_MANIFEST,
     ReaderId::BINARY_TIER,
     ReaderId::FILE_TIER,
+    ReaderId::NIX_CLOSURE,
     ReaderId::PANTS,
     ReaderId::HELM,
 ];

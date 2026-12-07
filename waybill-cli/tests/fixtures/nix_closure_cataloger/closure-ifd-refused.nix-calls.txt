@@ -1,0 +1,2 @@
+config show --option allow-import-from-derivation false
+eval --impure --raw --expr builtins.currentSystem

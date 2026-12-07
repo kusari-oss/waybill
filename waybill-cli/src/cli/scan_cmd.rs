@@ -4037,6 +4037,23 @@ pub async fn execute(
         args.image.is_some(),
     )
     .map_err(|e| anyhow::anyhow!(e))?;
+    // Milestone 1283: the import-from-derivation policy, shared by the
+    // closure read and the `--nix-eval` evaluation.
+    let ifd_policy = if args.nix_allow_ifd {
+        scan_fs::package_db::nix::eval::preflight::IfdPolicy::Allow
+    } else {
+        scan_fs::package_db::nix::eval::preflight::IfdPolicy::Refuse
+    };
+    // Spec 1701: the closure read runs inside the scan, as a cataloger. It is
+    // handed the root as the operator gave it, as it always was.
+    let closure_options = scan_fs::package_db::nix::closure::ClosureOptions::from_flags(
+        args.nix_closure,
+        offline,
+        &root_path,
+        args.nix_closure_attr.clone(),
+        args.nix_closure_timeout_secs,
+        ifd_policy,
+    );
     // Spec 1700: the scan's one entry point: the tree phase, then the
     // archive descent (spec 1683), whose members are scanned with these
     // flags except that the archive is not the subject (no scan-target
@@ -4071,6 +4088,7 @@ pub async fn execute(
             max_depth: args.archive_max_depth,
         },
         file_tier: &file_tier_options,
+        nix_closure: &closure_options,
     })
     .with_context(|| format!("scan failed for {}", root_path.display()))?;
     let scan_fs::ScanResult {
@@ -4107,6 +4125,7 @@ pub async fn execute(
         no_binary_scan_mode,
         binary_test_inputs_skipped,
         archives: archive_findings,
+        nix_closure: closure_read,
     } = scan_result;
     // Spec 1695 (#1851): the lost-reader records are final here (the
     // archive merge above is the last step that adds any) and no root has
@@ -4813,11 +4832,6 @@ pub async fn execute(
     // produces no annotation (SC-009).
     // Milestone 1283 (#1283) — the import-from-derivation policy every Nix
     // tier evaluates under, verified by each tier's pre-flight.
-    let ifd_policy = if args.nix_allow_ifd {
-        scan_fs::package_db::nix::eval::preflight::IfdPolicy::Allow
-    } else {
-        scan_fs::package_db::nix::eval::preflight::IfdPolicy::Refuse
-    };
     if args.nix_allow_ifd && offline {
         // Contract cli-nix-allow-ifd: accepted, but no tier runs offline, so
         // nothing was evaluated with import-from-derivation allowed.
@@ -4844,89 +4858,14 @@ pub async fn execute(
     // Milestone 1283 — the closure tier's C217 record, and the policy its
     // pre-flight verified, which the declaration pass below inherits rather
     // than re-verifying. `None` when no pre-flight ran.
-    let mut closure_policy: Option<scan_fs::package_db::nix::closure::summary::NixEvaluationPolicy> =
-        None;
-    let mut closure_ifd: Option<scan_fs::package_db::nix::eval::result::IfdPolicyVerified> = None;
-    // Milestone 966 — the system the closure was evaluated for, the fallback
-    // for a closure whose evaluated derivation records none (research R4).
-    let mut closure_system: Option<String> = None;
-    // Milestone 1035 (#1034, #1040) — the derivation closure.
-    //
-    // Runs after the manifest-derived set exists, because it supplements that
-    // set rather than replacing it (spec FR-003a): the manifest covers every
-    // cabal stanza while a closure covers only what its attribute builds, and
-    // GHC boot libraries live inside the compiler derivation rather than
-    // beside it. Measured — treating closure-absence as evidence a component
-    // is spurious would discard the Haskell standard distribution.
-    let nix_closure = {
-        use scan_fs::package_db::nix::closure;
-        match closure::admission(args.nix_closure, offline) {
-            Err(None) => None,
-            Err(Some(reason)) => {
-                tracing::info!(
-                    reason = reason.wire(),
-                    "nix-closure: skipped before any nix process started"
-                );
-                Some(Err(reason))
-            }
-            Ok(()) => {
-                let started = std::time::Instant::now();
-                let cfg = closure::ClosureConfig::from_flags(
-                    args.nix_closure_attr.clone(),
-                    args.nix_closure_timeout_secs,
-                    ifd_policy,
-                );
-                // The platform must be explicit for evaluation to stay pure;
-                // `builtins.currentSystem` does not exist in pure mode.
-                let system = scan_fs::package_db::nix::eval::invoke::detect_host_system(
-                    cfg.budget,
-                );
-                closure_system = system.as_ref().ok().map(|s| s.as_str().to_string());
-                // The pre-flight gates everything below it; its record is
-                // kept whether it passes or not (C217).
-                let preflighted = system.and_then(|sys| {
-                    let pre = closure::preflight(&cfg);
-                    closure_policy = Some(match &pre {
-                        Ok(p) => closure::summary::NixEvaluationPolicy::verified(&p.ifd, &p.environment),
-                        Err(_) => closure::summary::NixEvaluationPolicy::unverified(cfg.ifd_policy),
-                    });
-                    pre.map(|p| (sys, p))
-                });
-                Some(match preflighted {
-                    Ok((sys, pre)) => closure::resolve(&root_path, &sys, &cfg, &pre).map(|mut c| {
-                        tracing::info!(
-                            attribute = %c.attribute,
-                            derivations = c.raw.derivations.len(),
-                            roles = ?c.role_counts(),
-                            elapsed_ms = started.elapsed().as_millis(),
-                            "nix-closure: classified"
-                        );
-                        // Milestone 1281 (#1346) — declared licenses for the
-                        // members just classified.
-                        //
-                        // Here rather than inside `resolve` because it needs
-                        // the revision `flake.lock` pins, which is a property
-                        // of the repository and not of the closure. A missing
-                        // or unparseable lockfile is not an error: the closure
-                        // is emitted unlicensed, exactly as before this
-                        // milestone (spec FR-006).
-                        match nixpkgs_revision_for_licenses(&root_path) {
-                            Some(rev) => {
-                                closure::attach_licenses(&mut c, &rev, &sys, cfg.budget, &pre.ifd);
-                            }
-                            None => tracing::info!(
-                                "nix-closure-licenses: no pinned nixpkgs revision in flake.lock; \
-                                 emitting the closure without declared licenses"
-                            ),
-                        }
-                        closure_ifd = Some(pre.ifd);
-                        c
-                    }),
-                    Err(reason) => Err(reason),
-                })
-            }
-        }
-    };
+    // Spec 1701: the closure read ran inside the scan (`nix::closure::read`,
+    // a cataloger); what it found and decided is used from here on, as before.
+    let scan_fs::package_db::nix::closure::ClosureRead {
+        result: nix_closure,
+        policy: closure_policy,
+        ifd: closure_ifd,
+        system: closure_system,
+    } = closure_read.unwrap_or_default();
     // Milestone 966 (#966) — which GHC built what, read from the closure
     // before the Haskell enrichment so it classifies with the exact
     // compiler (research R1). `None` without a closure, which keeps every
@@ -11288,26 +11227,6 @@ mod tests {
         );
         assert!(components.is_empty());
     }
-}
-
-/// The nixpkgs revision `flake.lock` pins, for the milestone-1281 license
-/// lookup.
-///
-/// Reads the lockfile and nothing else — deliberately not
-/// `load_package_set`, which also retrieves the Haskell package set and would
-/// turn a license lookup into a fetch. Every failure is `None`: a repository
-/// without a pinned nixpkgs is a repository whose closure is emitted
-/// unlicensed, which is the pre-milestone-1281 behaviour rather than an error.
-fn nixpkgs_revision_for_licenses(root: &std::path::Path) -> Option<String> {
-    use crate::scan_fs::package_db::nix;
-    let lock = root.join("flake.lock");
-    if !lock.exists() {
-        return None;
-    }
-    let doc = nix::lockfile::parse_flake_lock(&lock).ok()?;
-    nix::haskell_packages::pinned_nixpkgs(&doc)
-        .ok()
-        .map(|p| p.revision)
 }
 
 /// Milestone 1366 (#1365) — the ecosystem identity pass.
