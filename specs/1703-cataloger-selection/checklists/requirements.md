@@ -32,10 +32,7 @@
 ## Notes
 
 - **The input was cut off** after "selection by id first;". The rest ("tag expressions, per-target defaults and folding flags second — and say what is left. Zero new Cargo dependencies.") is restored from the drafted description, as FR-013 and FR-014.
-- **Choices left for `/speckit.clarify`** (the user plans to run it). These are recorded as Assumptions with a default rather than as markers:
-  - the option's name and syntax;
-  - the listing command's name;
-  - whether a selection that contradicts an existing flag is refused (the edge case says refused).
+- **Settled at `/speckit.clarify`** (session 2026-12-07, five questions): the option's shape; the listing command; contradicting flags refused; deselection as a known gap; the record's contents.
 - **Left to measurement:**
   - the tags (FR-001);
   - the dependency record's form (FR-009, after FR-004's audit);

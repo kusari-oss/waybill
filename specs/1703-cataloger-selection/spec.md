@@ -36,6 +36,16 @@ Deselecting a producer is the same situation with one difference: the operator c
 
 **The standing assumption** (the maintainer's, for the plugin work): no selection given means byte-identical output.
 
+## Clarifications
+
+### Session 2026-12-07
+
+- Q: What shape does the selection option take? → A: One option, `--catalogers <terms>`, comma-separated. Bare terms replace the default set; `+term` / `-term` add to or remove from it; mixing bare and prefixed terms in one value is refused. Terms are identifiers or `key:value` tags (`ecosystem:npm`, `tier:binary`).
+- Q: Where does the listing live? → A: A new noun: `waybill catalogers list`, with `--json` for the machine-readable form.
+- Q: What happens when a selection contradicts an existing flag (e.g. `+binary` with `--no-binary-scan=all`, `+file` with `--file-inventory=off`)? → A: The scan is refused before anything runs (exit 1), naming the contradicting selection term and flag.
+- Q: How do the document's completeness claims treat a deselection? → A: As a known gap: graph completeness `partial`, each ecosystem the deselected catalogers cover `incomplete`, with a reason code naming the operator's choice. Never `unknown`.
+- Q: What does the document-scope record contain? → A: Two sorted identifier lists, `ran` and `deselected` (the default set minus what ran). A cataloger added beyond the default appears in `ran` with a marker. The `--catalogers` expression itself is not recorded.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See what catalogers exist (Priority: P1)
@@ -67,7 +77,10 @@ An operator scans with a selection: only some catalogers, or the default set wit
 **Acceptance Scenarios**:
 
 1. **Given** no selection, **When** a tree is scanned, **Then** the documents are byte-identical to today's, and the new record is absent.
-2. **Given** a selection that removes catalogers by identifier or by tag, **When** a tree is scanned, **Then** those catalogers do not run, the rest do, and the documents record the set that ran.
+2. **Given** a selection that removes catalogers by identifier or by tag, **When** a tree is scanned, **Then**:
+   - those catalogers do not run, and the rest do;
+   - the documents record the set that ran;
+   - the completeness claims mark the ecosystems the removed catalogers cover as a known gap (FR-009a).
 3. **Given** a selection that replaces the default set, **When** a tree is scanned, **Then** only the named catalogers run.
 4. **Given** a selection naming an identifier or tag that does not exist, **When** the scan starts, **Then** it is refused before any cataloger runs, with an error naming what was not recognised and exit status 1.
 
@@ -103,7 +116,7 @@ An operator's existing commands, using `--no-binary-scan`, keep doing what they 
 - **A selection that leaves nothing.** The scan runs, finds nothing, and the record says the set was empty. It is not an error, because the operator chose it.
 - **The same cataloger added and removed.** The later term wins, and the record shows the result.
 - **A tag that matches no cataloger.** Refused, like an unknown identifier: a tag the listing does not show is not a tag.
-- **A selection combined with an existing flag that contradicts it** (selecting the binary tier with `--no-binary-scan=all`). The measurement decides; a conflict is refused with a message, never silently resolved.
+- **A selection combined with an existing flag that contradicts it** (selecting the binary tier with `--no-binary-scan=all`, or the file tier with `--file-inventory=off`). The scan is refused before anything runs, with exit status 1 and a message naming the term and the flag. It is never resolved silently. FR-003 lists every such pair.
 - **Selection inside an opened archive.** An archive member's scan uses the same selection as the scan.
 - **The resolved-phase and scan-wide catalogers** (the file tier, the closure read). They are selectable like any other, and their existing flags (`--file-inventory`, `--nix-closure`) keep their meaning.
 - **`repo report`.** It runs the package readers only and has no selection in this spec.
@@ -120,12 +133,25 @@ An operator's existing commands, using `--no-binary-scan`, keep doing what they 
 ### Behaviour
 
 - **FR-005**: Every cataloger MUST carry tags for at least its ecosystem, its tier and its kind of evidence, derived as FR-001 measured.
-- **FR-006**: `sbom scan` MUST accept one selection option. It names catalogers by identifier or tag, and either replaces the default set or adds to and removes from it. Terms apply in order.
+- **FR-006**: `sbom scan` MUST accept one selection option, `--catalogers <terms>`, comma-separated:
+  - bare terms (`npm,pip`) replace the default set;
+  - `+term` / `-term` add to or remove from it, applied in order;
+  - a value mixing bare and prefixed terms is refused;
+  - a term is an identifier or a `key:value` tag (`ecosystem:npm`, `tier:binary`).
 - **FR-007**: A selection naming an identifier or tag that does not exist MUST be refused before any cataloger runs: exit status 1, an error naming each unrecognised term, no document.
-- **FR-008**: A listing command, following the `waybill <noun> <verb>` convention, MUST print every cataloger's identifier, phase, tags, declared inputs, and whether it is in the default set, in a human form and a machine-readable form.
-- **FR-009**: A deselected producer's consumers MUST run, and MUST be recorded as having run without it by the operator's choice. That record MUST NOT lower any completeness verdict or claim on its own account. Use spec 1693's record with a new reason, or a separate record, as the measurement and FR-004's audit decide. A real failure MUST still be recorded as today, and the two MUST be distinguishable.
-- **FR-010**: When the set that ran differs from the default, a document-scope record of the set MUST appear in all three formats, with a `sbom-format-mapping` row and extractors, using a native construct where FR-004 finds one.
-- **FR-011**: `--no-binary-scan` MUST keep its behaviour. Its `all` and `go` modes are expressed as a selection, and its `elf` and `symbols` modes stay as they are. A selection that contradicts an existing flag MUST be refused with a message.
+- **FR-008**: `waybill catalogers list` MUST print every cataloger's identifier, phase, tags, declared inputs, and whether it is in the default set. Human-readable by default; `--json` for the machine-readable form.
+- **FR-009**: A deselected producer's consumers MUST run, and MUST be recorded as having run without it by the operator's choice. That consumer record MUST NOT lower any verdict on its own account. Use spec 1693's record with a new reason, or a separate record, as the measurement and FR-004's audit decide. A real failure MUST still be recorded as today, and the two MUST be distinguishable.
+- **FR-009a**: A deselection is a known gap (specs 1692, 1698):
+  - graph completeness is `partial`, with a reason code naming the operator's choice and the deselected catalogers;
+  - each ecosystem a deselected cataloger covers (`covers()`) is `incomplete` in the compositions and the SPDX equivalents;
+  - nothing is lowered to `unknown` on a deselection's account;
+  - with no selection, or a selection that equals the default set, nothing changes.
+- **FR-010**: When the set that ran differs from the default, a document-scope record MUST appear in all three formats, with a `sbom-format-mapping` row and extractors, using a native construct where FR-004 finds one. It holds:
+  - `ran`: the sorted identifiers of the catalogers that ran, a cataloger added beyond the default marked as such;
+  - `deselected`: the sorted identifiers of the default set that did not run.
+
+  The `--catalogers` expression itself is not recorded: equivalent expressions give the same record.
+- **FR-011**: `--no-binary-scan` MUST keep its behaviour. Its `all` and `go` modes are expressed as a selection, and its `elf` and `symbols` modes stay as they are. A selection that contradicts an existing flag MUST be refused before any cataloger runs, with exit status 1 and a message naming the selection term and the flag.
 - **FR-012**: With no selection given, every document, warning set and exit status MUST be byte-identical to today's: the format goldens, the corpus goldens and the existing suites. The new record is absent.
 - **FR-013**: If FR-001 to FR-004 show this is too much for one change, it MUST be split before any code. First: tags, the listing, and selection by identifier. Second: tag expressions, per-target defaults and folding the existing flags. The spec says what is left.
 - **FR-014**: No new dependency is added.
@@ -139,14 +165,13 @@ An operator's existing commands, using `--no-binary-scan`, keep doing what they 
   - the record names the set in all three formats.
 - **SC-003**: An unknown identifier or tag is refused in 100% of tested cases, before any cataloger runs.
 - **SC-004**: Deselecting each measured producer never lowers a verdict to "unknown", and a real failure of the same producer still does.
+- **SC-004a**: Deselecting a cataloger makes graph completeness `partial` and each ecosystem it covers `incomplete`, with the operator's-choice reason code, in all three formats.
 - **SC-005**: With no selection, every golden and corpus document is byte-identical.
 - **SC-006**: Every `--no-binary-scan` mode gives byte-identical documents.
 - **SC-007**: Every mutation of the selection, the refusal, the dependency record and the document record is caught by a test.
 
 ## Assumptions
 
-- **The option's name and syntax** follow the project's existing CLI conventions. A comma-separated list where a bare term replaces the default set and `+term` / `-term` add and remove is the starting proposal, settled at `/speckit.clarify`.
-- **The listing** is a new noun, for example `waybill catalogers list`, with `--json` for the machine-readable form. Settled at clarify.
 - **Selection applies to `sbom scan`.** `repo report` and trace mode are out of scope.
 - **The default set is today's**, per scan target. Defaults expressed as tags (#1484 item 3) belong to the second part if FR-013 splits the work.
 
