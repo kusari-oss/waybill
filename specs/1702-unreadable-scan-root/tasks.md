@@ -12,7 +12,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base-commit release binary as `target/release/waybill-base-1702` and record the environment (commit, toolchain, OS, user) in `specs/1702-unreadable-scan-root/measurements/environment.md`
+- [ ] T001 Build the base-commit release binary as `target/release/waybill-base-1702`. Record the environment (commit, toolchain, OS, effective user id, and whether that user can list a mode-000 directory) in `specs/1702-unreadable-scan-root/measurements/environment.md`
 
 ## Phase 2: Foundational — measure at the base commit (blocks every story)
 
@@ -46,7 +46,8 @@ No source file under `waybill-cli/src` changes in this phase.
 - [ ] T007 [US1] Tests in `waybill-cli/tests/unreadable_scan_root.rs` (`#![cfg(unix)]`):
   - the three unreadable modes, and the symbolic link to one, each exit 1. Stderr contains "--path must be a readable directory:" and the path, and no output file exists;
   - the controls (555, the default, and an empty directory) write their documents;
-  - the unreadable-subdirectory tree matches its baseline.
+  - the unreadable-subdirectory tree matches its baseline. This is the guard that the root check's first-entry test never rejects a partly unreadable tree, whose first entry may itself be the unreadable subdirectory (#1864);
+  - when the user can list a mode-000 directory (root), each mode test prints the fixed marker `S1702-MODE-TESTS-SKIPPED` with the reason and returns.
 
 **Checkpoint**: US1 passes alone.
 
@@ -70,6 +71,8 @@ No source file under `waybill-cli/src` changes in this phase.
 - [ ] T013 Privacy check; `git diff 7826bf3a -- Cargo.lock '*Cargo.toml'` must be empty
 - [ ] T014 Run the gate, `./scripts/gate.sh` with both `--expect` patterns, and read `target/gate/prepr.log`
 - [ ] T015 Open the PR (Closes #1879) and wait for every CI lane. On a failure, read each failing test's diff before changing anything.
+  - Confirm that the Linux and macOS lanes ran the mode tests: search their logs for `S1702-MODE-TESTS-SKIPPED`, which must be absent, and for the mode tests' names among the passed ones.
+  - If they skipped, the refusal is untested in CI. Say so in the PR, and find a way to run them (a non-root user in the job) before calling it green.
 - [ ] T016 Corpus: `gh workflow run public-corpus.yml -f branch=1702-unreadable-scan-root -f regen_goldens=true`. Check the scanned commit, count the `unchanged` lines, and put the result in the PR body.
 - [ ] T017 Verify each task's claim, add an "As done" section, and confirm the branch contains `origin/main`
 

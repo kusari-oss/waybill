@@ -66,7 +66,7 @@ CHANGELOG.md, CLAUDE.md
 
 ## Risks
 
-- **Root running as root.** Root reads a mode-000 directory, so the mode tests would pass trivially. The tests skip, with a printed reason, when the effective user can read a mode-000 directory. This was measured, not assumed: CI runs as a normal user.
+- **Root running as root.** Root reads a mode-000 directory, so the mode tests would pass trivially. The tests skip, with a printed reason and a fixed marker, when the effective user can read a mode-000 directory. **Not yet known:** whether CI's runners run the tests as a normal user. T001 records the local user, and T015 confirms from the Linux lane's log that the mode tests ran there (no skip marker), so a green lane cannot mean the refusal went untested.
 - **A root that is a symbolic link.** `read_dir` follows it, which is the desired behaviour (spec edge case).
 - **`--image`.** The extraction directory is created by the scan; it is checked only if phase 1 finds a gap.
 - **Wording.** Tests compare the error by its stable prefix and the path, not the OS error text, which differs between platforms.
