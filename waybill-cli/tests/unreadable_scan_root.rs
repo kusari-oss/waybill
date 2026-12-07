@@ -7,8 +7,9 @@
 //! and must not change.
 //!
 //! Mode tests need a user that permissions bind. Run as root, each prints
-//! `S1702-MODE-TESTS-SKIPPED` with the reason and returns; CI's logs are
-//! checked for that marker (tasks T015).
+//! `S1702-MODE-TESTS-SKIPPED` with the reason and returns, except under CI
+//! (`CI` set), where that fails: nextest hides a passing test's output, so a
+//! skip there could not be seen.
 #![cfg(unix)]
 #![allow(clippy::unwrap_used)]
 
@@ -48,6 +49,13 @@ fn permissions_bind() -> bool {
     let listed = std::fs::read_dir(&locked).is_ok();
     set_mode(&locked, 0o755);
     if listed {
+        // nextest does not print a passing test's output, so a skip in CI
+        // would be invisible and the lane green with the refusal untested.
+        // In CI (GitHub Actions sets `CI`), a skip is a failure.
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "the effective user can list a mode-000 directory, so the mode tests cannot run; CI must run them as a non-root user"
+        );
         eprintln!("{SKIPPED}: the effective user can list a mode-000 directory (root?); the mode tests prove nothing here");
     }
     !listed

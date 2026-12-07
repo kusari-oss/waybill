@@ -78,6 +78,8 @@ mod tests {
         set(0o000);
         if std::fs::read_dir(&p).is_ok() {
             set(0o755);
+            // A skip would be invisible in CI's output; there it fails.
+            assert!(std::env::var_os("CI").is_none(), "CI must run the mode tests as a non-root user");
             eprintln!("S1702-MODE-TESTS-SKIPPED: the effective user can list a mode-000 directory");
             return;
         }

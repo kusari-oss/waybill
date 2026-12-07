@@ -69,12 +69,12 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T011 [P] Add the `CHANGELOG.md` entry under `[Unreleased]` (Fixed) and the `CLAUDE.md` "Recent Changes" line by hand
 - [X] T012 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
 - [X] T013 Privacy check; `git diff 7826bf3a -- Cargo.lock '*Cargo.toml'` must be empty
-- [ ] T014 Run the gate, `./scripts/gate.sh` with both `--expect` patterns, and read `target/gate/prepr.log`
-- [ ] T015 Open the PR (Closes #1879) and wait for every CI lane. On a failure, read each failing test's diff before changing anything.
+- [X] T014 Run the gate, `./scripts/gate.sh` with both `--expect` patterns, and read `target/gate/prepr.log`
+- [X] T015 Open the PR (Closes #1879) and wait for every CI lane. On a failure, read each failing test's diff before changing anything.
   - Confirm that the Linux and macOS lanes ran the mode tests: search their logs for `S1702-MODE-TESTS-SKIPPED`, which must be absent, and for the mode tests' names among the passed ones.
   - If they skipped, the refusal is untested in CI. Say so in the PR, and find a way to run them (a non-root user in the job) before calling it green.
-- [ ] T016 Corpus: `gh workflow run public-corpus.yml -f branch=1702-unreadable-scan-root -f regen_goldens=true`. Check the scanned commit, count the `unchanged` lines, and put the result in the PR body.
-- [ ] T017 Verify each task's claim, add an "As done" section, and confirm the branch contains `origin/main`
+- [X] T016 Corpus: `gh workflow run public-corpus.yml -f branch=1702-unreadable-scan-root -f regen_goldens=true`. Check the scanned commit, count the `unchanged` lines, and put the result in the PR body.
+- [X] T017 Verify each task's claim, add an "As done" section, and confirm the branch contains `origin/main`
 
 ## Dependencies
 
@@ -85,3 +85,15 @@ No source file under `waybill-cli/src` changes in this phase.
 ## Implementation strategy
 
 US1 is the fix. US2 closes the same gap in the other commands. One gate, one PR.
+
+## As done
+
+Each task's claim was checked against the tree. Where the work differs from the task's text:
+
+- **T001.** The local user is uid 501, and cannot list a mode-000 directory, so the mode tests run here.
+- **T002.** Every prediction matched (`measurements/modes.md`).
+- **T003, T009.** `repo report`, `--helm-chart` and `--cmake-build-tree` all had the gap, and all three were fixed rather than filed. `--cmake-build-tree` exits 2, because spec 1653 makes its errors argument errors. `repo report` checks after `canonicalize`, so a missing path keeps its existing message.
+- **T010.** 7 mutations, all caught.
+- **T014.** The gate gave `10248 tests run: 10248 passed (1 slow), 56 skipped`.
+- **T015.** All 24 checks passed, and the Linux and macOS lanes list all 8 tests as passed. **But the skip marker's absence proved nothing:** nextest does not print a passing test's output, so a skipped test would have looked the same. So the mode tests (and `s1702_modes`) now **fail** under CI (`CI` set) when permissions do not bind, instead of skipping, and a green lane is itself the proof that they ran. This was checked locally with `CI=1`. The root case cannot be exercised here; it is two lines of assertion, read rather than run.
+- **T016.** Run 47753126764, `scanned commit: f027e7b9`: 84 goldens, all `unchanged`.
