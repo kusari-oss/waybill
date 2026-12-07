@@ -188,8 +188,11 @@ fn resolve_helm_chart_input(
             helm_chart_path.display()
         );
     }
-    // Directory input: pass through.
+    // Directory input: pass through, if it can be read (spec 1702).
     if helm_chart_path.is_dir() {
+        if let Err(e) = scan_fs::root_access::ensure_readable_dir(helm_chart_path) {
+            anyhow::bail!("--helm-chart path {} is not readable ({e})", helm_chart_path.display());
+        }
         return Ok(helm_chart_path.to_path_buf());
     }
     // Tarball input: must end in `.tgz`.
@@ -3935,6 +3938,11 @@ pub async fn execute(
             let path = args.path.clone().expect("path present after --image check");
             if !path.is_dir() {
                 anyhow::bail!("--path must be an existing directory: {}", path.display());
+            }
+            // Spec 1702 (#1879): a root the scan would see nothing in is
+            // refused, not scanned into a document claiming a complete graph.
+            if let Err(e) = scan_fs::root_access::ensure_readable_dir(&path) {
+                anyhow::bail!("--path must be a readable directory: {} ({e})", path.display());
             }
             let target = path_scan_target_name(&path);
             // If --path points at an extracted rootfs (has /etc/os-release
@@ -12432,7 +12440,12 @@ mod closure_contents_tests {
 fn existing_dir(s: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(s);
     if p.is_dir() {
-        Ok(p)
+        // Spec 1702: a build tree that cannot be read is refused, not read as
+        // empty.
+        match crate::scan_fs::root_access::ensure_readable_dir(&p) {
+            Ok(()) => Ok(p),
+            Err(e) => Err(format!("{s} is not readable ({e})")),
+        }
     } else if p.exists() {
         Err(format!("{s} is not a directory"))
     } else {
