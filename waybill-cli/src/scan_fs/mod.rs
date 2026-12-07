@@ -341,6 +341,9 @@ pub struct ScanRequest<'a> {
     pub file_tier: &'a file_tier::FileTierOptions,
     /// Spec 1701: the Nix closure read's options.
     pub nix_closure: &'a package_db::nix::closure::ClosureOptions,
+    /// Spec 1703: the catalogers of the default set the operator chose not
+    /// to run. An archive member's scan inherits them.
+    pub deselected: &'a std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>,
 }
 
 /// The empty exclusion set of an archive member's scan.
@@ -380,6 +383,7 @@ impl<'a> ScanRequest<'a> {
             self.exclude_set,
             self.no_binary_scan,
             self.nix_closure,
+            self.deselected,
         )
     }
 }
@@ -409,7 +413,10 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
             components: &result.components,
             accounted: &result.binary_test_inputs_skipped,
         };
-        let ctx = catalog::CatalogContext::for_resolved_phase(dir, member.exclude_set, member.file_tier, &resolved);
+        let ctx = catalog::CatalogContext {
+            deselected: member.deselected,
+            ..catalog::CatalogContext::for_resolved_phase(dir, member.exclude_set, member.file_tier, &resolved)
+        };
         catalog::dispatch::run_resolved(catalog::builtin::RESOLVED_CATALOGERS, &ctx)
             .map_err(|e| ScanError::PackageDb(package_db::PackageDbError::Catalog(e)))?
     };
@@ -448,13 +455,13 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
 pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
-    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, package_db::nix::closure::ClosureOptions::off())
+    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED)
 }
 
 /// [`scan_path`] with the Nix closure read's options (spec 1701), which only
 /// [`ScanRequest`] sets.
 #[allow(clippy::too_many_arguments)]
-fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, nix_closure: &package_db::nix::closure::ClosureOptions) -> Result<ScanResult, ScanError> {
+fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>) -> Result<ScanResult, ScanError> {
     // Canonicalize the rootfs once at entry so downstream path
     // comparisons use a consistent base. Without this, macOS's
     // `/tmp` → `/private/tmp` symlink (and other host-level symlinks)
@@ -737,6 +744,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             file_tier: &file_tier::FileTierOptions::OFF,
             resolved: &catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected,
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the
@@ -1912,6 +1920,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         let resolved = catalog::ResolvedSet::EMPTY;
         let ctx = catalog::CatalogContext {
             nix_closure,
+            deselected,
             ..catalog::CatalogContext::for_resolved_phase(root, exclude_set, &file_tier::FileTierOptions::OFF, &resolved)
         };
         let mut outputs = catalog::dispatch::run_unwalked(catalog::builtin::SCAN_WIDE_CATALOGERS, &ctx)

@@ -99,6 +99,19 @@ pub struct CatalogContext<'a> {
     pub resolved: &'a ResolvedSet<'a>,
     /// Spec 1701: the Nix closure read's options.
     pub nix_closure: &'a crate::scan_fs::package_db::nix::closure::ClosureOptions,
+    /// Spec 1703: catalogers of the default set the operator chose not to
+    /// run (`--catalogers`). Not registered, and recorded as `deselected`;
+    /// their consumers as `input-deselected`.
+    pub deselected: &'a std::collections::BTreeSet<CatalogerId>,
+}
+
+/// Spec 1703: no cataloger deselected. Every context built outside a scan.
+pub(crate) static NONE_DESELECTED: std::collections::BTreeSet<CatalogerId> = std::collections::BTreeSet::new();
+
+/// Spec 1703: a cataloger's ecosystem tags: what a deselection of it leaves
+/// out of the document (`measurements/emissions.md`).
+pub(crate) fn ecosystem_tags(cataloger: &dyn Cataloger) -> Vec<&'static str> {
+    cataloger.tags().iter().filter_map(|t| if let Tag::Ecosystem(e) = t { Some(*e) } else { None }).collect()
 }
 
 impl<'a> CatalogContext<'a> {
@@ -135,6 +148,7 @@ impl<'a> CatalogContext<'a> {
             file_tier,
             resolved,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
+            deselected: &NONE_DESELECTED,
         }
     }
 }
@@ -339,23 +353,16 @@ pub(crate) enum Reason {
     /// Spec 1696: a package database is in a format the reader does not
     /// read (a Berkeley DB rpm database).
     UnsupportedDatabaseFormat,
+    /// Spec 1703: in the default set, and the operator chose not to run it
+    /// (`--catalogers`). Nothing failed and nothing was lost: the document
+    /// does not hold what it would have found.
+    Deselected,
+    /// Spec 1703: the cataloger ran, and its results are in the document,
+    /// without the output of a cataloger the operator deselected.
+    InputDeselected,
 }
 
 impl Reason {
-    /// Whether waybill knows why the results are missing because it met
-    /// input it explicitly does not support. That is a known gap: the
-    /// document is incomplete, and can say in what. Every other reason is a
-    /// failure: something did not work, and what was lost is unknown.
-    pub(crate) fn is_known_gap(self) -> bool {
-        match self {
-            Reason::UnsupportedLockfileVersion | Reason::UnsupportedDatabaseFormat => true,
-            Reason::UndeclaredFact
-            | Reason::RegistrationFailed
-            | Reason::InputUnavailable
-            | Reason::UnreadableInput => false,
-        }
-    }
-
     /// The string the document carries.
     pub(crate) fn wire(self) -> &'static str {
         match self {
@@ -365,6 +372,8 @@ impl Reason {
             Reason::InputUnavailable => "input-unavailable",
             Reason::UnreadableInput => "unreadable-input",
             Reason::UnsupportedDatabaseFormat => "unsupported-database-format",
+            Reason::Deselected => "deselected",
+            Reason::InputDeselected => "input-deselected",
         }
     }
 }
@@ -524,7 +533,9 @@ mod s1700_tests {
             file_tier,
             resolved: got,
             nix_closure,
+            deselected,
         } = ctx;
+        assert!(deselected.is_empty());
         assert_eq!(root, Path::new("/waybill-fixture-root"));
         assert!(std::ptr::eq(exclude_set, &exclude) && std::ptr::eq(file_tier, &options));
         assert_eq!((got.components.len(), got.accounted.len()), (1, 1));

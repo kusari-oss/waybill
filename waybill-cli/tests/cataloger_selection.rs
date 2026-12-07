@@ -327,3 +327,333 @@ fn s1703_the_human_listing_holds_the_same_catalogers() {
     let json: Vec<String> = listing().iter().map(|r| r["id"].as_str().unwrap().to_string()).collect();
     assert_eq!(ids, json);
 }
+
+// ---------------------------------------------------------------------
+// Reading a scan
+// ---------------------------------------------------------------------
+
+/// Every component's PURL, nested ones and the root included, without the
+/// synthetic placeholder root.
+fn purls(run: &Run) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    let mut stack: Vec<&Value> = run.cdx["components"].as_array().into_iter().flatten().collect();
+    stack.push(&run.cdx["metadata"]["component"]);
+    while let Some(c) = stack.pop() {
+        if let Some(p) = c["purl"].as_str() {
+            if !p.starts_with("pkg:generic/waybill-fixture-root@") {
+                out.insert(p.to_string());
+            }
+        }
+        stack.extend(c["components"].as_array().into_iter().flatten());
+    }
+    out
+}
+
+/// A document-scope string, the same in all three formats.
+fn doc_string(run: &Run, field: &str) -> Option<String> {
+    let cdx = run.cdx["metadata"]["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == field)
+        .and_then(|p| p["value"].as_str())
+        .map(str::to_string);
+    for doc in [&run.spdx, &run.spdx3] {
+        assert_eq!(spdx_envelope(doc, field).map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string())), cdx, "{field}");
+    }
+    cdx
+}
+
+fn spdx_envelope(doc: &Value, field: &str) -> Option<Value> {
+    doc["annotations"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .chain(doc["@graph"].as_array().into_iter().flatten().filter(|e| e["type"] == "Annotation"))
+        .find_map(|a| {
+            let env: Value = serde_json::from_str(a["comment"].as_str().or_else(|| a["statement"].as_str())?).ok()?;
+            (env["field"] == field).then(|| env["value"].clone())
+        })
+}
+
+fn completeness(run: &Run) -> String {
+    doc_string(run, "waybill:graph-completeness").unwrap()
+}
+
+fn reasons(run: &Run) -> String {
+    doc_string(run, "waybill:graph-completeness-reason").unwrap_or_default()
+}
+
+/// C255 as `(cataloger, reason, input)`, sorted.
+fn failures(run: &Run) -> Vec<(String, String, String)> {
+    let Some(text) = doc_string(run, "waybill:cataloger-failures") else { return Vec::new() };
+    let mut v: Vec<(String, String, String)> = serde_json::from_str::<Vec<Value>>(&text)
+        .unwrap()
+        .iter()
+        .map(|f| {
+            let s = |k: &str| f[k].as_str().unwrap_or_default().to_string();
+            (s("cataloger"), s("reason"), s("input"))
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// The CycloneDX aggregate of the composition holding `ecosystem`'s
+/// components, and whether both SPDX formats list it as complete.
+fn ecosystem_claim(run: &Run, ecosystem: &str) -> (Option<String>, bool) {
+    let prefix = format!("pkg:{ecosystem}/");
+    let cdx = run.cdx["compositions"].as_array().into_iter().flatten().find_map(|c| {
+        let holds = c["assemblies"].as_array().into_iter().flatten().any(|a| a.as_str().is_some_and(|s| s.starts_with(&prefix)));
+        holds.then(|| c["aggregate"].as_str().unwrap().to_string())
+    });
+    let complete: Vec<bool> = [&run.spdx, &run.spdx3]
+        .iter()
+        .map(|d| {
+            spdx_envelope(d, "compositions").is_some_and(|v| {
+                v["complete_ecosystems"].as_array().into_iter().flatten().any(|e| e == ecosystem)
+            })
+        })
+        .collect();
+    assert_eq!(complete[0], complete[1], "the SPDX formats disagree about {ecosystem}");
+    (cdx, complete[0])
+}
+
+/// A selected scan of the multi-ecosystem tree.
+fn selected(terms: &str, extra: &[&str]) -> Run {
+    let (_dir, root) = tree(multi_tree);
+    let arg = format!("--catalogers={terms}");
+    let mut args = vec![arg.as_str()];
+    args.extend_from_slice(extra);
+    let run = scan(&root, &args);
+    assert!(run.written, "{terms}: {}", run.stderr);
+    run
+}
+
+fn baseline_run() -> Run {
+    let (_dir, root) = tree(multi_tree);
+    scan(&root, &[])
+}
+
+// ---------------------------------------------------------------------
+// US2: choosing which catalogers run
+// ---------------------------------------------------------------------
+
+/// FR-012, SC-005: a selection equal to the default set is no selection.
+#[test]
+fn s1703_a_selection_equal_to_the_default_set_changes_nothing() {
+    for terms in ["+npm", "-nix_closure", "-npm,+npm"] {
+        let (_dir, root) = tree(multi_tree);
+        let arg = format!("--catalogers={terms}");
+        let run = scan(&root, &[&arg]);
+        for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(documents(&run)) {
+            check(&format!("baseline-default.{s}"), &d);
+        }
+    }
+}
+
+/// SC-002: removing a cataloger removes exactly its components.
+#[test]
+fn s1703_removing_a_cataloger_removes_exactly_its_components() {
+    let all = purls(&baseline_run());
+    let run = selected("-npm", &[]);
+    let want: std::collections::BTreeSet<String> = all.iter().filter(|p| !p.starts_with("pkg:npm/")).cloned().collect();
+    assert_eq!(purls(&run), want);
+    assert_eq!(run.status, 0);
+}
+
+/// SC-002: replacing the default set with a tag keeps exactly its
+/// components.
+#[test]
+fn s1703_a_tag_keeps_exactly_its_ecosystem() {
+    let run = selected("ecosystem:pypi", &[]);
+    assert_eq!(purls(&run).into_iter().collect::<Vec<_>>(), ["pkg:pypi/waybill-fixture-py@2.0.0"]);
+    // The file tier did not run either: no `file` component.
+    assert!(run.cdx["components"].as_array().unwrap().iter().all(|c| c["type"] != "file"));
+}
+
+/// Research R3, T006: a pinned cataloger leaves everyone else's output
+/// where it was.
+#[test]
+fn s1703_deselecting_a_pinned_cataloger_leaves_the_others_unchanged() {
+    let all = purls(&baseline_run());
+    let run = selected("-cargo", &[]);
+    let want: std::collections::BTreeSet<String> = all.iter().filter(|p| !p.starts_with("pkg:cargo/")).cloned().collect();
+    assert_eq!(purls(&run), want);
+}
+
+/// Removing every cataloger runs, finds nothing, and exits 0.
+#[test]
+fn s1703_removing_every_cataloger_finds_nothing() {
+    let ids: Vec<String> = listing().iter().map(|r| format!("-{}", r["id"].as_str().unwrap())).collect();
+    let run = selected(&ids.join(","), &[]);
+    assert_eq!(run.status, 0);
+    assert!(purls(&run).is_empty(), "{:?}", purls(&run));
+}
+
+/// FR-007, SC-003: a refused selection stops the scan before anything
+/// runs: exit 1, the error, no document, no cataloger's log line.
+#[test]
+fn s1703_a_refused_selection_runs_nothing() {
+    for (terms, extra, message) in [
+        ("nope", &[][..], "--catalogers: unknown cataloger or tag: nope"),
+        ("-npm,-ecosystem:nope,-colour:red", &[][..], "--catalogers: unknown cataloger or tag: -ecosystem:nope, -colour:red"),
+        ("npm,-pip", &[][..], "--catalogers: mix bare terms (replace) or +/- terms (adjust), not both"),
+        ("npm,,pip", &[][..], "--catalogers: empty term"),
+        ("", &[][..], "--catalogers: empty term"),
+        ("+binary", &["--no-binary-scan=all"][..], "--catalogers: +binary contradicts --no-binary-scan=all"),
+        ("go_binary", &["--no-binary-scan=go"][..], "--catalogers: go_binary contradicts --no-binary-scan=go"),
+        ("+npm", &["--no-package-db"][..], "--catalogers: +npm contradicts --no-package-db"),
+        ("+file", &["--file-inventory=off"][..], "--catalogers: +file contradicts --file-inventory=off"),
+        ("+nix_closure", &[][..], "--catalogers: +nix_closure contradicts the absence of --nix-closure"),
+    ] {
+        let (_dir, root) = tree(multi_tree);
+        let arg = format!("--catalogers={terms}");
+        let mut args = vec![arg.as_str()];
+        args.extend_from_slice(extra);
+        let run = scan(&root, &args);
+        assert_eq!(run.status, 1, "{terms}: {}", run.stderr);
+        assert!(!run.written && run.cdx.is_null(), "{terms}: a document was written");
+        assert!(run.stderr.contains(message), "{terms}: {}", run.stderr);
+        assert!(!run.stderr.contains(" INFO "), "{terms}: something ran: {}", run.stderr);
+    }
+}
+
+/// A removal names a cataloger a flag turned on: it is a deselection, not
+/// a contradiction. The closure read is the one a flag turns on; with no
+/// `flake.nix` its admission refuses it before running `nix` (none is on
+/// the scan's `PATH`).
+#[test]
+fn s1703_removing_a_flag_enabled_cataloger_is_a_deselection() {
+    let run = selected("-nix_closure", &["--nix-closure"]);
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    assert!(failures(&run).contains(&("nix_closure".into(), "deselected".into(), String::new())), "{:?}", failures(&run));
+}
+
+/// An opened archive's scan uses the selection.
+#[test]
+fn s1703_an_archive_members_scan_uses_the_selection() {
+    use common::archives::{file, gzip, tar};
+    let build = |root: &Path| {
+        put(root, "dist/waybill-fixture-bundle.tar.gz", &gzip(&tar(&[file("requirements.txt", b"waybill-fixture-inner==1.0.0\n")])));
+        put(root, "requirements.txt", b"waybill-fixture-outer==1.0.0\n");
+    };
+    let (_dir, root) = tree(build);
+    let all = scan(&root, &[]);
+    assert!(purls(&all).contains("pkg:pypi/waybill-fixture-inner@1.0.0"), "{:?}", purls(&all));
+    let run = scan(&root, &["--catalogers=-pip"]);
+    assert!(purls(&run).iter().all(|p| !p.starts_with("pkg:pypi/")), "{:?}", purls(&run));
+}
+
+// ---------------------------------------------------------------------
+// US3: a deselection is the operator's choice, not a failure
+// ---------------------------------------------------------------------
+
+/// SC-004, from measurements/dependencies.md: each producer's consumers.
+#[test]
+fn s1703_deselecting_a_producer_records_its_consumers_without_alarm() {
+    for (producer, consumers) in [
+        ("pip", &["binary", "go_binary"][..]),
+        ("installed-lib", &["binary"][..]),
+        ("git-submodule", &["cmake"][..]),
+        ("dpkg", &["binary", "go_binary", "maven"][..]),
+        ("apk", &["binary", "go_binary", "maven"][..]),
+        ("alpm", &["binary", "go_binary", "maven"][..]),
+        ("opkg", &["binary", "go_binary", "maven"][..]),
+        ("rpm", &["binary", "go_binary", "maven"][..]),
+        ("ipk_file", &["binary", "go_binary", "maven"][..]),
+    ] {
+        let run = selected(&format!("-{producer}"), &[]);
+        let mut want: Vec<(String, String, String)> = consumers
+            .iter()
+            .map(|c| ((*c).to_string(), "input-deselected".to_string(), producer.to_string()))
+            .collect();
+        want.push((producer.to_string(), "deselected".to_string(), String::new()));
+        want.sort();
+        assert_eq!(failures(&run), want, "{producer}");
+        assert_eq!(completeness(&run), "partial", "{producer}: {}", reasons(&run));
+        assert!(reasons(&run).contains(&format!("cataloger-deselected: {producer}")), "{producer}: {}", reasons(&run));
+        assert!(!reasons(&run).contains("input-unavailable"), "{producer}: {}", reasons(&run));
+        // An assembly claim (not the shared dependencies-only record).
+        let unknown = run.cdx["compositions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|c| c["aggregate"] == "unknown" && c["assemblies"].is_array());
+        for c in unknown {
+            // The file tier's own group is `unknown` in every scan (spec 1677).
+            assert!(
+                c["assemblies"].as_array().unwrap().iter().all(|a| a.as_str().unwrap().starts_with("pkg:generic/file-tier")),
+                "{producer}: {c}"
+            );
+        }
+    }
+}
+
+/// SC-004: the same producer lost by failure is still a failure.
+#[test]
+fn s1703_a_failed_producer_still_makes_the_scan_unknown() {
+    let build = |root: &Path| {
+        multi_tree(root);
+        // Spec 1696: a dpkg database that is not UTF-8 text is unreadable.
+        put(root, "var/lib/dpkg/status", b"Package: waybill-fixture-libalpha\n\xff\xfe\n");
+    };
+    let (_dir, root) = tree(build);
+    let run = scan(&root, &[]);
+    assert_eq!(completeness(&run), "unknown", "{}", reasons(&run));
+    assert!(failures(&run).contains(&("maven".into(), "input-unavailable".into(), "dpkg".into())), "{:?}", failures(&run));
+}
+
+/// SC-004a: a deselected cataloger's ecosystem, still present through
+/// another cataloger, is `incomplete` in all three formats; an absent one
+/// gets no composition.
+#[test]
+fn s1703_a_deselected_ecosystem_is_incomplete_never_unknown() {
+    let base = baseline_run();
+    assert_eq!(ecosystem_claim(&base, "pypi"), (Some("complete".to_string()), true));
+    // `pants` covers pypi; pip still finds this tree's pypi package.
+    let run = selected("-pants", &[]);
+    assert_eq!(ecosystem_claim(&run, "pypi"), (Some("incomplete".to_string()), false));
+    // `npm` alone covers npm; its components are gone, and so is the group.
+    let run = selected("-npm", &[]);
+    assert_eq!(ecosystem_claim(&run, "npm"), (None, false));
+}
+
+/// FR-009a: the reason names only catalogers of the default set.
+#[test]
+fn s1703_the_reason_names_only_what_would_have_run() {
+    let run = selected("ecosystem:pypi", &[]);
+    let r = reasons(&run);
+    let named: Vec<&str> = r
+        .split("; ")
+        .find_map(|code| code.strip_prefix("cataloger-deselected: "))
+        .unwrap_or_else(|| panic!("{r}"))
+        .split(", ")
+        .collect();
+    assert!(named.contains(&"npm") && named.contains(&"file"), "{r}");
+    for kept_or_never_default in ["pip", "pants", "nix_closure"] {
+        assert!(!named.contains(&kept_or_never_default), "{kept_or_never_default}: {r}");
+    }
+}
+
+/// Research R2: the root is inferred from what ran, as for a tree without
+/// the deselected projects.
+#[test]
+fn s1703_the_root_is_the_one_a_tree_without_the_deselected_projects_gives() {
+    let run = selected("-npm", &[]);
+    let without = |root: &Path| {
+        multi_tree(root);
+        std::fs::remove_dir_all(root.join("web")).unwrap();
+    };
+    let (_dir, root) = tree(without);
+    let other = scan(&root, &[]);
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], other.cdx["metadata"]["component"]["purl"]);
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], "pkg:cargo/waybill-fixture-rs@0.1.0");
+}
+
+/// `--fail-on-lost-reader` is not set off by a choice.
+#[test]
+fn s1703_a_deselection_is_not_a_lost_reader() {
+    let run = selected("-pip,-dpkg", &["--fail-on-lost-reader"]);
+    assert_eq!(run.status, 0, "{}", run.stderr);
+}

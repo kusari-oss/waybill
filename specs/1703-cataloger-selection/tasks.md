@@ -70,21 +70,21 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 **Goal**: `sbom scan --catalogers <terms>`.
 **Independent test**: with no selection, documents are byte-identical. Removing or keeping an ecosystem changes exactly its components. Unknown terms are refused.
 
-- [ ] T015 [US2] Add `waybill-cli/src/scan_fs/catalog/selection.rs`:
+- [X] T015 [US2] Add `waybill-cli/src/scan_fs/catalog/selection.rs`:
   - `Selection { mode, selected, deselected, added }`;
   - `Selection::parse(&str, &ALL_CATALOGERS) -> Result<Selection, SelectionError>`, with errors for unknown terms (all listed), a mix of bare and prefixed terms, and an empty term;
   - `Selection::default_set(&flags)`: the catalogers this invocation's other flags would run (spec FR-006a).
 
   Bare terms replace the default set; `+` / `-` terms apply in order; a tag expands to every cataloger carrying it. Unit tests cover each rule and each error.
-- [ ] T016 [US2] `waybill-cli/src/cli/scan_cmd.rs`: add `--catalogers` as a plain string (no clap `value_parser`, which would exit 2) and parse it after clap, before any other scan work. On error, print `contracts/cli.md`'s message and exit 1, with no document written.
-- [ ] T017 [US2] Contradiction checks (clarification Q3), from T004's table: refuse before the scan, exit 1, with `--catalogers: <term> contradicts <flag>`. One test per pair. One test that a `-` term naming a flag-enabled cataloger (`-nix_closure` with `--nix-closure`, stub `nix` only) is **not** refused and is recorded as a deselection.
-- [ ] T018 [US2] Carry the selection in `CatalogContext.selection` and `ScanRequest`:
+- [X] T016 [US2] `waybill-cli/src/cli/scan_cmd.rs`: add `--catalogers` as a plain string (no clap `value_parser`, which would exit 2) and parse it after clap, before any other scan work. On error, print `contracts/cli.md`'s message and exit 1, with no document written.
+- [X] T017 [US2] Contradiction checks (clarification Q3), from T004's table: refuse before the scan, exit 1, with `--catalogers: <term> contradicts <flag>`. One test per pair. One test that a `-` term naming a flag-enabled cataloger (`-nix_closure` with `--nix-closure`, stub `nix` only) is **not** refused and is recorded as a deselection.
+- [X] T018 [US2] Carry the selection in `CatalogContext.selection` and `ScanRequest`:
   - `ScanRequest::for_member` keeps it;
   - `read_all_with`, `run_unwalked` and `run_resolved` register only selected catalogers;
   - `build_pilot_registry` skips deselected ones exactly as it skips go_binary under `--no-binary-scan`.
 
   `repo report` passes the default set.
-- [ ] T019 [US2] Tests:
+- [X] T019 [US2] Tests:
   - SC-005: no selection, and a selection equal to the default set, are byte-identical to T008's baseline;
   - SC-002: `-<npm reader>` removes exactly the npm components;
   - `ecosystem:pypi` keeps exactly the pypi components;
@@ -98,15 +98,15 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 **Goal**: deselection is recorded as the operator's choice: `partial`, never `unknown`.
 **Independent test**: each producer T003 found, when deselected, gives `deselected` + `input-deselected` and `partial`. The same producer failing still gives `unknown`.
 
-- [ ] T020 [US3] `waybill-cli/src/scan_fs/catalog/failures.rs`:
+- [X] T020 [US3] `waybill-cli/src/scan_fs/catalog/failures.rs`:
   - add `Reason::Deselected` (wire `deselected`) and `Reason::InputDeselected` (wire `input-deselected`);
   - add `Loss::Chosen`, with `Loss::of` mapping both reasons to it;
   - fix every exhaustive match the new variant breaks, and record each decision in `measurements/loss-matches.md`.
-- [ ] T021 [US3] `waybill-cli/src/scan_fs/catalog/dispatch.rs`: `finalize_all` (and `finalize_unwalked`, `run_resolved`) take the deselected set. For each deselected cataloger, record a `deselected` entry. For a consumer whose producer is deselected, record `input-deselected` instead of `input-unavailable`. A producer lost for any other reason is unchanged.
-- [ ] T022 [US3] `waybill-cli/src/generate/graph_completeness/`: add `ReasonCode::CatalogerDeselected { catalogers, ecosystems }`, wire `cataloger-deselected: <ids>`, naming only catalogers in the default set that did not run. `apply_cataloger_failures` maps `Loss::Chosen` `deselected` entries to it, with completeness `partial`. `input-deselected` adds no reason code. Update C105's count of codes.
-- [ ] T023 [US3] `waybill-cli/src/generate/cyclonedx/compositions.rs` and the SPDX equivalents: each ecosystem in a `CatalogerDeselected` that is present in the document is `incomplete`, never `unknown`. No composition is added for an absent ecosystem. Root coverage follows the known-gap rule.
-- [ ] T024 [US3] `waybill-cli/src/generate/root_selector.rs`: `mark_uncontained` treats `Loss::Chosen` as no loss. In `scan_cmd.rs`, `lost_reader_status` (`--fail-on-lost-reader`) treats it as not lost.
-- [ ] T025 [US3] Tests:
+- [X] T021 [US3] `waybill-cli/src/scan_fs/catalog/dispatch.rs`: `finalize_all` (and `finalize_unwalked`, `run_resolved`) take the deselected set. For each deselected cataloger, record a `deselected` entry. For a consumer whose producer is deselected, record `input-deselected` instead of `input-unavailable`. A producer lost for any other reason is unchanged.
+- [X] T022 [US3] `waybill-cli/src/generate/graph_completeness/`: add `ReasonCode::CatalogerDeselected { catalogers, ecosystems }`, wire `cataloger-deselected: <ids>`, naming only catalogers in the default set that did not run. `apply_cataloger_failures` maps `Loss::Chosen` `deselected` entries to it, with completeness `partial`. `input-deselected` adds no reason code. Update C105's count of codes.
+- [X] T023 [US3] `waybill-cli/src/generate/cyclonedx/compositions.rs` and the SPDX equivalents: each ecosystem in a `CatalogerDeselected` that is present in the document is `incomplete`, never `unknown`. No composition is added for an absent ecosystem. Root coverage follows the known-gap rule.
+- [X] T024 [US3] `waybill-cli/src/generate/root_selector.rs`: `mark_uncontained` treats `Loss::Chosen` as no loss. In `scan_cmd.rs`, `lost_reader_status` (`--fail-on-lost-reader`) treats it as not lost.
+- [X] T025 [US3] Tests:
   - SC-004: for each producer in T003's list, deselecting it gives `input-deselected` on its consumers, completeness `partial`, and no `unknown` in any of the three formats;
   - a test-only forced failure of the same producer still gives `input-unavailable` and `unknown`;
   - SC-004a: each ecosystem a deselected cataloger covers that is present in the document is `incomplete` in all three formats, and an absent one gets no composition;

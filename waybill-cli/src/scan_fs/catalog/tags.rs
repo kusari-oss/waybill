@@ -22,9 +22,11 @@ pub(crate) enum Tag {
 pub(crate) const KEYS: [&str; 3] = ["ecosystem", "tier", "evidence"];
 
 /// Measured tier values (emissions.md).
+#[cfg(test)]
 pub(crate) const TIERS: &[&str] = &["analyzed", "build", "deployed", "design", "file", "image", "source"];
 
 /// The kinds of input a cataloger reads (emissions.md).
+#[cfg(test)]
 pub(crate) const EVIDENCE: &[&str] =
     &["archive", "binary", "build-graph", "file", "installed-db", "lockfile", "manifest"];
 

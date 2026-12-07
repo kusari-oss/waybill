@@ -26,7 +26,7 @@ Built from `--catalogers <terms>` before the scan.
 | Reason (wire) | `Loss` | Reason code | Graph completeness | Ecosystems | Root containment |
 |---|---|---|---|---|---|
 | `deselected` | `Chosen` | `cataloger-deselected: <ids>` | `partial` | each in its **ecosystem tags** and present in the document `incomplete` (measurement: `covers()` is unchanged) | no loss |
-| `input-deselected` | `Chosen` | none of its own | unchanged | unchanged | no loss |
+| `input-deselected` | `InputChosen` | none of its own | unchanged | unchanged | no loss |
 
 ## The row `waybill:catalogers-selected`
 
@@ -35,3 +35,5 @@ Document-scope, JSON, keys sorted. Present only when `ran` differs from the defa
 ```json
 {"added": [], "deselected": ["npm"], "ran": ["…"]}
 ```
+
+Two classes, as `InputUnavailable` is separate from `Failure`: only `Chosen` entries name catalogers in the reason code. `--fail-on-lost-reader` and root containment treat both as no loss. `Reason::is_known_gap` is gone: `compositions::root_loss` now matches `Loss` exhaustively (same results for every earlier reason; `Chosen` lowers the root's claim to `incomplete`, `InputChosen` lowers nothing).

@@ -97,6 +97,13 @@ pub(crate) enum Loss {
     Failure,
     /// In the document, produced without an input (spec 1693).
     InputUnavailable,
+    /// Not in the document because the operator chose not to run it (spec
+    /// 1703). A known gap in completeness, never a loss: nothing failed,
+    /// and the operator knows what was not looked for.
+    Chosen,
+    /// In the document, produced without a deselected cataloger's output.
+    /// Lowers nothing on its own account (spec 1703, FR-009).
+    InputChosen,
 }
 
 impl Loss {
@@ -105,6 +112,8 @@ impl Loss {
             Reason::UnsupportedLockfileVersion | Reason::UnsupportedDatabaseFormat => Loss::KnownGap,
             Reason::UndeclaredFact | Reason::RegistrationFailed | Reason::UnreadableInput => Loss::Failure,
             Reason::InputUnavailable => Loss::InputUnavailable,
+            Reason::Deselected => Loss::Chosen,
+            Reason::InputDeselected => Loss::InputChosen,
         }
     }
 }

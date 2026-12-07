@@ -174,6 +174,14 @@ pub enum ReasonCode {
         catalogers: Vec<String>,
         ecosystems: Vec<String>,
     },
+    /// Spec 1703 — the operator chose not to run these catalogers
+    /// (`--catalogers`). A known gap: completeness is `partial`, and
+    /// `ecosystems` (the catalogers' ecosystem tags) is what the document
+    /// does not hold whole. Same detail as above.
+    CatalogerDeselected {
+        catalogers: Vec<String>,
+        ecosystems: Vec<String>,
+    },
 }
 
 impl ReasonCode {
@@ -234,6 +242,9 @@ impl ReasonCode {
             }
             Self::CatalogerInputUnavailable { catalogers, .. } => {
                 format!("cataloger-input-unavailable: {}", catalogers.join(", "))
+            }
+            Self::CatalogerDeselected { catalogers, .. } => {
+                format!("cataloger-deselected: {}", catalogers.join(", "))
             }
             Self::BootLibraryEdgesIncomplete { incomplete, unknown } => format!(
                 "boot-library-edges-incomplete: {} hackage boot librar(ies), {incomplete} with dependencies not in the document, {unknown} without dependency data",
