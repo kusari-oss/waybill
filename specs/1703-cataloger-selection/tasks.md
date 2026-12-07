@@ -116,19 +116,19 @@ No source file under `waybill-cli/src` changes in this phase, except the throwaw
 
 ## Phase 6: The document record (US2, FR-010)
 
-- [ ] T026 [US2] Implement T005's decision:
+- [X] T026 [US2] Implement T005's decision:
   - add the row `waybill:catalogers-selected` (`{"added", "deselected", "ran"}`, sorted, keys sorted), document-scope, in CycloneDX, SPDX 2.3 and SPDX 3;
   - use a native construct too, if T005 found one;
   - emit it only when `ran` differs from the default set.
-- [ ] T027 [US2] Add the row in `docs/reference/sbom-format-mapping.md` (next C number) with its extractors in `waybill-cli/src/parity/extractors/`, in the same change. Run the lib-target mapping gate.
-- [ ] T028 [US2] Tests:
+- [X] T027 [US2] Add the row in `docs/reference/sbom-format-mapping.md` (next C number) with its extractors in `waybill-cli/src/parity/extractors/`, in the same change. Run the lib-target mapping gate.
+- [X] T028 [US2] Tests:
   - the row is present in all three formats with equal values (parity) after `-<id>`, after `ecosystem:<x>`, and after a `+<id>` that is outside the default set (`added` non-empty);
   - the row is absent with no selection, and with a selection equal to the default set;
   - equivalent expressions give byte-identical records.
 
 ## Phase 7: User Story 4 — existing flags keep working (P3)
 
-- [ ] T029 [US4] Test SC-006: each `--no-binary-scan` mode gives documents byte-identical to T008's baselines. The flag's code path is unchanged in part 1 (research R6).
+- [X] T029 [US4] Test SC-006: each `--no-binary-scan` mode gives documents byte-identical to T008's baselines. The flag's code path is unchanged in part 1 (research R6).
 
 ## Phase 8: Polish
 

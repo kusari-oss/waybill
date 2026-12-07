@@ -3396,6 +3396,7 @@ pub async fn execute(
         }
     };
     let deselected = selection.deselected();
+    let catalogers_selected = selection.record();
     // Milestone 102 FR-016: propagate the `--include-vendored` flag to
     // the env var that the C/C++ readers read directly. This avoids
     // plumbing through `scan_path`'s 75-callsite chain. The clap derive
@@ -6335,6 +6336,7 @@ pub async fn execute(
         bundled_source_trees: bundled_source_trees.as_deref(),
         archives_not_opened: archives_not_opened.as_deref(),
         cataloger_failures: &cataloger_failures,
+        catalogers_selected: catalogers_selected.as_deref(),
         declared_downloads: declared_downloads.as_deref(),
         cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
         cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),

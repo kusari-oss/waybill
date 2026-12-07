@@ -13,6 +13,9 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use super::{builtin::ALL_CATALOGERS, Cataloger, CatalogerId};
+
+/// C256: which catalogers ran, when not the default set.
+pub(crate) const ANN_CATALOGERS_SELECTED: &str = "waybill:catalogers-selected";
 use crate::scan_fs::walk_registry::ReaderId;
 
 /// What the scan's other flags say about catalogers.
@@ -195,6 +198,26 @@ impl Selection {
 
     pub(crate) fn ran(&self) -> &BTreeSet<CatalogerId> {
         &self.selected
+    }
+
+    /// C256 `waybill:catalogers-selected`: `{"added"?, "deselected",
+    /// "ran"}`, identifiers sorted, keys sorted, `added` only when not
+    /// empty. `None` when the set is the default one (FR-010, FR-012). The
+    /// expression the operator wrote is not recorded: equivalent ones give
+    /// the same value.
+    pub(crate) fn record(&self) -> Option<String> {
+        if !self.differs() {
+            return None;
+        }
+        let list = |set: &BTreeSet<CatalogerId>| set.iter().map(|id| id.as_str()).collect::<Vec<_>>();
+        let mut record = serde_json::Map::new();
+        let added = self.added();
+        if !added.is_empty() {
+            record.insert("added".to_string(), list(&added).into());
+        }
+        record.insert("deselected".to_string(), list(&self.deselected()).into());
+        record.insert("ran".to_string(), list(self.ran()).into());
+        Some(serde_json::Value::Object(record).to_string())
     }
 
     /// Whether the set differs from the default: when the document says

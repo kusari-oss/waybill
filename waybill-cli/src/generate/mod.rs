@@ -175,6 +175,8 @@ pub struct ScanArtifacts<'a> {
     pub archives_not_opened: Option<&'a str>,
     /// Spec 1692 (C255): catalogers whose results are not in the document.
     pub cataloger_failures: &'a [crate::scan_fs::catalog::failures::CatalogFailure],
+    /// Spec 1703 (C256): which catalogers ran, when not the default set.
+    pub catalogers_selected: Option<&'a str>,
     /// Spec 1535 (C229): declared CMake downloads.
     pub declared_downloads: Option<&'a str>,
     /// Spec 1538 (C231): CMake fetch-declaration counts.

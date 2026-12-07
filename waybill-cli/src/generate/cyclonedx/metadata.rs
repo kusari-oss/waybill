@@ -218,6 +218,8 @@ pub struct MetadataExtras<'a> {
     pub archives_not_opened: Option<&'a str>,
     /// Spec 1692 (C255): the row's value, already rendered.
     pub cataloger_failures: Option<&'a str>,
+    /// Spec 1703 (C256): the row's value, already rendered.
+    pub catalogers_selected: Option<&'a str>,
     /// C229 (spec 1535) — declared CMake downloads.
     pub declared_downloads: Option<&'a str>,
     pub cmake_fetch_coverage: Option<&'a str>,
@@ -327,6 +329,7 @@ pub fn build_metadata(
         bundled_source_trees,
         archives_not_opened,
         cataloger_failures,
+        catalogers_selected,
         declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
@@ -590,6 +593,10 @@ pub fn build_metadata(
     // C255 (spec 1692): present only when a cataloger's results are missing.
     if let Some(record) = cataloger_failures {
         properties.push(json!({ "name": crate::scan_fs::catalog::failures::ANN_CATALOGER_FAILURES, "value": record }));
+    }
+    // C256 (spec 1703): present only when the set that ran is not the default.
+    if let Some(record) = catalogers_selected {
+        properties.push(json!({ "name": crate::scan_fs::catalog::selection::ANN_CATALOGERS_SELECTED, "value": record }));
     }
     // C229 (spec 1535): present only when a `file(DOWNLOAD)` was read.
     if let Some(record) = declared_downloads {

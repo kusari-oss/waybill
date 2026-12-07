@@ -657,3 +657,55 @@ fn s1703_a_deselection_is_not_a_lost_reader() {
     let run = selected("-pip,-dpkg", &["--fail-on-lost-reader"]);
     assert_eq!(run.status, 0, "{}", run.stderr);
 }
+
+// ---------------------------------------------------------------------
+// FR-010: the record of which catalogers ran (C256)
+// ---------------------------------------------------------------------
+
+fn record(run: &Run) -> Option<Value> {
+    doc_string(run, "waybill:catalogers-selected").map(|s| serde_json::from_str(&s).unwrap())
+}
+
+#[test]
+fn s1703_a_selected_scan_records_what_ran_in_all_three_formats() {
+    let run = selected("-npm", &[]);
+    let r = record(&run).expect("no C256 after -npm");
+    assert_eq!(r["deselected"], serde_json::json!(["npm"]));
+    assert!(r.get("added").is_none(), "added is empty in this part: {r}");
+    let ran: Vec<&str> = r["ran"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+    let mut sorted = ran.clone();
+    sorted.sort_unstable();
+    assert_eq!(ran, sorted);
+    assert_eq!(ran.len(), 41, "43 catalogers, less npm and the closure read: {ran:?}");
+    assert!(!ran.contains(&"npm") && !ran.contains(&"nix_closure"));
+
+    let r = record(&selected("ecosystem:pypi", &[])).unwrap();
+    assert_eq!(r["ran"], serde_json::json!(["pants", "pip"]));
+    assert_eq!(r["deselected"].as_array().unwrap().len(), 40);
+
+    // The record's keys are sorted, as every JSON row's are.
+    let text = doc_string(&run, "waybill:catalogers-selected").unwrap();
+    assert!(text.starts_with(r#"{"deselected":["npm"],"ran":["#), "{text}");
+}
+
+#[test]
+fn s1703_no_record_without_a_different_set() {
+    assert!(record(&baseline_run()).is_none());
+    assert!(record(&selected("+npm", &[])).is_none());
+    assert!(record(&selected("-nix_closure", &[])).is_none());
+}
+
+/// Equivalent expressions give the same record.
+#[test]
+fn s1703_equivalent_selections_give_the_same_record() {
+    let removal = doc_string(&selected("-npm", &[]), "waybill:catalogers-selected").unwrap();
+    let rest: Vec<String> = listing()
+        .iter()
+        .filter(|r| r["default"] == true && r["id"] != "npm")
+        .map(|r| r["id"].as_str().unwrap().to_string())
+        .collect();
+    let replacement = doc_string(&selected(&rest.join(","), &[]), "waybill:catalogers-selected").unwrap();
+    assert_eq!(removal, replacement);
+    let by_tag = doc_string(&selected("-ecosystem:npm", &[]), "waybill:catalogers-selected").unwrap();
+    assert_eq!(removal, by_tag);
+}
