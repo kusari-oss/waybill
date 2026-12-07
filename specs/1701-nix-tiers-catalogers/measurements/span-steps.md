@@ -21,3 +21,11 @@ Read at `f61f95c1`. Classes are as defined in FR-002:
 **Research R2 holds:** the evaluation reads the components in hand, so it is a pass. **Research R3 holds:** step 2 reads only flags, `offline`, the root, `flake.lock` and the host's `nix`. Nothing the scan computes after `scan_path` returns reaches it. **Not stopped.**
 
 **Found while reading:** the closure read does not check for a `flake.nix` before calling `nix`. A tree without a flake degrades only through `nix`'s own error, which baseline `closure-eval-error` stands for. Through a stub that answers anyway (baseline `no-flake`), the closure is read. Recorded, not changed.
+
+## On the branch (T022)
+
+Step 2 is gone from the scan command. `nix::closure::read`, behind `ClosureCataloger` in `builtin::SCAN_WIDE_CATALOGERS`, runs it inside `scan_path` after the package readers, under `--no-package-db` too. The scan command destructures `ScanResult::nix_closure` into the same four locals at the point where step 2 was (`scan_cmd.rs` 4863). Steps 3 to 10 are unchanged and in the same order. `tests/cataloger_reachability.rs::the_nix_passes_and_joins_keep_their_order` checks the order of the evaluation and the join against the base commit's, and `the_closure_read_is_not_called_around_the_interface` checks that nothing outside `nix/closure/` calls the read.
+
+**Found during the change** (neither changes a document):
+- **The root's spelling.** The scan's own root is canonical. The closure has always been handed the root as the operator gave it (on macOS, `/var/folders/…`, not `/private/var/folders/…`). `ClosureOptions::project` carries the given spelling, and the baselines' masks tell the two apart (`<root>` against `<root-real>`), so the call logs would show a change.
+- **`--no-package-db`.** The package readers' dispatcher does not run under it, but the closure always has (baseline `no-package-db-closure`, saved at the base source: 10 components, 89 calls). So the read is not in `SCAN_CATALOGERS`, and runs from its own list.

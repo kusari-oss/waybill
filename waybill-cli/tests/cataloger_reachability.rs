@@ -671,3 +671,97 @@ fn the_file_tier_is_set_up_in_one_place() {
         assert_eq!(code_lines(&base, needle).len(), 2, "control: {needle}");
     }
 }
+
+/// Spec 1701 (#1483 slice 3d): the closure read's calls, which the scan
+/// command made until then.
+const SPEC_1701_READ_CALLS: &[&str] =
+    &["closure::admission(", "closure::preflight(", "closure::resolve(", "attach_licenses("];
+
+fn read_calls(text: &str) -> Vec<String> {
+    SPEC_1701_READ_CALLS.iter().flat_map(|n| code_lines(text, n)).map(str::to_string).collect()
+}
+
+/// Spec 1701 (FR-007, FR-012): no code outside `nix/closure/` runs the
+/// closure read; and (FR-009) the module reads no environment variable
+/// beyond `NIX_STORE_DIR`, which the store-contents join uses.
+#[test]
+fn the_closure_read_is_not_called_around_the_interface() {
+    let closure_dir = src().join("scan_fs/package_db/nix/closure");
+    let mut found = Vec::new();
+    for (path, text) in sources() {
+        if path.starts_with(&closure_dir) {
+            continue;
+        }
+        for line in read_calls(production(&text)) {
+            found.push(format!("{}: {}", path.display(), line.trim()));
+        }
+    }
+    assert!(found.is_empty(), "the closure read is called around the interface:\n{}", found.join("\n"));
+    let mut files = Vec::new();
+    rust_files(&closure_dir, &mut files);
+    for f in files {
+        let text = std::fs::read_to_string(&f).unwrap();
+        for line in code_lines(production(&text), "env::var") {
+            assert!(line.contains("\"NIX_STORE_DIR\""), "{} reads the environment: {line}", f.display());
+        }
+    }
+}
+
+/// Control: the search finds each call the scan command made at the base
+/// commit (`f61f95c1`, `cli/scan_cmd.rs`; copied from it).
+#[test]
+fn the_1701_search_finds_the_calls_there_were() {
+    let base = [
+        "        match closure::admission(args.nix_closure, offline) {",
+        "                    let pre = closure::preflight(&cfg);",
+        "                    Ok((sys, pre)) => closure::resolve(&root_path, &sys, &cfg, &pre).map(|mut c| {",
+        "                                closure::attach_licenses(&mut c, &rev, &sys, cfg.budget, &pre.ifd);",
+    ];
+    assert_eq!(read_calls(&base.join("\n")).len(), 4);
+    for line in [
+        "    // `closure::resolve(` used to be called here",
+        "    } = closure_read.unwrap_or_default();",
+        "            let added = scan_fs::package_db::nix::closure::emit::components(classified);",
+    ] {
+        assert!(read_calls(line).is_empty(), "{line}");
+    }
+    let added = "fn f() { let _ = std::env::var(\"WAYBILL_FIXTURE\"); }";
+    assert!(code_lines(added, "env::var").iter().any(|l| !l.contains("\"NIX_STORE_DIR\"")));
+}
+
+/// Spec 1701 (US2, FR-008): the evaluation (inside the Haskell pass) and
+/// the closure's join keep their order in the scan command. Control: the
+/// base commit's order, the same.
+#[test]
+fn the_nix_passes_and_joins_keep_their_order() {
+    const ORDER: &[&str] = &[
+        "nhp::enrich(",
+        "closure::emit::components(",
+        "nhp::closure_identity::reclassify(",
+        "nhp::twin_merge::merge(",
+        "run_closure_contents(",
+        "closure::graph::relationships(",
+    ];
+    let positions = |text: &str| -> Vec<usize> {
+        ORDER.iter().map(|n| text.find(n).unwrap_or_else(|| panic!("{n} not found"))).collect()
+    };
+    let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
+    let at = positions(production(&text));
+    assert!(at.windows(2).all(|w| w[0] < w[1]), "the Nix passes and joins changed order: {at:?}");
+    // Control: the base commit's lines (4985, 5212, 5306, 5329, 5370,
+    // 5416), in order; and the same lines reordered are caught.
+    let base = [
+        "        nhp::enrich(",
+        "            let added = scan_fs::package_db::nix::closure::emit::components(classified);",
+        "            let identity = nhp::closure_identity::reclassify(",
+        "            let twins = nhp::twin_merge::merge(&mut components, &mut relationships, &classified.raw);",
+        "            let contents = run_closure_contents(",
+        "            let (edges, unanchored) = scan_fs::package_db::nix::closure::graph::relationships(",
+    ];
+    let at = positions(&base.join("\n"));
+    assert!(at.windows(2).all(|w| w[0] < w[1]));
+    let mut swapped = base;
+    swapped.swap(2, 3);
+    let at = positions(&swapped.join("\n"));
+    assert!(!at.windows(2).all(|w| w[0] < w[1]), "control: a reordering is not caught");
+}

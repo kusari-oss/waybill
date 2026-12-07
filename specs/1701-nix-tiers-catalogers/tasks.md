@@ -91,11 +91,11 @@ No source file under `waybill-cli/src` changes in this phase.
 - [X] T019 [US1] Run the baselines, every closure suite and every test T007 named.
   - Every document must be byte-identical. Compare each log-order change with its prediction.
   - Record any mismatch in `measurements/predictions.md` before editing anything to fit.
-- [ ] T020 [US1] FR-012 and FR-009, in `waybill-cli/tests/cataloger_reachability.rs`. Each search has a control built from the base commit's lines:
+- [X] T020 [US1] FR-012 and FR-009, in `waybill-cli/tests/cataloger_reachability.rs`. Each search has a control built from the base commit's lines:
   - search `scan_cmd.rs` for `closure::admission(`, `closure::preflight(`, `closure::resolve(` and `attach_licenses(`;
   - search `scan_fs/` outside `nix/closure/` for the same calls;
   - search `scan_fs/package_db/nix/closure/` for `env::var` reads beyond those T003 listed. The control is a fixture line with one added read.
-- [ ] T021 [US1] In `waybill-cli/tests/nix_closure_cataloger.rs`:
+- [X] T021 [US1] In `waybill-cli/tests/nix_closure_cataloger.rs`:
   - `flake-in-tar` invokes the stub as many times as at the base, and the archive member's scan runs no closure;
   - `repo report` on `closure-only` is unchanged (it never ran the closure).
 
@@ -103,20 +103,20 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 4: User Story 2 — the finding steps and the passes are separated (P2)
 
-- [ ] T022 [US2] Complete `measurements/span-steps.md` on the branch: the closure read is behind the interface; every other step is in the same order as at the base. Check it call by call against `scan_cmd.rs`.
-- [ ] T023 [US2] In `waybill-cli/tests/cataloger_reachability.rs`, add a test that the closure's join steps (`emit::components(`, `closure_identity::reclassify(`, `twin_merge::merge(`, `run_closure_contents(`, `closure::graph::relationships(`) and the evaluation (`nhp::enrich(`) keep their relative order in `scan_cmd.rs`. The control is the base commit's order.
+- [X] T022 [US2] Complete `measurements/span-steps.md` on the branch: the closure read is behind the interface; every other step is in the same order as at the base. Check it call by call against `scan_cmd.rs`.
+- [X] T023 [US2] In `waybill-cli/tests/cataloger_reachability.rs`, add a test that the closure's join steps (`emit::components(`, `closure_identity::reclassify(`, `twin_merge::merge(`, `run_closure_contents(`, `closure::graph::relationships(`) and the evaluation (`nhp::enrich(`) keep their relative order in `scan_cmd.rs`. The control is the base commit's order.
 
 ## Phase 5: User Story 3 — a Nix tier that cannot run is in the document once (P3)
 
-- [ ] T024 [US3] In `waybill-cli/tests/nix_closure_cataloger.rs`, for each degradation baseline:
+- [X] T024 [US3] In `waybill-cli/tests/nix_closure_cataloger.rs`, for each degradation baseline:
   - C190 carries the reason, and C255 has no entry for `nix_closure`;
   - the operator's choices (`--offline`, IFD refused by default) are not recorded as failures.
   - Control: a synthetic `CatalogError` from a test cataloger would appear in C255 (spec 1692's unit test, cited).
-- [ ] T025 [US3] If T005 found a document claim that C190 contradicts, file it (found, not changed) and record the issue number in `measurements/losses.md`. Otherwise record the check and its result.
+- [X] T025 [US3] If T005 found a document claim that C190 contradicts, file it (found, not changed) and record the issue number in `measurements/losses.md`. Otherwise record the check and its result.
 
 ## Phase 6: User Story 4 — the next slice starts from a list (P3)
 
-- [ ] T026 [US4] FR-014: write `measurements/execute-steps.md`, replacing spec 1700's: every step of `scan_cmd::execute` from `scan_fs::scan` returning to the documents being written, in order and classed, with the Nix span split into its passes and joins. Check every call it names, and add a "What this says for #1483 item 5" section.
+- [X] T026 [US4] FR-014: write `measurements/execute-steps.md`, replacing spec 1700's: every step of `scan_cmd::execute` from `scan_fs::scan` returning to the documents being written, in order and classed, with the Nix span split into its passes and joins. Check every call it names, and add a "What this says for #1483 item 5" section.
 
 ## Phase 7: Polish
 

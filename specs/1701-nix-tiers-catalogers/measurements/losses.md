@@ -24,5 +24,5 @@ Each prediction was written before the check. The check is a baseline in `tests/
 
 ## FR-005: how the rows relate
 
-- **Today**, a closure loss is recorded in C190 only, and C255 is never written for it. A degraded closure scan differs from an unflagged scan only by C190 and C217 (measured: `no-flags` against `closure-no-nix`). The compositions and graph completeness are unchanged, and nothing claims anything about the closure that was not read. **No document claim contradicts C190** (T025).
+- **Today**, a closure loss is recorded in C190 only, and C255 is never written for it. A degraded closure scan differs from an unflagged scan only by C190 and C217 (measured: `no-flags` against `closure-no-nix`). The compositions and graph completeness are unchanged, and nothing claims anything about the closure that was not read. **No document claim contradicts C190** (T025: checked, nothing filed).
 - **The rule** (research R6): a Nix tier's degradation is recorded in its own row only. The closure cataloger returns its degraded result inside its fact and never a `CatalogError`, so C255 never records the same loss again. The operator's choices (`--offline`, not requested, IFD refused by policy) are not failures in any row.

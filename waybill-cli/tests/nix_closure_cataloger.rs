@@ -563,3 +563,42 @@ fn repo_report_runs_no_closure() {
     let calls = std::fs::read_to_string(&log).unwrap_or_default();
     assert!(!calls.contains("derivation show"), "repo report ran the closure: {calls}");
 }
+
+/// Spec 1701 (US3, FR-011): a closure that cannot be read is recorded once,
+/// in C190, with its reason; C255 never names the closure read. The
+/// operator's choices are not failures either. (That a `CatalogError` from
+/// a cataloger does reach C255 is spec 1692's
+/// `s1700_a_resolved_phase_failure_is_recorded_and_loses_the_output` and
+/// its siblings in `catalog/dispatch.rs`.)
+#[test]
+fn a_degraded_closure_is_recorded_once() {
+    let (_d, root) = tree(project_tree);
+    let failures = |run: &Run| prop(&run.cdx["metadata"], "waybill:cataloger-failures").map(str::to_string);
+    let cases: [(&str, Nix, &[&str], &str); 5] = [
+        ("no nix", Nix::Absent, &["--nix-closure"], "tool-unusable"),
+        ("evaluation error", Nix::Stub(Stub { closure: Closure::Fail, ..SERVE }), &["--nix-closure"], "evaluation-failed"),
+        (
+            "timeout",
+            Nix::Stub(Stub { closure: Closure::Hang, ..SERVE }),
+            &["--nix-closure", "--nix-closure-timeout-secs", "1"],
+            "budget-exceeded",
+        ),
+        ("offline", Nix::Stub(SERVE), &["--offline", "--nix-closure"], "offline-requested"),
+        ("IFD refused", Nix::Stub(Stub { ifd_allowed: true, ..SERVE }), &["--nix-closure"], ""),
+    ];
+    for (name, nix, extra, reason) in cases {
+        let run = scan(&root, nix, extra);
+        let c190 = degraded(&run).unwrap_or_else(|| panic!("{name}: no C190"));
+        if !reason.is_empty() {
+            let v: Value = serde_json::from_str(&c190).unwrap();
+            assert_eq!(v["reason"], reason, "{name}: {c190}");
+        }
+        assert!(
+            failures(&run).is_none_or(|f| !f.contains("nix_closure")),
+            "{name}: C255 records the closure too: {:?}",
+            failures(&run)
+        );
+    }
+    // Control: a closure that was read has no C190.
+    assert!(degraded(&scan(&root, Nix::Stub(SERVE), &["--nix-closure"])).is_none());
+}
