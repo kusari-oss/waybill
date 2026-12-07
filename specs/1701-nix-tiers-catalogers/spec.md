@@ -170,6 +170,10 @@ A maintainer starts #1483's remaining items. They start from a committed list of
 - The stub `nix` reproduces every degradation the measurement needs. A path it cannot reproduce is listed with the reason, and covered by a unit test where one can reach it.
 - This is one gate and one PR, unless FR-016 narrows it.
 - The corpus closure goldens are Linux-only; they are regenerated through the corpus workflow, not locally.
+- **Narrowed at plan (FR-016), from reading the span** (research R1 to R5):
+  - **The `--nix-eval` evaluation is a pass, not a finder.** It sends the names of the Haskell components in hand to `nix` and replaces their versions. It does not move; its baselines still guard this slice.
+  - **Of the closure, only the read moves** (admission, preflight, the `nix` subprocess, licences), as a tree-phase cataloger. Everything that turns the closure into components edits the held set at a fixed point after the Haskell passes. That is emission and merge, identity, twin merge, store contents and the graph, and it stays in the scan command as the closure's join, as spec 1699 kept the binary tier's joins.
+  - **The span's finder becomes the closure read; the passes and joins stay.** User Story 2 still holds, with the classification committed.
 
 ## Out of Scope
 
