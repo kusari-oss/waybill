@@ -37,6 +37,9 @@ No source file under `waybill-cli/src` changes in this phase.
   - The same table for the evaluation's (C180) and the Haskell pass's (C173) reasons, recorded only, since they do not move.
 - [ ] T006 [P] Check that `ClassifiedClosure`, `closure::Reason`, `NixEvaluationPolicy` and `IfdPolicyVerified` are `Send + Sync + 'static` (a compile-time assertion in a scratch test, not committed), and record the result in `measurements/inputs-outputs.md`. **Stop and report if one is not.**
 - [ ] T007 Search the existing closure suites (`waybill-cli/tests/closure_*.rs`, `nix_*`) and `tests/common/nix_stub.rs` for a reusable tree and stub behaviour for each case of T005 and User Story 1. List them in `measurements/baseline.md`, with every committed document that holds C184 or C190.
+  - `NixStub` serves the closure (and the licence and meta evaluations) but not the `--nix-eval` package-set query.
+  - That query's success path is answered by the hand-written stub in `tests/haskell_compiler_without_closure.rs` (`stub(answer)`, which prints the evaluation's JSON, `_waybill_compiler` included) and the one in `tests/nix_haskell_overlay_pins.rs`.
+  - Record which stub serves each tree. For the `eval-and-closure` tree, a `NixStub` whose fallback answers the evaluation's query, or a stub combining both. If no stub can reach a tree, list it with the reason.
 - [ ] T008 Write the scan helper (rules above) and trees through `NixStub` in `waybill-cli/tests/nix_closure_cataloger.rs`, with an update switch that saves to `waybill-cli/tests/fixtures/nix_closure_cataloger/`. Trees:
   - `no-flags`, `eval-only`, `closure-only`, `eval-and-closure`;
   - `closure-ifd-allowed`, `closure-ifd-refused`;
@@ -46,7 +49,18 @@ No source file under `waybill-cli/src` changes in this phase.
   - `require-root-contents-missing` (its error and status);
   - `flake-in-tar`: a tar holding a flake and a `flake.lock`, scanned with `--nix-closure`, recording how many times the stub was invoked.
 - [ ] T009 FR-006: save the baselines at the base commit, re-run without the update switch, and write `measurements/baseline.md` (trees, masks, what each shows). Three scans of each tree must be identical, and the three formats must hold the same packages.
-- [ ] T010 [P] FR-006: write `measurements/timing.sh` for a full `--nix-closure` scan through the stub, with a captured corpus closure (memory: the stub-nix closure repro). Run it base against base, five alternating runs, and record minimum, median and maximum in `measurements/timing.md`.
+- [ ] T010 [P] FR-006: write `measurements/timing.sh` for a full `--nix-closure` scan through a stub `nix` that serves a captured corpus closure.
+  - **The capture**: the `nix derivation show -r …#packages.x86_64-linux.default` output of a `nix-closure-*` target, captured in CI by a branch-only `public-corpus` step (as spec 1503's run 43629708718 did; recapture if that artifact has expired). It is kept in the scratch directory, not committed.
+  - **The stub**: the pattern of `tests/closure_members.rs::stub_script`:
+    - `builtins.currentSystem` answers `x86_64-linux`;
+    - `derivation show` answers with the capture;
+    - the `#packages` listings answer;
+    - `config show` answers for IFD;
+    - `path-info` answers from the capture's outputs;
+    - everything else exits 1.
+  - **The flags**: `--nix-closure --nix-closure-attr default --no-deps-dev --no-clearly-defined`, never `--offline` (it refuses the tier), with `WAYBILL_HACKAGE_URL=http://127.0.0.1:9` and `WAYBILL_NIXPKGS_CACHE` set to a seeded empty cache.
+  - **The runs**: base against base, five alternating runs; record minimum, median and maximum in `measurements/timing.md`.
+  - **The `nix` calls**: the stub also logs every `nix` invocation; save the base's log, so T032 can show that the branch makes the same `nix` calls.
 - [ ] T011 Write `measurements/predictions.md` before any code.
   - **Byte-identical:** every baseline, every closure suite's expectation, the format goldens and the corpus goldens.
   - **Changed:** only the order of log lines; the closure's INFO and WARN lines are now printed from inside the scan.
@@ -77,7 +91,10 @@ No source file under `waybill-cli/src` changes in this phase.
 - [ ] T019 [US1] Run the baselines, every closure suite and every test T007 named.
   - Every document must be byte-identical. Compare each log-order change with its prediction.
   - Record any mismatch in `measurements/predictions.md` before editing anything to fit.
-- [ ] T020 [US1] FR-012: in `waybill-cli/tests/cataloger_reachability.rs`, search `scan_cmd.rs` for `closure::admission(`, `closure::preflight(`, `closure::resolve(` and `attach_licenses(`, and `scan_fs/` outside `nix/closure/` for the same calls. The control is built from the base commit's lines.
+- [ ] T020 [US1] FR-012 and FR-009, in `waybill-cli/tests/cataloger_reachability.rs`. Each search has a control built from the base commit's lines:
+  - search `scan_cmd.rs` for `closure::admission(`, `closure::preflight(`, `closure::resolve(` and `attach_licenses(`;
+  - search `scan_fs/` outside `nix/closure/` for the same calls;
+  - search `scan_fs/package_db/nix/closure/` for `env::var` reads beyond those T003 listed. The control is a fixture line with one added read.
 - [ ] T021 [US1] In `waybill-cli/tests/nix_closure_cataloger.rs`:
   - `flake-in-tar` invokes the stub as many times as at the base, and the archive member's scan runs no closure;
   - `repo report` on `closure-only` is unchanged (it never ran the closure).
@@ -123,7 +140,7 @@ No source file under `waybill-cli/src` changes in this phase.
 - [ ] T029 [P] Add the `CHANGELOG.md` entry under `[Unreleased]`
 - [ ] T030 [P] Add the `CLAUDE.md` "Recent Changes" line by hand (do not run `update-agent-context.sh`)
 - [ ] T031 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
-- [ ] T032 Release timing on the branch: run `measurements/timing.sh` base against branch, judged within one alternating run, with a base-against-base run in the same conditions if the host is loaded (spec 1700's lesson). Record the result in `measurements/timing.md`.
+- [ ] T032 Release timing on the branch: run `measurements/timing.sh` base against branch, judged within one alternating run, with a base-against-base run in the same conditions if the host is loaded (spec 1700's lesson). Diff the branch's logged `nix` calls against the base's; they must be the same calls, in the same multiset. Record both results in `measurements/timing.md`.
 - [ ] T033 Privacy check of every added line and file name; no host path in a committed file; `git diff f61f95c1 -- Cargo.lock '*Cargo.toml'` must be empty
 - [ ] T034 Run the gate, `./scripts/gate.sh` with both `--expect` patterns, and read `target/gate/prepr.log`
 - [ ] T035 Open the PR (Refs #1483) and wait for every CI lane. On a failure, read every failing test's diff before changing anything.

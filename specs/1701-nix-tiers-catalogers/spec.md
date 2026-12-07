@@ -1,5 +1,7 @@
 # Feature Specification: The Nix evaluation and closure tiers run through the cataloger interface
 
+*Narrowed at plan to the closure read (FR-016; see Assumptions).*
+
 **Feature Branch**: `1701-nix-tiers-catalogers`
 **Created**: 2026-12-06
 **Status**: Draft
@@ -76,7 +78,7 @@ A maintainer reads the Nix part of a scan. The steps that find components sit be
 
 **Acceptance Scenarios**:
 
-1. **Given** the branch, **When** the scan command is searched, **Then** it calls no step the classification marks as finding.
+1. **Given** the branch, **When** the scan command is searched, **Then** it calls no step the classification marks as finding (joins and passes excepted).
 2. **Given** the classification, **When** each pass is compared with the base commit, **Then** its position relative to every other pass is unchanged.
 
 ---
@@ -122,7 +124,12 @@ A maintainer starts #1483's remaining items. They start from a committed list of
 ### Measured first
 
 - **FR-001**: Before any code, list every input of each tier and where each value comes from: flags, `--offline`, the host's `nix`, the per-revision cache, environment variables, and components or facts from earlier steps. Also list every output and every document row it feeds.
-- **FR-002**: Before any code, list every step in the span, in order. For each step, give what it reads from the steps before it, what it writes, and whether it **finds** components or relationships, or is a **pass** over what the scan holds. A step that does both is listed with both parts.
+- **FR-002**: Before any code, list every step in the span, in order. For each step, give what it reads from the steps before it, what it writes, and its class:
+  - **finding**: it finds components or relationships without reading what the scan already holds;
+  - **join**: it turns found data into components or edges inside the held set, or finds something by reading the held set (spec 1699's class);
+  - **pass**: it works over what the scan holds.
+
+  A step that is partly one and partly another is listed with both parts.
 - **FR-003**: Before any code, list every path on which either tier is skipped or its output dropped, in whole or in part. Cover at least: no `nix`, a timeout, IFD refused, a non-flake tree, an evaluation error, `--offline`, and a closure without the root's contents under `--nix-closure-require-root-contents`. For each, give a stub-`nix` tree that reaches it, and what the document and log say today, predicted before checking.
 - **FR-004**: Before any code, decide from FR-002 which finding steps become catalogers and in which phase:
   - tree;
@@ -135,7 +142,7 @@ A maintainer starts #1483's remaining items. They start from a committed list of
 
 ### Behaviour
 
-- **FR-007**: The scan command MUST NOT call a step FR-002 classifies as finding. Each such step is reached through the cataloger interface, in the phase FR-004 decides.
+- **FR-007**: The scan command MUST NOT call a step FR-002 classifies as **finding**. Each such step is reached through the cataloger interface, in the phase FR-004 decides. Joins and passes stay where they are (FR-008).
 - **FR-008**: Every pass keeps its position relative to every other pass. Every pass reads the same values it reads today, and these values reach it through a declared channel: a fact, the resolved set, or a context field.
 - **FR-009**: Every input of a cataloger MUST reach it through a declared channel. The Nix flags are read where the context is built, and no environment variable is read for them elsewhere.
 - **FR-010**: With nothing lost, every document, warning set and exit status MUST be what it was. This covers FR-006's baselines, the format goldens, the closure test suites' expectations and the corpus goldens.
@@ -155,9 +162,9 @@ A maintainer starts #1483's remaining items. They start from a committed list of
 
 - **SC-001**: Every baseline is byte-identical in three formats, warnings and exit status. The only exceptions are changes predicted in writing first under FR-011.
 - **SC-002**: The format goldens and every corpus golden (the closure targets included) are byte-identical after regeneration.
-- **SC-003**: The scan command makes zero direct calls to the finding steps, and the test of FR-012 finds the base commit's calls in its control.
+- **SC-003**: The scan command makes zero direct calls to the steps FR-002 classifies as finding, and the test of FR-012 finds the base commit's calls in its control. Joins and passes are not counted.
 - **SC-004**: The committed classification names every step of the span, and on the branch every pass is in the same order as at the base commit.
-- **SC-005**: For each degradation reason, the document records the loss in exactly the rows the rule names, and they agree.
+- **SC-005**: For each degradation reason, the document records the loss in exactly the rows the rule names, and those rows agree. A conflict with another part of the document, such as the completeness verdict or the compositions, is found and filed (FR-011). It does not count against this criterion.
 - **SC-006**: Three scans of each tree give identical output, and the three formats hold the same packages.
 - **SC-007**: Every mutation is caught by a test: each finder's output, each input channel, each pass's input, each recorded loss.
 - **SC-008**: There are zero prediction mismatches, or each is explained and the prediction corrected before the gate.
