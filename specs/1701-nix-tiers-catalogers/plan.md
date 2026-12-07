@@ -10,7 +10,7 @@ Reading the span narrowed the slice (FR-016):
 - **Of the closure, one step finds without reading the components in hand: the read.** That is admission, preflight, the `nix` subprocess that resolves the closure, and its licences (R1).
 
 That read becomes a tree-phase cataloger, `nix::closure::ClosureCataloger`.
-- It runs after the binary tier, through `SCAN_CATALOGERS`.
+- It runs at the end of `scan_path`, through its own list (`builtin::SCAN_WIDE_CATALOGERS`, `dispatch::run_unwalked`), so it runs under `--no-package-db` as it always has (amended at implementation, research R3).
 - It returns the classified closure, its policy, IFD verdict and system as one internal fact.
 - `scan_path` hands the fact out in `ScanResult.nix_closure`, and the scan command reads it where it now calls `closure::resolve`.
 - Everything that turns the closure into components (emission and merge, identity, twin merge, store contents, graph, the scope passes) stays in place, in order (R5).

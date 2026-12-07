@@ -10,6 +10,7 @@ Built once in the scan command, before the scan.
 |---|---|
 | `requested: bool` | `--nix-closure` |
 | `offline: bool` | the scan's `--offline` |
+| `project: PathBuf` | the root as the operator gave it (the closure has always been handed this spelling, not the canonical one) |
 | `config: ClosureConfig` | `ClosureConfig::from_flags(--nix-closure-attr, --nix-closure-timeout-secs, IFD policy from --nix-allow-ifd)` |
 
 `ClosureOptions::OFF` has `requested: false` and is used by every context built outside a scan. `ScanRequest::for_member` sets `requested: false`.

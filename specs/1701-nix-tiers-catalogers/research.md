@@ -43,6 +43,10 @@ So by the spec's own classification (FR-002) it is a pass that calls an external
 
 **Why not the resolved phase:** the resolved phase is for catalogers that report what the scan has not accounted for, and that return components. The closure read returns neither.
 
+**Amended at implementation (T017, T018), from two findings:**
+- **Not in `SCAN_CATALOGERS`.** The package readers' dispatcher does not run under `--no-package-db`, and the closure always has (baseline `no-package-db-closure`, saved at the base source). So the read is the one entry of `builtin::SCAN_WIDE_CATALOGERS`, which `scan_path` runs with `dispatch::run_unwalked` after its readers, whether or not they ran.
+- **The root's spelling.** The scan's root is canonical, and the closure has always been handed the root as the operator gave it. `ClosureOptions::project` carries the given spelling.
+
 **Alternatives considered:**
 - Emitting the closure's components from the cataloger. Rejected: they would join the held set before steps 4 and 5, and the passes would see them (FR-008).
 - A new phase between the tree phase and the passes. Rejected: nothing reads anything at that point that the tree phase lacks.

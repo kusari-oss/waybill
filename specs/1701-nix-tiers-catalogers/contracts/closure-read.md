@@ -10,11 +10,11 @@ Internal; no stability promise. It extends spec 1689's and spec 1700's contracts
 | `phase` | `Tree` |
 | `registration` | `no_walk` |
 | `covers`, `inputs`, `claims`, `reads_claims` | none |
-| Listed in | `SCAN_CATALOGERS`, after the binary tier; not `BUILTIN_CATALOGERS` |
+| Listed in | `builtin::SCAN_WIDE_CATALOGERS` only, run by `scan_path` through `dispatch::run_unwalked` on every scan, `--no-package-db` included (amended at implementation, research R3) |
 
 ## `finalize`
 
-Runs today's step 2 unchanged, with `ctx.nix_closure`:
+Runs today's step 2 unchanged, with `ctx.nix_closure`, on `ClosureOptions::project` (the root as the operator gave it):
 1. `admission`;
 2. the host system;
 3. `preflight`;
