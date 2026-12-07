@@ -232,6 +232,9 @@ fn scan(root: &Path, nix: Nix, extra: &[&str]) -> Run {
         if written { serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap() } else { Value::Null }
     };
     let mut masks = Vec::new();
+    // Where a path is already canonical (Linux's `/tmp`), its two spellings
+    // are one string, and it is the given one: `<root>`.
+    let given_root = root.to_path_buf();
     for (path, name) in [
         // The two spellings of the root are told apart, so a change in which
         // one is handed to `nix` shows in the call logs (spec 1701: the
@@ -244,6 +247,9 @@ fn scan(root: &Path, nix: Nix, extra: &[&str]) -> Run {
         (std::fs::canonicalize(bin.path()).unwrap(), "<bin>"),
         (bin.path().to_path_buf(), "<bin>"),
     ] {
+        if name == "<root-real>" && path == given_root {
+            continue;
+        }
         let text = path.to_str().unwrap().to_string();
         masks.push(format!("{text}\u{0}{name}"));
         masks.push(format!("{}\u{0}{name}", text.trim_start_matches('/')));
