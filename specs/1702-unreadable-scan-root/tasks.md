@@ -58,7 +58,7 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 5: Polish
 
-- [ ] T010 Mutations in `measurements/mutate.py`, results in `measurements/mutations.md`:
+- [X] T010 Mutations in `measurements/mutate.py`, results in `measurements/mutations.md`:
   - the check always passes;
   - it skips the entry test;
   - it rejects an empty directory;
@@ -66,9 +66,9 @@ No source file under `waybill-cli/src` changes in this phase.
   - `repo report` does not call it.
 
   Every survivor gets a test or a written reason.
-- [ ] T011 [P] Add the `CHANGELOG.md` entry under `[Unreleased]` (Fixed) and the `CLAUDE.md` "Recent Changes" line by hand
-- [ ] T012 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
-- [ ] T013 Privacy check; `git diff 7826bf3a -- Cargo.lock '*Cargo.toml'` must be empty
+- [X] T011 [P] Add the `CHANGELOG.md` entry under `[Unreleased]` (Fixed) and the `CLAUDE.md` "Recent Changes" line by hand
+- [X] T012 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
+- [X] T013 Privacy check; `git diff 7826bf3a -- Cargo.lock '*Cargo.toml'` must be empty
 - [ ] T014 Run the gate, `./scripts/gate.sh` with both `--expect` patterns, and read `target/gate/prepr.log`
 - [ ] T015 Open the PR (Closes #1879) and wait for every CI lane. On a failure, read each failing test's diff before changing anything.
   - Confirm that the Linux and macOS lanes ran the mode tests: search their logs for `S1702-MODE-TESTS-SKIPPED`, which must be absent, and for the mode tests' names among the passed ones.
