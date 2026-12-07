@@ -188,8 +188,13 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         no_binary_scan_mode,
         binary_test_inputs_skipped,
         archives,
+        nix_closure,
     } = child;
     let mut not_merged = 0usize;
+    // Spec 1701: a member's scan does not read the closure
+    // (`ScanRequest::for_member`), so this is always `None`; were it not, it
+    // would be counted, not merged: the parent's is the scan's.
+    parent_only("nix_closure", nix_closure.map(|_| ()), &mut not_merged);
 
     // Append, paths rewritten.
     for c in &mut components {

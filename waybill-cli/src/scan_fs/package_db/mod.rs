@@ -1733,6 +1733,7 @@ fn read_all_with(
         include_test_binaries: _,
         file_tier: _,
         resolved: _,
+        nix_closure: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -3085,6 +3086,7 @@ mod tests {
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         })
         .unwrap();
 
@@ -3147,6 +3149,7 @@ Architecture: arm64
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         })
         .unwrap();
 
@@ -3244,6 +3247,7 @@ o:waybill-fixture-ssl
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         })
         .unwrap();
 
@@ -3321,6 +3325,7 @@ A:x86_64
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         })
         .unwrap();
 
@@ -4382,6 +4387,7 @@ mod catalog_tests {
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         }
     }
 

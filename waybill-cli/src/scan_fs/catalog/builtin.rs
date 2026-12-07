@@ -122,6 +122,12 @@ pub(crate) static SCAN_CATALOGERS: std::sync::LazyLock<Vec<&'static dyn Cataloge
 /// [`SCAN_CATALOGERS`]: `admit` would reject them there.
 pub(crate) const RESOLVED_CATALOGERS: &[&dyn Cataloger] = &[&crate::scan_fs::file_tier::FileTierCataloger];
 
+/// Spec 1701: tree-phase catalogers that run on every scan, whether or not
+/// the package readers do: `scan_path` runs them with
+/// `dispatch::run_unwalked` after its readers. The Nix closure read has
+/// always run under `--no-package-db`.
+pub(crate) const SCAN_WIDE_CATALOGERS: &[&dyn Cataloger] = &[&crate::scan_fs::package_db::nix::closure::ClosureCataloger];
+
 #[cfg(test)]
 mod tests {
     use super::*;

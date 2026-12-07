@@ -261,6 +261,9 @@ pub struct ScanResult {
     /// declined with their reasons (C252). `archive::descend` opens the
     /// rest and merges their contents.
     pub archives: archive::ArchiveFindings,
+    /// Spec 1701: the Nix closure read's result. `None` when it was not
+    /// requested, and always for an archive member's scan.
+    pub nix_closure: Option<package_db::nix::closure::ClosureRead>,
 }
 
 // Issue #910's `DEPENDS_SCOPE_ANNOTATION` constant moved to
@@ -335,6 +338,8 @@ pub struct ScanRequest<'a> {
     pub no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
     pub archive_budget: archive::Budget,
     pub file_tier: &'a file_tier::FileTierOptions,
+    /// Spec 1701: the Nix closure read's options.
+    pub nix_closure: &'a package_db::nix::closure::ClosureOptions,
 }
 
 /// The empty exclusion set of an archive member's scan.
@@ -346,12 +351,20 @@ impl<'a> ScanRequest<'a> {
     /// the archive is not the subject, so there is no scan-target name, and
     /// `--exclude-path` patterns, relative to the scan root, have nothing
     /// inside it to match. Every other flag is the parent's.
+    /// Spec 1701: and the closure is not read: it has only ever been read
+    /// for the scan, and `nix` is not run for a member.
     pub(crate) fn for_member(&self, dir: &'a Path) -> ScanRequest<'a> {
-        ScanRequest { root: dir, scan_target_name: None, exclude_set: &NO_EXCLUSIONS, ..*self }
+        ScanRequest {
+            root: dir,
+            scan_target_name: None,
+            exclude_set: &NO_EXCLUSIONS,
+            nix_closure: package_db::nix::closure::ClosureOptions::off(),
+            ..*self
+        }
     }
 
     fn scan_path(&self) -> Result<ScanResult, ScanError> {
-        scan_path(
+        scan_path_with(
             self.root,
             self.deb_codename,
             self.size_cap,
@@ -365,6 +378,7 @@ impl<'a> ScanRequest<'a> {
             self.rpm_distro,
             self.exclude_set,
             self.no_binary_scan,
+            self.nix_closure,
         )
     }
 }
@@ -427,8 +441,18 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 ///   occurrences. When false, fall back to a microsecond-cost hash of
 ///   the dpkg-provided `.md5sums` file content (no per-file detail).
 ///   Ignored when `read_package_db` is false.
+/// Spec 1701: production scans go through [`scan`] and [`ScanRequest`]
+/// (`scan_path_with`); this keeps the positional form for unit tests.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
 pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
+    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, package_db::nix::closure::ClosureOptions::off())
+}
+
+/// [`scan_path`] with the Nix closure read's options (spec 1701), which only
+/// [`ScanRequest`] sets.
+#[allow(clippy::too_many_arguments)]
+fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, nix_closure: &package_db::nix::closure::ClosureOptions) -> Result<ScanResult, ScanError> {
     // Canonicalize the rootfs once at entry so downstream path
     // comparisons use a consistent base. Without this, macOS's
     // `/tmp` → `/private/tmp` symlink (and other host-level symlinks)
@@ -710,6 +734,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
             include_test_binaries,
             file_tier: &file_tier::FileTierOptions::OFF,
             resolved: &catalog::ResolvedSet::EMPTY,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         })?;
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the
@@ -1878,6 +1903,23 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         anchors.extend(workspace_root_anchors(&components, &relationships));
         (anchors.into_iter().collect(), non_runtime)
     };
+    // Spec 1701: the catalogers that run on every scan, whether or not the
+    // package readers ran (the Nix closure read). Here, after the readers,
+    // so the closure's log lines follow theirs.
+    let nix_closure = {
+        let resolved = catalog::ResolvedSet::EMPTY;
+        let ctx = catalog::CatalogContext {
+            nix_closure,
+            ..catalog::CatalogContext::for_resolved_phase(root, exclude_set, &file_tier::FileTierOptions::OFF, &resolved)
+        };
+        let mut outputs = catalog::dispatch::run_unwalked(catalog::builtin::SCAN_WIDE_CATALOGERS, &ctx)
+            .map_err(|e| ScanError::PackageDb(package_db::PackageDbError::Catalog(e)))?;
+        cataloger_failures.extend(outputs.take_failures());
+        let read = outputs.resolve(&package_db::nix::closure::READ);
+        let rest = outputs.finish();
+        debug_assert!(rest.entries.is_empty() && rest.components.is_empty() && rest.facts.is_empty());
+        read
+    };
     Ok(ScanResult {
         unresolved_declared_dep_count,
         declared_root_anchors,
@@ -1915,6 +1957,7 @@ pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_pa
         no_binary_scan_mode: no_binary_scan,
         binary_test_inputs_skipped,
         archives,
+        nix_closure,
     })
 }
 

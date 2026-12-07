@@ -812,6 +812,163 @@ fn guard(argv: &[&str]) -> Result<(), DegradationReason> {
     ))
 }
 
+/// Spec 1701: the closure read's options for one scan, built once by the
+/// scan command from `--nix-closure`, `--offline`, `--nix-closure-attr`,
+/// `--nix-closure-timeout-secs` and `--nix-allow-ifd`.
+#[derive(Debug, Clone)]
+pub struct ClosureOptions {
+    pub(crate) requested: bool,
+    pub(crate) offline: bool,
+    /// The flake to read, spelled as the operator gave it. The scan's own
+    /// root is canonical; `nix` has always been handed this spelling.
+    pub(crate) project: std::path::PathBuf,
+    pub(crate) config: ClosureConfig,
+}
+
+impl ClosureOptions {
+    pub(crate) fn from_flags(
+        requested: bool,
+        offline: bool,
+        project: &Path,
+        attribute: Option<String>,
+        budget_secs: Option<u64>,
+        ifd_policy: IfdPolicy,
+    ) -> Self {
+        ClosureOptions {
+            requested,
+            offline,
+            project: project.to_path_buf(),
+            config: ClosureConfig::from_flags(attribute, budget_secs, ifd_policy),
+        }
+    }
+
+    /// Not requested: a context built outside a scan, and an archive
+    /// member's scan (`ScanRequest::for_member`).
+    pub(crate) fn off() -> &'static ClosureOptions {
+        static OFF: std::sync::LazyLock<ClosureOptions> = std::sync::LazyLock::new(|| {
+            ClosureOptions::from_flags(false, false, Path::new(""), None, None, IfdPolicy::Refuse)
+        });
+        &OFF
+    }
+
+}
+
+/// Spec 1701: everything the closure read found or decided, as the scan
+/// command uses it.
+#[derive(Debug, Default)]
+pub struct ClosureRead {
+    /// `None`: not requested. `Err`: the reason C190 records.
+    pub(crate) result: Option<Result<ClassifiedClosure, DegradationReason>>,
+    /// C217's value, when a pre-flight ran.
+    pub(crate) policy: Option<summary::NixEvaluationPolicy>,
+    /// The verified import-from-derivation policy, when the read succeeded.
+    pub(crate) ifd: Option<IfdPolicyVerified>,
+    /// The host's Nix system, when it could be determined.
+    pub(crate) system: Option<String>,
+}
+
+/// The closure read's result: an internal fact (spec 1693), taken by
+/// `scan_path` into `ScanResult::nix_closure`.
+pub(crate) static READ: crate::scan_fs::catalog::facts::FactDecl<ClosureRead> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "nix-closure-read",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// The nixpkgs revision `flake.lock` pins, for the closure's declared
+/// licences. `None` without a lock or a pinned nixpkgs.
+pub(crate) fn nixpkgs_revision_for_licenses(root: &Path) -> Option<String> {
+    use crate::scan_fs::package_db::nix;
+    let lock = root.join("flake.lock");
+    if !lock.exists() {
+        return None;
+    }
+    let doc = nix::lockfile::parse_flake_lock(&lock).ok()?;
+    nix::haskell_packages::pinned_nixpkgs(&doc).ok().map(|p| p.revision)
+}
+
+/// Spec 1701: the closure read, moved unchanged from the scan command:
+/// admission, the host system, the pre-flight, the closure, its licences.
+pub(crate) fn read(options: &ClosureOptions) -> ClosureRead {
+    let mut out = ClosureRead::default();
+    out.result = match admission(options.requested, options.offline) {
+        Err(None) => None,
+        Err(Some(reason)) => {
+            tracing::info!(reason = reason.wire(), "nix-closure: skipped before any nix process started");
+            Some(Err(reason))
+        }
+        Ok(()) => {
+            let started = std::time::Instant::now();
+            let cfg = &options.config;
+            let system = super::eval::invoke::detect_host_system(cfg.budget);
+            out.system = system.as_ref().ok().map(|s| s.as_str().to_string());
+            let preflighted = system.and_then(|sys| {
+                let pre = preflight(cfg);
+                out.policy = Some(match &pre {
+                    Ok(p) => summary::NixEvaluationPolicy::verified(&p.ifd, &p.environment),
+                    Err(_) => summary::NixEvaluationPolicy::unverified(cfg.ifd_policy),
+                });
+                pre.map(|p| (sys, p))
+            });
+            Some(match preflighted {
+                Ok((sys, pre)) => resolve(&options.project, &sys, cfg, &pre).map(|mut c| {
+                    tracing::info!(
+                        attribute = %c.attribute,
+                        derivations = c.raw.derivations.len(),
+                        roles = ?c.role_counts(),
+                        elapsed_ms = started.elapsed().as_millis(),
+                        "nix-closure: classified"
+                    );
+                    match nixpkgs_revision_for_licenses(&options.project) {
+                        Some(rev) => attach_licenses(&mut c, &rev, &sys, cfg.budget, &pre.ifd),
+                        None => tracing::info!(
+                            "nix-closure-licenses: no pinned nixpkgs revision in flake.lock; \
+                             emitting the closure without declared licenses"
+                        ),
+                    }
+                    out.ifd = Some(pre.ifd);
+                    c
+                }),
+                Err(reason) => Err(reason),
+            })
+        }
+    };
+    out
+}
+
+/// Spec 1701: the closure read as a tree-phase cataloger. It reads no
+/// component; what turns the closure into components stays in the scan
+/// command, after the Haskell passes (research R5).
+pub(crate) struct ClosureCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for ClosureCataloger {
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        crate::scan_fs::walk_registry::ReaderId::NIX_CLOSURE
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<crate::scan_fs::walk_registry::ReaderRegistration> {
+        Ok(crate::scan_fs::walk_registry::ReaderRegistration::no_walk(self.id()))
+    }
+
+    /// Never an error: a degradation is the `Err` inside the result, which
+    /// C190 records (research R6), so C255 does not record it again.
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        _registration: &crate::scan_fs::walk_registry::ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let read = read(ctx.nix_closure);
+        if read.result.is_none() {
+            return Ok(crate::scan_fs::catalog::CatalogOutput::default());
+        }
+        Ok(crate::scan_fs::catalog::CatalogOutput::default().with_fact(&READ, read))
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {

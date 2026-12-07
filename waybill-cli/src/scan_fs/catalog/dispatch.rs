@@ -323,63 +323,7 @@ pub(crate) fn run_resolved(
     catalogers: &[&dyn Cataloger],
     ctx: &CatalogContext<'_>,
 ) -> Result<CatalogOutputs, CatalogError> {
-    use crate::scan_fs::walk_registry::ReaderRegistryBuilder;
-    let (admitted, mut failures) = super::inputs::admit_in(super::Phase::Resolved, catalogers);
-    let mut builder = ReaderRegistryBuilder::new();
-    let mut registered: Vec<&dyn Cataloger> = Vec::with_capacity(admitted.len());
-    for cataloger in &admitted {
-        match cataloger.registration(ctx) {
-            Ok(registration) => {
-                builder = builder.register(registration);
-                registered.push(*cataloger);
-            }
-            Err(error) => {
-                tracing::warn!(
-                    cataloger = cataloger.id().as_str(),
-                    error = %error,
-                    "cataloger registration failed; its results are not in the document",
-                );
-                failures.push(CatalogFailure {
-                    cataloger: cataloger.id().as_str(),
-                    reason: Reason::RegistrationFailed,
-                    file: None,
-                    input: None,
-                    ecosystems: cataloger.covers().to_vec(),
-                });
-            }
-        }
-    }
-    let registry = match builder.build() {
-        Ok(registry) => registry,
-        Err(error) => {
-            tracing::warn!(error = %error, "resolved-phase registry could not be built; no cataloger in it ran");
-            let mut outputs = CatalogOutputs::default();
-            outputs.add_failures(failures);
-            outputs.add_failures(
-                registered
-                    .iter()
-                    .map(|c| CatalogFailure {
-                        cataloger: c.id().as_str(),
-                        reason: Reason::RegistrationFailed,
-                        file: None,
-                        input: None,
-                        ecosystems: c.covers().to_vec(),
-                    })
-                    .collect(),
-            );
-            return Ok(outputs);
-        }
-    };
-    let rejected: Vec<CatalogerId> =
-        catalogers.iter().map(|c| c.id()).filter(|id| registered.iter().all(|r| r.id() != *id)).collect();
-    let mut outputs = finalize_all(
-        &registered,
-        &registry,
-        ctx,
-        super::facts::DECLARED_FACTS,
-        &rejected,
-        &mut HashMap::new(),
-    )?;
+    let (mut outputs, mut failures) = finalize_unwalked(super::Phase::Resolved, catalogers, ctx)?;
     let mut broken = Vec::new();
     outputs.outputs.retain(|(id, output)| {
         let entries = !output.entries.is_empty();
@@ -408,6 +352,79 @@ pub(crate) fn run_resolved(
     }
     outputs.add_failures(failures);
     Ok(outputs)
+}
+
+/// Spec 1701: runs tree-phase catalogers that do not walk and that run on
+/// every scan, whether or not the package readers do (`--no-package-db`):
+/// `builtin::SCAN_WIDE_CATALOGERS`. The rules are `finalize_all`'s.
+pub(crate) fn run_unwalked(
+    catalogers: &[&dyn Cataloger],
+    ctx: &CatalogContext<'_>,
+) -> Result<CatalogOutputs, CatalogError> {
+    let (mut outputs, failures) = finalize_unwalked(super::Phase::Tree, catalogers, ctx)?;
+    outputs.add_failures(failures);
+    Ok(outputs)
+}
+
+/// Admits `catalogers` for `phase`, registers them without a walk, and
+/// finalizes them. Returns the outputs and the admission and registration
+/// failures, which the caller adds.
+fn finalize_unwalked(
+    phase: super::Phase,
+    catalogers: &[&dyn Cataloger],
+    ctx: &CatalogContext<'_>,
+) -> Result<(CatalogOutputs, Vec<CatalogFailure>), CatalogError> {
+    use crate::scan_fs::walk_registry::ReaderRegistryBuilder;
+    let (admitted, mut failures) = super::inputs::admit_in(phase, catalogers);
+    let mut builder = ReaderRegistryBuilder::new();
+    let mut registered: Vec<&dyn Cataloger> = Vec::with_capacity(admitted.len());
+    for cataloger in &admitted {
+        match cataloger.registration(ctx) {
+            Ok(registration) => {
+                builder = builder.register(registration);
+                registered.push(*cataloger);
+            }
+            Err(error) => {
+                tracing::warn!(
+                    cataloger = cataloger.id().as_str(),
+                    error = %error,
+                    "cataloger registration failed; its results are not in the document",
+                );
+                failures.push(CatalogFailure {
+                    cataloger: cataloger.id().as_str(),
+                    reason: Reason::RegistrationFailed,
+                    file: None,
+                    input: None,
+                    ecosystems: cataloger.covers().to_vec(),
+                });
+            }
+        }
+    }
+    let registry = match builder.build() {
+        Ok(registry) => registry,
+        Err(error) => {
+            tracing::warn!(error = %error, "unwalked catalogers' registry could not be built; none of them ran");
+            failures.extend(registered.iter().map(|c| CatalogFailure {
+                cataloger: c.id().as_str(),
+                reason: Reason::RegistrationFailed,
+                file: None,
+                input: None,
+                ecosystems: c.covers().to_vec(),
+            }));
+            return Ok((CatalogOutputs::default(), failures));
+        }
+    };
+    let rejected: Vec<CatalogerId> =
+        catalogers.iter().map(|c| c.id()).filter(|id| registered.iter().all(|r| r.id() != *id)).collect();
+    let outputs = finalize_all(
+        &registered,
+        &registry,
+        ctx,
+        super::facts::DECLARED_FACTS,
+        &rejected,
+        &mut HashMap::new(),
+    )?;
+    Ok((outputs, failures))
 }
 
 #[cfg(test)]
@@ -442,6 +459,7 @@ mod tests {
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
+            nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         }
     }
 
@@ -1372,6 +1390,45 @@ mod tests {
             assert!(rejected.is_empty());
             assert!(BUILTIN_CATALOGERS.iter().chain(SCAN_CATALOGERS.iter()).all(|c| c.id() != ReaderId::FILE_TIER));
             assert!(BUILTIN_CATALOGERS.iter().chain(SCAN_CATALOGERS.iter()).all(|c| c.phase() == Phase::Tree));
+        }
+    }
+
+    /// Spec 1701: the scan-wide list and its runner.
+    mod s1701 {
+        use super::*;
+        use crate::scan_fs::catalog::builtin::{BUILTIN_CATALOGERS, RESOLVED_CATALOGERS, SCAN_CATALOGERS, SCAN_WIDE_CATALOGERS};
+        use crate::scan_fs::catalog::Phase;
+        use crate::scan_fs::walk_registry::ReaderId;
+
+        /// The closure read is the scan-wide list's one cataloger, in the
+        /// tree phase, and in no other list: under `--no-package-db` the
+        /// package readers' lists do not run, and the closure always has.
+        #[test]
+        fn s1701_the_closure_read_is_scan_wide_only() {
+            assert_eq!(SCAN_WIDE_CATALOGERS.iter().map(|c| c.id()).collect::<Vec<_>>(), [ReaderId::NIX_CLOSURE]);
+            assert!(SCAN_WIDE_CATALOGERS.iter().all(|c| c.phase() == Phase::Tree));
+            let elsewhere = BUILTIN_CATALOGERS.iter().chain(SCAN_CATALOGERS.iter()).chain(RESOLVED_CATALOGERS.iter());
+            assert!(elsewhere.into_iter().all(|c| c.id() != ReaderId::NIX_CLOSURE));
+            let (admitted, rejected) = crate::scan_fs::catalog::inputs::admit(SCAN_WIDE_CATALOGERS);
+            assert_eq!(admitted.len(), 1);
+            assert!(rejected.is_empty());
+        }
+
+        /// `run_unwalked` runs a tree-phase cataloger with no walk, and
+        /// rejects a resolved-phase one.
+        #[test]
+        fn s1701_run_unwalked_runs_tree_catalogers_only() {
+            let exclude = ExclusionSet::default();
+            let options = crate::scan_fs::file_tier::FileTierOptions::OFF;
+            let resolved = crate::scan_fs::catalog::ResolvedSet::EMPTY;
+            let ctx = CatalogContext::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved);
+            let mut out = run_unwalked(SCAN_WIDE_CATALOGERS, &ctx).unwrap();
+            assert!(out.take_failures().is_empty());
+            // The closure was not requested, so it returns nothing.
+            assert!(out.resolve(&crate::scan_fs::package_db::nix::closure::READ).is_none());
+            let mut out = run_unwalked(RESOLVED_CATALOGERS, &ctx).unwrap();
+            let failures = out.take_failures();
+            assert_eq!(failures.iter().map(|f| (f.cataloger, f.reason)).collect::<Vec<_>>(), [("file", Reason::RegistrationFailed)]);
         }
     }
 }

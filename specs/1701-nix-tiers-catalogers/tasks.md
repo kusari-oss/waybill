@@ -74,21 +74,21 @@ No source file under `waybill-cli/src` changes in this phase.
 **Goal**: the closure read runs through the dispatcher; every document is unchanged.
 **Independent test**: every baseline byte-identical; every closure suite passes unchanged.
 
-- [ ] T013 [US1] Add `ClosureOptions { requested, offline, config }` and `ClosureOptions::OFF` in `waybill-cli/src/scan_fs/package_db/nix/closure/mod.rs`, built by `ClosureOptions::from_flags(..)` with the same `ClosureConfig::from_flags` call as today.
-- [ ] T014 [US1] Add `CatalogContext.nix_closure: &ClosureOptions` in `waybill-cli/src/scan_fs/catalog/mod.rs` (`OFF` in `for_resolved_phase` and every test context), and `ScanRequest.nix_closure` in `waybill-cli/src/scan_fs/mod.rs`. `ScanRequest::for_member` sets `requested: false`.
-- [ ] T015 [US1] In `waybill-cli/src/scan_fs/package_db/nix/closure/mod.rs`:
+- [X] T013 [US1] Add `ClosureOptions { requested, offline, config }` and `ClosureOptions::OFF` in `waybill-cli/src/scan_fs/package_db/nix/closure/mod.rs`, built by `ClosureOptions::from_flags(..)` with the same `ClosureConfig::from_flags` call as today.
+- [X] T014 [US1] Add `CatalogContext.nix_closure: &ClosureOptions` in `waybill-cli/src/scan_fs/catalog/mod.rs` (`OFF` in `for_resolved_phase` and every test context), and `ScanRequest.nix_closure` in `waybill-cli/src/scan_fs/mod.rs`. `ScanRequest::for_member` sets `requested: false`.
+- [X] T015 [US1] In `waybill-cli/src/scan_fs/package_db/nix/closure/mod.rs`:
   - add `ClosureRead { result, policy, ifd, system }`;
   - add the internal fact `READ` (listed in `catalog/facts.rs` `DECLARED_FACTS` and its test);
   - add `ReaderId::NIX_CLOSURE` (wire id `nix_closure`, in `walk_registry/mod.rs` and `ALL_READER_IDS`);
   - add `ClosureCataloger`, whose `finalize` runs today's block unchanged and returns the fact when requested;
   - move `nixpkgs_revision_for_licenses` from `scan_cmd.rs` into this module.
-- [ ] T016 [US1] Append the closure read to `SCAN_CATALOGERS`, after the binary tier, in `waybill-cli/src/scan_fs/catalog/builtin.rs`. Extend the unit test so it asserts the read is in `SCAN_CATALOGERS`, last, and not in `BUILTIN_CATALOGERS`.
-- [ ] T017 [US1] `ScanResult.nix_closure: Option<ClosureRead>` in `waybill-cli/src/scan_fs/mod.rs`: `scan_path` resolves `READ` from the dispatcher's outputs and puts it there. `archive/merge.rs` gives the field its rule: the parent's is kept, and a member's must be `None` (`debug_assert`).
-- [ ] T018 [US1] In `waybill-cli/src/cli/scan_cmd.rs`:
+- [X] T016 [US1] Append the closure read to `SCAN_CATALOGERS`, after the binary tier, in `waybill-cli/src/scan_fs/catalog/builtin.rs`. Extend the unit test so it asserts the read is in `SCAN_CATALOGERS`, last, and not in `BUILTIN_CATALOGERS`.
+- [X] T017 [US1] `ScanResult.nix_closure: Option<ClosureRead>` in `waybill-cli/src/scan_fs/mod.rs`: `scan_path` resolves `READ` from the dispatcher's outputs and puts it there. `archive/merge.rs` gives the field its rule: the parent's is kept, and a member's must be `None` (`debug_assert`).
+- [X] T018 [US1] In `waybill-cli/src/cli/scan_cmd.rs`:
   - build `ClosureOptions` from the flags and the scan's `offline` before the scan, and pass it in the `ScanRequest`;
   - replace the block at 4840–4932 with the four locals taken from `scan_result.nix_closure` (destructured with the rest of `ScanResult`);
   - leave everything after it unchanged.
-- [ ] T019 [US1] Run the baselines, every closure suite and every test T007 named.
+- [X] T019 [US1] Run the baselines, every closure suite and every test T007 named.
   - Every document must be byte-identical. Compare each log-order change with its prediction.
   - Record any mismatch in `measurements/predictions.md` before editing anything to fit.
 - [ ] T020 [US1] FR-012 and FR-009, in `waybill-cli/tests/cataloger_reachability.rs`. Each search has a control built from the base commit's lines:

@@ -61,6 +61,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "helm-extraction-mode",
     "installed-lib-records",
     "maven-scan-target-coord",
+    "nix-closure-read",
     "opkg-scan-ambiguity",
     "pants-go-build-files",
     "pants-resolve-part",
@@ -149,6 +150,8 @@ mod tests {
         // Spec 1700: the file tier's counters reach the document through
         // their own field, never this channel.
         assert!(crate::scan_fs::file_tier::WALKER_STATS.to_json.is_none());
+        // Spec 1701: the closure read is working state for the scan command.
+        assert!(crate::scan_fs::package_db::nix::closure::READ.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -174,6 +177,7 @@ mod tests {
             binary::EMBEDDED_FINDINGS.id,
             binary::TEST_INPUTS.id,
             crate::scan_fs::file_tier::WALKER_STATS.id,
+            crate::scan_fs::package_db::nix::closure::READ.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

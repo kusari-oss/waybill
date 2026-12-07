@@ -468,6 +468,8 @@ baseline!(
 baseline!(tree_no_flake, "no-flake", no_flake_tree, Nix::Stub(SERVE), &["--nix-closure"]);
 baseline!(tree_eval_no_nix, "eval-no-nix", project_tree, Nix::Absent, &["--nix-eval"]);
 baseline!(tree_flake_in_tar, "flake-in-tar", flake_in_tar_tree, Nix::Stub(SERVE), &["--nix-closure"]);
+// The closure is read whether or not the package readers run.
+baseline!(tree_no_package_db_closure, "no-package-db-closure", project_tree, Nix::Stub(SERVE), &["--no-package-db", "--nix-closure"]);
 
 /// `--offline` refuses the closure before any `nix` process starts.
 #[test]
