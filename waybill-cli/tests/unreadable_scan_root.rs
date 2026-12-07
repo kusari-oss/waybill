@@ -245,3 +245,116 @@ fn a_partly_unreadable_tree_is_unchanged() {
     check("partly-unreadable.warnings.txt", &(out.warnings.join("\n") + "\n"));
     check("partly-unreadable.status.txt", &format!("{}\n", out.status));
 }
+
+// ---------------------------------------------------------------------
+// User Story 2: the other commands that take a directory
+// ---------------------------------------------------------------------
+
+/// Runs waybill with `args` and returns (status, stderr, stdout).
+fn run(args: &[&std::ffi::OsStr]) -> (i32, String, String) {
+    let home = tempfile::tempdir().unwrap();
+    let o = Command::new(common::bin())
+        .env("HOME", home.path())
+        .env("NO_COLOR", "1")
+        .env("PATH", home.path())
+        .env_remove("RUST_BACKTRACE")
+        .env_remove("RUST_LIB_BACKTRACE")
+        .args(args)
+        .output()
+        .unwrap();
+    (
+        o.status.code().unwrap(),
+        String::from_utf8_lossy(&o.stderr).to_string(),
+        String::from_utf8_lossy(&o.stdout).to_string(),
+    )
+}
+
+fn os(s: &str) -> &std::ffi::OsStr {
+    std::ffi::OsStr::new(s)
+}
+
+#[test]
+fn repo_report_refuses_an_unreadable_root() {
+    if !permissions_bind() {
+        return;
+    }
+    let (_d, root) = tree();
+    let (status, stderr, stdout) = run(&[os("repo"), os("report"), os("--path"), root.as_os_str()]);
+    assert_eq!(status, 0, "control: {stderr}");
+    assert!(stdout.contains("\"totals\""), "control: a report was written");
+    let _restore = Restore(root.clone());
+    set_mode(&root, 0o000);
+    let (status, stderr, stdout) = run(&[os("repo"), os("report"), os("--path"), root.as_os_str()]);
+    assert_eq!(status, 1, "{stderr}");
+    assert!(stderr.contains("cannot read --path") && stderr.contains("cannot list it"), "{stderr}");
+    assert!(stdout.trim().is_empty(), "a report was written: {stdout}");
+}
+
+#[test]
+fn an_unreadable_helm_chart_directory_is_refused() {
+    if !permissions_bind() {
+        return;
+    }
+    let d = tempfile::tempdir().unwrap();
+    let chart = d.path().join("waybill-fixture-chart");
+    std::fs::create_dir(&chart).unwrap();
+    std::fs::write(chart.join("Chart.yaml"), "apiVersion: v2\nname: waybill-fixture-chart\nversion: 1.0.0\n").unwrap();
+    let out = d.path().join("o.json");
+    let target = format!("cyclonedx-json={}", out.display());
+    let args = |c: &Path| -> Vec<std::ffi::OsString> {
+        ["--offline", "sbom", "scan", "--helm-chart"]
+            .iter()
+            .map(|s| s.into())
+            .chain([c.as_os_str().to_owned(), "--output".into(), target.clone().into()])
+            .collect()
+    };
+    let call = |c: &Path| {
+        let a = args(c);
+        run(&a.iter().map(|s| s.as_os_str()).collect::<Vec<_>>())
+    };
+    let (status, stderr, _) = call(&chart);
+    assert_eq!(status, 0, "control: {stderr}");
+    assert!(out.is_file(), "control: the document was written");
+    std::fs::remove_file(&out).unwrap();
+    let _restore = Restore(chart.clone());
+    set_mode(&chart, 0o000);
+    let (status, stderr, _) = call(&chart);
+    assert_eq!(status, 1, "{stderr}");
+    assert!(stderr.contains("--helm-chart path") && stderr.contains("is not readable"), "{stderr}");
+    assert!(!out.exists(), "a document was written");
+}
+
+/// `--cmake-build-tree`'s errors are clap's (spec 1653), so it exits 2.
+#[test]
+fn an_unreadable_cmake_build_tree_is_refused() {
+    if !permissions_bind() {
+        return;
+    }
+    let (d, root) = tree();
+    let bt = d.path().join("waybill-fixture-build");
+    std::fs::create_dir(&bt).unwrap();
+    let out = d.path().join("o.json");
+    let target = format!("cyclonedx-json={}", out.display());
+    let call = || {
+        run(&[
+            os("--offline"),
+            os("sbom"),
+            os("scan"),
+            os("--path"),
+            root.as_os_str(),
+            os("--cmake-build-tree"),
+            bt.as_os_str(),
+            os("--output"),
+            os(&target),
+        ])
+    };
+    let (status, stderr, _) = call();
+    assert_eq!(status, 0, "control: {stderr}");
+    std::fs::remove_file(&out).unwrap();
+    let _restore = Restore(bt.clone());
+    set_mode(&bt, 0o000);
+    let (status, stderr, _) = call();
+    assert_eq!(status, 2, "{stderr}");
+    assert!(stderr.contains("is not readable"), "{stderr}");
+    assert!(!out.exists(), "a document was written");
+}

@@ -53,6 +53,10 @@ pub fn execute(cmd: RepoCommand) -> anyhow::Result<ExitCode> {
 fn run_report(args: ReportArgs) -> anyhow::Result<ExitCode> {
     let root = std::fs::canonicalize(&args.path)
         .map_err(|e| anyhow::anyhow!("cannot read --path {}: {e}", args.path.display()))?;
+    // Spec 1702 (#1879): a root the walk would see nothing in is refused,
+    // not reported as an empty repository.
+    crate::scan_fs::root_access::ensure_readable_dir(&root)
+        .map_err(|e| anyhow::anyhow!("cannot read --path {}: {e}", args.path.display()))?;
 
     let exclude_set =
         crate::scan_fs::package_db::exclude_path::ExclusionSet::from_iter(args.exclude_path.iter())

@@ -30,6 +30,7 @@ pub(crate) mod cmake_fetch_attach;
 pub(crate) mod cmake_link_attach;
 pub(crate) mod cmake_search_pair;
 pub(crate) mod file_tier;
+pub mod root_access;
 pub(crate) mod library_identity;
 pub(crate) mod inventory_evidence;
 pub(crate) mod lock_scope;

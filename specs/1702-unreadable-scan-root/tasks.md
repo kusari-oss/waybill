@@ -37,13 +37,13 @@ No source file under `waybill-cli/src` changes in this phase.
 **Goal**: `sbom scan --path` refuses a root the scan could see nothing in.
 **Independent test**: each unreadable case exits 1 with the error and writes no file. The controls are unchanged.
 
-- [ ] T005 [US1] `waybill-cli/src/scan_fs/root_access.rs`:
+- [X] T005 [US1] `waybill-cli/src/scan_fs/root_access.rs`:
   - add `ensure_readable_dir(path) -> Result<(), RootAccessError>`. It fails when `read_dir` fails, or when the first entry's `symlink_metadata` fails. An empty listable directory passes;
   - add `RootAccessError { path, operation, source }` with `Display`;
   - add unit tests `s1702_*`: a readable directory, an empty one, and on Unix modes 000, 444 and 111, each skipping as root;
   - declare the module in `waybill-cli/src/scan_fs/mod.rs`.
-- [ ] T006 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, call it right after the existing `--path` directory check. The error is "--path must be a readable directory: {path} ({reason})".
-- [ ] T007 [US1] Tests in `waybill-cli/tests/unreadable_scan_root.rs` (`#![cfg(unix)]`):
+- [X] T006 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, call it right after the existing `--path` directory check. The error is "--path must be a readable directory: {path} ({reason})".
+- [X] T007 [US1] Tests in `waybill-cli/tests/unreadable_scan_root.rs` (`#![cfg(unix)]`):
   - the three unreadable modes, and the symbolic link to one, each exit 1. Stderr contains "--path must be a readable directory:" and the path, and no output file exists;
   - the controls (555, the default, and an empty directory) write their documents;
   - the unreadable-subdirectory tree matches its baseline. This is the guard that the root check's first-entry test never rejects a partly unreadable tree, whose first entry may itself be the unreadable subdirectory (#1864);
@@ -53,8 +53,8 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 4: User Story 2 — every command that takes a scan root behaves the same (P2)
 
-- [ ] T008 [US2] In `waybill-cli/src/cli/report_cmd.rs`, call the check before `canonicalize`, worded "cannot read --path {path}: {reason}" (its existing style). Add tests in `waybill-cli/tests/unreadable_scan_root.rs`: a mode-000 root exits 1 with no output, and a readable control writes its report.
-- [ ] T009 [US2] For each other gap T003 found (`--helm-chart`, `--cmake-build-tree`), apply the same check at its existing validation in `waybill-cli/src/cli/scan_cmd.rs`, with a test. Or file it as its own issue with the reason, and record the issue number in `measurements/commands.md`.
+- [X] T008 [US2] In `waybill-cli/src/cli/report_cmd.rs`, call the check before `canonicalize`, worded "cannot read --path {path}: {reason}" (its existing style). Add tests in `waybill-cli/tests/unreadable_scan_root.rs`: a mode-000 root exits 1 with no output, and a readable control writes its report.
+- [X] T009 [US2] For each other gap T003 found (`--helm-chart`, `--cmake-build-tree`), apply the same check at its existing validation in `waybill-cli/src/cli/scan_cmd.rs`, with a test. Or file it as its own issue with the reason, and record the issue number in `measurements/commands.md`.
 
 ## Phase 5: Polish
 
