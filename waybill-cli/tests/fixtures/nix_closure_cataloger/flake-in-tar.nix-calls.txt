@@ -1,0 +1,8 @@
+config show --option allow-import-from-derivation false
+derivation show -r --option allow-import-from-derivation false <root>#packages.aarch64-darwin.default
+eval --impure --raw --expr builtins.currentSystem
+eval --impure --raw --expr builtins.currentSystem
+eval --json --option allow-import-from-derivation false --apply builtins.attrNames <root>#packages
+eval --json --option allow-import-from-derivation false --apply builtins.attrNames <root>#packages.aarch64-darwin
+eval --json --option allow-import-from-derivation false --apply d: if d.outputSpecified or false then { source = "output-specified"; outputs = [ d.outputName ]; } else { source = "outputs-to-install"; outputs = d.meta.outputsToInstall or null; } <root>#packages.aarch64-darwin.default
+path-info -r --json /nix/store/o-app

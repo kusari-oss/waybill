@@ -1,0 +1,1 @@
+waybill::cli::scan_cmd: nix-closure: degrading; --nix-closure was requested but no Nix closure components were added; the document contains only manifest-derived components. reason="tool-unusable" detail=`nix` is present but unusable: could not determine the host nix system: 

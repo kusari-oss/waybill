@@ -16,31 +16,31 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the environment (commit, toolchain, OS, nextest version, whether a real `nix` is on `PATH`, which must not be used) in `specs/1701-nix-tiers-catalogers/measurements/environment.md`
-- [ ] T002 Build the base-commit binaries (debug for baselines, release for timing); keep the release one as `target/release/waybill-base-1701` (noted in `measurements/environment.md`)
+- [X] T001 Record the environment (commit, toolchain, OS, nextest version, whether a real `nix` is on `PATH`, which must not be used) in `specs/1701-nix-tiers-catalogers/measurements/environment.md`
+- [X] T002 Build the base-commit binaries (debug for baselines, release for timing); keep the release one as `target/release/waybill-base-1701` (noted in `measurements/environment.md`)
 
 ## Phase 2: Foundational — measure and save baselines at the base commit (blocks every story)
 
 No source file under `waybill-cli/src` changes in this phase.
 
-- [ ] T003 [P] FR-001: write `measurements/inputs-outputs.md`.
+- [X] T003 [P] FR-001: write `measurements/inputs-outputs.md`.
   - Every input of the closure read (`scan_cmd.rs` 4816–4932) and where each value comes from: `--nix-closure`, `--nix-closure-attr`, `--nix-closure-timeout-secs`, `--nix-allow-ifd`, `--offline`, the host `nix`, `flake.lock`, the nixpkgs cache, and every environment variable read under `scan_fs/package_db/nix/closure/` and `nix/eval/`.
   - Every output, and every later use of `nix_closure`, `closure_policy`, `closure_ifd` and `closure_system` in `scan_cmd.rs`, by line, with the document rows each feeds (C184, C190, C204, C210, C211, C213, C214, C216, C217, C219 and the rest).
   - Whether the scan's `offline` parameter and `WAYBILL_OFFLINE` agree on every path into `execute`.
-- [ ] T004 [P] FR-002: write `measurements/span-steps.md`, research R1 made exact.
+- [X] T004 [P] FR-002: write `measurements/span-steps.md`, research R1 made exact.
   - Every step from 4816 to 5977, in order, with what it reads from earlier steps, what it writes, and its class (finding, pass, join, copy, configuration).
   - Check research R2 (the evaluation reads the components in hand) and R3 (the closure read reads nothing the scan produced between `scan_path` returning and 4840).
   - **Stop and report before any code if the closure read reads anything the scan produced.**
-- [ ] T005 [P] FR-003, FR-005: write `measurements/losses.md`.
+- [X] T005 [P] FR-003, FR-005: write `measurements/losses.md`.
   - **Predictions first**, then the check, for each closure degradation: not requested, `--offline`, no `nix`, preflight failure, IFD refused (with and without `--nix-allow-ifd`), a timeout, an evaluation error, a non-flake tree, and `--nix-closure-require-root-contents` with the root's contents missing. For each, give a stub tree that reaches it where the stub can, and record C190, the WARN, the exit status, `waybill:graph-completeness` and its reason, the compositions and C255.
   - Say whether any document claims something C190 contradicts. That would be found, not changed; file it.
   - The same table for the evaluation's (C180) and the Haskell pass's (C173) reasons, recorded only, since they do not move.
-- [ ] T006 [P] Check that `ClassifiedClosure`, `closure::Reason`, `NixEvaluationPolicy` and `IfdPolicyVerified` are `Send + Sync + 'static` (a compile-time assertion in a scratch test, not committed), and record the result in `measurements/inputs-outputs.md`. **Stop and report if one is not.**
-- [ ] T007 Search the existing closure suites (`waybill-cli/tests/closure_*.rs`, `nix_*`) and `tests/common/nix_stub.rs` for a reusable tree and stub behaviour for each case of T005 and User Story 1. List them in `measurements/baseline.md`, with every committed document that holds C184 or C190.
+- [X] T006 [P] Check that `ClassifiedClosure`, `closure::Reason`, `NixEvaluationPolicy` and `IfdPolicyVerified` are `Send + Sync + 'static` (a compile-time assertion in a scratch test, not committed), and record the result in `measurements/inputs-outputs.md`. **Stop and report if one is not.**
+- [X] T007 Search the existing closure suites (`waybill-cli/tests/closure_*.rs`, `nix_*`) and `tests/common/nix_stub.rs` for a reusable tree and stub behaviour for each case of T005 and User Story 1. List them in `measurements/baseline.md`, with every committed document that holds C184 or C190.
   - `NixStub` serves the closure (and the licence and meta evaluations) but not the `--nix-eval` package-set query.
   - That query's success path is answered by the hand-written stub in `tests/haskell_compiler_without_closure.rs` (`stub(answer)`, which prints the evaluation's JSON, `_waybill_compiler` included) and the one in `tests/nix_haskell_overlay_pins.rs`.
   - Record which stub serves each tree. For the `eval-and-closure` tree, a `NixStub` whose fallback answers the evaluation's query, or a stub combining both. If no stub can reach a tree, list it with the reason.
-- [ ] T008 Write the scan helper (rules above) and trees through `NixStub` in `waybill-cli/tests/nix_closure_cataloger.rs`, with an update switch that saves to `waybill-cli/tests/fixtures/nix_closure_cataloger/`. Trees:
+- [X] T008 Write the scan helper (rules above) and trees through `NixStub` in `waybill-cli/tests/nix_closure_cataloger.rs`, with an update switch that saves to `waybill-cli/tests/fixtures/nix_closure_cataloger/`. Trees:
   - `no-flags`, `eval-only`, `closure-only`, `eval-and-closure`;
   - `closure-ifd-allowed`, `closure-ifd-refused`;
   - each degradation of T005 the stub reaches;
@@ -48,8 +48,8 @@ No source file under `waybill-cli/src` changes in this phase.
   - `offline-closure`;
   - `require-root-contents-missing` (its error and status);
   - `flake-in-tar`: a tar holding a flake and a `flake.lock`, scanned with `--nix-closure`, recording how many times the stub was invoked.
-- [ ] T009 FR-006: save the baselines at the base commit, re-run without the update switch, and write `measurements/baseline.md` (trees, masks, what each shows). Three scans of each tree must be identical, and the three formats must hold the same packages.
-- [ ] T010 [P] FR-006: write `measurements/timing.sh` for a full `--nix-closure` scan through a stub `nix` that serves a captured corpus closure.
+- [X] T009 FR-006: save the baselines at the base commit, re-run without the update switch, and write `measurements/baseline.md` (trees, masks, what each shows). Three scans of each tree must be identical, and the three formats must hold the same packages.
+- [X] T010 [P] FR-006: write `measurements/timing.sh` for a full `--nix-closure` scan through a stub `nix` that serves a captured corpus closure.
   - **The capture**: the `nix derivation show -r …#packages.x86_64-linux.default` output of a `nix-closure-*` target, captured in CI by a branch-only `public-corpus` step (as spec 1503's run 43629708718 did; recapture if that artifact has expired). It is kept in the scratch directory, not committed.
   - **The stub**: the pattern of `tests/closure_members.rs::stub_script`:
     - `builtins.currentSystem` answers `x86_64-linux`;
@@ -61,11 +61,11 @@ No source file under `waybill-cli/src` changes in this phase.
   - **The flags**: `--nix-closure --nix-closure-attr default --no-deps-dev --no-clearly-defined`, never `--offline` (it refuses the tier), with `WAYBILL_HACKAGE_URL=http://127.0.0.1:9` and `WAYBILL_NIXPKGS_CACHE` set to a seeded empty cache.
   - **The runs**: base against base, five alternating runs; record minimum, median and maximum in `measurements/timing.md`.
   - **The `nix` calls**: the stub also logs every `nix` invocation; save the base's log, so T032 can show that the branch makes the same `nix` calls.
-- [ ] T011 Write `measurements/predictions.md` before any code.
+- [X] T011 Write `measurements/predictions.md` before any code.
   - **Byte-identical:** every baseline, every closure suite's expectation, the format goldens and the corpus goldens.
   - **Changed:** only the order of log lines; the closure's INFO and WARN lines are now printed from inside the scan.
   - **The `flake-in-tar` tree:** the stub is invoked the same number of times as at the base.
-- [ ] T012 Commit phase 2 (baselines, measurements, predictions) with no source change.
+- [X] T012 Commit phase 2 (baselines, measurements, predictions) with no source change.
 
 **Checkpoint**: the closure read reads nothing the scan produced; the closure's types can be a fact; every change is predicted.
 

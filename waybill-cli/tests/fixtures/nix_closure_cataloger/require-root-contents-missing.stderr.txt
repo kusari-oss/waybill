@@ -1,0 +1,1 @@
+Error: --nix-closure-require-root-contents: the closure root `waybill-fixture-app 2.0` could not be read (absent). Its built output must be present in the nix store; build or fetch it first. Nothing was written.

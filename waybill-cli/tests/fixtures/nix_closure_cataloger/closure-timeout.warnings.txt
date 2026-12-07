@@ -1,0 +1,1 @@
+waybill::cli::scan_cmd: nix-closure: degrading; --nix-closure was requested but no Nix closure components were added; the document contains only manifest-derived components. reason="budget-exceeded" detail=evaluation exceeded its 1s budget
