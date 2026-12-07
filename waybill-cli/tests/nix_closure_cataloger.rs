@@ -233,7 +233,11 @@ fn scan(root: &Path, nix: Nix, extra: &[&str]) -> Run {
     };
     let mut masks = Vec::new();
     for (path, name) in [
-        (std::fs::canonicalize(root).unwrap(), "<root>"),
+        // The two spellings of the root are told apart, so a change in which
+        // one is handed to `nix` shows in the call logs (spec 1701: the
+        // scan's own root is canonical, the closure has always been given
+        // the root as the operator gave it).
+        (std::fs::canonicalize(root).unwrap(), "<root-real>"),
         (root.to_path_buf(), "<root>"),
         (std::fs::canonicalize(cache.path()).unwrap(), "<cache>"),
         (cache.path().to_path_buf(), "<cache>"),
@@ -521,7 +525,7 @@ fn an_archive_members_scan_runs_no_closure() {
     let (_d, root) = tree(flake_in_tar_tree);
     let run = scan(&root, Nix::Stub(SERVE), &["--nix-closure"]);
     let shows: Vec<&String> = run.calls.iter().filter(|c| c.starts_with("derivation show")).collect();
-    assert!(shows.iter().all(|c| c.contains("<root>#")), "{shows:?}");
+    assert!(shows.iter().all(|c| c.contains("<root>#") || c.contains("<root-real>#")), "{shows:?}");
     assert!(run.calls.iter().all(|c| !c.contains("<archives>")), "a member ran nix: {:?}", run.calls);
     // Control: the member's manifest was read, so the archive was opened.
     assert!(
