@@ -12,13 +12,13 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base-commit release binary as `target/release/waybill-base-1702`. Record the environment (commit, toolchain, OS, effective user id, and whether that user can list a mode-000 directory) in `specs/1702-unreadable-scan-root/measurements/environment.md`
+- [X] T001 Build the base-commit release binary as `target/release/waybill-base-1702`. Record the environment (commit, toolchain, OS, effective user id, and whether that user can list a mode-000 directory) in `specs/1702-unreadable-scan-root/measurements/environment.md`
 
 ## Phase 2: Foundational — measure at the base commit (blocks every story)
 
 No source file under `waybill-cli/src` changes in this phase.
 
-- [ ] T002 FR-001, FR-002: write `measurements/modes.md`.
+- [X] T002 FR-001, FR-002: write `measurements/modes.md`.
   - Write research R2's predictions first.
   - Then scan with the base binary a root holding a `requirements.txt` at mode 000, 444, 111 and 555, plus:
     - a readable root whose only subdirectory is mode 000;
@@ -27,10 +27,10 @@ No source file under `waybill-cli/src` changes in this phase.
     - an empty directory at mode 444.
   - For each, record the exit status, the component count, `waybill:graph-completeness`, the WARN lines, and whether the document was written. Also record what `read_dir` and the first entry's `symlink_metadata` return.
   - State which cases count as unreadable, and why.
-- [ ] T003 FR-003: write `measurements/commands.md`.
+- [X] T003 FR-003: write `measurements/commands.md`.
   - Search `waybill-cli/src/cli/` for every option that takes a directory to scan, and add any to the list: `sbom scan --path`, `repo report --path`, `--image`, `--helm-chart`, `--cmake-build-tree`, the archive descent's members.
   - For each, measure with the base binary whether a mode-000 directory gives a quiet empty result, and record the verdict.
-- [ ] T004 Save the baseline of the unreadable-subdirectory tree (three formats, warnings, status) at the base source, through `waybill-cli/tests/unreadable_scan_root.rs` with an update switch, in `waybill-cli/tests/fixtures/unreadable_scan_root/`. Commit phase 2 with no source change.
+- [X] T004 Save the baseline of the unreadable-subdirectory tree (three formats, warnings, status) at the base source, through `waybill-cli/tests/unreadable_scan_root.rs` with an update switch, in `waybill-cli/tests/fixtures/unreadable_scan_root/`. Commit phase 2 with no source change.
 
 ## Phase 3: User Story 1 — a scan of an unreadable directory fails instead of claiming completeness (P1)
 
