@@ -876,8 +876,16 @@ pub(crate) static READ: crate::scan_fs::catalog::facts::FactDecl<ClosureRead> =
         to_json: None,
     };
 
-/// The nixpkgs revision `flake.lock` pins, for the closure's declared
-/// licences. `None` without a lock or a pinned nixpkgs.
+/// The nixpkgs revision `flake.lock` pins, for the milestone-1281 license
+/// lookup.
+///
+/// Reads the lockfile and nothing else — deliberately not
+/// `load_package_set`, which also retrieves the Haskell package set and would
+/// turn a license lookup into a fetch. Every failure is `None`: a repository
+/// without a pinned nixpkgs is a repository whose closure is emitted
+/// unlicensed, which is the pre-milestone-1281 behaviour rather than an error.
+///
+/// Spec 1701: moved here from the scan command with the closure read.
 pub(crate) fn nixpkgs_revision_for_licenses(root: &Path) -> Option<String> {
     use crate::scan_fs::package_db::nix;
     let lock = root.join("flake.lock");

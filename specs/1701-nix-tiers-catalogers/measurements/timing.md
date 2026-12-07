@@ -13,6 +13,17 @@
 
 `nix` calls: A 87, B 87, identical as multisets.
 
-## Base against branch
+## Base against branch (T032)
 
-(T032)
+The branch's release build is B; the base is A. Load average about 6.6 to 7.0, so each comparison is within one alternating run.
+
+| Run | A (base) | B | B's median in A's range? |
+|---|---|---|---|
+| base vs branch | 0.612 / 0.618 / 0.624 | 0.599 / **0.614** / 0.661 | yes |
+| base vs base, same conditions | 0.601 / 0.612 / 0.624 | 0.588 / 0.606 / 0.620 | (spread) |
+
+Min / median / max seconds, n = 5.
+
+**`nix` calls:** base 87, branch 87, identical as multisets. Moving the read gives `nix` neither more work nor different work.
+
+**FR-013 holds.**

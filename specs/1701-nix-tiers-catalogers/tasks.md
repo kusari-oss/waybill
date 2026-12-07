@@ -120,7 +120,7 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 7: Polish
 
-- [ ] T027 Mutations in `measurements/mutate.py`, results in `measurements/mutations.md`. Every survivor gets a test or a written reason.
+- [X] T027 Mutations in `measurements/mutate.py`, results in `measurements/mutations.md`. Every survivor gets a test or a written reason.
   - the cataloger returns no fact;
   - it returns the result as not requested;
   - it ignores `requested`;
@@ -136,12 +136,12 @@ No source file under `waybill-cli/src` changes in this phase.
   - the policy is not returned;
   - the merge keeps a member's closure;
   - the scan command calls `closure::resolve` directly again.
-- [ ] T028 [P] Update `docs/architecture/scanning.md` (the closure read is a cataloger; the evaluation and the closure's join are passes) and spec 1689's contract table (no change unless a member is added)
-- [ ] T029 [P] Add the `CHANGELOG.md` entry under `[Unreleased]`
-- [ ] T030 [P] Add the `CLAUDE.md` "Recent Changes" line by hand (do not run `update-agent-context.sh`)
-- [ ] T031 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
-- [ ] T032 Release timing on the branch: run `measurements/timing.sh` base against branch, judged within one alternating run, with a base-against-base run in the same conditions if the host is loaded (spec 1700's lesson). Diff the branch's logged `nix` calls against the base's; they must be the same calls, in the same multiset. Record both results in `measurements/timing.md`.
-- [ ] T033 Privacy check of every added line and file name; no host path in a committed file; `git diff f61f95c1 -- Cargo.lock '*Cargo.toml'` must be empty
+- [X] T028 [P] Update `docs/architecture/scanning.md` (the closure read is a cataloger; the evaluation and the closure's join are passes) and spec 1689's contract table (no change unless a member is added)
+- [X] T029 [P] Add the `CHANGELOG.md` entry under `[Unreleased]`
+- [X] T030 [P] Add the `CLAUDE.md` "Recent Changes" line by hand (do not run `update-agent-context.sh`)
+- [X] T031 Run `cargo clippy --workspace --all-targets` and `./scripts/check-walker-audit.sh`
+- [X] T032 Release timing on the branch: run `measurements/timing.sh` base against branch, judged within one alternating run, with a base-against-base run in the same conditions if the host is loaded (spec 1700's lesson). Diff the branch's logged `nix` calls against the base's; they must be the same calls, in the same multiset. Record both results in `measurements/timing.md`.
+- [X] T033 Privacy check of every added line and file name; no host path in a committed file; `git diff f61f95c1 -- Cargo.lock '*Cargo.toml'` must be empty
 - [ ] T034 Run the gate, `./scripts/gate.sh` with both `--expect` patterns, and read `target/gate/prepr.log`
 - [ ] T035 Open the PR (Refs #1483) and wait for every CI lane. On a failure, read every failing test's diff before changing anything.
 - [ ] T036 Corpus: `gh workflow run public-corpus.yml -f branch=1701-nix-tiers-catalogers -f regen_goldens=true`.

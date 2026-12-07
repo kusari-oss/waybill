@@ -441,6 +441,7 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 ///   occurrences. When false, fall back to a microsecond-cost hash of
 ///   the dpkg-provided `.md5sums` file content (no per-file detail).
 ///   Ignored when `read_package_db` is false.
+///
 /// Spec 1701: production scans go through [`scan`] and [`ScanRequest`]
 /// (`scan_path_with`); this keeps the positional form for unit tests.
 #[cfg(test)]

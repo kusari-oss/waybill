@@ -11229,15 +11229,6 @@ mod tests {
     }
 }
 
-/// The nixpkgs revision `flake.lock` pins, for the milestone-1281 license
-/// lookup.
-///
-/// Reads the lockfile and nothing else — deliberately not
-/// `load_package_set`, which also retrieves the Haskell package set and would
-/// turn a license lookup into a fetch. Every failure is `None`: a repository
-/// without a pinned nixpkgs is a repository whose closure is emitted
-/// unlicensed, which is the pre-milestone-1281 behaviour rather than an error.
-
 /// Milestone 1366 (#1365) — the ecosystem identity pass.
 ///
 /// These drive [`run_closure_ecosystem_identity`] directly rather than the
