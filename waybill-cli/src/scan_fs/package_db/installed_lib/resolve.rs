@@ -372,6 +372,89 @@ pub(crate) fn add_file_package_edges(
     Some(out)
 }
 
+/// Spec 1705 FR-011 (#1820): C259, why a bundled tree beside an installed
+/// record of the same name was not joined to it.
+pub(crate) const ANN_BUNDLED_CANDIDATE: &str = "waybill:bundled-candidate";
+
+/// Spec 1705: what [`join_bundled`] did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct BundledOutcome {
+    pub(crate) joined: usize,
+    pub(crate) candidates: usize,
+}
+
+/// Spec 1705 FR-011 (#1820): a bundled tree (spec 1534) beside an installed
+/// record of the same name joins it only on evidence beyond the name. The
+/// evidence measured to hold is the record listing the container file: the
+/// tree is then the package's own source (`flatc` is built from
+/// flatbuffers' tree, and flatbuffers' exported target names it), the
+/// nested component goes, and the record's C227 lists the container with
+/// `"bundled": true`. Otherwise the tree stays versionless and records the
+/// candidate and why it was not joined: `container-not-listed`, or
+/// `several-records` when same-named records disagree on the version
+/// (`measurements/bundled.md`).
+pub(crate) fn join_bundled(entries: &mut Vec<PackageDbEntry>, scan_root: &Path) -> BundledOutcome {
+    let mut out = BundledOutcome::default();
+    let mut records: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (i, e) in entries.iter().enumerate() {
+        let mech = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str());
+        if e.binary_class.is_none()
+            && e.parent_purl.is_none()
+            && matches!(mech, Some(m) if m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism())
+        {
+            records.entry(e.name.as_str()).or_default().push(i);
+        }
+    }
+    let mut join_into: Vec<(usize, usize)> = Vec::new();
+    let mut candidate: Vec<(usize, serde_json::Value)> = Vec::new();
+    for (i, e) in entries.iter().enumerate() {
+        if e.evidence_kind.as_deref() != Some("embedded-source-path") || e.parent_purl.is_none() {
+            continue;
+        }
+        let Some(recs) = records.get(e.name.as_str()) else { continue };
+        let purls: BTreeSet<&str> = recs.iter().map(|r| entries[*r].purl.as_str()).collect();
+        if purls.len() > 1 {
+            candidate.push((i, serde_json::json!({ "candidates": purls, "reason": "several-records" })));
+            continue;
+        }
+        match recs.iter().find(|r| entries[**r].extra_source_paths.contains(&e.source_path)) {
+            Some(r) => join_into.push((i, *r)),
+            None => candidate.push((i, serde_json::json!({ "candidates": purls, "reason": "container-not-listed" }))),
+        }
+    }
+    for (i, v) in candidate {
+        entries[i].extra_annotations.insert(ANN_BUNDLED_CANDIDATE.to_string(), v);
+        out.candidates += 1;
+    }
+    let mut remove: BTreeSet<usize> = BTreeSet::new();
+    for (i, r) in join_into {
+        let rel = location::relative_to_root(Path::new(&entries[i].source_path), scan_root)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| entries[i].source_path.clone());
+        let mut list: Vec<serde_json::Value> = entries[r]
+            .extra_annotations
+            .get(EMBEDDED_PATH_BINARIES)
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let item = serde_json::json!({ "bundled": true, "path": rel });
+        if !list.contains(&item) {
+            list.push(item);
+        }
+        list.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()).then(a.to_string().cmp(&b.to_string())));
+        entries[r].extra_annotations.insert(EMBEDDED_PATH_BINARIES.to_string(), serde_json::Value::Array(list));
+        remove.insert(i);
+        out.joined += 1;
+    }
+    for i in remove.iter().rev() {
+        entries.remove(*i);
+    }
+    if out.joined + out.candidates > 0 {
+        tracing::info!(joined = out.joined, candidates = out.candidates, "bundled trees beside a same-named record (spec 1705)");
+    }
+    out
+}
+
 /// Spec 1534 (#1532, data-model "Attribution"): attach each binary file
 /// component whose compiled-source paths name versioned package(s) to those
 /// packages' records. A binary already in some record's evidence (#1531 name

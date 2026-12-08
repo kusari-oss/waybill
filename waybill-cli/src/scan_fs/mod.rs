@@ -887,6 +887,9 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // and records above. Nothing happens without the manifest.
             package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
             installed_library_coverage = coverage.map(|c| c.wire());
+            // Spec 1705 (#1820): a bundled tree joins a same-named record
+            // only when the record lists the binary it is compiled into.
+            package_db::installed_lib::resolve::join_bundled(&mut db_entries, root);
             // Spec 1536 (#1567): each binary only a `RECORD` claims goes under
             // its package, with its identifications and edges (C230).
             python_owned_binaries =

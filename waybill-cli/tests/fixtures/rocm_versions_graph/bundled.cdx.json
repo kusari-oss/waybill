@@ -95,6 +95,10 @@
             {
               "name": "waybill:confidence",
               "value": "heuristic"
+            },
+            {
+              "name": "waybill:bundled-candidate",
+              "value": "{\"candidates\":[\"pkg:generic/waybill-fixture-proto@31.1.0\"],\"reason\":\"container-not-listed\"}"
             }
           ],
           "purl": "pkg:generic/waybill-fixture-proto",

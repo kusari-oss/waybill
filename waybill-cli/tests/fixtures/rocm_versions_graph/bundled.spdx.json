@@ -289,6 +289,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/libwaybill-fixture-rdc.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:bundled-candidate\",\"value\":{\"candidates\":[\"pkg:generic/waybill-fixture-proto@31.1.0\"],\"reason\":\"container-not-listed\"}}"
         }
       ],
       "downloadLocation": "NOASSERTION",

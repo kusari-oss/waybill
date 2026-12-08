@@ -693,3 +693,46 @@ fn s1705_us5_a_tree_also_shipped_in_a_product_library_keeps_no_scope() {
         assert!(c.get("scope").is_none(), "{c}");
     }
 }
+
+/// US4 (#1820): a bundled tree joins a same-named record only when the
+/// record lists the binary it is compiled into; otherwise the candidate and
+/// the reason are recorded, in all three formats.
+#[test]
+fn s1705_us4_a_bundled_tree_joins_only_on_evidence() {
+    // Not listed: the candidate is recorded.
+    let (_dir, root) = tree(bundled_tree);
+    let run = scan(&root, &[]);
+    let copy = cdx_component(&run, "pkg:generic/waybill-fixture-proto");
+    let nested: Vec<&&Value> = copy.iter().filter(|c| c.get("version").is_none()).collect();
+    assert_eq!(nested.len(), 1);
+    let cand: Value = serde_json::from_str(property(nested[0], "waybill:bundled-candidate").unwrap()).unwrap();
+    assert_eq!(cand, serde_json::json!({"candidates": ["pkg:generic/waybill-fixture-proto@31.1.0"], "reason": "container-not-listed"}));
+    for doc in [&run.spdx, &run.spdx3] {
+        assert!(doc.to_string().contains("container-not-listed"), "the candidate in every format");
+    }
+
+    // Listed: the record's own library, built from the tree. Joined.
+    let (_dir, root) = tree(|r: &Path| {
+        let dir = format!("{SDK}/lib/cmake/waybill-fixture-proto");
+        cmake_version(r, &dir, "waybill-fixture-proto", "31.1.0");
+        exported_target(r, &dir, "waybill-fixture-proto", "wf::proto", "lib/libwaybill-fixture-pb.so.31");
+        lib(r, &format!("{SDK}/lib/libwaybill-fixture-pb.so.31"), "libwaybill-fixture-pb.so.31", &["/w/proto/third_party/waybill-fixture-proto/src/m.cc"]);
+    });
+    let run = scan(&root, &[]);
+    let all = cdx_component(&run, "pkg:generic/waybill-fixture-proto");
+    assert_eq!(all.len(), 1, "the nested copy joined the record");
+    let c227: Value = serde_json::from_str(property(all[0], "waybill:embedded-path-binaries").unwrap()).unwrap();
+    assert_eq!(c227, serde_json::json!([{"bundled": true, "path": "opt/sdk/lib/libwaybill-fixture-pb.so.31"}]));
+
+    // Two same-named records with different versions: a candidate of both.
+    let (_dir, root) = tree(|r: &Path| {
+        bundled_tree(r);
+        text(r, &format!("{SDK}/lib/pkgconfig/waybill-fixture-proto.pc"), "Version: 52.0.0\n");
+    });
+    let run = scan(&root, &[]);
+    let nested: Vec<&Value> =
+        cdx_component(&run, "pkg:generic/waybill-fixture-proto").into_iter().filter(|c| c.get("version").is_none()).collect();
+    let cand: Value = serde_json::from_str(property(nested[0], "waybill:bundled-candidate").unwrap()).unwrap();
+    assert_eq!(cand["reason"], "several-records");
+    assert_eq!(cand["candidates"].as_array().unwrap().len(), 2);
+}

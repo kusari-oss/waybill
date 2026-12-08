@@ -230,6 +230,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5GUIIRMSOOXJFQGV",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:bundled-candidate\",\"value\":{\"candidates\":[\"pkg:generic/waybill-fixture-proto@31.1.0\"],\"reason\":\"container-not-listed\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7PF477U6332ZPA5X",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5P4RIHJ63RQNJ3BZ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":4,\\\"with_candidates\\\":0}\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
