@@ -116,7 +116,7 @@ No source file under `waybill-cli/src` changes in this phase.
   - `CHANGELOG.md`;
   - CLAUDE.md's Recent Changes entry, by hand.
 - [x] T025 The pre-PR gate through `scripts/gate.sh` with both `--expect` patterns (it includes the mapping-catalog gate in the `waybill` lib target, which fails on a mapping row without extractors), and `git diff 0328ccb0 -- Cargo.lock '*/Cargo.toml'` empty.
-- [ ] T026 Open the PR: the attribution line, issues #1541 #1894 #1820 #1893 named (`Refs` for any part not fully done), every golden change listed with its reason, and the ROCm counts before and after. Get CI green, reading every job's conclusion.
+- [x] T026 Open the PR: the attribution line, issues #1541 #1894 #1820 #1893 named (`Refs` for any part not fully done), every golden change listed with its reason, and the ROCm counts before and after. Get CI green, reading every job's conclusion.
 - [ ] T027 Corpus: `gh workflow run public-corpus.yml -f branch=1705-rocm-versions-graph -f regen_goldens=true`. Check the `scanned commit:` line. Every changed golden must be in `measurements/goldens.md`, and any other change is investigated before merging.
 
 ## Dependencies

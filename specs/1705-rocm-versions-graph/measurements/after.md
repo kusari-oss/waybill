@@ -39,3 +39,18 @@ Run [47983310033](https://github.com/kusari-sandbox/waybill-fixture-therock-sdk/
 
 - **Libraries:** unchanged (no manifest, no records).
 - **Devel:** 1 file → package edge, 1 bundled tree joined (`flatbuffers` in `flatc`). Its binaries are inside `_devel.tar`, so the census reads none on disk.
+
+## At the PR's head
+
+Run [47987877265](https://github.com/kusari-sandbox/waybill-fixture-therock-sdk/actions/runs/47987877265): waybill `a9a34131` against `0328ccb0`, fixture commit `69368c9` (adds the per-file report for files several packages list).
+
+| SDK | `b501c243` | `a9a34131` |
+|---|---|---|
+| `libamdhip64.so.7.14.60850-1b2a555677` (886 incoming linkage edges) | edges inferred from counts | **depends on `hip@7.14.60850` and `hip-lang@7.14.60850`**, read from the document |
+| renamed libraries listed by a record, with an edge | 22 of 23 | **23 of 23** |
+| versionless upstream names (`therock-sysdeps`) | 1 (`zlib`, the bug) | **0** |
+| everything else in the SDK table above | | unchanged |
+
+The core wheel is unchanged from the first after-run: 12 pinned, `no-versioned-match` 26, 20 names.
+
+`amdsmitst` is listed by `amd_smi` and `rocm_smi` at different versions and gets no edge. It is attributed through embedded paths, which FR-010 leaves out, so C225 `ambiguous` stays 0.
