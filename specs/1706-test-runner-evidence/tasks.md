@@ -14,7 +14,7 @@
 ## Phase 1: Setup
 
 - [ ] T001 Build the base binary from a worktree at `dee52f9a` as `target/release/waybill-base-1706`. Record commit, toolchain and host in `specs/1706-test-runner-evidence/measurements/environment.md`.
-- [ ] T002 In the fixture repository, add `census/candidates_1706.py` and `.github/workflows/census-1706.yml`, `job: candidates` (research R3). It finds candidate trees and pins each by URL, version and sha256 in the report:
+- [ ] T002 (a push to the public fixture repository's `main`, as for every earlier census) In the fixture repository, add `census/candidates_1706.py` and `.github/workflows/census-1706.yml`, `job: candidates` (research R3). It finds candidate trees and pins each by URL, version and sha256 in the report:
   - Ubuntu 24.04 `Contents-amd64` (snapshot date pinned): packages with programs under `/usr/libexec/installed-tests/` or named `*-tests`;
   - conda-forge `repodata.json` (date pinned);
   - PyPI wheels listing native test or benchmark programs;
@@ -27,7 +27,11 @@
   - per framework, the runner evidence found: imported symbols, defined dynamic symbols, defined `.symtab` symbols, framework strings, a compiled-in framework tree (from waybill's document);
   - program or library;
   - what links it;
-  - whether waybill at the scanned ref already scopes it, and how.
+  - whether waybill at the scanned ref already scopes it, and how;
+  - whether a `.symtab` is present;
+  - its ground-truth label (FR-003): test, benchmark, product or unknown, from provenance only. Control trees are product; `installed-tests` directories and `*-tests` packages are test; spec 1533's declarations are test; ROCm's #1896 programs are labelled from their CTest or packaging evidence where it exists, else unknown.
+
+  Mach-O and PE files are counted, and read only through waybill's document (research R3).
 
   It writes a JSON report and a step summary, and is checked locally on synthetic trees before it is pushed.
 
@@ -36,7 +40,7 @@
 No source file under `waybill-cli/src` changes in this phase.
 
 - [ ] T004 Write the predictions for the candidate census in `measurements/candidates.md`, dispatch `job: candidates`, and record what it found.
-- [ ] T005 From T004, keep at least four non-ROCm trees from at least three projects (SC-004), each pinned. Record why each was kept and why the others were not. **If fewer than two non-ROCm projects qualify, stop and report:** no rule can satisfy SC-004.
+- [ ] T005 From T004, keep at least four non-ROCm trees from at least three projects (SC-004), each pinned. Record why each was kept and why the others were not, and whether any real product with a self-test mode was found. If none was, write so in `candidates.md`: that case is then covered only by T009's synthetic fixture, and the PR says so. **If fewer than two non-ROCm projects qualify, stop and report:** no rule can satisfy SC-004.
 - [ ] T006 Write predictions in `measurements/baseline.md`, then dispatch `job: evidence` at `waybill_ref=dee52f9a` on the ROCm SDK, T005's trees and the controls. Record the measured counts per tree beside the predictions, held or failed, with run IDs.
 - [ ] T007 Write `measurements/rule.md` (FR-004, FR-006). For each candidate rule, its coverage of the payload per tree and its false positives per control. The candidates include:
   - (a) a program importing or defining a framework's runner;
@@ -44,7 +48,7 @@ No source file under `waybill-cli/src` changes in this phase.
   - (c) a program with a compiled-in framework tree and runner evidence;
   - (d) each framework-library signal (US3).
 
-  Choose the rule with zero control false positives and the most coverage, held on at least two non-ROCm projects. **If none is clean, stop** (FR-009): the PR is the census, C226 candidates and this record.
+  Coverage and false positives are counted against T003's ground-truth labels only (`unknown` counts toward neither). Choose the rule with zero false positives and the most coverage, held on at least two non-ROCm projects. **If none is clean, stop** (FR-009): the PR is the census, C226 candidates and this record.
 - [ ] T008 Write `measurements/goldens.md`: the format and corpus goldens predicted to change, with reasons, found by searching the committed documents for files with the chosen rule's evidence.
 - [ ] T009 Synthetic trees and their base baselines in `waybill-cli/tests/fixtures/test_runner_evidence/`, through `waybill-cli/tests/test_runner_evidence.rs` (update switch `WAYBILL_UPDATE_TEST_RUNNER_EVIDENCE`). Commit with no source change. The trees, each built from synthetic ELF files carrying the evidence T007 adopted:
   - a googletest test program;
@@ -64,7 +68,8 @@ No source file under `waybill-cli/src` changes in this phase.
 - [ ] T013 [US2] `waybill-cli/src/scan_fs/test_scope.rs`:
   - the rule, applied to every binary file component with adopted evidence that nothing scoped already and no OS package owns, regardless of `installed_tree` (FR-013, FR-014);
   - new `TestRule` variants with C62 `test-runner` and `benchmark-runner`;
-  - C226 `scoped` keys, and `runner-evidence` per framework with reasons not scoped.
+  - C226 `scoped` keys, and `runner-evidence` per framework with reasons not scoped;
+  - C226 present when a declaration was read **or** any file had runner evidence, absent otherwise (FR-008). A test covers a tree with runner evidence and no declaration.
 - [ ] T014 [US2] Docs: C62 and C226 in `docs/reference/sbom-format-mapping.md`; the parity extractors are unchanged (existing rows).
 - [ ] T015 [US2] Tests in `waybill-cli/tests/test_runner_evidence.rs`:
   - each framework's program is test or benchmark scoped in all three formats, with its derivation;

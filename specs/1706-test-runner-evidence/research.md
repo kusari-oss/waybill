@@ -47,6 +47,8 @@ A candidate census in the fixture repository's CI, recorded in `measurements/can
 
 At least four non-ROCm trees from at least three projects are kept (FR-002, SC-004).
 
+**Mach-O and PE.** The census reads symbols through `readelf` and the Python standard library, so it reads ELF. Homebrew bottles (Mach-O) are used only to find candidates unless one is read through waybill's own document; otherwise the rule is adopted for ELF only, and the record says so.
+
 **Controls** (products by construction):
 - googletest built and installed from its release tarball;
 - Ubuntu `libgtest-dev`, `libbenchmark-dev`, `libbenchmark-tools`, `catch2`, `doctest-dev`;

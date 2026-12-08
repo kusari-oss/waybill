@@ -38,19 +38,19 @@ An SBOM consumer needs to know whether a rule that scopes programs as test would
 
 ---
 
-### User Story 2 - A program whose entry is a test or benchmark runner is test payload (Priority: P1)
+### User Story 2 - A program carrying a test or benchmark framework's runner is test payload (Priority: P1)
 
 An SBOM consumer filtering what ships (`--exclude-scope test`, or CycloneDX `scope: excluded`) gets a document in which a shipped test or benchmark program is test, in any project, with the evidence recorded, and in which no product is.
 
 **Why this priority**: It closes #1896 in a way that holds for every project, and through spec 1705 it makes the frameworks compiled into those programs test as well.
 
-**Independent Test**: Synthetic installed trees. A program whose `main` comes from a test framework's runner is test-scoped with the new derivation. A product program that only links a framework library, or carries test code it never runs as its entry, is not. Neither is the framework's own library shipped as a product.
+**Independent Test**: Synthetic trees. A program carrying the runner evidence the adopted rule requires is test-scoped with the new derivation. A product program that does not meet the rule (for example, one linking a framework for a self-test mode, if the measurement shows the rule tells them apart) is not. Neither is the framework's own library shipped as a product.
 
 **Acceptance Scenarios**:
 
-1. **Given** an installed tree with a program whose entry is a test framework's runner, and no declaration naming it, **When** it is scanned, **Then** it is test-scoped in all three formats, with a C62 derivation naming the evidence, and C226 counts it per rule and per framework.
+1. **Given** a tree with a program carrying the runner evidence the adopted rule requires, and no declaration naming it, **When** it is scanned, **Then** it is test-scoped in all three formats, with a C62 derivation naming the evidence, and C226 counts it per rule and per framework.
 2. **Given** a control tree that ships a test or benchmark framework as a product (its libraries, headers, and any tools of its own), **When** it is scanned, **Then** nothing in it is scoped by this feature.
-3. **Given** a product tool whose name contains `test` or `bench`, or which links a framework for a self-test mode, but whose entry is its own, **When** it is scanned, **Then** it is not scoped by this feature.
+3. **Given** a product tool whose name contains `test` or `bench`, or which links a framework for a self-test mode, **When** it is scanned, **Then** it is not scoped by this feature.
 4. **Given** the ROCm SDK, **When** it is scanned, **Then** googletest becomes test in all three formats through spec 1705's every-copy rule, **if and only if** its last runtime copies were in programs this feature scopes.
 
 ---
@@ -92,19 +92,21 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
   - at least four installed trees from other projects that ship test or benchmark programs, chosen from a recorded census of candidates (Debian or Ubuntu packages, container images, conda environments, Homebrew bottles) whose contents link or embed a test or benchmark framework;
   - (a Debian or Ubuntu candidate is measured as its extracted contents, with no package database: inside an image the same files are out of scope under FR-014);
   - control trees shipping the frameworks as products: googletest's own install, `libgtest-dev`, `libbenchmark-dev`, and Catch2 and doctest packages;
-  - product tools whose names contain `test` or `bench`, or which link a framework for a self-test mode.
+  - product tools whose names contain `test` or `bench`, or which link a framework for a self-test mode. **If the candidate census finds no real self-test product, the record says so,** the self-test case is checked only by a synthetic fixture, and the PR and `after.md` name that gap.
 - **FR-003**: For every executable and shared library, the census MUST record:
   - each framework's runner evidence, defined or imported: googletest, Catch2, doctest, Boost.Test, cmocka, Unity, Google Benchmark, and any framework the candidate census finds;
   - whether `main` comes from the framework;
   - whether the file is a program or a library;
   - spec 1534's bundled-tree findings;
   - what links it;
-  - whether spec 1533 already scopes it.
-- **FR-004**: The rule MUST be decided from FR-003's measurement: the rule with zero false positives on every control and the most coverage of the payload. The candidate to test is "a program whose entry is a test or benchmark framework's runner is test payload". The adopted rule and each rejected candidate MUST be recorded with their counts.
+  - whether spec 1533 already scopes it;
+  - whether the file keeps a `.symtab` (stripped or not);
+  - a **ground-truth label** (test, benchmark, product, unknown) from provenance that is not runner evidence: an `installed-tests` directory, a `*-tests` package, the upstream build or packaging declaring the file a test, spec 1533's declarations, or a control tree (product by construction). Labels are used only to **measure** rules, never as evidence (FR-005); a file with no provenance is `unknown` and counts toward neither coverage nor false positives.
+- **FR-004**: The rule MUST be decided from FR-003's measurement: the rule with zero false positives on every control and the most coverage of the payload. Coverage is the share of files labelled test or benchmark (FR-003) the rule scopes; a false positive is a file labelled product that it scopes. The candidates include "a program carrying a framework's runner evidence" and the same with "and the framework supplied `main`". The adopted rule and each rejected candidate MUST be recorded with their counts.
 - **FR-005**: A rule MUST NOT use a file's name, path, directory, project or vendor as evidence. Only what is inside the file, and what links it, counts.
 - **FR-006**: A framework library MUST be scoped only where the measurement shows an independent signal clean on every control (US3); otherwise it is not scoped, and the reason is recorded.
 - **FR-007**: A component this feature scopes MUST be test-scoped in all three formats, exactly as spec 1533's rules scope (CycloneDX `scope: excluded`, C42 `test`, SPDX relationship and purpose), with a new C62 `waybill:lifecycle-scope-derivation` value naming the evidence: one value for a test framework's runner and a distinct one for a benchmark framework's runner (for example `test-runner` and `benchmark-runner`; the names are fixed in the plan). A component another rule already scoped keeps its derivation.
-- **FR-008**: C226 `waybill:test-scope-coverage` MUST count what this feature scoped per rule and per framework, and the candidates it did not scope with the reason.
+- **FR-008**: C226 `waybill:test-scope-coverage` MUST count what this feature scoped per rule and per framework, and the candidates it did not scope with the reason. C226 MUST be present when any file had runner evidence, even where no declaration was read (spec 1533 emits it only then), and absent otherwise.
 - **FR-009**: If no rule is clean on the controls, nothing is scoped; C226 records the candidates; the spec stops after recording why.
 - **FR-010**: Spec 1705's every-copy rule MUST NOT change. googletest in the ROCm SDK becomes test only through it, and only if this feature scopes its last runtime containers.
 - **FR-011**: Documents of trees with no test-framework evidence MUST be byte-identical, and every corpus golden that changes MUST be predicted with its reason before regeneration.
@@ -122,8 +124,8 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
 
 ### Measurable Outcomes
 
-- **SC-001**: On every non-ROCm candidate tree, the undeclared test and benchmark programs the census finds are test-scoped. Each tree's count is predicted, then measured. Coverage below 100% is reported per tree with the reason.
-- **SC-002**: **0** control products are scoped, on every control tree.
+- **SC-001**: On every non-ROCm candidate tree, the programs labelled test or benchmark (FR-003) and declared by nothing are test-scoped. Each tree's count is predicted, then measured. Coverage below 100% is reported per tree with the reason.
+- **SC-002**: **0** files labelled product are scoped, on every control and candidate tree.
 - **SC-003**: On the ROCm SDK, the programs among #1896's 10 that the adopted rule covers are test-scoped. googletest becomes test in all three formats if and only if its last runtime copies were in them, as predicted.
 - **SC-004**: Every adopted rule holds on at least two projects other than ROCm. A rule only the ROCm SDK exercises is not adopted.
 - **SC-005**: Every corpus golden that changes is predicted with its reason; trees with no test-framework evidence are byte-identical.
