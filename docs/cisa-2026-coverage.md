@@ -201,7 +201,7 @@ machine-processable and human-readable." (page 14)
 waybill side (waybill emits only in machine-processable formats).
 
 **How waybill enables the operator to satisfy this**:
-- Waybill emits CycloneDX 1.6, SPDX 2.3, and SPDX 3.0.1 — the three
+- Waybill emits CycloneDX 1.6 (or 1.7 with `--cyclonedx-version 1.7`, spec 1708), SPDX 2.3, and SPDX 3.0.1 — the three
   formats CISA 2026 names. Selectable via `--format <name>`;
   multi-format in one invocation via repeated `--format` flags.
 - All three outputs are valid JSON (SPDX 3 is JSON-LD).

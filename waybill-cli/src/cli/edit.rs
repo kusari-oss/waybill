@@ -330,7 +330,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 /// Write the document, signing it as `sbom scan` would. On any failure,
 /// remove what was written.
 fn write_signed(target: &Path, format: crate::edit::Format, bytes: &[u8], mode: &SigningMode) -> anyhow::Result<()> {
-    let is_cdx = format == crate::edit::Format::CycloneDx16;
+    let is_cdx = format.is_cyclonedx();
     let keyless = matches!(mode, SigningMode::Keyless { .. });
     let mut written: Vec<PathBuf> = Vec::new();
     let result = (|| -> anyhow::Result<()> {

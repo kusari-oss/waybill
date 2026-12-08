@@ -121,14 +121,25 @@ pub struct EditReport {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
     CycloneDx16,
+    /// Spec 1708: edited exactly as 1.6; only the label differs.
+    CycloneDx17,
     Spdx23,
     Spdx301,
 }
 
 impl Format {
+    /// Spec 1708: whether this is a CycloneDX document, of either version.
+    pub fn is_cyclonedx(self) -> bool {
+        match self {
+            Self::CycloneDx16 | Self::CycloneDx17 => true,
+            Self::Spdx23 | Self::Spdx301 => false,
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::CycloneDx16 => "cyclonedx-1.6",
+            Self::CycloneDx17 => "cyclonedx-1.7",
             Self::Spdx23 => "spdx-2.3",
             Self::Spdx301 => "spdx-3.0.1",
         }
@@ -148,8 +159,9 @@ pub fn detect(doc: &Value) -> Result<Format> {
     if doc.get("bomFormat").and_then(Value::as_str) == Some("CycloneDX") {
         return match doc.get("specVersion").and_then(Value::as_str) {
             Some("1.6") => Ok(Format::CycloneDx16),
+            Some("1.7") => Ok(Format::CycloneDx17),
             other => bail!(
-                "unsupported CycloneDX specVersion {}: sbom edit supports 1.6",
+                "unsupported CycloneDX specVersion {}: sbom edit supports 1.6 and 1.7",
                 other.unwrap_or("(none)")
             ),
         };
@@ -157,7 +169,7 @@ pub fn detect(doc: &Value) -> Result<Format> {
     if let Some(v) = doc.get("spdxVersion").and_then(Value::as_str) {
         bail!("unsupported SPDX version {v}: sbom edit supports SPDX-2.3 and SPDX 3.0.1");
     }
-    bail!("input is not a CycloneDX 1.6, SPDX 2.3 or SPDX 3.0.1 JSON document")
+    bail!("input is not a CycloneDX 1.6 or 1.7, SPDX 2.3 or SPDX 3.0.1 JSON document")
 }
 
 /// What removing components did.
@@ -303,7 +315,7 @@ fn path_strings(field: &str, v: &Value, out: &mut Vec<String>) {
 
 pub fn adapter_for(format: Format, doc: Value) -> Box<dyn SbomAdapter> {
     match format {
-        Format::CycloneDx16 => Box::new(cdx::Cdx::new(doc)),
+        Format::CycloneDx16 | Format::CycloneDx17 => Box::new(cdx::Cdx::new(doc)),
         Format::Spdx23 => Box::new(spdx23::Spdx23::new(doc)),
         Format::Spdx301 => Box::new(spdx3::Spdx3::new(doc)),
     }
@@ -698,6 +710,12 @@ mod tests {
     #[test]
     fn detect_each_format_and_refusals() {
         assert_eq!(detect(&json!({"bomFormat":"CycloneDX","specVersion":"1.6"})).unwrap(), Format::CycloneDx16);
+        // Spec 1708: 1.7 is edited as 1.6 is, and recorded under its own label.
+        assert_eq!(detect(&json!({"bomFormat":"CycloneDX","specVersion":"1.7"})).unwrap(), Format::CycloneDx17);
+        assert_eq!(Format::CycloneDx17.label(), "cyclonedx-1.7");
+        assert!(Format::CycloneDx17.is_cyclonedx() && Format::CycloneDx16.is_cyclonedx());
+        assert!(!Format::Spdx23.is_cyclonedx() && !Format::Spdx301.is_cyclonedx());
+        assert!(detect(&json!({"bomFormat":"CycloneDX","specVersion":"1.8"})).unwrap_err().to_string().contains("1.7"));
         assert_eq!(detect(&json!({"spdxVersion":"SPDX-2.3","packages":[]})).unwrap(), Format::Spdx23);
         assert_eq!(detect(&json!({"@graph":[]})).unwrap(), Format::Spdx301);
         assert!(detect(&json!({"bomFormat":"CycloneDX","specVersion":"1.4"})).unwrap_err().to_string().contains("1.6"));

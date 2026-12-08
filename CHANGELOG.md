@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **CycloneDX 1.7, on request (spec 1708).**
+  - **The flag:** `--cyclonedx-version 1.7` (or `WAYBILL_CYCLONEDX_VERSION=1.7`) on `sbom scan`, `sbom generate` and `trace run` writes the CycloneDX document as 1.7. The default stays 1.6, and with it every document is byte-identical to before.
+  - **What changes:** only `specVersion`. Every document waybill wrote was measured valid against the official 1.7 schema before the change (245 of 245 committed documents and two ROCm SBOMs). SPDX output is unchanged.
+  - **Inputs:** `--supplement-cdx` accepts 1.7. `sbom edit` accepts 1.7, keeps it, and records `cyclonedx-1.7`. Signing, binding verification and trace binding work with 1.7 documents.
+  - **Constitution:** 4.2.0, a separate PR.
+
 - **Test and benchmark programs are recognised by what is inside them (#1896, spec 1706).** A program (never a library) carrying a test or benchmark framework's runner is test payload, wherever it sits and whoever built it: CycloneDX `scope: excluded`, C62 `test-runner` (or `benchmark-runner` for a benchmark framework alone), in all three formats.
   - **The evidence:** a runner symbol imported or defined (googletest, Google Benchmark, Catch2, doctest, Boost.Test, cmocka, Unity, GLib's test framework, Check, CppUnit), the framework's own string, or googletest's `main` string. The strings survive stripping. An init function alone is not evidence (a GTK build tool imports `g_test_init`). Names and paths never are.
   - **Measured** in the fixture repository's CI across five GLib-based projects, four frameworks' own builds, Debian's and TheRock's ROCm, and controls (the frameworks shipped as products, and tools named like tests or benchmarks): 0 products scoped. In the ROCm SDK, 88 programs nothing declared are now scoped, including `rocfft-test` and `rocblas-bench`.

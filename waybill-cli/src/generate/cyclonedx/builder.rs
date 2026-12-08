@@ -39,6 +39,8 @@ pub struct CycloneDxConfig {
     pub sbom_version: Option<waybill_common::types::SbomVersion>,
     /// Milestone 839 (FR-017a) — C158 degradation annotation value.
     pub enrichment_degraded: Option<String>,
+    /// Spec 1708: the `specVersion` written.
+    pub version: super::CycloneDxVersion,
 }
 
 impl Default for CycloneDxConfig {
@@ -52,11 +54,12 @@ impl Default for CycloneDxConfig {
             include_dev: false,
             sbom_version: None,
             enrichment_degraded: None,
+            version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
         }
     }
 }
 
-/// Builder that assembles a complete CycloneDX 1.6 BOM document.
+/// Builder that assembles a complete CycloneDX BOM document (1.6 or 1.7).
 pub struct CycloneDxBuilder {
     config: CycloneDxConfig,
     /// Feature 005 SC-009 — names of `/etc/os-release` fields that were
@@ -1292,7 +1295,7 @@ impl CycloneDxBuilder {
 
         let mut bom = json!({
             "bomFormat": "CycloneDX",
-            "specVersion": "1.6",
+            "specVersion": self.config.version.as_str(),
             "serialNumber": serial_number,
             "version": bom_version,
             "metadata": metadata,
@@ -2832,6 +2835,7 @@ mod tests {
             // Milestone 221 US4 — test default preserves pre-m221 behavior.
             sbom_version: None,
             enrichment_degraded: None,
+            version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
         };
         let builder = CycloneDxBuilder::new(config);
 
@@ -3668,6 +3672,7 @@ mod tests {
             // Milestone 221 US4 — test default preserves pre-m221 behavior.
             sbom_version: None,
             enrichment_degraded: None,
+            version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
         })
         .with_identifiers(identifiers)
         .with_root_override(crate::generate::RootComponentOverride {
