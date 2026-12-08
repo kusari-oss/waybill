@@ -1748,8 +1748,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // and the verdict.
     package_db::cmake::projects::mark_vendored(&mut components, &git_submodule_dirs, root);
     {
-        let targeted_before: std::collections::HashSet<String> =
-            relationships.iter().map(|r| r.to.clone()).collect();
+        let targeted_before = cmake_link_attach::depended_on(&components, &relationships);
         let index = declared_attach::OwnerIndex::build(&components, &git_submodule_dirs, root, scan_mode);
         let declared = declared_attach::attach(&components, &relationships, &index, root);
         relationships.extend(declared.edges);

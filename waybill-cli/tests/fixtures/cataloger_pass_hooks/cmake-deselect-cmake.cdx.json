@@ -60,7 +60,7 @@
       },
       {
         "name": "waybill:catalogers-selected",
-        "value": "{\"deselected\":[\"cmake\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"binary\",\"brew\",\"cargo\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"go_binary\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"maven\",\"nix\",\"npm\",\"nuget\",\"opkg\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
+        "value": "{\"deselected\":[\"cmake\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"binary\",\"brew\",\"cargo\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"go_binary\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"maven\",\"nix\",\"npm\",\"nuget\",\"opkg\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"therock\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
       },
       {
         "name": "waybill:os-release-missing-fields",
