@@ -1,0 +1,340 @@
+//! Spec 1707 (#1898, #1891): a `requirements.txt` wildcard pin is not a
+//! version, and an ELF package note's OS comes from the key its
+//! specification defines (`os`, with `osVersion`), not from `distro`.
+//!
+//! Every expected file under `tests/fixtures/wildcard_pins_note_os/` was first
+//! written at the base commit `3d943fbc`, before any production change
+//! (`WAYBILL_UPDATE_WILDCARD_PINS_NOTE_OS=1`), so its diff shows exactly what
+//! the change did. Fixtures are synthetic.
+#![cfg(unix)]
+#![allow(clippy::unwrap_used)]
+
+mod common;
+#[path = "corpus_harness_195/mod.rs"]
+mod corpus_harness_195;
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use corpus_harness_195::layer2_golden::mask_nondeterministic;
+use serde_json::Value;
+
+const P: &str = "opt/waybill-fixture";
+
+fn put(root: &Path, rel: &str, bytes: &[u8]) {
+    let path = root.join(rel);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, bytes).unwrap();
+}
+
+// ---------------------------------------------------------------------
+// Builders
+// ---------------------------------------------------------------------
+
+/// An ELF64 with one extra section `name`. Copied from
+/// `tests/binary_kind_technique.rs::elf_with_section`.
+fn elf_with_section(name: &[u8], sh_type: u32, data: &[u8]) -> Vec<u8> {
+    let mut shstrtab = vec![0u8];
+    let name_off = shstrtab.len() as u32;
+    shstrtab.extend_from_slice(name);
+    shstrtab.push(0);
+    let shstr_off = shstrtab.len() as u32;
+    shstrtab.extend_from_slice(b".shstrtab\0");
+    let data_off = 64u64;
+    let pad = 2048usize.saturating_sub(data.len());
+    let strtab_off = data_off + data.len() as u64 + pad as u64;
+    let shoff = strtab_off + shstrtab.len() as u64;
+    let mut f = Vec::new();
+    f.extend_from_slice(b"\x7fELF");
+    f.extend_from_slice(&[2, 1, 1, 0]);
+    f.extend_from_slice(&[0u8; 8]);
+    f.extend_from_slice(&3u16.to_le_bytes()); // ET_DYN
+    f.extend_from_slice(&62u16.to_le_bytes());
+    f.extend_from_slice(&1u32.to_le_bytes());
+    f.extend_from_slice(&0u64.to_le_bytes());
+    f.extend_from_slice(&0u64.to_le_bytes());
+    f.extend_from_slice(&shoff.to_le_bytes());
+    f.extend_from_slice(&0u32.to_le_bytes());
+    for v in [64u16, 0, 0, 64, 3, 2] {
+        f.extend_from_slice(&v.to_le_bytes());
+    }
+    f.extend_from_slice(data);
+    f.extend(std::iter::repeat_n(0u8, pad));
+    f.extend_from_slice(&shstrtab);
+    let mut sh = |name: u32, ty: u32, flags: u64, off: u64, size: u64| {
+        f.extend_from_slice(&name.to_le_bytes());
+        f.extend_from_slice(&ty.to_le_bytes());
+        f.extend_from_slice(&flags.to_le_bytes());
+        f.extend_from_slice(&0u64.to_le_bytes());
+        f.extend_from_slice(&off.to_le_bytes());
+        f.extend_from_slice(&size.to_le_bytes());
+        f.extend_from_slice(&0u32.to_le_bytes());
+        f.extend_from_slice(&0u32.to_le_bytes());
+        f.extend_from_slice(&4u64.to_le_bytes());
+        f.extend_from_slice(&0u64.to_le_bytes());
+    };
+    sh(0, 0, 0, 0, 0);
+    sh(name_off, sh_type, 2, data_off, data.len() as u64);
+    sh(shstr_off, 3, 0, strtab_off, shstrtab.len() as u64);
+    f
+}
+
+/// An ELF whose `.note.package` (UAPI.8: owner `FDO`, type `0xcafe1a7e`)
+/// carries `json` as its payload.
+fn package_note(json: &str) -> Vec<u8> {
+    let mut note = Vec::new();
+    note.extend_from_slice(&4u32.to_le_bytes());
+    note.extend_from_slice(&(json.len() as u32).to_le_bytes());
+    note.extend_from_slice(&0xcafe_1a7e_u32.to_le_bytes());
+    note.extend_from_slice(b"FDO\0");
+    note.extend_from_slice(json.as_bytes());
+    while note.len() % 4 != 0 {
+        note.push(0);
+    }
+    elf_with_section(b".note.package", 7, &note)
+}
+
+/// A program at `bin/<name>` whose note names package `name` at `1.0-1`, of
+/// `type`, with `os_keys` (a JSON fragment, possibly empty) added.
+fn noted(root: &Path, ty: &str, name: &str, os_keys: &str) {
+    let sep = if os_keys.is_empty() { "" } else { "," };
+    let json = format!(r#"{{"type":"{ty}","name":"{name}","version":"1.0-1","architecture":"amd64"{sep}{os_keys}}}"#);
+    put(root, &format!("{P}/bin/{name}"), &package_note(&json));
+}
+
+fn os_release(root: &Path, id: &str, version_id: &str) {
+    put(root, "etc/os-release", format!("NAME=\"waybill fixture\"\nID={id}\nVERSION_ID=\"{version_id}\"\n").as_bytes());
+}
+
+// ---------------------------------------------------------------------
+// Trees (tasks.md T002)
+// ---------------------------------------------------------------------
+
+/// Every declaration shape, data-model.md's exact-pin table.
+const DECLARATIONS: [&str; 7] = [
+    "waybill-fixture-a==3.13.*",
+    "waybill-fixture-d == 1.*",
+    "waybill-fixture-e==1.0.*,!=1.0.3",
+    "waybill-fixture-b===1.0",
+    "waybill-fixture-c==2.0",
+    "waybill-fixture-r>=2,<3",
+    "waybill-fixture-m==1.0 ; platform_release == \"5.*\"",
+];
+
+fn pins_tree(root: &Path) {
+    put(root, "requirements.txt", (DECLARATIONS.join("\n") + "\n").as_bytes());
+}
+
+fn pins_pyproject_tree(root: &Path) {
+    let deps: Vec<String> = DECLARATIONS.iter().map(|d| format!("{d:?}")).collect();
+    let text = format!("[project]\nname = \"waybill-fixture-root\"\nversion = \"0.1.0\"\ndependencies = [{}]\n", deps.join(", "));
+    put(root, "pyproject.toml", text.as_bytes());
+}
+
+fn notes_bare_tree(root: &Path) {
+    noted(root, "deb", "waybill-fixture-os-version", r#""os":"ubuntu","osVersion":"24.04""#);
+    noted(root, "deb", "waybill-fixture-os-only", r#""os":"ubuntu""#);
+    noted(root, "deb", "waybill-fixture-os-and-distro", r#""os":"ubuntu","distro":"debian""#);
+    noted(root, "deb", "waybill-fixture-distro-only", r#""distro":"debian""#);
+    noted(root, "deb", "waybill-fixture-neither", "");
+    noted(root, "rpm", "waybill-fixture-rpm", r#""os":"rhel","osVersion":"9""#);
+    noted(root, "apk", "waybill-fixture-apk", r#""os":"wolfi""#);
+    noted(root, "alpm", "waybill-fixture-alpm", r#""os":"arch""#);
+    noted(root, "waybill-fixture-pm", "waybill-fixture-unknown-type", r#""os":"ubuntu""#);
+}
+
+fn notes_same_os_tree(root: &Path) {
+    os_release(root, "ubuntu", "24.04");
+    noted(root, "deb", "waybill-fixture-os-only", r#""os":"ubuntu""#);
+    noted(root, "deb", "waybill-fixture-distro-only", r#""distro":"debian""#);
+    noted(root, "deb", "waybill-fixture-neither", "");
+}
+
+fn notes_other_os_tree(root: &Path) {
+    os_release(root, "debian", "12");
+    noted(root, "deb", "waybill-fixture-os-only", r#""os":"ubuntu""#);
+    noted(root, "deb", "waybill-fixture-neither", "");
+}
+
+/// Neither defect: an exact pin and an ELF with no note.
+fn control_tree(root: &Path) {
+    put(root, "requirements.txt", b"waybill-fixture-c==2.0\n");
+    put(root, &format!("{P}/bin/waybill-fixture-plain"), &elf_with_section(b".comment", 1, b"GCC: (waybill fixture) 1.0\0"));
+}
+
+fn tree(build: impl Fn(&Path)) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("waybill-fixture-root");
+    std::fs::create_dir_all(&root).unwrap();
+    build(&root);
+    (dir, root)
+}
+
+// ---------------------------------------------------------------------
+// Scans (harness copied from tests/test_runner_evidence.rs)
+// ---------------------------------------------------------------------
+
+struct Run {
+    cdx: Value,
+    spdx: Value,
+    spdx3: Value,
+    warnings: Vec<String>,
+    masks: Vec<String>,
+    status: i32,
+    written: bool,
+    stderr: String,
+}
+
+fn scan(root: &Path) -> Run {
+    let out = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let files = [
+        out.path().join("waybill.cdx.json"),
+        out.path().join("waybill.spdx.json"),
+        out.path().join("waybill.spdx3.json"),
+    ];
+    let mut masks = Vec::new();
+    for path in [std::fs::canonicalize(root).unwrap(), root.to_path_buf()] {
+        let text = path.to_str().unwrap().to_string();
+        masks.push(text.clone());
+        masks.push(text.trim_start_matches('/').to_string());
+    }
+    let mut cmd = Command::new(common::bin());
+    common::normalize::apply_placeholder_version(&mut cmd);
+    let o = cmd
+        .env("HOME", home.path())
+        .env("WAYBILL_FIXED_TIMESTAMP", "2026-01-01T00:00:00Z")
+        .env("NO_COLOR", "1")
+        .env_remove("WAYBILL_INCLUDE_TEST_BINARIES")
+        .env_remove("WAYBILL_NO_BINARY_SCAN")
+        .env_remove("WAYBILL_FINGERPRINTS_CORPUS")
+        .env_remove("WAYBILL_FAIL_ON_LOST_READER")
+        .env_remove("RUST_BACKTRACE")
+        .env_remove("RUST_LIB_BACKTRACE")
+        .env("PATH", out.path())
+        .arg("--offline")
+        .args(["sbom", "scan", "--path"])
+        .arg(root)
+        .arg("--no-deep-hash")
+        .args(["--format", "cyclonedx-json,spdx-2.3-json,spdx-3-json"])
+        .arg("--output")
+        .arg(format!("cyclonedx-json={}", files[0].display()))
+        .arg("--output")
+        .arg(format!("spdx-2.3-json={}", files[1].display()))
+        .arg("--output")
+        .arg(format!("spdx-3-json={}", files[2].display()))
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&o.stderr).to_string();
+    let written = files.iter().all(|f| f.is_file());
+    let read = |p: &PathBuf| -> Value {
+        if p.is_file() { serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap() } else { Value::Null }
+    };
+    let mut warnings: Vec<String> =
+        stderr.lines().filter_map(|l| l.split_once(" WARN ").map(|(_, rest)| masked(&masks, rest))).collect();
+    warnings.sort();
+    Run {
+        cdx: read(&files[0]),
+        spdx: read(&files[1]),
+        spdx3: read(&files[2]),
+        warnings,
+        masks,
+        status: o.status.code().expect("the scan was killed by a signal"),
+        written,
+        stderr,
+    }
+}
+
+fn masked(masks: &[String], line: &str) -> String {
+    let mut line = line.to_string();
+    for m in masks {
+        line = line.replace(m.as_str(), "<root>");
+    }
+    line
+}
+
+fn stable(run: &Run, doc: &Value) -> String {
+    let mut v = mask_nondeterministic(doc);
+    if let Some(meta) = v.get_mut("metadata").and_then(Value::as_object_mut) {
+        meta.remove("tools");
+    }
+    let text = serde_json::to_string_pretty(&v).unwrap() + "\n";
+    text.lines().map(|l| masked(&run.masks, l)).collect::<Vec<_>>().join("\n") + "\n"
+}
+
+fn documents(run: &Run) -> [String; 5] {
+    [
+        stable(run, &run.cdx),
+        stable(run, &run.spdx),
+        stable(run, &run.spdx3),
+        run.warnings.join("\n") + "\n",
+        format!("{}\n", run.status),
+    ]
+}
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wildcard_pins_note_os")
+}
+
+fn updating() -> bool {
+    std::env::var_os("WAYBILL_UPDATE_WILDCARD_PINS_NOTE_OS").is_some()
+}
+
+fn check(name: &str, actual: &str) {
+    let path = fixtures().join(name);
+    if updating() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, actual).unwrap();
+        return;
+    }
+    let want = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    assert_eq!(want, actual, "{name} differs from the saved baseline");
+}
+
+/// Scans `build`'s tree twice, requires the results identical, and compares
+/// documents, warnings and exit status with `name`'s files.
+fn compare(name: &str, build: impl Fn(&Path)) -> Run {
+    let (_dir, root) = tree(build);
+    let run = scan(&root);
+    assert!(run.written, "{name}: no document was written: {}", run.stderr);
+    let docs = documents(&run);
+    assert_eq!(docs, documents(&scan(&root)), "{name}: two scans of one tree differ");
+    for (s, d) in ["cdx.json", "spdx.json", "spdx3.json", "warnings.txt", "status.txt"].iter().zip(&docs) {
+        check(&format!("{name}.{s}"), d);
+    }
+    run
+}
+
+// ---------------------------------------------------------------------
+// Baselines
+// ---------------------------------------------------------------------
+
+#[test]
+fn s1707_pins_tree() {
+    compare("pins", pins_tree);
+}
+
+#[test]
+fn s1707_pins_pyproject_tree() {
+    compare("pins_pyproject", pins_pyproject_tree);
+}
+
+#[test]
+fn s1707_notes_bare_tree() {
+    compare("notes_bare", notes_bare_tree);
+}
+
+#[test]
+fn s1707_notes_same_os_tree() {
+    compare("notes_same_os", notes_same_os_tree);
+}
+
+#[test]
+fn s1707_notes_other_os_tree() {
+    compare("notes_other_os", notes_other_os_tree);
+}
+
+#[test]
+fn s1707_control_tree_is_unchanged() {
+    compare("control", control_tree);
+}

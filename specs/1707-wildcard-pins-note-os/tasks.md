@@ -11,21 +11,21 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base binary from a worktree at `3d943fbc` as `target/release/waybill-base-1707`. Record the commit, toolchain and host in `specs/1707-wildcard-pins-note-os/measurements/environment.md`.
+- [x] T001 Build the base binary from a worktree at `3d943fbc` as `target/release/waybill-base-1707`. Record the commit, toolchain and host in `specs/1707-wildcard-pins-note-os/measurements/environment.md`.
 
 ## Phase 2: Foundational (blocks both stories)
 
 No file under `waybill-cli/src` changes in this phase.
 
-- [ ] T002 Write `waybill-cli/tests/wildcard_pins_note_os.rs`: a scan harness (copied from `waybill-cli/tests/test_runner_evidence.rs`) that scans a tree with `--offline` (no PyPI name leaves the test, Principle VII) into all three formats and compares each to a baseline under `waybill-cli/tests/fixtures/wildcard_pins_note_os/`. The update switch is `WAYBILL_UPDATE_WILDCARD_PINS_NOTE_OS`. Add `elf_with_section` copied from `waybill-cli/tests/binary_kind_technique.rs`, and a `package_note(json)` builder (owner `FDO`, type `0xcafe1a7e`). Add these trees:
+- [x] T002 Write `waybill-cli/tests/wildcard_pins_note_os.rs`: a scan harness (copied from `waybill-cli/tests/test_runner_evidence.rs`) that scans a tree with `--offline` (no PyPI name leaves the test, Principle VII) into all three formats and compares each to a baseline under `waybill-cli/tests/fixtures/wildcard_pins_note_os/`. The update switch is `WAYBILL_UPDATE_WILDCARD_PINS_NOTE_OS`. Add `elf_with_section` copied from `waybill-cli/tests/binary_kind_technique.rs`, and a `package_note(json)` builder (owner `FDO`, type `0xcafe1a7e`). Add these trees:
   - `pins`: `requirements.txt` with `waybill-fixture-a==3.13.*`, `waybill-fixture-d == 1.*`, `waybill-fixture-e==1.0.*,!=1.0.3`, `waybill-fixture-b===1.0`, `waybill-fixture-c==2.0`, `waybill-fixture-r>=2,<3`;
   - `pins_pyproject`: a `pyproject.toml` declaring the same six;
   - `notes_bare`: one ELF per contract row without an `os-release` (deb: `os`+`osVersion`, `os` only, `os`+`distro` disagreeing, `distro` only, neither; rpm: `"os":"rhel","osVersion":"9"`; apk: `"os":"wolfi"`; alpm: `"os":"arch"`; an unknown type `"type":"waybill-fixture-pm"` with `os`, expected unchanged as `pkg:generic/…`, FR-007);
   - `notes_same_os`: `etc/os-release` with `ID=ubuntu`, `VERSION_ID=24.04`, and deb notes with `os` only, with `"distro":"debian"` only (the contract's changed `distro` row), and with neither;
   - `notes_other_os`: `etc/os-release` with `ID=debian`, `VERSION_ID=12`, and deb notes with `os` only (naming `ubuntu`) and with neither;
   - `control`: a tree with neither defect (an exact pin and a note-less ELF).
-- [ ] T003 Write the predictions in `specs/1707-wildcard-pins-note-os/measurements/baseline.md` before any run: what each tree emits at the base, per data-model.md "Today" and research R3. Then run T002 at the base with the update switch, save the baselines, and mark each prediction held or failed.
-- [ ] T004 Measure the committed documents at the base (SC-001, SC-003): across every committed CycloneDX document, count the components whose version contains `*` or starts with `=`, and those with `waybill:evidence-kind = elf-note-package`. Run the same query on a positive control (the T002 `pins` and `notes_bare` baselines) to prove it fires. Record both in `specs/1707-wildcard-pins-note-os/measurements/baseline.md`. Prediction: 0 and 0 in committed documents (spec Context).
+- [x] T003 Write the predictions in `specs/1707-wildcard-pins-note-os/measurements/baseline.md` before any run: what each tree emits at the base, per data-model.md "Today" and research R3. Then run T002 at the base with the update switch, save the baselines, and mark each prediction held or failed.
+- [x] T004 Measure the committed documents at the base (SC-001, SC-003): across every committed CycloneDX document, count the components whose version contains `*` or starts with `=`, and those with `waybill:evidence-kind = elf-note-package`. Run the same query on a positive control (the T002 `pins` and `notes_bare` baselines) to prove it fires. Record both in `specs/1707-wildcard-pins-note-os/measurements/baseline.md`. Prediction: 0 and 0 in committed documents (spec Context).
 
 ## Phase 3: User Story 1, a wildcard is not a version (P1)
 
