@@ -104,7 +104,7 @@
   - **Predicted to change:** the tests that plant static-library-shaped `ar` files (`installed_lib_targets.rs`, `installed_record_scope.rs`, `scan_therock_last_orphans.rs`) gain those archives as components. Predict each per assertion before running.
   - **Predicted unchanged:** the ipk tests (`ipk_m190_parity.rs`, `ipk_yocto_reader_fixes.rs`, `os_readers_on_trait.rs`, `five_readers.rs`), whose `ar` files are packages. Also the format and corpus goldens: no committed golden holds a static library, a shipped stand-in or identical copies (check by the T002/T016 queries).
   - **Record:** both in `measurements/goldens.md` before accepting any change.
-- [ ] T018 Mutations, script in `specs/1709-shipped-binaries-complete/measurements/mutate.py`, results in `measurements/mutations.md`. Each mutation is restored with `cp` and checked with `cmp`:
+- [x] T018 Mutations, script in `specs/1709-shipped-binaries-complete/measurements/mutate.py`, results in `measurements/mutations.md`. Each mutation is restored with `cp` and checked with `cmp`:
   - archives dropped again;
   - archives recognised by name instead of content;
   - a listed archive's edge removed;
