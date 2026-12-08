@@ -88,6 +88,51 @@ a post-pass over the combined relationship list to:
    function and the [same-artifactId-different-groupId note in
    the maven section](../ecosystems.md#maven)).
 
+### Installed libraries, their files and TheRock (spec 1705)
+
+After the binary scan, `scan_path` joins what the installed-library reader
+found (pkg-config and CMake version records) to the binaries, in this order:
+
+1. **File → package edges** (`installed_lib::resolve::add_file_package_edges`,
+   #1894). A file component depends on every package that attributes it
+   (an exported target, or a record matching the file's name or link name)
+   when they all state one version. `hip` and `hip-lang` both export
+   `libamdhip64` at one version, so the file depends on both. Packages that
+   state different versions contradict each other, so the file gets no edge
+   (C225 `file-package-edges.ambiguous`). It runs after spec 1645's and
+   1685's reconciliations, which can rewrite a record's PURL. Every existing
+   edge stays, so a binary reaches the package through the file.
+2. **Bundled trees** (`join_bundled`, #1820). A bundled tree (spec 1534) beside
+   an installed record of the same name joins it only when the record lists
+   the binary the tree is compiled into. The tree is then the package's own
+   source: the nested copy goes, and the record's C227 lists the binary
+   with `"bundled": true`. Otherwise the tree records C259
+   `waybill:bundled-candidate` with the reason.
+3. **TheRock** (`package_db::therock::join`, #1541), only in a tree with
+   `share/therock/therock_manifest.json`. The `therock` cataloger gives TheRock
+   (`pkg:github/rocm/therock@<commit>`, carrying C258 the ROCm release) and
+   each submodule (the git-submodule reader's identity at its pin, C257) a
+   component. Its submodule paths are a fact the binary tier matches
+   compiled-source paths against (`embedded_paths::Lookup`).
+   - **One record:** a submodule whose binaries all belong to one installed
+     record is that record. The record keeps its PURL and version and gains
+     `git+<url>@<pin>` as a native `vcs` reference
+     (`therock::join::SOURCE_VCS_KEY`, internal).
+   - **A monorepo:** a submodule whose binaries belong to several records
+     keeps its component. Its records gain it as their source, and the
+     binaries no record lists are attributed to it (C225
+     `embedded-paths.submodule`).
+   - **Renamed libraries:** a renamed `librocm_sysdeps_<x>` no record lists
+     depends on a versionless upstream component named from TheRock's own
+     records (`SYSDEPS_NAMES`, 23 rows measured in the pinned SDK).
+
+The scope passes then run in `scan_cmd`: the CI and test-scope passes, then
+`scope_propagation::inherit_nested_scope` (#1893). A component nested in a
+binary takes its container's non-runtime scope (C62 `inherited`) when every
+copy of its PURL sits in a container of that scope. Copies of one bundled
+tree share a PURL and are one package in SPDX, so copies that disagree stay
+unscoped in every format.
+
 ## Container- vs. path-mode differences
 
 `scan_cmd.rs` tracks a `ScanMode` enum (`Image` vs. `Path`) that flows down
