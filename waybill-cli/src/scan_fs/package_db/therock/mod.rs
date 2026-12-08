@@ -1,0 +1,281 @@
+//! Spec 1705 (#1541): TheRock's build manifest,
+//! `share/therock/therock_manifest.json`.
+//!
+//! A tree built by TheRock (an install prefix, or the core wheel's
+//! `_rocm_sdk_core/`) ships the manifest of the build: TheRock's own commit,
+//! the ROCm release, and every submodule's repository, pinned commit and
+//! patches. This reader gives each submodule the identity the git-submodule
+//! reader gives a source scan of the same submodule, and TheRock itself a
+//! component at its commit carrying the release (never as a version:
+//! Clarification 3).
+//!
+//! What the reader cannot do alone is done after the binary scan
+//! ([`join`]): attributing binaries to the submodule their compiled sources
+//! lie under, recording a submodule as the source of the installed packages
+//! built from it, and naming the renamed system libraries
+//! (`lib/rocm_sysdeps/lib/librocm_sysdeps_<x>`) no record reaches.
+
+pub(crate) mod join;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use serde::Deserialize;
+
+use super::PackageDbEntry;
+use crate::scan_fs::catalog::facts::{FactDecl, Rule};
+use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
+
+/// C55 value of a component this reader emits.
+pub(crate) const SOURCE_MECHANISM: &str = "therock-manifest";
+/// C55 value of an upstream library named for a renamed system library.
+pub(crate) const SYSDEPS_MECHANISM: &str = "therock-sysdeps";
+/// A submodule's path in TheRock's tree and the patches TheRock applies.
+pub(crate) const ANN_SUBMODULE: &str = "waybill:therock-submodule";
+/// The ROCm release a TheRock build belongs to, on TheRock's component.
+pub(crate) const ANN_RELEASE: &str = "waybill:therock-release";
+
+const MANIFEST: &str = "therock_manifest.json";
+/// TheRock's repository. The manifest records only its commit; it is
+/// TheRock's own output, so the repository is TheRock's.
+const THEROCK_URL: &str = "https://github.com/ROCm/TheRock";
+
+/// Spec 1705 FR-008: every submodule path of every manifest, for the binary
+/// scan's embedded-path extraction. Internal.
+pub(crate) static SUBMODULE_PATHS: FactDecl<BTreeSet<String>> =
+    FactDecl { id: "therock-submodule-paths", rule: Rule::KeepFirst, to_json: None };
+
+#[derive(Debug, Deserialize)]
+struct Manifest {
+    the_rock_commit: String,
+    #[serde(default)]
+    rocm_package_version: Option<String>,
+    #[serde(default)]
+    rocm_version: Option<String>,
+    #[serde(default)]
+    submodules: Vec<RawSubmodule>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawSubmodule {
+    submodule_name: String,
+    submodule_path: String,
+    #[serde(default)]
+    submodule_url: Option<String>,
+    pin_sha: String,
+    #[serde(default)]
+    patches: Vec<String>,
+}
+
+fn is_commit(s: &str) -> bool {
+    s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+#[derive(Default)]
+struct State {
+    paths: BTreeSet<PathBuf>,
+}
+
+fn on_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
+    if !is_manifest(path) {
+        return;
+    }
+    let Some(state) = ctx.state::<Mutex<State>>(ReaderId::THEROCK) else { return };
+    let mut guard = match state.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    guard.paths.insert(path.to_path_buf());
+}
+
+/// `<…>/share/therock/therock_manifest.json`.
+fn is_manifest(path: &Path) -> bool {
+    path.file_name().and_then(|s| s.to_str()) == Some(MANIFEST)
+        && path.parent().and_then(|p| p.file_name()).and_then(|s| s.to_str()) == Some("therock")
+        && path.parent().and_then(Path::parent).and_then(|p| p.file_name()).and_then(|s| s.to_str()) == Some("share")
+}
+
+fn registration() -> anyhow::Result<ReaderRegistration> {
+    Ok(ReaderRegistration {
+        reader_id: ReaderId::THEROCK,
+        state: Some(Arc::new(Mutex::new(State::default()))),
+        patterns: globset_from_patterns(&["**/therock_manifest.json"])?,
+        on_file: Some(on_file),
+        on_dir: None,
+        descend_into: None,
+    })
+}
+
+/// Spec 1705: this reader as a cataloger.
+pub(crate) struct TheRockCataloger;
+
+impl crate::scan_fs::catalog::Cataloger for TheRockCataloger {
+    fn tags(&self) -> &'static [crate::scan_fs::catalog::Tag] {
+        use crate::scan_fs::catalog::Tag::{Ecosystem, Evidence, Tier};
+        &[Ecosystem("generic"), Ecosystem("github"), Tier("source"), Evidence("manifest")]
+    }
+
+    fn id(&self) -> crate::scan_fs::catalog::CatalogerId {
+        ReaderId::THEROCK
+    }
+
+    fn covers(&self) -> &'static [&'static str] {
+        // The git-submodule reader's identities: a forge PURL for the
+        // repositories TheRock pins (all on GitHub), else generic.
+        &["generic", "github"]
+    }
+
+    fn registration(
+        &self,
+        _ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+    ) -> anyhow::Result<ReaderRegistration> {
+        registration()
+    }
+
+    fn finalize(
+        &self,
+        ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
+        registration: &ReaderRegistration,
+    ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        let paths = registration
+            .state
+            .as_ref()
+            .and_then(|s| s.downcast_ref::<Mutex<State>>())
+            .map(|m| match m.lock() {
+                Ok(mut g) => std::mem::take(&mut g.paths),
+                Err(p) => std::mem::take(&mut p.into_inner().paths),
+            })
+            .unwrap_or_default();
+        let mut entries = Vec::new();
+        let mut submodule_paths = BTreeSet::new();
+        for path in paths {
+            read_manifest(&path, ctx.root, &mut entries, &mut submodule_paths);
+        }
+        let out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+        Ok(if submodule_paths.is_empty() { out } else { out.with_fact(&SUBMODULE_PATHS, submodule_paths) })
+    }
+}
+
+/// One manifest: TheRock's component, and one per submodule pinned to a
+/// commit. A file that does not parse is skipped with a warning.
+fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, paths: &mut BTreeSet<String>) {
+    let manifest: Manifest = match std::fs::read(path).map_err(|e| e.to_string()).and_then(|b| {
+        serde_json::from_slice(&b).map_err(|e| e.to_string())
+    }) {
+        Ok(m) => m,
+        Err(e) => {
+            tracing::warn!(reader = "therock", path = %path.display(), error = %e, "TheRock manifest skipped");
+            return;
+        }
+    };
+    let rel = path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/");
+    let mut submodule_purls = Vec::new();
+    for s in &manifest.submodules {
+        if !is_commit(&s.pin_sha) {
+            tracing::warn!(reader = "therock", submodule = %s.submodule_name, pin = %s.pin_sha, "TheRock submodule pin is not a commit; skipped");
+            continue;
+        }
+        let Some(id) = super::git_submodule::identity::identity(
+            s.submodule_url.as_deref(),
+            None,
+            Path::new(&s.submodule_path),
+            &s.pin_sha,
+        ) else {
+            continue;
+        };
+        paths.insert(s.submodule_path.trim_matches('/').to_string());
+        let mut ann = BTreeMap::new();
+        ann.insert("waybill:source-mechanism".to_string(), serde_json::json!(SOURCE_MECHANISM));
+        ann.insert(
+            ANN_SUBMODULE.to_string(),
+            serde_json::json!({ "name": s.submodule_name, "path": s.submodule_path, "patches": s.patches, "url": id.url }),
+        );
+        submodule_purls.push(id.purl.as_str().to_string());
+        entries.push(entry(id.purl, id.name, s.pin_sha.clone(), path, Vec::new(), ann));
+    }
+    if !is_commit(&manifest.the_rock_commit) {
+        tracing::warn!(reader = "therock", commit = %manifest.the_rock_commit, "TheRock commit is not a commit; TheRock component skipped");
+        return;
+    }
+    let Some(id) =
+        super::git_submodule::identity::identity(Some(THEROCK_URL), None, Path::new("TheRock"), &manifest.the_rock_commit)
+    else {
+        return;
+    };
+    let mut ann = BTreeMap::new();
+    ann.insert("waybill:source-mechanism".to_string(), serde_json::json!(SOURCE_MECHANISM));
+    ann.insert(
+        ANN_RELEASE.to_string(),
+        serde_json::json!({
+            "manifest": rel,
+            "rocm_package_version": manifest.rocm_package_version,
+            "rocm_version": manifest.rocm_version,
+        }),
+    );
+    entries.push(entry(id.purl, id.name, manifest.the_rock_commit.clone(), path, submodule_purls, ann));
+}
+
+fn entry(
+    purl: waybill_common::types::purl::Purl,
+    name: String,
+    commit: String,
+    manifest: &Path,
+    depends: Vec<String>,
+    extra_annotations: BTreeMap<String, serde_json::Value>,
+) -> PackageDbEntry {
+    PackageDbEntry {
+        extra_source_paths: Vec::new(),
+        depends_ecosystem: None,
+        build_inclusion: None,
+        purl,
+        name,
+        version: commit,
+        arch: None,
+        source_path: manifest.to_string_lossy().into_owned(),
+        depends,
+        maintainer: None,
+        licenses: Vec::new(),
+        lifecycle_scope: None,
+        requirement_ranges: Vec::new(),
+        source_type: None,
+        buildinfo_status: None,
+        evidence_kind: None,
+        binary_class: None,
+        binary_stripped: None,
+        linkage_kind: None,
+        detected_go: None,
+        confidence: None,
+        binary_packed: None,
+        raw_version: None,
+        parent_purl: None,
+        npm_role: None,
+        co_owned_by: None,
+        hashes: Vec::new(),
+        sbom_tier: Some("source".to_string()),
+        shade_relocation: None,
+        extra_annotations,
+        binary_role: None,
+    }
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn s1705_only_share_therock_manifests_are_read() {
+        assert!(is_manifest(Path::new("/x/share/therock/therock_manifest.json")));
+        assert!(is_manifest(Path::new("/x/_rocm_sdk_core/share/therock/therock_manifest.json")));
+        assert!(!is_manifest(Path::new("/x/therock/therock_manifest.json")));
+        assert!(!is_manifest(Path::new("/x/share/other/therock_manifest.json")));
+    }
+
+    #[test]
+    fn s1705_a_commit_is_forty_hex_digits() {
+        assert!(is_commit("4230b2b515f3cd055f19e41da06cdf0b3b24b2de"));
+        assert!(!is_commit("main"));
+        assert!(!is_commit("4230b2b5"));
+    }
+}

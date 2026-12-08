@@ -50,6 +50,68 @@ use waybill_common::resolution::{LifecycleScope, Relationship, ResolvedComponent
 /// row for an already-live key.
 pub(crate) const ANN_SCOPE_DERIVATION: &str = "waybill:lifecycle-scope-derivation";
 
+/// Spec 1705 FR-012 (#1893): C62's value for a scope taken from the
+/// component a component is nested in.
+pub(crate) const DERIVATION_INHERITED: &str = "inherited";
+
+/// Spec 1705 FR-012 (#1893): a component nested in another (a bundled tree
+/// compiled into a binary) with no scope of its own takes its container's
+/// non-runtime scope: what is compiled into a test binary is test too.
+///
+/// Only when **every** copy of that PURL is nested in a container of the
+/// same non-runtime scope. Copies of one versionless bundled tree share a
+/// PURL, and SPDX 2.3 and 3 hold them as one package; a copy compiled into
+/// a runtime binary is shipped, so that package is not test, and copies
+/// that disagree get no scope in any format. Nesting can be deeper than one
+/// level, so it repeats until nothing changes. Returns how many components
+/// it scoped.
+pub(crate) fn inherit_nested_scope(components: &mut [ResolvedComponent]) -> usize {
+    let mut total = 0;
+    loop {
+        let scope_of: HashMap<String, Option<LifecycleScope>> =
+            components.iter().map(|c| (c.purl.as_str().to_string(), c.lifecycle_scope)).collect();
+        // Per nested PURL with no scope: the scopes of the containers of all
+        // its copies (`None`: a runtime container, or none known).
+        let mut containers: HashMap<String, HashSet<Option<LifecycleScope>>> = HashMap::new();
+        for c in components.iter() {
+            let Some(parent) = c.parent_purl.as_deref() else { continue };
+            let scope = scope_of.get(parent).copied().flatten().filter(|s| {
+                matches!(s, LifecycleScope::Test | LifecycleScope::Development | LifecycleScope::Build)
+            });
+            containers.entry(c.purl.as_str().to_string()).or_default().insert(scope);
+        }
+        // A top-level component with the same PURL is the same package in
+        // SPDX, with its own scope.
+        for c in components.iter().filter(|c| c.parent_purl.is_none()) {
+            if let Some(set) = containers.get_mut(c.purl.as_str()) {
+                set.insert(c.lifecycle_scope.filter(|s| {
+                    matches!(s, LifecycleScope::Test | LifecycleScope::Development | LifecycleScope::Build)
+                }));
+            }
+        }
+        let mut changed = 0;
+        for c in components.iter_mut() {
+            if c.lifecycle_scope.is_some() || c.parent_purl.is_none() {
+                continue;
+            }
+            let Some(set) = containers.get(c.purl.as_str()) else { continue };
+            let Some(Some(scope)) = (set.len() == 1).then(|| set.iter().next().copied().flatten()) else { continue };
+            c.lifecycle_scope = Some(scope);
+            c.extra_annotations
+                .insert(ANN_SCOPE_DERIVATION.to_string(), serde_json::Value::String(DERIVATION_INHERITED.to_string()));
+            changed += 1;
+        }
+        if changed == 0 {
+            break;
+        }
+        total += changed;
+    }
+    if total > 0 {
+        tracing::info!(scoped = total, "nested components took their containers' scope (spec 1705)");
+    }
+    total
+}
+
 /// The only value this feature adds to C62's open enum, which
 /// already carries `test-only-closure` and `go-mod-why`. A
 /// reader-declared scope is identified by the key's *absence*, so

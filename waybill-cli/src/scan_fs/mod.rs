@@ -866,7 +866,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 &db_entries[binary_start..],
                 &embedded_findings,
             );
-            installed_library_coverage = resolved.coverage.map(|c| c.wire());
+            let mut coverage = resolved.coverage;
             db_entries.splice(binary_start..binary_start, resolved.entries);
             // Spec 1645 (#1662): a curated match and a record naming one
             // library differently become one component.
@@ -874,6 +874,22 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // Spec 1685 (#1527): a bundled-library fingerprint on a file a
             // record lists joins the record's component (FR-003, FR-013).
             library_identity::reconcile_fingerprints(&mut db_entries);
+            // Spec 1705 (#1894): a file one package attributes depends on it,
+            // after the reconciliations above have settled its PURL.
+            let file_edges = package_db::installed_lib::resolve::add_file_package_edges(
+                &mut db_entries,
+                &resolved.file_attributions,
+            );
+            if let Some(c) = coverage.as_mut() {
+                c.file_package_edges = file_edges;
+            }
+            // Spec 1705 (#1541): TheRock's manifest, joined to the binaries
+            // and records above. Nothing happens without the manifest.
+            package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
+            installed_library_coverage = coverage.map(|c| c.wire());
+            // Spec 1705 (#1820): a bundled tree joins a same-named record
+            // only when the record lists the binary it is compiled into.
+            package_db::installed_lib::resolve::join_bundled(&mut db_entries, root);
             // Spec 1536 (#1567): each binary only a `RECORD` claims goes under
             // its package, with its identifications and edges (C230).
             python_owned_binaries =
@@ -1732,8 +1748,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // and the verdict.
     package_db::cmake::projects::mark_vendored(&mut components, &git_submodule_dirs, root);
     {
-        let targeted_before: std::collections::HashSet<String> =
-            relationships.iter().map(|r| r.to.clone()).collect();
+        let targeted_before = cmake_link_attach::depended_on(&components, &relationships);
         let index = declared_attach::OwnerIndex::build(&components, &git_submodule_dirs, root, scan_mode);
         let declared = declared_attach::attach(&components, &relationships, &index, root);
         relationships.extend(declared.edges);
@@ -3068,6 +3083,16 @@ pub(crate) fn external_refs_from_purl(
         }
     }
 
+    // Spec 1705 FR-007: the TheRock submodule(s) a component was built
+    // from, as `git+<repository>@<commit>`.
+    if let Some(list) = extra_annotations
+        .get(crate::scan_fs::package_db::therock::join::SOURCE_VCS_KEY)
+        .and_then(|v| v.as_array())
+    {
+        for url in list.iter().filter_map(|v| v.as_str()) {
+            out.push(ExternalReference { ref_type: "vcs".to_string(), url: url.to_string() });
+        }
+    }
     // FR-020: emit a `vcs`-type ExternalReference when cargo-auditable
     // carried a parseable `git+https://...` source field. The URL
     // itself flows through the C98 `waybill:cargo-vcs-source-url`

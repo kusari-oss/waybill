@@ -89,7 +89,7 @@ fn the_migrated_list_is_the_expected_forty() {
             "alpm", "apk", "bazel", "brew", "cargo", "cmake", "cocoapods", "composer", "conan", "dart", "dpkg",
             "elixir", "erlang", "gem", "git_submodule", "go_binary", "golang", "gradle", "haskell", "helm",
             "installed_lib", "ipk_file", "kotlin_dsl", "maven", "nix", "npm", "nuget", "opkg", "pants", "pants_go",
-            "pants_jvm", "pants_shell", "pip", "rpm", "rpm_file", "scala", "swift", "vcpkg", "yocto", "yocto",
+            "pants_jvm", "pants_shell", "pip", "rpm", "rpm_file", "scala", "swift", "therock", "vcpkg", "yocto", "yocto",
         ]
     );
 }

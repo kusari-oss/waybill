@@ -318,6 +318,7 @@ impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
         &[
             InputDecl { producer: ReaderId::PIP, fact: "pip-record-owners" },
             InputDecl { producer: ReaderId::INSTALLED_LIB, fact: "installed-lib-records" },
+            InputDecl { producer: ReaderId::THEROCK, fact: "therock-submodule-paths" },
         ]
     }
 
@@ -364,6 +365,12 @@ impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
         // Spec 1534 (#1532, research R5): the versioned package names the
         // binary scan matches embedded source paths against.
         let embedded_names = installed_lib::resolve::versioned_names(records, ctx.root, &os);
+        // Spec 1705 FR-008: TheRock's submodule paths, matched too.
+        let no_submodules = std::collections::BTreeSet::new();
+        let submodule_paths = match ctx.inputs.get(&crate::scan_fs::package_db::therock::SUBMODULE_PATHS) {
+            Input::Present(paths) => paths,
+            Input::NotProduced | Input::Unavailable => &no_submodules,
+        };
         let mut skipped: Vec<std::path::PathBuf> = Vec::new();
         let mut findings = std::collections::BTreeMap::new();
         let (entries, owned_binaries, archives) = read(
@@ -375,7 +382,10 @@ impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
             ctx.exclude_set,
             ctx.no_binary_scan,
             skip_test_inputs.then_some(TestInputs { skipped: &mut skipped, installed_prefixes: &installed_prefixes }),
-            Some(embedded_paths::EmbeddedPathsCtx { names: &embedded_names, findings: &mut findings }),
+            Some(embedded_paths::EmbeddedPathsCtx {
+                lookup: embedded_paths::Lookup { names: &embedded_names, submodules: submodule_paths },
+                findings: &mut findings,
+            }),
         );
         Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
             .with_fact(&OWNED, owned_binaries)
@@ -697,7 +707,7 @@ pub fn read(
             true
         })
         .collect();
-    let names = embedded.as_ref().map(|ctx| ctx.names);
+    let names = embedded.as_ref().map(|ctx| ctx.lookup);
     for chunk in eligible.chunks(PREPARE_CHUNK) {
         let t = std::time::Instant::now();
         let prepared = prepare_chunk(chunk, names);
@@ -1023,7 +1033,7 @@ pub fn read(
                     let finding = prep
                         .embedded
                         .take()
-                        .unwrap_or_else(|| embedded_paths::extract(&scan.string_region, ctx.names));
+                        .unwrap_or_else(|| embedded_paths::extract_with(&scan.string_region, ctx.lookup));
                     // US2: each bundled tree, nested under this binary.
                     // Spec 1687: one per component name, after BUNDLED_ALIASES.
                     for (name, dirs) in &finding.bundled_components() {
@@ -1448,7 +1458,7 @@ struct Prepared {
 
 fn prepare(
     path: &std::path::Path,
-    names: Option<&std::collections::BTreeSet<String>>,
+    names: Option<embedded_paths::Lookup<'_>>,
     budget: &ReadBudget,
 ) -> Option<Prepared> {
     let size = std::fs::metadata(path).map_or(0, |m| m.len());
@@ -1460,7 +1470,7 @@ fn prepare(
 
 /// [`prepare`] once the file's bytes are budgeted. The bytes are dropped
 /// before it returns.
-fn prepare_held(path: &std::path::Path, names: Option<&std::collections::BTreeSet<String>>) -> Option<Prepared> {
+fn prepare_held(path: &std::path::Path, names: Option<embedded_paths::Lookup<'_>>) -> Option<Prepared> {
     let t = std::time::Instant::now();
     let bytes = std::fs::read(path).ok()?;
     let read = t.elapsed();
@@ -1525,7 +1535,7 @@ fn prepare_held(path: &std::path::Path, names: Option<&std::collections::BTreeSe
             tracing::debug!(target: "waybill::version_census", path = %path.display(), unanchored = %j);
         }
     }
-    p.embedded = names.map(|n| embedded_paths::extract(&scan.string_region, n));
+    p.embedded = names.map(|n| embedded_paths::extract_with(&scan.string_region, n));
     p.strings = t.elapsed();
     p.scan = Some(scan);
     Some(p)
@@ -1556,7 +1566,7 @@ fn device_file(bytes: &[u8]) -> Result<(device_code::DeviceCode, Option<device_c
 /// [`prepare`] over `paths` on up to 8 threads; results in `paths` order.
 fn prepare_chunk(
     paths: &[std::path::PathBuf],
-    names: Option<&std::collections::BTreeSet<String>>,
+    names: Option<embedded_paths::Lookup<'_>>,
 ) -> Vec<Option<Prepared>> {
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8).min(paths.len().max(1));
     let budget = ReadBudget::new(READ_BUDGET_BYTES);

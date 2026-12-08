@@ -42,7 +42,7 @@ use super::Cataloger;
 use crate::scan_fs::package_db::{
     alpm, apk, bazel, brew, cargo, cmake, cocoapods, composer, conan, dart, dpkg, elixir, erlang, gem, git_submodule,
     go_binary, golang, gradle, haskell, helm, installed_lib, ipk_file, kotlin_dsl, maven, nix, npm, nuget, opkg, pants,
-    pants_go, pants_jvm, pants_shell, pip, rpm, rpm_file, scala, swift, vcpkg, yocto,
+    pants_go, pants_jvm, pants_shell, pip, rpm, rpm_file, scala, swift, therock, vcpkg, yocto,
 };
 
 pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
@@ -104,6 +104,8 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
     // and reads no claims.
     &helm::HelmCataloger,
     &maven::MavenCataloger,
+    // Spec 1705: unpinned, after every pinned reader.
+    &therock::TheRockCataloger,
 ];
 
 /// What a scan runs: the package readers, then the binary tier (spec
@@ -211,7 +213,7 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), all.len(), "a cataloger is in two lists");
-        assert_eq!(all.len(), 43);
+        assert_eq!(all.len(), 44);
     }
 
     #[test]

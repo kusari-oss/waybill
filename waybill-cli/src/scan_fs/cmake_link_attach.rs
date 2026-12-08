@@ -104,7 +104,7 @@ pub(crate) fn attach(
         return out;
     }
     let mut seen: HashSet<(String, String)> = relationships.iter().map(|r| (r.from.clone(), r.to.clone())).collect();
-    let targeted: HashSet<&str> = relationships.iter().map(|r| r.to.as_str()).collect();
+    let targeted = depended_on(components, relationships);
     // Per record: every matched link's conditions (empty = unconditional).
     let mut matched: BTreeMap<String, Vec<Vec<String>>> = BTreeMap::new();
     for l in links {
@@ -144,7 +144,7 @@ pub(crate) fn attach(
         let unconditional = conds.iter().any(Vec::is_empty);
         let record = components.iter().find(|c| c.purl.as_str() == purl);
         let scoped = record.is_some_and(|c| c.lifecycle_scope.is_some());
-        if unconditional || scoped || targeted.contains(purl.as_str()) {
+        if unconditional || scoped || targeted.contains(&purl) {
             continue;
         }
         out.conditional.insert(purl, conds.into_iter().flatten().collect());
@@ -156,6 +156,24 @@ pub(crate) fn attach(
         "cmake links: attached"
     );
     out
+}
+
+/// The components something depends on: the target of every edge except one
+/// from a component's own file. Spec 1705 gives a file an edge to the
+/// package that attributes it (FR-010); that says what the file is, not
+/// that anything uses the package, so it does not make a conditionally
+/// linked or searched record unconditional.
+pub(crate) fn depended_on(components: &[ResolvedComponent], relationships: &[Relationship]) -> HashSet<String> {
+    let paths_of: std::collections::HashMap<&str, &[String]> =
+        components.iter().map(|c| (c.purl.as_str(), c.evidence.source_file_paths.as_slice())).collect();
+    let own_file = |r: &Relationship| {
+        r.from.contains("?file-sha256=")
+            && match (paths_of.get(r.from.as_str()), paths_of.get(r.to.as_str())) {
+                (Some(f), Some(t)) => f.iter().any(|p| t.contains(p)),
+                _ => false,
+            }
+    };
+    relationships.iter().filter(|r| !own_file(r)).map(|r| r.to.clone()).collect()
 }
 
 /// Mark each conditionally linked record Optional, with C122 and C235.

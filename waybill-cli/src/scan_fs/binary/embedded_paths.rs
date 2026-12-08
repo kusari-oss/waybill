@@ -70,6 +70,19 @@ pub(crate) struct EmbeddedPathFinding {
     pub(crate) has_paths: bool,
     /// Every source path found was a toolchain path.
     pub(crate) toolchain_only: bool,
+    /// Spec 1705 FR-008: the TheRock submodule (its `submodule_path`) the
+    /// binary's compiled sources lie under, when one has more of them than
+    /// any other. `None` without a manifest, and on a tie.
+    pub(crate) submodule: Option<String>,
+}
+
+/// What the extraction matches paths against: the versioned package names
+/// (lowercase; may be empty: bundled detection needs none), and the TheRock
+/// submodule paths (spec 1705; empty without a manifest).
+#[derive(Clone, Copy)]
+pub(crate) struct Lookup<'a> {
+    pub(crate) names: &'a BTreeSet<String>,
+    pub(crate) submodules: &'a BTreeSet<String>,
 }
 
 impl EmbeddedPathFinding {
@@ -89,7 +102,7 @@ impl EmbeddedPathFinding {
 /// names (possibly empty) and where to put each binary's finding, keyed by
 /// the binary file component's `source_path`.
 pub(crate) struct EmbeddedPathsCtx<'a> {
-    pub(crate) names: &'a BTreeSet<String>,
+    pub(crate) lookup: Lookup<'a>,
     pub(crate) findings: &'a mut std::collections::BTreeMap<String, EmbeddedPathFinding>,
 }
 
@@ -140,9 +153,40 @@ fn paths_in(s: &[u8], out: &mut Vec<String>) {
     }
 }
 
-/// Read `region` (NUL-separated strings) against `names`, the versioned
-/// package names (lowercase; may be empty: bundled detection needs none).
+/// Spec 1705 FR-008: the longest submodule path whose segments occur, as a
+/// run of whole segments, in `dirs`, with no vendored directory after it (a
+/// tree vendored inside a submodule is that tree's, not the submodule's).
+fn submodule_of<'s>(dirs: &[&str], submodules: &'s BTreeSet<String>) -> Option<&'s str> {
+    let mut best: Option<(usize, &'s str)> = None;
+    for sub in submodules {
+        let segs: Vec<&str> = sub.split('/').filter(|s| !s.is_empty()).collect();
+        if segs.is_empty() || segs.len() > dirs.len() {
+            continue;
+        }
+        let Some(k) = (0..=dirs.len() - segs.len()).find(|&k| dirs[k..k + segs.len()] == segs[..]) else {
+            continue;
+        };
+        let rest = &dirs[k + segs.len()..];
+        let vendored = rest.iter().enumerate().any(|(i, d)| {
+            VENDOR_MARKERS.contains(&d.to_ascii_lowercase().as_str()) || (i > 0 && rest[i - 1] == "_deps")
+        });
+        if !vendored && best.is_none_or(|(n, _)| segs.len() > n) {
+            best = Some((segs.len(), sub.as_str()));
+        }
+    }
+    best.map(|(_, s)| s)
+}
+
+/// Read `region` against `names` alone (no submodule paths).
+#[cfg(test)]
 pub(crate) fn extract(region: &[u8], names: &BTreeSet<String>) -> EmbeddedPathFinding {
+    extract_with(region, Lookup { names, submodules: &BTreeSet::new() })
+}
+
+/// Read `region` (NUL-separated strings) against `lookup`.
+pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFinding {
+    let names = lookup.names;
+    let mut submodule_hits: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
     let mut f = EmbeddedPathFinding::default();
     let mut header_names: BTreeSet<String> = BTreeSet::new();
     let mut any_source = false;
@@ -160,6 +204,11 @@ pub(crate) fn extract(region: &[u8], names: &BTreeSet<String>) -> EmbeddedPathFi
             any_non_toolchain = true;
             let parts: Vec<&str> = p.trim_start_matches('/').split('/').collect();
             let dirs = &parts[..parts.len().saturating_sub(1)];
+            if kind == Kind::Compiled && !lookup.submodules.is_empty() {
+                if let Some(sub) = submodule_of(dirs, lookup.submodules) {
+                    *submodule_hits.entry(sub).or_default() += 1;
+                }
+            }
             let mut matched: Option<String> = None;
             // Spec 1687 (#1819): every vendored directory in the path, outermost
             // first, so a tree vendored inside another is its own bundled tree.
@@ -208,6 +257,11 @@ pub(crate) fn extract(region: &[u8], names: &BTreeSet<String>) -> EmbeddedPathFi
     }
     f.has_paths = any_source;
     f.toolchain_only = any_source && !any_non_toolchain;
+    let most = submodule_hits.values().copied().max().unwrap_or(0);
+    let leaders: Vec<&&str> = submodule_hits.iter().filter(|(_, n)| **n == most).map(|(s, _)| s).collect();
+    if let [only] = leaders[..] {
+        f.submodule = Some((*only).to_string());
+    }
     f.header_only = f.packages.is_empty() && !header_names.is_empty();
     f
 }

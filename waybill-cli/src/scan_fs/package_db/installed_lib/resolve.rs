@@ -10,7 +10,7 @@
 //!    (FR-010);
 //! 5. counts everything in the coverage record (C225, FR-008).
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use waybill_common::resolution::BinaryRole;
@@ -52,6 +52,18 @@ pub(crate) struct Coverage {
     /// Spec 1534 FR-007: present only when an examined binary carried a
     /// source path (FR-008).
     pub(crate) embedded_paths: Option<EmbeddedPathsCoverage>,
+    /// Spec 1705 FR-010: present only when some file component was
+    /// attributed to a package.
+    pub(crate) file_package_edges: Option<FilePackageEdges>,
+}
+
+/// Spec 1705 FR-010: file components given edges to the packages that
+/// attribute them, and those whose attributing packages state different
+/// versions (no edge).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct FilePackageEdges {
+    pub(crate) added: usize,
+    pub(crate) ambiguous: usize,
 }
 
 /// Spec 1534 FR-007 (contracts/wire.md). One binary counts in exactly one
@@ -65,6 +77,9 @@ pub(crate) struct EmbeddedPathsCoverage {
     pub(crate) header_only: usize,
     pub(crate) toolchain_only: usize,
     pub(crate) no_versioned_match: usize,
+    /// Spec 1705 FR-008: no versioned package, attributed to the TheRock
+    /// submodule its compiled sources lie under. Absent at zero.
+    pub(crate) submodule: usize,
 }
 
 /// Spec 1532 FR-007 (data-model.md). Counts after `read` and
@@ -110,10 +125,11 @@ impl Coverage {
                 }),
             );
         }
+        if let Some(f) = &self.file_package_edges {
+            v.insert("file-package-edges", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
+        }
         if let Some(e) = &self.embedded_paths {
-            v.insert(
-                "embedded-paths",
-                serde_json::json!({
+            let mut ep = serde_json::json!({
                     "attributed": e.attributed,
                     "header-only": e.header_only,
                     "no-versioned-match": e.no_versioned_match,
@@ -121,8 +137,11 @@ impl Coverage {
                     "shared": e.shared,
                     "toolchain-only": e.toolchain_only,
                     "with-paths": e.with_paths,
-                }),
-            );
+                });
+            if e.submodule > 0 {
+                ep["submodule"] = e.submodule.into();
+            }
+            v.insert("embedded-paths", ep);
         }
         serde_json::to_string(&v).unwrap_or_default()
     }
@@ -150,6 +169,12 @@ pub(crate) struct Resolved {
     pub(crate) coverage: Option<Coverage>,
     /// Spec 1533: what installed test declarations name.
     pub(crate) tests: TestDeclarations,
+    /// Spec 1705 FR-010: each file path a record lists by the file's name, a
+    /// link name or an exported target, and the record files (`source_path`)
+    /// listing it. Embedded-path attribution (spec 1534) is not included: it
+    /// says a binary was built from a package's sources, not that the file
+    /// is the package's.
+    pub(crate) file_attributions: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// Spec 1533 FR-015 (research R5): a record sits in a recognised install
@@ -249,6 +274,11 @@ pub(crate) fn resolve(
         cov.exported_targets =
             Some(attach_exported_targets(&live, targets_files, scan_root, claims, &mut evidence, &mut out.tests));
     }
+    for (i, paths) in &evidence {
+        for p in paths {
+            out.file_attributions.entry(p.clone()).or_default().insert(live[*i].record.path.to_string_lossy().into_owned());
+        }
+    }
     let mut embedded_evidence: BTreeMap<usize, Vec<serde_json::Value>> = BTreeMap::new();
     let embedded_cov = attach_embedded_paths(&live, binaries, embedded, scan_root, &mut evidence, &mut embedded_evidence);
     // FR-008: present only when some binary carried a source path, so a scan
@@ -275,6 +305,153 @@ pub(crate) fn resolve(
     tracing::info!(reader = "installed-lib", coverage = %cov.wire(), "installed libraries");
     out.entries = entries;
     out.coverage = Some(cov);
+    out
+}
+
+/// Spec 1705 FR-010 (#1894): a file component depends on each package that
+/// attributes it (`attributions`, from [`resolve`]) when they all state one
+/// version, so following edges from a binary that links the file reaches
+/// the package's version. Two packages of one release can export one file
+/// (`hip` and `hip-lang` both name `libamdhip64`); packages stating
+/// different versions contradict each other, and the file gets no edge.
+/// Every existing edge stays. Runs after spec 1645's and 1685's
+/// reconciliation, which can rewrite a record's PURL in place, so a package
+/// is found by its record file. `None` when nothing was attributed.
+pub(crate) fn add_file_package_edges(
+    entries: &mut [PackageDbEntry],
+    attributions: &BTreeMap<String, BTreeSet<String>>,
+) -> Option<FilePackageEdges> {
+    if attributions.is_empty() {
+        return None;
+    }
+    let record_purl: HashMap<&str, (String, String)> = entries
+        .iter()
+        .filter(|e| e.binary_class.is_none() && e.parent_purl.is_none())
+        .filter(|e| {
+            matches!(
+                e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()),
+                Some(m) if m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism()
+            )
+        })
+        .map(|e| (e.source_path.as_str(), (e.purl.as_str().to_string(), e.version.clone())))
+        .collect();
+    let mut out = FilePackageEdges::default();
+    let mut edges: Vec<(usize, Vec<String>)> = Vec::new();
+    for (i, e) in entries.iter().enumerate() {
+        if e.parent_purl.is_some() || !e.purl.as_str().contains("?file-sha256=") {
+            continue;
+        }
+        let owners: BTreeSet<&(String, String)> = std::iter::once(&e.source_path)
+            .chain(&e.extra_source_paths)
+            .filter_map(|p| attributions.get(p))
+            .flatten()
+            .filter_map(|r| record_purl.get(r.as_str()))
+            .collect();
+        if owners.is_empty() {
+            continue;
+        }
+        let versions: BTreeSet<&str> = owners.iter().map(|(_, v)| v.as_str()).collect();
+        if versions.len() > 1 {
+            out.ambiguous += 1;
+            continue;
+        }
+        let targets: Vec<String> = owners
+            .into_iter()
+            .map(|(purl, _)| purl)
+            .filter(|purl| purl.as_str() != e.purl.as_str() && !e.depends.contains(purl))
+            .cloned()
+            .collect();
+        if !targets.is_empty() {
+            out.added += 1;
+            edges.push((i, targets));
+        }
+    }
+    for (i, targets) in edges {
+        entries[i].depends.extend(targets);
+    }
+    Some(out)
+}
+
+/// Spec 1705 FR-011 (#1820): C259, why a bundled tree beside an installed
+/// record of the same name was not joined to it.
+pub(crate) const ANN_BUNDLED_CANDIDATE: &str = "waybill:bundled-candidate";
+
+/// Spec 1705: what [`join_bundled`] did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct BundledOutcome {
+    pub(crate) joined: usize,
+    pub(crate) candidates: usize,
+}
+
+/// Spec 1705 FR-011 (#1820): a bundled tree (spec 1534) beside an installed
+/// record of the same name joins it only on evidence beyond the name. The
+/// evidence measured to hold is the record listing the container file: the
+/// tree is then the package's own source (`flatc` is built from
+/// flatbuffers' tree, and flatbuffers' exported target names it), the
+/// nested component goes, and the record's C227 lists the container with
+/// `"bundled": true`. Otherwise the tree stays versionless and records the
+/// candidate and why it was not joined: `container-not-listed`, or
+/// `several-records` when same-named records disagree on the version
+/// (`measurements/bundled.md`).
+pub(crate) fn join_bundled(entries: &mut Vec<PackageDbEntry>, scan_root: &Path) -> BundledOutcome {
+    let mut out = BundledOutcome::default();
+    let mut records: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (i, e) in entries.iter().enumerate() {
+        let mech = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str());
+        if e.binary_class.is_none()
+            && e.parent_purl.is_none()
+            && matches!(mech, Some(m) if m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism())
+        {
+            records.entry(e.name.as_str()).or_default().push(i);
+        }
+    }
+    let mut join_into: Vec<(usize, usize)> = Vec::new();
+    let mut candidate: Vec<(usize, serde_json::Value)> = Vec::new();
+    for (i, e) in entries.iter().enumerate() {
+        if e.evidence_kind.as_deref() != Some("embedded-source-path") || e.parent_purl.is_none() {
+            continue;
+        }
+        let Some(recs) = records.get(e.name.as_str()) else { continue };
+        let purls: BTreeSet<&str> = recs.iter().map(|r| entries[*r].purl.as_str()).collect();
+        if purls.len() > 1 {
+            candidate.push((i, serde_json::json!({ "candidates": purls, "reason": "several-records" })));
+            continue;
+        }
+        match recs.iter().find(|r| entries[**r].extra_source_paths.contains(&e.source_path)) {
+            Some(r) => join_into.push((i, *r)),
+            None => candidate.push((i, serde_json::json!({ "candidates": purls, "reason": "container-not-listed" }))),
+        }
+    }
+    for (i, v) in candidate {
+        entries[i].extra_annotations.insert(ANN_BUNDLED_CANDIDATE.to_string(), v);
+        out.candidates += 1;
+    }
+    let mut remove: BTreeSet<usize> = BTreeSet::new();
+    for (i, r) in join_into {
+        let rel = location::relative_to_root(Path::new(&entries[i].source_path), scan_root)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| entries[i].source_path.clone());
+        let mut list: Vec<serde_json::Value> = entries[r]
+            .extra_annotations
+            .get(EMBEDDED_PATH_BINARIES)
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let item = serde_json::json!({ "bundled": true, "path": rel });
+        if !list.contains(&item) {
+            list.push(item);
+        }
+        list.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()).then(a.to_string().cmp(&b.to_string())));
+        entries[r].extra_annotations.insert(EMBEDDED_PATH_BINARIES.to_string(), serde_json::Value::Array(list));
+        remove.insert(i);
+        out.joined += 1;
+    }
+    for i in remove.iter().rev() {
+        entries.remove(*i);
+    }
+    if out.joined + out.candidates > 0 {
+        tracing::info!(joined = out.joined, candidates = out.candidates, "bundled trees beside a same-named record (spec 1705)");
+    }
     out
 }
 
@@ -322,6 +499,7 @@ fn attach_embedded_paths(
             .map(|r| r.to_string_lossy().into_owned())
             .unwrap_or_else(|| sp.to_string());
         match matched.len() {
+            0 if f.submodule.is_some() => cov.submodule += 1,
             0 if f.header_only => cov.header_only += 1,
             0 if f.toolchain_only => cov.toolchain_only += 1,
             0 if f.has_paths => cov.no_versioned_match += 1,
