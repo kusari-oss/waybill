@@ -27,7 +27,7 @@ Stable topological sort over:
 - a reader after each earlier-listed writer of what it reads;
 - the explicit `after` and `before` constraints.
 
-Ties are broken by list position.
+Ties are broken by list position. Because a pass follows every earlier writer of what it reads, an anchor moves it only across passes it shares no resource with; one that would move it across a pass it shares a resource with is a cycle, and is refused (found by the unit tests, T010).
 
 ## Admission refuses
 

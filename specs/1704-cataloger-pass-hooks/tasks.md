@@ -46,22 +46,22 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
 **Goal**: the `Pass` interface, order and admission.
 **Independent test**: synthetic passes with valid, cyclic and misordered declarations.
 
-- [ ] T007 [US1] Add `waybill-cli/src/scan_fs/catalog/passes.rs`:
+- [X] T007 [US1] Add `waybill-cli/src/scan_fs/catalog/passes.rs`:
   - types: `PassId` (`pass:<name>`), `Place` (`Entries` only; research R5a), `Resource` (per data-model), `FixedPoint` (`BinaryJoin`, `ClosureJoin`, `ResolvedPhase`, each with its place), `Anchor`, `PassError`;
   - the `Pass` trait: `id`, `place`, `reads`, `writes`, `after`, `before`, `may_fail` (default `false`), and `run(&self, &mut S) -> Result<(), PassError>` over the place's state `S`.
   - Run `cargo clippy --workspace --all-targets` before T010: no unused variant in the default build.
-- [ ] T008 [US1] In `passes.rs`, `admit(list) -> Result<Vec<&dyn Pass>, AdmissionError>` sorts the list stably and topologically over the data-model's constraints, with ties broken by list position. It refuses:
+- [X] T008 [US1] In `passes.rs`, `admit(list) -> Result<Vec<&dyn Pass>, AdmissionError>` sorts the list stably and topologically over the data-model's constraints, with ties broken by list position. It refuses:
   - a cycle, naming the passes in it;
   - an `after` or `before` that cannot hold in a stable order;
 
   Every resource counts as present at the start (research R3).
   - an unknown id in `after`;
   - a fixed point of another place.
-- [ ] T009 [US1] In `passes.rs`, `run_passes(ordered, state, failures)`. For each pass:
+- [X] T009 [US1] In `passes.rs`, `run_passes(ordered, state, failures)`. For each pass:
   - when the pass declares `may_fail`, snapshot the resources it writes (the state implements `Snapshot` per resource);
   - call `run`;
   - on `Err` from a pass that declared `may_fail`, restore the snapshot, log one WARN (`pass failed; its changes are undone`) and push a `CatalogFailure { cataloger: pass id, reason: PassFailed }`.
-- [ ] T010 [US1] Unit tests in `passes.rs`:
+- [X] T010 [US1] Unit tests in `passes.rs`:
   - valid synthetic lists sort to their own order;
   - a pass listed before its writer is moved after it only when `after` declares it, and refused otherwise;
   - cycles, unknown ids and foreign fixed points are refused, each with its message;

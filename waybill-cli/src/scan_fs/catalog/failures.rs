@@ -110,7 +110,9 @@ impl Loss {
     pub(crate) fn of(reason: Reason) -> Self {
         match reason {
             Reason::UnsupportedLockfileVersion | Reason::UnsupportedDatabaseFormat => Loss::KnownGap,
-            Reason::UndeclaredFact | Reason::RegistrationFailed | Reason::UnreadableInput => Loss::Failure,
+            Reason::UndeclaredFact | Reason::RegistrationFailed | Reason::UnreadableInput | Reason::PassFailed => {
+                Loss::Failure
+            }
             Reason::InputUnavailable => Loss::InputUnavailable,
             Reason::Deselected => Loss::Chosen,
             Reason::InputDeselected => Loss::InputChosen,
