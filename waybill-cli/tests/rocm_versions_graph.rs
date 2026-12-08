@@ -648,3 +648,48 @@ fn s1705_us2_no_upstream_name_without_a_manifest() {
     let run = scan(&root, &[]);
     assert!(cdx_component(&run, "pkg:generic/zlib").is_empty());
 }
+
+/// US5 (#1893): a bundled tree compiled only into test binaries is test,
+/// with an inherited derivation, in all three formats.
+#[test]
+fn s1705_us5_what_is_compiled_into_a_test_binary_is_test() {
+    let (_dir, root) = tree(|r: &Path| {
+        text(r, &format!("{SDK}/lib/pkgconfig/waybill-fixture-p.pc"), "Version: 1.0\n");
+        let gtest = ["/w/app/third_party/waybill-fixture-gtest/src/gtest.cc", "/w/app/src/x.cc"];
+        program(r, &format!("{SDK}/bin/waybill-fixture-p-test"), &[], &[], &gtest);
+        program(r, &format!("{SDK}/bin/waybill-fixture-q-test"), &[], &[], &gtest);
+        text(
+            r,
+            &format!("{SDK}/bin/waybill-fixture-p/CTestTestfile.cmake"),
+            "add_test(unit \"../waybill-fixture-p-test\")\nadd_test(other \"../waybill-fixture-q-test\")\n",
+        );
+    });
+    let run = scan(&root, &[]);
+    let copies = cdx_component(&run, "pkg:generic/waybill-fixture-gtest");
+    assert_eq!(copies.len(), 2, "one copy per test binary");
+    for c in &copies {
+        assert_eq!(c["scope"], "excluded", "{c}");
+        assert_eq!(property(c, "waybill:lifecycle-scope"), Some("test"));
+        assert_eq!(property(c, "waybill:lifecycle-scope-derivation"), Some("inherited"));
+    }
+    let spdx_anno = |doc: &Value, field: &str| -> Vec<String> {
+        doc.to_string().matches(&format!("\\\"field\\\":\\\"{field}\\\",\\\"value\\\":\\\"inherited\\\"")).map(str::to_string).collect()
+    };
+    assert_eq!(spdx_anno(&run.spdx, "waybill:lifecycle-scope-derivation").len(), 1, "SPDX 2.3: one package");
+    assert_eq!(spdx_anno(&run.spdx3, "waybill:lifecycle-scope-derivation").len(), 1, "SPDX 3: one package");
+    // `--exclude-scope test` drops the tree with its containers.
+    let dropped = scan(&root, &["--exclude-scope", "test"]);
+    assert!(cdx_component(&dropped, "pkg:generic/waybill-fixture-gtest").is_empty());
+}
+
+/// US5: copies that disagree (one in a test binary, one in a product
+/// library) are one package in SPDX; it is shipped, so no copy is scoped.
+/// The `nested` baseline is the base document, unchanged.
+#[test]
+fn s1705_us5_a_tree_also_shipped_in_a_product_library_keeps_no_scope() {
+    let (_dir, root) = tree(nested_tree);
+    let run = scan(&root, &[]);
+    for c in cdx_component(&run, "pkg:generic/waybill-fixture-gtest") {
+        assert!(c.get("scope").is_none(), "{c}");
+    }
+}
