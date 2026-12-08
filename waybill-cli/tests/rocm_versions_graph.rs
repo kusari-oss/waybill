@@ -736,3 +736,22 @@ fn s1705_us4_a_bundled_tree_joins_only_on_evidence() {
     assert_eq!(cand["reason"], "several-records");
     assert_eq!(cand["candidates"].as_array().unwrap().len(), 2);
 }
+
+/// US2 (FR-009): in a TheRock tree, a renamed library its own record lists
+/// gets the record's version through US3's edge, and no versionless name.
+#[test]
+fn s1705_us2_a_listed_renamed_library_gets_no_second_name() {
+    let (_dir, root) = tree(|r: &Path| {
+        therock_tree(r);
+        let sd = format!("{SDK}/lib/rocm_sysdeps");
+        let dir = format!("{sd}/lib/cmake/zlib");
+        cmake_version(r, &dir, "zlib", "1.3.2");
+        exported_target(r, &dir, "zlib", "ZLIB::ZLIB", "lib/librocm_sysdeps_z.so.1.3.2");
+        lib(r, &format!("{sd}/lib/librocm_sysdeps_z.so.1.3.2"), "librocm_sysdeps_z.so.1", &[]);
+    });
+    let run = scan(&root, &[]);
+    let z: Vec<&Value> = cdx_component(&run, "pkg:generic/zlib");
+    assert_eq!(z.len(), 1, "only the record's component: {z:?}");
+    assert_eq!(z[0]["version"], "1.3.2");
+    assert!(has_edge(&run, "librocm_sysdeps_z.so.1.3.2", "zlib"));
+}
