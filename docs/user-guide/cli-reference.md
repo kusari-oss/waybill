@@ -285,9 +285,22 @@ You cannot use `--exclude-path` to re-enable scanning of a built-in skip.
 | Fixture component still appears | Pattern didn't match. Re-run with `RUST_LOG=debug` and look for `exclude-path: skipping directory matched by user-supplied entry` lines. If none appear, your pattern doesn't match the actual path; try `--exclude-path '**/<dir-name>'`. |
 | Real component disappeared | Your exclusion is too broad. Use a more specific path or pattern. |
 
+### `--cyclonedx-version <1.6|1.7>`
+
+The CycloneDX specification version the CycloneDX document is written as. `1.6` is the default; `1.7` is emitted on request. Also settable with `WAYBILL_CYCLONEDX_VERSION`, which the flag overrides. Accepted by `sbom scan`, `sbom generate` and `trace run`.
+
+The two documents of one scan differ only in `specVersion` (and in the serial number, which is random on every scan). Every document waybill writes is valid against both versions' official schemas. SPDX output is unaffected.
+
+Use 1.7 when a consumer or a requirement asks for it. Keep the default when a consumer accepts only 1.6. `sbom edit` and `--supplement-cdx` accept either version, and `sbom edit` keeps its input's version (spec 1708).
+
+```sh
+waybill sbom scan --path . --format cyclonedx-json --cyclonedx-version 1.7
+WAYBILL_CYCLONEDX_VERSION=1.7 waybill sbom scan --path .
+```
+
 ### `--supplement-cdx <PATH>`
 
-Merge an operator-supplied CDX 1.6 JSON document into the emitted SBOM,
+Merge an operator-supplied CycloneDX JSON document (1.4 to 1.7) into the emitted SBOM,
 declaring ground truth the scanner cannot observe. Single-occurrence in
 v0.1; CDX 1.4 / 1.5 files are also accepted (the fields waybill reads are
 unchanged across versions).
@@ -315,7 +328,7 @@ without modifying the scanner's evidence model.
 
 #### File format
 
-The supplement is a small CDX 1.6 JSON document. At minimum:
+The supplement is a small CycloneDX JSON document (`specVersion` 1.4 to 1.7). At minimum:
 
 ```json
 {

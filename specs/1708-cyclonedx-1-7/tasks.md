@@ -83,11 +83,11 @@
   - a new Sync Impact Report at the top, in the file's existing shape: rationale, changes, templates affected.
 
   The feature PR names the amendment PR and does not modify the constitution itself.
-- [ ] T013 [P] Documentation:
+- [x] T013 [P] Documentation:
   - the flag and its variable where scan flags are documented (find with `grep -rn 'sbom-version' docs`);
   - `docs/cisa-2026-coverage.md`'s mentions of 1.6;
   - a note on #1903 that 1.7 is available (BSI accepts 1.6 or later; no document change is needed for BSI).
-- [ ] T014 Mutations, each restored with `cp` and checked with `cmp`. Script in `specs/1708-cyclonedx-1-7/measurements/mutate.py`, results in `measurements/mutations.md`:
+- [x] T014 Mutations, each restored with `cp` and checked with `cmp`. Script in `specs/1708-cyclonedx-1-7/measurements/mutate.py`, results in `measurements/mutations.md`:
   - the builder ignores the version (always `"1.6"`);
   - the flag is not passed to `ScanArtifacts`;
   - `narrow` drops the version (a split document falls back to 1.6);
@@ -98,7 +98,7 @@
   - the 1.7 validator loses its `cryptography-defs` resolution.
 
   A mutation that does not compile counts as caught, with a note. Every other mutation must make a test fail.
-- [ ] T015 [P] CHANGELOG entry under `[Unreleased]` (Added), and the CLAUDE.md "Recent Changes" entry written by hand.
+- [x] T015 [P] CHANGELOG entry under `[Unreleased]` (Added), and the CLAUDE.md "Recent Changes" entry written by hand.
 - [ ] T016 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T017 Open the PR. Cite the probe (245 of 245 valid as 1.7, with its controls), the 11 trees, the inputs, the constitution amendment and the mutation results.
 - [ ] T018 Corpus run (`gh workflow run public-corpus.yml -f branch=1708-cyclonedx-1-7 -f regen_goldens=true`). Check the `scanned commit:` line, and that every golden is byte-identical (SC-002).

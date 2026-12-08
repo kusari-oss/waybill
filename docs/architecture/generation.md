@@ -35,6 +35,8 @@ regardless. **Status: Partial (XML / SPDX stubs).**
 
 ## CycloneDX 1.6 mapping
 
+The same mapping is written as CycloneDX 1.7 with `--cyclonedx-version 1.7` (spec 1708). Only `specVersion` changes: every document is valid against both versions' official schemas (`specs/1708-cyclonedx-1-7/measurements/probe.md`), so nothing below depends on the version.
+
 ### `metadata.component`
 
 Every BOM has a primary component under `metadata.component`. A synthetic
