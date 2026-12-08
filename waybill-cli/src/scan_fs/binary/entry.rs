@@ -622,6 +622,12 @@ pub(crate) struct BinaryScan {
     /// Mach-O globals that are not undefined; PE exports), each with its
     /// table and binding. Never emitted.
     pub anchor_symbols: Vec<super::version_strings::AnchorSymbol>,
+    /// Spec 1706: the test or benchmark framework runner symbols this ELF
+    /// file imports (undefined in `.dynsym`), and those it defines (in
+    /// `.dynsym` or `.symtab`). Only names in `test_runner::FRAMEWORKS`.
+    /// Never emitted.
+    pub runner_imports: Vec<String>,
+    pub runner_defined: Vec<String>,
     /// Spec 1647 census: `exec`, `dyn`, `rel` or `other` for an ELF file;
     /// `None` otherwise. Never emitted.
     pub elf_type: Option<&'static str>,
@@ -1567,6 +1573,8 @@ mod tests {
             symbol_names: Vec::new(),
             defined_symbols: Vec::new(),
             anchor_symbols: Vec::new(),
+            runner_imports: Vec::new(),
+            runner_defined: Vec::new(),
             elf_type: None,
             device: None,
             embedded_device: None,

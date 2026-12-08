@@ -422,6 +422,42 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     };
     anchor_symbols.extend(symtab_anchor_symbols);
     sort_anchor_symbols(&mut anchor_symbols);
+    // Spec 1706: framework runner symbols, imported and defined. `.symtab`
+    // is walked only when its string table holds a runner's name at all,
+    // as for the liblzma anchor above.
+    let (runner_imports, runner_defined): (Vec<String>, Vec<String>) = if class == "elf" {
+        use super::test_runner::{runner_of, strtab_may_hold_runner};
+        use object::Object;
+        use object::ObjectSymbol;
+        let mut imported: Vec<String> = Vec::new();
+        let mut defined: Vec<String> = Vec::new();
+        for s in file.dynamic_symbols() {
+            let Ok(name) = s.name() else { continue };
+            if runner_of(name).is_some() {
+                if s.is_undefined() { imported.push(name.to_string()) } else { defined.push(name.to_string()) }
+            }
+        }
+        let symtab = file
+            .section_by_name(".strtab")
+            .and_then(|s| s.data().ok())
+            .is_some_and(strtab_may_hold_runner);
+        if symtab {
+            for s in file.symbols().filter(|s| !s.is_undefined()) {
+                if let Ok(name) = s.name() {
+                    if runner_of(name).is_some() {
+                        defined.push(name.to_string());
+                    }
+                }
+            }
+        }
+        for v in [&mut imported, &mut defined] {
+            v.sort();
+            v.dedup();
+        }
+        (imported, defined)
+    } else {
+        (Vec::new(), Vec::new())
+    };
     // Spec 1682: an AMDGPU code object is device code. It has no host
     // linkage, so its imports never become linkage observations, soname
     // components or spec 1681 edges.
@@ -511,6 +547,8 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         symbol_names,
         defined_symbols,
         anchor_symbols,
+        runner_imports,
+        runner_defined,
         elf_type,
         device,
         embedded_device,
@@ -718,6 +756,8 @@ fn scan_fat_macho(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         // Spec 1644: fat Mach-O symbols are not read (as `symbol_names`), so
         // liblzma in a fat binary has no anchor and gets no version.
         anchor_symbols: Vec::new(),
+        runner_imports: Vec::new(),
+        runner_defined: Vec::new(),
         elf_type: None,
         device: None,
         embedded_device: None,

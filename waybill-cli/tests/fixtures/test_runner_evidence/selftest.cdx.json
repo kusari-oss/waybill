@@ -30,6 +30,10 @@
           "value": "[\"opt/waybill-fixture/bin/waybill-fixture-tool\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -48,9 +52,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-tool?file-sha256=439427e0f82a349c440f9d3d9079ffc5c5aac534b3ab8978573b95559bb03247",
+      "scope": "excluded",
       "type": "application"
     }
   ],
@@ -129,6 +138,10 @@
       {
         "name": "waybill:cpe-coverage",
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:test-scope-coverage",
+        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"not-recognised\",\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"runner-evidence\":{\"googletest\":{\"already-scoped\":0,\"library\":0,\"scoped\":1}},\"scoped\":{\"benchmark-runner\":0,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"test-directory\":0,\"test-runner\":1}}"
       },
       {
         "name": "waybill:os-release-missing-fields",

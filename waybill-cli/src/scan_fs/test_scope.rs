@@ -25,6 +25,12 @@ pub(crate) enum TestRule {
     /// also names keeps the direct declaration.
     CtestDiscoveryScript,
     TestDirectory,
+    /// Spec 1706 (#1896): a program carrying a test framework's runner,
+    /// framework string or own `main` (`binary::test_runner`). Weakest: a
+    /// declaration or a directory keeps its own derivation.
+    TestRunner,
+    /// Spec 1706: the same, for a benchmark framework only.
+    BenchmarkRunner,
 }
 
 impl TestRule {
@@ -35,6 +41,10 @@ impl TestRule {
         TestRule::TestDirectory,
     ];
 
+    /// Spec 1706: listed in C226 only when some file carried runner
+    /// evidence, so a tree without it keeps its C226 (FR-011).
+    pub(crate) const RUNNER: [TestRule; 2] = [TestRule::BenchmarkRunner, TestRule::TestRunner];
+
     /// C62 `waybill:lifecycle-scope-derivation` value.
     pub(crate) fn c62(self) -> &'static str {
         match self {
@@ -42,6 +52,8 @@ impl TestRule {
             Self::CtestDeclaration => "ctest-declaration",
             Self::CtestDiscoveryScript => "ctest-discovery-script",
             Self::TestDirectory => "test-directory",
+            Self::TestRunner => "test-runner",
+            Self::BenchmarkRunner => "benchmark-runner",
         }
     }
 }
@@ -136,21 +148,41 @@ pub(crate) struct TestScopeCoverage {
     pub(crate) installed_tree: InstalledTree,
     pub(crate) declarations: DeclarationCoverage,
     pub(crate) scoped: BTreeMap<TestRule, usize>,
+    /// Spec 1706 FR-008: per framework, files carrying its runner evidence
+    /// by outcome. Empty when no file carried any.
+    pub(crate) runner: BTreeMap<&'static str, RunnerCounts>,
+}
+
+/// Spec 1706: one framework's files by outcome.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct RunnerCounts {
+    /// Programs this rule scoped.
+    pub(crate) scoped: usize,
+    /// Libraries: never scoped by this rule (FR-006).
+    pub(crate) library: usize,
+    /// Files another rule had already scoped.
+    pub(crate) already_scoped: usize,
 }
 
 impl TestScopeCoverage {
     /// Sorted-key JSON, or `None` when nothing was read and nothing scoped
     /// (FR-011).
     pub(crate) fn wire(&self, declarations_read: bool) -> Option<String> {
-        if !declarations_read && self.scoped.values().all(|n| *n == 0) {
+        let runner_seen = !self.runner.is_empty();
+        if !declarations_read && !runner_seen && self.scoped.values().all(|n| *n == 0) {
             return None;
         }
         let d = &self.declarations;
-        let scoped: serde_json::Map<String, serde_json::Value> = TestRule::ALL
+        let rules: Vec<TestRule> = if runner_seen {
+            TestRule::ALL.iter().chain(TestRule::RUNNER.iter()).copied().collect()
+        } else {
+            TestRule::ALL.to_vec()
+        };
+        let scoped: serde_json::Map<String, serde_json::Value> = rules
             .iter()
             .map(|r| (r.c62().to_string(), serde_json::json!(self.scoped.get(r).copied().unwrap_or(0))))
             .collect();
-        let v = serde_json::json!({
+        let mut v = serde_json::json!({
             "declarations": {
                 "ctest": d.ctest,
                 "exported-targets": d.exported_targets,
@@ -165,6 +197,19 @@ impl TestScopeCoverage {
             },
             "scoped": scoped,
         });
+        if runner_seen {
+            v["runner-evidence"] = serde_json::Value::Object(
+                self.runner
+                    .iter()
+                    .map(|(fw, c)| {
+                        (
+                            fw.to_string(),
+                            serde_json::json!({"already-scoped": c.already_scoped, "library": c.library, "scoped": c.scoped}),
+                        )
+                    })
+                    .collect(),
+            );
+        }
         // serde_json's map is a BTreeMap here (no `preserve_order`), so keys
         // serialise sorted.
         Some(v.to_string())
@@ -254,8 +299,21 @@ fn os_owned(path: &str, inputs: &Inputs, roots: &[PathBuf]) -> bool {
 /// selector picks main modules, and `--root-name` synthesises its own root.
 pub(crate) fn apply(components: &mut [ResolvedComponent], inputs: &Inputs, roots: &[PathBuf]) -> Option<String> {
     let mut scoped: BTreeMap<TestRule, usize> = BTreeMap::new();
+    let mut runner: BTreeMap<&'static str, RunnerCounts> = BTreeMap::new();
     for c in components.iter_mut() {
+        // Spec 1706: the frameworks whose runner this binary carries.
+        let frameworks: Vec<&'static str> = c
+            .extra_annotations
+            .get(crate::scan_fs::binary::test_runner::EVIDENCE_KEY)
+            .map(crate::scan_fs::binary::test_runner::Evidence::frameworks_in)
+            .unwrap_or_default();
+        let mut count = |f: fn(&mut RunnerCounts)| {
+            for fw in &frameworks {
+                f(runner.entry(fw).or_default());
+            }
+        };
         if c.lifecycle_scope.is_some() {
+            count(|r| r.already_scoped += 1);
             continue;
         }
         let Some(kind) = kind(c) else { continue };
@@ -285,6 +343,32 @@ pub(crate) fn apply(components: &mut [ResolvedComponent], inputs: &Inputs, roots
                 }
             }
         };
+        let rule = match rule {
+            Some(r) => {
+                count(|r| r.already_scoped += 1);
+                Some(r)
+            }
+            // Spec 1706 (FR-004, FR-006, FR-013, FR-014): a program carrying
+            // a runner, wherever it sits; never a library, never a file an
+            // OS package owns.
+            None if !frameworks.is_empty() && matches!(kind, Kind::BinaryFile) => {
+                let owned = c.evidence.source_file_paths.iter().any(|p| os_owned(p, inputs, roots));
+                if c.binary_role != Some(waybill_common::resolution::BinaryRole::Application) {
+                    count(|r| r.library += 1);
+                    None
+                } else if owned {
+                    None
+                } else {
+                    count(|r| r.scoped += 1);
+                    match crate::scan_fs::binary::test_runner::kind_of(&frameworks) {
+                        Some(crate::scan_fs::binary::test_runner::FrameworkKind::Benchmark) => Some(TestRule::BenchmarkRunner),
+                        Some(crate::scan_fs::binary::test_runner::FrameworkKind::Test) => Some(TestRule::TestRunner),
+                        None => None,
+                    }
+                }
+            }
+            None => None,
+        };
         let Some(rule) = rule else { continue };
         c.lifecycle_scope = Some(LifecycleScope::Test);
         c.extra_annotations.insert(
@@ -305,6 +389,7 @@ pub(crate) fn apply(components: &mut [ResolvedComponent], inputs: &Inputs, roots
         installed_tree: inputs.installed_tree,
         declarations: inputs.declarations.coverage.clone(),
         scoped,
+        runner,
     }
     .wire(inputs.declarations.read_any())
 }

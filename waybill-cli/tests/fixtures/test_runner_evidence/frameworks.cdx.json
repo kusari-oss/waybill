@@ -110,6 +110,10 @@
           "value": "[\"opt/waybill-fixture/bin/waybill-fixture-bench\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -128,9 +132,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "benchmark-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-bench?file-sha256=53c9eb32606df5d3830cfa8f3cfd600305b4af941aee25ca33954167287c2637",
+      "scope": "excluded",
       "type": "application"
     },
     {
@@ -162,6 +171,10 @@
           "value": "[\"opt/waybill-fixture/bin/waybill-fixture-catch2\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -180,9 +193,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-catch2?file-sha256=bfe726c8d2ee21b33c97b7e285fd3a59696ad7b1ef06c7b456ab94ae746b0e5c",
+      "scope": "excluded",
       "type": "application"
     },
     {
@@ -214,6 +232,10 @@
           "value": "[\"opt/waybill-fixture/libexec/waybill-fixture-glib-unit\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -232,9 +254,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-glib-unit?file-sha256=786cc81631bea8d7de2a7b2facdd5ddbc19f8790a637f39063def2890fad339b",
+      "scope": "excluded",
       "type": "application"
     },
     {
@@ -266,6 +293,10 @@
           "value": "[\"opt/waybill-fixture/bin/waybill-fixture-gtest-main\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -284,9 +315,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-gtest-main?file-sha256=d6469d2da97580bc605f1985996dfbe64b390860149f36a2224459bb020054e1",
+      "scope": "excluded",
       "type": "application"
     },
     {
@@ -318,6 +354,10 @@
           "value": "[\"opt/waybill-fixture/bin/waybill-fixture-gtest-shared\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -336,9 +376,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-gtest-shared?file-sha256=819fd30c759a909bec1d6655b4e8e1ef49654e52898b110faf609a08cc41ce30",
+      "scope": "excluded",
       "type": "application"
     },
     {
@@ -370,6 +415,10 @@
           "value": "[\"opt/waybill-fixture/bin/waybill-fixture-gtest-static\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -388,9 +437,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-gtest-static?file-sha256=7f31b262a6c044c2433b75cfcaf73d2c64b90534ed9b9be253e60f41f601b8fb",
+      "scope": "excluded",
       "type": "application"
     },
     {
@@ -422,6 +476,10 @@
           "value": "[\"opt/waybill-fixture/bin/waybill-fixture-gtest-stripped\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -440,9 +498,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-runner"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-gtest-stripped?file-sha256=3cb0f101779574dd33e7d3115ab1932547edd014ceda8e3ef05cd9de5aace09c",
+      "scope": "excluded",
       "type": "application"
     }
   ],
@@ -577,6 +640,10 @@
       {
         "name": "waybill:cpe-coverage",
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":9,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:test-scope-coverage",
+        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"not-recognised\",\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"runner-evidence\":{\"catch2\":{\"already-scoped\":0,\"library\":0,\"scoped\":1},\"glib-test\":{\"already-scoped\":0,\"library\":0,\"scoped\":1},\"google-benchmark\":{\"already-scoped\":0,\"library\":0,\"scoped\":1},\"googletest\":{\"already-scoped\":0,\"library\":0,\"scoped\":4}},\"scoped\":{\"benchmark-runner\":1,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"test-directory\":0,\"test-runner\":6}}"
       },
       {
         "name": "waybill:os-release-missing-fields",
