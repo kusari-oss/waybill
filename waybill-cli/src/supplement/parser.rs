@@ -150,11 +150,11 @@ pub(crate) fn load(path: &Path) -> Result<Supplement, SupplementError> {
             path: path.to_path_buf(),
             reason: "missing or non-string `specVersion` key".into(),
         })?;
-    if !matches!(spec_version, "1.4" | "1.5" | "1.6") {
+    if !matches!(spec_version, "1.4" | "1.5" | "1.6" | "1.7") {
         return Err(SupplementError::ValidationFailed {
             path: path.to_path_buf(),
             reason: format!(
-                "`specVersion` is `{spec_version}`, expected one of `1.4` / `1.5` / `1.6`"
+                "`specVersion` is `{spec_version}`, expected one of `1.4` / `1.5` / `1.6` / `1.7`"
             ),
         });
     }
@@ -409,14 +409,17 @@ mod tests {
 
     #[test]
     fn wrong_spec_version_returns_validation_err() {
-        let f = write_tmp(r#"{"bomFormat":"CycloneDX","specVersion":"1.0"}"#);
-        let err = load(f.path()).unwrap_err();
-        assert!(matches!(err, SupplementError::ValidationFailed { .. }));
+        for v in ["1.0", "1.8"] {
+            let f = write_tmp(&format!(r#"{{"bomFormat":"CycloneDX","specVersion":"{v}"}}"#));
+            let err = load(f.path()).unwrap_err();
+            assert!(matches!(err, SupplementError::ValidationFailed { .. }), "{v}");
+        }
     }
 
     #[test]
-    fn accepts_cdx_1_4_1_5_1_6() {
-        for v in ["1.4", "1.5", "1.6"] {
+    fn accepts_cdx_1_4_to_1_7() {
+        // Spec 1708: 1.7 is accepted as 1.6 is.
+        for v in ["1.4", "1.5", "1.6", "1.7"] {
             let f = write_tmp(&format!(
                 r#"{{"bomFormat":"CycloneDX","specVersion":"{v}"}}"#
             ));

@@ -215,3 +215,143 @@ fn s1708_us1_sbom_generate() {
         }
     }
 }
+
+// ---------------------------------------------------------------------
+// US3: 1.7 documents are accepted as input
+// ---------------------------------------------------------------------
+
+/// A cargo-tree scan at 1.7, written to `<dir>/waybill.cdx.json`.
+fn scan_17_to(dir: &Path, extra: &[&str]) -> std::path::PathBuf {
+    let out = dir.join("waybill.cdx.json");
+    let home = tempfile::tempdir().unwrap();
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_waybill"));
+    apply_fake_home_env(&mut cmd, home.path());
+    apply_placeholder_version(&mut cmd);
+    let o = cmd
+        .env("WAYBILL_FIXED_TIMESTAMP", FIXED)
+        .env_remove("WAYBILL_CYCLONEDX_VERSION")
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(cargo_tree())
+        .args(["--no-deep-hash", "--format", "cyclonedx-json", "--cyclonedx-version", "1.7", "--output"])
+        .arg(&out)
+        .args(extra)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    out
+}
+
+/// US3 scenario 1 and the mixed-inputs edge case: a 1.7 supplement in a scan
+/// at the default 1.6 is accepted, and the output stays 1.6.
+#[test]
+fn s1708_us3_a_1_7_supplement_in_a_1_6_scan() {
+    let dir = tempfile::tempdir().unwrap();
+    let supplement = dir.path().join("supplement.cdx.json");
+    std::fs::write(
+        &supplement,
+        r#"{"bomFormat":"CycloneDX","specVersion":"1.7","components":[{"type":"library","bom-ref":"waybill-fixture-supplied-1.2.3","purl":"pkg:generic/waybill-fixture-supplied@1.2.3","name":"waybill-fixture-supplied","version":"1.2.3"}]}"#,
+    )
+    .unwrap();
+    let docs = scan(&cargo_tree(), &["--supplement-cdx", supplement.to_str().unwrap()], &[]);
+    assert_eq!(docs.cdx["specVersion"], "1.6");
+    assert!(docs.cdx.to_string().contains("pkg:generic/waybill-fixture-supplied@1.2.3"), "the supplement was used");
+}
+
+/// US3 scenarios 2-3: `sbom edit` edits a 1.7 document, keeps it 1.7, and
+/// records `cyclonedx-1.7`.
+#[test]
+fn s1708_us3_sbom_edit_keeps_1_7() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = scan_17_to(dir.path(), &[]);
+    let doc: Value = serde_json::from_slice(&std::fs::read(&input).unwrap()).unwrap();
+    let victim = doc["components"][0]["name"].as_str().unwrap().to_string();
+    let edited = dir.path().join("edited.cdx.json");
+    let o = Command::new(env!("CARGO_BIN_EXE_waybill"))
+        .args(["sbom", "edit", "--drop", &format!("name={victim}"), "-o"])
+        .arg(&edited)
+        .arg(&input)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let out: Value = serde_json::from_slice(&std::fs::read(&edited).unwrap()).unwrap();
+    assert_eq!(out["specVersion"], "1.7");
+    assert!(out.to_string().contains("cyclonedx-1.7"), "the derivation record names the input's format");
+    assert!(!out.to_string().contains("cyclonedx-1.6"));
+    assert_ne!(out["components"].as_array().unwrap().len(), doc["components"].as_array().unwrap().len(), "the edit did something");
+    assert_eq!(cdx17_validation_errors(&out), Vec::<String>::new());
+}
+
+/// US3 scenario 4 (FR-006): signing a 1.7 document keeps it 1.7, and the
+/// signed document validates against 1.7, the signature included.
+#[test]
+fn s1708_us3_signing_keeps_1_7() {
+    use sigstore::crypto::signing_key::SigStoreKeyPair;
+    use sigstore::crypto::SigningScheme;
+    let signer = SigningScheme::ECDSA_P256_SHA256_ASN1.create_signer().unwrap();
+    let keypair: SigStoreKeyPair = signer.to_sigstore_keypair().unwrap();
+    let key = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(key.path(), keypair.private_key_to_pem().unwrap()).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let signed = scan_17_to(dir.path(), &[&format!("--sign-key={}", key.path().display())]);
+    let doc: Value = serde_json::from_slice(&std::fs::read(&signed).unwrap()).unwrap();
+    assert_eq!(doc["specVersion"], "1.7");
+    assert!(doc.get("signature").is_some() || doc["metadata"].get("signature").is_some(), "the document is signed");
+    assert_eq!(cdx17_validation_errors(&doc), Vec::<String>::new());
+}
+
+fn bound_doc(version: &str, purl: &str, hash: &str, source_sha: &str, bom_ref: &str) -> Value {
+    let binding = serde_json::json!({"algo": "v1", "hash": hash, "source_doc_id": {"sha256": source_sha}, "strength": "verified"});
+    serde_json::json!({
+        "bomFormat": "CycloneDX", "specVersion": version,
+        "components": [{"type": "library", "name": "foo", "version": "1.0.0", "purl": purl, "bom-ref": bom_ref,
+            "properties": [{"name": "waybill:source-document-binding", "value": binding.to_string()}]}]
+    })
+}
+
+/// US3 scenario 5: binding verification and trace binding read 1.7 documents
+/// as they read 1.6 (the flows of tests/binding_verify.rs and
+/// tests/binding_trace.rs).
+#[test]
+fn s1708_us3_binding_reads_1_7() {
+    let purl = "pkg:cargo/foo@1.0.0";
+    let hash = "deadbeef".repeat(8);
+    for version in ["1.6", "1.7"] {
+        let dir = tempfile::tempdir().unwrap();
+        let (image, source) = (dir.path().join("image.cdx.json"), dir.path().join("source.cdx.json"));
+        std::fs::write(&image, bound_doc(version, purl, &hash, &"0".repeat(64), "img").to_string()).unwrap();
+        std::fs::write(&source, bound_doc(version, purl, &hash, &"0".repeat(64), "src").to_string()).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_waybill"))
+            .args(["sbom", "verify-binding", "--image-sbom"])
+            .arg(&image)
+            .arg("--source-sbom")
+            .arg(&source)
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{version}: {}", String::from_utf8_lossy(&o.stderr));
+        let report: Value = serde_json::from_slice(&o.stdout).unwrap();
+        assert_eq!(report["summary"]["verified"], 1, "{version}");
+
+        // Trace binding: the image points at the candidate source by its sha256.
+        let candidates = dir.path().join("candidates");
+        std::fs::create_dir_all(&candidates).unwrap();
+        let cand = candidates.join("foo-source.cdx.json");
+        std::fs::write(&cand, bound_doc(version, purl, &"a".repeat(64), &"0".repeat(64), "foo-source").to_string()).unwrap();
+        let sha = {
+            use sha2::Digest;
+            data_encoding::HEXLOWER.encode(&sha2::Sha256::digest(std::fs::read(&cand).unwrap()))
+        };
+        let traced = dir.path().join("traced.cdx.json");
+        std::fs::write(&traced, bound_doc(version, purl, &"a".repeat(64), &sha, "foo-image-instance").to_string()).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_waybill"))
+            .args(["sbom", "trace-binding", "--component-purl", purl, "--image-sbom"])
+            .arg(&traced)
+            .args(["--format", "json", "--candidate-sources-dir"])
+            .arg(&candidates)
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{version}: {}", String::from_utf8_lossy(&o.stderr));
+        let report: Value = serde_json::from_slice(&o.stdout).unwrap();
+        assert_eq!(report["instances"][0]["binding"]["strength"], "verified", "{version}: {report}");
+    }
+}

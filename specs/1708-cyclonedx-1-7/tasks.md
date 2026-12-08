@@ -59,15 +59,15 @@
 **Goal:** every reader accepts 1.7 (FR-006, FR-007).
 **Independent test:** a 1.7 document goes through each reader.
 
-- [ ] T009 [P] [US3] In `waybill-cli/src/supplement/parser.rs`, accept `"1.7"`. The refusal message lists `1.4` / `1.5` / `1.6` / `1.7`. Extend `accepts_cdx_1_4_1_5_1_6` (rename it) and its refusal test.
-- [ ] T010 [P] [US3] In `waybill-cli/src/edit/mod.rs`:
+- [x] T009 [P] [US3] In `waybill-cli/src/supplement/parser.rs`, accept `"1.7"`. The refusal message lists `1.4` / `1.5` / `1.6` / `1.7`. Extend `accepts_cdx_1_4_1_5_1_6` (rename it) and its refusal test.
+- [x] T010 [P] [US3] In `waybill-cli/src/edit/mod.rs`:
   - add `Format::CycloneDx17` (label `cyclonedx-1.7`);
   - `detect` maps `"1.7"` to it, and the refusal message names 1.6 and 1.7;
   - add `Format::is_cyclonedx()` and use it at `waybill-cli/src/cli/edit.rs:333`, in place of `== Format::CycloneDx16`;
   - route `CycloneDx17` to the same `cdx::Cdx` editor.
 
   Keep every `match` on `Format` exhaustive. Add unit tests: `detect` of 1.7, and the label.
-- [ ] T011 [US3] Add to `waybill-cli/tests/cyclonedx_1_7.rs`:
+- [x] T011 [US3] Add to `waybill-cli/tests/cyclonedx_1_7.rs`:
   - a 1.7 scan document as `--supplement-cdx` is accepted, in a scan at the default 1.6, whose output stays `"1.6"` (spec Edge Cases, mixed inputs);
   - `sbom edit` of a 1.7 document succeeds, and the output's `specVersion` is still `"1.7"` with its derivation record's `format` `"cyclonedx-1.7"`. The output also validates against 1.7;
   - `sbom edit` of a 1.6 document is unchanged (an existing edit test, rerun);
