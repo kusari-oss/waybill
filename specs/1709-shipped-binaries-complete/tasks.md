@@ -34,6 +34,7 @@
   - `soname_copies`: the library shipped as three identical copies, all declaring the soname;
   - `archives`: one unlisted archive, one listed by a synthetic CMake exported-targets record (spec 1532's shape), an empty `!<arch>\n` file, and a thin archive (`!<thin>\n`);
   - `archive_in_tar`: a `.tar` (opened by spec 1683) holding an `ar` member;
+  - `package_ar`: an `ar` holding `debian-binary` (an opkg-shaped package, named `waybill-fixture.ipk`, and the same bytes named `waybill-fixture.a`). Expected unchanged by this spec: no static-library component, whatever the name;
   - `copies_one_dir` (one copy with a different file mode), `copies_two_dirs`, `copy_and_symlink`;
   - `control`: none of the shapes.
 - [ ] T004 Predict each tree's base output in `specs/1709-shipped-binaries-complete/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
@@ -46,6 +47,7 @@
 - [ ] T005 [US2] Add `BinaryRole::StaticLibrary` in `waybill-common/src/resolution.rs`. Map it in every exhaustive match: the emitters (`generate/cyclonedx/builder.rs` → `library`, `generate/spdx/packages.rs` → `LIBRARY`, `generate/spdx/v3_packages.rs` → `library`), `generate/orphan_reason.rs` (an unowned one is `unowned-binary`), and any other match the compiler lists.
 - [ ] T006 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs` and `scan.rs`: recognise `ar` by content (`!<arch>\n` / `!<thin>\n`), and emit a file component instead of dropping it:
   - SHA-256, path, `StaticLibrary`, C10 `waybill:binary-class` = `ar`;
+  - only when no `ar` member is named `debian-binary` (Debian and opkg packages keep today's handling);
   - not parsed or opened;
   - `.o` stays dropped;
   - the shared exclusions apply unchanged.
@@ -94,7 +96,10 @@
   - timing.
 
   Explain every mismatch before continuing.
-- [ ] T017 Committed goldens: run the format and corpus golden suites locally. Predicted unchanged, because no committed fixture holds an archive, a shipped stand-in or identical copies (check by the T002/T016 queries on the committed documents). Any change is predicted per file in `measurements/goldens.md` before it is accepted.
+- [ ] T017 Committed goldens and existing tests:
+  - **Predicted to change:** the tests that plant static-library-shaped `ar` files (`installed_lib_targets.rs`, `installed_record_scope.rs`, `scan_therock_last_orphans.rs`) gain those archives as components. Predict each per assertion before running.
+  - **Predicted unchanged:** the ipk tests (`ipk_m190_parity.rs`, `ipk_yocto_reader_fixes.rs`, `os_readers_on_trait.rs`, `five_readers.rs`), whose `ar` files are packages. Also the format and corpus goldens: no committed golden holds a static library, a shipped stand-in or identical copies (check by the T002/T016 queries).
+  - **Record:** both in `measurements/goldens.md` before accepting any change.
 - [ ] T018 Mutations, script in `specs/1709-shipped-binaries-complete/measurements/mutate.py`, results in `measurements/mutations.md`. Each mutation is restored with `cp` and checked with `cmp`:
   - archives dropped again;
   - archives recognised by name instead of content;

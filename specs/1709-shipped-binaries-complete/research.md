@@ -32,6 +32,8 @@ The route's name is `Route::Soname`. It never follows a RUNPATH outside the root
 - **No reading inside.** It is not parsed or opened (#1534).
 - **`.o` stays dropped.** Object files are intermediates; this spec is about shipped libraries.
 
+**Package files are `ar` too (found at T003):** Debian (`.deb`) and opkg (`.ipk`) packages are `ar` archives whose members include `debian-binary` (`package_db/ipk_file.rs`; the test fixtures `tests/ipk_m190_parity.rs` and `tests/os_readers_on_trait.rs` build them). An `ar` file is a static library only when **no member is named `debian-binary`**, read from the `ar` member headers (60-byte headers, no member read). Package files keep today's handling. The 822 SDK archives contain no `debian-binary` member (to be confirmed in T016).
+
 **Where:** the binary tier's discovery, so the shared exclusions (claimed paths, skip directories, test inputs, Helm subcharts) apply unchanged.
 
 **Measured scale:**

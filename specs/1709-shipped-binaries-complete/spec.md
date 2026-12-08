@@ -104,6 +104,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 - **A static archive that is actually a thin archive or empty:** it is still a file component, with its hash. It is not opened.
 - **Copies that differ only in executable bits:** fold if the bytes are identical (the content is the same).
 - **An archive also opened as a nested archive (spec 1683, `.tar` family):** unchanged. `ar` archives are not opened (#1534).
+- **Debian and opkg packages are `ar` files too** (`.deb`, `.ipk`: an `ar` with a `debian-binary` member, found while implementing). They are not static libraries, and keep today's handling by their own readers. The test is the `debian-binary` member inside the file, never the extension.
 
 ## Requirements *(mandatory)*
 
@@ -129,7 +130,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 
 - **Needed library:** a `DT_NEEDED` entry of a binary.
 - **Shipped soname:** the `DT_SONAME` a shipped ELF file declares about itself.
-- **Static archive:** a file beginning with the `ar` magic (`!<arch>\n`), recognised by content, never by its `.a` name.
+- **Static archive:** a file beginning with the `ar` magic (`!<arch>\n` or `!<thin>\n`) that holds no `debian-binary` member. It is recognised by content, never by its `.a` name. An `ar` with a `debian-binary` member is a package file (`.deb`, `.ipk`), not a library.
 - **Identical copies:** files in one directory with identical bytes and separate inodes.
 
 ## Success Criteria *(mandatory)*
