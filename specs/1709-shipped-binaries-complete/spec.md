@@ -37,6 +37,13 @@ An installed C/C++ tree's SBOM is mostly its binaries. Measured on the ROCm SDK 
 - **Who owns the LLVM runtimes,** and the LLVM toolchain's ownership generally (#1914). The pinned `llvm-project` commit inside them is a compiler stamp, also present in `librocblas.so`, `libamdhip64.so` and `librocsparse.so`, so it is not ownership evidence.
 - **Opening archives** (#1534).
 
+## Clarifications
+
+### Session 2026-12-08
+
+- Q: Do static archives a package record already lists also become components? → A: Yes. Every archive is a file component, and a listed one also gets an edge to its package, as ELF files a record lists do.
+- Q: When several shipped files carry one `DT_SONAME`, do identical copies count as one? → A: Yes. Ambiguity counts distinct contents: identical copies with one `DT_SONAME` are one candidate. Only different files with one soname are ambiguous.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A shipped library is one component, linked from what loads it (Priority: P1)
@@ -51,7 +58,8 @@ A consumer reading the SDK's SBOM finds each shipped library once, and an edge t
 
 1. **Given** a binary needing `libwaybill-fixture.so.1`, whose RUNPATH does not lead to it, and one shipped file whose own `DT_SONAME` is `libwaybill-fixture.so.1`, **When** scanned, **Then** the binary has a runtime edge to that file's component, and no stand-in exists.
 2. **Given** a needed soname that no shipped file carries, **When** scanned, **Then** the stand-in remains as today.
-3. **Given** two shipped files with the same `DT_SONAME` (an ambiguous soname), **When** scanned, **Then** the stand-in remains, and the reason (ambiguous) is recorded.
+3. **Given** two shipped files with the same `DT_SONAME` and different bytes (an ambiguous soname), **When** scanned, **Then** the stand-in remains, and the reason (ambiguous) is recorded.
+6. **Given** identical copies of one library, each declaring the same `DT_SONAME`, **When** a binary needs that soname and its RUNPATH misses, **Then** it resolves to the one folded component (US3), not to "ambiguous".
 4. **Given** a binary whose RUNPATH does find the library, **When** scanned, **Then** nothing changes (spec 1681's resolution is unchanged).
 5. **Given** a build-machine RUNPATH (`/home/…`), **When** scanned, **Then** it is never followed outside the scan root, and the soname rule applies.
 
@@ -90,7 +98,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 
 ### Edge Cases
 
-- **A soname shared by a shipped library and a test copy** (two files with one `DT_SONAME`): ambiguous, so not resolved. The count of ambiguous sonames is recorded.
+- **A soname shared by a shipped library and a different test build** (two files with one `DT_SONAME` and different bytes): ambiguous, so not resolved. The count of ambiguous sonames is recorded. Identical copies are not ambiguous (clarified).
 - **A file whose `DT_SONAME` differs from its file name:** resolution uses the `DT_SONAME`, never the file name.
 - **A needed library already resolved by RUNPATH to a different file than the soname rule would pick:** RUNPATH wins, because it is the loader's first choice.
 - **A static archive that is actually a thin archive or empty:** it is still a file component, with its hash. It is not opened.
@@ -101,7 +109,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 
 ### Functional Requirements
 
-- **FR-001**: When the standard directories and the binary's own RUNPATH/RPATH do not resolve a `DT_NEEDED` entry, it MUST resolve to the one shipped file whose own `DT_SONAME` equals it. When none or several do, it MUST stay unresolved, as today, with the reason (`not-shipped` or `ambiguous`) recorded.
+- **FR-001**: When the standard directories and the binary's own RUNPATH/RPATH do not resolve a `DT_NEEDED` entry, it MUST resolve to the one shipped content whose own `DT_SONAME` equals it, counting identical copies as one. When none, or several different contents, do, it MUST stay unresolved, as today, with the reason (`not-shipped` or `ambiguous`) recorded.
 - **FR-002**: A resolved entry MUST give the same runtime edge as spec 1681's resolution, and MUST NOT leave a stand-in for that soname when every binary needing it is resolved.
 - **FR-003**: RUNPATH entries outside the scan root (absolute build-machine paths) MUST NOT be followed.
 - **FR-004**: Every static archive in the tree MUST be a file component with its SHA-256, path and an archive role. One that a package record lists MUST carry the same file-to-package edge as an ELF file the record lists.
@@ -134,6 +142,6 @@ A consumer finds a file shipped under several names, as separate copies with ide
 ## Assumptions
 
 - **Same-directory folding:** chosen because every measured copy group is in one directory. Copies across directories may belong to different packages, and none was measured, so they stay separate until measured.
-- **Listed archives become components too** (US2 scenario 2). This gives them an edge to their package, which they lack as source files. The SDK document grows by about 822 components. The plan measures the size and the parity cost before implementing, and this assumption is open to `/speckit-clarify`.
+- **Listed archives become components too** (US2 scenario 2; clarified). This gives them an edge to their package, which they lack as source files. The SDK document grows by about 822 components. The plan measures the size cost before implementing.
 - **Soname matching is the loader's own rule:** a loaded object's `DT_SONAME` satisfies a later `DT_NEEDED`. It is evidence inside the file, not a name guess.
 - **No ownership of the LLVM runtimes or toolchain here** (#1914).
