@@ -288,6 +288,14 @@ What the two readers do with a claim: maven still reports a jar on a claimed pat
 - **The record**: C256 `waybill:catalogers-selected`, from `Selection::record()`, only when the set differs from the default.
 - **Not done here** (the second part of #1484): defaults per scan target expressed as tags, and expressing `--no-binary-scan` as a selection (it would then record `deselected` and make those documents `partial`, which they are not today).
 
+**Cross-reader passes (spec 1704).** A pass edits what several catalogers produced; it finds nothing and cannot be selected. The interface is `scan_fs/catalog/passes.rs`, and its contract is `specs/1704-cataloger-pass-hooks/contracts/pass.md`.
+
+- **A place, its state, its list.** Each place where passes run owns a state struct its passes read and write: `Place::Entries` is the central reader function (`package_db::entry_passes::EntryPassState`). A pass declares its `reads` and `writes` as `Resource`s of that state, plus `after` and `before` anchors (another pass, or a `FixedPoint`).
+- **Order comes from the declarations.** `admit` sorts the list stably and topologically, with ties broken by list position. A pass follows every earlier-listed pass that writes what it reads. So the list is where passes run, and an anchor can move a pass only across passes it shares no resource with; one that contradicts the data flow is a cycle. `admit` refuses cycles, a read that neither the start nor an earlier writer provides, unknown passes, fixed points of another place, and repeated ids. A test checks that the built-in list sorts to its own order.
+- **Failure.** A pass that can fail declares `may_fail`. Only its writes are saved; if it fails they are restored, one WARN is logged, and C255 records `pass:<name>` with `pass-failed` (a failure, so completeness is `unknown`). No built-in pass can fail.
+- **Missing input.** A pass whose input cataloger found nothing, failed or was deselected sees an empty value, runs, and adds no record.
+- **Where things are.** Part 1 moved the central reader function's eight passes (`ENTRY_PASSES`: the five Go passes, the installed-database de-duplication, the CMake merge, the CMake search evidence). The scan's outer function and the scan command keep theirs until parts 2 and 3. `FixedPoint` names the binary tier's join, the closure's join and the resolved phase for them. `pants_go::enrich` still re-walks the tree when `pants_go` is deselected (#1889); it moves in part 2.
+
 ### Root selection when a reader was lost (spec 1695)
 
 The document's root is chosen by a ladder of rules (`generate/root_selector.rs::select_root`). Some are told the subject: an operator override, an explicitly named image, the evaluated Nix package, a workspace root at the scan root. The others infer it from which projects (main modules) the scan found, and so assume the scan saw every project.

@@ -463,9 +463,35 @@ mod tests {
         }
     }
 
+    /// Part C's dependence on G3 to G5 cannot be observed without `go`
+    /// (`measurements/passes.md`), so its declaration is pinned instead.
+    #[test]
+    fn part_c_is_declared_after_the_three_go_filters() {
+        let after: Vec<&str> = GoModWhyPass
+            .after()
+            .iter()
+            .filter_map(|a| if let Anchor::Pass(id) = a { Some(id.as_str()) } else { None })
+            .collect();
+        assert_eq!(after, ["pass:go-linked", "pass:go-production-set", "pass:go-main-module"]);
+    }
+
     #[test]
     fn part_b_listed_before_part_c_is_refused() {
-        let swapped = [Step::Pass(&GoUnknownMarkers), Step::Pass(&GoModWhyPass)];
-        assert!(admit(&swapped).is_err());
+        // With the three filters Part C is declared after, so the only
+        // thing wrong is Part B reading Part C's outcome before it exists.
+        let swapped = [
+            Step::Pass(&GoLinked),
+            Step::Pass(&GoProductionSet),
+            Step::Pass(&GoMainModule),
+            Step::Pass(&GoUnknownMarkers),
+            Step::Pass(&GoModWhyPass),
+        ];
+        assert_eq!(
+            admit(&swapped).unwrap_err(),
+            crate::scan_fs::catalog::passes::AdmissionError::Unprovided {
+                pass: "pass:go-unknown-markers",
+                resource: GoModWhy,
+            }
+        );
     }
 }

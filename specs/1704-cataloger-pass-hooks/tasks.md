@@ -102,7 +102,7 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
 
 ## Phase 7: Polish
 
-- [ ] T018 Mutations, recorded in `measurements/mutations.md`. Each must be caught by a test:
+- [X] T018 Mutations, recorded in `measurements/mutations.md`. Each must be caught by a test:
   - the sort ignores reads;
   - the sort ignores `after`;
   - ties are broken in reverse;
@@ -114,7 +114,7 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
   - a failure is not recorded;
   - `PassFailed` is mapped to `KnownGap`;
   - one Go pass's `reads` is dropped (must fail the self-sort test or a baseline).
-- [ ] T019 Docs:
+- [X] T019 Docs:
   - `docs/architecture/scanning.md` (passes, places, fixed points, failure);
   - C255's reason list in `docs/reference/sbom-format-mapping.md`;
   - `CHANGELOG.md`;

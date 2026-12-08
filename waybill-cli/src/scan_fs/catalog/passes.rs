@@ -513,6 +513,12 @@ mod tests {
         );
         // A fixed point of this place the list does not hold.
         assert!(matches!(admit(&[Step::Pass(&BEFORE_RESOLVED)]), Err(AdmissionError::ForeignPoint { .. })));
+        // A fixed point of another place, although the list holds it.
+        let held = [Step::Pass(&BEFORE_BINARY), Step::Point(FixedPoint::BinaryJoin)];
+        assert_eq!(
+            admit(&held).unwrap_err(),
+            AdmissionError::ForeignPoint { pass: "pass:before-binary", point: FixedPoint::BinaryJoin }
+        );
     }
 
     #[test]
