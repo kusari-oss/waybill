@@ -24,6 +24,15 @@ An SBOM of ROCm's installed SDK, or of its Python wheels, is used to answer two 
 
 So a consumer filtering by version or by runtime scope, or following edges to a package, gets wrong or empty answers.
 
+## Clarifications
+
+### Session 2026-12-08
+
+- Q: When TheRock's manifest and an installed record describe the same project, is that one component or two? → A: One. The installed record keeps its release version and PURL, and the manifest's repository and pinned commit are added to it as its source. A manifest entry with no matching record becomes its own commit-pinned component.
+- Q: How does a binary's linkage edge reach the versioned package that attributes the linked file? → A: An edge is added from the file component to that package (dependsOn / DEPENDS_ON). The binary → file edge stays, so traversal goes binary → file → package; nothing is redirected.
+- Q: Is TheRock's ROCm release version (from the manifest) ever a component's version? → A: Never. It is recorded once, on the document and the TheRock root component; each project keeps its own release version or its commit pin.
+- Q: What shape does a renamed sysdeps library's upstream identity take? → A: A package component for the upstream library (`pkg:generic/zlib[@version]`, with its curated CPE) is added, and the renamed file's component gains an edge to it, as in Clarification 2. Nothing existing is renamed.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The users are consumers of an SBOM of a ROCm SDK or wheel: a security team matching vulnerabilities, ROCm's own maintainers, and anyone asking "which shipped binaries use X at version Y".
@@ -38,7 +47,9 @@ A consumer scans a TheRock-built SDK or wheel. Each TheRock subproject and submo
 
 **Acceptance Scenarios**:
 
-1. **Given** an installed tree with TheRock's manifest, **When** it is scanned, **Then** each submodule the manifest lists is a component at its pinned commit, with the identity a source scan's submodule reader gives the same submodule.
+1. **Given** an installed tree with TheRock's manifest, **When** it is scanned, **Then** each submodule the manifest lists is represented once:
+   - **with a matching installed record** (pkg-config, CMake package version, exported targets): it is that record's component, which keeps its release version and PURL, and gains the submodule's repository and pinned commit as its source;
+   - **with none:** it is a component at its pinned commit, with the identity a source scan's submodule reader gives the same submodule.
 2. **Given** a binary whose embedded build path names a subproject, **When** it is scanned, **Then** the binary is attributed to that subproject's component.
 3. **Given** an installed tree without TheRock's manifest, **When** it is scanned, **Then** nothing changes.
 
@@ -54,7 +65,10 @@ A consumer sees `librocm_sysdeps_z.so.1` reported as zlib, at the version it was
 
 **Acceptance Scenarios**:
 
-1. **Given** a renamed sysdeps library, **When** it is scanned, **Then** it is identified as the upstream library, with the evidence used recorded.
+1. **Given** a renamed sysdeps library, **When** it is scanned, **Then**:
+   - a component for the upstream library is present (`pkg:generic/zlib`, with its curated CPE, and its version only where an artifact states it), recording the evidence used;
+   - the renamed file's component keeps its identity and hash, and gains an edge to it;
+   - following edges from a binary that links `librocm_sysdeps_z.so.1` reaches zlib.
 2. **Given** no artifact stating its version, **When** it is scanned, **Then** it has no version, and nothing is guessed.
 
 ---
@@ -69,7 +83,10 @@ A consumer asks which binaries need `hip` at `7.14.60850`, and following edges f
 
 **Acceptance Scenarios**:
 
-1. **Given** a binary linking a library that exported targets or pkg-config attribute to a versioned package, **When** it is scanned, **Then** following edges from the binary reaches that package, in all three formats, and the file component keeps its hash.
+1. **Given** a binary linking a library that exported targets or pkg-config attribute to a versioned package, **When** it is scanned, **Then**:
+   - the file component gains an edge to that package, in all three formats;
+   - the binary's edge to the file component stays, and the file keeps its hash;
+   - following edges from the binary reaches the package through the file.
 2. **Given** a library attributed to more than one package, **When** it is scanned, **Then** no edge is redirected, and the ambiguity is recorded.
 
 ---
@@ -103,11 +120,12 @@ A consumer who keeps only runtime components no longer keeps googletest because 
 ### Edge Cases
 
 - **A manifest submodule with no repository URL, or a pin that is not a commit:** no forge identity; the component records why.
+- **A subproject with no installed record and no commit pin of its own:** it stays versionless. The ROCm release is not borrowed as its version (Clarification 3).
 - **A build path naming no subproject in the manifest:** no attribution; the binary is counted among what was not attributed.
 - **A sysdeps library whose upstream cannot be established from the artifacts:** it keeps its current identity, and the reason is recorded.
 - **A file attributed by two packages:** linkage edges are not redirected (US3 scenario 2).
 - **A wheel scanned packed** is a zip and is not opened (#1887). Measurement uses unpacked or installed wheels.
-- **An SBOM consumer that already follows edges to file components** keeps every current edge. Reaching the package is added, never substituted, unless the measurement shows that substitution is the only form all three formats can express.
+- **An SBOM consumer that already follows edges to file components** keeps every current edge: the package is reached by one added edge from the file (Clarification 2).
 
 ## Requirements *(mandatory)*
 
@@ -129,10 +147,16 @@ All measurements run in the fixture repository's CI. Each count is predicted bef
 
 ### Behaviour
 
-- **FR-007**: A TheRock-built tree's manifest MUST give each listed submodule and subproject a component, identified by its repository at the pinned commit, the same identity the git-submodule reader gives a source scan.
+- **FR-007**: Each submodule and subproject in a TheRock-built tree's manifest MUST be represented by exactly one component:
+  - **when an installed record is the same project:** that record's component, unchanged in PURL and version, with the manifest's repository and pinned commit recorded as its source;
+  - **otherwise:** a component identified by its repository at the pinned commit, the same identity the git-submodule reader gives a source scan.
+
+  The measurement (FR-002) decides how a manifest entry is matched to a record, and records every match and non-match.
+
+  **The ROCm release version is never a component's version.** It is recorded once, at document scope and on the TheRock root component.
 - **FR-008**: A binary whose embedded build path names a manifest subproject MUST be attributed to that subproject's component.
-- **FR-009**: A renamed sysdeps library MUST be identified as its upstream library where FR-003's evidence establishes it, with a version only where an artifact states one, and with the evidence recorded.
-- **FR-010**: Following a binary's linkage edges MUST reach the versioned package that exported targets or pkg-config attribute the linked file to, when exactly one package does, in all three formats. The file component keeps its hash.
+- **FR-009**: Where FR-003's evidence establishes a renamed sysdeps library's upstream library, a component for that library MUST be present, with its curated CPE, a version only where an artifact states one, and the evidence recorded. The renamed file's component MUST keep its identity and gain a dependency edge to it, in all three formats (the shape FR-010 uses).
+- **FR-010**: When exactly one versioned package (from exported targets or pkg-config) attributes a linked file, the file's component MUST gain a dependency edge to that package, in all three formats. Every existing edge stays, including the binary → file edge and the file's hash, so traversal from a binary reaches the package through the file.
 - **FR-011**: A bundled tree MUST join an installed record only on FR-004's evidence beyond the name. Otherwise it records the candidate and why it was not joined.
 - **FR-012**: A component nested inside a non-runtime component MUST carry that scope and lifecycle scope, with an inherited derivation, in all three formats.
 - **FR-013**: Every identity, attribution, join and inherited scope MUST record how it was derived, and MUST use a native field where FR-005 finds one. No version is ever guessed.
@@ -145,7 +169,7 @@ Every count is predicted before the change and measured after, on the SDK and th
 
 - **SC-001**: Versioned or commit-pinned components rise, and C225 `no-versioned-match` falls, each by the predicted amount.
 - **SC-002**: The renamed sysdeps libraries that FR-003's evidence identifies are named as their upstream libraries. None is given an unstated version.
-- **SC-003**: Linkage edges ending only at a versionless file whose file a single versioned package lists fall to 0 (from 886 on `libamdhip64` alone).
+- **SC-003**: Versionless file components that a single versioned package lists and that have no edge to that package fall to 0. `libamdhip64` alone has 886 incoming linkage edges today. After the change, all of them reach `hip@7.14.60850` through the file.
 - **SC-004**: Every bundled tree beside a same-named record is joined with evidence, or recorded as a candidate. None is joined on the name alone.
 - **SC-005**: Every component nested inside a test-scoped binary carries a non-runtime scope: 0 unscoped, from 445.
 - **SC-006**: Trees without TheRock's manifest, renamed libraries, exported targets or nested components give byte-identical documents.

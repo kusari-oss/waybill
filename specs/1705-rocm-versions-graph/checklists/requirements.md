@@ -33,6 +33,11 @@
 
 - **Four issues combined at the user's request:** #1541, #1894, #1820, #1893. FR-006 splits the work if measurement shows it is too large: versions first, then graph and scope.
 - **Domain terms kept:** file and format names (`therock_manifest.json`, C225, exported targets, pkg-config) are named because they are the things the requirements are about.
+- **Settled at `/speckit.clarify`** (2026-12-08, four questions):
+  - one component per project;
+  - an added file → package edge;
+  - the ROCm release is never a component's version;
+  - a renamed library gets an upstream package component plus an edge.
 - **Left to measurement rather than clarification markers:**
   - the join evidence (FR-004);
   - which sysdeps libraries can be identified (FR-003);
