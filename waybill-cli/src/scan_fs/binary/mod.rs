@@ -42,6 +42,7 @@ mod discover;
 pub use discover::TestInputs;
 /// Spec 1534 (#1532): absolute source paths embedded in a binary.
 pub(crate) mod embedded_paths;
+pub(crate) mod test_runner;
 /// Spec 1533 FR-012: the directory names #1524 skips in a directory scan.
 pub(crate) use discover::TEST_INPUT_DIRS;
 /// Milestone 1378 (#1396) — the two embedded-build-information readers, for a
@@ -1022,6 +1023,12 @@ pub fn read(
                 }
                 Some(Err(_)) => timing.hosts_embedding_unreadable += 1,
                 None => {}
+            }
+            // Spec 1706 (#1896): a test or benchmark framework's runner, for
+            // the test-scope pass, which decides from it (programs only).
+            let mut file_level = file_level;
+            if let Some(e) = test_runner::Evidence::of(&scan.runner_imports, &scan.runner_defined, &scan.string_region) {
+                file_level.extra_annotations.insert(test_runner::EVIDENCE_KEY.to_string(), e.wire());
             }
             out.push(file_level);
 
