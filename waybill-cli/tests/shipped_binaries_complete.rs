@@ -557,3 +557,62 @@ fn s1709_us2_a_binary_named_dot_a_is_kept() {
     let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == "libwaybill-fixture-elf.a").expect("kept");
     assert_eq!(cdx_prop(c, "waybill:binary-class"), Some("elf"));
 }
+
+// ---------------------------------------------------------------------
+// US3 (T010): one file, one component
+// ---------------------------------------------------------------------
+
+/// How many components each format names with `prefix`.
+fn count_named(run: &Run, prefix: &str) -> [usize; 3] {
+    [
+        cdx_components(&run.cdx).iter().filter(|c| c["name"].as_str().is_some_and(|n| n.starts_with(prefix))).count(),
+        run.spdx["packages"].as_array().into_iter().flatten().filter(|p| p["name"].as_str().is_some_and(|n| n.starts_with(prefix))).count(),
+        spdx3_packages(&run.spdx3).filter(|p| p["name"].as_str().is_some_and(|n| n.starts_with(prefix))).count(),
+    ]
+}
+
+fn source_files(run: &Run, name: &str) -> Vec<String> {
+    let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == name).expect(name);
+    serde_json::from_str(cdx_prop(c, "waybill:source-files").unwrap()).unwrap()
+}
+
+#[test]
+fn s1709_us3_identical_copies_in_one_directory_are_one_component() {
+    let (_d, root) = tree(copies_one_dir_tree);
+    let run = scan(&root);
+    assert_eq!(count_named(&run, "libwaybill-fixture-c"), [1, 1, 1]);
+    let lib = format!("{P}/lib");
+    assert_eq!(
+        source_files(&run, "libwaybill-fixture-c.so"),
+        [format!("{lib}/libwaybill-fixture-c.so"), format!("{lib}/libwaybill-fixture-c.so.2"), format!("{lib}/libwaybill-fixture-c.so.2.0")]
+    );
+}
+
+#[test]
+fn s1709_us3_same_named_copies_in_two_directories_stay_one_component() {
+    let (_d, root) = tree(copies_two_dirs_tree);
+    let run = scan(&root);
+    assert_eq!(count_named(&run, "libwaybill-fixture-d"), [1, 1, 1]);
+    assert_eq!(source_files(&run, "libwaybill-fixture-d.so.1").len(), 2);
+}
+
+/// Differently named copies in different directories are not folded
+/// (FR-006).
+#[test]
+fn s1709_us3_differently_named_copies_in_two_directories_stay_separate() {
+    let (_d, root) = tree(|root| {
+        let bytes = lib("libwaybill-fixture-f.so.1", "f");
+        put(root, &format!("{P}/lib/a/libwaybill-fixture-f.so.1"), &bytes);
+        put(root, &format!("{P}/lib/b/libwaybill-fixture-f.so.1.0"), &bytes);
+    });
+    let run = scan(&root);
+    assert_eq!(count_named(&run, "libwaybill-fixture-f"), [2, 2, 2]);
+}
+
+#[test]
+fn s1709_us3_a_copy_and_a_link_join_one_component() {
+    let (_d, root) = tree(copy_and_symlink_tree);
+    let run = scan(&root);
+    assert_eq!(count_named(&run, "libwaybill-fixture-e"), [1, 1, 1]);
+    assert_eq!(source_files(&run, "libwaybill-fixture-e.so.1").len(), 3);
+}

@@ -42,110 +42,6 @@
       "type": "library"
     },
     {
-      "bom-ref": "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1.0"
-          }
-        ]
-      },
-      "name": "libwaybill-fixture.so.1.0",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1.0\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "analyzed"
-        },
-        {
-          "name": "waybill:binary-class",
-          "value": "elf"
-        },
-        {
-          "name": "waybill:binary-stripped",
-          "value": "false"
-        },
-        {
-          "name": "waybill:linkage-kind",
-          "value": "dynamic"
-        },
-        {
-          "name": "waybill:binary-packed",
-          "value": "none"
-        }
-      ],
-      "purl": "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
-      "type": "library"
-    },
-    {
-      "bom-ref": "pkg:generic/libwaybill-fixture.so.1?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1"
-          }
-        ]
-      },
-      "name": "libwaybill-fixture.so.1",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "analyzed"
-        },
-        {
-          "name": "waybill:binary-class",
-          "value": "elf"
-        },
-        {
-          "name": "waybill:binary-stripped",
-          "value": "false"
-        },
-        {
-          "name": "waybill:linkage-kind",
-          "value": "dynamic"
-        },
-        {
-          "name": "waybill:binary-packed",
-          "value": "none"
-        }
-      ],
-      "purl": "pkg:generic/libwaybill-fixture.so.1?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
       "evidence": {
         "identity": [
@@ -164,6 +60,14 @@
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
             "location": "opt/waybill-fixture/lib/sub/libwaybill-fixture.so"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1.0"
           }
         ]
       },
@@ -171,7 +75,7 @@
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"opt/waybill-fixture/lib/sub/libwaybill-fixture.so\"]"
+          "value": "[\"opt/waybill-fixture/lib/sub/libwaybill-fixture.so\",\"opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1\",\"opt/waybill-fixture/lib/sub/libwaybill-fixture.so.1.0\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -259,8 +163,6 @@
       "aggregate": "incomplete",
       "assemblies": [
         "pkg:generic/libwaybill-fixture.so.1",
-        "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
-        "pkg:generic/libwaybill-fixture.so.1?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
       ]
@@ -269,8 +171,6 @@
       "aggregate": "unknown",
       "dependencies": [
         "pkg:generic/libwaybill-fixture.so.1",
-        "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
-        "pkg:generic/libwaybill-fixture.so.1?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
       ]
@@ -295,14 +195,6 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:generic/libwaybill-fixture.so.1?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85"
-    },
-    {
-      "dependsOn": [],
       "ref": "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85"
     },
     {
@@ -312,8 +204,6 @@
     {
       "dependsOn": [
         "pkg:generic/libwaybill-fixture.so.1",
-        "pkg:generic/libwaybill-fixture.so.1.0?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
-        "pkg:generic/libwaybill-fixture.so.1?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
       ],
@@ -356,7 +246,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":5,\"with_candidates\":0}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",

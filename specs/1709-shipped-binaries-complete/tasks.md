@@ -61,8 +61,8 @@
 **Goal:** FR-006.
 **Independent test:** the three copies baselines.
 
-- [ ] T009 [US3] In `waybill-cli/src/scan_fs/binary/mod.rs`, after hashing, fold binary file components with the same directory and SHA-256 into one: primary path lexically smallest, the others in `extra_source_paths`, named as spec 1681 names a symlink chain. Copies in different directories stay separate. A symlink to a copy joins the same component.
-- [ ] T010 [US3] Regenerate `copies_*` and `copy_and_symlink`. Assert:
+- [x] T009 [US3] In `waybill-cli/src/scan_fs/binary/mod.rs`, after hashing, fold binary file components with the same directory and SHA-256 into one: primary path lexically smallest, the others in `extra_source_paths`, named as spec 1681 names a symlink chain. Copies in different directories stay separate. A symlink to a copy joins the same component.
+- [x] T010 [US3] Regenerate `copies_*` and `copy_and_symlink`. Assert:
   - `copies_one_dir`: one component with all three paths;
   - `copies_two_dirs`: unchanged, still one component (the same name is already merged, T004);
   - `copy_and_symlink`: one component;

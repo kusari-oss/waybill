@@ -670,7 +670,7 @@ pub fn read(
     timing.discover = t_discover.elapsed();
     timing.candidates = candidates.len();
     let t_loop = std::time::Instant::now();
-    let eligible: Vec<std::path::PathBuf> = candidates
+    let mut eligible: Vec<std::path::PathBuf> = candidates
         .into_iter()
         .filter(|path| {
             // Size bounds via metadata BEFORE the full-file read. A
@@ -734,6 +734,13 @@ pub fn read(
             true
         })
         .collect();
+    // Spec 1709 (#1917): the walk's order is unspecified; in path order,
+    // the first of a set of identical copies is the lexically smallest,
+    // which keeps the copy fold below deterministic.
+    eligible.sort();
+    // Spec 1709 (#1917): (directory, SHA-256) -> the index in `out` of the
+    // file-level component its first copy emitted.
+    let mut first_copy: std::collections::HashMap<(std::path::PathBuf, String), usize> = std::collections::HashMap::new();
     let names = embedded.as_ref().map(|ctx| ctx.lookup);
     for chunk in eligible.chunks(PREPARE_CHUNK) {
         let t = std::time::Instant::now();
@@ -996,6 +1003,25 @@ pub fn read(
         // those crates are real, even when the file-level component
         // is shadowed by an authoritative package-db entry). Build
         // it once outside the skip branch.
+        // Spec 1709 (#1917): a copy of a binary already emitted in the same
+        // directory is that component's other path, as a link is (spec
+        // 1681). Its bytes are identical, so it adds no evidence. Owned
+        // binaries (spec 1536) are left out, since each is attached by path.
+        let copy_key = path.parent().map(|d| (d.to_path_buf(), prep.sha256.clone()));
+        if !skip_file_level && owner.is_none() {
+            if let Some(&i) = copy_key.as_ref().and_then(|k| first_copy.get(k)) {
+                let extra = &mut out[i].extra_source_paths;
+                for p in std::iter::once(&path).chain(aliases.get(&path).into_iter().flatten()) {
+                    extra.push(p.to_string_lossy().into_owned());
+                }
+                extra.sort();
+                timing.copies_folded += 1;
+                if walker_debug {
+                    eprintln!("WALKER {}: FOLDED reason=identical-copy", path.display());
+                }
+                continue;
+            }
+        }
         let mut file_level = make_file_level_component_hashed(&path, &prep.sha256, &scan, go_in_linux);
         // Spec 1536 FR-008: an owned library auditwheel renamed is named
         // without the hash. Only owned binaries: elsewhere the name is left
@@ -1049,6 +1075,11 @@ pub fn read(
                 file_level.extra_annotations.insert(test_runner::EVIDENCE_KEY.to_string(), e.wire());
             }
             out.push(file_level);
+            if owner.is_none() {
+                if let Some(k) = copy_key {
+                    first_copy.entry(k).or_insert(out.len() - 1);
+                }
+            }
 
             // Spec 1534 (#1532): the source paths embedded in this binary.
             // Only where secondary evidence runs: claimed, collapsed and Go
@@ -1645,11 +1676,12 @@ fn apply_resolved_links(
 ) {
     links.sort();
     let file_level = |e: &PackageDbEntry| e.purl.as_str().contains("?file-sha256=") && e.parent_purl.is_none();
+    // Spec 1709 (#1917): a folded copy's path names its component too.
     let by_path: std::collections::HashMap<String, usize> = out
         .iter()
         .enumerate()
         .filter(|(_, e)| file_level(e))
-        .map(|(i, e)| (e.source_path.clone(), i))
+        .flat_map(|(i, e)| std::iter::once(e.source_path.clone()).chain(e.extra_source_paths.iter().cloned()).map(move |p| (p, i)))
         .collect();
     for link in links {
         let binary = link.binary.to_string_lossy().into_owned();
