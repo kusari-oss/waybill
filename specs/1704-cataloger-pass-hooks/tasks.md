@@ -119,7 +119,7 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
   - C255's reason list in `docs/reference/sbom-format-mapping.md`;
   - `CHANGELOG.md`;
   - CLAUDE.md's Recent Changes entry, by hand.
-- [ ] T020 The pre-PR gate through `scripts/gate.sh` with both `--expect` patterns, and `git diff 4223f04e -- Cargo.lock '*/Cargo.toml'` empty.
+- [X] T020 The pre-PR gate through `scripts/gate.sh` with both `--expect` patterns, and `git diff 4223f04e -- Cargo.lock '*/Cargo.toml'` empty.
 - [ ] T021 Open the PR (attribution line; parts 2 and 3 listed as remaining), get CI green, and read every job's conclusion.
 - [ ] T022 Corpus: `gh workflow run public-corpus.yml -f branch=1704-cataloger-pass-hooks -f regen_goldens=true`. Check the `scanned commit:` line, and that all 84 goldens are unchanged.
 
