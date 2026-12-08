@@ -1075,6 +1075,10 @@ cdx_anno!(c252_cdx, "waybill:archives-not-opened", document);
 cdx_anno!(c253_cdx, "waybill:record-declared-name", component);
 // Spec 1687 (#1819): C254 — a bundled tree's directory, when an alias renamed it.
 cdx_anno!(c254_cdx, "waybill:bundled-tree-directory", component);
+// Spec 1705 (#1541, #1820): C257, C258, C259.
+cdx_anno!(c257_cdx, "waybill:therock-submodule", component);
+cdx_anno!(c258_cdx, "waybill:therock-release", component);
+cdx_anno!(c259_cdx, "waybill:bundled-candidate", component);
 cdx_anno!(c255_cdx, "waybill:cataloger-failures", document);
 cdx_anno!(c256_cdx, "waybill:catalogers-selected", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);

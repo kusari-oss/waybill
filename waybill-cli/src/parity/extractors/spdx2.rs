@@ -788,6 +788,10 @@ spdx23_anno!(c252_spdx23, "waybill:archives-not-opened", document);
 spdx23_anno!(c253_spdx23, "waybill:record-declared-name", component);
 // Spec 1687 (#1819): C254.
 spdx23_anno!(c254_spdx23, "waybill:bundled-tree-directory", component);
+// Spec 1705 (#1541, #1820): C257, C258, C259.
+spdx23_anno!(c257_spdx23, "waybill:therock-submodule", component);
+spdx23_anno!(c258_spdx23, "waybill:therock-release", component);
+spdx23_anno!(c259_spdx23, "waybill:bundled-candidate", component);
 spdx23_anno!(c255_spdx23, "waybill:cataloger-failures", document);
 spdx23_anno!(c256_spdx23, "waybill:catalogers-selected", document);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
