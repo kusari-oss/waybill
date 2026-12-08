@@ -279,3 +279,124 @@ fn s1706_os_owned_tree() {
 fn s1706_control_tree_is_unchanged() {
     compare("control", control_tree, &[]);
 }
+
+// ---------------------------------------------------------------------
+// Assertions
+// ---------------------------------------------------------------------
+
+fn components(cdx: &Value) -> Vec<&Value> {
+    cdx["components"].as_array().unwrap().iter().collect()
+}
+
+fn prop<'a>(c: &'a Value, name: &str) -> Option<&'a str> {
+    c["properties"].as_array()?.iter().find(|p| p["name"] == name)?["value"].as_str()
+}
+
+/// (scope, C62) of the component named `name`, in CycloneDX.
+fn cdx_scope(run: &Run, name: &str) -> (Option<String>, Option<String>) {
+    let c = components(&run.cdx).into_iter().find(|c| c["name"] == name).unwrap_or_else(|| panic!("{name}"));
+    (c["scope"].as_str().map(str::to_string), prop(c, "waybill:lifecycle-scope-derivation").map(str::to_string))
+}
+
+/// The C62 values each SPDX document records for `name`'s package.
+fn spdx_c62(doc: &Value, name: &str) -> Vec<String> {
+    let id_key = if doc.get("packages").is_some() { "SPDXID" } else { "spdxId" };
+    let id = if let Some(pkgs) = doc["packages"].as_array() {
+        pkgs.iter().find(|p| p["name"] == name).map(|p| p[id_key].as_str().unwrap().to_string())
+    } else {
+        doc["@graph"].as_array().unwrap().iter().find(|e| e["name"] == name && e["type"] == "software_Package").map(|e| e[id_key].as_str().unwrap().to_string())
+    };
+    let Some(id) = id else { return Vec::new() };
+    let annos: Vec<&Value> = if let Some(pkgs) = doc["packages"].as_array() {
+        pkgs.iter().filter(|p| p[id_key] == id.as_str()).flat_map(|p| p["annotations"].as_array().into_iter().flatten()).collect()
+    } else {
+        doc["@graph"].as_array().unwrap().iter().filter(|e| e["type"] == "Annotation" && e["subject"] == id.as_str()).collect()
+    };
+    annos
+        .iter()
+        .filter_map(|a| a.get("comment").or_else(|| a.get("statement")).and_then(|v| v.as_str()))
+        .filter_map(|s| serde_json::from_str::<Value>(s).ok())
+        .filter(|v| v["field"] == "waybill:lifecycle-scope-derivation")
+        .filter_map(|v| v["value"].as_str().map(str::to_string))
+        .collect()
+}
+
+fn c226(run: &Run) -> Value {
+    let v = run.cdx["metadata"]["properties"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "waybill:test-scope-coverage")
+        .map(|p| p["value"].as_str().unwrap().to_string())
+        .expect("C226");
+    serde_json::from_str(&v).unwrap()
+}
+
+/// US2: each framework family's program is test (or benchmark) payload, with
+/// its derivation, in all three formats, however it was linked.
+#[test]
+fn s1706_us2_every_framework_programs_are_scoped() {
+    let (_dir, root) = tree(frameworks_tree);
+    let run = scan(&root, &[]);
+    let expect = [
+        ("waybill-fixture-glib-unit", "test-runner"),
+        ("waybill-fixture-gtest-static", "test-runner"),
+        ("waybill-fixture-gtest-stripped", "test-runner"),
+        ("waybill-fixture-gtest-main", "test-runner"),
+        ("waybill-fixture-gtest-shared", "test-runner"),
+        ("waybill-fixture-catch2", "test-runner"),
+        ("waybill-fixture-bench", "benchmark-runner"),
+    ];
+    for (name, derivation) in expect {
+        assert_eq!(cdx_scope(&run, name), (Some("excluded".to_string()), Some(derivation.to_string())), "{name}");
+        assert_eq!(spdx_c62(&run.spdx, name), [derivation], "SPDX 2.3: {name}");
+        assert_eq!(spdx_c62(&run.spdx3, name), [derivation], "SPDX 3: {name}");
+    }
+    let cov = c226(&run);
+    assert_eq!(cov["scoped"]["test-runner"], 6);
+    assert_eq!(cov["scoped"]["benchmark-runner"], 1);
+    assert_eq!(cov["runner-evidence"]["googletest"]["scoped"], 4);
+    assert!(!run.cdx.to_string().contains("waybill:test-runner-evidence"), "the evidence key is internal");
+}
+
+/// US2 scenarios 2-3, US3: products are not scoped. An init function alone
+/// is not evidence, a name is not evidence, and a framework's libraries are
+/// libraries (counted, never scoped).
+#[test]
+fn s1706_us2_products_are_not_scoped() {
+    let (_dir, root) = tree(products_tree);
+    let run = scan(&root, &[]);
+    for name in ["waybill-fixture-encode", "waybill-fixture-x-test", "libgtest.so.1.15.2", "libgtest_main.so.1.15.2"] {
+        assert_eq!(cdx_scope(&run, name), (None, None), "{name}");
+    }
+    assert_eq!(c226(&run)["runner-evidence"]["googletest"]["library"], 2);
+}
+
+/// The recorded gap (`rule.md` gap 4): a product that statically links a
+/// test framework carries what a test program carries, and is scoped.
+#[test]
+fn s1706_known_gap_a_statically_linked_self_test_product_is_scoped() {
+    let (_dir, root) = tree(selftest_tree);
+    let run = scan(&root, &[]);
+    assert_eq!(cdx_scope(&run, "waybill-fixture-tool").1.as_deref(), Some("test-runner"));
+}
+
+/// FR-014: a test program an OS package owns is never read by the binary
+/// tier, so it carries no evidence and is not scoped by this rule.
+#[test]
+fn s1706_an_os_owned_test_program_is_not_scoped() {
+    let (_dir, root) = tree(os_owned_tree);
+    let run = scan(&root, &[]);
+    assert!(!run.cdx.to_string().contains("test-runner"));
+}
+
+/// FR-005, research R6: the evidence never comes from a file's name, path,
+/// directory, project or vendor. The module that finds it reads no path.
+#[test]
+fn s1706_the_evidence_reads_no_path_or_name() {
+    let src = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/test_runner.rs")).unwrap();
+    let code: String = src.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+    for banned in ["Path", "file_name", "extension(", "parent(", "\"/", "source_path", "rocm", "therock", "/bin", "/lib"] {
+        assert!(!code.contains(banned), "test_runner.rs uses {banned:?}");
+    }
+}

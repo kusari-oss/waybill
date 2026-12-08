@@ -62,16 +62,16 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 3: User Story 2 — a program carrying a framework's runner is test (P1)
 
-- [ ] T010 [US2] `waybill-cli/src/scan_fs/binary/test_runner.rs`: from a `BinaryScan`, the runner evidence T007 adopted (data-model "Runner evidence"). Framework signatures are a `const` table, one row per framework with the evidence T006 measured. Unit tests per row.
-- [ ] T011 [US2] `waybill-cli/src/scan_fs/binary/scan.rs`, only if T007's rule needs evidence the scan does not keep: add exactly that (for example, imported names matching the table's runner symbols), nothing broader.
-- [ ] T012 [US2] The binary tier writes the evidence as an internal annotation on the file entry (`scan_fs/binary/mod.rs`, `generate/root_selector.rs::is_internal_emission_key`).
-- [ ] T013 [US2] `waybill-cli/src/scan_fs/test_scope.rs`:
+- [x] T010 [US2] `waybill-cli/src/scan_fs/binary/test_runner.rs`: from a `BinaryScan`, the runner evidence T007 adopted (data-model "Runner evidence"). Framework signatures are a `const` table, one row per framework with the evidence T006 measured. Unit tests per row.
+- [x] T011 [US2] `waybill-cli/src/scan_fs/binary/scan.rs`, only if T007's rule needs evidence the scan does not keep: add exactly that (for example, imported names matching the table's runner symbols), nothing broader.
+- [x] T012 [US2] The binary tier writes the evidence as an internal annotation on the file entry (`scan_fs/binary/mod.rs`, `generate/root_selector.rs::is_internal_emission_key`).
+- [x] T013 [US2] `waybill-cli/src/scan_fs/test_scope.rs`:
   - the rule, applied to every binary file component with adopted evidence that nothing scoped already and no OS package owns, regardless of `installed_tree` (FR-013, FR-014);
   - new `TestRule` variants with C62 `test-runner` and `benchmark-runner`;
   - C226 `scoped` keys, and `runner-evidence` per framework with reasons not scoped;
   - C226 present when a declaration was read **or** any file had runner evidence, absent otherwise (FR-008). A test covers a tree with runner evidence and no declaration.
-- [ ] T014 [US2] Docs: C62 and C226 in `docs/reference/sbom-format-mapping.md`; the parity extractors are unchanged (existing rows).
-- [ ] T015 [US2] Tests in `waybill-cli/tests/test_runner_evidence.rs`:
+- [x] T014 [US2] Docs: C62 and C226 in `docs/reference/sbom-format-mapping.md`; the parity extractors are unchanged (existing rows).
+- [x] T015 [US2] Tests in `waybill-cli/tests/test_runner_evidence.rs`:
   - each framework's program is test or benchmark scoped in all three formats, with its derivation;
   - the controls are not scoped;
   - the OS-owned program is not scoped and is counted;
@@ -80,7 +80,7 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 4: User Story 3 — framework libraries (P3)
 
-- [ ] T016 [US3] Only if T007 adopted a library signal: apply it in `test_scope.rs` with its C62 value. Test the library beside its programs (scoped) and the same library in a `-dev`-shaped tree (not scoped). Otherwise record "not adopted" in `rule.md` and skip.
+- [x] T016 [US3] Only if T007 adopted a library signal: apply it in `test_scope.rs` with its C62 value. Test the library beside its programs (scoped) and the same library in a `-dev`-shaped tree (not scoped). Otherwise record "not adopted" in `rule.md` and skip.
 
 ## Phase 5: After and polish
 
