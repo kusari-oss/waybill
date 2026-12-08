@@ -396,6 +396,9 @@ fn s1705_control_tree_is_unchanged() {
     compare("control", control_tree, &[]);
 }
 
+/// A tree and the function that builds it.
+type NamedTree = (&'static str, fn(&Path));
+
 /// Writes every tree under `$WAYBILL_1705_TREES` for checking the fixture
 /// repository's census script against them (`--run-ignored only`).
 #[test]
@@ -403,7 +406,7 @@ fn s1705_control_tree_is_unchanged() {
 fn s1705_write_trees() {
     let Some(dir) = std::env::var_os("WAYBILL_1705_TREES") else { return };
     let dir = PathBuf::from(dir);
-    let trees: [(&str, fn(&Path)); 6] = [
+    let trees: [NamedTree; 6] = [
         ("exported", exported_tree),
         ("sysdeps", sysdeps_tree),
         ("nested", nested_tree),
@@ -422,8 +425,11 @@ fn s1705_write_trees() {
 // Assertions
 // ---------------------------------------------------------------------
 
-/// Every dependency edge, as (from name, to name), in each format.
-fn edges(run: &Run) -> [std::collections::BTreeSet<(String, String)>; 3] {
+/// (from name, to name) dependency edges of one document.
+type EdgeSet = std::collections::BTreeSet<(String, String)>;
+
+/// Every dependency edge, in each format.
+fn edges(run: &Run) -> [EdgeSet; 3] {
     use std::collections::{BTreeMap, BTreeSet};
     let mut cdx_names: BTreeMap<String, String> = BTreeMap::new();
     fn walk(cs: &Value, out: &mut BTreeMap<String, String>) {
@@ -752,6 +758,27 @@ fn s1705_us2_a_listed_renamed_library_gets_no_second_name() {
     let run = scan(&root, &[]);
     let z: Vec<&Value> = cdx_component(&run, "pkg:generic/zlib");
     assert_eq!(z.len(), 1, "only the record's component: {z:?}");
+    assert_eq!(z[0]["version"], "1.3.2");
+    assert!(has_edge(&run, "librocm_sysdeps_z.so.1.3.2", "zlib"));
+}
+
+/// US2 (FR-009): a renamed library whose upstream record no name match
+/// reaches (`zlib.pc` beside `librocm_sysdeps_z`, as in the SDK, in two
+/// identical copies) depends on that record, not a versionless name.
+#[test]
+fn s1705_us2_a_renamed_library_reaches_its_record_by_upstream_name() {
+    let (_dir, root) = tree(|r: &Path| {
+        therock_tree(r);
+        for p in [format!("{SDK}/lib/rocm_sysdeps"), format!("{SDK}/lib/rdc/grpc/lib/rocm_sysdeps")] {
+            put(r, &format!("{p}/lib/librocm_sysdeps_z.so.1.3.2"), &elf_with_dynamic(ET_DYN, Some("librocm_sysdeps_z.so.1"), &[], &[], &rodata("z", &[])));
+            link(r, &format!("{p}/lib/librocm_sysdeps_z.so.1"), "librocm_sysdeps_z.so.1.3.2");
+            link(r, &format!("{p}/lib/libz.so"), "librocm_sysdeps_z.so.1");
+            text(r, &format!("{p}/lib/pkgconfig/zlib.pc"), "Name: zlib\nVersion: 1.3.2\nLibs: -lz\n");
+        }
+    });
+    let run = scan(&root, &[]);
+    let z = cdx_component(&run, "pkg:generic/zlib");
+    assert_eq!(z.len(), 1, "the record alone: {z:?}");
     assert_eq!(z[0]["version"], "1.3.2");
     assert!(has_edge(&run, "librocm_sysdeps_z.so.1.3.2", "zlib"));
 }

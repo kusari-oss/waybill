@@ -213,16 +213,24 @@ pub(crate) fn join(
 }
 
 /// FR-009: each renamed system library no record lists depends on its
-/// upstream library's component (one per name, no version). Returns how
-/// many files were named.
+/// upstream library: the installed records of that name, when the tree has
+/// them and they state one version (the SDK ships `zlib.pc` while its
+/// library is `librocm_sysdeps_z`, which no name match reaches), else a
+/// versionless component of that name (one per name). Returns how many
+/// files were named.
 fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
     let listed: BTreeSet<String> =
         entries.iter().filter(|e| is_record(e)).flat_map(|e| e.extra_source_paths.iter().cloned()).collect();
+    let mut by_name: BTreeMap<&str, BTreeSet<(String, String)>> = BTreeMap::new();
+    for e in entries.iter().filter(|e| is_record(e)) {
+        by_name.entry(e.name.as_str()).or_default().insert((e.purl.as_str().to_string(), e.version.clone()));
+    }
+    let by_name: BTreeMap<String, BTreeSet<(String, String)>> =
+        by_name.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
     let mut added: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut named = 0;
     let mut new_entries: Vec<PackageDbEntry> = Vec::new();
-    for i in 0..entries.len() {
-        let e = &entries[i];
+    for e in entries.iter_mut() {
         if !is_file_level(e)
             || std::iter::once(&e.source_path).chain(&e.extra_source_paths).any(|p| listed.contains(p))
         {
@@ -230,6 +238,18 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
         }
         let Some(stem) = sysdeps_stem(&e.source_path) else { continue };
         let Some(&(_, name)) = SYSDEPS_NAMES.iter().find(|(x, _)| *x == stem) else { continue };
+        if let Some(recs) = by_name.get(name) {
+            let versions: BTreeSet<&str> = recs.iter().map(|(_, v)| v.as_str()).collect();
+            if versions.len() == 1 {
+                for (purl, _) in recs {
+                    if !e.depends.contains(purl) {
+                        e.depends.push(purl.clone());
+                    }
+                }
+                named += 1;
+            }
+            continue;
+        }
         let at = match added.get(name) {
             Some(&k) => k,
             None => {
@@ -253,8 +273,8 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
         if !new_entries[at].extra_source_paths.contains(&path) {
             new_entries[at].extra_source_paths.push(path);
         }
-        if !entries[i].depends.contains(&target) {
-            entries[i].depends.push(target);
+        if !e.depends.contains(&target) {
+            e.depends.push(target);
         }
         named += 1;
     }

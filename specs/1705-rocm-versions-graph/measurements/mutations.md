@@ -17,4 +17,6 @@ Script: `mutate.py` (one textual change each, built, then `binary(rocm_versions_
 - M13 a lookalike path matching a submodule: KILLED by s1705_therock_tree, s1705_us1_therock_submodules_have_pinned_identities
 - M14 the release as a version, in the submodule pin: KILLED by s1705_therock_tree, s1705_us1_therock_submodules_have_pinned_identities
 
-**14 of 14 killed.** Not run: "inherited scope applied to a component scoped already" (tasks.md): no path produces a nested component with a scope of its own, so no test can tell the difference.
+**15 of 15 killed.** Not run: "inherited scope applied to a component scoped already" (tasks.md): no path produces a nested component with a scope of its own, so no test can tell the difference.
+
+- M15 a renamed library given a versionless name although a record of its upstream name exists (found by the SDK after-run: `zlib.pc` beside `librocm_sysdeps_z`, two copies): KILLED by s1705_us2_a_renamed_library_reaches_its_record_by_upstream_name.
