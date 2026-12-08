@@ -34,3 +34,5 @@ The SPDX documents of each set change with its CycloneDX one.
 | `cataloger_pass_hooks/*-deselect-*` (5 sets) | C256 `ran` gains `therock` (41 → 42 catalogers) | **not predicted**: a new cataloger is in every scan's list of what ran |
 
 **Found by the gate, not a document change:** I-10 (`installed_record_scope`) failed. A file's edge to its own package was read by spec 1543's conditional-link pass and spec 1614's search pairing as something depending on the record, so a record linked only under a condition became `required`. Fixed (`cmake_link_attach::depended_on`: an edge from one of a component's own files is not a dependent). I-10 passes, and the regenerated control golden has no scope change.
+
+**Corpus** (run 47987961677, scanned `a9a34131`): 84 goldens unchanged, as predicted.
