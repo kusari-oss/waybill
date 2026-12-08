@@ -13,15 +13,15 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base binary from a worktree at `dee52f9a` as `target/release/waybill-base-1706`. Record commit, toolchain and host in `specs/1706-test-runner-evidence/measurements/environment.md`.
-- [ ] T002 (a push to the public fixture repository's `main`, as for every earlier census) In the fixture repository, add `census/candidates_1706.py` and `.github/workflows/census-1706.yml`, `job: candidates` (research R3). It finds candidate trees and pins each by URL, version and sha256 in the report:
+- [x] T001 Build the base binary from a worktree at `dee52f9a` as `target/release/waybill-base-1706`. Record commit, toolchain and host in `specs/1706-test-runner-evidence/measurements/environment.md`.
+- [x] T002 (a push to the public fixture repository's `main`, as for every earlier census) In the fixture repository, add `census/candidates_1706.py` and `.github/workflows/census-1706.yml`, `job: candidates` (research R3). It finds candidate trees and pins each by URL, version and sha256 in the report:
   - Ubuntu 24.04 `Contents-amd64` (snapshot date pinned): packages with programs under `/usr/libexec/installed-tests/` or named `*-tests`;
   - conda-forge `repodata.json` (date pinned);
   - PyPI wheels listing native test or benchmark programs;
   - Homebrew bottles.
 
   It then downloads a sample of each, extracts it (no package database), and reports the files carrying any research R2 evidence.
-- [ ] T003 In the fixture repository, add `census/test_runners.py` and `job: evidence` to `census-1706.yml`. Inputs are the ROCm SDK (pinned as in spec 1705), the trees T005 keeps, and the controls (research R3: googletest built from its pinned release tarball and installed; Ubuntu `libgtest-dev`, `libbenchmark-dev`, `libbenchmark-tools`, `catch2`, `doctest-dev`; coreutils `test`, PostgreSQL `pgbench`, `redis-benchmark`, `sysbench`, `fio`).
+- [x] T003 In the fixture repository, add `census/test_runners.py` and `job: evidence` to `census-1706.yml`. Inputs are the ROCm SDK (pinned as in spec 1705), the trees T005 keeps, and the controls (research R3: googletest built from its pinned release tarball and installed; Ubuntu `libgtest-dev`, `libbenchmark-dev`, `libbenchmark-tools`, `catch2`, `doctest-dev`; coreutils `test`, PostgreSQL `pgbench`, `redis-benchmark`, `sysbench`, `fio`).
 
   For every executable and shared library it records (FR-003):
   - per framework, the runner evidence found: imported symbols, defined dynamic symbols, defined `.symtab` symbols, framework strings, a compiled-in framework tree (from waybill's document);
@@ -39,10 +39,10 @@
 
 No source file under `waybill-cli/src` changes in this phase.
 
-- [ ] T004 Write the predictions for the candidate census in `measurements/candidates.md`, dispatch `job: candidates`, and record what it found.
-- [ ] T005 From T004, keep at least four non-ROCm trees from at least three projects (SC-004), each pinned. Record why each was kept and why the others were not, and whether any real product with a self-test mode was found. If none was, write so in `candidates.md`: that case is then covered only by T009's synthetic fixture, and the PR says so. **If fewer than two non-ROCm projects qualify, stop and report:** no rule can satisfy SC-004.
-- [ ] T006 Write predictions in `measurements/baseline.md`, then dispatch `job: evidence` at `waybill_ref=dee52f9a` on the ROCm SDK, T005's trees and the controls. Record the measured counts per tree beside the predictions, held or failed, with run IDs.
-- [ ] T007 Write `measurements/rule.md` (FR-004, FR-006). For each candidate rule, its coverage of the payload per tree and its false positives per control. The candidates include:
+- [x] T004 Write the predictions for the candidate census in `measurements/candidates.md`, dispatch `job: candidates`, and record what it found.
+- [x] T005 From T004, keep at least four non-ROCm trees from at least three projects (SC-004), each pinned. Record why each was kept and why the others were not, and whether any real product with a self-test mode was found. If none was, write so in `candidates.md`: that case is then covered only by T009's synthetic fixture, and the PR says so. **If fewer than two non-ROCm projects qualify, stop and report:** no rule can satisfy SC-004.
+- [x] T006 Write predictions in `measurements/baseline.md`, then dispatch `job: evidence` at `waybill_ref=dee52f9a` on the ROCm SDK, T005's trees and the controls. Record the measured counts per tree beside the predictions, held or failed, with run IDs.
+- [x] T007 Write `measurements/rule.md` (FR-004, FR-006). For each candidate rule, its coverage of the payload per tree and its false positives per control. The candidates include:
   - (a) a program importing or defining a framework's runner;
   - (b) (a) plus the framework's own `main` evidence;
   - (c) a program with a compiled-in framework tree and runner evidence;

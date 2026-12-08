@@ -39,3 +39,16 @@ The `frameworks` job failed: the Catch2 examples are not under `examples/` in it
 | controls | **failed: one false positive** | `libgtk-4-bin`: **`gtk4-encode-symbolic-svg` (a GTK build tool, product) imports one of `g_test_init` / `g_test_run`**. Every other control program has none. `libgtest-dev`, `libbenchmark-dev`, `libbenchmark-tools`, `catch2`, `doctest-dev` ship no ELF file (archives and headers). |
 
 **Consequence.** The table mixed **runner** functions (what runs the tests: `g_test_run`, `testing::UnitTest::Run`, `Catch::Session::run`, `benchmark::RunSpecifiedBenchmarks`) with **init and helper** functions (`g_test_init`, `InitGoogleTest`). A product can call an init or helper function, as the GTK tool shows. The census now records each separately (`imported-runner`, `imported-init`, `symtab-runner`, …) and is run again. Prediction for the rerun: `gtk4-encode-symbolic-svg` carries `imported-init` only.
+
+### Rerun: [48069459902](https://github.com/kusari-sandbox/waybill-fixture-therock-sdk/actions/runs/48069459902), all three jobs succeeded
+
+| tree | held / failed | measured |
+|---|---|---|
+| `gtk4-encode-symbolic-svg` | **held** | `imported-init` only |
+| gtest samples | **failed** for shared | static: `.symtab` runner and strings (10/10); stripped: strings only (10/10); **shared: 2 of 10** (the 8 using the shared `libgtest_main` import no runner) |
+| benchmark program | held | static: runner and `benchmark_list_tests`; stripped: the string |
+| Catch2 / doctest | partly held | Catch2: runner and `Catch2 v`, stripped keeps the string. doctest: runner in `.symtab`; **stripped: nothing** (the candidate string is absent) |
+| framework installs | held | libraries only (`googletest-install-shared`: 4 libraries with evidence, 0 programs); the static installs and Ubuntu packages ship no ELF |
+| `postgresql-16`, `postgresql-client-16` | — | not downloadable on the runner (`pgbench` is not measured) |
+
+The rule chosen from this run is in `rule.md`.
