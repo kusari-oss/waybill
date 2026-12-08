@@ -73,17 +73,17 @@
 **Goal:** FR-001 to FR-003; clarified Q2.
 **Independent test:** the `soname*` baselines.
 
-- [ ] T011 [US1] In `waybill-cli/src/scan_fs/binary/scan.rs`, read each ELF file's own `DT_SONAME` (the `object` crate's dynamic section) onto `BinaryScan`. Add unit tests on the T003 builder's output.
-- [ ] T012 [US1] In `waybill-cli/src/scan_fs/binary/linkage.rs`:
+- [x] T011 [US1] In `waybill-cli/src/scan_fs/binary/scan.rs`, read each ELF file's own `DT_SONAME` (the `object` crate's dynamic section) onto `BinaryScan`. Add unit tests on the T003 builder's output.
+- [x] T012 [US1] In `waybill-cli/src/scan_fs/binary/linkage.rs`:
   - build the shipped-soname index (data-model), after T009's fold;
-  - add `Route::Soname`, tried only after the standard directories and RUNPATH;
+  - add the soname route, tried only after the standard directories and RUNPATH (implemented as a post-pass, `mod.rs::resolve_by_soname`, not a `Route` variant: the index is complete only after the walk, so `resolve_in_tree` could never return it);
   - one distinct content resolves; none is not shipped (unchanged); several distinct contents are ambiguous, and the stand-in gets `waybill:soname-resolution` with the candidate paths;
   - never follow a RUNPATH outside the root.
 
   Unit tests for each data-model row.
-- [ ] T013 [US1] Add the `waybill:soname-resolution` row to `docs/reference/sbom-format-mapping.md`, with extractors for all three formats (`parity/extractors/`). The sbom-format-mapping coverage gate requires both in the same change.
-- [ ] T014 [US1] Add the counts (`soname_resolved`, `soname_ambiguous`, `static_libraries`, `copies_folded`) to the binary tier's INFO summary (research R5).
-- [ ] T015 [US1] Regenerate the `soname*` baselines. Assert, in all three formats:
+- [x] T013 [US1] Add the `waybill:soname-resolution` row to `docs/reference/sbom-format-mapping.md`, with extractors for all three formats (`parity/extractors/`). The sbom-format-mapping coverage gate requires both in the same change.
+- [x] T014 [US1] Add the counts (`soname_resolved`, `soname_ambiguous`, `static_libraries`, `copies_folded`) to the binary tier's INFO summary (research R5).
+- [x] T015 [US1] Regenerate the `soname*` baselines. Assert, in all three formats:
   - `soname`: one component, and the tool's edge to it;
   - `soname_copies`: resolves to the folded component, not ambiguous;
   - `soname_ambiguous`: the stand-in remains, with the annotation;

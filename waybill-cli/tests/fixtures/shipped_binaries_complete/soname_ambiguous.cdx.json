@@ -36,6 +36,10 @@
         {
           "name": "waybill:evidence-kind",
           "value": "dynamic-linkage"
+        },
+        {
+          "name": "waybill:soname-resolution",
+          "value": "{\"candidates\":[\"opt/waybill-fixture/lib/a/libwaybill-fixture.so.1.0\",\"opt/waybill-fixture/lib/b/libwaybill-fixture.so.1.0\"],\"reason\":\"ambiguous\"}"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture.so.1",

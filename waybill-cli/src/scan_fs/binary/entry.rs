@@ -544,6 +544,9 @@ pub(crate) struct BinaryScan {
     /// filename + LE CRC32 of the referenced .debug file. Pointer
     /// only — waybill does not chase or verify the .debug file.
     pub debuglink: Option<elf::DebuglinkEntry>,
+    /// Spec 1709 (#1915): the ELF file's own `DT_SONAME`. `None` for
+    /// non-ELF files and ELF files without one.
+    pub soname: Option<String>,
     /// Mach-O `LC_UUID` 16-byte identity, hex-encoded lowercase
     /// (milestone 024). The macOS analog of `build_id`. `None` for
     /// non-Mach-O or for Mach-O binaries built with `ld -no_uuid`.
@@ -1704,6 +1707,7 @@ mod tests {
             build_id: None,
             runpath: Vec::new(),
             debuglink: None,
+            soname: None,
             macho_uuid: None,
             macho_rpath: Vec::new(),
             macho_min_os: None,

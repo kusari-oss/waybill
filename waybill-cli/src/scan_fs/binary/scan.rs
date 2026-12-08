@@ -193,7 +193,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // DT_RPATH/DT_RUNPATH, .gnu_debuglink) using the same byte-slice
     // contract as parse_note_package_public. Non-ELF leaves all three
     // at their default values.
-    let (build_id, runpath, debuglink) = if class == "elf" {
+    let (build_id, runpath, debuglink, soname) = if class == "elf" {
         let build_id = file
             .section_by_name_bytes(b".note.gnu.build-id")
             .and_then(|s| s.data().ok())
@@ -202,10 +202,18 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
             .section_by_name_bytes(b".gnu_debuglink")
             .and_then(|s| s.data().ok())
             .and_then(elf::parse_debuglink);
-        let runpath = match (
+        let dynamic_sections = (
             file.section_by_name_bytes(b".dynamic").and_then(|s| s.data().ok()),
             file.section_by_name_bytes(b".dynstr").and_then(|s| s.data().ok()),
-        ) {
+        );
+        // Spec 1709 (#1915): the file's own DT_SONAME.
+        let soname = match dynamic_sections {
+            (Some(dynamic), Some(dynstr)) => {
+                elf::extract_soname(dynamic, dynstr, bytes.get(4).copied() == Some(2), bytes.get(5).copied() != Some(2))
+            }
+            _ => None,
+        };
+        let runpath = match dynamic_sections {
             (Some(dynamic), Some(dynstr)) => {
                 // Detect ELF class + endianness from the file header's
                 // e_ident bytes (offsets 4 and 5). Both are bounds-
@@ -218,9 +226,9 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
             }
             _ => Vec::new(),
         };
-        (build_id, runpath, debuglink)
+        (build_id, runpath, debuglink, soname)
     } else {
-        (None, Vec::new(), None)
+        (None, Vec::new(), None, None)
     };
 
     // Milestone 024 — Mach-O identity signals (LC_UUID, LC_RPATH,
@@ -532,6 +540,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         build_id,
         runpath,
         debuglink,
+        soname,
         macho_uuid,
         macho_rpath,
         macho_min_os,
@@ -738,6 +747,7 @@ fn scan_fat_macho(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         build_id: None,     // milestone 023 — ELF-only fields stay default
         runpath: Vec::new(),
         debuglink: None,
+        soname: None,
         macho_uuid,
         macho_rpath,
         macho_min_os,

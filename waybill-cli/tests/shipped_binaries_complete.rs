@@ -616,3 +616,106 @@ fn s1709_us3_a_copy_and_a_link_join_one_component() {
     assert_eq!(count_named(&run, "libwaybill-fixture-e"), [1, 1, 1]);
     assert_eq!(source_files(&run, "libwaybill-fixture-e.so.1").len(), 3);
 }
+
+// ---------------------------------------------------------------------
+// US1 (T015): a shipped library is one component, linked from what loads it
+// ---------------------------------------------------------------------
+
+fn stand_ins(run: &Run) -> Vec<String> {
+    let mut v: Vec<String> = cdx_components(&run.cdx)
+        .into_iter()
+        .filter(|c| cdx_prop(c, "waybill:evidence-kind") == Some("dynamic-linkage"))
+        .map(|c| c["name"].as_str().unwrap().to_string())
+        .collect();
+    v.sort();
+    v
+}
+
+fn edge(from: &str, to: &str) -> (String, String) {
+    (from.to_string(), to.to_string())
+}
+
+/// C260 as each format states it: CycloneDX's property, and the annotation
+/// envelope's `value` in both SPDX formats.
+fn c260(run: &Run, name: &str) -> [Option<Value>; 3] {
+    let key = "waybill:soname-resolution";
+    let cdx = cdx_components(&run.cdx)
+        .into_iter()
+        .find(|c| c["name"] == name)
+        .and_then(|c| cdx_prop(c, key))
+        .map(|v| serde_json::from_str(v).unwrap());
+    let envelope = |s: &str| -> Option<Value> {
+        let v: Value = serde_json::from_str(s).ok()?;
+        (v["field"] == key).then(|| v["value"].clone())
+    };
+    let spdx = run.spdx["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == name)
+        .and_then(|p| p["annotations"].as_array().into_iter().flatten().find_map(|a| envelope(a["comment"].as_str()?)));
+    let id = spdx3_packages(&run.spdx3).find(|p| p["name"] == name).and_then(|p| p["spdxId"].as_str());
+    let spdx3 = run.spdx3["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|a| a["type"] == "Annotation" && a["subject"].as_str() == id)
+        .find_map(|a| envelope(a["statement"].as_str()?));
+    [cdx, spdx, spdx3]
+}
+
+#[test]
+fn s1709_us1_a_shipped_library_its_runpath_misses_is_linked_to_its_file() {
+    let (_d, root) = tree(soname_tree);
+    let run = scan(&root);
+    assert_eq!(stand_ins(&run), ["libc.so.6"], "no stand-in for the shipped library");
+    for (i, e) in edges(&run).iter().enumerate() {
+        assert!(e.contains(&edge("waybill-fixture-tool", "libwaybill-fixture.so.1.0")), "format {i}: {e:?}");
+    }
+}
+
+#[test]
+fn s1709_us1_identical_copies_are_one_candidate() {
+    let (_d, root) = tree(soname_copies_tree);
+    let run = scan(&root);
+    assert!(stand_ins(&run).is_empty());
+    for (i, e) in edges(&run).iter().enumerate() {
+        assert!(e.contains(&edge("waybill-fixture-tool", "libwaybill-fixture.so")), "format {i}: {e:?}");
+    }
+    assert_eq!(c260(&run, "libwaybill-fixture.so.1"), [None, None, None]);
+}
+
+#[test]
+fn s1709_us1_an_ambiguous_soname_keeps_its_stand_in_and_says_why() {
+    let (_d, root) = tree(soname_ambiguous_tree);
+    let run = scan(&root);
+    assert_eq!(stand_ins(&run), ["libwaybill-fixture.so.1"]);
+    let want = serde_json::json!({
+        "reason": "ambiguous",
+        "candidates": [format!("{P}/lib/a/libwaybill-fixture.so.1.0"), format!("{P}/lib/b/libwaybill-fixture.so.1.0")],
+    });
+    assert_eq!(c260(&run, "libwaybill-fixture.so.1"), [Some(want.clone()), Some(want.clone()), Some(want)]);
+    for (i, e) in edges(&run).iter().enumerate() {
+        assert!(!e.iter().any(|(a, _)| a == "waybill-fixture-tool"), "format {i}: no edge to either: {e:?}");
+    }
+}
+
+/// A RUNPATH naming the build machine is never followed, and the soname
+/// rule still applies.
+#[test]
+fn s1709_us1_a_build_machine_runpath_is_not_followed() {
+    let (_d, root) = tree(soname_build_runpath_tree);
+    let run = scan(&root);
+    assert!(stand_ins(&run).is_empty());
+    for (i, e) in edges(&run).iter().enumerate() {
+        assert!(e.contains(&edge("waybill-fixture-tool", "libwaybill-fixture.so.1.0")), "format {i}: {e:?}");
+    }
+}
+
+#[test]
+fn s1709_us1_a_library_no_file_declares_keeps_todays_form() {
+    let (_d, root) = tree(soname_external_tree);
+    let run = scan(&root);
+    assert_eq!(stand_ins(&run), ["libwaybill-fixture-absent.so.3"]);
+    assert_eq!(c260(&run, "libwaybill-fixture-absent.so.3"), [None, None, None]);
+}

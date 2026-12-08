@@ -517,6 +517,10 @@ pub fn read(
     // Spec 1681: (needing binary, soname) pairs that resolved to a binary in
     // the tree, applied after the loop once every target's PURL is known.
     let mut resolved_links: Vec<ResolvedLink> = Vec::new();
+    // Spec 1709 (#1915): pairs the standard directories and RUNPATH
+    // missed, resolved after the walk by `DT_SONAME`.
+    let mut by_soname: Vec<ResolvedLink> = Vec::new();
+    let mut soname_index = linkage::SonameIndex::default();
     let mut python_collapser = python_collapse::PythonStdlibCollapser::default();
     let mut jdk_collapser = jdk_collapse::JdkCollapser::default();
     let rootfs_kind = detect_rootfs_kind(rootfs);
@@ -1075,6 +1079,9 @@ pub fn read(
                 file_level.extra_annotations.insert(test_runner::EVIDENCE_KEY.to_string(), e.wire());
             }
             out.push(file_level);
+            if let Some(soname) = &scan.soname {
+                soname_index.insert(soname, &prep.sha256, &path);
+            }
             if owner.is_none() {
                 if let Some(k) = copy_key {
                     first_copy.entry(k).or_insert(out.len() - 1);
@@ -1166,6 +1173,14 @@ pub fn read(
                             });
                             continue;
                         }
+                        // Spec 1709: tried once every shipped DT_SONAME is known.
+                        by_soname.push(ResolvedLink {
+                            binary: path.clone(),
+                            target: std::path::PathBuf::new(),
+                            soname: soname.clone(),
+                            parent_bom_ref: parent_bom_ref.clone(),
+                        });
+                        continue;
                     }
                     let linked = linkage_agg.add_with_claim_check(
                         soname,
@@ -1441,6 +1456,15 @@ pub fn read(
         }
     }
 
+    resolve_by_soname(
+        by_soname,
+        &soname_index,
+        rootfs,
+        &mut resolved_links,
+        &mut owned_out,
+        &mut linkage_agg,
+        &mut timing,
+    );
     apply_resolved_links(resolved_links, &mut out, &mut owned_out, &mut linkage_agg, &mut timing);
     timing.loop_total = t_loop.elapsed();
     timing.log();
@@ -1667,6 +1691,52 @@ struct ResolvedLink {
 /// file component (dropped by `read` after discovery) falls back to the
 /// pre-1681 soname component, so nothing is lost (FR-007). Sorted first, so
 /// the order the parallel stage finished in cannot show.
+/// Spec 1709 (#1915): each pair the standard directories and RUNPATH
+/// missed. One shipped content declaring the soname resolves it (an edge,
+/// through [`apply_resolved_links`]); none keeps the soname component, as
+/// before; several keep it and record why on it.
+fn resolve_by_soname(
+    pending: Vec<ResolvedLink>,
+    index: &linkage::SonameIndex,
+    rootfs: &std::path::Path,
+    resolved: &mut Vec<ResolvedLink>,
+    owned_out: &mut [owned::OwnedBinary],
+    linkage_agg: &mut linkage::LinkageAggregator,
+    timing: &mut TierTiming,
+) {
+    for mut link in pending {
+        let ambiguous = match index.resolve(&link.soname) {
+            linkage::SonameResolution::Shipped(target) => {
+                timing.sonames_resolved_soname += 1;
+                link.target = target.to_path_buf();
+                resolved.push(link);
+                continue;
+            }
+            linkage::SonameResolution::NotShipped => None,
+            linkage::SonameResolution::Ambiguous(paths) => {
+                timing.sonames_ambiguous += 1;
+                Some(
+                    paths
+                        .iter()
+                        .map(|p| {
+                            let rel = p.strip_prefix(rootfs).unwrap_or(p);
+                            rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+                        })
+                        .collect::<Vec<_>>(),
+                )
+            }
+        };
+        let purl = linkage_agg.add(&link.soname, &link.binary, &link.parent_bom_ref);
+        if let Some(candidates) = ambiguous {
+            linkage_agg.mark_ambiguous(&link.soname, candidates);
+        }
+        timing.sonames_unresolved += 1;
+        if let Some(o) = owned_out.iter_mut().find(|o| o.path == link.binary) {
+            o.links.insert(purl);
+        }
+    }
+}
+
 fn apply_resolved_links(
     mut links: Vec<ResolvedLink>,
     out: &mut [PackageDbEntry],

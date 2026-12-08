@@ -285,6 +285,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-GRRYDMURQFFB6TRI",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:soname-resolution\",\"value\":{\"candidates\":[\"opt/waybill-fixture/lib/a/libwaybill-fixture.so.1.0\",\"opt/waybill-fixture/lib/b/libwaybill-fixture.so.1.0\"],\"reason\":\"ambiguous\"}}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-KAYTBJ53OGYUOIQV",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-I2SLAOK4BU56NHQW",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:generation-context\",\"value\":\"filesystem-scan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",

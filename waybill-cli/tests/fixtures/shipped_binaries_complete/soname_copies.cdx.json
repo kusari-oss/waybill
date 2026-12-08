@@ -2,46 +2,6 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:generic/libwaybill-fixture.so.1",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "binary-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "opt/waybill-fixture/bin/waybill-fixture-tool"
-          }
-        ]
-      },
-      "name": "libwaybill-fixture.so.1",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"opt/waybill-fixture/bin/waybill-fixture-tool\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "analyzed"
-        },
-        {
-          "name": "waybill:evidence-kind",
-          "value": "dynamic-linkage"
-        }
-      ],
-      "purl": "pkg:generic/libwaybill-fixture.so.1",
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
       "evidence": {
         "identity": [
@@ -162,7 +122,6 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:generic/libwaybill-fixture.so.1",
         "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
       ]
@@ -170,7 +129,6 @@
     {
       "aggregate": "unknown",
       "dependencies": [
-        "pkg:generic/libwaybill-fixture.so.1",
         "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
       ]
@@ -191,20 +149,16 @@
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "pkg:generic/libwaybill-fixture.so.1"
-    },
-    {
-      "dependsOn": [],
       "ref": "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85"
+      ],
       "ref": "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
     },
     {
       "dependsOn": [
-        "pkg:generic/libwaybill-fixture.so.1",
-        "pkg:generic/libwaybill-fixture.so?file-sha256=4efa38a52699b1d61158d2335c0a27ef5da03aefe3214ce3a52199d196c8bc85",
         "pkg:generic/waybill-fixture-tool?file-sha256=711519dc58f30484c233418bd0275bfb7ff7a7f2795ad5e50457fb974d32552c"
       ],
       "ref": "waybill-fixture-root@0.0.0"
@@ -246,7 +200,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",
