@@ -43,6 +43,7 @@ pub use discover::TestInputs;
 /// Spec 1534 (#1532): absolute source paths embedded in a binary.
 pub(crate) mod embedded_paths;
 pub(crate) mod test_runner;
+pub(crate) mod static_lib;
 /// Spec 1533 FR-012: the directory names #1524 skips in a directory scan.
 pub(crate) use discover::TEST_INPUT_DIRS;
 /// Milestone 1378 (#1396) — the two embedded-build-information readers, for a
@@ -633,6 +634,31 @@ pub fn read(
         }
     }
     archive_findings.counters.seen = archive_findings.candidates.len();
+    // Spec 1709 (#1916): every static library no package owns is a file
+    // component with its hash. It is not opened (#1534); links to it are
+    // its other paths, as for a binary.
+    timing.static_libraries_test_input_skipped = discovered.static_libraries_test_input_skipped;
+    for path in &discovered.static_libraries {
+        let claimed = is_path_claimed(
+            path,
+            claimed_paths,
+            #[cfg(unix)]
+            claimed_inodes,
+        ) || (rootfs_kind == RootfsKind::Linux && has_rpmdb && is_os_managed_directory(rootfs, path));
+        if claimed {
+            continue;
+        }
+        match entry::sha256_file(path) {
+            Ok(sha256) => {
+                let mut c = entry::make_static_library_component(path, &sha256);
+                c.extra_source_paths =
+                    aliases.get(path).into_iter().flatten().map(|p| p.to_string_lossy().into_owned()).collect();
+                out.push(c);
+                timing.static_libraries += 1;
+            }
+            Err(e) => tracing::warn!(path = %path.display(), error = %e, "static library unreadable; not reported"),
+        }
+    }
     timing.aliases_folded = aliases.values().map(|s| s.len()).sum();
     // Spec 1681: every discovered binary and every link to one, by its
     // reported path, to the path of the file it is.
@@ -687,11 +713,11 @@ pub fn read(
             // mismatch, claimed path, rpm-dir heuristic, the
             // build-intermediate drop itself — ended in a side-effect-free
             // skip, so dropping unconditionally is observably identical.
-            let is_o_or_a_extension = matches!(
-                path.extension().and_then(|e| e.to_str()),
-                Some("o") | Some("a")
-            );
-            if is_o_or_a_extension
+            // Spec 1709: `.o` only. A real `ar` file never reaches here (it
+            // is a static library, `discover.rs`), and a binary named `.a`
+            // is recognised by its content, as every other binary.
+            let is_o_extension = path.extension().and_then(|e| e.to_str()) == Some("o");
+            if is_o_extension
                 && !python_collapser.would_collapse(path, rootfs)
                 && !jdk_collapser.would_collapse(path, rootfs)
             {
@@ -878,22 +904,14 @@ pub fn read(
             }
         }
 
-        // v4 Fix 3 — object files (.o) and static archives (.a) are
-        // compilation intermediates, not runtime components. After the
-        // Python collapser has had a chance to route them into the
-        // cpython umbrella (for Python-<ver>/ source trees), any
-        // remaining .o/.a gets silently dropped.
-        //
-        // Real static archives carry magic `!<arch>\n` and are
-        // rejected upstream by `is_supported_binary` — so in practice
-        // the `.a` arm only catches the edge case of an ELF file
-        // misnamed with a `.a` extension (seen in some build
-        // pipelines). Kept as defense-in-depth.
+        // v4 Fix 3 — object files (.o) are compilation intermediates, not
+        // runtime components. After the Python collapser has had a chance
+        // to route them into the cpython umbrella (for Python-<ver>/ source
+        // trees), any remaining .o gets silently dropped. Spec 1709: static
+        // libraries are shipped code, recorded by `discover.rs`'s content
+        // test, and a binary named `.a` is kept like any other.
         let is_build_intermediate = !collapsed_by_python
-            && matches!(
-                path.extension().and_then(|e| e.to_str()),
-                Some("o") | Some("a")
-            );
+            && path.extension().and_then(|e| e.to_str()) == Some("o");
         if is_build_intermediate {
             if walker_debug {
                 eprintln!(
@@ -1670,6 +1688,16 @@ struct TierTiming {
     sonames_resolved_standard: usize,
     sonames_resolved_runpath: usize,
     sonames_unresolved: usize,
+    /// Spec 1709 (#1915): pairs resolved by the shipped file's own
+    /// `DT_SONAME`, and sonames left ambiguous (several contents).
+    sonames_resolved_soname: usize,
+    sonames_ambiguous: usize,
+    /// Spec 1709 (#1916): static libraries recorded, and those skipped
+    /// under a test-input directory.
+    static_libraries: usize,
+    static_libraries_test_input_skipped: usize,
+    /// Spec 1709 (#1917): identical copies folded into another copy.
+    copies_folded: usize,
     /// Spec 1682: device code recorded, and files with a device-code
     /// magic that were not (FR-008).
     device_code_objects: usize,
@@ -1788,6 +1816,11 @@ impl TierTiming {
             sonames_resolved_standard = self.sonames_resolved_standard,
             sonames_resolved_runpath = self.sonames_resolved_runpath,
             sonames_unresolved = self.sonames_unresolved,
+            sonames_resolved_soname = self.sonames_resolved_soname,
+            sonames_ambiguous = self.sonames_ambiguous,
+            static_libraries = self.static_libraries,
+            static_libraries_test_input_skipped = self.static_libraries_test_input_skipped,
+            copies_folded = self.copies_folded,
             mib_read = self.bytes / (1024 * 1024),
             discover_ms = ms(self.discover),
             prepare_wall_ms = ms(self.prepare_wall),

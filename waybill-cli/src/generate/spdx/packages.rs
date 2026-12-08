@@ -685,7 +685,8 @@ fn component_to_package(
         Some(waybill_common::resolution::BinaryRole::Application) => {
             Some(SpdxPrimaryPackagePurpose::Application)
         }
-        Some(waybill_common::resolution::BinaryRole::SharedLibrary) => {
+        Some(waybill_common::resolution::BinaryRole::SharedLibrary)
+        | Some(waybill_common::resolution::BinaryRole::StaticLibrary) => {
             Some(SpdxPrimaryPackagePurpose::Library)
         }
         Some(waybill_common::resolution::BinaryRole::Object) => {

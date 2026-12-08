@@ -44,8 +44,8 @@
 **Goal:** FR-004, FR-005; clarified Q1.
 **Independent test:** the `archives` baseline diff, and the control unchanged.
 
-- [ ] T005 [US2] Add `BinaryRole::StaticLibrary` in `waybill-common/src/resolution.rs`. Map it in every exhaustive match: the emitters (`generate/cyclonedx/builder.rs` → `library`, `generate/spdx/packages.rs` → `LIBRARY`, `generate/spdx/v3_packages.rs` → `library`), `generate/orphan_reason.rs` (an unowned one is `unowned-binary`), and any other match the compiler lists.
-- [ ] T006 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs` and `scan.rs`: recognise `ar` by content (`!<arch>\n` / `!<thin>\n`), and emit a file component instead of dropping it:
+- [x] T005 [US2] Add `BinaryRole::StaticLibrary` in `waybill-common/src/resolution.rs`. Map it in every exhaustive match: the emitters (`generate/cyclonedx/builder.rs` → `library`, `generate/spdx/packages.rs` → `LIBRARY`, `generate/spdx/v3_packages.rs` → `library`), `generate/orphan_reason.rs` (an unowned one is `unowned-binary`), and any other match the compiler lists.
+- [x] T006 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs` and `scan.rs`: recognise `ar` by content (`!<arch>\n` / `!<thin>\n`), and emit a file component instead of dropping it:
   - SHA-256, path, `StaticLibrary`, C10 `waybill:binary-class` = `ar`;
   - only when no `ar` member is named `debian-binary` (Debian and opkg packages keep today's handling);
   - not parsed or opened;
@@ -53,8 +53,8 @@
   - the shared exclusions apply unchanged.
 
   Then check that spec 1705's file-to-package pass gives a listed archive its edge (research R3).
-- [ ] T007 [US2] Add C10's `ar` value to `docs/reference/sbom-format-mapping.md`. Update the parity extractors if C10's values are enumerated anywhere.
-- [ ] T008 [US2] Regenerate the `archives` and `archive_in_tar` baselines (the nested one under `<archive>!/<member>`, spec US2 scenario 4; the thin and empty archives are still components). The diff must be exactly the archive components (and the listed one's edge), with `control` unchanged. Assert in all three formats: type and purpose, hash, class `ar`, the listed archive's edge, and no contents read.
+- [x] T007 [US2] Add C10's `ar` value to `docs/reference/sbom-format-mapping.md`. Update the parity extractors if C10's values are enumerated anywhere.
+- [x] T008 [US2] Regenerate the `archives` and `archive_in_tar` baselines (the nested one under `<archive>!/<member>`, spec US2 scenario 4; the thin and empty archives are still components). The diff must be exactly the archive components (and the listed one's edge), with `control` unchanged. Assert in all three formats: type and purpose, hash, class `ar`, the listed archive's edge, and no contents read.
 
 ## Phase 4: User Story 3, one file, one component (P2)
 

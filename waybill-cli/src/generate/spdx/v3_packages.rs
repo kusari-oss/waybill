@@ -127,7 +127,8 @@ pub fn build_packages(
         // Object→"file", Other→omitted.
         let primary_purpose = match c.binary_role {
             Some(waybill_common::resolution::BinaryRole::Application) => Some("application"),
-            Some(waybill_common::resolution::BinaryRole::SharedLibrary) => Some("library"),
+            Some(waybill_common::resolution::BinaryRole::SharedLibrary)
+            | Some(waybill_common::resolution::BinaryRole::StaticLibrary) => Some("library"),
             Some(waybill_common::resolution::BinaryRole::Object) => Some("file"),
             Some(waybill_common::resolution::BinaryRole::Archive) => Some("archive"),
             Some(waybill_common::resolution::BinaryRole::Other) => None,

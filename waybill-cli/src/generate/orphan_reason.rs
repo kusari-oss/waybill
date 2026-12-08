@@ -1807,6 +1807,20 @@ mod tests {
         assert_eq!(code_for(binary).as_deref(), None, "C197 still explains a non-archive");
     }
 
+    /// Spec 1709 (#1916): an unreachable static library is a binary, so
+    /// `unowned-binary`, not `unowned-archive`; under test data it is
+    /// `test-data-binary`.
+    #[test]
+    fn s1709_a_static_library_is_unowned_binary() {
+        let library = |files: &[&str]| {
+            let mut c = analyzed("pkg:generic/libwaybill-fixture.a?file-sha256=00", files);
+            c.binary_role = Some(waybill_common::resolution::BinaryRole::StaticLibrary);
+            c
+        };
+        assert_eq!(code_for(library(&["lib/libwaybill-fixture.a"])).as_deref(), Some("unowned-binary"));
+        assert_eq!(code_for(library(&["tests/libwaybill-fixture.a"])).as_deref(), Some("test-data-binary"));
+    }
+
     /// O-7: an earlier code wins by position.
     #[test]
     fn s1541_an_existing_code_wins_over_the_binary_codes() {

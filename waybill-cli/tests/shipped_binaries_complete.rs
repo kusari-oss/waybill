@@ -367,3 +367,193 @@ baseline! {
     s1709_copy_and_symlink_tree => "copy_and_symlink", copy_and_symlink_tree;
     s1709_control_tree_is_unchanged => "control", control_tree;
 }
+
+// ---------------------------------------------------------------------
+// Views of the three documents, by component name
+// ---------------------------------------------------------------------
+
+/// One component as each format states it: type or purpose, and SHA-256.
+#[derive(Debug, PartialEq)]
+struct Stated {
+    kind: String,
+    sha256: Option<String>,
+}
+
+fn cdx_components(cdx: &Value) -> Vec<&Value> {
+    fn walk<'a>(v: &'a Value, out: &mut Vec<&'a Value>) {
+        for c in v["components"].as_array().into_iter().flatten() {
+            out.push(c);
+            walk(c, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(cdx, &mut out);
+    out
+}
+
+fn cdx_prop<'a>(c: &'a Value, name: &str) -> Option<&'a str> {
+    c["properties"].as_array()?.iter().find(|p| p["name"] == name)?["value"].as_str()
+}
+
+fn spdx3_packages(spdx3: &Value) -> impl Iterator<Item = &Value> {
+    spdx3["@graph"].as_array().into_iter().flatten().filter(|e| e["type"] == "software_Package")
+}
+
+/// `name` as CycloneDX, SPDX 2.3 and SPDX 3 state it, in that order.
+fn stated(run: &Run, name: &str) -> [Option<Stated>; 3] {
+    let cdx = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == name).map(|c| Stated {
+        kind: c["type"].as_str().unwrap_or("").to_string(),
+        sha256: c["hashes"].as_array().and_then(|h| h.iter().find(|h| h["alg"] == "SHA-256")).map(|h| h["content"].as_str().unwrap().to_string()),
+    });
+    let spdx = run.spdx["packages"].as_array().into_iter().flatten().find(|p| p["name"] == name).map(|p| Stated {
+        kind: p["primaryPackagePurpose"].as_str().unwrap_or("").to_string(),
+        sha256: p["checksums"]
+            .as_array()
+            .and_then(|h| h.iter().find(|h| h["algorithm"] == "SHA256"))
+            .map(|h| h["checksumValue"].as_str().unwrap().to_string()),
+    });
+    let spdx3 = spdx3_packages(&run.spdx3).find(|p| p["name"] == name).map(|p| Stated {
+        kind: p["software_primaryPurpose"].as_str().unwrap_or("").to_string(),
+        sha256: p["verifiedUsing"]
+            .as_array()
+            .and_then(|h| h.iter().find(|h| h["algorithm"] == "sha256"))
+            .map(|h| h["hashValue"].as_str().unwrap().to_string()),
+    });
+    [cdx, spdx, spdx3]
+}
+
+/// Dependency edges between named components, per format, the document
+/// root left out.
+fn edges(run: &Run) -> [std::collections::BTreeSet<(String, String)>; 3] {
+    use std::collections::{BTreeSet, HashMap};
+    let root = "waybill-fixture-root";
+    let keep = |a: &str, b: &str| a != root && b != root;
+    let names: HashMap<&str, &str> = cdx_components(&run.cdx)
+        .into_iter()
+        .filter_map(|c| Some((c["bom-ref"].as_str()?, c["name"].as_str()?)))
+        .collect();
+    let names = &names;
+    let cdx: BTreeSet<(String, String)> = run.cdx["dependencies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|d| {
+            let from = names.get(d["ref"].as_str().unwrap_or("")).copied().unwrap_or("");
+            d["dependsOn"].as_array().into_iter().flatten().filter_map(move |t| Some((from, *names.get(t.as_str()?)?)))
+        })
+        .filter(|(a, b)| !a.is_empty() && keep(a, b))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    let names2: HashMap<&str, &str> = run.spdx["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["SPDXID"].as_str()?, p["name"].as_str()?)))
+        .collect();
+    let spdx: BTreeSet<(String, String)> = run.spdx["relationships"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["relationshipType"] == "DEPENDS_ON")
+        .filter_map(|r| Some((*names2.get(r["spdxElementId"].as_str()?)?, *names2.get(r["relatedSpdxElement"].as_str()?)?)))
+        .filter(|(a, b)| keep(a, b))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    let names3: HashMap<&str, &str> =
+        spdx3_packages(&run.spdx3).filter_map(|p| Some((p["spdxId"].as_str()?, p["name"].as_str()?))).collect();
+    let names3 = &names3;
+    let spdx3: BTreeSet<(String, String)> = run.spdx3["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["type"] == "Relationship" && r["relationshipType"] == "dependsOn")
+        .flat_map(|r| {
+            let from = names3.get(r["from"].as_str().unwrap_or("")).copied();
+            r["to"].as_array().into_iter().flatten().filter_map(move |t| Some((from?, *names3.get(t.as_str()?)?)))
+        })
+        .filter(|(a, b)| keep(a, b))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    [cdx, spdx, spdx3]
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn library(sha: &str) -> [Option<Stated>; 3] {
+    let s = |kind: &str| Some(Stated { kind: kind.to_string(), sha256: Some(sha.to_string()) });
+    [s("library"), s("LIBRARY"), s("library")]
+}
+
+// ---------------------------------------------------------------------
+// US2 (T008): every static library is present
+// ---------------------------------------------------------------------
+
+#[test]
+fn s1709_us2_every_static_library_is_a_library_with_its_hash() {
+    let (_d, root) = tree(archives_tree);
+    let run = scan(&root);
+    let expected = [
+        ("libwaybill-fixture-unlisted.a", static_lib("unlisted")),
+        ("libwaybill-fixture-listed.a", static_lib("listed")),
+        ("libwaybill-fixture-empty.a", b"!<arch>\n".to_vec()),
+        ("libwaybill-fixture-thin.a", b"!<thin>\n".to_vec()),
+    ];
+    for (name, bytes) in &expected {
+        assert_eq!(stated(&run, name), library(&sha256(bytes)), "{name}");
+        let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == *name).unwrap();
+        assert_eq!(cdx_prop(c, "waybill:binary-class"), Some("ar"), "{name}: C10");
+    }
+}
+
+#[test]
+fn s1709_us2_a_listed_static_library_depends_on_its_package() {
+    let (_d, root) = tree(archives_tree);
+    let run = scan(&root);
+    let want = ("libwaybill-fixture-listed.a".to_string(), "waybillfixturep".to_string());
+    for (i, e) in edges(&run).iter().enumerate() {
+        assert!(e.contains(&want), "format {i}: {e:?}");
+        assert!(!e.iter().any(|(a, _)| a == "libwaybill-fixture-unlisted.a"), "format {i}: the unlisted one has no edge");
+    }
+}
+
+#[test]
+fn s1709_us2_a_static_library_is_never_opened() {
+    let (_d, root) = tree(archives_tree);
+    let run = scan(&root);
+    let all = format!("{}{}{}", run.cdx, run.spdx, run.spdx3);
+    assert!(!all.contains("waybill-fixture.o"), "a member of the archive appears in a document");
+}
+
+#[test]
+fn s1709_us2_a_static_library_inside_an_opened_archive_has_its_member_path() {
+    let (_d, root) = tree(archive_in_tar_tree);
+    let run = scan(&root);
+    let name = "libwaybill-fixture-inner.a";
+    assert_eq!(stated(&run, name), library(&sha256(&static_lib("inner"))));
+    let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == name).unwrap();
+    assert_eq!(
+        cdx_prop(c, "waybill:source-files"),
+        Some(r#"["opt/waybill-fixture/dist/waybill-fixture-bundle.tar!/lib/libwaybill-fixture-inner.a"]"#)
+    );
+}
+
+#[test]
+fn s1709_us2_a_package_is_not_a_static_library_whatever_its_name() {
+    let (_d, root) = tree(package_ar_tree);
+    let run = scan(&root);
+    assert!(stated(&run, "waybill-fixture.a").iter().all(Option::is_none), "the .a-named package");
+    assert!(cdx_components(&run.cdx).iter().all(|c| cdx_prop(c, "waybill:binary-class") != Some("ar")));
+}
+
+/// v4 Fix 3 now drops `.o` only: a binary named `.a` is recognised by its
+/// content, as every other binary.
+#[test]
+fn s1709_us2_a_binary_named_dot_a_is_kept() {
+    let (_d, root) = tree(|root| put(root, &format!("{P}/lib/libwaybill-fixture-elf.a"), &lib("libwaybill-fixture-elf.so.1", "elf")));
+    let run = scan(&root);
+    let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == "libwaybill-fixture-elf.a").expect("kept");
+    assert_eq!(cdx_prop(c, "waybill:binary-class"), Some("elf"));
+}

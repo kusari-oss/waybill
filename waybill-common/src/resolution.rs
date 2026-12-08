@@ -638,6 +638,11 @@ pub enum BinaryRole {
     /// found by the binary tier's walk. CycloneDX has no archive type
     /// (`file`); SPDX 2.3 `ARCHIVE`, SPDX 3 `archive`.
     Archive,
+    /// Spec 1709 (#1916): a static library, an `ar` archive with no
+    /// `debian-binary` member (that member makes it a `.deb`/`.ipk`
+    /// package). Never opened (#1534). CycloneDX `library`, SPDX 2.3
+    /// `LIBRARY`, SPDX 3 `library`.
+    StaticLibrary,
 }
 
 /// Milestone 112 — build-inclusion status for a source-tier component

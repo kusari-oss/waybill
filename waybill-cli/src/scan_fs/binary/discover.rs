@@ -28,6 +28,12 @@ pub(crate) struct Discovered {
     /// Spec 1683 (research R2): archives under a test-input directory,
     /// skipped as binaries there are, and counted apart from C223.
     pub(crate) archives_test_input_skipped: usize,
+    /// Spec 1709 (#1916): static libraries, as reported, sorted. Links to
+    /// one are in `aliases`, as for binaries.
+    pub(crate) static_libraries: Vec<PathBuf>,
+    /// Spec 1709: static libraries under a test-input directory, skipped
+    /// as binaries there are, and counted apart from C223.
+    pub(crate) static_libraries_test_input_skipped: usize,
 }
 
 impl Discovered {
@@ -37,7 +43,9 @@ impl Discovered {
     /// documents this spec does not change.
     pub(crate) fn every_path(self) -> Vec<PathBuf> {
         let mut out = self.paths;
-        out.extend(self.aliases.into_values().flatten());
+        // Spec 1709: links to static libraries were never in this set.
+        let libraries: HashSet<PathBuf> = self.static_libraries.into_iter().collect();
+        out.extend(self.aliases.into_iter().filter(|(t, _)| !libraries.contains(t)).flat_map(|(_, l)| l));
         out
     }
 }
@@ -126,6 +134,8 @@ pub(super) fn discover_binaries(
     let mut links: Vec<(PathBuf, PathBuf)> = Vec::new();
     let mut archives: Vec<crate::scan_fs::archive::ArchiveCandidate> = Vec::new();
     let mut archives_test_input_skipped = 0usize;
+    let mut static_libraries: Vec<PathBuf> = Vec::new();
+    let mut static_libraries_test_input_skipped = 0usize;
     crate::scan_fs::walk::safe_walk(root, &cfg, |path| {
         // Fast-path skip: claimed by an OS-package reader ⇒ definitely
         // not an unattributed binary. Saves the file-open + magic-byte
@@ -139,6 +149,27 @@ pub(super) fn discover_binaries(
         let kind = match probe(path) {
             Probe::Binary => None,
             Probe::Archive(kind) => Some(kind),
+            Probe::StaticLibrary => {
+                // Spec 1709: as a binary, with test inputs counted apart.
+                let rel = resolved.relative(path);
+                let reported = rel.as_ref().map(|rel| root.join(rel)).unwrap_or_else(|| path.to_path_buf());
+                if claimed_paths.contains(&reported) {
+                    return;
+                }
+                if let Some(target) = in_root_link_target(path, root, &canonical_root, claimed_paths) {
+                    links.push((target, reported));
+                    return;
+                }
+                if let (Some(t), Some(rel)) = (test_inputs.as_ref(), rel) {
+                    let installed = t.installed_prefixes.iter().any(|p| reported.starts_with(p) || path.starts_with(p));
+                    if is_under_test_input_dir(&rel) && !installed {
+                        static_libraries_test_input_skipped += 1;
+                        return;
+                    }
+                }
+                static_libraries.push(reported);
+                return;
+            }
             Probe::Neither => return,
         };
         if let Some(kind) = kind {
@@ -192,7 +223,7 @@ pub(super) fn discover_binaries(
             out.push(reported);
         }
     });
-    let returned: HashSet<&PathBuf> = out.iter().collect();
+    let returned: HashSet<&PathBuf> = out.iter().chain(static_libraries.iter()).collect();
     let mut aliases: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
     for (target, link) in links {
         if returned.contains(&target) {
@@ -200,7 +231,15 @@ pub(super) fn discover_binaries(
         }
     }
     archives.sort_by(|a, b| a.rel.cmp(&b.rel));
-    Discovered { paths: out, aliases, archives, archives_test_input_skipped }
+    static_libraries.sort();
+    Discovered {
+        paths: out,
+        aliases,
+        archives,
+        archives_test_input_skipped,
+        static_libraries,
+        static_libraries_test_input_skipped,
+    }
 }
 
 /// Spec 1681: the reported path of the file `path` leads to, when `path` is
@@ -253,6 +292,8 @@ enum Probe {
     Binary,
     /// Spec 1683: an archive candidate.
     Archive(crate::scan_fs::archive::ArchiveKind),
+    /// Spec 1709: an `ar` archive that is not a package.
+    StaticLibrary,
     Neither,
 }
 
@@ -270,6 +311,9 @@ fn probe(path: &Path) -> Probe {
     }
     if detect_format(head.get(..4).unwrap_or(&head)).is_some() || super::device_code::has_device_magic(&head) {
         return Probe::Binary;
+    }
+    if crate::scan_fs::archive::detect::is_ar(&head) {
+        return if super::static_lib::is_static_library(path, &head) { Probe::StaticLibrary } else { Probe::Neither };
     }
     match crate::scan_fs::archive::detect::classify(path, &head) {
         Some(kind) => Probe::Archive(kind),
