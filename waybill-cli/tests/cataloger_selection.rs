@@ -297,7 +297,7 @@ fn s1703_the_listing_names_every_cataloger_once_with_its_measured_tags() {
         })
         .collect();
     assert_eq!(listed, measured_tags(), "the listing's tags are not the measured table");
-    assert_eq!(rows.len(), 43);
+    assert_eq!(rows.len(), 44);
 }
 
 #[test]
@@ -307,7 +307,7 @@ fn s1703_the_listing_says_what_runs_by_default_and_what_each_reads() {
     let not_default: Vec<&str> =
         rows.iter().filter(|r| r["default"] == false).map(|r| r["id"].as_str().unwrap()).collect();
     assert_eq!(not_default, ["nix_closure"], "only the closure read needs a flag to run");
-    assert_eq!(row("binary")["inputs"], serde_json::json!(["pip", "installed-lib", "claims"]));
+    assert_eq!(row("binary")["inputs"], serde_json::json!(["pip", "installed-lib", "therock", "claims"]));
     assert_eq!(row("go_binary")["inputs"], serde_json::json!(["pip", "claims"]));
     assert_eq!(row("maven")["inputs"], serde_json::json!(["claims"]));
     assert_eq!(row("cmake")["inputs"], serde_json::json!(["git-submodule"]));
@@ -676,12 +676,12 @@ fn s1703_a_selected_scan_records_what_ran_in_all_three_formats() {
     let mut sorted = ran.clone();
     sorted.sort_unstable();
     assert_eq!(ran, sorted);
-    assert_eq!(ran.len(), 41, "43 catalogers, less npm and the closure read: {ran:?}");
+    assert_eq!(ran.len(), 42, "44 catalogers, less npm and the closure read: {ran:?}");
     assert!(!ran.contains(&"npm") && !ran.contains(&"nix_closure"));
 
     let r = record(&selected("ecosystem:pypi", &[])).unwrap();
     assert_eq!(r["ran"], serde_json::json!(["pants", "pip"]));
-    assert_eq!(r["deselected"].as_array().unwrap().len(), 40);
+    assert_eq!(r["deselected"].as_array().unwrap().len(), 41);
 
     // The record's keys are sorted, as every JSON row's are.
     let text = doc_string(&run, "waybill:catalogers-selected").unwrap();

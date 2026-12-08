@@ -883,6 +883,9 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             if let Some(c) = coverage.as_mut() {
                 c.file_package_edges = file_edges;
             }
+            // Spec 1705 (#1541): TheRock's manifest, joined to the binaries
+            // and records above. Nothing happens without the manifest.
+            package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
             installed_library_coverage = coverage.map(|c| c.wire());
             // Spec 1536 (#1567): each binary only a `RECORD` claims goes under
             // its package, with its identifications and edges (C230).
@@ -3078,6 +3081,16 @@ pub(crate) fn external_refs_from_purl(
         }
     }
 
+    // Spec 1705 FR-007: the TheRock submodule(s) a component was built
+    // from, as `git+<repository>@<commit>`.
+    if let Some(list) = extra_annotations
+        .get(crate::scan_fs::package_db::therock::join::SOURCE_VCS_KEY)
+        .and_then(|v| v.as_array())
+    {
+        for url in list.iter().filter_map(|v| v.as_str()) {
+            out.push(ExternalReference { ref_type: "vcs".to_string(), url: url.to_string() });
+        }
+    }
     // FR-020: emit a `vcs`-type ExternalReference when cargo-auditable
     // carried a parseable `git+https://...` source field. The URL
     // itself flows through the C98 `waybill:cargo-vcs-source-url`

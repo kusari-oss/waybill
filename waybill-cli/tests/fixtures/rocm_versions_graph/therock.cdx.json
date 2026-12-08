@@ -183,6 +183,12 @@
           }
         ]
       },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333"
+        }
+      ],
       "name": "waybill-fixture-alpha",
       "properties": [
         {
@@ -232,6 +238,12 @@
           }
         ]
       },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/waybill-fixture/waybill-fixture-base.git@2222222222222222222222222222222222222222"
+        }
+      ],
       "name": "waybill-fixture-base",
       "properties": [
         {
@@ -245,6 +257,10 @@
         {
           "name": "waybill:source-mechanism",
           "value": "cmake-package-version"
+        },
+        {
+          "name": "waybill:therock-submodule",
+          "value": "{\"name\":\"waybill-fixture-base\",\"patches\":[],\"path\":\"base/waybill-fixture-base\",\"url\":\"https://github.com/waybill-fixture/waybill-fixture-base.git\"}"
         },
         {
           "name": "waybill:workspace-member",
@@ -281,6 +297,12 @@
           }
         ]
       },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333"
+        }
+      ],
       "name": "waybill-fixture-beta",
       "properties": [
         {
@@ -407,6 +429,112 @@
       ],
       "purl": "pkg:generic/waybill-fixture-runner?file-sha256=eac5645c536d82c89f911bf47b3d537cfa39de43f3859319aad917ba138a46a6",
       "type": "application"
+    },
+    {
+      "bom-ref": "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/sdk/share/therock/therock_manifest.json"
+          }
+        ]
+      },
+      "name": "therock",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/sdk/share/therock/therock_manifest.json\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "therock-manifest"
+        },
+        {
+          "name": "waybill:therock-release",
+          "value": "{\"manifest\":\"opt/sdk/share/therock/therock_manifest.json\",\"rocm_package_version\":\"9.9.0a20260101\",\"rocm_version\":\"9.9.0\"}"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/sdk/share/therock\"]"
+        }
+      ],
+      "purl": "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
+      "type": "library",
+      "version": "1111111111111111111111111111111111111111"
+    },
+    {
+      "bom-ref": "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/sdk/bin/waybill-fixture-runner"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/sdk/share/therock/therock_manifest.json"
+          }
+        ]
+      },
+      "name": "waybill-fixture-libs",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/sdk/bin/waybill-fixture-runner\",\"opt/sdk/share/therock/therock_manifest.json\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:embedded-path-binaries",
+          "value": "[{\"path\":\"opt/sdk/bin/waybill-fixture-runner\"}]"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "therock-manifest"
+        },
+        {
+          "name": "waybill:therock-submodule",
+          "value": "{\"name\":\"waybill-fixture-libs\",\"patches\":[\"patches/waybill-fixture-libs/0001-x.patch\"],\"path\":\"waybill-fixture-libs\",\"url\":\"https://github.com/waybill-fixture/waybill-fixture-libs\"}"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/sdk/bin\",\"opt/sdk/share/therock\"]"
+        }
+      ],
+      "purl": "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333",
+      "type": "library",
+      "version": "3333333333333333333333333333333333333333"
     }
   ],
   "compositions": [
@@ -421,6 +549,17 @@
         "pkg:generic/waybill-fixture-beta@4.0.0",
         "pkg:generic/waybill-fixture-other?file-sha256=c6a39a0930ddeb22b8c0f4b491c56f37480856000a72a8398a729ed8dd519e34",
         "pkg:generic/waybill-fixture-runner?file-sha256=eac5645c536d82c89f911bf47b3d537cfa39de43f3859319aad917ba138a46a6"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
+        "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333"
+      ],
+      "dependencies": [
+        "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
+        "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333"
       ]
     },
     {
@@ -490,11 +629,23 @@
     },
     {
       "dependsOn": [
+        "pkg:generic/waybill-fixture-base@1.0.0",
+        "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333"
+      ],
+      "ref": "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333"
+    },
+    {
+      "dependsOn": [
         "pkg:generic/libwaybill-fixture-alpha.so.3?file-sha256=e2a1ddbe5f3f603968d9891a1d79cb865635b820dccd68fcc3321a4783c743ce",
         "pkg:generic/libwaybill-fixture-base.so.1?file-sha256=98cc98a5908c5c0f9cb6ebb514f99a6a9385006d6f3f0e1045e4b49b653198da",
         "pkg:generic/libwaybill-fixture-beta.so.4?file-sha256=56a6589764b1f78a644f5415b64e05f7ea9da668409c6d804ae7ab5892ce5a44",
         "pkg:generic/waybill-fixture-other?file-sha256=c6a39a0930ddeb22b8c0f4b491c56f37480856000a72a8398a729ed8dd519e34",
-        "pkg:generic/waybill-fixture-runner?file-sha256=eac5645c536d82c89f911bf47b3d537cfa39de43f3859319aad917ba138a46a6"
+        "pkg:generic/waybill-fixture-runner?file-sha256=eac5645c536d82c89f911bf47b3d537cfa39de43f3859319aad917ba138a46a6",
+        "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -525,6 +676,9 @@
       },
       {
         "phase": "post-build"
+      },
+      {
+        "phase": "pre-build"
       }
     ],
     "properties": [
@@ -538,11 +692,11 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":8,\"with_candidates\":0}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":10,\"with_candidates\":0}"
       },
       {
         "name": "waybill:installed-library-coverage",
-        "value": "{\"cmake-version\":{\"emitted\":3,\"read\":3},\"embedded-paths\":{\"attributed\":0,\"header-only\":0,\"no-versioned-match\":2,\"read\":2,\"shared\":0,\"toolchain-only\":0,\"with-paths\":2},\"file-package-edges\":{\"added\":3,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+        "value": "{\"cmake-version\":{\"emitted\":3,\"read\":3},\"embedded-paths\":{\"attributed\":0,\"header-only\":0,\"no-versioned-match\":1,\"read\":2,\"shared\":0,\"submodule\":1,\"toolchain-only\":0,\"with-paths\":2},\"file-package-edges\":{\"added\":3,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -574,7 +728,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"opt/sdk/lib\",\"opt/sdk/lib/cmake/waybill-fixture-alpha\",\"opt/sdk/lib/cmake/waybill-fixture-base\",\"opt/sdk/lib/cmake/waybill-fixture-beta\"]"
+        "value": "[\"opt/sdk/bin\",\"opt/sdk/lib\",\"opt/sdk/lib/cmake/waybill-fixture-alpha\",\"opt/sdk/lib/cmake/waybill-fixture-base\",\"opt/sdk/lib/cmake/waybill-fixture-beta\",\"opt/sdk/share/therock\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

@@ -77,6 +77,9 @@ pub(crate) struct EmbeddedPathsCoverage {
     pub(crate) header_only: usize,
     pub(crate) toolchain_only: usize,
     pub(crate) no_versioned_match: usize,
+    /// Spec 1705 FR-008: no versioned package, attributed to the TheRock
+    /// submodule its compiled sources lie under. Absent at zero.
+    pub(crate) submodule: usize,
 }
 
 /// Spec 1532 FR-007 (data-model.md). Counts after `read` and
@@ -126,9 +129,7 @@ impl Coverage {
             v.insert("file-package-edges", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
         }
         if let Some(e) = &self.embedded_paths {
-            v.insert(
-                "embedded-paths",
-                serde_json::json!({
+            let mut ep = serde_json::json!({
                     "attributed": e.attributed,
                     "header-only": e.header_only,
                     "no-versioned-match": e.no_versioned_match,
@@ -136,8 +137,11 @@ impl Coverage {
                     "shared": e.shared,
                     "toolchain-only": e.toolchain_only,
                     "with-paths": e.with_paths,
-                }),
-            );
+                });
+            if e.submodule > 0 {
+                ep["submodule"] = e.submodule.into();
+            }
+            v.insert("embedded-paths", ep);
         }
         serde_json::to_string(&v).unwrap_or_default()
     }
@@ -412,6 +416,7 @@ fn attach_embedded_paths(
             .map(|r| r.to_string_lossy().into_owned())
             .unwrap_or_else(|| sp.to_string());
         match matched.len() {
+            0 if f.submodule.is_some() => cov.submodule += 1,
             0 if f.header_only => cov.header_only += 1,
             0 if f.toolchain_only => cov.toolchain_only += 1,
             0 if f.has_paths => cov.no_versioned_match += 1,

@@ -527,3 +527,124 @@ fn s1705_us2_renamed_libraries_reach_their_records() {
     assert!(has_edge(&run, "librocm_sysdeps_waybill-fixture-x.so.1", "waybill-fixture-x"));
     assert!(has_edge(&run, "waybill-fixture-app", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
 }
+
+fn cdx_component<'a>(run: &'a Run, purl_prefix: &str) -> Vec<&'a Value> {
+    fn walk<'a>(cs: &'a Value, out: &mut Vec<&'a Value>) {
+        for c in cs.as_array().into_iter().flatten() {
+            out.push(c);
+            walk(&c["components"], out);
+        }
+    }
+    let mut all = Vec::new();
+    walk(&run.cdx["components"], &mut all);
+    all.into_iter().filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with(purl_prefix))).collect()
+}
+
+fn property<'a>(c: &'a Value, name: &str) -> Option<&'a str> {
+    c["properties"].as_array()?.iter().find(|p| p["name"] == name)?["value"].as_str()
+}
+
+fn cdx_vcs(c: &Value) -> Vec<String> {
+    c["externalReferences"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["type"] == "vcs")
+        .map(|r| r["url"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// US1 (#1541), FR-007's three cases and FR-008, in all three formats.
+#[test]
+fn s1705_us1_therock_submodules_have_pinned_identities() {
+    let (_dir, root) = tree(therock_tree);
+    let run = scan(&root, &[]);
+    let base_pin = "git+https://github.com/waybill-fixture/waybill-fixture-base.git@2222222222222222222222222222222222222222";
+    let libs_pin = "git+https://github.com/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333";
+
+    // One record: the submodule is that record, which keeps its version.
+    assert!(cdx_component(&run, "pkg:github/waybill-fixture/waybill-fixture-base").is_empty(), "merged into its record");
+    let base = cdx_component(&run, "pkg:generic/waybill-fixture-base@1.0.0");
+    assert_eq!(base.len(), 1);
+    assert_eq!(cdx_vcs(base[0]), [base_pin]);
+    assert!(property(base[0], "waybill:therock-submodule").unwrap().contains("\"path\":\"base/waybill-fixture-base\""));
+
+    // A monorepo: its own component; each record gains it as source; the
+    // binary no record lists is attributed to it.
+    let libs = cdx_component(&run, "pkg:github/waybill-fixture/waybill-fixture-libs@3333333333333333333333333333333333333333");
+    assert_eq!(libs.len(), 1);
+    for r in ["pkg:generic/waybill-fixture-alpha@3.1.0", "pkg:generic/waybill-fixture-beta@4.0.0"] {
+        assert_eq!(cdx_vcs(cdx_component(&run, r)[0]), [libs_pin], "{r}");
+    }
+    let c227: Value = serde_json::from_str(property(libs[0], "waybill:embedded-path-binaries").unwrap()).unwrap();
+    assert_eq!(c227, serde_json::json!([{"path": "opt/sdk/bin/waybill-fixture-runner"}]));
+    assert_eq!(c225(&run)["embedded-paths"]["submodule"], 1);
+    assert_eq!(c225(&run)["embedded-paths"]["no-versioned-match"], 1, "the lookalike path matches nothing");
+
+    // TheRock itself, at its commit, carrying the release; the release is
+    // nobody's version.
+    let rock = cdx_component(&run, "pkg:github/rocm/therock@1111111111111111111111111111111111111111");
+    assert_eq!(rock.len(), 1);
+    let release: Value = serde_json::from_str(property(rock[0], "waybill:therock-release").unwrap()).unwrap();
+    assert_eq!(release["rocm_package_version"], "9.9.0a20260101");
+    assert!(has_edge(&run, "therock", "waybill-fixture-base"));
+    assert!(has_edge(&run, "therock", "waybill-fixture-libs"));
+    for doc in [&run.cdx, &run.spdx, &run.spdx3] {
+        let text = doc.to_string();
+        for v in ["\"version\":\"9.9.0a20260101\"", "\"versionInfo\":\"9.9.0a20260101\"", "\"software_packageVersion\":\"9.9.0a20260101\""] {
+            assert!(!text.contains(v), "the release is a version: {v}");
+        }
+    }
+
+    // The source in SPDX 2.3 and 3, natively.
+    let spdx_base = run.spdx["packages"].as_array().unwrap().iter().find(|p| p["name"] == "waybill-fixture-base").unwrap();
+    assert!(spdx_base["externalRefs"].as_array().unwrap().iter().any(|r| r["referenceType"] == "vcs" && r["referenceLocator"] == base_pin));
+    let spdx3_base = run.spdx3["@graph"].as_array().unwrap().iter().find(|e| e["name"] == "waybill-fixture-base" && e["type"] == "software_Package").unwrap();
+    assert_eq!(spdx3_base["software_sourceInfo"], base_pin);
+}
+
+/// SC-006: no manifest, nothing of US1.
+#[test]
+fn s1705_us1_nothing_without_a_manifest() {
+    let (_dir, root) = tree(|r: &Path| {
+        therock_tree(r);
+        std::fs::remove_file(r.join(format!("{SDK}/share/therock/therock_manifest.json"))).unwrap();
+    });
+    let run = scan(&root, &[]);
+    assert!(cdx_component(&run, "pkg:github/").is_empty());
+    assert!(c225(&run)["embedded-paths"].get("submodule").is_none());
+    assert!(!run.cdx.to_string().contains("therock"));
+}
+
+/// US2 (FR-009): in a TheRock tree, a renamed library no record lists
+/// depends on a versionless component of its upstream library, named from
+/// TheRock's own records; a library no record names gets nothing.
+#[test]
+fn s1705_us2_an_unreached_renamed_library_is_named_without_a_version() {
+    let (_dir, root) = tree(|r: &Path| {
+        therock_tree(r);
+        let sd = format!("{SDK}/lib/rocm_sysdeps/lib");
+        lib(r, &format!("{sd}/librocm_sysdeps_z.so.1"), "librocm_sysdeps_z.so.1", &[]);
+        lib(r, &format!("{sd}/librocm_sysdeps_bz2.so"), "librocm_sysdeps_bz2.so", &[]);
+        program(r, &format!("{SDK}/bin/waybill-fixture-zip"), &["librocm_sysdeps_z.so.1"], &["$ORIGIN/../lib/rocm_sysdeps/lib"], &[]);
+    });
+    let run = scan(&root, &[]);
+    let z = cdx_component(&run, "pkg:generic/zlib");
+    assert_eq!(z.len(), 1, "one upstream component");
+    assert!(z[0].get("version").is_none(), "no artifact states a version: {}", z[0]);
+    assert_eq!(property(z[0], "waybill:source-mechanism"), Some("therock-sysdeps"));
+    assert!(z[0].get("cpe").is_none(), "no CPE without a version");
+    assert!(has_edge(&run, "librocm_sysdeps_z.so.1", "zlib"));
+    assert!(has_edge(&run, "waybill-fixture-zip", "librocm_sysdeps_z.so.1"));
+    assert!(cdx_component(&run, "pkg:generic/bzip2").is_empty() && cdx_component(&run, "pkg:generic/bz2").is_empty());
+}
+
+/// US2: outside a TheRock tree, the rule does nothing.
+#[test]
+fn s1705_us2_no_upstream_name_without_a_manifest() {
+    let (_dir, root) = tree(|r: &Path| {
+        lib(r, &format!("{SDK}/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1"), "librocm_sysdeps_z.so.1", &[]);
+    });
+    let run = scan(&root, &[]);
+    assert!(cdx_component(&run, "pkg:generic/zlib").is_empty());
+}

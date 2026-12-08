@@ -236,6 +236,11 @@ impl ReaderId {
     /// hardened `git ls-tree` per repository.
     pub const GIT_SUBMODULE: ReaderId = ReaderId::new("git-submodule");
 
+    /// TheRock manifest reader (spec 1705, #1541) — `**/share/therock/
+    /// therock_manifest.json`: TheRock's commit, the ROCm release, and
+    /// every submodule's repository and pin.
+    pub const THEROCK: ReaderId = ReaderId::new("therock");
+
     /// Installed-library reader (spec 1531, #1531) — `*.pc`,
     /// `*ConfigVersion.cmake` and `*-config-version.cmake`. The walker pass
     /// only collects paths; parsing, OS-ownership filtering and `Requires`
@@ -389,6 +394,7 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::VCPKG,
     ReaderId::CONAN,
     ReaderId::GIT_SUBMODULE,
+    ReaderId::THEROCK,
     ReaderId::INSTALLED_LIB,
     ReaderId::BAZEL,
     ReaderId::CMAKE,

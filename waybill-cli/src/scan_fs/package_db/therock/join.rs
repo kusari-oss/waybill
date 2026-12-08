@@ -1,0 +1,288 @@
+//! Spec 1705: what TheRock's manifest says about the binaries, after the
+//! binary scan and installed-library resolution.
+//!
+//! - **FR-007, FR-008.** Each binary whose compiled sources lie under a
+//!   submodule (the embedded-path finding's `submodule`) belongs to that
+//!   submodule. Per submodule:
+//!   - its binaries all belong to one installed record, and no other
+//!     record's: the submodule *is* that record. The record keeps its PURL
+//!     and version and gains the repository and pin as its source; the
+//!     submodule's own component goes.
+//!   - otherwise (several records: a monorepo; or none): the submodule
+//!     keeps its component. Each record whose binaries lie under it gains
+//!     its repository and pin as its source, and the binaries no record
+//!     lists are attributed to the submodule's component.
+//! - **FR-009** (US2): a renamed system library no record lists depends on
+//!   a versionless component of its upstream library, named from
+//!   [`SYSDEPS_NAMES`]: TheRock's own records, measured.
+//!
+//! Nothing happens in a tree without TheRock's manifest.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use waybill_common::types::purl::{encode_purl_segment, Purl};
+
+use super::{ANN_SUBMODULE, SOURCE_MECHANISM, SYSDEPS_MECHANISM};
+use crate::scan_fs::binary::embedded_paths::EmbeddedPathFinding;
+use crate::scan_fs::package_db::PackageDbEntry;
+
+/// Internal: the `git+<repository>@<commit>` sources of a component,
+/// carried to the native `vcs` external reference
+/// (`scan_fs::external_refs_from_purl`). Never emitted as a property.
+pub(crate) const SOURCE_VCS_KEY: &str = "waybill:therock-source-vcs";
+
+/// C227 (spec 1534): the binaries attributed through embedded source paths.
+const EMBEDDED_PATH_BINARIES: &str = crate::scan_fs::package_db::installed_lib::resolve::EMBEDDED_PATH_BINARIES;
+
+/// FR-009: `librocm_sysdeps_<x>` → the name TheRock's own installed record
+/// gives the library. Every row was measured: the record that lists the
+/// file in the pinned SDK (`specs/1705-rocm-versions-graph/measurements/
+/// sysdeps.md`). A library no record names there has no row.
+pub(crate) const SYSDEPS_NAMES: &[(&str, &str)] = &[
+    ("blkid", "libblkid"),
+    ("drm", "libdrm"),
+    ("drm_amdgpu", "libdrm_amdgpu"),
+    ("dw", "libdw"),
+    ("elf", "libelf"),
+    ("expat", "expat"),
+    ("formw", "formw"),
+    ("gmp", "gmp"),
+    ("hwloc", "hwloc"),
+    ("liblzma", "liblzma"),
+    ("menuw", "menuw"),
+    ("mnl", "libmnl"),
+    ("mount", "libmount"),
+    ("mpfr", "mpfr"),
+    ("ncursesw", "ncurses"),
+    ("numa", "numa"),
+    ("panelw", "panelw"),
+    ("pciaccess", "pciaccess"),
+    ("sqlite3", "sqlite3"),
+    ("va", "libva"),
+    ("va-drm", "libva-drm"),
+    ("z", "zlib"),
+    ("zstd", "zstd"),
+];
+
+/// `librocm_sysdeps_<x>.so…` under a `rocm_sysdeps/lib` directory → `<x>`.
+fn sysdeps_stem(path: &str) -> Option<&str> {
+    let p = Path::new(path);
+    let dir = p.parent()?;
+    if dir.file_name()?.to_str()? != "lib" || dir.parent()?.file_name()?.to_str()? != "rocm_sysdeps" {
+        return None;
+    }
+    let rest = p.file_name()?.to_str()?.strip_prefix("librocm_sysdeps_")?;
+    let stem = &rest[..rest.find(".so")?];
+    (!stem.is_empty()).then_some(stem)
+}
+
+fn mechanism(e: &PackageDbEntry) -> Option<&str> {
+    e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())
+}
+
+fn is_record(e: &PackageDbEntry) -> bool {
+    e.binary_class.is_none()
+        && e.parent_purl.is_none()
+        && matches!(mechanism(e), Some("pkg-config" | "cmake-package-version"))
+}
+
+fn is_file_level(e: &PackageDbEntry) -> bool {
+    e.parent_purl.is_none() && e.purl.as_str().contains("?file-sha256=")
+}
+
+/// What the join did, for its INFO line and the tests.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Outcome {
+    pub(crate) merged: usize,
+    pub(crate) records_sourced: usize,
+    pub(crate) binaries_attributed: usize,
+    pub(crate) sysdeps_named: usize,
+}
+
+/// Spec 1705: see the module comment. `None` (and nothing changed) without
+/// TheRock's manifest.
+pub(crate) fn join(
+    entries: &mut Vec<PackageDbEntry>,
+    findings: &BTreeMap<String, EmbeddedPathFinding>,
+    root: &Path,
+) -> Option<Outcome> {
+    if !entries.iter().any(|e| mechanism(e) == Some(SOURCE_MECHANISM)) {
+        return None;
+    }
+    let mut out = Outcome::default();
+
+    // The submodules, by path: their entry, repository and pin.
+    let mut submodules: BTreeMap<String, usize> = BTreeMap::new();
+    for (i, e) in entries.iter().enumerate() {
+        if let Some(p) = e.extra_annotations.get(ANN_SUBMODULE).and_then(|v| v["path"].as_str()) {
+            submodules.entry(p.trim_matches('/').to_string()).or_insert(i);
+        }
+    }
+    // The records each binary belongs to.
+    let mut owners: BTreeMap<&str, BTreeSet<usize>> = BTreeMap::new();
+    for (i, e) in entries.iter().enumerate().filter(|(_, e)| is_record(e)) {
+        for p in &e.extra_source_paths {
+            owners.entry(p.as_str()).or_default().insert(i);
+        }
+    }
+    // Per submodule: the records and the unowned binaries under it.
+    let mut by_sub: BTreeMap<&str, (BTreeSet<usize>, BTreeSet<String>)> = BTreeMap::new();
+    for e in entries.iter().filter(|e| is_file_level(e)) {
+        let Some(sub) = findings.get(&e.source_path).and_then(|f| f.submodule.as_deref()) else { continue };
+        let slot = by_sub.entry(sub).or_default();
+        match owners.get(e.source_path.as_str()) {
+            Some(rs) => slot.0.extend(rs.iter().copied()),
+            None => {
+                slot.1.insert(e.source_path.clone());
+            }
+        }
+    }
+
+    let mut remove: BTreeSet<usize> = BTreeSet::new();
+    let mut rename: BTreeMap<String, String> = BTreeMap::new();
+    let mut sources: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
+    let mut attributed: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
+    for (sub, (records, unowned)) in &by_sub {
+        let Some(&si) = submodules.get(*sub) else { continue };
+        let s = &entries[si];
+        let Some(url) = s.extra_annotations.get(ANN_SUBMODULE).and_then(|v| v["url"].as_str()) else { continue };
+        let vcs = format!("git+{url}@{}", s.version);
+        for r in records {
+            sources.entry(*r).or_default().insert(vcs.clone());
+        }
+        if records.len() == 1 && unowned.is_empty() {
+            let r = *records.iter().next().unwrap_or(&si);
+            remove.insert(si);
+            rename.insert(s.purl.as_str().to_string(), entries[r].purl.as_str().to_string());
+            let ann = s.extra_annotations.get(ANN_SUBMODULE).cloned();
+            if let Some(ann) = ann {
+                entries[r].extra_annotations.insert(ANN_SUBMODULE.to_string(), ann);
+            }
+            out.merged += 1;
+        } else if !unowned.is_empty() {
+            attributed.entry(si).or_default().extend(unowned.iter().cloned());
+        }
+    }
+    for (r, vcs) in sources {
+        let mut all: BTreeSet<String> = entries[r]
+            .extra_annotations
+            .get(SOURCE_VCS_KEY)
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        all.extend(vcs);
+        entries[r].extra_annotations.insert(SOURCE_VCS_KEY.to_string(), serde_json::json!(all));
+        out.records_sourced += 1;
+    }
+    for (si, paths) in attributed {
+        let e = &mut entries[si];
+        let mut c227: Vec<serde_json::Value> = Vec::new();
+        for p in &paths {
+            let rel = Path::new(p).strip_prefix(root).unwrap_or(Path::new(p)).to_string_lossy().replace('\\', "/");
+            c227.push(serde_json::json!({ "path": rel }));
+            e.extra_source_paths.push(p.clone());
+        }
+        c227.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
+        out.binaries_attributed += paths.len();
+        e.extra_annotations.insert(EMBEDDED_PATH_BINARIES.to_string(), serde_json::Value::Array(c227));
+    }
+    for i in remove.iter().rev() {
+        entries.remove(*i);
+    }
+    if !rename.is_empty() {
+        for e in entries.iter_mut() {
+            for d in e.depends.iter_mut() {
+                if let Some(to) = rename.get(d) {
+                    *d = to.clone();
+                }
+            }
+        }
+    }
+
+    out.sysdeps_named = name_sysdeps(entries);
+    tracing::info!(
+        reader = "therock",
+        merged = out.merged,
+        records_sourced = out.records_sourced,
+        binaries_attributed = out.binaries_attributed,
+        sysdeps_named = out.sysdeps_named,
+        "TheRock manifest joined"
+    );
+    Some(out)
+}
+
+/// FR-009: each renamed system library no record lists depends on its
+/// upstream library's component (one per name, no version). Returns how
+/// many files were named.
+fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
+    let listed: BTreeSet<String> =
+        entries.iter().filter(|e| is_record(e)).flat_map(|e| e.extra_source_paths.iter().cloned()).collect();
+    let mut added: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut named = 0;
+    let mut new_entries: Vec<PackageDbEntry> = Vec::new();
+    for i in 0..entries.len() {
+        let e = &entries[i];
+        if !is_file_level(e)
+            || std::iter::once(&e.source_path).chain(&e.extra_source_paths).any(|p| listed.contains(p))
+        {
+            continue;
+        }
+        let Some(stem) = sysdeps_stem(&e.source_path) else { continue };
+        let Some(&(_, name)) = SYSDEPS_NAMES.iter().find(|(x, _)| *x == stem) else { continue };
+        let at = match added.get(name) {
+            Some(&k) => k,
+            None => {
+                let Ok(purl) = Purl::new(&format!("pkg:generic/{}", encode_purl_segment(name))) else { continue };
+                let mut c = super::entry(
+                    purl,
+                    name.to_string(),
+                    String::new(),
+                    Path::new(&e.source_path),
+                    Vec::new(),
+                    BTreeMap::from([("waybill:source-mechanism".to_string(), serde_json::json!(SYSDEPS_MECHANISM))]),
+                );
+                c.sbom_tier = Some("analyzed".to_string());
+                new_entries.push(c);
+                added.insert(name, new_entries.len() - 1);
+                new_entries.len() - 1
+            }
+        };
+        let path = e.source_path.clone();
+        let target = new_entries[at].purl.as_str().to_string();
+        if !new_entries[at].extra_source_paths.contains(&path) {
+            new_entries[at].extra_source_paths.push(path);
+        }
+        if !entries[i].depends.contains(&target) {
+            entries[i].depends.push(target);
+        }
+        named += 1;
+    }
+    entries.extend(new_entries);
+    named
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn s1705_sysdeps_stem_reads_the_rename() {
+        assert_eq!(sysdeps_stem("/x/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1"), Some("z"));
+        assert_eq!(sysdeps_stem("/x/lib/rocm_sysdeps/lib/librocm_sysdeps_va-drm.so.2.2200.0"), Some("va-drm"));
+        assert_eq!(sysdeps_stem("/x/lib/rocm_sysdeps/lib/librocm_sysdeps_bz2.so"), Some("bz2"));
+        assert_eq!(sysdeps_stem("/x/lib/librocm_sysdeps_z.so.1"), None, "not under rocm_sysdeps/lib");
+        assert_eq!(sysdeps_stem("/x/lib/rocm_sysdeps/lib/libz.so.1"), None);
+    }
+
+    #[test]
+    fn s1705_the_sysdeps_table_is_sorted_and_unique() {
+        let stems: Vec<&str> = SYSDEPS_NAMES.iter().map(|(x, _)| *x).collect();
+        let mut sorted = stems.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(stems, sorted);
+        assert_eq!(SYSDEPS_NAMES.len(), 23, "the 23 measured in the SDK");
+    }
+}

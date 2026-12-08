@@ -25,6 +25,7 @@ pub mod conan;
 pub(crate) mod forge;
 pub mod git_submodule;
 pub(crate) mod installed_lib;
+pub(crate) mod therock;
 pub mod dart;
 pub mod declared_license;
 pub mod nix;
@@ -4695,6 +4696,8 @@ mod catalog_tests {
                 // Spec 1697.
                 "helm",
                 "maven",
+                // Spec 1705: new, unpinned.
+                "therock",
             ]
         );
     }
@@ -4717,6 +4720,8 @@ mod catalog_tests {
             ReaderId::YOCTO_MANIFEST,
             ReaderId::PANTS,
             ReaderId::HELM,
+            // Spec 1705: new; registered after the pinned ones.
+            ReaderId::THEROCK,
         ];
         let mut builtin: Vec<ReaderId> =
             BUILTIN_CATALOGERS.iter().map(|c| c.id()).filter(|id| !unpinned.contains(id)).collect();

@@ -54,6 +54,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "file-tier-walker-stats",
     "git-submodule-coverage",
     "git-submodule-dirs",
+    "therock-submodule-paths",
     "go-binary-main-modules",
     "golang-scan-signals",
     "gradle-scan-summary",
@@ -152,6 +153,8 @@ mod tests {
         assert!(crate::scan_fs::file_tier::WALKER_STATS.to_json.is_none());
         // Spec 1701: the closure read is working state for the scan command.
         assert!(crate::scan_fs::package_db::nix::closure::READ.to_json.is_none());
+        // Spec 1705: the submodule paths the binary scan matches.
+        assert!(crate::scan_fs::package_db::therock::SUBMODULE_PATHS.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -178,6 +181,7 @@ mod tests {
             binary::TEST_INPUTS.id,
             crate::scan_fs::file_tier::WALKER_STATS.id,
             crate::scan_fs::package_db::nix::closure::READ.id,
+            crate::scan_fs::package_db::therock::SUBMODULE_PATHS.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");
