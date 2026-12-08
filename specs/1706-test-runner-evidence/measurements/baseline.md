@@ -26,4 +26,16 @@ Labels come only from provenance (FR-003): spec 1533's declarations, `installed-
 
 ## Measured
 
-(run ID, per tree, held or failed)
+### First run: [48065391254](https://github.com/kusari-sandbox/waybill-fixture-therock-sdk/actions/runs/48065391254)
+
+The `frameworks` job failed: the Catch2 examples are not under `examples/` in its build tree. `postgresql-16` was not downloadable. The `rocm` and `debs` jobs completed.
+
+| tree | held / failed | measured |
+|---|---|---|
+| ROCm SDK | **failed:** far more evidence than predicted | 1,708 ELF files; **579 programs** with evidence. googletest: `.symtab` 442, framework string 444, gtest_main's string 379, `.dynsym` 23, imported 2. Google Benchmark: 78 (`.symtab` and string). Catch2: 57. So the SDK's programs keep a `.symtab`, unlike Debian's packages. |
+| GLib `-tests` packages | held | dbus 48/83, fwupd 30/30, gtk-4 144/149, glib 304/331, libsoup 39/42 import GLib's test functions |
+| `librocprim-tests` | held | 51 of 52, googletest's main string and framework string |
+| `librocthrust-tests` | **failed** | 0 of 160 even with framework strings: stripped, static, own `main`, no googletest text |
+| controls | **failed: one false positive** | `libgtk-4-bin`: **`gtk4-encode-symbolic-svg` (a GTK build tool, product) imports one of `g_test_init` / `g_test_run`**. Every other control program has none. `libgtest-dev`, `libbenchmark-dev`, `libbenchmark-tools`, `catch2`, `doctest-dev` ship no ELF file (archives and headers). |
+
+**Consequence.** The table mixed **runner** functions (what runs the tests: `g_test_run`, `testing::UnitTest::Run`, `Catch::Session::run`, `benchmark::RunSpecifiedBenchmarks`) with **init and helper** functions (`g_test_init`, `InitGoogleTest`). A product can call an init or helper function, as the GTK tool shows. The census now records each separately (`imported-runner`, `imported-init`, `symtab-runner`, …) and is run again. Prediction for the rerun: `gtk4-encode-symbolic-svg` carries `imported-init` only.
