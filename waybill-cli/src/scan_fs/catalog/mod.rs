@@ -32,6 +32,7 @@ pub(crate) mod dispatch;
 pub(crate) mod facts;
 pub(crate) mod failures;
 pub(crate) mod inputs;
+pub(crate) mod passes;
 pub(crate) mod selection;
 #[cfg(test)]
 mod tag_consistency;
@@ -360,6 +361,9 @@ pub(crate) enum Reason {
     /// Spec 1703: the cataloger ran, and its results are in the document,
     /// without the output of a cataloger the operator deselected.
     InputDeselected,
+    /// Spec 1704: a cross-reader pass (identified `pass:<name>`) returned an
+    /// error; its changes were undone. What it would have done is missing.
+    PassFailed,
 }
 
 impl Reason {
@@ -374,6 +378,7 @@ impl Reason {
             Reason::UnsupportedDatabaseFormat => "unsupported-database-format",
             Reason::Deselected => "deselected",
             Reason::InputDeselected => "input-deselected",
+            Reason::PassFailed => "pass-failed",
         }
     }
 }

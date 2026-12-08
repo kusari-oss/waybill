@@ -765,3 +765,63 @@ fn the_nix_passes_and_joins_keep_their_order() {
     let at = positions(&swapped.join("\n"));
     assert!(!at.windows(2).all(|w| w[0] < w[1]), "control: a reordering is not caught");
 }
+
+/// Spec 1704: what each of the central reader function's eight passes was
+/// called by, at the base commit `4223f04e` (`package_db/mod.rs`).
+const SPEC_1704_PASS_CALLS: &[&str] = &[
+    "apply_go_linked_filter(",
+    "apply_go_production_set_filter(",
+    "apply_go_main_module_filter(",
+    "apply_go_mod_why_classification(",
+    "apply_go_build_inclusion_unknown_markers(",
+    "dedup_installed_db_over_archive_file(",
+    "merge_into_existing(",
+    "cmake_fetches.search_evidence",
+];
+
+/// The body of `fn <name>(` in `text`, up to the next `}` in column 0.
+fn function_body<'a>(text: &'a str, name: &str) -> &'a str {
+    let start = text.find(&format!("fn {name}(")).unwrap_or_else(|| panic!("no fn {name}"));
+    let end = text[start..].find("\n}\n").map_or(text.len(), |e| start + e);
+    &text[start..end]
+}
+
+fn pass_calls(body: &str) -> Vec<String> {
+    body.lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .filter(|l| SPEC_1704_PASS_CALLS.iter().any(|needle| l.contains(needle)))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+/// Spec 1704 (SC-001): the central reader function calls none of its
+/// passes by name; they run through `run_passes`.
+#[test]
+fn s1704_read_all_calls_no_pass_by_name() {
+    let text = std::fs::read_to_string(src().join("scan_fs/package_db/mod.rs")).unwrap();
+    let calls = pass_calls(function_body(&text, "read_all_with"));
+    assert!(calls.is_empty(), "read_all_with calls a pass by name:\n{}", calls.join("\n"));
+}
+
+/// Control: the search finds each call `read_all_with` made at the base
+/// commit (the lines below are copied from it), and the body extraction
+/// stops at the function's end.
+#[test]
+fn s1704_the_pass_search_finds_every_call_there_was() {
+    let base = [
+        "    apply_go_linked_filter(&mut out);",
+        "    apply_go_production_set_filter(",
+        "    apply_go_main_module_filter(&mut out, &main_modules);",
+        "    let go_mod_why_outcome = apply_go_mod_why_classification(&mut out);",
+        "        apply_go_build_inclusion_unknown_markers(&mut out, &go_mod_why_outcome.classified);",
+        "    let mut out = dedup_installed_db_over_archive_file(out);",
+        "    cmake::fetches::merge_into_existing(&mut out, &mut cmake_fetches, rootfs);",
+        "    for (purl, file) in std::mem::take(&mut cmake_fetches.search_evidence) {",
+    ];
+    for line in base {
+        assert_eq!(pass_calls(line).len(), 1, "not found: {line}");
+    }
+    assert!(pass_calls("    // apply_go_linked_filter(&mut out) used to be here").is_empty());
+    let text = "fn read_all_with(x) {\n    a();\n}\nfn later() {\n    apply_go_linked_filter(&mut out);\n}\n";
+    assert!(pass_calls(function_body(text, "read_all_with")).is_empty(), "the body ran past the function");
+}

@@ -1,0 +1,107 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [],
+  "compositions": [
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"cmake\",\"reason\":\"deselected\"}]"
+      },
+      {
+        "name": "waybill:catalogers-selected",
+        "value": "{\"deselected\":[\"cmake\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"binary\",\"brew\",\"cargo\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"go_binary\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"maven\",\"nix\",\"npm\",\"nuget\",\"opkg\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "cataloger-deselected: cmake"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

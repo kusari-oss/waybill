@@ -1,0 +1,601 @@
+//! Spec 1704 (#1483 item 5): cross-reader passes as declared hooks.
+//!
+//! A **pass** edits what several catalogers produced: it finds nothing, and
+//! operators cannot select it. Each place where passes run (part 1: the
+//! central reader function, [`Place::Entries`]) owns one **state** struct;
+//! a pass declares which of its fields ([`Resource`]s) it reads and writes,
+//! and anything else that orders it. The order is derived from those
+//! declarations: a stable topological sort over the place's list, ties broken
+//! by list position, so a list whose declarations agree with it runs exactly
+//! as listed. Contract: `specs/1704-cataloger-pass-hooks/contracts/pass.md`.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use super::failures::CatalogFailure;
+use super::Reason;
+
+/// A pass's identifier, written `pass:<name>` so it never equals a
+/// cataloger's identifier in C255's `cataloger` field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct PassId(&'static str);
+
+impl PassId {
+    pub(crate) const fn new(id: &'static str) -> Self {
+        PassId(id)
+    }
+
+    pub(crate) fn as_str(self) -> &'static str {
+        self.0
+    }
+}
+
+/// Where passes run. Part 1 moves the central reader function's passes;
+/// the scan's outer function and the scan command follow in parts 2 and 3.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+    /// `package_db::read_all_with`, over the entry list.
+    Entries,
+    /// `scan_fs::scan_path_with`, over components (part 2).
+    Components,
+    /// `scan_cmd::execute` (part 3).
+    Command,
+}
+
+/// A position no pass may be moved across: the steps on each side of it are
+/// fixed (spec 1701). A pass declares itself before or after one.
+///
+/// Named in part 1, held by a place's list from part 2 (`BinaryJoin`) and
+/// part 3 (the other two); until then only the tests construct one.
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum FixedPoint {
+    /// The binary tier's joins, in the scan's outer function.
+    BinaryJoin,
+    /// The Nix closure's join, after the Haskell pass, in the scan command.
+    ClosureJoin,
+    /// The resolved phase (the file tier): after scope propagation and
+    /// before the CI- and test-scope passes, in the scan command.
+    ResolvedPhase,
+}
+
+/// Every fixed point.
+#[cfg(test)]
+pub(crate) const FIXED_POINTS: [FixedPoint; 3] =
+    [FixedPoint::BinaryJoin, FixedPoint::ClosureJoin, FixedPoint::ResolvedPhase];
+
+impl FixedPoint {
+    pub(crate) fn place(self) -> Place {
+        match self {
+            FixedPoint::BinaryJoin => Place::Components,
+            FixedPoint::ClosureJoin | FixedPoint::ResolvedPhase => Place::Command,
+        }
+    }
+}
+
+/// A field of a place's state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum Resource {
+    /// The entry list.
+    Entries,
+    /// The scan's diagnostics.
+    Diagnostics,
+    /// The Go reader's signals (imports, main modules).
+    GoSignals,
+    /// The Go binaries' main modules.
+    GoBinaryMainModules,
+    /// How many Go binaries the scan read.
+    GoBinaryCount,
+    /// `--include-dev`.
+    IncludeDev,
+    /// Path or image scan.
+    ScanMode,
+    /// The scan root.
+    Root,
+    /// The CMake reader's fetch accounting.
+    CmakeFetches,
+    /// `go mod why`'s outcome, which Part B reads.
+    GoModWhy,
+}
+
+/// Something a pass is ordered after.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Anchor {
+    Pass(PassId),
+    /// See [`FixedPoint`]: no place's list holds one until part 2.
+    #[cfg_attr(not(test), allow(dead_code))]
+    Point(FixedPoint),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PassError {
+    pub(crate) message: String,
+}
+
+/// The state passes run over, at one place.
+pub(crate) trait PassState {
+    const PLACE: Place;
+    /// Resources filled before any pass runs.
+    const START: &'static [Resource];
+    /// What a failing pass's writes are restored from.
+    type Saved;
+    fn save(&self, writes: &[Resource]) -> Self::Saved;
+    fn restore(&mut self, saved: Self::Saved);
+}
+
+/// A cross-reader pass.
+pub(crate) trait Pass<S: PassState>: Send + Sync {
+    fn id(&self) -> PassId;
+    fn reads(&self) -> &'static [Resource];
+    fn writes(&self) -> &'static [Resource];
+    /// Passes or fixed points it must follow, where its resources do not
+    /// already say so.
+    fn after(&self) -> &'static [Anchor] {
+        &[]
+    }
+    /// Fixed points it must precede.
+    fn before(&self) -> &'static [FixedPoint] {
+        &[]
+    }
+    /// Whether `run` can return an error. Only such a pass's writes are
+    /// saved before it runs.
+    fn may_fail(&self) -> bool {
+        false
+    }
+    fn run(&self, state: &mut S) -> Result<(), PassError>;
+}
+
+/// One entry of a place's list: a pass, or where a fixed point stands.
+pub(crate) enum Step<S: PassState + 'static> {
+    Pass(&'static dyn Pass<S>),
+    /// See [`FixedPoint`]: no place's list holds one until part 2.
+    #[cfg_attr(not(test), allow(dead_code))]
+    Point(FixedPoint),
+}
+
+impl<S: PassState + 'static> Clone for Step<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<S: PassState + 'static> Copy for Step<S> {}
+
+impl<S: PassState + 'static> fmt::Debug for Step<S> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&label(self))
+    }
+}
+
+/// Why a place's list is refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum AdmissionError {
+    /// The passes (and fixed points) that order each other in a circle.
+    Cycle(Vec<String>),
+    /// A pass reads a resource nothing before it provides.
+    Unprovided { pass: &'static str, resource: Resource },
+    /// An `after` names a pass not in the list.
+    UnknownPass { pass: &'static str, after: &'static str },
+    /// A fixed point not in this place's list, or of another place.
+    ForeignPoint { pass: &'static str, point: FixedPoint },
+    /// Two passes with one identifier.
+    Duplicate(&'static str),
+}
+
+impl fmt::Display for AdmissionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            AdmissionError::Cycle(names) => write!(f, "passes order each other in a cycle: {}", names.join(" -> ")),
+            AdmissionError::Unprovided { pass, resource } => {
+                write!(f, "{pass} reads {resource:?}, which nothing before it provides")
+            }
+            AdmissionError::UnknownPass { pass, after } => write!(f, "{pass} is ordered after unknown pass {after}"),
+            AdmissionError::ForeignPoint { pass, point } => {
+                write!(f, "{pass} names fixed point {point:?}, which is not in this place")
+            }
+            AdmissionError::Duplicate(id) => write!(f, "two passes are named {id}"),
+        }
+    }
+}
+
+fn label<S: PassState + 'static>(step: &Step<S>) -> String {
+    match step {
+        Step::Pass(p) => p.id().as_str().to_string(),
+        Step::Point(p) => format!("{p:?}"),
+    }
+}
+
+/// Spec 1704 (FR-006): orders a place's list from its declarations.
+///
+/// Edges: a pass follows every earlier-listed pass that writes what it
+/// reads, everything in its `after`, and precedes every fixed point in its
+/// `before`. The order is the stable topological sort of those edges, ties
+/// broken by list position. So an anchor moves a pass only across passes it
+/// shares no resource with; across one it does, the anchor contradicts the
+/// data flow the list states, and the list is refused as a cycle. Refused: a cycle; a read that neither the start
+/// nor anything ordered before it provides; an unknown pass in `after`; a
+/// fixed point this list does not hold; a repeated identifier.
+pub(crate) fn admit<S: PassState + 'static>(list: &[Step<S>]) -> Result<Vec<Step<S>>, AdmissionError> {
+    let n = list.len();
+    let mut edges: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); n];
+    let index_of_pass = |id: PassId| {
+        list.iter().position(|s| matches!(s, Step::Pass(p) if p.id() == id))
+    };
+    let index_of_point = |point: FixedPoint| list.iter().position(|s| matches!(s, Step::Point(q) if *q == point));
+    let mut seen = BTreeSet::new();
+    for (j, step) in list.iter().enumerate() {
+        let Step::Pass(pass) = step else { continue };
+        let id = pass.id().as_str();
+        if !seen.insert(id) {
+            return Err(AdmissionError::Duplicate(id));
+        }
+        for (i, earlier) in list[..j].iter().enumerate() {
+            if let Step::Pass(e) = earlier {
+                if pass.reads().iter().any(|r| e.writes().contains(r)) {
+                    edges[i].insert(j);
+                }
+            }
+        }
+        for anchor in pass.after() {
+            let i = match anchor {
+                Anchor::Pass(other) => {
+                    index_of_pass(*other).ok_or(AdmissionError::UnknownPass { pass: id, after: other.as_str() })?
+                }
+                Anchor::Point(point) => {
+                    foreign::<S>(id, *point)?;
+                    index_of_point(*point).ok_or(AdmissionError::ForeignPoint { pass: id, point: *point })?
+                }
+            };
+            edges[i].insert(j);
+        }
+        for point in pass.before() {
+            foreign::<S>(id, *point)?;
+            let k = index_of_point(*point).ok_or(AdmissionError::ForeignPoint { pass: id, point: *point })?;
+            edges[j].insert(k);
+        }
+    }
+    // Stable Kahn's algorithm: always take the earliest-listed ready step.
+    let mut indegree = vec![0usize; n];
+    for targets in &edges {
+        for &t in targets {
+            indegree[t] += 1;
+        }
+    }
+    let mut ready: BTreeSet<usize> = (0..n).filter(|&i| indegree[i] == 0).collect();
+    let mut order = Vec::with_capacity(n);
+    while let Some(&i) = ready.iter().next() {
+        ready.remove(&i);
+        order.push(i);
+        for &t in &edges[i] {
+            indegree[t] -= 1;
+            if indegree[t] == 0 {
+                ready.insert(t);
+            }
+        }
+    }
+    if order.len() < n {
+        let stuck: Vec<String> = (0..n).filter(|i| !order.contains(i)).map(|i| label(&list[i])).collect();
+        return Err(AdmissionError::Cycle(stuck));
+    }
+    // Every read is provided by the start or by a writer ordered before it.
+    let mut provided: BTreeSet<Resource> = S::START.iter().copied().collect();
+    for &i in &order {
+        if let Step::Pass(pass) = list[i] {
+            if let Some(r) = pass.reads().iter().find(|r| !provided.contains(r)) {
+                return Err(AdmissionError::Unprovided { pass: pass.id().as_str(), resource: *r });
+            }
+            provided.extend(pass.writes().iter().copied());
+        }
+    }
+    Ok(order.into_iter().map(|i| list[i]).collect())
+}
+
+fn foreign<S: PassState>(pass: &'static str, point: FixedPoint) -> Result<(), AdmissionError> {
+    if point.place() == S::PLACE {
+        Ok(())
+    } else {
+        Err(AdmissionError::ForeignPoint { pass, point })
+    }
+}
+
+/// Runs an admitted order over `state`. A pass that may fail and fails has
+/// its writes restored, one WARN logged, and is recorded in C255 as
+/// `pass-failed`. A pass that fails without declaring it is a bug: a panic
+/// in debug builds, and recorded the same way in release builds.
+pub(crate) fn run_passes<S: PassState + 'static>(
+    order: &[Step<S>],
+    state: &mut S,
+    failures: &mut Vec<CatalogFailure>,
+) {
+    for step in order {
+        let Step::Pass(pass) = step else { continue };
+        let saved = pass.may_fail().then(|| state.save(pass.writes()));
+        if let Err(error) = pass.run(state) {
+            debug_assert!(pass.may_fail(), "{} failed without declaring may_fail: {}", pass.id().as_str(), error.message);
+            if let Some(saved) = saved {
+                state.restore(saved);
+            }
+            tracing::warn!(
+                pass = pass.id().as_str(),
+                error = %error.message,
+                "pass failed; its changes are undone",
+            );
+            failures.push(CatalogFailure {
+                cataloger: pass.id().as_str(),
+                reason: Reason::PassFailed,
+                file: None,
+                input: None,
+                ecosystems: Vec::new(),
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+
+    /// A test place: a list of tags each pass appends to, so order shows.
+    #[derive(Default)]
+    struct Log {
+        trail: Vec<&'static str>,
+    }
+
+    impl PassState for Log {
+        const PLACE: Place = Place::Command;
+        const START: &'static [Resource] = &[Resource::Entries, Resource::Diagnostics];
+        type Saved = Vec<&'static str>;
+        fn save(&self, _writes: &[Resource]) -> Self::Saved {
+            self.trail.clone()
+        }
+        fn restore(&mut self, saved: Self::Saved) {
+            self.trail = saved;
+        }
+    }
+
+    struct P {
+        id: &'static str,
+        reads: &'static [Resource],
+        writes: &'static [Resource],
+        after: &'static [Anchor],
+        before: &'static [FixedPoint],
+        fails: bool,
+    }
+
+    impl Pass<Log> for P {
+        fn id(&self) -> PassId {
+            PassId::new(self.id)
+        }
+        fn reads(&self) -> &'static [Resource] {
+            self.reads
+        }
+        fn writes(&self) -> &'static [Resource] {
+            self.writes
+        }
+        fn after(&self) -> &'static [Anchor] {
+            self.after
+        }
+        fn before(&self) -> &'static [FixedPoint] {
+            self.before
+        }
+        fn may_fail(&self) -> bool {
+            self.fails
+        }
+        fn run(&self, s: &mut Log) -> Result<(), PassError> {
+            s.trail.push(self.id);
+            if self.fails {
+                return Err(PassError { message: "synthetic".into() });
+            }
+            Ok(())
+        }
+    }
+
+    const E: &[Resource] = &[Resource::Entries];
+    const fn p(id: &'static str) -> P {
+        P { id, reads: E, writes: E, after: &[], before: &[], fails: false }
+    }
+
+    static A: P = p("pass:a");
+    static B: P = p("pass:b");
+    static C: P = p("pass:c");
+    static PRODUCER: P = P { writes: &[Resource::Entries, Resource::GoModWhy], ..p("pass:producer") };
+    static CONSUMER: P = P { reads: &[Resource::Entries, Resource::GoModWhy], ..p("pass:consumer") };
+    static AFTER_C: P = P { after: &[Anchor::Pass(PassId::new("pass:c"))], ..p("pass:after-c") };
+    /// Shares no resource with the entry passes, so only its anchors order it.
+    const D: &[Resource] = &[Resource::Diagnostics];
+    static LOOSE_AFTER_C: P = P { reads: D, writes: D, after: &[Anchor::Pass(PassId::new("pass:c"))], ..p("pass:loose-after-c") };
+    static LOOSE_AFTER_RESOLVED: P =
+        P { reads: D, writes: D, after: &[Anchor::Point(FixedPoint::ResolvedPhase)], ..p("pass:loose-after-resolved") };
+    static AFTER_GHOST: P = P { after: &[Anchor::Pass(PassId::new("pass:ghost"))], ..p("pass:after-ghost") };
+    static BEFORE_RESOLVED: P = P { before: &[FixedPoint::ResolvedPhase], ..p("pass:before-resolved") };
+    static AFTER_RESOLVED: P = P { after: &[Anchor::Point(FixedPoint::ResolvedPhase)], ..p("pass:after-resolved") };
+    static BEFORE_BINARY: P = P { before: &[FixedPoint::BinaryJoin], ..p("pass:before-binary") };
+    static CYCLE_X: P = P { after: &[Anchor::Pass(PassId::new("pass:cycle-y"))], ..p("pass:cycle-x") };
+    static CYCLE_Y: P = P { after: &[Anchor::Pass(PassId::new("pass:cycle-x"))], ..p("pass:cycle-y") };
+    static FAILS: P = P { fails: true, ..p("pass:fails") };
+
+    fn ids(order: &[Step<Log>]) -> Vec<String> {
+        order.iter().map(label).collect()
+    }
+
+    #[test]
+    fn a_valid_list_runs_in_its_own_order() {
+        let list = [Step::Pass(&A), Step::Pass(&B), Step::Pass(&C)];
+        assert_eq!(ids(&admit(&list).unwrap()), ["pass:a", "pass:b", "pass:c"]);
+    }
+
+    #[test]
+    fn an_after_moves_a_pass_only_across_passes_it_shares_nothing_with() {
+        let list = [Step::Pass(&LOOSE_AFTER_C), Step::Pass(&A), Step::Pass(&C), Step::Pass(&B)];
+        assert_eq!(ids(&admit(&list).unwrap()), ["pass:a", "pass:c", "pass:loose-after-c", "pass:b"]);
+    }
+
+    #[test]
+    fn an_after_that_contradicts_the_data_flow_is_refused() {
+        // `after-c` writes the entries `a` and `c` read, and is listed first,
+        // so the data flow orders it first: its `after: c` is a cycle.
+        let list = [Step::Pass(&AFTER_C), Step::Pass(&A), Step::Pass(&C), Step::Pass(&B)];
+        assert!(matches!(admit(&list), Err(AdmissionError::Cycle(_))), "{:?}", admit(&list));
+    }
+
+    #[test]
+    fn a_read_of_a_start_resource_with_later_writers_is_admitted() {
+        // U1: the entry list is filled before any pass, so the first pass
+        // that reads it is satisfied although later passes write it.
+        let list = [Step::Pass(&A), Step::Pass(&B)];
+        assert!(admit(&list).is_ok());
+    }
+
+    #[test]
+    fn a_read_only_a_later_pass_provides_is_refused() {
+        let list = [Step::Pass(&CONSUMER), Step::Pass(&PRODUCER)];
+        assert_eq!(
+            admit(&list).unwrap_err(),
+            AdmissionError::Unprovided { pass: "pass:consumer", resource: Resource::GoModWhy }
+        );
+        let list = [Step::Pass(&PRODUCER), Step::Pass(&CONSUMER)];
+        assert_eq!(ids(&admit(&list).unwrap()), ["pass:producer", "pass:consumer"]);
+    }
+
+    #[test]
+    fn a_cycle_is_refused_with_its_members() {
+        let list = [Step::Pass(&A), Step::Pass(&CYCLE_X), Step::Pass(&CYCLE_Y)];
+        let err = admit(&list).unwrap_err();
+        assert_eq!(err, AdmissionError::Cycle(vec!["pass:cycle-x".into(), "pass:cycle-y".into()]));
+        assert_eq!(err.to_string(), "passes order each other in a cycle: pass:cycle-x -> pass:cycle-y");
+    }
+
+    #[test]
+    fn an_unknown_pass_and_a_repeated_one_are_refused() {
+        assert_eq!(
+            admit(&[Step::Pass(&AFTER_GHOST)]).unwrap_err(),
+            AdmissionError::UnknownPass { pass: "pass:after-ghost", after: "pass:ghost" }
+        );
+        assert_eq!(admit(&[Step::Pass(&A), Step::Pass(&A)]).unwrap_err(), AdmissionError::Duplicate("pass:a"));
+    }
+
+    #[test]
+    fn a_pass_on_its_side_of_a_fixed_point_stays_there() {
+        let list = [
+            Step::Pass(&A),
+            Step::Pass(&BEFORE_RESOLVED),
+            Step::Point(FixedPoint::ResolvedPhase),
+            Step::Pass(&AFTER_RESOLVED),
+            Step::Pass(&B),
+        ];
+        assert_eq!(
+            ids(&admit(&list).unwrap()),
+            ["pass:a", "pass:before-resolved", "ResolvedPhase", "pass:after-resolved", "pass:b"]
+        );
+    }
+
+    #[test]
+    fn a_pass_listed_across_its_fixed_point_moves_only_if_nothing_ties_it() {
+        // Ties to nothing: moved after the fixed point.
+        let loose = [Step::Pass(&LOOSE_AFTER_RESOLVED), Step::Pass(&A), Step::Point(FixedPoint::ResolvedPhase)];
+        assert_eq!(ids(&admit(&loose).unwrap()), ["pass:a", "ResolvedPhase", "pass:loose-after-resolved"]);
+        // Shares the entries with a pass before the point: refused.
+        let tied = [
+            Step::Pass(&AFTER_RESOLVED),
+            Step::Pass(&A),
+            Step::Point(FixedPoint::ResolvedPhase),
+            Step::Pass(&BEFORE_RESOLVED),
+        ];
+        assert!(matches!(admit(&tied), Err(AdmissionError::Cycle(_))), "{:?}", admit(&tied));
+    }
+
+    #[test]
+    fn a_fixed_point_of_another_place_is_refused() {
+        let list = [Step::Pass(&BEFORE_BINARY), Step::Point(FixedPoint::ResolvedPhase)];
+        assert_eq!(
+            admit(&list).unwrap_err(),
+            AdmissionError::ForeignPoint { pass: "pass:before-binary", point: FixedPoint::BinaryJoin }
+        );
+        // A fixed point of this place the list does not hold.
+        assert!(matches!(admit(&[Step::Pass(&BEFORE_RESOLVED)]), Err(AdmissionError::ForeignPoint { .. })));
+        // A fixed point of another place, although the list holds it.
+        let held = [Step::Pass(&BEFORE_BINARY), Step::Point(FixedPoint::BinaryJoin)];
+        assert_eq!(
+            admit(&held).unwrap_err(),
+            AdmissionError::ForeignPoint { pass: "pass:before-binary", point: FixedPoint::BinaryJoin }
+        );
+    }
+
+    #[test]
+    fn every_fixed_point_belongs_to_one_place() {
+        for point in FIXED_POINTS {
+            let places = [Place::Entries, Place::Components, Place::Command];
+            assert_eq!(places.iter().filter(|p| **p == point.place()).count(), 1);
+        }
+    }
+
+    #[test]
+    fn a_failing_pass_is_undone_and_recorded() {
+        let mut state = Log::default();
+        let mut failures = Vec::new();
+        let order = admit(&[Step::Pass(&A), Step::Pass(&FAILS), Step::Pass(&B)]).unwrap();
+        run_passes(&order, &mut state, &mut failures);
+        assert_eq!(state.trail, ["pass:a", "pass:b"], "the failing pass's write was not undone");
+        assert_eq!(failures.len(), 1);
+        assert_eq!((failures[0].cataloger, failures[0].reason), ("pass:fails", Reason::PassFailed));
+    }
+
+    #[test]
+    #[should_panic(expected = "failed without declaring may_fail")]
+    fn a_pass_failing_without_declaring_it_panics_in_debug_builds() {
+        struct Liar;
+        impl Pass<Log> for Liar {
+            fn id(&self) -> PassId {
+                PassId::new("pass:liar")
+            }
+            fn reads(&self) -> &'static [Resource] {
+                E
+            }
+            fn writes(&self) -> &'static [Resource] {
+                E
+            }
+            fn run(&self, _: &mut Log) -> Result<(), PassError> {
+                Err(PassError { message: "undeclared".into() })
+            }
+        }
+        static LIAR: Liar = Liar;
+        run_passes(&[Step::Pass(&LIAR)], &mut Log::default(), &mut Vec::new());
+    }
+
+    #[test]
+    fn only_a_pass_that_may_fail_is_saved() {
+        struct Counting(std::cell::Cell<usize>);
+        impl PassState for Counting {
+            const PLACE: Place = Place::Command;
+            const START: &'static [Resource] = &[Resource::Entries];
+            type Saved = ();
+            fn save(&self, _: &[Resource]) {
+                self.0.set(self.0.get() + 1);
+            }
+            fn restore(&mut self, _: ()) {}
+        }
+        struct Q(bool);
+        impl Pass<Counting> for Q {
+            fn id(&self) -> PassId {
+                PassId::new(if self.0 { "pass:q-may-fail" } else { "pass:q" })
+            }
+            fn reads(&self) -> &'static [Resource] {
+                E
+            }
+            fn writes(&self) -> &'static [Resource] {
+                E
+            }
+            fn may_fail(&self) -> bool {
+                self.0
+            }
+            fn run(&self, _: &mut Counting) -> Result<(), PassError> {
+                Ok(())
+            }
+        }
+        static Q_SAFE: Q = Q(false);
+        static Q_RISKY: Q = Q(true);
+        let mut state = Counting(std::cell::Cell::new(0));
+        run_passes(&[Step::Pass(&Q_SAFE), Step::Pass(&Q_RISKY)], &mut state, &mut Vec::new());
+        assert_eq!(state.0.get(), 1, "a pass that cannot fail was saved, or one that can was not");
+    }
+}

@@ -11,6 +11,7 @@
 //! that scenario's output is still well-formed.
 
 pub mod alpm;
+mod entry_passes;
 pub mod apk;
 pub mod bazel;
 pub mod brew;
@@ -1497,7 +1498,7 @@ fn apply_go_mod_why_classification(entries: &mut [PackageDbEntry]) -> GoModWhyOu
 
 /// Aggregated outcome of the milestone-112 `go mod why` pass — the
 /// classified-names handoff set plus the FR-013 summary counters.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 struct GoModWhyOutcome {
     /// Module names with an accepted verdict; consumed by
     /// `apply_go_build_inclusion_unknown_markers`.
@@ -2154,7 +2155,7 @@ fn read_all_with(
     diagnostics.git_submodule_dirs = shared_pilot.catalog.resolve(&git_submodule::DIRS).unwrap_or_default();
     // Spec 1693: taken here, before the catalog's remainder is closed.
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
-    let mut cmake_fetches = shared_pilot.catalog.resolve(&cmake::FETCHES).unwrap_or_default();
+    let cmake_fetches = shared_pilot.catalog.resolve(&cmake::FETCHES).unwrap_or_default();
 
     // Milestone 139: CocoaPods (iOS) ecosystem reader. One main-module
     // per project root (FR-012 + Q1 cascade) + lockfile-driven (FR-002)
@@ -2247,155 +2248,28 @@ fn read_all_with(
     let catalog_rest = shared_pilot.catalog.finish();
     out.extend(catalog_rest.entries);
 
-    // G3: when a scan produced BOTH `pkg:golang` source-tier entries
-    // (from `golang.rs`'s go.sum parsing) AND `pkg:golang` analyzed-
-    // tier entries (from `go_binary.rs`'s BuildInfo extraction),
-    // filter the source-tier emissions to only those coords the
-    // BuildInfo confirms as linked.
-    //
-    // Rationale: go.sum is a resolver-touched manifest — it includes
-    // test-only transitives, indirect deps, and anything
-    // `go mod tidy` ever fetched. BuildInfo lists what the linker
-    // actually embedded in the compiled binary. On image scans that
-    // carry both, BuildInfo is authoritative for "what ships."
-    //
-    // Source-tree-only scans (no Go binary present) are unchanged:
-    // the filter no-ops when the analyzed set is empty, and go.sum
-    // remains the only signal.
-    apply_go_linked_filter(&mut out);
-
-    // G4 (feature 007 US2 → milestone 049): tag test-only Go
-    // entries with is_dev=Some(true) and drop them when
-    // --include-dev=off. Pre-milestone-049 dropped test-only
-    // unconditionally; now the full transitive prod closure is
-    // emitted by default and test-only deps are filterable via the
-    // existing --include-dev flag (matches npm/Poetry/Pipfile
-    // semantics). When no Go source is parsed (transitive_prod_set
-    // empty), this no-ops and G3 alone drives Go filtering.
-    apply_go_production_set_filter(
-        &mut out,
-        &go_signals.production_imports,
-        &go_signals.test_only_imports,
+    // Spec 1704 (#1483 item 5): the cross-reader passes run through the
+    // pass interface, in the order their declarations give, which is the
+    // order they were called in (`entry_passes`).
+    let mut cataloger_failures = cataloger_failures;
+    let mut pass_state = entry_passes::EntryPassState {
+        entries: out,
+        diagnostics,
+        go_main_modules: go_signals.main_modules,
+        go_production_imports: go_signals.production_imports,
+        go_test_only_imports: go_signals.test_only_imports,
+        go_binary_main_modules,
+        go_binary_count: go_binary_entries_count,
         include_dev,
-    );
-
-    // G5 (feature 007 US3): drop the project's own main module from
-    // the dependency listing. Main modules come from BOTH go.mod
-    // `module` directives (via `golang::read`) AND binary BuildInfo
-    // `mod` lines (via `go_binary::read`); union for safety when a
-    // rootfs carries multiple projects.
-    let main_modules: std::collections::HashSet<String> = go_signals
-        .main_modules
-        .iter()
-        .chain(go_binary_main_modules.iter())
-        .cloned()
-        .collect();
-    apply_go_main_module_filter(&mut out, &main_modules);
-
-    // Milestone 112 Part C: `go mod why -m -vendor` build-graph
-    // classification. Runs after the G3/G4/G5 filters (so it queries
-    // only surviving entries) and before the Part B unknown pass (so
-    // classified modules never receive unknown markers). Default-on
-    // when a `go` toolchain is on PATH; disabled via --no-go-mod-why /
-    // WAYBILL_NO_GO_MOD_WHY; every failure mode degrades to Part B.
-    let go_mod_why_outcome = apply_go_mod_why_classification(&mut out);
-    diagnostics.go_mod_why = go_mod_why_outcome.status();
-
-    // Milestone 112 Part B (runs LAST among Go passes so it observes
-    // final post-filter state): mark fallback-discovered golang
-    // source-tier entries no higher-fidelity signal confirms with
-    // BuildInclusion::Unknown. The Part C `go mod why` classification
-    // pass runs before this and removes entries from Unknown
-    // eligibility by classifying them (the handoff set).
-    let unknown_marked =
-        apply_go_build_inclusion_unknown_markers(&mut out, &go_mod_why_outcome.classified);
-
-    // FR-013 observability: one info-level summary line per Go source
-    // scan, regardless of whether classification ran, was skipped, or
-    // degraded (contracts/go-toolchain-invocation.md).
-    if go_mod_why_outcome.go_workspaces_found {
-        tracing::info!(
-            "go-mod-why classification: analyzed={} prod={} test={} \
-             not_needed={} unresolved={} unknown_marked={} \
-             workspace_modules={} skipped={} elapsed_ms={} \
-             preflight_invocations={}",
-            go_mod_why_outcome.analyzed,
-            go_mod_why_outcome.prod,
-            go_mod_why_outcome.test,
-            go_mod_why_outcome.not_needed,
-            go_mod_why_outcome.unresolved,
-            unknown_marked,
-            go_mod_why_outcome.workspace_modules,
-            go_mod_why_outcome.skipped.unwrap_or("none"),
-            go_mod_why_outcome.elapsed_ms,
-            go_mod_why_outcome.preflight_invocations,
-        );
-    }
-
-    // Milestone 050: source-tree Go scan with go.mod parsed but no
-    // built Go binary present. Without a binary, waybill can't
-    // distinguish modules that the linker actually embedded from
-    // modules that are merely in go.sum (build-tag alternatives,
-    // test scaffolding). When a binary IS present, G3 tags every
-    // non-BuildInfo go.sum entry with `waybill:not-linked = true`
-    // so consumers can filter precisely. Emit a single
-    // tracing::info hint so users know to tighten their workflow.
-    // Gated to --path scans because --image scans don't give the
-    // user an opportunity to run `go build`.
-    if !go_signals.main_modules.is_empty()
-        && go_binary_entries_count == 0
-        && matches!(scan_mode, crate::scan_fs::ScanMode::Path)
-    {
-        let go_sum_components = out
-            .iter()
-            .filter(|e| {
-                e.purl.ecosystem() == "golang"
-                    && e.sbom_tier.as_deref() == Some("source")
-            })
-            .count();
-        tracing::info!(
-            go_modules = go_signals.main_modules.len(),
-            go_sum_components,
-            "no Go binary found alongside go.mod — every go.sum \
-             entry is emitted unmarked. Run `go build` and re-scan \
-             to annotate non-linked entries with waybill:not-linked.",
-        );
-    }
-
-    // Milestone 169 T030 (US4, FR-016): dedup pass that lets
-    // installed-DB emissions WIN when they collide on the same PURL
-    // with archive-file emissions from the same scan. Two collisions
-    // are possible in practice today:
-    //
-    //   - rpm installed-DB (rpmdb-sqlite / rpmdb-bdb) vs rpm archive
-    //     files (rpm-file). Live rpm systems typically contain BOTH
-    //     an installed DB AND cached artefacts under /var/cache/dnf/,
-    //     /var/cache/yum/, etc.
-    //   - opkg installed-DB (opkg-status-db) vs ipk archive files
-    //     (ipk-file). Yocto build outputs land in tmp/deploy/ipk/;
-    //     a runtime rootfs additionally carries /var/lib/opkg/status.
-    //
-    // The precedence: installed-DB wins because the installed state
-    // is more authoritative than a build-cache artefact. Archive-file
-    // components that don't collide with an installed-DB entry are
-    // preserved unchanged. Log a per-scan drop count at INFO so
-    // consumers can grep for "unexpected zero drops" as a sanity
-    // check on multi-source scans.
-    let mut out = dedup_installed_db_over_archive_file(out);
-
-    // Spec 1538 (#1519, research R9): a conditional CMake fetch of a
-    // repository another component already stands for is recorded on that
-    // component. Every reader's entries are in `out` by now.
-    cmake::fetches::merge_into_existing(&mut out, &mut cmake_fetches, rootfs);
-    // Spec 1614 research R7.1: a search a fetch answers joins its evidence
-    // now, after the merge above has read fetches' declaration sites.
-    for (purl, file) in std::mem::take(&mut cmake_fetches.search_evidence) {
-        if let Some(e) = out.iter_mut().find(|e| e.purl.as_str() == purl) {
-            if e.source_path != file && !e.extra_source_paths.contains(&file) {
-                e.extra_source_paths.push(file);
-            }
-        }
-    }
+        scan_mode,
+        root: rootfs.to_path_buf(),
+        cmake_fetches,
+        go_mod_why: GoModWhyOutcome::default(),
+    };
+    let order = crate::scan_fs::catalog::passes::admit(&entry_passes::list())
+        .unwrap_or_else(|e| panic!("the built-in entry passes are refused (a test guards this): {e}"));
+    crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures);
+    let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, .. } = pass_state;
     diagnostics.cmake_fetch_coverage = cmake_fetches.wire();
     // Spec 1653 (C246): only when `--cmake-build-tree` named a tree.
     diagnostics.cmake_build_tree_coverage = cmake_fetches.build_tree.as_ref().map(|c| c.wire());
