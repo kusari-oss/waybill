@@ -1,0 +1,3 @@
+waybill::generate::spdx::document_name: Cannot derive SPDX document name: no reliable root name/version or repository identity; supply --root-name and --root-version, --repo and --git-ref, or --scan-target-name. Using 'Waybill source scan (identity unavailable)'; checkout directory names are not used.
+waybill::generate::spdx::document_name: Cannot derive SPDX document name: no reliable root name/version or repository identity; supply --root-name and --root-version, --repo and --git-ref, or --scan-target-name. Using 'Waybill source scan (identity unavailable)'; checkout directory names are not used.
+waybill::scan_fs::package_db: go-mod-why analysis skipped (no-toolchain): 'go' not found on PATH; build-inclusion falls back to unknown markers

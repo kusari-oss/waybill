@@ -14,32 +14,32 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base-commit release binary from a separate worktree at `4223f04e` as `target/release/waybill-base-1704`. Record the commit, toolchain and OS in `specs/1704-cataloger-pass-hooks/measurements/environment.md`.
+- [X] T001 Build the base-commit release binary from a separate worktree at `4223f04e` as `target/release/waybill-base-1704`. Record the commit, toolchain and OS in `specs/1704-cataloger-pass-hooks/measurements/environment.md`.
 
 ## Phase 2: Foundational — measure at the base commit (blocks every story)
 
 No source file under `waybill-cli/src` changes in this phase, except throwaway builds, which are reverted.
 
-- [ ] T002 FR-001, FR-002: write `measurements/steps.md`.
+- [X] T002 FR-001, FR-002: write `measurements/steps.md`.
   - Re-derive the steps of `read_all_with` (`package_db/mod.rs`), `scan_path_with` (`scan_fs/mod.rs`) and `scan_cmd::execute` at `4223f04e`, each with its line number.
   - Classify each as pass, join, copy, entry order or other, stating the rule.
   - Compare with specs 1697, 1699 and 1701's lists, and list what was added or missed (research R1: Part B and the two Go logs).
-- [ ] T003 FR-003: write `measurements/passes.md` for every pass in `read_all_with` (research R1's 11 steps).
+- [X] T003 FR-003: write `measurements/passes.md` for every pass in `read_all_with` (research R1's 11 steps).
   - Confirm research R5a: the two Go logs fold into Part C and G3, giving 9 passes.
   - Record what each reads and writes, as state fields: entries, diagnostics fields, `go_signals`, `go_binary_main_modules`, the Go binary count, `cmake_fetches`, scan mode, `include_dev`, root.
   - **Predict** each pass's required predecessors from the code.
   - Check each prediction by moving the pass one position earlier and one later in a throwaway build, and diffing the documents of the trees in T005. Revert with `cp` and confirm with `cmp`.
   - Mark each prediction held or failed. Each failed one corrects the declarations before phase 3.
-- [ ] T004 FR-004: write `measurements/missing-input.md`.
+- [X] T004 FR-004: write `measurements/missing-input.md`.
   - For each pass, record what it does when its input catalogers produced nothing, and when one was deselected (spec 1703 `--catalogers -<id>`), both measured on T005's trees.
   - Record whether it can return an error or panic, and what happens then.
   - Also measure research R4's exception: `pants_go::enrich` with `-pants_go` on a Pants Go tree. It is listed here, but not moved in part 1.
-- [ ] T005 Save baselines at the base source in `waybill-cli/tests/fixtures/cataloger_pass_hooks/`, through `waybill-cli/tests/cataloger_pass_hooks.rs` with an update switch (three formats, warnings, status). The trees:
+- [X] T005 Save baselines at the base source in `waybill-cli/tests/fixtures/cataloger_pass_hooks/`, through `waybill-cli/tests/cataloger_pass_hooks.rs` with an update switch (three formats, warnings, status). The trees:
   - **Go:** a module with `go.mod`, `go.sum` and a test-only import, with and without a `waybill-fixture` Go binary carrying BuildInfo.
   - **Installed database and archive:** an opkg status database and an `.ipk` of the same package.
   - **CMake:** a `FetchContent_Declare` of a repository a submodule also pins, and a `find_package` the fetch answers.
   - **Each tree again with its pass's input cataloger deselected:** `-golang`, `-go_binary`, `-opkg`, `-ipk_file`, `-cmake`.
-- [ ] T006 FR-011: write `measurements/split.md`, confirming or revising research R6. **If the split changes, stop and report before any code.** Commit phase 2 with no source change.
+- [X] T006 FR-011: write `measurements/split.md`, confirming or revising research R6. **If the split changes, stop and report before any code.** Commit phase 2 with no source change.
 
 ## Phase 3: User Story 1 — a pass says what it needs, and the scan orders it (P1)
 
