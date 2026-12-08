@@ -33,7 +33,7 @@ Part 2 (the scan's outer function, `pants_go::enrich` first) and part 3 (the sca
 
 **Target Platform**: Linux, macOS, Windows.
 **Project Type**: CLI.
-**Performance Goals**: no measurable change. Sorting 11 passes once per scan is negligible.
+**Performance Goals**: no measurable change. Sorting 9 passes once per scan is negligible, and no built-in pass is snapshotted (none may fail).
 **Constraints**: every document, warning set and exit status is byte-identical (FR-010).
 **Scale/Scope**: one new module (`catalog/passes.rs`), the pass region of `package_db/mod.rs`, C255's reason list, docs.
 
@@ -60,7 +60,7 @@ specs/1704-cataloger-pass-hooks/
     ├── split.md           # FR-011
     └── mutations.md
 waybill-cli/src/scan_fs/catalog/passes.rs     # Pass, PassId, Resource, FixedPoint, admit, order, run_passes
-waybill-cli/src/scan_fs/package_db/mod.rs     # EntryPassState; the 11 steps become passes; read_all runs them
+waybill-cli/src/scan_fs/package_db/mod.rs     # EntryPassState; the 11 steps become 9 passes (logs folded in); read_all runs them
 waybill-cli/src/scan_fs/package_db/entry_passes.rs  # the built-in entry passes (moved bodies call the existing functions)
 waybill-cli/src/scan_fs/catalog/mod.rs        # Reason::PassFailed
 waybill-cli/src/scan_fs/catalog/failures.rs   # Loss::of(PassFailed) = Failure

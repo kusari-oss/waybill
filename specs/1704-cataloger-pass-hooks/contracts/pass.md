@@ -14,13 +14,13 @@ A `static` implementing `Pass`, listed in its place's list (`ENTRY_PASSES` in pa
 - **Order:** it runs after every listed pass that writes what it reads, and after everything in `after`; and before everything in `before`.
 - **No overreach:** it sees its place's state and nothing else. It does not read the catalog or the environment.
 - **Missing input:** when a cataloger it depends on found nothing, failed, or was deselected, it sees that cataloger's value as empty, and it runs.
-- **Failure:** if it returns an error, its writes are undone, one WARN is logged, and C255 records `pass-failed` with its id. The scan continues, and completeness is `unknown`.
+- **Failure:** a pass that can fail declares `may_fail`. If it returns an error, its writes are undone, one WARN is logged, and C255 records `pass-failed` with its id (`pass:<name>`). The scan continues, and completeness is `unknown`.
 
 ## What admission refuses
 
 Each is refused with a message naming the passes involved; a built-in list that fails admission fails a unit test:
 - a cycle;
-- a read that only a later-listed pass satisfies, with no `after` that orders it;
+- an `after` or `before` that cannot hold (every resource is present at the start, so a read never needs one by itself);
 - an unknown id in `after`;
 - a fixed point of another place.
 

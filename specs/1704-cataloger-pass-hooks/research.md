@@ -35,13 +35,14 @@ A pass declares, as **resources** (fields of that state), what it reads and writ
 ## R3. Order: declared constraints, stable on today's order
 
 **Decision**: each place has an ordered list of passes in today's order. Order is a **stable topological sort** of the declared constraints, with ties broken by list position:
+- **every resource is present at the start**: `read_all` fills it from the catalogers before any pass runs, so a read is always satisfied by the start or by an earlier writer;
 - a pass that reads a resource runs after every earlier-listed pass that writes it;
 - an explicit `after: [PassId]` adds a constraint;
 - a fixed point is a pseudo-pass a pass can be declared before or after.
 
 **Registration** (`passes::admit`, beside `inputs::admit`) refuses:
 - a cycle;
-- a pass that reads a resource only a later-listed pass writes, unless `after` orders it;
+- an `after` or `before` that cannot hold in a stable order (it contradicts the resource order or another constraint);
 - an unknown pass id in `after`.
 
 A test asserts that the built-in lists sort to exactly their own order. The declarations are thereby checked against today's order, and no document can change.
@@ -51,7 +52,8 @@ A test asserts that the built-in lists sort to exactly their own order. The decl
 ## R4. Failure and deselection (FR-009)
 
 - **Can a built-in pass fail today?** Read: no. Every pass returns `()` or an outcome. `go mod why` degrades inside itself and records `diagnostics.go_mod_why`. Phase 1 checks each pass (FR-004).
-- **Decision**: `run` returns `Result<(), PassError>` for future and out-of-tree passes. A failure is recorded in C255 as `{"cataloger": "<pass id>", "reason": "pass-failed"}`: a new reason, failure class, so completeness is `unknown`. The pass's writes are rolled back, so it is recorded rather than half-applied. No built-in pass fails, so no document changes. A synthetic failing pass tests the path.
+- **Decision**: `run` returns `Result<(), PassError>` for future and out-of-tree passes, and a pass declares `may_fail()` (default `false`). The written resources are snapshotted **only for a pass that may fail**, so the 11 built-ins, which cannot, cost no copy of the entry list. A pass that returns an error without declaring `may_fail` is a bug, and panics in debug builds. A failure is recorded in C255 as `{"cataloger": "pass:<name>", "reason": "pass-failed"}`: a new reason, failure class, so completeness is `unknown`, and the pass's writes are restored. No built-in pass fails, so no document changes. A synthetic failing pass tests the path.
+- **Pass ids are written `pass:<name>`** (U3), so one cannot equal a cataloger id in C255's `cataloger` field. A test checks every built-in pass id against every cataloger id.
 - **Deselected input**: a pass reads the state's values. When a producer was deselected, its fact was never produced, so the value is the default (empty), as it is when the cataloger found nothing. The pass runs on that and adds no record. **Exception found:** `pants_go::enrich` re-walks the tree for BUILD files when the list is empty (`pants_common::discover_build_files`). So deselecting `pants_go` does not stop the enrichment. This is measured in phase 1 and fixed when it moves (slice 2). In this slice it is listed, not changed.
 
 ## R5. The fixed points (FR-007)
@@ -62,6 +64,11 @@ A test asserts that the built-in lists sort to exactly their own order. The decl
 - `ResolvedPhase` (`scan_cmd`: after scope propagation, before the CI- and test-scope passes).
 
 They are named in the interface and in the order check from slice 1. A synthetic pass declared against each is tested. The passes around them move in slices 2 and 3.
+
+## R5a. Dead variants and logs
+
+- **Only what part 1 uses is defined.** `Place::Entries`, plus the three `FixedPoint`s, which the order check and its tests read. Variants for the other places are added with their passes in parts 2 and 3, so the default build has no unused variant. Clippy runs before the interface's tests are written.
+- **The two Go logs fold into the pass whose outcome they report:** the `go-mod-why` summary into Part C, and the "no Go binary" hint into G3. That gives 9 passes, not 11. T003 confirms it.
 
 ## R6. The split (FR-011)
 

@@ -25,6 +25,7 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
   - Classify each as pass, join, copy, entry order or other, stating the rule.
   - Compare with specs 1697, 1699 and 1701's lists, and list what was added or missed (research R1: Part B and the two Go logs).
 - [ ] T003 FR-003: write `measurements/passes.md` for every pass in `read_all_with` (research R1's 11 steps).
+  - Confirm research R5a: the two Go logs fold into Part C and G3, giving 9 passes.
   - Record what each reads and writes, as state fields: entries, diagnostics fields, `go_signals`, `go_binary_main_modules`, the Go binary count, `cmake_fetches`, scan mode, `include_dev`, root.
   - **Predict** each pass's required predecessors from the code.
   - Check each prediction by moving the pass one position earlier and one later in a throwaway build, and diffing the documents of the trees in T005. Revert with `cp` and confirm with `cmp`.
@@ -46,23 +47,29 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
 **Independent test**: synthetic passes with valid, cyclic and misordered declarations.
 
 - [ ] T007 [US1] Add `waybill-cli/src/scan_fs/catalog/passes.rs`:
-  - types: `PassId`, `Place` (`Entries`, `Components`, `Command`), `Resource` (per data-model), `FixedPoint` (`BinaryJoin`, `ClosureJoin`, `ResolvedPhase`, each with its place), `Anchor`, `PassError`;
-  - the `Pass` trait: `id`, `place`, `reads`, `writes`, `after`, `before`, and `run(&self, &mut S) -> Result<(), PassError>` over the place's state `S`.
+  - types: `PassId` (`pass:<name>`), `Place` (`Entries` only; research R5a), `Resource` (per data-model), `FixedPoint` (`BinaryJoin`, `ClosureJoin`, `ResolvedPhase`, each with its place), `Anchor`, `PassError`;
+  - the `Pass` trait: `id`, `place`, `reads`, `writes`, `after`, `before`, `may_fail` (default `false`), and `run(&self, &mut S) -> Result<(), PassError>` over the place's state `S`.
+  - Run `cargo clippy --workspace --all-targets` before T010: no unused variant in the default build.
 - [ ] T008 [US1] In `passes.rs`, `admit(list) -> Result<Vec<&dyn Pass>, AdmissionError>` sorts the list stably and topologically over the data-model's constraints, with ties broken by list position. It refuses:
   - a cycle, naming the passes in it;
-  - a read satisfied only by a later-listed writer with no `after`;
+  - an `after` or `before` that cannot hold in a stable order;
+
+  Every resource counts as present at the start (research R3).
   - an unknown id in `after`;
   - a fixed point of another place.
 - [ ] T009 [US1] In `passes.rs`, `run_passes(ordered, state, failures)`. For each pass:
-  - snapshot the resources it writes (the state implements `Snapshot` per resource);
+  - when the pass declares `may_fail`, snapshot the resources it writes (the state implements `Snapshot` per resource);
   - call `run`;
-  - on `Err`, restore the snapshot, log one WARN (`pass failed; its changes are undone`) and push a `CatalogFailure { cataloger: pass id, reason: PassFailed }`.
+  - on `Err` from a pass that declared `may_fail`, restore the snapshot, log one WARN (`pass failed; its changes are undone`) and push a `CatalogFailure { cataloger: pass id, reason: PassFailed }`.
 - [ ] T010 [US1] Unit tests in `passes.rs`:
   - valid synthetic lists sort to their own order;
   - a pass listed before its writer is moved after it only when `after` declares it, and refused otherwise;
   - cycles, unknown ids and foreign fixed points are refused, each with its message;
   - a pass before and after each `FixedPoint` lands on that side;
-  - a failing pass's writes are undone and recorded.
+  - a pass reading a resource present at the start, with later writers, is admitted (U1);
+  - a failing pass that declares `may_fail` has its writes undone and is recorded;
+  - an error from a pass that did not declare it panics in debug builds;
+  - no built-in pass id equals a cataloger id.
 
 ## Phase 4: User Story 2 — the central reader function's passes move, documents do not change (P1)
 
@@ -71,12 +78,12 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
 
 - [ ] T011 [US2] `waybill-cli/src/scan_fs/package_db/entry_passes.rs`:
   - `EntryPassState`, holding the T003 fields, with `Snapshot` for each written resource;
-  - `ENTRY_PASSES`: the 11 steps in today's order, each a zero-sized `Pass` whose `run` calls the existing function unchanged, with `reads` and `writes` as T003 measured them.
-- [ ] T012 [US2] `package_db/mod.rs`: `read_all_with` builds `EntryPassState` from the values it already takes, calls `admit(ENTRY_PASSES)` (a failure is a bug: `expect` with the message, covered by T013) and `run_passes`, then reads back the entries, diagnostics and `cmake_fetches` and continues as today. Move one group per commit (Go, then de-duplication, then CMake), running the format goldens and T005's comparisons after each.
+  - `ENTRY_PASSES`: the 9 passes in today's order (research R5a: the two logs folded in), each a zero-sized `Pass` whose `run` calls the existing function unchanged, with `reads` and `writes` as T003 measured them.
+- [ ] T012 [US2] `package_db/mod.rs`: `read_all_with` builds `EntryPassState` from the values it already takes, calls `admit(ENTRY_PASSES)` (a failure is impossible by T013: `expect` with the message, FR-006) and `run_passes`, then reads back the entries, diagnostics and `cmake_fetches` and continues as today. Move one group per commit (Go, then de-duplication, then CMake), running the format goldens and T005's comparisons after each.
 - [ ] T013 [US2] Unit tests:
   - `admits_the_built_in_passes`;
   - `built_in_passes_sort_to_their_own_order`;
-  - `read_all_with` names none of the 11 functions, checked by an addition to `tests/cataloger_reachability.rs`, with a control from the base commit's direct calls.
+  - `read_all_with` names none of the 9 passes' functions, checked by an addition to `tests/cataloger_reachability.rs`, with a control from the base commit's direct calls.
 - [ ] T014 [US2] Integration tests: T005's baselines compare equal (SC-003).
 
 ## Phase 5: User Story 3 — a pass that cannot do its work is recorded (P2)
@@ -86,12 +93,12 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
   - `Loss::of(PassFailed) = Loss::Failure`;
   - every exhaustive match fixed, with each decision recorded in `measurements/missing-input.md`.
 - [ ] T016 [US3] Tests:
-  - SC-004: for each moved pass, the deselected-input baselines from T005 equal a tree with that input's files removed, apart from the deselection's own C255 and C256 records;
-  - SC-005: a test-only failing pass, appended to `ENTRY_PASSES` in a `#[cfg(test)]` list, makes C255 hold `pass-failed` in all three formats and completeness `unknown`, and leaves the entries as they were before it.
+  - SC-004: for each moved pass, the scan with its input deselected is byte-identical to its baseline saved at the base commit in T005 (not to a tree with files removed: the file tier reports a deselected reader's manifests, spec 1703 P1);
+  - SC-005: a test-only failing pass that declares `may_fail`, appended to `ENTRY_PASSES` in a `#[cfg(test)]` list, makes C255 hold `pass-failed` in all three formats and completeness `unknown`, and leaves the entries as they were before it.
 
 ## Phase 6: User Story 4 — the fixed points have names (P3)
 
-- [ ] T017 [US4] Document `FixedPoint` in `passes.rs` with the position of each in its place, and add a test that each is declared in exactly one place. The passes that sit around them move in parts 2 and 3.
+- [ ] T017 [US4] Document `FixedPoint` in `passes.rs` with the position of each in its place. Add tests that each belongs to exactly one place, and that a synthetic pass declared against one lands on its side while a fixed point of another place is refused. The end-to-end check is part 3's.
 
 ## Phase 7: Polish
 
@@ -102,6 +109,8 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
   - admission accepts a cycle;
   - admission accepts a foreign fixed point;
   - a failure is not rolled back;
+  - a snapshot is taken for a pass that did not declare `may_fail`, or not taken for one that did (checked by a counter in the test state);
+  - a pass id loses its `pass:` prefix;
   - a failure is not recorded;
   - `PassFailed` is mapped to `KnownGap`;
   - one Go pass's `reads` is dropped (must fail the self-sort test or a baseline).

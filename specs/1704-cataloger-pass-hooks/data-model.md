@@ -4,12 +4,13 @@
 
 | Field | Meaning |
 |---|---|
-| `id: PassId` | Unique within a place; `as_str()` is the wire id used in C255. |
-| `place: Place` | `Entries` (central reader function), `Components` (scan's outer function), or `Command` (scan command). Part 1 uses `Entries` only. |
+| `id: PassId` | Unique within a place, written `pass:<name>`; `as_str()` is the wire id used in C255, which never equals a cataloger id. |
+| `place: Place` | Part 1 defines `Entries` (the central reader function) only. `Components` and `Command` arrive with their passes in parts 2 and 3. |
 | `reads: &[Resource]` | Fields of the place's state it reads. |
 | `writes: &[Resource]` | Fields it writes. |
 | `after: &[Anchor]` | Explicit constraints: another `PassId` or a `FixedPoint`. |
 | `before: &[FixedPoint]` | Fixed points it must precede. |
+| `may_fail() -> bool` | Whether `run` can return an error. Default `false`; only such a pass's writes are snapshotted. |
 | `run(&mut State) -> Result<(), PassError>` | The work. |
 
 ## Resource (Entries place)
@@ -30,10 +31,12 @@ Ties are broken by list position.
 
 ## Admission refuses
 
+Every resource is present at the start, filled from the catalogers before any pass runs. A read is satisfied by the start or by any earlier writer.
+
 - A cycle.
-- A read satisfied only by a later-listed writer, with no `after` that orders it.
+- An `after` or `before` that cannot hold in a stable order.
 - An `after` naming an unknown pass, or a fixed point of another place.
 
 ## Failure
 
-`PassError { message }`. The dispatcher restores the written resources from a snapshot taken before `run`, logs one WARN, and records C255 `{"cataloger": <pass id>, "reason": "pass-failed"}`. `Loss::Failure`, so completeness is `unknown`.
+`PassError { message }`. For a pass that declares `may_fail`, the dispatcher restores the written resources from a snapshot taken before `run`, logs one WARN, and records C255 `{"cataloger": "pass:<name>", "reason": "pass-failed"}`. `Loss::Failure`, so completeness is `unknown`. An error from a pass that did not declare `may_fail` panics in debug builds.

@@ -66,11 +66,11 @@ When a pass's input cataloger was deselected (spec 1703), the pass runs on what 
 
 **Why this priority**: a silent skip produces a document that looks complete and isn't (Principle X). A deselection must not be reported twice or as a failure.
 
-**Independent Test**: deselect each pass's input cataloger and compare with a scan of the tree without that input. Force a pass to fail in a test build and check the record and the completeness verdict.
+**Independent Test**: deselect each pass's input cataloger, and compare with the same deselected scan saved at the base commit. Comparing with a tree whose files were removed would not work: the file tier reports a deselected reader's manifests as files (spec 1703, P1). Force a pass to fail in a test build, and check the record and the completeness verdict.
 
 **Acceptance Scenarios**:
 
-1. **Given** a pass whose input cataloger was deselected, **When** the scan runs, **Then** the pass runs, the document holds no new record, and the result equals the pass's result on a tree where that cataloger found nothing.
+1. **Given** a pass whose input cataloger was deselected, **When** the scan runs, **Then** the pass runs, the document holds no record beyond the deselection's own, and the documents are byte-identical to the same deselected scan before the pass moved.
 2. **Given** a pass that fails, **When** the scan runs, **Then** the failure is recorded in the document, and the completeness verdict reflects it as a failure does.
 
 ---
@@ -79,11 +79,11 @@ When a pass's input cataloger was deselected (spec 1703), the pass runs on what 
 
 A maintainer can see, and a pass can declare, the scan's fixed points by name: the closure's join, and the resolved phase. They are no longer positions in a function body.
 
-**Independent Test**: a pass declared to run before the resolved phase runs before the file tier; one declared after the closure's join sees the closure's components.
+**Independent Test** (this part): each fixed point is named once, belongs to one place, and the order check puts a synthetic pass on the side it declares. The end-to-end check, that a pass declared before the resolved phase runs before the file tier, belongs to part 3, when the scan command's passes move.
 
 **Acceptance Scenarios**:
 
-1. **Given** the two fixed points named in the interface, **When** a pass is declared relative to one, **Then** it runs on that side of it in every scan.
+1. **Given** the fixed points named in the interface, **When** a pass is declared relative to one, **Then** the order puts it on that side, and a fixed point of another place is refused.
 
 ### Edge Cases
 
@@ -115,9 +115,9 @@ A maintainer can see, and a pass can declare, the scan's fixed points by name: t
   - where it runs, relative to catalogers, other passes and the named fixed points.
 
   It MUST have one run function.
-- **FR-006**: Pass order MUST be derived from the declarations. Registration MUST refuse a cycle, and a pass ordered before something it reads, with a message naming the passes involved. A built-in set that is refused MUST fail a test, not a scan.
+- **FR-006**: Pass order MUST be derived from the declarations. Registration MUST refuse a cycle, and a pass ordered before something it reads, with a message naming the passes involved. A built-in set that would be refused MUST fail a unit test. A scan treats admission of the built-in set as an impossible failure (a panic with the message), because the test guarantees it cannot happen.
 - **FR-007**: The closure's join and the resolved phase MUST be named fixed points that a pass can declare itself before or after.
-- **FR-008**: Passes MUST move onto the interface in slices that each keep every document byte-identical. The first slice is the passes that read one cataloger's output: the Go filters, `pants_go::enrich` and the CMake merge.
+- **FR-008**: Passes MUST move onto the interface in slices that each keep every document byte-identical. The first slice is every pass in the central reader function: the Go passes, the installed-database de-duplication and the CMake merge. `pants_go::enrich` runs in the scan's outer function, over resolved components, so it moves with that function in the second slice (FR-011).
 - **FR-009**: A pass whose input cataloger was deselected MUST run on what it has and add no record. A pass that fails MUST be recorded, as a failed cataloger is in C255 or in a record of its own, as FR-004's measurement decides. It MUST NOT be skipped without a record.
 - **FR-010**: No document, warning set or exit status may change: format goldens, corpus goldens and the existing suites stay byte-identical.
 - **FR-011**: If FR-001 to FR-004 show more than one change's worth, the work MUST be split by place before any code, the central reader function first, and the spec MUST say what is left.
@@ -125,10 +125,10 @@ A maintainer can see, and a pass can declare, the scan's fixed points by name: t
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: Every pass the measurement finds in the slice is declared on the interface, and none is called by name from the three function bodies.
+- **SC-001**: Every pass the measurement finds in the central reader function is declared on the interface, and that function calls none of them by name. The other two places follow in parts 2 and 3.
 - **SC-002**: A cycle and a misordered pass are each refused at registration in 100% of tested cases, with a message naming them.
 - **SC-003**: Every committed golden and corpus document is byte-identical, and so are the baselines saved at the base commit for the trees each moved pass affects.
-- **SC-004**: For each moved pass, deselecting its input cataloger gives the same document as a tree where that cataloger found nothing, plus only the deselection's own records.
+- **SC-004**: For each moved pass, the scan with its input cataloger deselected is byte-identical to the same scan at the base commit.
 - **SC-005**: A pass forced to fail is recorded in all three formats, and the verdict reflects it.
 - **SC-006**: Every mutation of the ordering, the refusal checks and the failure record is caught by a test.
 
@@ -144,3 +144,4 @@ A maintainer can see, and a pass can declare, the scan's fixed points by name: t
 - Changing what any pass does.
 - #1484 part 2 (per-target defaults; `--no-binary-scan` as a selection).
 - Moving the fact-to-field copies or the entry-order takes, unless FR-003 shows a pass needs it.
+- In this part: the passes of the scan's outer function (part 2, starting with `pants_go::enrich` and its re-walk when `pants_go` is deselected) and of the scan command (part 3, around the closure's join and the resolved phase).
