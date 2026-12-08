@@ -84,7 +84,7 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 5: After and polish
 
-- [ ] T017 Dispatch `job: evidence` at the branch head against `dee52f9a`. Write `measurements/after.md` with SC-001 to SC-004 per tree, held or failed, including googletest in the ROCm SDK and #1896's 10 programs.
+- [x] T017 Dispatch `job: evidence` at the branch head against `dee52f9a`. Write `measurements/after.md` with SC-001 to SC-004 per tree, held or failed, including googletest in the ROCm SDK and #1896's 10 programs.
 - [x] T018 Mutations in `measurements/mutations.md`, each caught by a test:
   - the rule applied to a library;
   - applied to an OS-owned file;
@@ -94,7 +94,7 @@ No source file under `waybill-cli/src` changes in this phase.
   - the `main`-evidence condition dropped (if adopted);
   - gated on `installed_tree`;
   - C226 counts not incremented.
-- [ ] T019 Docs: `docs/architecture/scanning.md`, `CHANGELOG.md`, CLAUDE.md's Recent Changes entry by hand.
+- [x] T019 Docs: `docs/architecture/scanning.md`, `CHANGELOG.md`, CLAUDE.md's Recent Changes entry by hand.
 - [ ] T020 The pre-PR gate through `scripts/gate.sh` with both `--expect` patterns. `git diff dee52f9a -- Cargo.lock '*/Cargo.toml'` must be empty.
 - [ ] T021 Open the PR: `Closes #1896` only if SC-001 to SC-004 hold, else `Refs`; golden changes listed with reasons; the attribution line. Get CI green, reading every job's conclusion.
 - [ ] T022 Corpus: `gh workflow run public-corpus.yml -f branch=1706-test-runner-evidence -f regen_goldens=true`. Check the `scanned commit:` line; every changed golden must be in `goldens.md`.
