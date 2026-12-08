@@ -17,7 +17,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":2,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":0,\\\"with_candidates\\\":5}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":5,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":0,\\\"with_candidates\\\":2}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -106,25 +106,19 @@
       "versionInfo": "0.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-PKGZYOQEHDS5MANN",
+      "SPDXID": "SPDXRef-Package-7ZW5BDHW3YTMLVE6",
       "annotations": [
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
         },
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"requirements.txt\"]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:waybill-fixture-a:waybill-fixture-a:3.13.\\\\*:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-a:waybill-fixture-a:3.13.\\\\*:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -154,6 +148,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt; no uv.lock / poetry.lock fallback\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}"
         }
       ],
@@ -161,13 +161,8 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:pypi/waybill-fixture-a@3.13.*",
+          "referenceLocator": "pkg:pypi/waybill-fixture-a",
           "referenceType": "purl"
-        },
-        {
-          "referenceCategory": "SECURITY",
-          "referenceLocator": "cpe:2.3:a:waybill-fixture-a:waybill-fixture-a:3.13.\\*:*:*:*:*:*:*:*",
-          "referenceType": "cpe23Type"
         }
       ],
       "filesAnalyzed": false,
@@ -175,7 +170,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-a",
       "supplier": "Organization: PyPI",
-      "versionInfo": "3.13.*"
+      "versionInfo": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-O2SDHCSSOSN45QHO",
@@ -317,25 +312,19 @@
       "versionInfo": "2.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-3EZ7BYH5WGIAWPDA",
+      "SPDXID": "SPDXRef-Package-MXQ3FONUWAEQPAHN",
       "annotations": [
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
         },
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"requirements.txt\"]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:waybill-fixture-d:waybill-fixture-d:1.\\\\*:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-d:waybill-fixture-d:1.\\\\*:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -365,6 +354,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt; no uv.lock / poetry.lock fallback\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}"
         }
       ],
@@ -372,13 +367,8 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:pypi/waybill-fixture-d@1.*",
+          "referenceLocator": "pkg:pypi/waybill-fixture-d",
           "referenceType": "purl"
-        },
-        {
-          "referenceCategory": "SECURITY",
-          "referenceLocator": "cpe:2.3:a:waybill-fixture-d:waybill-fixture-d:1.\\*:*:*:*:*:*:*:*",
-          "referenceType": "cpe23Type"
         }
       ],
       "filesAnalyzed": false,
@@ -386,28 +376,22 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-d",
       "supplier": "Organization: PyPI",
-      "versionInfo": "1.*"
+      "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-7CDGVRHBURGFNFXH",
+      "SPDXID": "SPDXRef-Package-Q226ADANT5UQNVM7",
       "annotations": [
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"design\"}"
         },
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"requirements.txt\"]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:waybill-fixture-e:waybill-fixture-e:1.0.\\\\*:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-e:waybill-fixture-e:1.0.\\\\*:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -437,6 +421,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-reason\",\"value\":\"no version specifier in requirements.txt; no uv.lock / poetry.lock fallback\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\".\\\"]\"}"
         }
       ],
@@ -444,13 +434,8 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:pypi/waybill-fixture-e@1.0.*",
+          "referenceLocator": "pkg:pypi/waybill-fixture-e",
           "referenceType": "purl"
-        },
-        {
-          "referenceCategory": "SECURITY",
-          "referenceLocator": "cpe:2.3:a:waybill-fixture-e:waybill-fixture-e:1.0.\\*:*:*:*:*:*:*:*",
-          "referenceType": "cpe23Type"
         }
       ],
       "filesAnalyzed": false,
@@ -458,7 +443,7 @@
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-e",
       "supplier": "Organization: PyPI",
-      "versionInfo": "1.0.*"
+      "versionInfo": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-T5NPMMSO5XJXLZFA",
@@ -607,12 +592,12 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-3EZ7BYH5WGIAWPDA",
+      "relatedSpdxElement": "SPDXRef-Package-7ZW5BDHW3YTMLVE6",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-7CDGVRHBURGFNFXH",
+      "relatedSpdxElement": "SPDXRef-Package-MXQ3FONUWAEQPAHN",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
@@ -622,7 +607,7 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-PKGZYOQEHDS5MANN",
+      "relatedSpdxElement": "SPDXRef-Package-Q226ADANT5UQNVM7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },

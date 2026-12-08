@@ -338,3 +338,99 @@ fn s1707_notes_other_os_tree() {
 fn s1707_control_tree_is_unchanged() {
     compare("control", control_tree);
 }
+
+// ---------------------------------------------------------------------
+// Assertions
+// ---------------------------------------------------------------------
+
+/// Every component, nested ones included: (name, version, purl, properties).
+fn components(cdx: &Value) -> Vec<(String, String, String, Vec<(String, String)>)> {
+    fn walk(v: &Value, out: &mut Vec<(String, String, String, Vec<(String, String)>)>) {
+        for c in v.as_array().into_iter().flatten() {
+            let props = c["properties"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|p| (p["name"].as_str().unwrap_or("").to_string(), p["value"].as_str().unwrap_or("").to_string()))
+                .collect();
+            out.push((
+                c["name"].as_str().unwrap_or("").to_string(),
+                c["version"].as_str().unwrap_or("").to_string(),
+                c["purl"].as_str().unwrap_or("").to_string(),
+                props,
+            ));
+            walk(&c["components"], out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(&cdx["components"], &mut out);
+    out
+}
+
+fn version_of(cdx: &Value, name: &str) -> String {
+    components(cdx).into_iter().find(|c| c.0 == name).unwrap_or_else(|| panic!("{name}")).1
+}
+
+/// The package URL of `name` in each format.
+fn purls(run: &Run, name: &str) -> [String; 3] {
+    let cdx = components(&run.cdx).into_iter().find(|c| c.0 == name).unwrap_or_else(|| panic!("{name}")).2;
+    let spdx = run.spdx["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == name)
+        .and_then(|p| p["externalRefs"].as_array())
+        .and_then(|r| r.iter().find(|r| r["referenceType"] == "purl"))
+        .and_then(|r| r["referenceLocator"].as_str())
+        .unwrap_or("")
+        .to_string();
+    let spdx3 = run.spdx3["@graph"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["name"] == name && e["type"] == "software_Package")
+        .and_then(|e| e["software_packageUrl"].as_str())
+        .unwrap_or("")
+        .to_string();
+    [cdx, spdx, spdx3]
+}
+
+/// SC-001: no emitted version contains `*` or starts with `=`.
+fn assert_no_wildcard_version(run: &Run) {
+    for (name, version, purl, _) in components(&run.cdx) {
+        assert!(!version.contains('*') && !version.starts_with('='), "{name}: version {version:?}");
+        assert!(!purl.contains('*'), "{name}: purl {purl}");
+    }
+}
+
+/// US1: a wildcard is not a version; `===` is not a pin; the range is kept.
+#[test]
+fn s1707_us1_a_wildcard_is_not_a_version() {
+    let (_dir, root) = tree(pins_tree);
+    let run = scan(&root);
+    assert_no_wildcard_version(&run);
+    for name in ["waybill-fixture-a", "waybill-fixture-d", "waybill-fixture-e", "waybill-fixture-b", "waybill-fixture-r"] {
+        assert_eq!(version_of(&run.cdx, name), "", "{name}");
+        let c = components(&run.cdx).into_iter().find(|c| c.0 == name).unwrap();
+        assert!(c.3.iter().any(|(k, _)| k == "waybill:requirement-ranges"), "{name} keeps its declared range");
+        for p in purls(&run, name) {
+            assert_eq!(p, format!("pkg:pypi/{name}"), "{name}");
+        }
+    }
+    assert_eq!(version_of(&run.cdx, "waybill-fixture-c"), "2.0");
+    assert_eq!(version_of(&run.cdx, "waybill-fixture-m"), "1.0", "a `*` in a marker is not the operand");
+}
+
+/// SC-004: both Python readers agree on which declarations are exact pins.
+#[test]
+fn s1707_us1_both_readers_agree_on_exact_pins() {
+    let (_d1, r1) = tree(pins_tree);
+    let (_d2, r2) = tree(pins_pyproject_tree);
+    let (req, py) = (scan(&r1), scan(&r2));
+    assert_no_wildcard_version(&py);
+    let pinned = |v: String| (v != "unresolved" && !v.is_empty()).then_some(v);
+    for d in DECLARATIONS {
+        let name = d.split(|c: char| "=<>!~ ".contains(c)).next().unwrap();
+        assert_eq!(pinned(version_of(&req.cdx, name)), pinned(version_of(&py.cdx, name)), "{d}");
+    }
+}

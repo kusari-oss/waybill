@@ -32,9 +32,9 @@ No file under `waybill-cli/src` changes in this phase.
 **Goal:** one exact-pin rule for every Python caller (FR-001 to FR-003).
 **Independent test:** `pins` and `pins_pyproject` baselines change only as data-model.md "After" says.
 
-- [ ] T005 [US1] In `waybill-cli/src/scan_fs/package_db/pip/requirements_txt.rs`, make `pinned_version_from` return `None` when the operand after `==` contains `*` or starts with `=`, in both of its branches (research R1). Add unit tests beside the existing ones for every row of data-model.md's exact-pin table, in both input forms: whole body (`name==3.13.*`) and constraint alone (`==3.13.*`). Also: an exact pin followed by a marker holding `*` (`waybill-fixture-m==1.0 ; platform_release == "5.*"`) keeps version `1.0` (spec Edge Cases).
-- [ ] T006 [US1] In `waybill-cli/src/scan_fs/package_db/pip/mod.rs:1382`, remove #1767's caller filter so the shared rule decides (FR-003). Keep the comment's pointer to #1767 and #1898.
-- [ ] T007 [US1] Regenerate the `pins` and `pins_pyproject` baselines. Check that the diff against T003 is exactly the predicted rows: `a`, `d` and `e` lose their version in `requirements.txt`, and nothing else changes in either tree. Add assertions to `waybill-cli/tests/wildcard_pins_note_os.rs`:
+- [x] T005 [US1] In `waybill-cli/src/scan_fs/package_db/pip/requirements_txt.rs`, make `pinned_version_from` return `None` when the operand after `==` contains `*` or starts with `=`, in both of its branches (research R1). Add unit tests beside the existing ones for every row of data-model.md's exact-pin table, in both input forms: whole body (`name==3.13.*`) and constraint alone (`==3.13.*`). Also: an exact pin followed by a marker holding `*` (`waybill-fixture-m==1.0 ; platform_release == "5.*"`) keeps version `1.0` (spec Edge Cases).
+- [x] T006 [US1] In `waybill-cli/src/scan_fs/package_db/pip/mod.rs:1382`, remove #1767's caller filter so the shared rule decides (FR-003). Keep the comment's pointer to #1767 and #1898.
+- [x] T007 [US1] Regenerate the `pins` and `pins_pyproject` baselines. Check that the diff against T003 is exactly the predicted rows: `a`, `d` and `e` lose their version in `requirements.txt`, and nothing else changes in either tree. Add assertions to `waybill-cli/tests/wildcard_pins_note_os.rs`:
   - no emitted version contains `*` or starts with `=` (SC-001);
   - the two readers agree on which declarations are pins (SC-004);
   - each wildcard keeps `waybill:requirement-ranges`.

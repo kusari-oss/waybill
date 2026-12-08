@@ -861,26 +861,37 @@ fn egg_fragment(url: &str) -> Option<String> {
     None
 }
 
-/// If the requirement has a single `==` pin (and no disjunction like
+/// If the requirement has a single exact `==` pin (and no disjunction like
 /// `==1.0 || ==2.0`, which pip doesn't support anyway), return that
 /// version string. Returns None for ranges.
+///
+/// The one rule for every caller (spec 1707, #1898), which passes either a
+/// whole requirement (`name==1.0`) or a constraint alone (`==1.0`). Under PEP
+/// 440 a `==` operand with `*` (`==3.13.*`) is a prefix match naming no
+/// single version, and `===` is arbitrary equality, not an `==` pin: neither
+/// is a version here.
 pub(crate) fn pinned_version_from(body: &str) -> Option<String> {
     // Drop any env marker first.
     let head = body.split_once(';').map(|x| x.0).unwrap_or(body);
     // Look for `==` as an exact operator. Ignore `!=` and `~=`.
     for part in head.split(',') {
         let p = part.trim();
-        if let Some(rest) = p.strip_prefix("==") {
-            return Some(rest.trim().to_string());
-        }
-        // `name == 1.0` form: find `==` after some whitespace.
-        if let Some(idx) = p.find("==") {
-            // Ensure it's an `==` operator, not a substring of `===` etc.
+        let operand = if let Some(rest) = p.strip_prefix("==") {
+            Some(rest)
+        } else if let Some(idx) = p.find("==") {
+            // `name == 1.0` form. `!=`, `<=`, `>=` and `~=` end in `=` and
+            // are skipped here, as is `===` (`before` would end in `=`).
             let before = &p[..idx];
-            let after = &p[idx + 2..];
-            if !before.ends_with('=') && !after.starts_with('=') {
-                return Some(after.trim().trim_start_matches(' ').to_string());
+            (!before.ends_with('=')).then(|| &p[idx + 2..])
+        } else {
+            None
+        };
+        if let Some(operand) = operand {
+            let version = operand.trim();
+            if version.starts_with('=') || version.contains('*') {
+                return None;
             }
+            return Some(version.to_string());
         }
     }
     None
@@ -898,6 +909,37 @@ mod tests {
         assert_eq!(entries[0].version, "2.31.0");
         assert_eq!(entries[0].range_spec, "requests==2.31.0");
         assert!(entries[0].source_type.is_none());
+    }
+
+    /// Spec 1707 (#1898): every declaration shape, in both forms the callers
+    /// pass (a whole requirement, and a constraint alone).
+    #[test]
+    fn s1707_only_an_exact_pin_is_a_version() {
+        let cases: [(&str, Option<&str>); 9] = [
+            ("==2.0", Some("2.0")),
+            ("== 2.0", Some("2.0")),
+            ("==3.13.*", None),
+            ("== 1.*", None),
+            ("==1.0.*,!=1.0.3", None),
+            ("===1.0", None),
+            (">=2,<3", None),
+            ("!=1.0", None),
+            ("==1.0 ; platform_release == \"5.*\"", Some("1.0")),
+        ];
+        for (constraint, want) in cases {
+            let want = want.map(str::to_string);
+            assert_eq!(pinned_version_from(constraint), want, "constraint {constraint:?}");
+            let whole = format!("waybill-fixture-x{constraint}");
+            assert_eq!(pinned_version_from(&whole), want, "requirement {whole:?}");
+        }
+    }
+
+    #[test]
+    fn s1707_requirements_txt_wildcard_is_versionless() {
+        let entries = parse_requirements_file_text("waybill-fixture-a==3.13.*\n");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].version, "");
+        assert_eq!(entries[0].range_spec, "waybill-fixture-a==3.13.*");
     }
 
     #[test]

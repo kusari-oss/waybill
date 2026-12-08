@@ -2,8 +2,7 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:pypi/waybill-fixture-a@3.13.*",
-      "cpe": "cpe:2.3:a:waybill-fixture-a:waybill-fixture-a:3.13.\\*:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:pypi/waybill-fixture-a",
       "evidence": {
         "identity": [
           {
@@ -27,10 +26,6 @@
       "name": "waybill-fixture-a",
       "properties": [
         {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:waybill-fixture-a:waybill-fixture-a:3.13.\\\\*:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-a:waybill-fixture-a:3.13.\\\\*:*:*:*:*:*:*:*\"]"
-        },
-        {
           "name": "waybill:source-files",
           "value": "[\"requirements.txt\"]"
         },
@@ -40,23 +35,26 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "source"
+          "value": "design"
         },
         {
           "name": "waybill:source-mechanism",
           "value": "pip-requirements-txt"
         },
         {
+          "name": "waybill:unresolved-reason",
+          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }
       ],
-      "purl": "pkg:pypi/waybill-fixture-a@3.13.*",
+      "purl": "pkg:pypi/waybill-fixture-a",
       "supplier": {
         "name": "PyPI"
       },
-      "type": "library",
-      "version": "3.13.*"
+      "type": "library"
     },
     {
       "bom-ref": "pkg:pypi/waybill-fixture-b",
@@ -171,8 +169,7 @@
       "version": "2.0"
     },
     {
-      "bom-ref": "pkg:pypi/waybill-fixture-d@1.*",
-      "cpe": "cpe:2.3:a:waybill-fixture-d:waybill-fixture-d:1.\\*:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:pypi/waybill-fixture-d",
       "evidence": {
         "identity": [
           {
@@ -196,10 +193,6 @@
       "name": "waybill-fixture-d",
       "properties": [
         {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:waybill-fixture-d:waybill-fixture-d:1.\\\\*:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-d:waybill-fixture-d:1.\\\\*:*:*:*:*:*:*:*\"]"
-        },
-        {
           "name": "waybill:source-files",
           "value": "[\"requirements.txt\"]"
         },
@@ -209,27 +202,29 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "source"
+          "value": "design"
         },
         {
           "name": "waybill:source-mechanism",
           "value": "pip-requirements-txt"
         },
         {
+          "name": "waybill:unresolved-reason",
+          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }
       ],
-      "purl": "pkg:pypi/waybill-fixture-d@1.*",
+      "purl": "pkg:pypi/waybill-fixture-d",
       "supplier": {
         "name": "PyPI"
       },
-      "type": "library",
-      "version": "1.*"
+      "type": "library"
     },
     {
-      "bom-ref": "pkg:pypi/waybill-fixture-e@1.0.*",
-      "cpe": "cpe:2.3:a:waybill-fixture-e:waybill-fixture-e:1.0.\\*:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:pypi/waybill-fixture-e",
       "evidence": {
         "identity": [
           {
@@ -253,10 +248,6 @@
       "name": "waybill-fixture-e",
       "properties": [
         {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:waybill-fixture-e:waybill-fixture-e:1.0.\\\\*:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-e:waybill-fixture-e:1.0.\\\\*:*:*:*:*:*:*:*\"]"
-        },
-        {
           "name": "waybill:source-files",
           "value": "[\"requirements.txt\"]"
         },
@@ -266,23 +257,26 @@
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "source"
+          "value": "design"
         },
         {
           "name": "waybill:source-mechanism",
           "value": "pip-requirements-txt"
         },
         {
+          "name": "waybill:unresolved-reason",
+          "value": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+        },
+        {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
         }
       ],
-      "purl": "pkg:pypi/waybill-fixture-e@1.0.*",
+      "purl": "pkg:pypi/waybill-fixture-e",
       "supplier": {
         "name": "PyPI"
       },
-      "type": "library",
-      "version": "1.0.*"
+      "type": "library"
     },
     {
       "bom-ref": "pkg:pypi/waybill-fixture-m@1.0",
@@ -401,11 +395,11 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:pypi/waybill-fixture-a@3.13.*",
+        "pkg:pypi/waybill-fixture-a",
         "pkg:pypi/waybill-fixture-b",
         "pkg:pypi/waybill-fixture-c@2.0",
-        "pkg:pypi/waybill-fixture-d@1.*",
-        "pkg:pypi/waybill-fixture-e@1.0.*",
+        "pkg:pypi/waybill-fixture-d",
+        "pkg:pypi/waybill-fixture-e",
         "pkg:pypi/waybill-fixture-m@1.0",
         "pkg:pypi/waybill-fixture-r"
       ]
@@ -413,11 +407,11 @@
     {
       "aggregate": "unknown",
       "dependencies": [
-        "pkg:pypi/waybill-fixture-a@3.13.*",
+        "pkg:pypi/waybill-fixture-a",
         "pkg:pypi/waybill-fixture-b",
         "pkg:pypi/waybill-fixture-c@2.0",
-        "pkg:pypi/waybill-fixture-d@1.*",
-        "pkg:pypi/waybill-fixture-e@1.0.*",
+        "pkg:pypi/waybill-fixture-d",
+        "pkg:pypi/waybill-fixture-e",
         "pkg:pypi/waybill-fixture-m@1.0",
         "pkg:pypi/waybill-fixture-r"
       ]
@@ -438,7 +432,7 @@
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "pkg:pypi/waybill-fixture-a@3.13.*"
+      "ref": "pkg:pypi/waybill-fixture-a"
     },
     {
       "dependsOn": [],
@@ -450,11 +444,11 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:pypi/waybill-fixture-d@1.*"
+      "ref": "pkg:pypi/waybill-fixture-d"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:pypi/waybill-fixture-e@1.0.*"
+      "ref": "pkg:pypi/waybill-fixture-e"
     },
     {
       "dependsOn": [],
@@ -466,11 +460,11 @@
     },
     {
       "dependsOn": [
-        "pkg:pypi/waybill-fixture-a@3.13.*",
+        "pkg:pypi/waybill-fixture-a",
         "pkg:pypi/waybill-fixture-b",
         "pkg:pypi/waybill-fixture-c@2.0",
-        "pkg:pypi/waybill-fixture-d@1.*",
-        "pkg:pypi/waybill-fixture-e@1.0.*",
+        "pkg:pypi/waybill-fixture-d",
+        "pkg:pypi/waybill-fixture-e",
         "pkg:pypi/waybill-fixture-m@1.0",
         "pkg:pypi/waybill-fixture-r"
       ],
@@ -516,7 +510,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":2,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":5}"
+        "value": "{\"addressable_without_cpe\":5,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":2}"
       },
       {
         "name": "waybill:os-release-missing-fields",
