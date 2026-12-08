@@ -109,7 +109,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 
 ### Functional Requirements
 
-- **FR-001**: When the standard directories and the binary's own RUNPATH/RPATH do not resolve a `DT_NEEDED` entry, it MUST resolve to the one shipped content whose own `DT_SONAME` equals it, counting identical copies as one. When none, or several different contents, do, it MUST stay unresolved, as today, with the reason (`not-shipped` or `ambiguous`) recorded.
+- **FR-001**: When the standard directories and the binary's own RUNPATH/RPATH do not resolve a `DT_NEEDED` entry, it MUST resolve to the one shipped content whose own `DT_SONAME` equals it, counting identical copies as one. When none, or several different contents, do, it MUST stay unresolved, as today. An `ambiguous` stand-in MUST say so on the component. A `not-shipped` stand-in keeps today's form, with no annotation, so external-library stand-ins stay byte-identical (FR-008). Both outcomes are counted in the scan's summary (FR-009).
 - **FR-002**: A resolved entry MUST give the same runtime edge as spec 1681's resolution, and MUST NOT leave a stand-in for that soname when every binary needing it is resolved.
 - **FR-003**: RUNPATH entries outside the scan root (absolute build-machine paths) MUST NOT be followed.
 - **FR-004**: Every static archive in the tree MUST be a file component with its SHA-256, path and an archive role. One that a package record lists MUST carry the same file-to-package edge as an ELF file the record lists.
@@ -118,8 +118,12 @@ A consumer finds a file shipped under several names, as separate copies with ide
 - **FR-007**: Every change MUST be identical in CycloneDX, SPDX 2.3 and SPDX 3.
 - **FR-008**: A tree with none of these shapes MUST be byte-identical.
 - **FR-009**: Counts MUST be recorded in a document-scope or log record, so the effect is observable: sonames resolved, sonames ambiguous, archives added and copies folded. The plan decides which record, by the native-fields audit (Principle V).
-- **FR-010**: Measurement on the SDK runs in the fixture repository's CI only. Tests use synthetic `waybill-fixture-*` ELF and archive fixtures.
+- **FR-010**: Measurement on the SDK runs on the local, sha256-verified copy (approved 2026-12-08) or in the fixture repository's CI. Only counts are committed. Tests use synthetic `waybill-fixture-*` ELF and archive fixtures.
 - **FR-011**: No new Cargo dependencies.
+- **FR-012**: Native-fields audit (Principle V):
+  - **Native fields:** archives and edges use native fields, namely the component type (`library`), hashes, and dependency relationships. Copies use the existing multi-path form.
+  - **The only `waybill:` addition** is `waybill:soname-resolution`, on ambiguous stand-ins, because no format has a field for why a dependency is unresolved.
+  - **Counts** go to the scan's log summary, not the document.
 
 ### Key Entities
 
@@ -133,7 +137,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 ### Measurable Outcomes
 
 - **SC-001**: On the ROCm SDK, the 11 shipped libraries have no stand-in, and the 25 binaries have an edge to the shipped file, unless a soname is measured ambiguous. Predicted before the run, then measured.
-- **SC-002**: On the ROCm SDK, all 822 static archives are components: 64 newly present, and 758 that become components and are linked to their records. Predicted, then measured.
+- **SC-002**: On the ROCm SDK, all 822 static archives are components: 64 newly present, and 758 that become components. Each listed archive whose records meet spec 1705's single-version rule gets an edge to its package. The number with an edge is predicted, then measured.
 - **SC-003**: On the ROCm SDK, the 79 components sharing 36 hashes become 36.
 - **SC-004**: Genuinely external libraries (the 13 not shipped) are unchanged.
 - **SC-005**: Committed goldens: only predicted documents change (any corpus target shipping static archives, stand-ins or copies), with the change predicted per file before regenerating.

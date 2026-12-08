@@ -25,15 +25,16 @@
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T003 Write `waybill-cli/tests/shipped_binaries_complete.rs`: a scan harness (copied from `tests/wildcard_pins_note_os.rs`) comparing all three formats to baselines under `tests/fixtures/shipped_binaries_complete/`, with update switch `WAYBILL_UPDATE_SHIPPED_BINARIES_COMPLETE`. Add an ELF builder with `DT_NEEDED`, `DT_SONAME` and `DT_RUNPATH`: extend `tests/common/installed_lib.rs` if its builders lack `DT_SONAME`. Add a minimal `ar` builder (`!<arch>\n` plus one member). These trees:
+- [ ] T003 Write `waybill-cli/tests/shipped_binaries_complete.rs`: a scan harness (copied from `tests/wildcard_pins_note_os.rs`) comparing all three formats to baselines under `tests/fixtures/shipped_binaries_complete/`, with update switch `WAYBILL_UPDATE_SHIPPED_BINARIES_COMPLETE`. Build ELF files with `common::installed_lib::elf_with_dynamic(e_type, soname, needed, runpath, rodata)`, which already writes `DT_SONAME`, `DT_NEEDED` and `DT_RUNPATH`. Add a minimal `ar` builder (`!<arch>\n` plus one member). These trees:
   - `soname`: a tool whose RUNPATH misses `libwaybill-fixture.so.1`, with the library under `lib/sub/` declaring that `DT_SONAME`;
   - `soname_ambiguous`: two different files declaring one soname;
   - `soname_external`: a needed soname no file declares;
   - `soname_runpath_ok`: RUNPATH finds the library (control);
   - `soname_build_runpath`: a `/home/runner/…` RUNPATH;
   - `soname_copies`: the library shipped as three identical copies, all declaring the soname;
-  - `archives`: one unlisted archive, one listed by a synthetic CMake exported-targets record (spec 1532's shape), and an empty `!<arch>\n` file;
-  - `copies_one_dir`, `copies_two_dirs`, `copy_and_symlink`;
+  - `archives`: one unlisted archive, one listed by a synthetic CMake exported-targets record (spec 1532's shape), an empty `!<arch>\n` file, and a thin archive (`!<thin>\n`);
+  - `archive_in_tar`: a `.tar` (opened by spec 1683) holding an `ar` member;
+  - `copies_one_dir` (one copy with a different file mode), `copies_two_dirs`, `copy_and_symlink`;
   - `control`: none of the shapes.
 - [ ] T004 Predict each tree's base output in `specs/1709-shipped-binaries-complete/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
 
@@ -51,7 +52,7 @@
 
   Then check that spec 1705's file-to-package pass gives a listed archive its edge (research R3).
 - [ ] T007 [US2] Add C10's `ar` value to `docs/reference/sbom-format-mapping.md`. Update the parity extractors if C10's values are enumerated anywhere.
-- [ ] T008 [US2] Regenerate the `archives` baselines. The diff must be exactly the archive components (and the listed one's edge), with `control` unchanged. Assert in all three formats: type and purpose, hash, class `ar`, the listed archive's edge, and no contents read.
+- [ ] T008 [US2] Regenerate the `archives` and `archive_in_tar` baselines (the nested one under `<archive>!/<member>`, spec US2 scenario 4; the thin and empty archives are still components). The diff must be exactly the archive components (and the listed one's edge), with `control` unchanged. Assert in all three formats: type and purpose, hash, class `ar`, the listed archive's edge, and no contents read.
 
 ## Phase 4: User Story 3, one file, one component (P2)
 
