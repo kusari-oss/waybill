@@ -99,7 +99,7 @@
 
   A mutation that does not compile counts as caught, with a note. Every other mutation must make a test fail.
 - [x] T015 [P] CHANGELOG entry under `[Unreleased]` (Added), and the CLAUDE.md "Recent Changes" entry written by hand.
-- [ ] T016 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
+- [x] T016 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T017 Open the PR. Cite the probe (245 of 245 valid as 1.7, with its controls), the 11 trees, the inputs, the constitution amendment and the mutation results.
 - [ ] T018 Corpus run (`gh workflow run public-corpus.yml -f branch=1708-cyclonedx-1-7 -f regen_goldens=true`). Check the `scanned commit:` line, and that every golden is byte-identical (SC-002).
 
