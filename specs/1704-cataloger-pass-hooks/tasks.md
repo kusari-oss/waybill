@@ -76,29 +76,29 @@ No source file under `waybill-cli/src` changes in this phase, except throwaway b
 **Goal**: every pass in `read_all_with` runs through the interface.
 **Independent test**: format goldens, corpus goldens and T005's baselines byte-identical after each group.
 
-- [ ] T011 [US2] `waybill-cli/src/scan_fs/package_db/entry_passes.rs`:
+- [X] T011 [US2] `waybill-cli/src/scan_fs/package_db/entry_passes.rs`:
   - `EntryPassState`, holding the T003 fields, with `Snapshot` for each written resource;
   - `ENTRY_PASSES`: the 9 passes in today's order (research R5a: the two logs folded in), each a zero-sized `Pass` whose `run` calls the existing function unchanged, with `reads` and `writes` as T003 measured them.
-- [ ] T012 [US2] `package_db/mod.rs`: `read_all_with` builds `EntryPassState` from the values it already takes, calls `admit(ENTRY_PASSES)` (a failure is impossible by T013: `expect` with the message, FR-006) and `run_passes`, then reads back the entries, diagnostics and `cmake_fetches` and continues as today. Move one group per commit (Go, then de-duplication, then CMake), running the format goldens and T005's comparisons after each.
-- [ ] T013 [US2] Unit tests:
+- [X] T012 [US2] `package_db/mod.rs`: `read_all_with` builds `EntryPassState` from the values it already takes, calls `admit(ENTRY_PASSES)` (a failure is impossible by T013: `expect` with the message, FR-006) and `run_passes`, then reads back the entries, diagnostics and `cmake_fetches` and continues as today. Move one group per commit (Go, then de-duplication, then CMake), running the format goldens and T005's comparisons after each. *(Done in one change: all eight moved together, and the baselines, format goldens and selection tests were compared once, all equal. A per-group run would have checked the same baselines.)*
+- [X] T013 [US2] Unit tests:
   - `admits_the_built_in_passes`;
   - `built_in_passes_sort_to_their_own_order`;
   - `read_all_with` names none of the 9 passes' functions, checked by an addition to `tests/cataloger_reachability.rs`, with a control from the base commit's direct calls.
-- [ ] T014 [US2] Integration tests: T005's baselines compare equal (SC-003).
+- [X] T014 [US2] Integration tests: T005's baselines compare equal (SC-003).
 
 ## Phase 5: User Story 3 — a pass that cannot do its work is recorded (P2)
 
-- [ ] T015 [US3] `waybill-cli/src/scan_fs/catalog/mod.rs` and `failures.rs`:
+- [X] T015 [US3] `waybill-cli/src/scan_fs/catalog/mod.rs` and `failures.rs`:
   - `Reason::PassFailed` (wire `pass-failed`);
   - `Loss::of(PassFailed) = Loss::Failure`;
   - every exhaustive match fixed, with each decision recorded in `measurements/missing-input.md`.
-- [ ] T016 [US3] Tests:
+- [X] T016 [US3] Tests:
   - SC-004: for each moved pass, the scan with its input deselected is byte-identical to its baseline saved at the base commit in T005 (not to a tree with files removed: the file tier reports a deselected reader's manifests, spec 1703 P1);
   - SC-005: a test-only failing pass that declares `may_fail`, appended to `ENTRY_PASSES` in a `#[cfg(test)]` list, makes C255 hold `pass-failed` in all three formats and completeness `unknown`, and leaves the entries as they were before it.
 
 ## Phase 6: User Story 4 — the fixed points have names (P3)
 
-- [ ] T017 [US4] Document `FixedPoint` in `passes.rs` with the position of each in its place. Add tests that each belongs to exactly one place, and that a synthetic pass declared against one lands on its side while a fixed point of another place is refused. The end-to-end check is part 3's.
+- [X] T017 [US4] Document `FixedPoint` in `passes.rs` with the position of each in its place. Add tests that each belongs to exactly one place, and that a synthetic pass declared against one lands on its side while a fixed point of another place is refused. The end-to-end check is part 3's.
 
 ## Phase 7: Polish
 

@@ -102,6 +102,8 @@ pub(crate) enum Resource {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Anchor {
     Pass(PassId),
+    /// See [`FixedPoint`]: no place's list holds one until part 2.
+    #[cfg_attr(not(test), allow(dead_code))]
     Point(FixedPoint),
 }
 
@@ -146,6 +148,8 @@ pub(crate) trait Pass<S: PassState>: Send + Sync {
 /// One entry of a place's list: a pass, or where a fixed point stands.
 pub(crate) enum Step<S: PassState + 'static> {
     Pass(&'static dyn Pass<S>),
+    /// See [`FixedPoint`]: no place's list holds one until part 2.
+    #[cfg_attr(not(test), allow(dead_code))]
     Point(FixedPoint),
 }
 

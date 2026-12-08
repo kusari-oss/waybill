@@ -38,4 +38,11 @@ Deselecting `pants_go` does not stop its enrichment: with no BUILD-file list, `e
 
 ## Exhaustive matches the new reason touches (T015)
 
-Recorded when T015 runs.
+`Reason::PassFailed` was added. The compiler listed every exhaustive match on `Reason` that had to decide:
+- `Reason::wire` gives `pass-failed`;
+- `failures::Loss::of` gives `Loss::Failure`: what the pass would have done is unknown.
+
+Every match on `Loss` is unchanged, because the new reason maps to an existing class:
+- `root_selector::unseen_project` treats it as a failure, so anywhere;
+- `compositions::root_loss` gives `unknown`;
+- `scan_cmd::lost_reader_status` counts it as lost.
