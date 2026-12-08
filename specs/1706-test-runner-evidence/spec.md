@@ -109,8 +109,8 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
 - **FR-010**: Spec 1705's every-copy rule MUST NOT change. googletest in the ROCm SDK becomes test only through it, and only if this feature scopes its last runtime containers.
 - **FR-011**: Documents of trees with no test-framework evidence MUST be byte-identical, and every corpus golden that changes MUST be predicted with its reason before regeneration.
 - **FR-012**: Zero new Cargo dependencies.
-- **FR-014**: The rule MUST NOT apply to a file an OS package database (dpkg, rpm, apk, alpm, opkg) owns, as spec 1533's rules do not; such files are counted in C226 as `owned-by-os-package`.
 - **FR-013**: The rule MUST apply wherever the binary tier reads a program, including `--path` scans not recognised as installed trees (spec 1533 FR-015 gates only its path and name rules). The evidence is the file's own, so no layout condition is added. Every source-tree corpus golden that changes MUST be predicted with its reason.
+- **FR-014**: The rule MUST NOT apply to a file an OS package database (dpkg, rpm, apk, alpm, opkg) owns, as spec 1533's rules do not; such files are counted in C226 as `owned-by-os-package`.
 
 ### Key Entities
 
