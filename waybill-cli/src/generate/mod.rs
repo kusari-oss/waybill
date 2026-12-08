@@ -86,6 +86,9 @@ pub struct ScanArtifacts<'a> {
     /// `None` preserves the pre-m221 defaults per FR-009: CDX
     /// `metadata.version: 1` and no SPDX annotation.
     pub sbom_version: Option<waybill_common::types::SbomVersion>,
+    /// Spec 1708: the CycloneDX `specVersion` written (1.6 unless asked).
+    /// SPDX formats ignore it.
+    pub cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion,
     /// Milestone 839 (FR-017a) — set when the enrichment phase
     /// completed in a degraded state. Value is
     /// `<mode>[,<mode>…];unenriched=<n>`; `None` on a clean scan, which

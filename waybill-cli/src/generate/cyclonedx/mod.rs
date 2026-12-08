@@ -1,4 +1,4 @@
-//! CycloneDX 1.6 JSON serializer.
+//! CycloneDX JSON serializer: 1.6 by default, 1.7 on request (spec 1708).
 //!
 //! Existing build logic lives in the per-section modules
 //! ([`builder`], [`metadata`], [`evidence`], [`compositions`],
@@ -26,7 +26,31 @@ use anyhow::Context;
 use super::{EmittedArtifact, OutputConfig, SbomSerializer, ScanArtifacts};
 use builder::{CycloneDxBuilder, CycloneDxConfig};
 
-/// CycloneDX 1.6 JSON serializer.
+/// The CycloneDX specification version a document is written as (spec
+/// 1708). 1.6 is the default; 1.7 is emitted on request. Every document
+/// waybill writes is valid as either (`specs/1708-cyclonedx-1-7/
+/// measurements/probe.md`), so only `specVersion` depends on it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum CycloneDxVersion {
+    #[default]
+    #[value(name = "1.6")]
+    V1_6,
+    #[value(name = "1.7")]
+    V1_7,
+}
+
+impl CycloneDxVersion {
+    /// The document's `specVersion`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::V1_6 => "1.6",
+            Self::V1_7 => "1.7",
+        }
+    }
+}
+
+
+/// CycloneDX JSON serializer (spec version from `ScanArtifacts::cyclonedx_version`).
 ///
 /// Delegates unchanged to [`CycloneDxBuilder`] and
 /// `serde_json::to_string_pretty`; byte-for-byte identical to
@@ -62,6 +86,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             // pre-m221 hardcoded 1 (FR-009 byte-identity).
             sbom_version: scan.sbom_version,
             enrichment_degraded: scan.enrichment_degraded.map(str::to_string),
+            version: scan.cyclonedx_version,
         };
         let builder = CycloneDxBuilder::new(cdx_config)
             .with_os_release_missing_fields(scan.os_release_missing_fields.to_vec())
@@ -259,5 +284,24 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             relative_path: PathBuf::from(self.default_filename()),
             bytes: json_str.into_bytes(),
         }])
+    }
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1708_version_tests {
+    use super::CycloneDxVersion;
+    use clap::ValueEnum;
+
+    #[test]
+    fn s1708_versions_parse_and_print() {
+        assert_eq!(CycloneDxVersion::default(), CycloneDxVersion::V1_6);
+        for (text, v) in [("1.6", CycloneDxVersion::V1_6), ("1.7", CycloneDxVersion::V1_7)] {
+            assert_eq!(CycloneDxVersion::from_str(text, false).unwrap(), v);
+            assert_eq!(v.as_str(), text);
+        }
+        for bad in ["1.5", "1.8", "17", "v1.7", ""] {
+            assert!(CycloneDxVersion::from_str(bad, false).is_err(), "{bad:?}");
+        }
     }
 }

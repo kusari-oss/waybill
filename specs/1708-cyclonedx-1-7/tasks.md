@@ -12,7 +12,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Vendor the CycloneDX 1.7 schemas from `https://raw.githubusercontent.com/CycloneDX/specification/1.7/schema/` into `waybill-cli/tests/fixtures/schemas/`:
+- [x] T001 Vendor the CycloneDX 1.7 schemas from `https://raw.githubusercontent.com/CycloneDX/specification/1.7/schema/` into `waybill-cli/tests/fixtures/schemas/`:
   - `bom-1.7.schema.json` as `cyclonedx-1.7.json`;
   - `cryptography-defs.schema.json` as is.
 
@@ -20,26 +20,26 @@
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Add `CycloneDxVersion { V1_6, V1_7 }` (default `V1_6`) to `waybill-cli/src/generate/cyclonedx/mod.rs`, with:
+- [x] T002 Add `CycloneDxVersion { V1_6, V1_7 }` (default `V1_6`) to `waybill-cli/src/generate/cyclonedx/mod.rs`, with:
   - `as_str()` → `"1.6"` / `"1.7"`;
   - `clap::ValueEnum`, with `#[value(name = "1.6")]` / `#[value(name = "1.7")]`;
   - unit tests for `as_str` and parsing, including that `1.5` is refused.
-- [ ] T003 Thread the version into the builder:
+- [x] T003 Thread the version into the builder:
   - `CycloneDxConfig.version` (`waybill-cli/src/generate/cyclonedx/builder.rs`), default `V1_6`, written as `"specVersion": config.version.as_str()`;
   - `ScanArtifacts.cyclonedx_version` (`waybill-cli/src/generate/mod.rs`), passed by `generate/cyclonedx/mod.rs::serialize`;
   - every existing `CycloneDxConfig { … }` and `ScanArtifacts { … }` literal set to `V1_6`.
 
   The existing builder test asserting `"1.6"` stays. Build, and confirm `tests/cdx_regression.rs` and `tests/spdx_regression.rs` are unchanged.
-- [ ] T004 Add `cdx17_validator()` and `cdx17_validation_errors()` to `waybill-cli/tests/common/cdx_schema.rs`. They use the same retriever, extended to serve the vendored `cryptography-defs.schema.json`, and keep the SPDX stub and real JSF. Keep `cdx_validator()` (1.6) unchanged.
+- [x] T004 Add `cdx17_validator()` and `cdx17_validation_errors()` to `waybill-cli/tests/common/cdx_schema.rs`. They use the same retriever, extended to serve the vendored `cryptography-defs.schema.json`, and keep the SPDX stub and real JSF. Keep `cdx_validator()` (1.6) unchanged.
 
 ## Phase 3: User Story 1, produce a 1.7 document (P1)
 
 **Goal:** `--cyclonedx-version 1.7` and `WAYBILL_CYCLONEDX_VERSION=1.7` give schema-valid 1.7 documents, equal to 1.6 apart from `specVersion` (FR-001, FR-002, FR-004).
 **Independent test:** `tests/cyclonedx_1_7.rs`.
 
-- [ ] T005 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, add `--cyclonedx-version` (`env = "WAYBILL_CYCLONEDX_VERSION"`, `value_enum`, default `1.6`) to `ScanArgs`, and set `ScanArtifacts.cyclonedx_version` from it. Each `--split` document inherits it through `ScanArtifacts::narrow` (research R2), so `generate/split.rs` needs no change. Verify that by test, not by reading.
-- [ ] T006 [US1] In `waybill-cli/src/cli/generate.rs`, add the same flag to `GenerateArgs`, and set `CycloneDxConfig.version` at `cli/generate.rs:178`.
-- [ ] T007 [US1] Write `waybill-cli/tests/cyclonedx_1_7.rs`:
+- [x] T005 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, add `--cyclonedx-version` (`env = "WAYBILL_CYCLONEDX_VERSION"`, `value_enum`, default `1.6`) to `ScanArgs`, and set `ScanArtifacts.cyclonedx_version` from it. Each `--split` document inherits it through `ScanArtifacts::narrow` (research R2), so `generate/split.rs` needs no change. Verify that by test, not by reading.
+- [x] T006 [US1] In `waybill-cli/src/cli/generate.rs`, add the same flag to `GenerateArgs`, and set `CycloneDxConfig.version` at `cli/generate.rs:178`.
+- [x] T007 [US1] Write `waybill-cli/tests/cyclonedx_1_7.rs`:
   - **The 11 format trees** of `tests/cdx_regression.rs` (apk, bazel, cargo, cmake, deb, gem, golang, maven, npm, pip, rpm, using the same fixture paths and flags), each scanned at 1.6 and at 1.7. Assert three things: `specVersion` is `"1.7"`; the 1.7 document has no `cdx17_validation_errors`; and the two documents are equal once `specVersion` and `serialNumber` (random on every scan, measured) are set aside. `metadata.timestamp` is pinned by `WAYBILL_FIXED_TIMESTAMP` and must be equal, not set aside.
   - **The environment variable** gives the same document as the flag, and the flag wins when both are set.
   - **`--split`** at 1.7: every CycloneDX document it writes is 1.7.
@@ -52,7 +52,7 @@
 **Goal:** byte-identity at 1.6 and with no setting (FR-003).
 **Independent test:** every committed golden is unchanged.
 
-- [ ] T008 [US2] Prediction in `specs/1708-cyclonedx-1-7/measurements/after.md`, written before running: no committed file under `waybill-cli/tests/fixtures/` changes. Run the golden suites with no update switch set (`cdx_regression`, `spdx_regression`, `spdx3_regression` and the per-spec baseline tests), confirm `git status --short -- waybill-cli/tests/fixtures` lists only T001's schema files, and record the result.
+- [x] T008 [US2] Prediction in `specs/1708-cyclonedx-1-7/measurements/after.md`, written before running: no committed file under `waybill-cli/tests/fixtures/` changes. Run the golden suites with no update switch set (`cdx_regression`, `spdx_regression`, `spdx3_regression` and the per-spec baseline tests), confirm `git status --short -- waybill-cli/tests/fixtures` lists only T001's schema files, and record the result.
 
 ## Phase 5: User Story 3, 1.7 is accepted as input (P2)
 

@@ -957,6 +957,18 @@ pub struct ScanArgs {
     #[arg(long = "sbom-version", value_name = "N")]
     pub sbom_version: Option<waybill_common::types::SbomVersion>,
 
+    /// Spec 1708: the CycloneDX specification version written, `1.6` (the
+    /// default) or `1.7`. Only `specVersion` differs between the two; every
+    /// document waybill writes is valid as either. SPDX output ignores it.
+    #[arg(
+        long = "cyclonedx-version",
+        value_name = "VERSION",
+        value_enum,
+        env = "WAYBILL_CYCLONEDX_VERSION",
+        default_value = "1.6"
+    )]
+    pub cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion,
+
     /// Milestone 215/219 — split monorepo SBOM into per-workspace-
     /// member OR per-directory sub-SBOMs.
     ///
@@ -997,7 +1009,7 @@ pub struct ScanArgs {
     /// Duplicates are ignored silently. Default: `cyclonedx-json`.
     ///
     /// Registered formats:
-    /// - `cyclonedx-json` — CycloneDX 1.6 JSON (default filename
+    /// - `cyclonedx-json` — CycloneDX JSON, 1.6 or 1.7 per `--cyclonedx-version` (default filename
     ///   `waybill.cdx.json`).
     /// - `spdx-2.3-json` — SPDX 2.3 JSON (default filename
     ///   `waybill.spdx.json`).
@@ -6386,6 +6398,7 @@ pub async fn execute(
         // `None` when `--sbom-version` is unset (byte-identity path
         // per FR-009).
         sbom_version: args.sbom_version,
+        cyclonedx_version: args.cyclonedx_version,
         enrichment_degraded: enrichment_degraded.as_deref(),
         scope_mode: if effective_include_declared_deps {
             crate::generate::ScopeMode::Manifest
@@ -9425,6 +9438,7 @@ mod tests {
     ) -> ScanArgs {
         ScanArgs {
             path: Some(PathBuf::from(".")),
+            cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
             nix_eval: false,
             nix_eval_system: None,
             nix_eval_timeout_secs: None,

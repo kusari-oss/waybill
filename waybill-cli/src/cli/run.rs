@@ -54,6 +54,18 @@ pub struct RunArgs {
     #[arg(long, default_value = "waybill.cdx.json")]
     pub sbom_output: PathBuf,
 
+    /// Spec 1708: the CycloneDX specification version written, `1.6` (the
+    /// default) or `1.7`. Only `specVersion` differs between the two; every
+    /// document waybill writes is valid as either. SPDX output ignores it.
+    #[arg(
+        long = "cyclonedx-version",
+        value_name = "VERSION",
+        value_enum,
+        env = "WAYBILL_CYCLONEDX_VERSION",
+        default_value = "1.6"
+    )]
+    pub cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion,
+
     /// Attestation output path
     #[arg(long, default_value = "waybill.attestation.json")]
     pub attestation_output: PathBuf,
@@ -547,6 +559,7 @@ pub async fn execute(args: RunArgs) -> anyhow::Result<()> {
     let generate_args = GenerateArgs {
         attestation_file: args.attestation_output.clone(),
         format: args.format.clone(),
+        cyclonedx_version: args.cyclonedx_version,
         output: args.sbom_output.clone(),
         scope: if args.include_source_files {
             SbomScope::Source

@@ -32,6 +32,18 @@ pub struct GenerateArgs {
     #[arg(long, default_value = "waybill.cdx.json")]
     pub output: PathBuf,
 
+    /// Spec 1708: the CycloneDX specification version written, `1.6` (the
+    /// default) or `1.7`. Only `specVersion` differs between the two; every
+    /// document waybill writes is valid as either. SPDX output ignores it.
+    #[arg(
+        long = "cyclonedx-version",
+        value_name = "VERSION",
+        value_enum,
+        env = "WAYBILL_CYCLONEDX_VERSION",
+        default_value = "1.6"
+    )]
+    pub cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion,
+
     /// What to include: packages (default) or source (packages + source files)
     #[arg(long, value_enum, default_value = "packages")]
     pub scope: SbomScope,
@@ -192,6 +204,7 @@ pub async fn execute(args: GenerateArgs, offline: bool) -> anyhow::Result<()> {
         // subcommand, thread it through here.
         sbom_version: None,
         enrichment_degraded: None,
+        version: args.cyclonedx_version,
     };
     let builder = CycloneDxBuilder::new(cdx_config)
         // Milestone 073 — propagate manual identifier flags to the

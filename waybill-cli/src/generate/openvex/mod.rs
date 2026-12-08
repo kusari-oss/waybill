@@ -664,6 +664,7 @@ pub(crate) mod tests {
             scan_roots: Vec::new(),
             // Milestone 221 US4 — test default preserves pre-m221 behavior.
             sbom_version: None,
+            cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
             enrichment_degraded: None,
             scope_mode: crate::generate::ScopeMode::Artifact,
             source_document_binding: None,

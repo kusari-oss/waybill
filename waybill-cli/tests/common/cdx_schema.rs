@@ -31,6 +31,16 @@ pub fn cdx_schema_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/cyclonedx-1.6.json")
 }
 
+/// Spec 1708: the vendored CycloneDX 1.7 schema (`specs/1708-cyclonedx-1-7/
+/// measurements/schemas.md` records its source and checksum).
+pub fn cdx17_schema_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/cyclonedx-1.7.json")
+}
+
+pub fn cryptography_defs_schema_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/cryptography-defs.schema.json")
+}
+
 pub fn jsf_schema_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/jsf-0.82.schema.json")
 }
@@ -53,6 +63,11 @@ impl jsonschema::Retrieve for CdxRefRetriever {
         }
         if s.ends_with("jsf-0.82.schema.json") {
             let raw = std::fs::read_to_string(jsf_schema_path())?;
+            return Ok(serde_json::from_str(&raw)?);
+        }
+        // Spec 1708: CycloneDX 1.7 also references this one.
+        if s.ends_with("cryptography-defs.schema.json") {
+            let raw = std::fs::read_to_string(cryptography_defs_schema_path())?;
             return Ok(serde_json::from_str(&raw)?);
         }
         Err(format!("unexpected external schema reference: {s}").into())
@@ -86,6 +101,30 @@ pub fn cdx_validator() -> &'static jsonschema::Validator {
 /// Empty vec == valid.
 pub fn cdx_validation_errors(doc: &serde_json::Value) -> Vec<String> {
     cdx_validator()
+        .iter_errors(doc)
+        .map(|e| format!("{}: {e}", e.instance_path()))
+        .collect()
+}
+
+/// Spec 1708: the CycloneDX 1.7 validator, with the same reference handling
+/// as 1.6 plus `cryptography-defs.schema.json`. The 1.7 schema types
+/// `specVersion` as any string, so callers assert its value themselves.
+pub fn cdx17_validator() -> &'static jsonschema::Validator {
+    static CELL: OnceLock<jsonschema::Validator> = OnceLock::new();
+    CELL.get_or_init(|| {
+        let raw = std::fs::read_to_string(cdx17_schema_path()).expect("read CDX 1.7 schema");
+        let schema: serde_json::Value = serde_json::from_str(&raw).expect("parse CDX 1.7 schema");
+        jsonschema::options()
+            .with_retriever(CdxRefRetriever)
+            .should_validate_formats(true)
+            .build(&schema)
+            .expect("compile CDX 1.7 schema")
+    })
+}
+
+/// Every CycloneDX 1.7 validation error, as a printable list. Empty == valid.
+pub fn cdx17_validation_errors(doc: &serde_json::Value) -> Vec<String> {
+    cdx17_validator()
         .iter_errors(doc)
         .map(|e| format!("{}: {e}", e.instance_path()))
         .collect()
