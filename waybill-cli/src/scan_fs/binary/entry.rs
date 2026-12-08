@@ -1188,40 +1188,49 @@ pub(super) fn note_package_to_entry(
         .map(|a| format!("?arch={a}"))
         .unwrap_or_default();
 
-    // v6 fix (conformance bug 1 / ELF-note ghosts): vendor namespace
-    // precedence is (1) the ELF note's own `distro` field when
-    // populated, then (2) the scan-wide `/etc/os-release` ID, then
-    // (3) a hardcoded default. Prior to this change, an unclaimed
-    // Fedora binary with no `distro` in its ELF note emitted
-    // `pkg:rpm/rpm/<name>@<ver>` — no OS context. Threading the
-    // os-release ID recovers the correct namespace for the fallback
-    // path.
-    let resolve_vendor = |note_distro: Option<&str>, default_fallback: &str| -> String {
-        let from_note = note_distro
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(|d| d.to_lowercase());
-        if let Some(d) = from_note {
-            return d;
-        }
-        if let Some(id) = os_release_id.filter(|s| !s.is_empty()) {
-            return id.to_lowercase();
-        }
-        default_fallback.to_string()
-    };
-    let append_distro_qualifier = |qualifiers: &mut String, vendor: &str| {
-        // Emit `distro=<vendor>-<VERSION_ID>` only when both halves
-        // are available. Mirrors the dpkg / rpm / apk package-db
-        // readers' qualifier shape.
-        if let Some(version_id) = os_release_version_id.filter(|s| !s.is_empty()) {
-            let prefix = if qualifiers.is_empty() { '?' } else { '&' };
-            qualifiers.push(prefix);
-            qualifiers.push_str("distro=");
-            qualifiers.push_str(vendor);
-            qualifiers.push('-');
-            qualifiers.push_str(version_id);
+    // Spec 1707 (#1891): the note names its OS with `os` (UAPI.8), or with
+    // the non-standard `distro` when `os` is absent. Otherwise the scan's
+    // `/etc/os-release` `ID`, then a per-type default (v6 fix: an unclaimed
+    // Fedora binary with no OS in its note was `pkg:rpm/rpm/...`).
+    fn present(v: Option<&str>) -> Option<&str> {
+        v.map(str::trim).filter(|s| !s.is_empty())
+    }
+    let note_os = present(note.os.as_deref()).or(present(note.distro.as_deref())).map(str::to_lowercase);
+    let os_release_id = present(os_release_id).map(str::to_lowercase);
+    let resolve_vendor = |default_fallback: &str, normalise: fn(&str) -> String| -> (String, bool) {
+        match (&note_os, &os_release_id) {
+            (Some(os), _) => (normalise(os), true),
+            (None, Some(id)) => (normalise(id), false),
+            (None, None) => (default_fallback.to_string(), false),
         }
     };
+    // The `distro=<vendor>-<version>` qualifier. When the note names its OS,
+    // the version is its `osVersion`, or the scan's `VERSION_ID` only when
+    // the scan's `ID` is the same OS (Q1, Q2). Otherwise, as before, the
+    // scan's `VERSION_ID`.
+    let note_os_version = present(note.os_version.as_deref());
+    let os_release_version_id = present(os_release_version_id);
+    let append_distro_qualifier =
+        |qualifiers: &mut String, vendor: &str, from_note: bool, normalise: fn(&str) -> String| {
+            let version = if from_note {
+                note_os_version.or_else(|| {
+                    os_release_id.as_deref().map(normalise).filter(|id| id == vendor).and(os_release_version_id)
+                })
+            } else {
+                os_release_version_id
+            };
+            if let Some(version_id) = version {
+                let prefix = if qualifiers.is_empty() { '?' } else { '&' };
+                qualifiers.push(prefix);
+                qualifiers.push_str("distro=");
+                qualifiers.push_str(vendor);
+                qualifiers.push('-');
+                qualifiers.push_str(version_id);
+            }
+        };
+    fn as_is(id: &str) -> String {
+        id.to_string()
+    }
 
     // purl-spec § Character encoding: `+` and other non-allowed chars
     // MUST be percent-encoded in BOTH the name and version segments.
@@ -1234,21 +1243,21 @@ pub(super) fn note_package_to_entry(
     let encoded_version = waybill_common::types::purl::encode_purl_segment(&note.version);
     let purl_str = match note.note_type.as_str() {
         "rpm" => {
-            let raw_vendor = resolve_vendor(note.distro.as_deref(), "rpm");
             // rpm_vendor_from_id normalizes `rhel`→`redhat`, `ol`→`oracle`,
-            // etc. Same mapping used by rpm.rs for the rpmdb reader.
-            let vendor = rpm_vendor_from_id(&raw_vendor);
-            append_distro_qualifier(&mut qualifiers, &vendor);
+            // etc. Same mapping used by rpm.rs for the rpmdb reader, and
+            // applied to the scan's `ID` before it is compared.
+            let (vendor, from_note) = resolve_vendor("rpm", rpm_vendor_from_id);
+            append_distro_qualifier(&mut qualifiers, &vendor, from_note, rpm_vendor_from_id);
             format!("pkg:rpm/{vendor}/{encoded_name}@{encoded_version}{qualifiers}")
         }
         "deb" => {
-            let vendor = resolve_vendor(note.distro.as_deref(), "debian");
-            append_distro_qualifier(&mut qualifiers, &vendor);
+            let (vendor, from_note) = resolve_vendor("debian", as_is);
+            append_distro_qualifier(&mut qualifiers, &vendor, from_note, as_is);
             format!("pkg:deb/{vendor}/{encoded_name}@{encoded_version}{qualifiers}")
         }
         "apk" => {
-            let vendor = resolve_vendor(note.distro.as_deref(), "alpine");
-            append_distro_qualifier(&mut qualifiers, &vendor);
+            let (vendor, from_note) = resolve_vendor("alpine", as_is);
+            append_distro_qualifier(&mut qualifiers, &vendor, from_note, as_is);
             format!("pkg:apk/{vendor}/{encoded_name}@{encoded_version}{qualifiers}")
         }
         "alpm" | "pacman" => {
@@ -1317,6 +1326,76 @@ mod tests {
         assert_eq!(auditwheel_unhashed_name(&p("/w/x.libs/libfoo.so.1")), None, "no suffix");
     }
     use super::*;
+
+    /// Spec 1707 (#1891): a note with `os_keys` set, as UAPI.8 writes them.
+    fn s1707_note(ty: &str, os: Option<&str>, os_version: Option<&str>, distro: Option<&str>) -> elf::ElfNotePackage {
+        elf::ElfNotePackage {
+            note_type: ty.into(),
+            name: "waybill-fixture-libc".into(),
+            version: "1.0-1".into(),
+            architecture: Some("amd64".into()),
+            distro: distro.map(Into::into),
+            os_cpe: None,
+            os: os.map(Into::into),
+            os_version: os_version.map(Into::into),
+        }
+    }
+
+    fn s1707_purl(note: &elf::ElfNotePackage, id: Option<&str>, version_id: Option<&str>) -> String {
+        note_package_to_entry(note, Path::new("/opt/x"), id, version_id).unwrap().purl.as_str().to_string()
+    }
+
+    /// data-model.md, note OS resolution, one assertion per row.
+    #[test]
+    fn s1707_note_os_names_the_namespace_and_the_qualifier() {
+        let base = "waybill-fixture-libc@1.0-1?arch=amd64";
+        let ubuntu = s1707_note("deb", Some("ubuntu"), None, None);
+        // `os` and `osVersion`: both from the note, whatever the scan says.
+        let both = s1707_note("deb", Some("ubuntu"), Some("24.04"), None);
+        assert_eq!(s1707_purl(&both, None, None), format!("pkg:deb/ubuntu/{base}&distro=ubuntu-24.04"));
+        assert_eq!(s1707_purl(&both, Some("debian"), Some("12")), format!("pkg:deb/ubuntu/{base}&distro=ubuntu-24.04"));
+        // `os` without `osVersion`: the scan's version only for the same OS.
+        assert_eq!(s1707_purl(&ubuntu, None, None), format!("pkg:deb/ubuntu/{base}"));
+        assert_eq!(s1707_purl(&ubuntu, Some("debian"), Some("12")), format!("pkg:deb/ubuntu/{base}"));
+        assert_eq!(s1707_purl(&ubuntu, Some("ubuntu"), Some("24.04")), format!("pkg:deb/ubuntu/{base}&distro=ubuntu-24.04"));
+        assert_eq!(s1707_purl(&ubuntu, Some("ubuntu"), None), format!("pkg:deb/ubuntu/{base}"));
+        // `os` outranks `distro`.
+        let disagree = s1707_note("deb", Some("ubuntu"), None, Some("debian"));
+        assert_eq!(s1707_purl(&disagree, None, None), format!("pkg:deb/ubuntu/{base}"));
+        // `distro` alone names the namespace, and its qualifier follows the
+        // same rule (Q2).
+        let distro = s1707_note("deb", None, None, Some("debian"));
+        assert_eq!(s1707_purl(&distro, None, None), format!("pkg:deb/debian/{base}"));
+        assert_eq!(s1707_purl(&distro, Some("ubuntu"), Some("24.04")), format!("pkg:deb/debian/{base}"));
+        assert_eq!(s1707_purl(&distro, Some("debian"), Some("12")), format!("pkg:deb/debian/{base}&distro=debian-12"));
+        // Neither: unchanged, the scan's OS and version.
+        let neither = s1707_note("deb", None, None, None);
+        assert_eq!(s1707_purl(&neither, None, None), format!("pkg:deb/debian/{base}"));
+        assert_eq!(s1707_purl(&neither, Some("ubuntu"), Some("24.04")), format!("pkg:deb/ubuntu/{base}&distro=ubuntu-24.04"));
+        // rpm: the scan's `ID` is normalised before it is compared.
+        let rhel = s1707_note("rpm", Some("rhel"), None, None);
+        assert_eq!(s1707_purl(&rhel, Some("rhel"), Some("9")), format!("pkg:rpm/redhat/{base}&distro=redhat-9"));
+        assert_eq!(s1707_purl(&s1707_note("rpm", Some("rhel"), Some("9"), None), None, None), format!("pkg:rpm/redhat/{base}&distro=redhat-9"));
+        // apk.
+        assert_eq!(s1707_purl(&s1707_note("apk", Some("wolfi"), None, None), None, None), format!("pkg:apk/wolfi/{base}"));
+        // alpm and unknown types are not changed by `os`.
+        assert_eq!(s1707_purl(&s1707_note("alpm", Some("ubuntu"), None, None), None, None), format!("pkg:alpm/arch/{base}"));
+        assert_eq!(s1707_purl(&s1707_note("waybill-fixture-pm", Some("ubuntu"), None, None), None, None), "pkg:generic/waybill-fixture-libc@1.0-1");
+    }
+
+    /// Spec Edge Cases: empty values are absent; `os` is trimmed and
+    /// lowercased, as `distro` always was.
+    #[test]
+    fn s1707_note_os_values_are_trimmed_and_empty_is_absent() {
+        let base = "waybill-fixture-libc@1.0-1?arch=amd64";
+        let empty_os = s1707_note("deb", Some(""), Some("24.04"), Some("debian"));
+        assert_eq!(s1707_purl(&empty_os, None, None), format!("pkg:deb/debian/{base}&distro=debian-24.04"));
+        let empty_version = s1707_note("deb", Some("ubuntu"), Some(" "), None);
+        assert_eq!(s1707_purl(&empty_version, Some("ubuntu"), Some("24.04")), format!("pkg:deb/ubuntu/{base}&distro=ubuntu-24.04"));
+        let spaced = s1707_note("deb", Some(" Ubuntu "), None, None);
+        assert_eq!(s1707_purl(&spaced, Some("ubuntu"), Some("24.04")), format!("pkg:deb/ubuntu/{base}&distro=ubuntu-24.04"));
+    }
+
     #[test]
     fn note_package_rpm_produces_canonical_purl() {
         let note = elf::ElfNotePackage {
@@ -1326,6 +1405,8 @@ mod tests {
             architecture: Some("x86_64".into()),
             distro: Some("fedora".into()),
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry =
             note_package_to_entry(&note, Path::new("/opt/curl"), None, None).unwrap();
@@ -1350,6 +1431,8 @@ mod tests {
             architecture: Some("aarch64".into()),
             distro: None,
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry = note_package_to_entry(
             &note,
@@ -1374,10 +1457,13 @@ mod tests {
             architecture: Some("x86_64".into()),
             distro: Some("rocky".into()),
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         // Note says rocky, os-release (hypothetically wrong) says fedora.
-        // rocky wins; rpm_vendor_from_id keeps rocky→rocky, then appends
-        // distro=rocky-9 from VERSION_ID.
+        // rocky wins; rpm_vendor_from_id keeps rocky→rocky. Fedora's
+        // VERSION_ID is not Rocky's version, so no distro qualifier is
+        // appended (spec 1707, Q2; it was `distro=rocky-9`).
         let entry = note_package_to_entry(
             &note,
             Path::new("/usr/bin/curl"),
@@ -1387,7 +1473,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             entry.purl.as_str(),
-            "pkg:rpm/rocky/curl@8.2.1?arch=x86_64&distro=rocky-9"
+            "pkg:rpm/rocky/curl@8.2.1?arch=x86_64"
         );
     }
 
@@ -1400,6 +1486,8 @@ mod tests {
             architecture: Some("aarch64".into()),
             distro: Some("fedora".into()),
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry = note_package_to_entry(
             &note,
@@ -1428,6 +1516,8 @@ mod tests {
             architecture: Some("noarch".into()),
             distro: Some("fedora".into()),
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry = note_package_to_entry(
             &note,
@@ -1456,6 +1546,8 @@ mod tests {
             architecture: None,
             distro: None,
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry =
             note_package_to_entry(&note, Path::new("/bin/foo"), None, None).unwrap();
@@ -1471,6 +1563,8 @@ mod tests {
             architecture: Some("x86_64".into()),
             distro: Some("Arch Linux".into()),
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry = note_package_to_entry(
             &note,
@@ -1494,6 +1588,8 @@ mod tests {
             architecture: Some("amd64".into()),
             distro: None,
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         // No os-release context either → "debian" fallback.
         let entry = note_package_to_entry(
@@ -1519,6 +1615,8 @@ mod tests {
             architecture: Some("amd64".into()),
             distro: None,
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry = note_package_to_entry(
             &note,
@@ -1542,6 +1640,8 @@ mod tests {
             architecture: None,
             distro: None,
             os_cpe: None,
+            os: None,
+            os_version: None,
         };
         let entry =
             note_package_to_entry(&note, Path::new("/bin/foo"), None, None).unwrap();

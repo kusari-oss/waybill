@@ -434,3 +434,80 @@ fn s1707_us1_both_readers_agree_on_exact_pins() {
         assert_eq!(pinned(version_of(&req.cdx, name)), pinned(version_of(&py.cdx, name)), "{d}");
     }
 }
+
+/// US2, contracts/document.md row by row: the note's OS names the namespace
+/// and the `distro` qualifier, identically in all three formats (FR-008).
+#[test]
+fn s1707_us2_the_note_os_names_the_namespace() {
+    let q = "@1.0-1?arch=amd64";
+    let cases: [(&str, fn(&Path), Vec<(&str, String)>); 3] = [
+        (
+            "notes_bare",
+            notes_bare_tree,
+            vec![
+                ("waybill-fixture-os-version", format!("pkg:deb/ubuntu/waybill-fixture-os-version{q}&distro=ubuntu-24.04")),
+                ("waybill-fixture-os-only", format!("pkg:deb/ubuntu/waybill-fixture-os-only{q}")),
+                ("waybill-fixture-os-and-distro", format!("pkg:deb/ubuntu/waybill-fixture-os-and-distro{q}")),
+                ("waybill-fixture-distro-only", format!("pkg:deb/debian/waybill-fixture-distro-only{q}")),
+                ("waybill-fixture-neither", format!("pkg:deb/debian/waybill-fixture-neither{q}")),
+                ("waybill-fixture-rpm", format!("pkg:rpm/redhat/waybill-fixture-rpm{q}&distro=redhat-9")),
+                ("waybill-fixture-apk", format!("pkg:apk/wolfi/waybill-fixture-apk{q}")),
+                ("waybill-fixture-alpm", format!("pkg:alpm/arch/waybill-fixture-alpm{q}")),
+                ("waybill-fixture-unknown-type", "pkg:generic/waybill-fixture-unknown-type@1.0-1".to_string()),
+            ],
+        ),
+        (
+            "notes_same_os",
+            notes_same_os_tree,
+            vec![
+                ("waybill-fixture-os-only", format!("pkg:deb/ubuntu/waybill-fixture-os-only{q}&distro=ubuntu-24.04")),
+                ("waybill-fixture-distro-only", format!("pkg:deb/debian/waybill-fixture-distro-only{q}")),
+                ("waybill-fixture-neither", format!("pkg:deb/ubuntu/waybill-fixture-neither{q}&distro=ubuntu-24.04")),
+            ],
+        ),
+        (
+            "notes_other_os",
+            notes_other_os_tree,
+            vec![
+                ("waybill-fixture-os-only", format!("pkg:deb/ubuntu/waybill-fixture-os-only{q}")),
+                ("waybill-fixture-neither", format!("pkg:deb/debian/waybill-fixture-neither{q}&distro=debian-12")),
+            ],
+        ),
+    ];
+    for (tree_name, build, rows) in cases {
+        let (_dir, root) = tree(build);
+        let run = scan(&root);
+        for (name, want) in rows {
+            // The note's component carries the package name; the file's
+            // component is named after the file and has a `file-sha256` purl.
+            let got: Vec<String> = purls_of_note(&run, name);
+            assert_eq!(got, vec![want.clone(); 3], "{tree_name}: {name}");
+        }
+    }
+}
+
+/// The note component's package URL in CycloneDX, SPDX 2.3 and SPDX 3:
+/// the one whose purl is not the file's own (`?file-sha256=`).
+fn purls_of_note(run: &Run, name: &str) -> Vec<String> {
+    let is_note = |p: &str| p.contains(&format!("/{name}@")) && !p.contains("file-sha256");
+    let cdx = components(&run.cdx).into_iter().map(|c| c.2).find(|p| is_note(p)).unwrap_or_default();
+    let spdx = run.spdx["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|p| p["externalRefs"].as_array().into_iter().flatten())
+        .filter(|r| r["referenceType"] == "purl")
+        .filter_map(|r| r["referenceLocator"].as_str())
+        .find(|p| is_note(p))
+        .unwrap_or_default()
+        .to_string();
+    let spdx3 = run.spdx3["@graph"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["software_packageUrl"].as_str())
+        .find(|p| is_note(p))
+        .unwrap_or_default()
+        .to_string();
+    vec![cdx, spdx, spdx3]
+}

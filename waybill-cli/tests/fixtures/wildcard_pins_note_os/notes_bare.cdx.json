@@ -43,7 +43,7 @@
       "version": "1.0-1"
     },
     {
-      "bom-ref": "pkg:apk/alpine/waybill-fixture-apk@1.0-1?arch=amd64",
+      "bom-ref": "pkg:apk/wolfi/waybill-fixture-apk@1.0-1?arch=amd64",
       "cpe": "cpe:2.3:a:alpinelinux:waybill-fixture-apk:1.0-1:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
@@ -84,7 +84,7 @@
           "value": "elf-note-package"
         }
       ],
-      "purl": "pkg:apk/alpine/waybill-fixture-apk@1.0-1?arch=amd64",
+      "purl": "pkg:apk/wolfi/waybill-fixture-apk@1.0-1?arch=amd64",
       "supplier": {
         "name": "Alpine Package Maintainer"
       },
@@ -190,7 +190,7 @@
       "version": "1.0-1"
     },
     {
-      "bom-ref": "pkg:deb/debian/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
+      "bom-ref": "pkg:deb/ubuntu/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
       "cpe": "cpe:2.3:a:debian:waybill-fixture-os-and-distro:1.0-1:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
@@ -231,7 +231,7 @@
           "value": "elf-note-package"
         }
       ],
-      "purl": "pkg:deb/debian/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
+      "purl": "pkg:deb/ubuntu/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
       "supplier": {
         "name": "Debian Package Maintainer"
       },
@@ -239,7 +239,7 @@
       "version": "1.0-1"
     },
     {
-      "bom-ref": "pkg:deb/debian/waybill-fixture-os-only@1.0-1?arch=amd64",
+      "bom-ref": "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64",
       "cpe": "cpe:2.3:a:debian:waybill-fixture-os-only:1.0-1:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
@@ -280,7 +280,7 @@
           "value": "elf-note-package"
         }
       ],
-      "purl": "pkg:deb/debian/waybill-fixture-os-only@1.0-1?arch=amd64",
+      "purl": "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64",
       "supplier": {
         "name": "Debian Package Maintainer"
       },
@@ -288,7 +288,7 @@
       "version": "1.0-1"
     },
     {
-      "bom-ref": "pkg:deb/debian/waybill-fixture-os-version@1.0-1?arch=amd64",
+      "bom-ref": "pkg:deb/ubuntu/waybill-fixture-os-version@1.0-1?arch=amd64&distro=ubuntu-24.04",
       "cpe": "cpe:2.3:a:debian:waybill-fixture-os-version:1.0-1:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
@@ -329,7 +329,7 @@
           "value": "elf-note-package"
         }
       ],
-      "purl": "pkg:deb/debian/waybill-fixture-os-version@1.0-1?arch=amd64",
+      "purl": "pkg:deb/ubuntu/waybill-fixture-os-version@1.0-1?arch=amd64&distro=ubuntu-24.04",
       "supplier": {
         "name": "Debian Package Maintainer"
       },
@@ -846,8 +846,8 @@
       "version": "1.0-1"
     },
     {
-      "bom-ref": "pkg:rpm/rpm/waybill-fixture-rpm@1.0-1?arch=amd64",
-      "cpe": "cpe:2.3:a:rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*",
+      "bom-ref": "pkg:rpm/redhat/waybill-fixture-rpm@1.0-1?arch=amd64&distro=redhat-9",
+      "cpe": "cpe:2.3:a:redhat:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -872,7 +872,7 @@
       "properties": [
         {
           "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\"]"
+          "value": "[\"cpe:2.3:a:redhat:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\"]"
         },
         {
           "name": "waybill:source-files",
@@ -887,7 +887,7 @@
           "value": "elf-note-package"
         }
       ],
-      "purl": "pkg:rpm/rpm/waybill-fixture-rpm@1.0-1?arch=amd64",
+      "purl": "pkg:rpm/redhat/waybill-fixture-rpm@1.0-1?arch=amd64&distro=redhat-9",
       "supplier": {
         "name": "RPM Package Maintainer"
       },
@@ -908,13 +908,13 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:apk/alpine/waybill-fixture-apk@1.0-1?arch=amd64"
+        "pkg:apk/wolfi/waybill-fixture-apk@1.0-1?arch=amd64"
       ]
     },
     {
       "aggregate": "complete",
       "dependencies": [
-        "pkg:apk/alpine/waybill-fixture-apk@1.0-1?arch=amd64"
+        "pkg:apk/wolfi/waybill-fixture-apk@1.0-1?arch=amd64"
       ]
     },
     {
@@ -922,9 +922,9 @@
       "assemblies": [
         "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
         "pkg:deb/debian/waybill-fixture-neither@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-only@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-version@1.0-1?arch=amd64"
+        "pkg:deb/ubuntu/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
+        "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64",
+        "pkg:deb/ubuntu/waybill-fixture-os-version@1.0-1?arch=amd64&distro=ubuntu-24.04"
       ]
     },
     {
@@ -932,9 +932,9 @@
       "dependencies": [
         "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
         "pkg:deb/debian/waybill-fixture-neither@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-only@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-version@1.0-1?arch=amd64"
+        "pkg:deb/ubuntu/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
+        "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64",
+        "pkg:deb/ubuntu/waybill-fixture-os-version@1.0-1?arch=amd64&distro=ubuntu-24.04"
       ]
     },
     {
@@ -955,10 +955,10 @@
     {
       "aggregate": "complete",
       "assemblies": [
-        "pkg:rpm/rpm/waybill-fixture-rpm@1.0-1?arch=amd64"
+        "pkg:rpm/redhat/waybill-fixture-rpm@1.0-1?arch=amd64&distro=redhat-9"
       ],
       "dependencies": [
-        "pkg:rpm/rpm/waybill-fixture-rpm@1.0-1?arch=amd64"
+        "pkg:rpm/redhat/waybill-fixture-rpm@1.0-1?arch=amd64&distro=redhat-9"
       ]
     },
     {
@@ -996,7 +996,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:apk/alpine/waybill-fixture-apk@1.0-1?arch=amd64"
+      "ref": "pkg:apk/wolfi/waybill-fixture-apk@1.0-1?arch=amd64"
     },
     {
       "dependsOn": [],
@@ -1008,15 +1008,15 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:deb/debian/waybill-fixture-os-and-distro@1.0-1?arch=amd64"
+      "ref": "pkg:deb/ubuntu/waybill-fixture-os-and-distro@1.0-1?arch=amd64"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:deb/debian/waybill-fixture-os-only@1.0-1?arch=amd64"
+      "ref": "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64"
     },
     {
       "dependsOn": [],
-      "ref": "pkg:deb/debian/waybill-fixture-os-version@1.0-1?arch=amd64"
+      "ref": "pkg:deb/ubuntu/waybill-fixture-os-version@1.0-1?arch=amd64&distro=ubuntu-24.04"
     },
     {
       "dependsOn": [],
@@ -1060,17 +1060,17 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:rpm/rpm/waybill-fixture-rpm@1.0-1?arch=amd64"
+      "ref": "pkg:rpm/redhat/waybill-fixture-rpm@1.0-1?arch=amd64&distro=redhat-9"
     },
     {
       "dependsOn": [
         "pkg:alpm/arch/waybill-fixture-alpm@1.0-1?arch=amd64",
-        "pkg:apk/alpine/waybill-fixture-apk@1.0-1?arch=amd64",
+        "pkg:apk/wolfi/waybill-fixture-apk@1.0-1?arch=amd64",
         "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
         "pkg:deb/debian/waybill-fixture-neither@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-only@1.0-1?arch=amd64",
-        "pkg:deb/debian/waybill-fixture-os-version@1.0-1?arch=amd64",
+        "pkg:deb/ubuntu/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
+        "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64",
+        "pkg:deb/ubuntu/waybill-fixture-os-version@1.0-1?arch=amd64&distro=ubuntu-24.04",
         "pkg:generic/waybill-fixture-alpm?file-sha256=0ba6674d56c0ea8a9e58b3790b45541e713bcb865e6bba397f04b25e710fdbb9",
         "pkg:generic/waybill-fixture-apk?file-sha256=98d50a07c752f85b0dfb3e7c0da8a15d15c9fa4093264847b17ebd8edf9ed5d4",
         "pkg:generic/waybill-fixture-distro-only?file-sha256=31b09eda04d89260f7c8f647fbb432c09ed00561a7573f51c9c6ed057d9d2191",
@@ -1081,7 +1081,7 @@
         "pkg:generic/waybill-fixture-rpm?file-sha256=6b49bdfc9e10ca9315d97704f6f935150d14af01a44c4a3c51596211ab231813",
         "pkg:generic/waybill-fixture-unknown-type?file-sha256=81e15f02a9d119aef09439b05899b4ad8bb4040ad4d51cc1552795407fb26619",
         "pkg:generic/waybill-fixture-unknown-type@1.0-1",
-        "pkg:rpm/rpm/waybill-fixture-rpm@1.0-1?arch=amd64"
+        "pkg:rpm/redhat/waybill-fixture-rpm@1.0-1?arch=amd64&distro=redhat-9"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }

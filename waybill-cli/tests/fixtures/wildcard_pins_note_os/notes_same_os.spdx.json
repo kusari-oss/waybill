@@ -94,7 +94,7 @@
       "versionInfo": "0.0.0"
     },
     {
-      "SPDXID": "SPDXRef-Package-CXH7FZACIAYFZADY",
+      "SPDXID": "SPDXRef-Package-4JG4QATZXQHVUCRN",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -137,7 +137,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64&distro=debian-24.04",
+          "referenceLocator": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
           "referenceType": "purl"
         },
         {
@@ -482,12 +482,12 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4ZSCLIOUMNYS3LGU",
+      "relatedSpdxElement": "SPDXRef-Package-4JG4QATZXQHVUCRN",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-CXH7FZACIAYFZADY",
+      "relatedSpdxElement": "SPDXRef-Package-4ZSCLIOUMNYS3LGU",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },

@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64&distro=debian-24.04",
+      "bom-ref": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
       "cpe": "cpe:2.3:a:debian:waybill-fixture-distro-only:1.0-1:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
@@ -43,7 +43,7 @@
           "value": "elf-note-package"
         }
       ],
-      "purl": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64&distro=debian-24.04",
+      "purl": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
       "supplier": {
         "name": "Debian Package Maintainer"
       },
@@ -309,7 +309,7 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64&distro=debian-24.04",
+        "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
         "pkg:deb/ubuntu/waybill-fixture-neither@1.0-1?arch=amd64&distro=ubuntu-24.04",
         "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64&distro=ubuntu-24.04"
       ]
@@ -317,7 +317,7 @@
     {
       "aggregate": "complete",
       "dependencies": [
-        "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64&distro=debian-24.04",
+        "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
         "pkg:deb/ubuntu/waybill-fixture-neither@1.0-1?arch=amd64&distro=ubuntu-24.04",
         "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64&distro=ubuntu-24.04"
       ]
@@ -354,7 +354,7 @@
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64&distro=debian-24.04"
+      "ref": "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64"
     },
     {
       "dependsOn": [],
@@ -378,7 +378,7 @@
     },
     {
       "dependsOn": [
-        "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64&distro=debian-24.04",
+        "pkg:deb/debian/waybill-fixture-distro-only@1.0-1?arch=amd64",
         "pkg:deb/ubuntu/waybill-fixture-neither@1.0-1?arch=amd64&distro=ubuntu-24.04",
         "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64&distro=ubuntu-24.04",
         "pkg:generic/waybill-fixture-distro-only?file-sha256=31b09eda04d89260f7c8f647fbb432c09ed00561a7573f51c9c6ed057d9d2191",

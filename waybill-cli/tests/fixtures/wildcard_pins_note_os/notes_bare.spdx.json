@@ -148,7 +148,7 @@
       "versionInfo": "1.0-1"
     },
     {
-      "SPDXID": "SPDXRef-Package-PYED5RU4NAO3UXUN",
+      "SPDXID": "SPDXRef-Package-TNLQAZ4X5ZN6SUN5",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -191,7 +191,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:apk/alpine/waybill-fixture-apk@1.0-1?arch=amd64",
+          "referenceLocator": "pkg:apk/wolfi/waybill-fixture-apk@1.0-1?arch=amd64",
           "referenceType": "purl"
         },
         {
@@ -328,7 +328,7 @@
       "versionInfo": "1.0-1"
     },
     {
-      "SPDXID": "SPDXRef-Package-JEJQZ5GTRK5WJNVT",
+      "SPDXID": "SPDXRef-Package-6VFZCL7FQCIVQAUO",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -371,7 +371,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:deb/debian/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
+          "referenceLocator": "pkg:deb/ubuntu/waybill-fixture-os-and-distro@1.0-1?arch=amd64",
           "referenceType": "purl"
         },
         {
@@ -388,7 +388,7 @@
       "versionInfo": "1.0-1"
     },
     {
-      "SPDXID": "SPDXRef-Package-AMCQM4UT4SQBMNO2",
+      "SPDXID": "SPDXRef-Package-EFLKTQI3HGMSTIGB",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -431,7 +431,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:deb/debian/waybill-fixture-os-only@1.0-1?arch=amd64",
+          "referenceLocator": "pkg:deb/ubuntu/waybill-fixture-os-only@1.0-1?arch=amd64",
           "referenceType": "purl"
         },
         {
@@ -448,7 +448,7 @@
       "versionInfo": "1.0-1"
     },
     {
-      "SPDXID": "SPDXRef-Package-4PURCLPF7POSDX3N",
+      "SPDXID": "SPDXRef-Package-XTQKP54437YNQPSY",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -491,7 +491,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:deb/debian/waybill-fixture-os-version@1.0-1?arch=amd64",
+          "referenceLocator": "pkg:deb/ubuntu/waybill-fixture-os-version@1.0-1?arch=amd64&distro=ubuntu-24.04",
           "referenceType": "purl"
         },
         {
@@ -1159,7 +1159,7 @@
       "versionInfo": "1.0-1"
     },
     {
-      "SPDXID": "SPDXRef-Package-6UAD2UN67DPBZRBL",
+      "SPDXID": "SPDXRef-Package-AYSBZZWQMHYIHW23",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -1183,7 +1183,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:redhat:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -1202,12 +1202,12 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:rpm/rpm/waybill-fixture-rpm@1.0-1?arch=amd64",
+          "referenceLocator": "pkg:rpm/redhat/waybill-fixture-rpm@1.0-1?arch=amd64&distro=redhat-9",
           "referenceType": "purl"
         },
         {
           "referenceCategory": "SECURITY",
-          "referenceLocator": "cpe:2.3:a:rpm:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*",
+          "referenceLocator": "cpe:2.3:a:redhat:waybill-fixture-rpm:1.0-1:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
         }
       ],
@@ -1236,12 +1236,7 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4PURCLPF7POSDX3N",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-6UAD2UN67DPBZRBL",
+      "relatedSpdxElement": "SPDXRef-Package-6VFZCL7FQCIVQAUO",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
@@ -1251,12 +1246,17 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-AMCQM4UT4SQBMNO2",
+      "relatedSpdxElement": "SPDXRef-Package-AYSBZZWQMHYIHW23",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-BEKIF7CWXLP67SF3",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-EFLKTQI3HGMSTIGB",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
@@ -1267,11 +1267,6 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-IVIA5IWELXTIFU4R",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-JEJQZ5GTRK5WJNVT",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
@@ -1296,7 +1291,7 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-PYED5RU4NAO3UXUN",
+      "relatedSpdxElement": "SPDXRef-Package-TNLQAZ4X5ZN6SUN5",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
@@ -1312,6 +1307,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-WEQO4HZTD5ADPDFO",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-XTQKP54437YNQPSY",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     }
