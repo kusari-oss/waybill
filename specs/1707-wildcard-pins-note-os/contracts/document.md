@@ -29,6 +29,6 @@ Example notes for a deb package `waybill-fixture-libc@1.0-1`, arch `amd64`:
 | none | `ID=debian`, `VERSION_ID=12` | `pkg:deb/debian/waybill-fixture-libc@1.0-1?arch=amd64&distro=debian-12` (unchanged) |
 | none | none | `pkg:deb/debian/waybill-fixture-libc@1.0-1?arch=amd64` (unchanged) |
 
-rpm: `"os":"rhel","osVersion":"9"` gives `pkg:rpm/redhat/…&distro=redhat-9`. apk: `"os":"wolfi"` gives `pkg:apk/wolfi/…`.
+rpm: `"os":"rhel","osVersion":"9"` gives `pkg:rpm/redhat/…&distro=redhat-9`. apk: `"os":"wolfi"` gives `pkg:apk/wolfi/…`. alpm (`"os":"arch"`) and an unknown type (`"type":"waybill-fixture-pm"`, which gives `pkg:generic/…`) are unchanged by `os` (FR-007).
 
 Qualifier order follows the existing emitter (`arch`, then `distro`), unchanged.
