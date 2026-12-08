@@ -133,6 +133,26 @@ copy of its PURL sits in a container of that scope. Copies of one bundled
 tree share a PURL and are one package in SPDX, so copies that disagree stay
 unscoped in every format.
 
+### Shipped binaries: present, linked and listed once (spec 1709)
+
+Three rules in the binary tier (`scan_fs/binary/`), each recognised by content, never by name:
+
+- **Static libraries** (#1916). A file beginning `!<arch>\n` or `!<thin>\n` that holds no `debian-binary` member (`static_lib.rs`; a `.deb` or `.ipk` is an `ar` holding one, and keeps its reader's handling) is a file component:
+  - its SHA-256 and path;
+  - role `StaticLibrary`: CycloneDX `library`, SPDX 2.3 `LIBRARY`, SPDX 3 `library`;
+  - C10 `ar`.
+
+  It is never opened (#1534), and its members are not read past their headers. A record that lists it gives it spec 1705's file-to-package edge. Discovery's exclusions apply as to any binary. v4 Fix 3 is unchanged: a *binary* named `.o` or `.a` is still dropped as a build intermediate, and a real `ar` file never reaches that check.
+- **Copies** (#1917). Binary file components with identical bytes in one directory are one component, as links are (spec 1681). Candidates are processed in path order, and the lexically smallest path names the component. A later copy, and the links to it, are that component's other paths, and the copy adds no evidence of its own. Owned binaries (spec 1536) are not folded. Same-named copies in different directories already share a package URL, so they were one component before this spec.
+- **Links by `DT_SONAME`** (#1915). A `DT_NEEDED` entry that the standard directories and RUNPATH miss is resolved after the walk, against every emitted ELF file's own `DT_SONAME` (`linkage::SonameIndex`):
+  - **One content declares it** (identical copies count as one): an edge to that file.
+  - **None:** the soname component, as before.
+  - **Several:** the soname component, with C260 `waybill:soname-resolution` naming the candidates.
+
+  A RUNPATH outside the root is still never followed.
+
+The binary tier's INFO line counts `sonames_resolved_soname`, `sonames_ambiguous`, `static_libraries` and `copies_folded`. Measured on the ROCm SDK in `specs/1709-shipped-binaries-complete/measurements/`.
+
 ### Test and benchmark programs, by what is inside them (spec 1706)
 
 Spec 1533's test-scope pass (`scan_fs/test_scope.rs`) scopes declared test payload. Spec 1706 adds one rule there, from evidence inside the file, so it applies to any project's programs, wherever they sit (not only in a recognised installed tree):

@@ -21,7 +21,7 @@ jq -r 'def props: ((.properties//[])|map({(.name):.value})|add)//{};
     "components: \($c|length)",
     ([ $c[]|select((.purl//"")|test("file-sha256="))|.purl|capture("file-sha256=(?<h>[0-9a-f]+)").h ]|group_by(.)|map(select(length>1)) as $g| "shared file-sha256: \($g|length) hashes over \($g|map(length)|add // 0) components"),
     "soname-resolution annotations: \($c|map(select(props["waybill:soname-resolution"]))|length)"' "$F" > "$out/counts.txt"
-grep '^  stand-in ' "$out/counts.txt" | sed 's/  stand-in //' | while read n; do grep -qxF "$n" "$out/names.txt" && echo "  shipped: $n"; done > "$out/shipped.txt"
+grep '^  stand-in ' "$out/counts.txt" | sed 's/  stand-in //' | while read n; do if grep -qxF "$n" "$out/names.txt"; then echo "  shipped: $n"; fi; done > "$out/shipped.txt"
 grep -v '^  stand-in ' "$out/counts.txt"
 echo "stand-ins whose name is a file in the tree: $(wc -l < "$out/shipped.txt" | tr -d ' ')"; cat "$out/shipped.txt"
 jq -r 'def props: ((.properties//[])|map({(.name):.value})|add)//{};

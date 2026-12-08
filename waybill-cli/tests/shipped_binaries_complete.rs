@@ -20,7 +20,7 @@ mod corpus_harness_195;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use common::installed_lib::elf_with_dynamic;
+use common::installed_lib::{elf_with_dynamic, llvm_bitcode};
 use corpus_harness_195::layer2_golden::mask_nondeterministic;
 use serde_json::Value;
 
@@ -548,16 +548,6 @@ fn s1709_us2_a_package_is_not_a_static_library_whatever_its_name() {
     assert!(cdx_components(&run.cdx).iter().all(|c| cdx_prop(c, "waybill:binary-class") != Some("ar")));
 }
 
-/// v4 Fix 3 now drops `.o` only: a binary named `.a` is recognised by its
-/// content, as every other binary.
-#[test]
-fn s1709_us2_a_binary_named_dot_a_is_kept() {
-    let (_d, root) = tree(|root| put(root, &format!("{P}/lib/libwaybill-fixture-elf.a"), &lib("libwaybill-fixture-elf.so.1", "elf")));
-    let run = scan(&root);
-    let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == "libwaybill-fixture-elf.a").expect("kept");
-    assert_eq!(cdx_prop(c, "waybill:binary-class"), Some("elf"));
-}
-
 // ---------------------------------------------------------------------
 // US3 (T010): one file, one component
 // ---------------------------------------------------------------------
@@ -718,4 +708,23 @@ fn s1709_us1_a_library_no_file_declares_keeps_todays_form() {
     let run = scan(&root);
     assert_eq!(stand_ins(&run), ["libwaybill-fixture-absent.so.3"]);
     assert_eq!(c260(&run, "libwaybill-fixture-absent.so.3"), [None, None, None]);
+}
+
+/// Static libraries and GPU bitcode files take their own paths through the
+/// binary tier; their copies fold too (measured on the SDK, T016).
+#[test]
+fn s1709_us3_copies_of_static_libraries_and_bitcode_fold() {
+    let (_d, root) = tree(|root| {
+        let a = static_lib("g");
+        put(root, &format!("{P}/lib/libwaybill-fixture-g.a"), &a);
+        put(root, &format!("{P}/lib/libwaybill-fixture-g-copy.a"), &a);
+        let bc = llvm_bitcode("amdgcn-amd-amdhsa");
+        put(root, &format!("{P}/bitcode/waybill-fixture-1200.bc"), &bc);
+        put(root, &format!("{P}/bitcode/waybill-fixture-12-generic.bc"), &bc);
+    });
+    let run = scan(&root);
+    assert_eq!(count_named(&run, "libwaybill-fixture-g"), [1, 1, 1]);
+    assert_eq!(source_files(&run, "libwaybill-fixture-g-copy.a").len(), 2);
+    assert_eq!(count_named(&run, "waybill-fixture-1"), [1, 1, 1]);
+    assert_eq!(source_files(&run, "waybill-fixture-12-generic.bc").len(), 2);
 }
