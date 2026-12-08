@@ -50,7 +50,7 @@ No source file under `waybill-cli/src` changes in this phase.
 
   Coverage and false positives are counted against T003's ground-truth labels only (`unknown` counts toward neither). Choose the rule with zero false positives and the most coverage, held on at least two non-ROCm projects. **If none is clean, stop** (FR-009): the PR is the census, C226 candidates and this record.
 - [x] T008 Write `measurements/goldens.md`: the format and corpus goldens predicted to change, with reasons, found by searching the committed documents for files with the chosen rule's evidence.
-- [ ] T009 Synthetic trees and their base baselines in `waybill-cli/tests/fixtures/test_runner_evidence/`, through `waybill-cli/tests/test_runner_evidence.rs` (update switch `WAYBILL_UPDATE_TEST_RUNNER_EVIDENCE`). Commit with no source change. The trees, each built from synthetic ELF files carrying the evidence T007 adopted:
+- [x] T009 Synthetic trees and their base baselines in `waybill-cli/tests/fixtures/test_runner_evidence/`, through `waybill-cli/tests/test_runner_evidence.rs` (update switch `WAYBILL_UPDATE_TEST_RUNNER_EVIDENCE`). Commit with no source change. The trees, each built from synthetic ELF files carrying the evidence T007 adopted:
   - a googletest test program;
   - a Google Benchmark program;
   - a test program from a second framework family;

@@ -1,0 +1,399 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/libglib-2.0.so.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "binary-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/bin/waybill-fixture-encode"
+          }
+        ]
+      },
+      "name": "libglib-2.0.so.0",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/bin/waybill-fixture-encode\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "dynamic-linkage"
+        }
+      ],
+      "purl": "pkg:generic/libglib-2.0.so.0",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/libgtest.so.1.15.2"
+          }
+        ]
+      },
+      "name": "libgtest.so.1.15.2",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/lib/libgtest.so.1.15.2\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "false"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "static"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        }
+      ],
+      "purl": "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/libgtest_main.so.1.15.2"
+          }
+        ]
+      },
+      "name": "libgtest_main.so.1.15.2",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/lib/libgtest_main.so.1.15.2\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "false"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "static"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        }
+      ],
+      "purl": "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/bin/waybill-fixture-encode"
+          }
+        ]
+      },
+      "name": "waybill-fixture-encode",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/bin/waybill-fixture-encode\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "false"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "dynamic"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
+      "type": "application"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/bin/waybill-fixture-x-test"
+          }
+        ]
+      },
+      "name": "waybill-fixture-x-test",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/bin/waybill-fixture-x-test\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "false"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "dynamic"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59",
+      "type": "application"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/libglib-2.0.so.0",
+        "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
+        "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
+        "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
+        "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/libglib-2.0.so.0",
+        "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
+        "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
+        "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
+        "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/libglib-2.0.so.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/libglib-2.0.so.0",
+        "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
+        "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
+        "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
+        "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":5,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}
