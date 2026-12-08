@@ -23,7 +23,7 @@ The plan keeps the minimum that covers the payload. Adding the imported names of
 
 ## R2. Candidate evidence per framework (to measure)
 
-| framework | candidate runner evidence | candidate "entry is the framework's" evidence |
+| framework | candidate runner evidence | candidate "the framework supplied `main`" evidence |
 |---|---|---|
 | googletest | `testing::UnitTest::Run` (`_ZN7testing8UnitTest3RunEv`), `testing::InitGoogleTest` | gtest_main's string `Running main() from` |
 | Google Benchmark | `benchmark::RunSpecifiedBenchmarks`, `benchmark::Initialize` | benchmark_main |

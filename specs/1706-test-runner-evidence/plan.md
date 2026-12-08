@@ -83,7 +83,7 @@ docs/reference/sbom-format-mapping.md (C62, C226), docs/architecture/scanning.md
 ## Risks
 
 - **No non-ROCm candidates qualify.** Then SC-004 cannot be met and no rule is adopted. The census reports this as a finding.
-- **Self-test products.** A product calling a framework runner from a sub-command looks like a test program by symbols. The "entry is the framework's" evidence (R2) is what separates them; the controls must include one.
+- **Self-test products.** A product calling a framework runner from a sub-command looks like a test program by symbols. Whether the framework supplied `main` (R2) may separate them; the controls must include one.
 - **Stripped, statically linked programs** may keep no runner evidence. The census counts them, and they stay unscoped.
 
 ## Complexity Tracking

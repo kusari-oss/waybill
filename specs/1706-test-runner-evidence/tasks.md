@@ -60,7 +60,7 @@ No source file under `waybill-cli/src` changes in this phase.
   - a test program inside a tree with an OS package database that owns it;
   - a control tree with none of these.
 
-## Phase 3: User Story 2 — a program whose entry is a runner is test (P1)
+## Phase 3: User Story 2 — a program carrying a framework's runner is test (P1)
 
 - [ ] T010 [US2] `waybill-cli/src/scan_fs/binary/test_runner.rs`: from a `BinaryScan`, the runner evidence T007 adopted (data-model "Runner evidence"). Framework signatures are a `const` table, one row per framework with the evidence T006 measured. Unit tests per row.
 - [ ] T011 [US2] `waybill-cli/src/scan_fs/binary/scan.rs`, only if T007's rule needs evidence the scan does not keep: add exactly that (for example, imported names matching the table's runner symbols), nothing broader.

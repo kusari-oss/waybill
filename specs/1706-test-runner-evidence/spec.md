@@ -116,7 +116,7 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
 
 ### Key Entities
 
-- **Runner evidence**: per file, which framework's runner it carries, how (defined, imported, compiled-in tree, entry from the framework), and whether the file is a program or a library.
+- **Runner evidence**: per file, which framework's runner it carries, how (defined, imported, compiled-in tree, `main` supplied by the framework), and whether the file is a program or a library.
 - **Candidate rule**: a predicate over runner evidence, with its coverage of the payload and its false positives on the controls.
 - **Control tree**: a tree whose framework files and tools are products by construction, used to reject rules.
 
