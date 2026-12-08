@@ -15,8 +15,8 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base binary at `a6ea799f` as `target/release/waybill-base-1709`. Record commit, toolchain and host in `specs/1709-shipped-binaries-complete/measurements/environment.md`.
-- [ ] T002 Write the predictions in `specs/1709-shipped-binaries-complete/measurements/sdk-before.md`, then measure the SDK at the base: scan the local SDK copy with `waybill-base-1709` (same flags as the SDK SBOM: `--root-name rocm-sdk-gfx1150 --root-version 7.14.0a20260612`), and record:
+- [x] T001 Build the base binary at `a6ea799f` as `target/release/waybill-base-1709`. Record commit, toolchain and host in `specs/1709-shipped-binaries-complete/measurements/environment.md`.
+- [x] T002 Write the predictions in `specs/1709-shipped-binaries-complete/measurements/sdk-before.md`, then measure the SDK at the base: scan the local SDK copy with `waybill-base-1709` (same flags as the SDK SBOM: `--root-name rocm-sdk-gfx1150 --root-version 7.14.0a20260612`), and record:
   - the `dynamic-linkage` stand-ins, by name, and which ship in the tree (predicted 24 and 11);
   - static-library components (predicted 0);
   - components sharing a `file-sha256` (predicted 79 over 36 hashes);
@@ -87,7 +87,7 @@
 ## Phase 6: Polish and cross-cutting
 
 - [ ] T016 Measure the SDK after: the same scan as T002 at the branch, into `specs/1709-shipped-binaries-complete/measurements/sdk-after.md`, against the predictions:
-  - stand-ins 24 → 13, with each of the 11 shipped ones gone and the 25 binaries now linked;
+  - stand-ins 24 → 12, with each of the 12 shipped ones gone and the 25 binaries now linked;
   - 822 static-library components, 758 with a package edge;
   - 79 → 36 components across shared hashes;
   - format sizes against research R6's prediction;

@@ -12,8 +12,8 @@ An installed C/C++ tree's SBOM is mostly its binaries. Measured on the ROCm SDK 
 **1. Stand-ins for shipped libraries (#1915).**
 - **What happens:** when spec 1681's in-tree resolution misses a needed library, waybill emits a versionless, name-only stand-in, even when the library ships. That resolution looks in the standard library directories, then in the binary's own RUNPATH/RPATH with `$ORIGIN`.
 - **Measured:** 24 components carry `waybill:evidence-kind = dynamic-linkage`.
-  - **11 of them ship in the tree:** `libLLVM.so.23.0git`, `libomp.so` and `libomptarget.so.23.0git` in `lib/llvm/lib/`, and eight `librocm_sysdeps_*` in `lib/rocm_sysdeps/lib/`. Each appears twice (the file, and the stand-in), and the 25 binaries linking them have no edge to the real file.
-  - **The other 13 are genuinely external** (`libc`, `libstdc++`, `libgcc_s`, `libnuma`, `libgfortran`, …).
+  - **12 of them ship in the tree:** `libLLVM.so.23.0git`, `libomp.so` and `libomptarget.so.23.0git` in `lib/llvm/lib/`, and nine `librocm_sysdeps_*` in `lib/rocm_sysdeps/lib/` (12, not 11, as first written: re-measured in T002). Each appears twice (the file, and the stand-in), and the 25 binaries linking them have no edge to the real file.
+  - **The other 12 are genuinely external** (`libc`, `libstdc++`, `libgcc_s`, `libnuma`, `libgfortran`, …).
 - **Why the RUNPATH misses** (from `waybill:elf-runpath`):
   - **The wrong directory:** `bin/hipify-clang` has `$ORIGIN/../lib`, but the library is in `lib/llvm/lib`; the `rocpd` Python modules have the same problem.
   - **A path that doesn't exist** from the binary's directory: `rocprofiler-sdk` unit tests.
@@ -136,10 +136,10 @@ A consumer finds a file shipped under several names, as separate copies with ide
 
 ### Measurable Outcomes
 
-- **SC-001**: On the ROCm SDK, the 11 shipped libraries have no stand-in, and the 25 binaries have an edge to the shipped file, unless a soname is measured ambiguous. Predicted before the run, then measured.
+- **SC-001**: On the ROCm SDK, the 12 shipped libraries have no stand-in, and the 25 binaries have an edge to the shipped file, unless a soname is measured ambiguous. Predicted before the run, then measured.
 - **SC-002**: On the ROCm SDK, all 822 static archives are components: 64 newly present, and 758 that become components. Each listed archive whose records meet spec 1705's single-version rule gets an edge to its package. The number with an edge is predicted, then measured.
 - **SC-003**: On the ROCm SDK, the 79 components sharing 36 hashes become 36.
-- **SC-004**: Genuinely external libraries (the 13 not shipped) are unchanged.
+- **SC-004**: Genuinely external libraries (the 12 not shipped) are unchanged.
 - **SC-005**: Committed goldens: only predicted documents change (any corpus target shipping static archives, stand-ins or copies), with the change predicted per file before regenerating.
 - **SC-006**: A mutation that restores any of the three defects is caught by a test.
 
