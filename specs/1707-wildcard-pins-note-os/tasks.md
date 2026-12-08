@@ -50,8 +50,8 @@ No file under `waybill-cli/src` changes in this phase.
 
 ## Phase 5: Polish and cross-cutting
 
-- [ ] T011 Run the T004 query on every committed document after the change: 0 and 0 again (SC-001). Run `binary_kind_technique` and `python_owned_binaries`, which build `distro`-only notes with no `os-release` (research R4): unchanged. Record both in `specs/1707-wildcard-pins-note-os/measurements/after.md`.
-- [ ] T012 Mutations, each restored with `cp` and checked with `cmp` (SC-005). Keep the script as `specs/1707-wildcard-pins-note-os/measurements/mutate.py` and record the results in `measurements/mutations.md`:
+- [x] T011 Run the T004 query on every committed document after the change: 0 and 0 again (SC-001). Run `binary_kind_technique` and `python_owned_binaries`, which build `distro`-only notes with no `os-release` (research R4): unchanged. Record both in `specs/1707-wildcard-pins-note-os/measurements/after.md`.
+- [x] T012 Mutations, each restored with `cp` and checked with `cmp` (SC-005). Keep the script as `specs/1707-wildcard-pins-note-os/measurements/mutate.py` and record the results in `measurements/mutations.md`:
   - the `*` check removed;
   - the `=` check removed in each branch separately;
   - #1767's caller filter restored with the shared check removed;
@@ -60,8 +60,8 @@ No file under `waybill-cli/src` changes in this phase.
   - `osVersion` ignored;
   - the `ID` match skipped, so the scan's version is always paired;
   - the normalisation skipped in the comparison.
-- [ ] T013 [P] Document the note's OS precedence and qualifier rule in `docs/architecture/scanning.md`. Check `docs/reference/sbom-format-mapping.md` for any row naming the note's `distro` key and update it.
-- [ ] T014 [P] Add a CHANGELOG entry under `[Unreleased]`, and write the CLAUDE.md "Recent Changes" entry by hand (not with `update-agent-context.sh`).
+- [x] T013 [P] Document the note's OS precedence and qualifier rule in `docs/architecture/scanning.md`. Check `docs/reference/sbom-format-mapping.md` for any row naming the note's `distro` key and update it.
+- [x] T014 [P] Add a CHANGELOG entry under `[Unreleased]`, and write the CLAUDE.md "Recent Changes" entry by hand (not with `update-agent-context.sh`).
 - [ ] T015 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the `Summary` line and the doctest lines.
 - [ ] T016 Open the PR (`Closes #1898`, `Closes #1891`). Quote the before/after table from `contracts/document.md`, the T004 and T011 counts, and the mutation results.
 - [ ] T017 Dispatch the corpus run (`gh workflow run public-corpus.yml -f branch=1707-wildcard-pins-note-os -f regen_goldens=true`). Check the `scanned commit:` line, and that every golden is byte-identical (SC-003).

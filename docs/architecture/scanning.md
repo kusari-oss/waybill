@@ -144,6 +144,20 @@ Spec 1533's test-scope pass (`scan_fs/test_scope.rs`) scopes declared test paylo
 
 Measured, with its gaps, in `specs/1706-test-runner-evidence/measurements/rule.md`.
 
+### Package notes and Python pins: what counts as an identity (spec 1707)
+
+**ELF package notes.** A binary's `.note.package` (UAPI.8, "Package Metadata for Executable Files") names the package it came from. Its namespace is the OS taken from, in order:
+1. the note's `os`;
+2. its non-standard `distro`, which some producers write and UAPI.8 does not define;
+3. the scan's `os-release` `ID`;
+4. the per-type default (`debian`, `rpm`, `alpine`).
+
+The `distro=<os>-<version>` qualifier depends on where the OS came from:
+- **The note named its OS:** the version is the note's `osVersion`. Without one, it is the scan's `VERSION_ID`, but only when the scan's `ID` names the same OS, compared after the same normalisation (`rhel` is `redhat`). Otherwise there is no qualifier: a version is never paired with another OS's name.
+- **The note named no OS:** as before, the scan's `os-release` decides both the namespace and the version.
+
+**Python exact pins.** `requirements_txt::pinned_version_from` is the one rule for `requirements.txt` and `pyproject.toml`. A `==` operand containing `*` (PEP 440's prefix match, `==3.13.*`) or starting with `=` (from `===`) names no version, so the component is versionless with its declared range, like any other range.
+
 ## Container- vs. path-mode differences
 
 `scan_cmd.rs` tracks a `ScanMode` enum (`Image` vs. `Path`) that flows down

@@ -876,16 +876,10 @@ pub(crate) fn pinned_version_from(body: &str) -> Option<String> {
     // Look for `==` as an exact operator. Ignore `!=` and `~=`.
     for part in head.split(',') {
         let p = part.trim();
-        let operand = if let Some(rest) = p.strip_prefix("==") {
-            Some(rest)
-        } else if let Some(idx) = p.find("==") {
-            // `name == 1.0` form. `!=`, `<=`, `>=` and `~=` end in `=` and
-            // are skipped here, as is `===` (`before` would end in `=`).
-            let before = &p[..idx];
-            (!before.ends_with('=')).then(|| &p[idx + 2..])
-        } else {
-            None
-        };
+        // `==1.0` (a constraint alone) or `name == 1.0` (a whole
+        // requirement). `!=`, `<=`, `>=` and `~=` hold no `==`; `===`
+        // leaves an operand starting with `=`, refused below.
+        let operand = p.find("==").map(|idx| &p[idx + 2..]);
         if let Some(operand) = operand {
             let version = operand.trim();
             if version.starts_with('=') || version.contains('*') {
