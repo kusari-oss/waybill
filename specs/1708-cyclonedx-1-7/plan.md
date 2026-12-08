@@ -17,7 +17,7 @@ The probe (`measurements/probe.md`) found every current document already valid a
 
 **Language/Version**: Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189).
 **Primary Dependencies**: Existing only: `clap` (`ValueEnum` and `env`, as 14 other flags use), `serde_json`, and dev `jsonschema` (already validates 1.6). **Zero new Cargo dependencies** (FR-011).
-**Storage**: Four vendored schema files under `waybill-cli/tests/fixtures/schemas/`: `cyclonedx-1.7.json`, `cryptography-defs.schema.json`, and the existing `jsf-0.82.schema.json`, which is shared. The SPDX reference stays a stub, as for 1.6.
+**Storage**: Two new vendored schema files under `waybill-cli/tests/fixtures/schemas/` (`cyclonedx-1.7.json`, `cryptography-defs.schema.json`), plus the existing `jsf-0.82.schema.json`, which is shared. The SPDX reference stays a stub, as for 1.6.
 **Testing**: `cargo nextest`. A new `tests/cyclonedx_1_7.rs` covers the format goldens' trees in both versions, split, generate, supplement, edit, signing and flag errors. The existing goldens are the byte-identity check for 1.6.
 **Target Platform**: All three host OSes, as today.
 **Project Type**: CLI.
@@ -31,7 +31,7 @@ The probe (`measurements/probe.md`) found every current document already valid a
 |---|---|---|
 | I. Pure Rust | No new dependency | Pass |
 | IV. Type-driven | The version is an enum, matched exhaustively wherever it is written or read; no string compares outside parsing | Pass |
-| V. Specification compliance | **Amended by this spec:** "CycloneDX 1.6" becomes "CycloneDX 1.6 (default) or 1.7, on request". Both outputs are schema-valid (probe; tests FR-008). Native-fields audit: no field is added; only `specVersion`'s value changes. | Pass, with the amendment (4.1.0 → 4.2.0, MINOR: a principle's scope is widened, none removed) |
+| V. Specification compliance | **Amended for this spec:** "CycloneDX 1.6" becomes "CycloneDX 1.6 (default) or 1.7, on request". Both outputs are schema-valid (probe; tests FR-008). Native-fields audit: no field is added; only `specVersion`'s value changes (FR-012). | Pass, with the amendment (4.1.0 → 4.2.0, MINOR: a principle's scope is widened, none removed). Per the Governance amendment procedure, the amendment is its own dedicated PR (T012), landed before this feature's PR. |
 | VII. Test isolation | Schemas vendored; no network in tests | Pass |
 | X. Transparency | The document's own `specVersion` says which spec it follows; `sbom edit`'s derivation record names `cyclonedx-1.7` for a 1.7 input | Pass |
 

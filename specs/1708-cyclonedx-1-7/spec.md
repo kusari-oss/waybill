@@ -43,7 +43,7 @@ An operator whose consumer or procurement requirement asks for CycloneDX 1.7 run
 **Acceptance Scenarios**:
 
 1. **Given** any scan, **When** run with `--cyclonedx-version 1.7`, **Then** the CycloneDX document says `"specVersion": "1.7"` and validates against the 1.7 schema.
-2. **Given** the same tree scanned at 1.6 and at 1.7, **When** the two CycloneDX documents are compared, **Then** they differ only in `specVersion`.
+2. **Given** the same tree scanned at 1.6 and at 1.7 (with a fixed timestamp), **When** the two CycloneDX documents are compared, **Then** they differ only in `specVersion` and in `serialNumber`, which is a fresh random UUID on every scan whatever the version (measured: three identical scans gave three serial numbers).
 3. **Given** `--split` with `--cyclonedx-version 1.7`, **When** run, **Then** every CycloneDX document it writes is 1.7.
 4. **Given** `sbom generate` with `--cyclonedx-version 1.7`, **When** run, **Then** its CycloneDX document is 1.7.
 5. **Given** the version set by the environment variable and not the flag, **When** scanned, **Then** the result is the same as with the flag. The flag wins when both are set.
@@ -95,7 +95,7 @@ An operator who already has CycloneDX 1.7 documents, from waybill or another too
 ### Functional Requirements
 
 - **FR-001**: `sbom scan` and `sbom generate` MUST accept `--cyclonedx-version` with exactly the values `1.6` and `1.7`, default `1.6`. They MUST also accept an environment variable with the same values, following the `WAYBILL_*` convention, which the flag overrides. Any other value MUST fail before scanning.
-- **FR-002**: With `1.7`, the CycloneDX document MUST differ from the `1.6` document of the same scan only in `specVersion`.
+- **FR-002**: With `1.7`, the CycloneDX document MUST differ from the `1.6` document of the same tree only in `specVersion`, apart from `serialNumber`, which is random on every scan today (`Uuid::new_v4`), and the timestamp, which is equal when pinned.
 - **FR-003**: With `1.6` or no setting, every document MUST be byte-identical to today's.
 - **FR-004**: The setting MUST apply to every CycloneDX document a command writes, including every `--split` document.
 - **FR-005**: The setting MUST NOT change any SPDX document.
@@ -105,6 +105,7 @@ An operator who already has CycloneDX 1.7 documents, from waybill or another too
 - **FR-009**: The constitution's Principle V MUST name CycloneDX 1.6 (default) and 1.7, with the constitution's own version bump.
 - **FR-010**: The documentation MUST describe the flag and its environment variable, and update the compliance notes that name 1.6 (CISA 2026 coverage; BSI TR-03183, #1903) to say 1.7 is available.
 - **FR-011**: No new Cargo dependencies.
+- **FR-012**: Native-fields audit (Principle V): no field is added in any format. The only change is the value of CycloneDX's own `specVersion`, a native field.
 
 ### Key Entities
 
@@ -116,7 +117,7 @@ An operator who already has CycloneDX 1.7 documents, from waybill or another too
 
 - **SC-001**: On every tree the format goldens use, the 1.7 document validates against the 1.7 schema, and the controls (documents broken on purpose) are rejected.
 - **SC-002**: Every committed golden is byte-identical, and a corpus run on all targets is byte-identical.
-- **SC-003**: For every tree, the 1.6 and 1.7 documents differ in exactly one field.
+- **SC-003**: For every tree, scanned with a pinned timestamp, the 1.6 and 1.7 documents differ in `specVersion` and in no other field except the per-scan `serialNumber`.
 - **SC-004**: Each place that reads CycloneDX accepts a 1.7 document, and `sbom edit` and signing keep its version.
 - **SC-005**: A mutation that makes any writer ignore the setting, or any reader reject 1.7, is caught by a test.
 

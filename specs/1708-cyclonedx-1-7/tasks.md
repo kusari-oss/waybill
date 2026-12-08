@@ -40,7 +40,7 @@
 - [ ] T005 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, add `--cyclonedx-version` (`env = "WAYBILL_CYCLONEDX_VERSION"`, `value_enum`, default `1.6`) to `ScanArgs`, and set `ScanArtifacts.cyclonedx_version` from it. Each `--split` document inherits it through `ScanArtifacts::narrow` (research R2), so `generate/split.rs` needs no change. Verify that by test, not by reading.
 - [ ] T006 [US1] In `waybill-cli/src/cli/generate.rs`, add the same flag to `GenerateArgs`, and set `CycloneDxConfig.version` at `cli/generate.rs:178`.
 - [ ] T007 [US1] Write `waybill-cli/tests/cyclonedx_1_7.rs`:
-  - **The 11 format trees** of `tests/cdx_regression.rs` (apk, bazel, cargo, cmake, deb, gem, golang, maven, npm, pip, rpm, using the same fixture paths and flags), each scanned at 1.6 and at 1.7. Assert three things: `specVersion` is `"1.7"`; the 1.7 document has no `cdx17_validation_errors`; and the two documents are equal once `specVersion`, `serialNumber` and `metadata.timestamp` are set aside, with the timestamp pinned by `WAYBILL_FIXED_TIMESTAMP`.
+  - **The 11 format trees** of `tests/cdx_regression.rs` (apk, bazel, cargo, cmake, deb, gem, golang, maven, npm, pip, rpm, using the same fixture paths and flags), each scanned at 1.6 and at 1.7. Assert three things: `specVersion` is `"1.7"`; the 1.7 document has no `cdx17_validation_errors`; and the two documents are equal once `specVersion` and `serialNumber` (random on every scan, measured) are set aside. `metadata.timestamp` is pinned by `WAYBILL_FIXED_TIMESTAMP` and must be equal, not set aside.
   - **The environment variable** gives the same document as the flag, and the flag wins when both are set.
   - **`--split`** at 1.7: every CycloneDX document it writes is 1.7.
   - **`sbom generate`** at 1.7 from the attestation fixture `tests/c130_reemit_from_attestation.rs` uses.
@@ -68,18 +68,21 @@
 
   Keep every `match` on `Format` exhaustive. Add unit tests: `detect` of 1.7, and the label.
 - [ ] T011 [US3] Add to `waybill-cli/tests/cyclonedx_1_7.rs`:
-  - a 1.7 scan document as `--supplement-cdx` is accepted;
+  - a 1.7 scan document as `--supplement-cdx` is accepted, in a scan at the default 1.6, whose output stays `"1.6"` (spec Edge Cases, mixed inputs);
   - `sbom edit` of a 1.7 document succeeds, and the output's `specVersion` is still `"1.7"` with its derivation record's `format` `"cyclonedx-1.7"`. The output also validates against 1.7;
   - `sbom edit` of a 1.6 document is unchanged (an existing edit test, rerun);
   - a 1.7 document signed with `--sign-key` (the key fixture `tests/cisa_2026_signing.rs` uses) keeps `"1.7"` and validates against 1.7, signature included;
-  - binding verification of 1.7 documents (the flow in `tests/binding_verify.rs`) behaves as at 1.6.
+  - binding verification of 1.7 documents (the flow in `tests/binding_verify.rs`) and trace binding (the flow in `tests/binding_trace.rs`) behave as at 1.6.
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T012 Amend `.specify/memory/constitution.md`:
+- [ ] T012 **In a dedicated PR** (Governance, amendment procedure step 1), on its own branch off `main`, opened before the feature PR and landed first. Amend `.specify/memory/constitution.md`:
   - Principle V's CycloneDX line names "1.6 (the default) or 1.7, on request";
   - version 4.1.0 → 4.2.0, Last Amended 2026-12-08;
+  - correct the same line's "via `cyclonedx-bom` or the `sbom-rs` ecosystem": waybill writes CycloneDX JSON itself (research R2);
   - a new Sync Impact Report at the top, in the file's existing shape: rationale, changes, templates affected.
+
+  The feature PR names the amendment PR and does not modify the constitution itself.
 - [ ] T013 [P] Documentation:
   - the flag and its variable where scan flags are documented (find with `grep -rn 'sbom-version' docs`);
   - `docs/cisa-2026-coverage.md`'s mentions of 1.6;
@@ -104,7 +107,7 @@
 
 - T001 → T004. T002 → T003 → (US1: T005, T006 → T007). T008 after T003.
 - US3 (T009, T010) depends only on T002 and T004; T011 needs T005, because it scans at 1.7.
-- T012–T015 after the stories; T016 → T017 → T018.
+- T012 is a separate PR: it can be opened at any point and must land before T017's PR does. T013–T015 after the stories; T016 → T017 → T018.
 
 ## Parallel examples
 
