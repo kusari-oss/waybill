@@ -36,4 +36,14 @@ Run [48076143923](https://github.com/kusari-sandbox/waybill-fixture-therock-sdk/
 - **Scoped `test-runner` (8):** `hipblaslt-test`, `hipfft-test`, `rocfft-test`, `rccl-UnitTests`, `rocblas-bench`, `rocblas-gemm-tune`, `hipsparse-bench`, `rdctst`.
 - **Not scoped:** rdctst's `libgtest.so.1.14.0` and `libgtest_main.so.1.14.0`, which are libraries (no library signal adopted, US3).
 
-**googletest itself:** its remaining runtime containers include rdctst's two libraries. So under spec 1705's every-copy rule, googletest is predicted to stay unscoped. Measured in spec 1705's census at this branch (below).
+**googletest itself** (spec 1705's census at this branch, run [48079621775](https://github.com/kusari-sandbox/waybill-fixture-therock-sdk/actions/runs/48079621775), base `dee52f9a` against `7bff3ef5`):
+
+| bundled copy | base: test / runtime containers | branch: test / runtime containers |
+|---|---|---|
+| googletest | 435 / 10 | 443 / **2** |
+| fmt | 14 / 14 | 15 / 13 |
+| abseil-cpp, ptl | unchanged | unchanged |
+
+- **googletest:** the 8 runtime containers that became test-scoped are #1896's 8 programs. The 2 left are rdctst's `libgtest.so` and `libgtest_main.so`, which are libraries. So googletest stays unscoped under the every-copy rule, **as predicted**. Scoping it needs a library signal (US3), which was not adopted.
+- **fmt:** one copy's container is among the 88 newly scoped programs. Not predicted; it changes no fmt scope (13 runtime containers remain).
+- Components nested in a test-scoped container went from 480 to 489.
