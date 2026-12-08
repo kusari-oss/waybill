@@ -92,7 +92,7 @@
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T016 Measure the SDK after: the same scan as T002 at the branch, into `specs/1709-shipped-binaries-complete/measurements/sdk-after.md`, against the predictions:
+- [x] T016 Measure the SDK after: the same scan as T002 at the branch, into `specs/1709-shipped-binaries-complete/measurements/sdk-after.md`, against the predictions:
   - stand-ins 24 → 12, with each of the 12 shipped ones gone and the 25 binaries now linked;
   - 822 static-library components, 758 with a package edge;
   - 79 → 36 components across shared hashes;
@@ -100,7 +100,7 @@
   - timing.
 
   Explain every mismatch before continuing.
-- [ ] T017 Committed goldens and existing tests:
+- [x] T017 Committed goldens and existing tests:
   - **Predicted to change:** the tests that plant static-library-shaped `ar` files (`installed_lib_targets.rs`, `installed_record_scope.rs`, `scan_therock_last_orphans.rs`) gain those archives as components. Predict each per assertion before running.
   - **Predicted unchanged:** the ipk tests (`ipk_m190_parity.rs`, `ipk_yocto_reader_fixes.rs`, `os_readers_on_trait.rs`, `five_readers.rs`), whose `ar` files are packages. Also the format and corpus goldens: no committed golden holds a static library, a shipped stand-in or identical copies (check by the T002/T016 queries).
   - **Record:** both in `measurements/goldens.md` before accepting any change.
@@ -114,7 +114,7 @@
   - ambiguity counting files instead of contents;
   - the ambiguous annotation removed;
   - a RUNPATH outside the root followed.
-- [ ] T019 [P] Documentation: `docs/architecture/scanning.md` (the three rules, and that v4 Fix 3 is unchanged: real `ar` files never reach it; narrowing it to `.o` was tried and reverted at T017). CHANGELOG under `[Unreleased]`. The CLAUDE.md "Recent Changes" entry, written by hand.
+- [x] T019 [P] Documentation: `docs/architecture/scanning.md` (the three rules, and that v4 Fix 3 is unchanged: real `ar` files never reach it; narrowing it to `.o` was tried and reverted at T017). CHANGELOG under `[Unreleased]`. The CLAUDE.md "Recent Changes" entry, written by hand.
 - [ ] T020 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
 - [ ] T021 Open the PR (`Closes #1915`, `Closes #1916`, `Closes #1917`) with the SDK before and after, the mutation results and the size cost. Dispatch the corpus run (`gh workflow run public-corpus.yml -f branch=1709-shipped-binaries-complete -f regen_goldens=true`). Check the `scanned commit:` line and that every golden is byte-identical, or changed only as predicted.
 

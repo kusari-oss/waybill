@@ -23,9 +23,13 @@ MUTATIONS = [
     ("copies not folded", B + "mod.rs",
      "        let Some(&i) = path.parent().and_then(|d| self.0.get(&(d.to_path_buf(), sha256.to_string()))) else {",
      "        let Some(&i) = path.parent().and_then(|d| self.0.get(&(d.to_path_buf(), sha256.to_string()))).filter(|_| false) else {"),
+    # Both keys drop the directory: `fold` and `remember` must agree, or
+    # nothing folds (the first form of this mutation changed `remember` only).
     ("copies folded across directories", B + "mod.rs",
-     "            self.0.entry((d.to_path_buf(), sha256.to_string())).or_insert(index);",
-     "            let _ = d;\n            self.0.entry((std::path::PathBuf::new(), sha256.to_string())).or_insert(index);"),
+     [("        let Some(&i) = path.parent().and_then(|d| self.0.get(&(d.to_path_buf(), sha256.to_string()))) else {",
+       "        let Some(&i) = path.parent().and_then(|_| self.0.get(&(std::path::PathBuf::new(), sha256.to_string()))) else {"),
+      ("            self.0.entry((d.to_path_buf(), sha256.to_string())).or_insert(index);",
+       "            let _ = d;\n            self.0.entry((std::path::PathBuf::new(), sha256.to_string())).or_insert(index);")], None),
     ("soname route skipped", B + "linkage.rs",
      "            (Some(one), 1) =>", "            (Some(one), 0) =>"),
     ("ambiguity counts files, not contents", B + "linkage.rs",
@@ -51,6 +55,9 @@ def run_tests() -> tuple[bool, str]:
 
 
 def main() -> int:
+    only = sys.argv[1:]
+    if only:
+        MUTATIONS[:] = [m for m in MUTATIONS if m[0] in only]
     ok, s = run_tests()
     print(f"control (unmutated): {'pass' if ok else 'FAIL'} {s}", flush=True)
     if not ok:
@@ -62,8 +69,11 @@ def main() -> int:
         shutil.copyfile(f, saved)
         try:
             text = f.read_text()
-            assert text.count(old) == 1, (name, text.count(old))
-            f.write_text(text.replace(old, new))
+            pairs = old if isinstance(old, list) else [(old, new)]
+            for a, b in pairs:
+                assert text.count(a) == 1, (name, a[:60], text.count(a))
+                text = text.replace(a, b)
+            f.write_text(text)
             ok, s = run_tests()
         finally:
             shutil.copyfile(saved, f)

@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **Shipped binaries and libraries: present, linked to what loads them, and listed once (#1915, #1916, #1917; spec 1709).** Measured on the ROCm SDK (gfx1150 7.14.0a20260612):
+  - **Static libraries are components.** An `ar` archive with no `debian-binary` member is a file component with its SHA-256, CycloneDX `library` / SPDX `LIBRARY` / `library`, and C10 `waybill:binary-class` `ar`. It is recognised by content and never opened. A record that lists one gives it a package edge (spec 1705's rule). On the SDK: 820 static libraries (0 before; 64 of them appeared in no form), 755 with a package edge.
+  - **A library the RUNPATH misses is linked by its own `DT_SONAME`.** When the standard directories and RUNPATH miss a needed library, the one shipped file declaring that soname is the edge's target. None keeps the soname component, as before. Several different files keep it, with the new row C260 `waybill:soname-resolution` naming the candidates. On the SDK: 24 soname components → 12, all external libraries (`libc`, `libstdc++`, `libnuma`, …), and 52 links now point at the shipped file.
+  - **Identical copies in one directory are one component**, listing every path, as links are (spec 1681). On the SDK: 45 copies folded, and no two components share a file hash.
+
+  CycloneDX grows 8.9% on the SDK; wall time is within noise.
 - **CycloneDX 1.7, on request (spec 1708).**
   - **The flag:** `--cyclonedx-version 1.7` (or `WAYBILL_CYCLONEDX_VERSION=1.7`) on `sbom scan`, `sbom generate` and `trace run` writes the CycloneDX document as 1.7. The default stays 1.6, and with it every document is byte-identical to before.
   - **What changes:** only `specVersion`. Every document waybill wrote was measured valid against the official 1.7 schema before the change (245 of 245 committed documents and two ROCm SBOMs). SPDX output is unchanged.
