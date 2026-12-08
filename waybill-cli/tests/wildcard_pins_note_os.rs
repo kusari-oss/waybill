@@ -343,9 +343,12 @@ fn s1707_control_tree_is_unchanged() {
 // Assertions
 // ---------------------------------------------------------------------
 
-/// Every component, nested ones included: (name, version, purl, properties).
-fn components(cdx: &Value) -> Vec<(String, String, String, Vec<(String, String)>)> {
-    fn walk(v: &Value, out: &mut Vec<(String, String, String, Vec<(String, String)>)>) {
+/// (name, version, purl, properties) of one component.
+type Component = (String, String, String, Vec<(String, String)>);
+
+/// Every component, nested ones included.
+fn components(cdx: &Value) -> Vec<Component> {
+    fn walk(v: &Value, out: &mut Vec<Component>) {
         for c in v.as_array().into_iter().flatten() {
             let props = c["properties"]
                 .as_array()
@@ -435,12 +438,15 @@ fn s1707_us1_both_readers_agree_on_exact_pins() {
     }
 }
 
+/// A tree, its builder, and (note package name, expected purl) rows.
+type NoteCase = (&'static str, fn(&Path), Vec<(&'static str, String)>);
+
 /// US2, contracts/document.md row by row: the note's OS names the namespace
 /// and the `distro` qualifier, identically in all three formats (FR-008).
 #[test]
 fn s1707_us2_the_note_os_names_the_namespace() {
     let q = "@1.0-1?arch=amd64";
-    let cases: [(&str, fn(&Path), Vec<(&str, String)>); 3] = [
+    let cases: [NoteCase; 3] = [
         (
             "notes_bare",
             notes_bare_tree,
