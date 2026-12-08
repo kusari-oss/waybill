@@ -33,7 +33,10 @@
 
 - **Domain terms kept:** framework and symbol names (googletest, `RUN_ALL_TESTS`, `gtest_main`) are named because the requirements are about recognising them; the spec chooses no mechanism.
 - **Generality is a requirement, not an aim:** FR-005 forbids name, path, project and vendor evidence, and SC-004 requires every adopted rule to hold on at least two non-ROCm projects.
+- **Settled at `/speckit.clarify`** (2026-12-08, three questions):
+  - applies wherever the binary tier reads a program;
+  - not to files an OS package owns;
+  - benchmarks are test scope with their own derivation.
 - **Left to measurement rather than clarification markers:**
   - the rule itself (FR-004);
   - the framework-library signal (FR-006);
-  - whether the rule applies outside installed trees (Assumptions).

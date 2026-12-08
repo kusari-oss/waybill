@@ -13,6 +13,14 @@ What is left in the pinned TheRock SDK (fixture census run 47983310033, #1896): 
 
 **The evidence must be generic.** A test or benchmark program carries its framework inside it: the runner's symbols, a `main` that comes from the framework, a framework tree compiled in. Any project's installed tree that ships such a program carries that evidence, whoever built it. Nothing in this spec may name a ROCm path, file name, project or layout. A rule that works only on the ROCm SDK is a defect.
 
+## Clarifications
+
+### Session 2026-12-08
+
+- Q: Where does the rule apply? → A: Everywhere the binary tier reads a program, not only in a recognised installed tree: the evidence is the file's own. Source-tree corpus goldens change only where predicted.
+- Q: Does the rule apply to files an OS package owns? → A: No, as spec 1533's rules do not: the package database is the authority for its own files.
+- Q: How are benchmark programs recorded? → A: Test scope, like test programs, with a distinct C62 derivation for benchmark-runner evidence, so filters treat both alike and the difference stays visible.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Measure what identifies a test or benchmark program, across projects (Priority: P1)
@@ -69,6 +77,8 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
 - **A product that ships its own test-runner tool** (a CLI that runs a user's tests, such as a framework's own runner binary). It is in the controls. If the rule cannot tell it from a test program, the rule is not adopted.
 - **A benchmark harness used as a product** (a tool users run to benchmark their own hardware). Benchmark payload is test payload for scoping, as spec 1533 already treats it. Whether a harness-based program is a product is the question US1's controls answer; a rule that scopes a control product is not adopted.
 - **No rule is clean on the controls.** Nothing is scoped. The candidates are recorded in C226 with the reason, and the spec stops there (FR-009).
+- **A test program an OS package installed** (a distribution's `*-tests` package, in an image). Not scoped; counted (FR-014).
+- **A build directory or checked-out tree containing built test programs.** They are scoped like any other (FR-013).
 - **A program spec 1533 already scopes.** It keeps its existing derivation. This feature only adds where nothing scoped it.
 - **Trees with no test-framework evidence.** Byte-identical documents.
 
@@ -80,6 +90,7 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
 - **FR-002**: The census MUST cover:
   - the pinned ROCm SDK;
   - at least four installed trees from other projects that ship test or benchmark programs, chosen from a recorded census of candidates (Debian or Ubuntu packages, container images, conda environments, Homebrew bottles) whose contents link or embed a test or benchmark framework;
+  - (a Debian or Ubuntu candidate is measured as its extracted contents, with no package database: inside an image the same files are out of scope under FR-014);
   - control trees shipping the frameworks as products: googletest's own install, `libgtest-dev`, `libbenchmark-dev`, and Catch2 and doctest packages;
   - product tools whose names contain `test` or `bench`, or which link a framework for a self-test mode.
 - **FR-003**: For every executable and shared library, the census MUST record:
@@ -92,12 +103,14 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
 - **FR-004**: The rule MUST be decided from FR-003's measurement: the rule with zero false positives on every control and the most coverage of the payload. The candidate to test is "a program whose entry is a test or benchmark framework's runner is test payload". The adopted rule and each rejected candidate MUST be recorded with their counts.
 - **FR-005**: A rule MUST NOT use a file's name, path, directory, project or vendor as evidence. Only what is inside the file, and what links it, counts.
 - **FR-006**: A framework library MUST be scoped only where the measurement shows an independent signal clean on every control (US3); otherwise it is not scoped, and the reason is recorded.
-- **FR-007**: A component this feature scopes MUST be test-scoped in all three formats, exactly as spec 1533's rules scope (CycloneDX `scope: excluded`, C42 `test`, SPDX relationship and purpose), with a new C62 `waybill:lifecycle-scope-derivation` value naming the evidence. A component another rule already scoped keeps its derivation.
+- **FR-007**: A component this feature scopes MUST be test-scoped in all three formats, exactly as spec 1533's rules scope (CycloneDX `scope: excluded`, C42 `test`, SPDX relationship and purpose), with a new C62 `waybill:lifecycle-scope-derivation` value naming the evidence: one value for a test framework's runner and a distinct one for a benchmark framework's runner (for example `test-runner` and `benchmark-runner`; the names are fixed in the plan). A component another rule already scoped keeps its derivation.
 - **FR-008**: C226 `waybill:test-scope-coverage` MUST count what this feature scoped per rule and per framework, and the candidates it did not scope with the reason.
 - **FR-009**: If no rule is clean on the controls, nothing is scoped; C226 records the candidates; the spec stops after recording why.
 - **FR-010**: Spec 1705's every-copy rule MUST NOT change. googletest in the ROCm SDK becomes test only through it, and only if this feature scopes its last runtime containers.
 - **FR-011**: Documents of trees with no test-framework evidence MUST be byte-identical, and every corpus golden that changes MUST be predicted with its reason before regeneration.
 - **FR-012**: Zero new Cargo dependencies.
+- **FR-014**: The rule MUST NOT apply to a file an OS package database (dpkg, rpm, apk, alpm, opkg) owns, as spec 1533's rules do not; such files are counted in C226 as `owned-by-os-package`.
+- **FR-013**: The rule MUST apply wherever the binary tier reads a program, including `--path` scans not recognised as installed trees (spec 1533 FR-015 gates only its path and name rules). The evidence is the file's own, so no layout condition is added. Every source-tree corpus golden that changes MUST be predicted with its reason.
 
 ### Key Entities
 
@@ -117,7 +130,6 @@ rdctst ships `libgtest.so` and `libgtest_main.so` beside itself. Those libraries
 
 ## Assumptions
 
-- **Benchmarks count as test payload,** as spec 1533 already treats them. CycloneDX `excluded` covers non-runtime purposes, and neither SPDX version has a benchmark purpose.
-- **Where the rule applies.** The evidence is inside the file, so unlike spec 1533's path and name rules it does not depend on recognising an installed tree. Whether it applies in a source or build tree is decided by the measurement and the plan: the corpus's source-tree goldens must not change unless predicted.
+- **Benchmarks count as test payload,** as spec 1533 already treats them. CycloneDX `excluded` covers non-runtime purposes, and neither SPDX version has a benchmark purpose. Their C62 derivation differs from a test program's (Clarification 3).
 - **The fixture repository hosts the census,** as for spec 1705. The non-ROCm trees are fetched there by pinned digest or version and sha256, never locally.
 - **Per-copy identity for bundled trees** (#1896's second direction) is out of scope.
