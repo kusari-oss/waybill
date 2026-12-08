@@ -116,7 +116,7 @@
   - a RUNPATH outside the root followed.
 - [x] T019 [P] Documentation: `docs/architecture/scanning.md` (the three rules, and that v4 Fix 3 is unchanged: real `ar` files never reach it; narrowing it to `.o` was tried and reverted at T017). CHANGELOG under `[Unreleased]`. The CLAUDE.md "Recent Changes" entry, written by hand.
 - [x] T020 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T021 Open the PR (`Closes #1915`, `Closes #1916`, `Closes #1917`) with the SDK before and after, the mutation results and the size cost. Dispatch the corpus run (`gh workflow run public-corpus.yml -f branch=1709-shipped-binaries-complete -f regen_goldens=true`). Check the `scanned commit:` line and that every golden is byte-identical, or changed only as predicted.
+- [x] T021 Open the PR (`Closes #1915`, `Closes #1916`, `Closes #1917`) with the SDK before and after, the mutation results and the size cost. Dispatch the corpus run (`gh workflow run public-corpus.yml -f branch=1709-shipped-binaries-complete -f regen_goldens=true`). Check the `scanned commit:` line and that every golden is byte-identical, or changed only as predicted.
 
 ## Dependencies
 

@@ -29,3 +29,7 @@
 | `binary_symlink_identity::us2_partial_resolution_keeps_the_soname_for_the_rest` | `tool2` needs `libwaybill-fixture-y.so.2` with no RUNPATH, and the y file declares that `DT_SONAME`: #1915's exact case. | Renamed `us2_a_pair_both_routes_miss_resolves_by_dt_soname`: an edge in three formats and no soname component. The case where the stand-in remains is `soname_external`. |
 
 The ipk/package tests, `installed_lib_targets.rs` and `installed_record_scope.rs` (including its byte-identity golden) passed, as predicted. The format goldens passed. Corpus goldens are `#[ignore]`d locally and are checked by the corpus run (T021).
+
+## Corpus run (T021)
+
+`public-corpus.yml`, run 48182822936, `regen_goldens=true`. Scanned commit `e93e8c4d` (the branch's HEAD). All 28 targets regenerated. "None — every regenerated golden is byte-identical to the committed one", as predicted, including the container image `image-postgres16`.
