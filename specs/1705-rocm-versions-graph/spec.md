@@ -48,8 +48,9 @@ A consumer scans a TheRock-built SDK or wheel. Each TheRock subproject and submo
 **Acceptance Scenarios**:
 
 1. **Given** an installed tree with TheRock's manifest, **When** it is scanned, **Then** each submodule the manifest lists is represented once:
-   - **with a matching installed record** (pkg-config, CMake package version, exported targets): it is that record's component, which keeps its release version and PURL, and gains the submodule's repository and pinned commit as its source;
-   - **with none:** it is a component at its pinned commit, with the identity a source scan's submodule reader gives the same submodule.
+   - **when the binaries built from it all belong to one installed record** (pkg-config, CMake package version, exported targets): it is that record's component, which keeps its release version and PURL, and gains the submodule's repository and pinned commit as its source;
+   - **when they belong to several records** (a monorepo): it is a component at its pinned commit, and each of those records gains its repository and pinned commit as its source;
+   - **when they belong to no record:** it is a component at its pinned commit, with the identity a source scan's submodule reader gives the same submodule.
 2. **Given** a binary whose embedded build path names a subproject, **When** it is scanned, **Then** the binary is attributed to that subproject's component.
 3. **Given** an installed tree without TheRock's manifest, **When** it is scanned, **Then** nothing changes.
 
@@ -147,18 +148,21 @@ All measurements run in the fixture repository's CI. Each count is predicted bef
 
 ### Behaviour
 
-- **FR-007**: Each submodule and subproject in a TheRock-built tree's manifest MUST be represented by exactly one component:
-  - **when an installed record is the same project:** that record's component, unchanged in PURL and version, with the manifest's repository and pinned commit recorded as its source;
-  - **otherwise:** a component identified by its repository at the pinned commit, the same identity the git-submodule reader gives a source scan.
+- **FR-007**: Each submodule in a TheRock-built tree's manifest MUST be represented by exactly one component. Which component depends on the binaries whose embedded source paths lie under the submodule's path (FR-008's match):
+  - **Same project.** Those binaries all belong to one installed record (pkg-config, CMake package version, exported targets), and no other record's binaries are under that path. The submodule is that record's component, unchanged in PURL and version, with the manifest's repository and pinned commit recorded as its source.
+  - **Several projects** (a monorepo such as `rocm-libraries`). The submodule is its own component, identified by its repository at the pinned commit (the identity the git-submodule reader gives a source scan). Each record whose binaries lie under its path keeps its own PURL and version and gains the submodule's repository and pinned commit as its source. These are not the same project, so nothing is merged.
+  - **No record.** The submodule is its own commit-pinned component.
 
-  The measurement (FR-002) decides how a manifest entry is matched to a record, and records every match and non-match.
+  A name alone never makes a submodule and a record the same project. Every decision is recorded with the evidence used, and the measurement (FR-002) reports the counts of each case.
 
-  **The ROCm release version is never a component's version.** It is recorded once, at document scope and on the TheRock root component.
-- **FR-008**: A binary whose embedded build path names a manifest subproject MUST be attributed to that subproject's component.
+  **TheRock itself** is one component, `pkg:github/rocm/therock@<the_rock_commit>`: the manifest is TheRock's own output, and its repository is fixed. This is "the TheRock root component" of Clarification 3, whatever root selection picks for the document.
+
+  **The ROCm release version is never a component's version.** It is recorded at document scope and as a property of the TheRock component, never as anyone's version.
+- **FR-008**: A binary whose embedded source paths contain a submodule's `submodule_path` as a run of whole path segments (`/<submodule_path>/`, anywhere in the path) MUST be attributed to that submodule's component, or to the record FR-007 made it. Paths that match no submodule are counted.
 - **FR-009**: Where FR-003's evidence establishes a renamed sysdeps library's upstream library, a component for that library MUST be present, with its curated CPE, a version only where an artifact states one, and the evidence recorded. The renamed file's component MUST keep its identity and gain a dependency edge to it, in all three formats (the shape FR-010 uses).
 - **FR-010**: When exactly one versioned package (from exported targets or pkg-config) attributes a linked file, the file's component MUST gain a dependency edge to that package, in all three formats. Every existing edge stays, including the binary → file edge and the file's hash, so traversal from a binary reaches the package through the file.
 - **FR-011**: A bundled tree MUST join an installed record only on FR-004's evidence beyond the name. Otherwise it records the candidate and why it was not joined.
-- **FR-012**: A component nested inside a non-runtime component MUST carry that scope and lifecycle scope, with an inherited derivation, in all three formats.
+- **FR-012**: A component nested inside a non-runtime component, with no scope of its own, MUST carry that scope and lifecycle scope, with an inherited derivation, in all three formats. In SPDX 2.3 it keeps the container's `CONTAINS`, and gains the container's non-runtime relationship type toward the same element the container's points to. SPDX 3 carries the same scope as the container's relationship (confirmed by FR-005). A component nested inside a runtime container is unchanged.
 - **FR-013**: Every identity, attribution, join and inherited scope MUST record how it was derived, and MUST use a native field where FR-005 finds one. No version is ever guessed.
 - **FR-014**: Format goldens and corpus goldens MUST change only where predicted, with every change listed with its reason.
 - **FR-015**: No new dependency is added.
@@ -171,7 +175,7 @@ Every count is predicted before the change and measured after, on the SDK and th
 - **SC-002**: The renamed sysdeps libraries that FR-003's evidence identifies are named as their upstream libraries. None is given an unstated version.
 - **SC-003**: Versionless file components that a single versioned package lists and that have no edge to that package fall to 0. `libamdhip64` alone has 886 incoming linkage edges today. After the change, all of them reach `hip@7.14.60850` through the file.
 - **SC-004**: Every bundled tree beside a same-named record is joined with evidence, or recorded as a candidate. None is joined on the name alone.
-- **SC-005**: Every component nested inside a test-scoped binary carries a non-runtime scope: 0 unscoped, from 445.
+- **SC-005**: Every component nested inside a non-runtime container carries that scope: 0 unscoped, from 435 googletest trees inside test binaries on the SDK (re-measured by FR-001). Components nested inside runtime containers (10 of the 445 googletest trees) are unchanged.
 - **SC-006**: Trees without TheRock's manifest, renamed libraries, exported targets or nested components give byte-identical documents.
 - **SC-007**: Every mutation of each new rule is caught by a test.
 

@@ -8,7 +8,12 @@
 
 - **PURL:** the git-submodule reader's forge PURL for `submodule_url` at `pin_sha` (e.g. `pkg:github/rocm/rocm-libraries@<sha>`).
 - **Annotations:** the path (`submodule_path`), the patches (`patches`, with their count), and the derivation `therock-manifest`.
-- **Merged into a record** when the record is the same project (research R3). The record keeps its PURL and version and gains the source: repository and pin, recorded through the native field research R4 picks.
+- **Merged into a record** when the binaries attributed to the submodule all belong to that one record (research R3). The record keeps its PURL and version and gains the source: repository and pin, recorded through the native field research R4 picks.
+- **Spanning several records** (a monorepo): it stays its own component, and each record whose binaries lie under its path gains its repository and pin as its source.
+
+## TheRock component
+
+`pkg:github/rocm/therock@<the_rock_commit>`, carrying the release (`rocm_package_version`) as a property. It is not necessarily the document's root.
 
 ## Attribution of a binary
 
@@ -29,4 +34,4 @@ A nested component with no scope of its own takes its nearest scoped container's
 
 ## Release
 
-`rocm_package_version` goes on the TheRock root or at document scope, never as a component version (Clarification 3).
+`rocm_package_version` goes at document scope and as a property of the TheRock component, never as a component version (Clarification 3).

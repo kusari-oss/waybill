@@ -15,14 +15,15 @@
 ## Phase 1: Setup
 
 - [ ] T001 Build the base-commit release binary from a separate worktree at `0328ccb0` as `target/release/waybill-base-1705`. Record the commit, toolchain and OS in `specs/1705-rocm-versions-graph/measurements/environment.md`.
-- [ ] T002 In the fixture repository, add `census/rocm_1705.py` (Python 3 stdlib, `-I -B`) and `.github/workflows/census-1705.yml`, with inputs `waybill_ref` and `base_ref`, modelled on `measure-full.yml` and `measure-wheels.yml`. It builds waybill at the ref, scans the pinned SDK tarball and the core, libraries and devel nightly wheels (the wheels unpacked, as `measure-wheels` does; nightly versions pinned in the workflow), and writes a JSON report and a step summary with, per tree:
+- [ ] T002 In the fixture repository, add `census/rocm_1705.py` (Python 3 stdlib, `-I -B`) and `.github/workflows/census-1705.yml`, with inputs `waybill_ref` and `base_ref`, modelled on `measure-full.yml` and `measure-wheels.yml`. This is a push to the public fixture repository's `main`, as every earlier census was. It builds waybill at the ref, scans the pinned SDK tarball and the core, libraries and devel nightly wheels (the wheels unpacked, as `measure-wheels` does; each wheel pinned by URL and sha256, as the SDK tarball is), and writes a JSON report and a step summary with, per tree:
   - (a) components versioned, versionless and commit-pinned;
   - (b) C225's embedded-path outcomes;
   - (c) linkage edges ending at a versionless file component whose path a versioned package lists, and per such file the incoming-edge count and the package's;
   - (d) bundled trees beside a same-named installed record, with the evidence available beyond the name: shared defined symbols, version strings, build paths;
   - (e) scoped components with unscoped nested components, per scope;
   - (f) per `librocm_sysdeps_*` file: whether an exported target, or pkg-config through a link name, reaches it, and its symbol versions;
-  - (g) the TheRock manifest's location in each tree, its submodules, and how many binaries' embedded source paths fall under each `submodule_path`.
+  - (g) the TheRock manifest's location in each tree, its submodules, how many binaries' embedded source paths contain each `/<submodule_path>/` (FR-008's match), and how many paths match none;
+  - (h) per submodule, the installed records the binaries under it belong to (one, several or none: FR-007's three cases).
 
 ## Phase 2: Foundational — measure at the base commit (blocks every story)
 
@@ -32,7 +33,8 @@ No source file under `waybill-cli/src` changes in this phase.
 - [ ] T004 FR-002: write `measurements/manifest.md`:
   - the manifest's fields in the SDK and in each wheel, and where it sits in each;
   - per submodule, the binaries whose paths fall under it;
-  - which installed records are the same project as a manifest entry, decided by the record file's directory under `submodule_path` (research R3), and the predicted fall in C225 `no-versioned-match`.
+  - per submodule, FR-007's case (same project, several projects, no record) from (h), with the records named;
+  - the predicted fall in C225 `no-versioned-match`, and the paths that match no submodule.
 - [ ] T005 FR-003: write `measurements/sysdeps.md`. Per renamed library, record what reaches it (exported targets, pkg-config through a link name, or neither) on the SDK and on each wheel. Decide which, if any, need a rule specific to the renamed libraries (research R2), and what evidence that rule may use.
 - [ ] T006 FR-004: write `measurements/bundled.md`. Per bundled tree beside a same-named record, record the evidence beyond the name. Decide the join rule, or decide that only a candidate is recorded.
 - [ ] T007 FR-005: write `measurements/native-audit.md`. From the vendored schemas, pick and cite the field for each of: a component's source (repository and commit), the file → package edge, the inherited scope, and the ROCm release (research R4).
@@ -44,6 +46,8 @@ No source file under `waybill-cli/src` changes in this phase.
   - a TheRock-shaped prefix: a synthetic `share/therock/therock_manifest.json` with two `waybill-fixture-*` submodules, one binary whose embedded paths lie under a submodule's path, and one installed record under a submodule's path;
   - a bundled tree beside a same-named record;
   - a control tree with none of these.
+
+  Then write `measurements/goldens.md` (FR-014): every format and corpus golden predicted to change, each with its reason. Expected: those with exported targets plus a linking binary (US3); those with a scoped container holding nested components (US5); none from US1, since no corpus target has TheRock's manifest. Grep the goldens for each shape rather than assuming.
 
   Commit phase 2 with no source change.
 
@@ -59,14 +63,21 @@ No source file under `waybill-cli/src` changes in this phase.
 
 ## Phase 4: User Story 1 — what TheRock builds has a pinned identity (P1)
 
-- [ ] T013 [US1] `waybill-cli/src/scan_fs/package_db/therock/mod.rs`: a `TheRockCataloger` registered on `therock_manifest.json` (spec 1689 interface; tags measured as in spec 1703; listed in `builtin.rs`). It parses the manifest and emits one component per submodule: the git-submodule reader's forge PURL at `pin_sha`, with path, patches and derivation `therock-manifest`. Its internal facts are the submodule paths and the release.
-- [ ] T014 [US1] `waybill-cli/src/scan_fs/mod.rs`, after installed-library resolution: the record merge. A manifest component whose submodule path contains a record's own file is merged into that record, which keeps its PURL and version and gains the repository and pin through T007's field. Every match and non-match is recorded.
-- [ ] T015 [US1] `waybill-cli/src/scan_fs/binary/embedded_paths.rs` and `entry.rs`: the manifest's submodule paths join the set spec 1534 attributes against, so a binary whose paths lie under a `submodule_path` is attributed to that submodule's component (or the record it merged into).
-- [ ] T016 [US1] The ROCm release (`rocm_package_version`) recorded on the TheRock root or at document scope, through T007's field, and never as a component version (Clarification 3). Tests that no component's version equals it.
+- [ ] T013 [US1] `waybill-cli/src/scan_fs/package_db/therock/mod.rs`: a `TheRockCataloger` registered on `therock_manifest.json` (spec 1689 interface; tags measured as in spec 1703; listed in `builtin.rs`). It parses the manifest and emits one component per submodule: the git-submodule reader's forge PURL at `pin_sha`, with path, patches and derivation `therock-manifest`, plus the TheRock component `pkg:github/rocm/therock@<the_rock_commit>`. Its internal facts are the submodule paths and the release. Each new annotation gets its mapping row and extractors in the same change, unless T007 found a native field.
+- [ ] T014 [US1] `waybill-cli/src/scan_fs/mod.rs`, after installed-library resolution and T015's attribution: FR-007's three cases, decided from the records of the binaries attributed to each submodule.
+  - **one record:** merge; the record keeps its PURL and version and gains the repository and pin through T007's field;
+  - **several records:** the submodule stays its own component, and each record gains its repository and pin as source;
+  - **none:** the submodule stays its own component.
+
+  Each decision is recorded with its evidence.
+- [ ] T015 [US1] `waybill-cli/src/scan_fs/binary/embedded_paths.rs` and `entry.rs`: the manifest's submodule paths join the set spec 1534 attributes against, so a binary whose embedded paths contain `/<submodule_path>/` as whole segments (longest `submodule_path` wins) is attributed to that submodule's component, or the record it merged into. Unmatched paths are counted.
+- [ ] T016 [US1] The ROCm release (`rocm_package_version`) recorded at document scope and as a property of the TheRock component, through T007's fields, with mapping rows and extractors for any non-native field, and never as a component version (Clarification 3). Tests that no component's version equals it.
 - [ ] T017 [US1] Tests on the TheRock-shaped tree:
   - one component per submodule;
-  - the record under a submodule's path is merged (one component, the record's version, the pin as source);
-  - the binary is attributed;
+  - a submodule whose binaries belong to one record is merged (one component, the record's version, the pin as source);
+  - a submodule whose binaries belong to two records stays its own component, and both records carry its pin as source;
+  - a submodule matched only by a name and no binary path is never merged;
+  - the binary is attributed, including through an absolute build path;
   - a tree without the manifest is unchanged;
   - the tags-consistency test (spec 1703) passes for the new cataloger.
 
@@ -74,7 +85,7 @@ No source file under `waybill-cli/src` changes in this phase.
 
 - [ ] T018 [US5] `waybill-cli/src/cli/scan_cmd.rs`, after the CI- and test-scope passes and before the tier filter and `--exclude-scope`: every component nested under a container with a non-runtime scope, and with none of its own, takes the container's scope and lifecycle scope, with C62 derivation `inherited`. Add `inherited` to the derivation's closed set and the mapping row's value list.
 - [ ] T019 [US5] Tests:
-  - #1893's tree: the gtest tree is `excluded` and `test`, with derivation `inherited`, in all three formats; in SPDX 2.3 it gains the non-runtime relationship its container has;
+  - #1893's tree: the gtest tree is `excluded` and `test`, with derivation `inherited`, in all three formats; in SPDX 2.3 it keeps the container's `CONTAINS` and gains the container's non-runtime relationship type toward the same element;
   - a library bundled into a test binary and a runtime binary: each copy carries its own container's scope;
   - `--exclude-scope test` drops the nested tree with its container.
 
@@ -92,6 +103,7 @@ No source file under `waybill-cli/src` changes in this phase.
   - the binary → file edge removed;
   - the release used as a version;
   - a manifest entry merged into an unrelated record;
+  - a monorepo merged into one of its records;
   - two components for a merged project;
   - attribution ignoring submodule paths;
   - a bundled tree joined on its name;
@@ -103,9 +115,9 @@ No source file under `waybill-cli/src` changes in this phase.
   - the mapping rows and values in `docs/reference/sbom-format-mapping.md`;
   - `CHANGELOG.md`;
   - CLAUDE.md's Recent Changes entry, by hand.
-- [ ] T025 The pre-PR gate through `scripts/gate.sh` with both `--expect` patterns, and `git diff 0328ccb0 -- Cargo.lock '*/Cargo.toml'` empty.
+- [ ] T025 The pre-PR gate through `scripts/gate.sh` with both `--expect` patterns (it includes the mapping-catalog gate in the `waybill` lib target, which fails on a mapping row without extractors), and `git diff 0328ccb0 -- Cargo.lock '*/Cargo.toml'` empty.
 - [ ] T026 Open the PR: the attribution line, issues #1541 #1894 #1820 #1893 named (`Refs` for any part not fully done), every golden change listed with its reason, and the ROCm counts before and after. Get CI green, reading every job's conclusion.
-- [ ] T027 Corpus: `gh workflow run public-corpus.yml -f branch=1705-rocm-versions-graph -f regen_goldens=true`. Check the `scanned commit:` line. Every changed golden must be among T009's or T003's predicted changes, and any other change is investigated before merging.
+- [ ] T027 Corpus: `gh workflow run public-corpus.yml -f branch=1705-rocm-versions-graph -f regen_goldens=true`. Check the `scanned commit:` line. Every changed golden must be in `measurements/goldens.md`, and any other change is investigated before merging.
 
 ## Dependencies
 

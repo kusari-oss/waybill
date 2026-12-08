@@ -62,6 +62,7 @@ specs/1705-rocm-versions-graph/
     ├── bundled.md         # FR-004: per bundled tree, evidence beyond the name
     ├── native-audit.md    # FR-005
     ├── split.md           # FR-006
+    ├── goldens.md         # FR-014: format and corpus goldens predicted to change, each with its reason
     ├── after.md           # SC-001 to SC-005, at the branch
     └── mutations.md
 waybill-cli/src/scan_fs/package_db/therock/    # the cataloger: manifest → components, facts
