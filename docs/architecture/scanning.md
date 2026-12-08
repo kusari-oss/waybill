@@ -133,6 +133,17 @@ copy of its PURL sits in a container of that scope. Copies of one bundled
 tree share a PURL and are one package in SPDX, so copies that disagree stay
 unscoped in every format.
 
+### Test and benchmark programs, by what is inside them (spec 1706)
+
+Spec 1533's test-scope pass (`scan_fs/test_scope.rs`) scopes declared test payload. Spec 1706 adds one rule there, from evidence inside the file, so it applies to any project's programs, wherever they sit (not only in a recognised installed tree):
+
+- **The binary tier** (`binary/scan.rs`) keeps the runner symbols an ELF file imports or defines, from the table in `binary/test_runner.rs` (googletest, Google Benchmark, Catch2, doctest, Boost.Test, cmocka, Unity, GLib's test framework, Check, CppUnit). `.symtab` is walked only when its string table holds a runner's name.
+- **`test_runner::Evidence`** adds the framework's own strings (googletest's flag help, Benchmark's `benchmark_list_tests`, Catch2's banner) and googletest's `main` string, from the read-only strings. These survive stripping. The result travels to the pass as an internal annotation.
+- **The rule:** a **program** carrying a framework's runner, string or own `main` is test payload (C62 `test-runner`; `benchmark-runner` when only a benchmark framework's evidence is present). A **library** is never scoped by it, a file an OS package owns is never read, and a component another rule scoped keeps its derivation. An init function alone (GTK's `gtk4-encode-symbolic-svg` imports `g_test_init`) is not evidence. Names and paths never are; a test fails if `test_runner.rs` reads one.
+- **C226** lists the two rules and per-framework `runner-evidence` counts only when some file carried evidence.
+
+Measured, with its gaps, in `specs/1706-test-runner-evidence/measurements/rule.md`.
+
 ## Container- vs. path-mode differences
 
 `scan_cmd.rs` tracks a `ScanMode` enum (`Image` vs. `Path`) that flows down

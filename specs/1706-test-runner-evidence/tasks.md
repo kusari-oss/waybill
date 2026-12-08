@@ -85,7 +85,7 @@ No source file under `waybill-cli/src` changes in this phase.
 ## Phase 5: After and polish
 
 - [ ] T017 Dispatch `job: evidence` at the branch head against `dee52f9a`. Write `measurements/after.md` with SC-001 to SC-004 per tree, held or failed, including googletest in the ROCm SDK and #1896's 10 programs.
-- [ ] T018 Mutations in `measurements/mutations.md`, each caught by a test:
+- [x] T018 Mutations in `measurements/mutations.md`, each caught by a test:
   - the rule applied to a library;
   - applied to an OS-owned file;
   - applied when another rule already scoped it;

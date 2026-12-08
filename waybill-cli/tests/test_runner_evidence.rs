@@ -400,3 +400,29 @@ fn s1706_the_evidence_reads_no_path_or_name() {
         assert!(!code.contains(banned), "test_runner.rs uses {banned:?}");
     }
 }
+
+/// FR-007: a program a declaration already scopes keeps that derivation,
+/// even when it also carries runner evidence; C226 counts it as
+/// `already-scoped`.
+#[test]
+fn s1706_a_declared_program_keeps_its_derivation() {
+    let (_dir, root) = tree(|r: &Path| {
+        put(r, &format!("{P}/lib/pkgconfig/waybill-fixture-p.pc"), b"Version: 1.0\n");
+        static_program(r, &format!("{P}/bin/waybill-fixture-p-test"), &[GTEST_RUNNER, "main"], GTEST_HELP);
+        put(r, &format!("{P}/bin/waybill-fixture-p/CTestTestfile.cmake"), b"add_test(unit \"../waybill-fixture-p-test\")\n");
+    });
+    let run = scan(&root, &[]);
+    assert_eq!(cdx_scope(&run, "waybill-fixture-p-test").1.as_deref(), Some("ctest-declaration"));
+    assert_eq!(c226(&run)["runner-evidence"]["googletest"]["already-scoped"], 1);
+}
+
+/// A runner found only in `.symtab` (a statically linked, unstripped program
+/// whose framework compiles in no string we know, as doctest's does).
+#[test]
+fn s1706_a_runner_only_in_the_symbol_table_is_evidence() {
+    let (_dir, root) = tree(|r: &Path| {
+        static_program(r, &format!("{P}/bin/waybill-fixture-doctest"), &["_ZN7doctest7Context3runEv", "main"], b"");
+    });
+    let run = scan(&root, &[]);
+    assert_eq!(cdx_scope(&run, "waybill-fixture-doctest").1.as_deref(), Some("test-runner"));
+}
