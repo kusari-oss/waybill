@@ -2,6 +2,36 @@
   ============================================================
   SYNC IMPACT REPORT
   ============================================================
+  Version change: 4.1.0 → 4.2.0
+  Bump rationale: MINOR — Principle V's CycloneDX requirement is
+  materially expanded (a second spec version may be emitted); no
+  principle is removed or redefined.
+
+  Why (spec 1708): CycloneDX 1.7 is the current release, and some
+  consumers ask for it. Measured before the change: all 245
+  committed CycloneDX documents and two ROCm SBOMs validate against
+  the official 1.7 schema with only `specVersion` changed
+  (specs/1708-cyclonedx-1-7/measurements/probe.md). 1.6 stays the
+  default; 1.7 is emitted on request (`--cyclonedx-version 1.7`).
+
+  Changes:
+    - Principle V: "CycloneDX 1.6" → "CycloneDX 1.6 (the default)
+      or 1.7, on request", each validated against its own official
+      schema.
+    - Principle V, same line: the claim that CycloneDX is
+      serialized "via `cyclonedx-bom` or the `sbom-rs` ecosystem"
+      was not true (waybill writes the JSON itself,
+      `generate/cyclonedx/builder.rs`) and is corrected. "or XML"
+      is dropped for the same reason: waybill writes CycloneDX as
+      JSON only.
+    - Last Amended field: 2026-11-25 → 2026-12-08.
+  Templates: none affected. Active specs: 1708 implements the
+  change; no other open spec names a CycloneDX version.
+  ============================================================
+  Previous report (4.0.2 → 4.1.0) follows.
+  ============================================================
+  SYNC IMPACT REPORT
+  ============================================================
   Version change: 4.0.2 → 4.1.0
   Bump rationale: MINOR — no principle changes, but the Pre-PR
   Verification gate (a mandated workflow section) changes its test
@@ -676,8 +706,11 @@ Generated SBOMs MUST strictly conform to:
   `waybill_common::attestation::metadata::GenerationContext::as_cisa_2026_lifecycle`.
   See `docs/cisa-2026-coverage.md` for the machine-verified
   per-emitter coverage matrix.
-- **CycloneDX 1.6** — valid JSON or XML serialization via
-  `cyclonedx-bom` or the `sbom-rs` ecosystem.
+- **CycloneDX 1.6 (the default) or 1.7, on request** — valid
+  JSON serialization, validated against the official schema of
+  the version emitted. waybill writes the CycloneDX JSON itself;
+  it does not serialize through `cyclonedx-bom` or the `sbom-rs`
+  ecosystem.
 - **SPDX 2.3 and SPDX 3.x** — when SPDX output is requested.
   Output MUST conform to the SPDX 2.3 JSON schema for the
   stable `spdx-2.3-json` format, and to the targeted SPDX
@@ -1078,4 +1111,4 @@ changes do not violate any principle. Violations require
 either a code fix or a constitution amendment — never silent
 deviation.
 
-**Version**: 4.1.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-11-25
+**Version**: 4.2.0 | **Ratified**: 2026-04-15 | **Last Amended**: 2026-12-08
