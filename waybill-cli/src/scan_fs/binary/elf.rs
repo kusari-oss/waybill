@@ -34,8 +34,16 @@ pub struct ElfNotePackage {
     pub version: String,
     #[serde(default)]
     pub architecture: Option<String>,
+    /// Not defined by UAPI.8. Read only when `os` is absent (spec 1707).
     #[serde(default)]
     pub distro: Option<String>,
+    /// UAPI.8: "The OS name, typically corresponding to ID in os-release"
+    /// (spec 1707, #1891).
+    #[serde(default)]
+    pub os: Option<String>,
+    /// UAPI.8: "The OS version, typically corresponding to VERSION_ID".
+    #[serde(default, rename = "osVersion")]
+    pub os_version: Option<String>,
     #[serde(default, rename = "osCpe")]
     pub os_cpe: Option<String>,
 }
@@ -311,6 +319,25 @@ pub fn absolute_path(rootfs: &Path, rel: &Path) -> PathBuf {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1707 (#1891): UAPI.8's own keys, `os` and `osVersion`.
+    #[test]
+    fn s1707_parse_note_package_reads_os_and_os_version() {
+        let payload = br#"{"type":"apk","os":"wolfi","osVersion":"20230201","name":"glibc","version":"2.43-r11","architecture":"x86_64","appCpe":"cpe:2.3:a:gnu:glibc:2.43:*:*:*:*:*:*:*"}"#;
+        let mut note = Vec::new();
+        note.extend_from_slice(&4u32.to_le_bytes());
+        note.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        note.extend_from_slice(&0xcafe_1a7e_u32.to_le_bytes());
+        note.extend_from_slice(b"FDO\0");
+        note.extend_from_slice(payload);
+        while note.len() % 4 != 0 {
+            note.push(0);
+        }
+        let parsed = parse_note_package(&note).unwrap();
+        assert_eq!(parsed.os.as_deref(), Some("wolfi"));
+        assert_eq!(parsed.os_version.as_deref(), Some("20230201"));
+        assert_eq!(parsed.distro, None);
+    }
 
     #[test]
     fn parse_note_package_minimal() {

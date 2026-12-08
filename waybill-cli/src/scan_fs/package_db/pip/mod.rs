@@ -1376,11 +1376,10 @@ pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry
             )
             .into_owned();
             // #1767: an exact `==X` pin gives the version, as it does in
-            // requirements.txt (the same rule, `pinned_version_from`). A
-            // wildcard (`==2.*`) names no single version, so it stays
-            // unresolved; `===` is not an `==` pin.
-            let pinned = requirements_txt::pinned_version_from(&constraint)
-                .filter(|v| !v.is_empty() && !v.contains('*') && !v.starts_with('='));
+            // requirements.txt. One rule decides for both readers
+            // (`pinned_version_from`, spec 1707, #1898): a wildcard (`==2.*`)
+            // or an `===` names no `==` version and stays unresolved.
+            let pinned = requirements_txt::pinned_version_from(&constraint).filter(|v| !v.is_empty());
             let version = pinned.clone().unwrap_or_else(|| "unresolved".to_string());
             let purl_str = build_pypi_purl_str(&name, &version);
             let purl = waybill_common::types::purl::Purl::new(&purl_str).ok()?;
