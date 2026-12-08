@@ -93,7 +93,8 @@ const SDK: &str = "opt/sdk";
 
 /// #1894: a package whose library file a name match cannot reach (the
 /// record is `waybill-fixture-core`, the file `libwaybill-fixture-impl`);
-/// its exported target names the file, and a program links it.
+/// its exported target names the file, and a program links it. Two
+/// packages of different versions naming one file contradict each other.
 fn exported_tree(root: &Path) {
     let dir = format!("{SDK}/lib/cmake/waybill-fixture-core");
     cmake_version(root, &dir, "waybill-fixture-core", "2.4.0");
@@ -101,6 +102,11 @@ fn exported_tree(root: &Path) {
     lib(root, &format!("{SDK}/lib/libwaybill-fixture-impl.so.2.4.0"), "libwaybill-fixture-impl.so.2", &[]);
     link(root, &format!("{SDK}/lib/libwaybill-fixture-impl.so.2"), "libwaybill-fixture-impl.so.2.4.0");
     program(root, &format!("{SDK}/bin/waybill-fixture-tool"), &["libwaybill-fixture-impl.so.2"], &["$ORIGIN/../lib"], &[]);
+    // A second package of the same release exporting the same file, as
+    // `hip-lang` does `libamdhip64` beside `hip`: an edge to both.
+    let lang = format!("{SDK}/lib/cmake/waybill-fixture-core-lang");
+    cmake_version(root, &lang, "waybill-fixture-core-lang", "2.4.0");
+    exported_target(root, &lang, "waybill-fixture-core-lang", "wf::core-lang", "lib/libwaybill-fixture-impl.so.2.4.0");
     // Two packages whose export sets name one file: no edge (ambiguous).
     for (n, v) in [("waybill-fixture-left", "1.0.0"), ("waybill-fixture-right", "1.1.0")] {
         let dir = format!("{SDK}/lib/cmake/{n}");

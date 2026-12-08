@@ -21,7 +21,7 @@ A binary whose embedded source paths lie under a submodule's path is attributed 
 
 ## File → package edge
 
-`DependsOn(file component → package)` when exactly one package (exported targets or pkg-config) attributes the file. Every existing edge stays.
+`DependsOn(file component → package)` for each package that attributes the file, when they all state one version; otherwise no edge, counted in C225 `file-package-edges.ambiguous`. Every existing edge stays.
 
 ## Bundled join or candidate
 
@@ -34,4 +34,4 @@ A nested component with no scope of its own takes its nearest scoped container's
 
 ## Release
 
-`rocm_package_version` goes at document scope and as a property of the TheRock component, never as a component version (Clarification 3).
+`rocm_package_version` goes in a property of the TheRock component (`waybill:therock-release`), never in a version field (Clarification 3).
