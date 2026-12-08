@@ -866,7 +866,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 &db_entries[binary_start..],
                 &embedded_findings,
             );
-            installed_library_coverage = resolved.coverage.map(|c| c.wire());
+            let mut coverage = resolved.coverage;
             db_entries.splice(binary_start..binary_start, resolved.entries);
             // Spec 1645 (#1662): a curated match and a record naming one
             // library differently become one component.
@@ -874,6 +874,16 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // Spec 1685 (#1527): a bundled-library fingerprint on a file a
             // record lists joins the record's component (FR-003, FR-013).
             library_identity::reconcile_fingerprints(&mut db_entries);
+            // Spec 1705 (#1894): a file one package attributes depends on it,
+            // after the reconciliations above have settled its PURL.
+            let file_edges = package_db::installed_lib::resolve::add_file_package_edges(
+                &mut db_entries,
+                &resolved.file_attributions,
+            );
+            if let Some(c) = coverage.as_mut() {
+                c.file_package_edges = file_edges;
+            }
+            installed_library_coverage = coverage.map(|c| c.wire());
             // Spec 1536 (#1567): each binary only a `RECORD` claims goes under
             // its package, with its identifications and edges (C230).
             python_owned_binaries =

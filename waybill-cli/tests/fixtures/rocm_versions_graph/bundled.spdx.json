@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"embedded-paths\\\":{\\\"attributed\\\":0,\\\"header-only\\\":0,\\\"no-versioned-match\\\":1,\\\"read\\\":1,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"embedded-paths\\\":{\\\"attributed\\\":0,\\\"header-only\\\":0,\\\"no-versioned-match\\\":1,\\\"read\\\":1,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":1},\\\"file-package-edges\\\":{\\\"added\\\":1,\\\"ambiguous\\\":0},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -372,14 +372,14 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-N7ASDR63IT73HSIF",
+      "relatedSpdxElement": "SPDXRef-Package-VGDH2FGGBODERBZ7",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-VGDH2FGGBODERBZ7",
+      "relatedSpdxElement": "SPDXRef-Package-N7ASDR63IT73HSIF",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+      "spdxElementId": "SPDXRef-Package-LZB7YWSSP3SLH2JN"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-7PF477U6332ZPA5X",

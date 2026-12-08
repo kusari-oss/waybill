@@ -451,15 +451,21 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-alpha@3.1.0"
+      ],
       "ref": "pkg:generic/libwaybill-fixture-alpha.so.3?file-sha256=e2a1ddbe5f3f603968d9891a1d79cb865635b820dccd68fcc3321a4783c743ce"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-base@1.0.0"
+      ],
       "ref": "pkg:generic/libwaybill-fixture-base.so.1?file-sha256=98cc98a5908c5c0f9cb6ebb514f99a6a9385006d6f3f0e1045e4b49b653198da"
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-beta@4.0.0"
+      ],
       "ref": "pkg:generic/libwaybill-fixture-beta.so.4?file-sha256=56a6589764b1f78a644f5415b64e05f7ea9da668409c6d804ae7ab5892ce5a44"
     },
     {
@@ -487,9 +493,6 @@
         "pkg:generic/libwaybill-fixture-alpha.so.3?file-sha256=e2a1ddbe5f3f603968d9891a1d79cb865635b820dccd68fcc3321a4783c743ce",
         "pkg:generic/libwaybill-fixture-base.so.1?file-sha256=98cc98a5908c5c0f9cb6ebb514f99a6a9385006d6f3f0e1045e4b49b653198da",
         "pkg:generic/libwaybill-fixture-beta.so.4?file-sha256=56a6589764b1f78a644f5415b64e05f7ea9da668409c6d804ae7ab5892ce5a44",
-        "pkg:generic/waybill-fixture-alpha@3.1.0",
-        "pkg:generic/waybill-fixture-base@1.0.0",
-        "pkg:generic/waybill-fixture-beta@4.0.0",
         "pkg:generic/waybill-fixture-other?file-sha256=c6a39a0930ddeb22b8c0f4b491c56f37480856000a72a8398a729ed8dd519e34",
         "pkg:generic/waybill-fixture-runner?file-sha256=eac5645c536d82c89f911bf47b3d537cfa39de43f3859319aad917ba138a46a6"
       ],
@@ -539,7 +542,7 @@
       },
       {
         "name": "waybill:installed-library-coverage",
-        "value": "{\"cmake-version\":{\"emitted\":3,\"read\":3},\"embedded-paths\":{\"attributed\":0,\"header-only\":0,\"no-versioned-match\":2,\"read\":2,\"shared\":0,\"toolchain-only\":0,\"with-paths\":2},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+        "value": "{\"cmake-version\":{\"emitted\":3,\"read\":3},\"embedded-paths\":{\"attributed\":0,\"header-only\":0,\"no-versioned-match\":2,\"read\":2,\"shared\":0,\"toolchain-only\":0,\"with-paths\":2},\"file-package-edges\":{\"added\":3,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",

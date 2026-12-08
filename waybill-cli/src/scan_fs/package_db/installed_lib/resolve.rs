@@ -10,7 +10,7 @@
 //!    (FR-010);
 //! 5. counts everything in the coverage record (C225, FR-008).
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use waybill_common::resolution::BinaryRole;
@@ -52,6 +52,18 @@ pub(crate) struct Coverage {
     /// Spec 1534 FR-007: present only when an examined binary carried a
     /// source path (FR-008).
     pub(crate) embedded_paths: Option<EmbeddedPathsCoverage>,
+    /// Spec 1705 FR-010: present only when some file component was
+    /// attributed to a package.
+    pub(crate) file_package_edges: Option<FilePackageEdges>,
+}
+
+/// Spec 1705 FR-010: file components given edges to the packages that
+/// attribute them, and those whose attributing packages state different
+/// versions (no edge).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct FilePackageEdges {
+    pub(crate) added: usize,
+    pub(crate) ambiguous: usize,
 }
 
 /// Spec 1534 FR-007 (contracts/wire.md). One binary counts in exactly one
@@ -110,6 +122,9 @@ impl Coverage {
                 }),
             );
         }
+        if let Some(f) = &self.file_package_edges {
+            v.insert("file-package-edges", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
+        }
         if let Some(e) = &self.embedded_paths {
             v.insert(
                 "embedded-paths",
@@ -150,6 +165,12 @@ pub(crate) struct Resolved {
     pub(crate) coverage: Option<Coverage>,
     /// Spec 1533: what installed test declarations name.
     pub(crate) tests: TestDeclarations,
+    /// Spec 1705 FR-010: each file path a record lists by the file's name, a
+    /// link name or an exported target, and the record files (`source_path`)
+    /// listing it. Embedded-path attribution (spec 1534) is not included: it
+    /// says a binary was built from a package's sources, not that the file
+    /// is the package's.
+    pub(crate) file_attributions: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// Spec 1533 FR-015 (research R5): a record sits in a recognised install
@@ -249,6 +270,11 @@ pub(crate) fn resolve(
         cov.exported_targets =
             Some(attach_exported_targets(&live, targets_files, scan_root, claims, &mut evidence, &mut out.tests));
     }
+    for (i, paths) in &evidence {
+        for p in paths {
+            out.file_attributions.entry(p.clone()).or_default().insert(live[*i].record.path.to_string_lossy().into_owned());
+        }
+    }
     let mut embedded_evidence: BTreeMap<usize, Vec<serde_json::Value>> = BTreeMap::new();
     let embedded_cov = attach_embedded_paths(&live, binaries, embedded, scan_root, &mut evidence, &mut embedded_evidence);
     // FR-008: present only when some binary carried a source path, so a scan
@@ -276,6 +302,70 @@ pub(crate) fn resolve(
     out.entries = entries;
     out.coverage = Some(cov);
     out
+}
+
+/// Spec 1705 FR-010 (#1894): a file component depends on each package that
+/// attributes it (`attributions`, from [`resolve`]) when they all state one
+/// version, so following edges from a binary that links the file reaches
+/// the package's version. Two packages of one release can export one file
+/// (`hip` and `hip-lang` both name `libamdhip64`); packages stating
+/// different versions contradict each other, and the file gets no edge.
+/// Every existing edge stays. Runs after spec 1645's and 1685's
+/// reconciliation, which can rewrite a record's PURL in place, so a package
+/// is found by its record file. `None` when nothing was attributed.
+pub(crate) fn add_file_package_edges(
+    entries: &mut [PackageDbEntry],
+    attributions: &BTreeMap<String, BTreeSet<String>>,
+) -> Option<FilePackageEdges> {
+    if attributions.is_empty() {
+        return None;
+    }
+    let record_purl: HashMap<&str, (String, String)> = entries
+        .iter()
+        .filter(|e| e.binary_class.is_none() && e.parent_purl.is_none())
+        .filter(|e| {
+            matches!(
+                e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()),
+                Some(m) if m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism()
+            )
+        })
+        .map(|e| (e.source_path.as_str(), (e.purl.as_str().to_string(), e.version.clone())))
+        .collect();
+    let mut out = FilePackageEdges::default();
+    let mut edges: Vec<(usize, Vec<String>)> = Vec::new();
+    for (i, e) in entries.iter().enumerate() {
+        if e.parent_purl.is_some() || !e.purl.as_str().contains("?file-sha256=") {
+            continue;
+        }
+        let owners: BTreeSet<&(String, String)> = std::iter::once(&e.source_path)
+            .chain(&e.extra_source_paths)
+            .filter_map(|p| attributions.get(p))
+            .flatten()
+            .filter_map(|r| record_purl.get(r.as_str()))
+            .collect();
+        if owners.is_empty() {
+            continue;
+        }
+        let versions: BTreeSet<&str> = owners.iter().map(|(_, v)| v.as_str()).collect();
+        if versions.len() > 1 {
+            out.ambiguous += 1;
+            continue;
+        }
+        let targets: Vec<String> = owners
+            .into_iter()
+            .map(|(purl, _)| purl)
+            .filter(|purl| purl.as_str() != e.purl.as_str() && !e.depends.contains(purl))
+            .cloned()
+            .collect();
+        if !targets.is_empty() {
+            out.added += 1;
+            edges.push((i, targets));
+        }
+    }
+    for (i, targets) in edges {
+        entries[i].depends.extend(targets);
+    }
+    Some(out)
 }
 
 /// Spec 1534 (#1532, data-model "Attribution"): attach each binary file

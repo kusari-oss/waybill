@@ -235,7 +235,9 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-proto@31.1.0"
+      ],
       "ref": "pkg:generic/libwaybill-fixture-proto.so.31?file-sha256=67d93a06348186256b4e4ed0568befbafaa86fa728298091303edab1e0408630"
     },
     {
@@ -253,8 +255,7 @@
     {
       "dependsOn": [
         "pkg:generic/libwaybill-fixture-proto.so.31?file-sha256=67d93a06348186256b4e4ed0568befbafaa86fa728298091303edab1e0408630",
-        "pkg:generic/libwaybill-fixture-rdc.so.1?file-sha256=90809dcd7e4c0aa082a1ccc0c578ec626f9112fc6e99b562deb4cce5a3b4608d",
-        "pkg:generic/waybill-fixture-proto@31.1.0"
+        "pkg:generic/libwaybill-fixture-rdc.so.1?file-sha256=90809dcd7e4c0aa082a1ccc0c578ec626f9112fc6e99b562deb4cce5a3b4608d"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -302,7 +303,7 @@
       },
       {
         "name": "waybill:installed-library-coverage",
-        "value": "{\"cmake-version\":{\"emitted\":1,\"read\":1},\"embedded-paths\":{\"attributed\":0,\"header-only\":0,\"no-versioned-match\":1,\"read\":1,\"shared\":0,\"toolchain-only\":0,\"with-paths\":1},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+        "value": "{\"cmake-version\":{\"emitted\":1,\"read\":1},\"embedded-paths\":{\"attributed\":0,\"header-only\":0,\"no-versioned-match\":1,\"read\":1,\"shared\":0,\"toolchain-only\":0,\"with-paths\":1},\"file-package-edges\":{\"added\":1,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
       },
       {
         "name": "waybill:bundled-source-trees",

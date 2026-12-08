@@ -417,3 +417,113 @@ fn s1705_write_trees() {
         build(&root);
     }
 }
+
+// ---------------------------------------------------------------------
+// Assertions
+// ---------------------------------------------------------------------
+
+/// Every dependency edge, as (from name, to name), in each format.
+fn edges(run: &Run) -> [std::collections::BTreeSet<(String, String)>; 3] {
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut cdx_names: BTreeMap<String, String> = BTreeMap::new();
+    fn walk(cs: &Value, out: &mut BTreeMap<String, String>) {
+        for c in cs.as_array().into_iter().flatten() {
+            out.insert(c["bom-ref"].as_str().unwrap_or_default().to_string(), c["name"].as_str().unwrap_or_default().to_string());
+            walk(&c["components"], out);
+        }
+    }
+    walk(&run.cdx["components"], &mut cdx_names);
+    let mut cdx: BTreeSet<(String, String)> = BTreeSet::new();
+    for d in run.cdx["dependencies"].as_array().unwrap() {
+        let Some(from) = cdx_names.get(d["ref"].as_str().unwrap()) else { continue };
+        for t in d["dependsOn"].as_array().into_iter().flatten() {
+            if let Some(to) = t.as_str().and_then(|t| cdx_names.get(t)) {
+                cdx.insert((from.clone(), to.clone()));
+            }
+        }
+    }
+    let spdx_names: BTreeMap<&str, &str> = run.spdx["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["SPDXID"].as_str().unwrap(), p["name"].as_str().unwrap()))
+        .collect();
+    let spdx: BTreeSet<(String, String)> = run.spdx["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["relationshipType"] == "DEPENDS_ON")
+        .filter_map(|r| {
+            Some((
+                spdx_names.get(r["spdxElementId"].as_str()?)?.to_string(),
+                spdx_names.get(r["relatedSpdxElement"].as_str()?)?.to_string(),
+            ))
+        })
+        .collect();
+    let graph = run.spdx3["@graph"].as_array().unwrap();
+    let names3: BTreeMap<&str, &str> = graph
+        .iter()
+        .filter(|e| e["type"] == "software_Package")
+        .map(|e| (e["spdxId"].as_str().unwrap(), e["name"].as_str().unwrap()))
+        .collect();
+    let mut spdx3: BTreeSet<(String, String)> = BTreeSet::new();
+    for e in graph.iter().filter(|e| e["type"] == "Relationship" && e["relationshipType"] == "dependsOn") {
+        let Some(from) = names3.get(e["from"].as_str().unwrap_or_default()) else { continue };
+        for t in e["to"].as_array().into_iter().flatten() {
+            if let Some(to) = t.as_str().and_then(|t| names3.get(t)) {
+                spdx3.insert((from.to_string(), to.to_string()));
+            }
+        }
+    }
+    [cdx, spdx, spdx3]
+}
+
+fn has_edge(run: &Run, from: &str, to: &str) -> bool {
+    let all = edges(run);
+    let found: Vec<bool> = all.iter().map(|e| e.contains(&(from.to_string(), to.to_string()))).collect();
+    assert!(found.iter().all(|f| *f == found[0]), "{from} -> {to}: the formats disagree: {found:?}");
+    found[0]
+}
+
+fn c225(run: &Run) -> Value {
+    let v = run.cdx["metadata"]["properties"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "waybill:installed-library-coverage")
+        .unwrap()["value"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    serde_json::from_str(&v).unwrap()
+}
+
+/// US3 (#1894): a binary reaches the versioned packages its linked file
+/// belongs to, through the file, in all three formats; the binary -> file
+/// edge stays.
+#[test]
+fn s1705_us3_a_linked_file_reaches_its_packages() {
+    let (_dir, root) = tree(exported_tree);
+    let run = scan(&root, &[]);
+    let file = "libwaybill-fixture-impl.so.2.4.0";
+    assert!(has_edge(&run, "waybill-fixture-tool", file));
+    assert!(has_edge(&run, file, "waybill-fixture-core"));
+    assert!(has_edge(&run, file, "waybill-fixture-core-lang"));
+    // Two packages stating different versions: no edge from the file.
+    for p in ["waybill-fixture-left", "waybill-fixture-right"] {
+        assert!(!has_edge(&run, "libwaybill-fixture-both.so.1", p), "{p}");
+    }
+    assert!(has_edge(&run, "waybill-fixture-both-tool", "libwaybill-fixture-both.so.1"));
+    assert_eq!(c225(&run)["file-package-edges"], serde_json::json!({"added": 1, "ambiguous": 1}));
+}
+
+/// US2 through US3: a renamed library reaches the upstream package that
+/// names it, by its exported target or by pkg-config through its link name.
+#[test]
+fn s1705_us2_renamed_libraries_reach_their_records() {
+    let (_dir, root) = tree(sysdeps_tree);
+    let run = scan(&root, &[]);
+    assert!(has_edge(&run, "librocm_sysdeps_waybill-fixture-z.so.1.3.1", "waybill-fixture-z"));
+    assert!(has_edge(&run, "librocm_sysdeps_waybill-fixture-x.so.1", "waybill-fixture-x"));
+    assert!(has_edge(&run, "waybill-fixture-app", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
+}
