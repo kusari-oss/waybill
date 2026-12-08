@@ -25,7 +25,7 @@
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T003 Write `waybill-cli/tests/shipped_binaries_complete.rs`: a scan harness (copied from `tests/wildcard_pins_note_os.rs`) comparing all three formats to baselines under `tests/fixtures/shipped_binaries_complete/`, with update switch `WAYBILL_UPDATE_SHIPPED_BINARIES_COMPLETE`. Build ELF files with `common::installed_lib::elf_with_dynamic(e_type, soname, needed, runpath, rodata)`, which already writes `DT_SONAME`, `DT_NEEDED` and `DT_RUNPATH`. Add a minimal `ar` builder (`!<arch>\n` plus one member). These trees:
+- [x] T003 Write `waybill-cli/tests/shipped_binaries_complete.rs`: a scan harness (copied from `tests/wildcard_pins_note_os.rs`) comparing all three formats to baselines under `tests/fixtures/shipped_binaries_complete/`, with update switch `WAYBILL_UPDATE_SHIPPED_BINARIES_COMPLETE`. Build ELF files with `common::installed_lib::elf_with_dynamic(e_type, soname, needed, runpath, rodata)`, which already writes `DT_SONAME`, `DT_NEEDED` and `DT_RUNPATH`. Add a minimal `ar` builder (`!<arch>\n` plus one member). These trees:
   - `soname`: a tool whose RUNPATH misses `libwaybill-fixture.so.1`, with the library under `lib/sub/` declaring that `DT_SONAME`;
   - `soname_ambiguous`: two different files declaring one soname;
   - `soname_external`: a needed soname no file declares;
@@ -37,7 +37,7 @@
   - `package_ar`: an `ar` holding `debian-binary` (an opkg-shaped package, named `waybill-fixture.ipk`, and the same bytes named `waybill-fixture.a`). Expected unchanged by this spec: no static-library component, whatever the name;
   - `copies_one_dir` (one copy with a different file mode), `copies_two_dirs`, `copy_and_symlink`;
   - `control`: none of the shapes.
-- [ ] T004 Predict each tree's base output in `specs/1709-shipped-binaries-complete/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
+- [x] T004 Predict each tree's base output in `specs/1709-shipped-binaries-complete/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
 
 ## Phase 3: User Story 2, every static archive is present (P1)
 
@@ -62,7 +62,11 @@
 **Independent test:** the three copies baselines.
 
 - [ ] T009 [US3] In `waybill-cli/src/scan_fs/binary/mod.rs`, after hashing, fold binary file components with the same directory and SHA-256 into one: primary path lexically smallest, the others in `extra_source_paths`, named as spec 1681 names a symlink chain. Copies in different directories stay separate. A symlink to a copy joins the same component.
-- [ ] T010 [US3] Regenerate `copies_*` and `copy_and_symlink`. Assert one component with all paths; two components across directories; identical in all three formats.
+- [ ] T010 [US3] Regenerate `copies_*` and `copy_and_symlink`. Assert:
+  - `copies_one_dir`: one component with all three paths;
+  - `copies_two_dirs`: unchanged, still one component (the same name is already merged, T004);
+  - `copy_and_symlink`: one component;
+  - identical in all three formats.
 
 ## Phase 5: User Story 1, a shipped library is one component, linked from what loads it (P1)
 

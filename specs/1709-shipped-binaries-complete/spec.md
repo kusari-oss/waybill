@@ -31,7 +31,7 @@ An installed C/C++ tree's SBOM is mostly its binaries. Measured on the ROCm SDK 
 **3. Identical copies (#1917).**
 - **What happens:** spec 1681 folds **symlinks** into one component with several paths. Copies with identical bytes, but separate inodes, are separate components.
 - **Measured:** **36 file hashes appear as 79 components.** Examples are libunwind's version-name chains in `lib/rocprofiler-systems/`, and `bzip2`/`bunzip2`/`bzcat`.
-- **All in one directory:** in all 36 groups, every copy is in the same directory (measured; 0 groups span directories).
+- **All in one directory:** in all 36 groups, every copy is in the same directory (measured; 0 groups span directories). Same-named copies in different directories are already one component today, because they share a package URL (found at T004), so they never appear as shared hashes.
 
 **Out of scope:**
 - **Who owns the LLVM runtimes,** and the LLVM toolchain's ownership generally (#1914). The pinned `llvm-project` commit inside them is a compiler stamp, also present in `librocblas.so`, `libamdhip64.so` and `librocsparse.so`, so it is not ownership evidence.
@@ -93,7 +93,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 **Acceptance Scenarios**:
 
 1. **Given** three copies with identical bytes in one directory, **When** scanned, **Then** there is one component listing all three paths, named as spec 1681 names a symlink chain.
-2. **Given** identical copies in **different** directories, **When** scanned, **Then** they stay separate components (none measured; see Assumptions).
+2. **Given** identical copies in **different** directories, **When** scanned, **Then** same-named ones are one component, as today (one package URL), and differently named ones stay separate (none measured; see Assumptions).
 3. **Given** a copy and a symlink to it in one directory, **When** scanned, **Then** one component holds every path.
 
 ### Edge Cases
@@ -115,7 +115,7 @@ A consumer finds a file shipped under several names, as separate copies with ide
 - **FR-003**: RUNPATH entries outside the scan root (absolute build-machine paths) MUST NOT be followed.
 - **FR-004**: Every static archive in the tree MUST be a file component with its SHA-256, path and an archive role. One that a package record lists MUST carry the same file-to-package edge as an ELF file the record lists.
 - **FR-005**: Archives MUST NOT be opened (#1534 stands).
-- **FR-006**: Copies with identical bytes in one directory MUST be one component listing every path, as symlink aliases are (spec 1681). Copies in different directories MUST stay separate.
+- **FR-006**: Differently named copies with identical bytes in one directory MUST be one component listing every path, as symlink aliases are (spec 1681). Same-named copies are already one component wherever they are, because they share a package URL (measured at T004), and stay so. Differently named copies in different directories stay separate.
 - **FR-007**: Every change MUST be identical in CycloneDX, SPDX 2.3 and SPDX 3.
 - **FR-008**: A tree with none of these shapes MUST be byte-identical.
 - **FR-009**: Counts MUST be recorded in a document-scope or log record, so the effect is observable: sonames resolved, sonames ambiguous, archives added and copies folded. The plan decides which record, by the native-fields audit (Principle V).
