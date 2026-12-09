@@ -63,6 +63,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a"
+        }
+      ],
       "name": "libgtest.so.1.15.2",
       "properties": [
         {
@@ -115,6 +121,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff"
+        }
+      ],
       "name": "libgtest_main.so.1.15.2",
       "properties": [
         {
@@ -167,6 +179,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465"
+        }
+      ],
       "name": "waybill-fixture-encode",
       "properties": [
         {
@@ -219,6 +237,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59"
+        }
+      ],
       "name": "waybill-fixture-x-test",
       "properties": [
         {

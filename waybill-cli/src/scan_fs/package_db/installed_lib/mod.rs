@@ -101,6 +101,11 @@ pub(crate) struct Record {
     pub(crate) version: Result<String, SkipReason>,
     pub(crate) requires: Vec<String>,
     pub(crate) requires_private: Vec<String>,
+    /// Spec 1711 (FR-012): the config file that `include()`s this version
+    /// file, relative to the scan root, when the file is not one of CMake's
+    /// four version-file names. CMake's version selection never reads such a
+    /// file (research R4).
+    pub(crate) included_by: Option<PathBuf>,
 }
 
 /// One exported-targets file (spec 1532, data-model.md `TargetsFile`).
@@ -165,12 +170,19 @@ pub(crate) struct InstalledLibMarker {
     pub(crate) paths: BTreeSet<PathBuf>,
 }
 
+/// CMake's version-file names (spec 1711, research R4): `find_package`
+/// reads `<config-file>-version.cmake` or `<config-file>Version.cmake`, for
+/// a config file named `<Name>Config.cmake` or `<name>-config.cmake`.
+/// Matched with exact case, as CMake does.
+pub(crate) const CMAKE_VERSION_SUFFIXES: [&str; 4] =
+    ["ConfigVersion.cmake", "Config-version.cmake", "-config-version.cmake", "-configVersion.cmake"];
+
 /// The kind a file name selects, and the name it declares.
 pub(crate) fn classify_name(file_name: &str) -> Option<(RecordKind, &str)> {
     if let Some(stem) = file_name.strip_suffix(".pc") {
         return (!stem.is_empty()).then_some((RecordKind::PkgConfig, stem));
     }
-    for suffix in ["ConfigVersion.cmake", "-config-version.cmake"] {
+    for suffix in CMAKE_VERSION_SUFFIXES {
         if let Some(stem) = file_name.strip_suffix(suffix) {
             return (!stem.is_empty()).then_some((RecordKind::CmakeVersion, stem));
         }
@@ -245,8 +257,11 @@ impl crate::scan_fs::catalog::Cataloger for InstalledLibCataloger {
 fn registration() -> anyhow::Result<ReaderRegistration> {
     let patterns = globset_from_patterns(&[
         "**/*.pc",
+        // Spec 1711: every name in `CMAKE_VERSION_SUFFIXES`.
         "**/*ConfigVersion.cmake",
+        "**/*Config-version.cmake",
         "**/*-config-version.cmake",
+        "**/*-configVersion.cmake",
         // Spec 1532: CMake exported-targets files.
         "**/*Targets.cmake",
         "**/*Targets-*.cmake",
@@ -370,7 +385,8 @@ fn finalize(
 ) -> Phase1 {
     marker.paths.extend(venv_candidates(scan_root, exclude_set));
     let mut out = Phase1::default();
-    for p in marker.paths {
+    let unread: BTreeSet<PathBuf> = marker.paths.iter().filter(|p| shadowed_version_file(p, &marker.paths)).cloned().collect();
+    for p in marker.paths.into_iter().filter(|p| !unread.contains(p)) {
         if let Some(r) = read_record(&p, scan_root) {
             out.records.push(r);
         } else if let Some(t) = read_targets(&p, scan_root) {
@@ -379,7 +395,56 @@ fn finalize(
             out.ctest.push(c);
         }
     }
+    let included = included_version_records(&out, scan_root);
+    out.records.extend(included);
     out
+}
+
+/// Spec 1711 (FR-012, research R5): the version files package configs
+/// `include()` from their own directory (`targets::Parsed::version_includes`),
+/// read as version records named for the config. None is read for a config
+/// whose directory already holds a version record of that name under one of
+/// CMake's four names, since that file is the version CMake selects.
+fn included_version_records(out: &Phase1, scan_root: &Path) -> Vec<Record> {
+    let mut found = Vec::new();
+    for t in out.targets.iter().filter(|t| t.role == targets::Role::PackageConfig) {
+        let Some(parsed) = &t.parsed else { continue };
+        let Some(name) = t.path.file_name().and_then(|n| n.to_str()).and_then(targets::classify_config) else {
+            continue;
+        };
+        let named = out
+            .records
+            .iter()
+            .chain(&found)
+            .any(|r: &Record| r.kind == RecordKind::CmakeVersion && r.name == name && r.path.parent() == Some(&t.dir));
+        if named {
+            continue;
+        }
+        let Some(file) = parsed.version_includes.iter().map(|f| t.dir.join(f)).find(|p| {
+            location::relative_to_root(p, scan_root)
+                .and_then(|rel| location::resolve_in_root(scan_root, &rel))
+                .is_some_and(|r| r.is_file())
+        }) else {
+            continue;
+        };
+        let Some(config) = location::relative_to_root(&t.path, scan_root) else { continue };
+        if let Some(mut r) = read_record_as(&file, scan_root, RecordKind::CmakeVersion, name) {
+            r.included_by = Some(config);
+            found.push(r);
+        }
+    }
+    found
+}
+
+/// Spec 1711 (research R4, FR-011): `<X>Version.cmake` when `<X>-version.cmake`
+/// sits beside it for the same config file stem `<X>`. CMake reads the
+/// `-version` file and never opens the other (measured with CMake 4.5.1).
+fn shadowed_version_file(path: &Path, all: &BTreeSet<PathBuf>) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else { return false };
+    let Some(config) = name.strip_suffix("Version.cmake").filter(|c| c.ends_with("Config") || c.ends_with("-config")) else {
+        return false;
+    };
+    all.contains(&path.with_file_name(format!("{config}-version.cmake")))
 }
 
 fn read_targets(path: &Path, scan_root: &Path) -> Option<TargetsFile> {
@@ -422,6 +487,11 @@ fn read_ctest(path: &Path, scan_root: &Path) -> Option<CtestFile> {
 fn read_record(path: &Path, scan_root: &Path) -> Option<Record> {
     let file_name = path.file_name()?.to_str()?;
     let (kind, name) = classify_name(file_name)?;
+    read_record_as(path, scan_root, kind, name)
+}
+
+/// [`read_record`] for a file whose kind and name are already known.
+fn read_record_as(path: &Path, scan_root: &Path, kind: RecordKind, name: &str) -> Option<Record> {
     let name = name.to_string();
     let rel = location::relative_to_root(path, scan_root)?;
     let prefix = location::prefix_of(&rel, kind, &name)
@@ -436,6 +506,7 @@ fn read_record(path: &Path, scan_root: &Path) -> Option<Record> {
         version: Err(SkipReason::Malformed),
         requires: Vec::new(),
         requires_private: Vec::new(),
+        included_by: None,
     };
     if record.prefix.is_none() {
         record.version = Err(SkipReason::UnrecognisedLocation);
@@ -474,11 +545,55 @@ fn read_bounded(path: &Path) -> Option<String> {
 mod tests {
     use super::*;
 
+    /// Spec 1711: the walker matches every version-file name the reader
+    /// classifies (a name only `classify_name` knew was never walked).
+    #[test]
+    fn s1711_the_walker_matches_every_version_file_name() {
+        let r = registration().unwrap();
+        for suffix in CMAKE_VERSION_SUFFIXES {
+            let name = format!("Foo{suffix}");
+            assert!(classify_name(&name).is_some(), "{name}");
+            assert!(r.patterns.is_match(format!("lib/cmake/Foo/{name}")), "{name}");
+        }
+        assert!(!r.patterns.is_match("lib/cmake/Foo/FooConfig-Version.cmake"));
+    }
+
+    /// Spec 1711 (FR-011): CMake's order, `-version` before `Version`, per
+    /// config file stem.
+    #[test]
+    fn s1711_dash_version_shadows_version_for_the_same_config() {
+        let all: BTreeSet<PathBuf> = [
+            "/r/lib/cmake/Foo/FooConfigVersion.cmake",
+            "/r/lib/cmake/Foo/FooConfig-version.cmake",
+            "/r/lib/cmake/bar/bar-configVersion.cmake",
+            "/r/lib/cmake/bar/bar-config-version.cmake",
+            "/r/lib/cmake/baz/bazConfigVersion.cmake",
+            "/r/lib/cmake/baz/baz-config-version.cmake",
+            "/r/lib/cmake/qux/QuxConfigVersion.cmake",
+        ]
+        .into_iter()
+        .map(PathBuf::from)
+        .collect();
+        let shadowed: Vec<&str> =
+            all.iter().filter(|p| shadowed_version_file(p, &all)).map(|p| p.to_str().unwrap()).collect();
+        // `bazConfigVersion` and `baz-config-version` belong to two config
+        // files (`bazConfig.cmake`, `baz-config.cmake`): neither shadows.
+        assert_eq!(shadowed, ["/r/lib/cmake/Foo/FooConfigVersion.cmake", "/r/lib/cmake/bar/bar-configVersion.cmake"]);
+    }
+
     #[test]
     fn classify_name_selects_kind_and_stem() {
         assert_eq!(classify_name("zlib.pc"), Some((RecordKind::PkgConfig, "zlib")));
         assert_eq!(classify_name("FooConfigVersion.cmake"), Some((RecordKind::CmakeVersion, "Foo")));
         assert_eq!(classify_name("foo-config-version.cmake"), Some((RecordKind::CmakeVersion, "foo")));
+        // Spec 1711: the two other names CMake reads, exact case only.
+        assert_eq!(classify_name("FooConfig-version.cmake"), Some((RecordKind::CmakeVersion, "Foo")));
+        assert_eq!(classify_name("foo-configVersion.cmake"), Some((RecordKind::CmakeVersion, "foo")));
+        assert_eq!(classify_name("FooConfig-Version.cmake"), None);
+        assert_eq!(classify_name("fooconfigversion.cmake"), None);
+        assert_eq!(classify_name("Config-version.cmake"), None);
+        assert_eq!(classify_name("FooConfig-version.cmake.in"), None);
+        assert!(wanted_metadata("FooConfig-version.cmake") && wanted_metadata("foo-configVersion.cmake"));
         assert_eq!(classify_name("x.pc.in"), None);
         assert_eq!(classify_name("FooConfigVersion.cmake.in"), None);
         assert_eq!(classify_name(".pc"), None);

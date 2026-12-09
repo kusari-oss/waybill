@@ -99,6 +99,19 @@ For the per-annotation wire shapes these invariants read, see
 | I14 | When the project compiler's output ships, its whole boot-library set is in the document, and what was added for it reads as installed in every format | C219 names an in-table project compiler that is a closure member | `whole-boot-set-incomplete`, `compiler-output-present-misplaced` | Active |
 | I15 | Every component is in a composition, and no ecosystem's `assemblies` is `complete` while the document's completeness reason says members may be missing | the CycloneDX document has `compositions` and a component besides the root | `component-in-no-composition`, `assemblies-complete-over-unresolved` | Active |
 | I16 | Every library of a bootstrap compiler's set (milestone 966's table, the closure's system) is a component of the closure document | the document is a closure document whose C219 names a `ghc-binary-*` compiler, other than the project's, that the table holds | `bootstrap-boot-set-incomplete` | Active |
+| I17 | Every component whose package URL carries `file-sha256` has exactly one SHA-256 hash, equal to it, in every format | at least one component's package URL carries `file-sha256` | `file-hash-missing`, `file-hash-repeated` | Active |
+
+### I17
+
+**Catches**: a component whose package URL carries `file-sha256=<hex>` (a file-level binary, static library or archive) with no SHA-256 hash, a SHA-256 hash other than `<hex>`, or more than one, in CycloneDX `hashes[]`, SPDX 2.3 `checksums[]` or SPDX 3 `verifiedUsing[]`. Spec 1711 (#1904).
+
+**Identified** from each document alone: the package URL is CycloneDX `purl` (components walked recursively, `metadata.component` included), SPDX 2.3's `purl` external reference, or SPDX 3's `software_packageUrl`; the algorithm is `SHA-256`, `SHA256` or `sha256` respectively. The checker never reads a file.
+
+**Why it matters.** A file-level component's identity is its digest, and the hash field is where consumers, integrity checks and CISA's elements 12 and 13 read it. Measured before the spec (`specs/1711-binary-hashes-version-files/measurements/base.md`): 1,868 of 2,692 such components on the ROCm SDK carried it only inside the package URL, and `image-postgres16` had one. The coverage document's check for those elements printed the first hash it found, so it passed.
+
+**Boundary with the CISA recipes:** `docs/cisa-2026-coverage.md` Appendix A reports the share of components with a hash and enforces nothing. This row is the check.
+
+**When it fires:** check that `binary::entry`'s builders for file-level components still set `hashes` to the digest they put in the package URL, and that `scan_fs/mod.rs` still copies `entry.hashes` onto the resolved component.
 
 ### I16
 

@@ -105,7 +105,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-rsapp?file-sha256=d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-P5JWS3SJ5POFBNEP",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

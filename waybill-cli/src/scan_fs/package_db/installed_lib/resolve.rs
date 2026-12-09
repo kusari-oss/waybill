@@ -31,6 +31,9 @@ pub(crate) const EMBEDDED_PATH_BINARIES: &str = "waybill:embedded-path-binaries"
 pub(crate) const NOT_DECLARED: &str = "not-declared";
 /// C103, widened (research R5): the declared case of a CMake package name.
 const CMAKE_DECLARED_NAME: &str = "waybill:cmake-find-package-name";
+/// Spec 1711 (C261): the config that `include()`s a version file CMake's
+/// version selection does not read.
+pub(crate) const CMAKE_VERSION_INCLUDED_BY: &str = "waybill:cmake-version-included-by";
 
 /// The OS-package claims (`DbScanResult::os_claimed_*`).
 pub(crate) struct OsClaims<'a> {
@@ -256,6 +259,14 @@ pub(crate) fn resolve(
     embedded: &BTreeMap<String, crate::scan_fs::binary::embedded_paths::EmbeddedPathFinding>,
 ) -> Resolved {
     let Phase1 { records, targets: targets_files, ctest: ctest_files } = phase1;
+    // Spec 1711 (research R6): directories holding a CMake version record of
+    // any outcome, for spec 1710's guard. Taken before the records are
+    // consumed below.
+    let version_dirs: BTreeSet<PathBuf> = records
+        .iter()
+        .filter(|r| r.kind == RecordKind::CmakeVersion)
+        .filter_map(|r| r.path.parent().map(Path::to_path_buf))
+        .collect();
     // Spec 1710: a package config that derives no prefix of its own (every
     // generated one) is not read at all, so it changes no count and no
     // presence (C225 stays absent on a tree with nothing else).
@@ -313,7 +324,8 @@ pub(crate) fn resolve(
     let mut evidence = match_binaries(&live, binaries);
     if !targets_files.is_empty() {
         let has_export_set = targets_files.iter().any(|f| f.role != targets::Role::PackageConfig);
-        let attached = attach_exported_targets(&live, targets_files, scan_root, claims, &mut evidence, &mut out.tests);
+        let attached =
+            attach_exported_targets(&live, targets_files, &version_dirs, scan_root, claims, &mut evidence, &mut out.tests);
         // C225's `exported-targets` keeps its pre-1710 presence: only when an
         // exported-targets file was matched.
         if has_export_set {
@@ -342,6 +354,7 @@ pub(crate) fn resolve(
                     version: Err(SkipReason::NoVersion),
                     requires: Vec::new(),
                     requires_private: Vec::new(),
+                    included_by: None,
                 },
                 prefix: v.prefix,
                 lname: v.name,
@@ -809,19 +822,12 @@ pub(crate) struct Versionless {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NoRecord {
     Versionless,
-    /// A file whose name ends `version.cmake` sits beside it: a version is
-    /// declared, in a file the reader does not recognise (#1919) or as a
-    /// value it does not resolve (`computed-version`).
+    /// A CMake version record came from its directory but gave no usable
+    /// version (`computed-version`, an empty one): a version file is there.
+    /// Spec 1711 narrowed this from any file named `*version.cmake`.
     VersionFilePresent,
     /// A versioned record of the same name exists elsewhere in the scan.
     NamedByVersionedRecord,
-}
-
-/// Spec 1710: whether `dir` holds a file whose name ends `version.cmake`.
-fn has_version_file(dir: &Path) -> bool {
-    std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
-        e.file_name().to_str().is_some_and(|n| n.to_ascii_lowercase().ends_with("version.cmake"))
-    })
 }
 
 /// What [`attach_exported_targets`] found: exported-targets files, spec 1710's
@@ -841,6 +847,7 @@ pub(crate) struct Attached {
 fn attach_exported_targets(
     live: &[Live],
     files: Vec<TargetsFile>,
+    version_dirs: &BTreeSet<PathBuf>,
     scan_root: &Path,
     claims: &OsClaims<'_>,
     evidence: &mut BTreeMap<usize, Vec<String>>,
@@ -887,7 +894,7 @@ fn attach_exported_targets(
         let prefix = set.iter().find_map(|f| f.prefix.clone());
         let component = package_record(live, &dir, prefix.as_deref());
         let name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("").to_lowercase();
-        let no_record = if has_version_file(&dir) {
+        let no_record = if version_dirs.contains(&dir) {
             NoRecord::VersionFilePresent
         } else if live.iter().any(|l| l.lname == name && l.record.kind != RecordKind::CmakeConfig) {
             NoRecord::NamedByVersionedRecord
@@ -1232,6 +1239,10 @@ fn entry(l: &Live, depends: Vec<String>, private_only: Vec<String>, binaries: Ve
             serde_json::json!(NOT_DECLARED),
         );
     }
+    if let Some(config) = &l.record.included_by {
+        let rel = config.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+        extra_annotations.insert(CMAKE_VERSION_INCLUDED_BY.to_string(), serde_json::json!(rel));
+    }
     if l.record.kind == RecordKind::CmakeVersion && l.record.name != l.lname {
         extra_annotations.insert(CMAKE_DECLARED_NAME.to_string(), serde_json::json!(l.record.name));
     }
@@ -1285,6 +1296,7 @@ mod tests {
             version: Ok(version.into()),
             requires: req.iter().map(|s| s.to_string()).collect(),
             requires_private: private.iter().map(|s| s.to_string()).collect(),
+            included_by: None,
         }
     }
 

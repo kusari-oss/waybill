@@ -212,6 +212,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cce026c6b32a4bb44425d61bae94f6b72e7b63691a9fdda1900c316014b102ad"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

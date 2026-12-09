@@ -23,6 +23,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7"
+        }
+      ],
       "name": "waybill-fixture-a.bc",
       "properties": [
         {
@@ -67,6 +73,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600"
+        }
+      ],
       "name": "waybill-fixture-b.bc",
       "properties": [
         {
@@ -111,6 +123,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec"
+        }
+      ],
       "name": "waybill-fixture-c.bc",
       "properties": [
         {

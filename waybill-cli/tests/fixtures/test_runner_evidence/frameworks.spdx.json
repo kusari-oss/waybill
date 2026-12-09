@@ -265,6 +265,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"benchmark-runner\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "53c9eb32606df5d3830cfa8f3cfd600305b4af941aee25ca33954167287c2637"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -342,6 +348,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-runner\"}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bfe726c8d2ee21b33c97b7e285fd3a59696ad7b1ef06c7b456ab94ae746b0e5c"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -423,6 +435,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-runner\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "786cc81631bea8d7de2a7b2facdd5ddbc19f8790a637f39063def2890fad339b"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -500,6 +518,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-runner\"}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d6469d2da97580bc605f1985996dfbe64b390860149f36a2224459bb020054e1"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -581,6 +605,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-runner\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "819fd30c759a909bec1d6655b4e8e1ef49654e52898b110faf609a08cc41ce30"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -660,6 +690,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-runner\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7f31b262a6c044c2433b75cfcaf73d2c64b90534ed9b9be253e60f41f601b8fb"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -737,6 +773,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-runner\"}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3cb0f101779574dd33e7d3115ab1932547edd014ceda8e3ef05cd9de5aace09c"
         }
       ],
       "downloadLocation": "NOASSERTION",

@@ -27,6 +27,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dd149320d5c3b2af92c51060c25264de9d49dc13da80f94d8db3e14c284ccab3"
+        }
+      ],
       "name": "librocm_sysdeps_waybill-fixture-x.so.1",
       "properties": [
         {
@@ -79,6 +85,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "202854ffcd44e4143738b604e4f9a11b0a3d74b71fb81a56c07ff7cb2f5893de"
+        }
+      ],
       "name": "librocm_sysdeps_waybill-fixture-y.so.2",
       "properties": [
         {
@@ -135,6 +147,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9df7b5856ebf584b825eb064e5235de5d02b80d438f25b6a716c5c5a27950db1"
+        }
+      ],
       "name": "librocm_sysdeps_waybill-fixture-z.so.1.3.1",
       "properties": [
         {
@@ -187,6 +205,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2561ec133485b160ec4a4364beb5c93461f39b2e25967117a3b867cfb5930c34"
+        }
+      ],
       "name": "waybill-fixture-app",
       "properties": [
         {

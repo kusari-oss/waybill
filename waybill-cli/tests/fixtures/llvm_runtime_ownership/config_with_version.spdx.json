@@ -151,6 +151,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -206,6 +212,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -259,6 +271,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec"
         }
       ],
       "downloadLocation": "NOASSERTION",

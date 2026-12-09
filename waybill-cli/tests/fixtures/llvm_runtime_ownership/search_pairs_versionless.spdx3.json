@@ -69,7 +69,14 @@
       "software_packageUrl": "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SZJ6FBC5H7P5DGE",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

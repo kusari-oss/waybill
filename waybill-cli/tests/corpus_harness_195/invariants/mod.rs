@@ -247,6 +247,14 @@ pub static REGISTRY: &[Invariant] = &[
         kinds: checks::bootstrap_boot_set::KINDS,
         checker: checks::bootstrap_boot_set::check,
     },
+    Invariant {
+        id: "I17",
+        statement: "Every component whose package URL carries `file-sha256` has exactly one SHA-256 hash, \
+                    equal to it, in every format",
+        precondition: "at least one component's package URL carries `file-sha256`",
+        kinds: checks::file_hash_present::KINDS,
+        checker: checks::file_hash_present::check,
+    },
 ];
 
 pub fn invariant(id: &str) -> Option<&'static Invariant> {

@@ -181,6 +181,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"exported-targets-test-package\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

@@ -803,13 +803,14 @@ pub(super) fn make_file_level_component_hashed(
         parent_purl: None,
         npm_role: None,
         co_owned_by: None,
-        hashes: Vec::new(),
+        // Spec 1711 (#1904): the digest the PURL names, in the hash field
+        // every format reads it from.
+        hashes: vec![hash],
         extra_annotations: device_code_annotations(scan, build_binary_identity_annotations(scan)),
         // Milestone 104 — every file-level binary component carries
         // the role classified from the format header.
         binary_role: Some(scan.binary_role),
     }
-    .with_sha256_placeholder(hash)
 }
 
 /// Spec 1682: C250 on a GPU code object, C251 on a host carrying device
@@ -877,11 +878,10 @@ pub(super) fn make_device_code_component(
         parent_purl: None,
         npm_role: None,
         co_owned_by: None,
-        hashes: Vec::new(),
+        hashes: vec![hash],
         extra_annotations,
         binary_role: Some(waybill_common::resolution::BinaryRole::Object),
     }
-    .with_sha256_placeholder(hash)
 }
 
 /// Spec 1709 (#1916): the file-level component of a static library. Its
@@ -1200,22 +1200,6 @@ fn build_pe_identity_annotations(
         );
     }
     bag
-}
-
-/// Extension helper: attach the file-SHA-256 as a `hashes` field.
-impl PackageDbEntry {
-    fn with_sha256_placeholder(self, _hash: ContentHash) -> Self {
-        // `PackageDbEntry` doesn't currently carry hashes directly;
-        // hashes land on the `ResolvedComponent` via the scan_fs
-        // conversion layer from the artefact-file walker. Binary
-        // file-level components bypass that walker (they're produced
-        // here), so a follow-on could extend `PackageDbEntry` with a
-        // hashes field. For this turn, hashes on binary components
-        // are omitted — consumers see the file-level component with
-        // the filename + bom-ref identity but without content hashes.
-        // Future: hook into the milestone-003 `file_hashes` plumbing.
-        self
-    }
 }
 
 /// Convert a parsed `.note.package` payload into a `PackageDbEntry`

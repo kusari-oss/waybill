@@ -131,7 +131,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-inner?file-sha256=5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ECMW5ACBNZBIXQW4",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

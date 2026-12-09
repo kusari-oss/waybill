@@ -159,6 +159,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+        }
+      ],
       "name": "waybill-fixture-rsapp",
       "properties": [
         {

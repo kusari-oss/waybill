@@ -98,7 +98,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-brew-tool?file-sha256=048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-M2KRZAPDZHIUEDDW",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

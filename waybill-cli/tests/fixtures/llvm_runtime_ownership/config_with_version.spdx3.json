@@ -98,7 +98,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
       "software_primaryPurpose": "file",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-G45VTMPFUO5MXUP2",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -113,7 +120,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
       "software_primaryPurpose": "file",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-V4PK6WGZX6XCYMZH",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -128,7 +142,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec",
       "software_primaryPurpose": "file",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-X3IEWOLJNDKF6HX2",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "completeness": "incomplete",

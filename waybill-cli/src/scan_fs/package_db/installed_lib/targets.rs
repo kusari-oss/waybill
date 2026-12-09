@@ -73,6 +73,24 @@ pub(crate) struct Parsed {
     /// Raw `IMPORTED_LOCATION` / `IMPORTED_LOCATION_<CONFIG>` values, in
     /// file order.
     pub(crate) locations: Vec<String>,
+    /// Spec 1711 (FR-012): `<f>` of each top-level
+    /// `include(${CMAKE_CURRENT_LIST_DIR}/<f>)` naming a version file in the
+    /// file's own directory (see [`version_include`]), in file order.
+    pub(crate) version_includes: Vec<String>,
+}
+
+/// Spec 1711 (research R5): the file an `include()` argument names when it
+/// is exactly `${CMAKE_CURRENT_LIST_DIR}/<f>`, `<f>` a plain file name (no
+/// `/`, `$` or `..`) ending `-version.cmake` or `Version.cmake` (exact case,
+/// the endings of CMake's own version files). A targets file a config
+/// includes the same way is never a version file.
+fn version_include(arg: &str) -> Option<&str> {
+    let f = arg.strip_prefix("${CMAKE_CURRENT_LIST_DIR}/")?;
+    if f.contains('/') || f.contains('$') || f.contains("..") {
+        return None;
+    }
+    let stem = f.strip_suffix("-version.cmake").or_else(|| f.strip_suffix("Version.cmake"))?;
+    (!stem.is_empty()).then_some(f)
 }
 
 pub(crate) fn parse(content: &str) -> Parsed {
@@ -81,10 +99,22 @@ pub(crate) fn parse(content: &str) -> Parsed {
     // Each variable derived from the file's own location, in order of first
     // derivation, with its raise count. Deriving it again restarts the count.
     let mut derived: Vec<(String, usize)> = Vec::new();
+    // Block depth, as `cmake_version::parse` counts it: an include inside a
+    // block may not run, so only a top-level one names a version file.
+    let mut depth: usize = 0;
     for (command, args) in commands(&text) {
         let command = command.to_ascii_lowercase();
         let a: Vec<&str> = args.iter().map(|x| x.text.as_str()).collect();
         match command.as_str() {
+            "if" | "foreach" | "while" | "function" | "macro" | "block" => depth += 1,
+            "endif" | "endforeach" | "endwhile" | "endfunction" | "endmacro" | "endblock" => {
+                depth = depth.saturating_sub(1)
+            }
+            "include" if depth == 0 && a.len() == 1 => {
+                if let Some(f) = version_include(a[0]) {
+                    out.version_includes.push(f.to_string());
+                }
+            }
             "get_filename_component" if a.get(2) == Some(&"PATH") => {
                 let (Some(var), Some(from)) = (a.first().copied(), a.get(1).copied()) else { continue };
                 if from == "${CMAKE_CURRENT_LIST_FILE}" {
@@ -143,6 +173,25 @@ mod tests {
                   "FooConfigVersion.cmake", "Targets.cmake", "FooTargets-.cmake", "foo-targets-a.b.cmake"] {
             assert_eq!(classify(n), None, "{n}");
         }
+    }
+
+    /// Spec 1711 (research R5): which `include()` names a version file.
+    #[test]
+    fn s1711_version_includes() {
+        let p = parse(
+            "include(${CMAKE_CURRENT_LIST_DIR}/foo-version.cmake)\n\
+             include(\"${CMAKE_CURRENT_LIST_DIR}/FooConfigVersion.cmake\")\n\
+             include(${foo_DIR}/foo-version.cmake)\n\
+             include(${CMAKE_CURRENT_LIST_DIR}/sub/foo-version.cmake)\n\
+             include(${CMAKE_CURRENT_LIST_DIR}/../foo-version.cmake)\n\
+             include(${CMAKE_CURRENT_LIST_DIR}/fooTargets.cmake)\n\
+             include(${CMAKE_CURRENT_LIST_DIR}/foo-VERSION.cmake)\n\
+             include(${CMAKE_CURRENT_LIST_DIR}/-version.cmake)\n\
+             include(${CMAKE_CURRENT_LIST_DIR}/bar-version.cmake OPTIONAL)\n\
+             if(TRUE)\n  include(${CMAKE_CURRENT_LIST_DIR}/baz-version.cmake)\nendif()\n\
+             include(${CMAKE_CURRENT_LIST_DIR}/qux-version.cmake)\n",
+        );
+        assert_eq!(p.version_includes, ["foo-version.cmake", "FooConfigVersion.cmake", "qux-version.cmake"]);
     }
 
     /// Spec 1710: config file names.

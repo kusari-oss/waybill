@@ -103,6 +103,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "53c9eb32606df5d3830cfa8f3cfd600305b4af941aee25ca33954167287c2637"
+        }
+      ],
       "name": "waybill-fixture-bench",
       "properties": [
         {
@@ -164,6 +170,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bfe726c8d2ee21b33c97b7e285fd3a59696ad7b1ef06c7b456ab94ae746b0e5c"
+        }
+      ],
       "name": "waybill-fixture-catch2",
       "properties": [
         {
@@ -225,6 +237,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "786cc81631bea8d7de2a7b2facdd5ddbc19f8790a637f39063def2890fad339b"
+        }
+      ],
       "name": "waybill-fixture-glib-unit",
       "properties": [
         {
@@ -286,6 +304,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d6469d2da97580bc605f1985996dfbe64b390860149f36a2224459bb020054e1"
+        }
+      ],
       "name": "waybill-fixture-gtest-main",
       "properties": [
         {
@@ -347,6 +371,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "819fd30c759a909bec1d6655b4e8e1ef49654e52898b110faf609a08cc41ce30"
+        }
+      ],
       "name": "waybill-fixture-gtest-shared",
       "properties": [
         {
@@ -408,6 +438,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f31b262a6c044c2433b75cfcaf73d2c64b90534ed9b9be253e60f41f601b8fb"
+        }
+      ],
       "name": "waybill-fixture-gtest-static",
       "properties": [
         {
@@ -469,6 +505,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3cb0f101779574dd33e7d3115ab1932547edd014ceda8e3ef05cd9de5aace09c"
+        }
+      ],
       "name": "waybill-fixture-gtest-stripped",
       "properties": [
         {

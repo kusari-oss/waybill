@@ -11652,6 +11652,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:layer-digest\",\"value\":\"sha256:0a8183b0319ecf132ca1267d158abba90ebe570b76151fe683248313420d3606\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "52c8749d0142edd234e9d6bd5237dff2d81e71f43537e2f4f66f75dd4b243dd0"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

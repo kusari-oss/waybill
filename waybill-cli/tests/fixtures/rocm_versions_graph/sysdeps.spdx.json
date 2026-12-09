@@ -163,6 +163,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_waybill-fixture-x.so.1\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/sdk/lib/rocm_sysdeps/lib/libwaybill-fixture-x.so\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "dd149320d5c3b2af92c51060c25264de9d49dc13da80f94d8db3e14c284ccab3"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -230,6 +236,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_waybill-fixture-y.so.2\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "202854ffcd44e4143738b604e4f9a11b0a3d74b71fb81a56c07ff7cb2f5893de"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -295,6 +307,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_waybill-fixture-z.so.1\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_waybill-fixture-z.so.1.3.1\",\"sha256\":\"<masked-sha256>\"}]}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9df7b5856ebf584b825eb064e5235de5d02b80d438f25b6a716c5c5a27950db1"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -368,6 +386,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-runpath\",\"value\":[\"$ORIGIN/../lib/rocm_sysdeps/lib\"]}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2561ec133485b160ec4a4364beb5c93461f39b2e25967117a3b867cfb5930c34"
         }
       ],
       "downloadLocation": "NOASSERTION",

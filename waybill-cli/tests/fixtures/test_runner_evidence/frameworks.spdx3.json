@@ -82,7 +82,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-gtest-static?file-sha256=7f31b262a6c044c2433b75cfcaf73d2c64b90534ed9b9be253e60f41f601b8fb",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4ZK6W4EA7LYC24VS",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "7f31b262a6c044c2433b75cfcaf73d2c64b90534ed9b9be253e60f41f601b8fb",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -97,7 +104,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-gtest-stripped?file-sha256=3cb0f101779574dd33e7d3115ab1932547edd014ceda8e3ef05cd9de5aace09c",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-677L7ZAUIXJFPI2I",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "3cb0f101779574dd33e7d3115ab1932547edd014ceda8e3ef05cd9de5aace09c",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -112,7 +126,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-bench?file-sha256=53c9eb32606df5d3830cfa8f3cfd600305b4af941aee25ca33954167287c2637",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7XMK7AJSV5KNBMQ5",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "53c9eb32606df5d3830cfa8f3cfd600305b4af941aee25ca33954167287c2637",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -127,7 +148,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-glib-unit?file-sha256=786cc81631bea8d7de2a7b2facdd5ddbc19f8790a637f39063def2890fad339b",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-E7AYJBQEE7CKOXEE",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "786cc81631bea8d7de2a7b2facdd5ddbc19f8790a637f39063def2890fad339b",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -142,7 +170,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-gtest-shared?file-sha256=819fd30c759a909bec1d6655b4e8e1ef49654e52898b110faf609a08cc41ce30",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EWX3INDLBAZI6GM5",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "819fd30c759a909bec1d6655b4e8e1ef49654e52898b110faf609a08cc41ce30",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -171,7 +206,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-gtest-main?file-sha256=d6469d2da97580bc605f1985996dfbe64b390860149f36a2224459bb020054e1",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-LKWNR3LEPMIDB4ME",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "d6469d2da97580bc605f1985996dfbe64b390860149f36a2224459bb020054e1",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -186,7 +228,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-catch2?file-sha256=bfe726c8d2ee21b33c97b7e285fd3a59696ad7b1ef06c7b456ab94ae746b0e5c",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-PUEJ2RWTJBLPGA27",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "bfe726c8d2ee21b33c97b7e285fd3a59696ad7b1ef06c7b456ab94ae746b0e5c",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

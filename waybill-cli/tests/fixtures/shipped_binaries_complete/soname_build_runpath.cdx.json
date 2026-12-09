@@ -23,6 +23,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d5816f0218b4887a211b456ca20d561116c502004f23c48a3587fea14ea37c85"
+        }
+      ],
       "name": "libwaybill-fixture.so.1.0",
       "properties": [
         {
@@ -75,6 +81,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c5c26b91fc33ddc027cdb61f199a0f68c166ab1d9358c8eccc899663ea5499c3"
+        }
+      ],
       "name": "waybill-fixture-tool",
       "properties": [
         {

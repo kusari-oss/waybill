@@ -69,6 +69,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "204b2de962fa7ab8d36d68188f0e4c75b50084ccb9df4cbe076f64f5d67d2e38"
+        }
+      ],
       "name": "libwaybill-fixture-bundle.so.1",
       "properties": [
         {
