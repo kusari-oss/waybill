@@ -115,7 +115,7 @@
   - **Predicted to change:** any test whose fixture has an export set with no version file, or a `*Config.cmake` with a self-derived prefix. Grep the fixtures first and list each.
 
   Explain every failure, and each disposition, before accepting.
-- [ ] T018 Mutations, script in `specs/1710-llvm-runtime-ownership/measurements/mutate.py` (copy spec 1709's, with multi-replacement support), results in `measurements/mutations.md`:
+- [x] T018 Mutations, script in `specs/1710-llvm-runtime-ownership/measurements/mutate.py` (copy spec 1709's, with multi-replacement support), results in `measurements/mutations.md`:
   - configs not read;
   - variable fixed to `_IMPORT_PREFIX`;
   - a foreign-variable location resolved;
