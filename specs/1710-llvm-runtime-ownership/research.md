@@ -18,6 +18,12 @@ With neither, every shipped location counts as `no-package-version` (C225; 7 on 
 - **Attribution:** its shipped locations attribute to it as a record's do.
 - **Counting:** `no-package-version` keeps counting locations with no package of either kind (now zero where a versionless one is made), plus a new count of locations attached to versionless packages (R6).
 
+**Two guards, measured on the SDK at T005** (the seven `no-package-version` locations are in five directories):
+- **A version file the reader does not recognise.** `lib/cmake/mxDataGenerator` has `mxDataGeneratorConfig-version.cmake` (0.1.0), a name CMake reads for `mxDataGeneratorConfig.cmake`. `lib/cmake/rocprofiler-systems` has `rocprofiler-systems-version.cmake` (1.7.0). Both declare a version that `classify_name` does not read. Making them versionless would replace a declared version with "not declared". **Rule:** no versionless package in a directory holding any file whose name ends `version.cmake` (case-insensitive); such locations count as `unread-version-file`. Recognising those names is a separate fix.
+- **A versioned record of the same name elsewhere.** `amd-dbgapi` and `utf8_range` have versioned pkg-config records (`amd-dbgapi@0.80.0`, `utf8_range@1.0`) that already own the same files. A versionless twin would duplicate a known package. **Rule:** no versionless package when a versioned record of the same lowercase name exists anywhere in the scan; such locations count as `named-by-versioned-record`.
+
+**On the SDK that leaves `openmp`** (`libomp.so`). Plus `amddevicelibs` from R2.
+
 **Alternatives rejected** (clarification Q1): versioning it from the neighbouring `llvm` record, or attributing it to the TheRock submodule by install location.
 
 ## R2. Hand-written configs that name their files
@@ -57,6 +63,10 @@ All 70 files ship. The second copy at `lib/cmake/AMDDeviceLibs/AMDDeviceLibsConf
 **Measured:** spec 1709 hashes each static library in parallel (`binary/mod.rs::hash_files`, up to 8 threads). That is 4.26 GiB on the SDK, about 4.7 s of discovery time.
 
 **Decision:** the same per-file worker hashes the file (streamed) and reads its region (R3), reusing the thread pool. The region read seeks within the already-open file. The cost is measured with spec 1709's `sdk_timing.sh` (3 runs each, alternating).
+
+## R5a. A search the tree makes for a versionless package (found at T004)
+
+An in-tree `find_package(<Name>)` that nothing answers already yields a versionless `pkg:generic/<name>` component (C55 `cmake-find-package`) with the searching project's edge to it. A versionless package for the same name has the same PURL, so the two are one component after deduplication: the search's edge, and the files' edges, meet on it. Test-package export sets already declare their files test payload before any record is found (`attach_exported_targets`), so only the new package component's own scope is new.
 
 ## R5. Where `cmake-package-version` is matched
 

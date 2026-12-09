@@ -2,7 +2,11 @@
 
 ## Versionless CMake package (R1, R2)
 
-Made per directory, when that directory's export set or hand-written config names at least one shipped file, and no version record (same directory, or same prefix and name) exists.
+Made per directory when all of these hold:
+- the directory's export set or hand-written config names at least one shipped file;
+- no version record exists (same directory, or same prefix and name);
+- the directory holds no file whose name ends `version.cmake` (otherwise its locations count `unread-version-file`);
+- no versioned record of the same lowercase name exists anywhere in the scan (otherwise they count `named-by-versioned-record`).
 
 | Field | Value |
 |---|---|
@@ -43,5 +47,6 @@ For each ELF member of an `!<arch>` archive, in member order: `.rodata*` and `.d
 ## C225 additions (R6)
 
 - **`exported-targets.versionless`:** locations attached to a versionless package.
+- **`exported-targets.unread-version-file`** and **`exported-targets.named-by-versioned-record`:** locations given no versionless package by the two guards, present only when non-zero.
 - **`package-config`:** `{attached, locations, not-shipped, read, unresolved-location, versionless}`. Present only when a self-deriving config was read.
 - **`embedded-paths.static-libraries`:** how many of `embedded-paths.read` were static libraries.

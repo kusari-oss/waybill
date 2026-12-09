@@ -40,7 +40,7 @@
   - `traps`: a library whose only LLVM evidence is the compiler stamp string, one with `LLVM OMP version: 5.0.20140926`, and a file in `lib/clang/23/lib/linux/` with no paths;
   - `control`: none of the shapes (an ELF library and a versioned CMake record).
 - [x] T004 Predict each tree's base output in `specs/1710-llvm-runtime-ownership/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
-- [ ] T005 Write the SDK predictions in `specs/1710-llvm-runtime-ownership/measurements/sdk-before.md`, taking the base numbers from `measurements/base.md`:
+- [x] T005 Write the SDK predictions in `specs/1710-llvm-runtime-ownership/measurements/sdk-before.md`, taking the base numbers from `measurements/base.md`:
   - **Owned:** `lib/llvm` components with no owner (142 → predicted 142 − 64 − the static runtimes attributed − `libomp`'s edge).
   - **Versionless packages:** components depending on `amddevicelibs` (64) and on `openmp` (1).
   - **Static libraries:** those listed by `llvm-project` (predicted by reading each unowned `lib/llvm` static runtime's member `.rodata*` with the T009 reader before wiring it in; at most 54).

@@ -285,6 +285,26 @@ fn traps_tree(root: &Path) {
     );
 }
 
+/// Research R1 guard: a version file the reader does not recognise.
+fn guard_version_file_tree(root: &Path) {
+    lib(root, &format!("{P}/lib/libwaybill-fixture-g1.so.1"), "libwaybill-fixture-g1.so.1", &[]);
+    export_set(root, "WaybillFixtureG1", &["lib/libwaybill-fixture-g1.so.1"]);
+    text(
+        root,
+        &format!("{P}/lib/cmake/WaybillFixtureG1/WaybillFixtureG1Config-version.cmake"),
+        "set(PACKAGE_VERSION \"0.1.0\")\n",
+    );
+}
+
+/// Research R1 guard: a versioned record of the same name under another
+/// prefix. (Under the same prefix spec 1532's lookup already attaches to it:
+/// measured at the base.)
+fn guard_named_by_pkgconfig_tree(root: &Path) {
+    lib(root, &format!("{P}/lib/libwaybill-fixture-g2.so.1"), "libwaybill-fixture-g2.so.1", &[]);
+    export_set(root, "waybill-fixture-g2", &["lib/libwaybill-fixture-g2.so.1"]);
+    text(root, "opt/waybill-fixture-other/lib/pkgconfig/waybill-fixture-g2.pc", "Version: 0.80.0\n");
+}
+
 /// None of the shapes: an ELF library and the versioned record that lists it.
 fn control_tree(root: &Path) {
     lib(root, &format!("{P}/lib/libwaybill-fixture-k.so.1"), "libwaybill-fixture-k.so.1", &[]);
@@ -464,6 +484,8 @@ baseline! {
     s1710_static_headers_only_tree => "static_headers_only", static_headers_only_tree;
     s1710_static_vendored_tree => "static_vendored", static_vendored_tree;
     s1710_static_thin_tree => "static_thin", static_thin_tree;
+    s1710_guard_version_file_tree => "guard_version_file", guard_version_file_tree;
+    s1710_guard_named_by_pkgconfig_tree => "guard_named_by_pkgconfig", guard_named_by_pkgconfig_tree;
     s1710_traps_tree => "traps", traps_tree;
     s1710_control_tree_is_unchanged => "control", control_tree;
 }
