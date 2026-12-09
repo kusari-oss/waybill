@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- One clarification is open: what owns files named by a CMake package that states no version.
+- Clarification Q1 answered (A): a versionless package, version absence explained.
 - Format names (CMake config, `IMPORTED_LOCATION`, CycloneDX/SPDX) appear because they are the subject of the feature, not implementation choices, matching earlier specs in this repository.

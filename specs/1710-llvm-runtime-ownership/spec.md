@@ -38,7 +38,7 @@ Measured on the ROCm SDK nightly (gfx1150 `7.14.0a20260612`) at `main` `02d303b1
 
 ### Session 2026-12-08
 
-- Q: A CMake package that names its files but states no version (`AMDDeviceLibs`; also OpenMP's `openmp`, which names `libomp.so`): what owns those files? → A: [NEEDS CLARIFICATION: (a) a versionless package for that CMake package name, owning the files it names, with its missing version explained; (b) that package, versioned from the LLVM record installed beside it in the same CMake directory; (c) no new package: attribute the files to the TheRock submodule the install belongs to, as spec 1705 does by source paths]
+- Q: A CMake package that names its files but states no version (`AMDDeviceLibs`; also OpenMP's `openmp`, which names `libomp.so`): what owns those files? → A: (a) a versionless package for that CMake package name, owning the files it names, with its missing version explained. No version is taken from a neighbouring record or the compiler stamp, and nothing is attributed to a submodule by install location.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -52,7 +52,7 @@ A consumer of the SDK's SBOM sees the 70 device-library bitcode files tied to th
 
 **Acceptance Scenarios**:
 
-1. **Given** a hand-written CMake config that derives a prefix from its own location and names files as `IMPORTED_LOCATION` under that prefix, **When** scanned, **Then** each named file that ships is tied to the declaring package (per the clarification), in all three formats.
+1. **Given** a hand-written CMake config that derives a prefix from its own location and names files as `IMPORTED_LOCATION` under that prefix, **When** scanned, **Then** a versionless package for it exists, and each named file that ships depends on it, in all three formats.
 2. **Given** a named file that does not ship, **When** scanned, **Then** it is counted as not shipped, as spec 1532 does, and nothing is invented.
 3. **Given** a location using a variable the file never sets, **When** scanned, **Then** that location is unresolved and counted, never guessed.
 4. **Given** a tree without such a file, **When** scanned, **Then** output is byte-identical to the base.
@@ -104,7 +104,11 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 ### Functional Requirements
 
 - **FR-001**: The scan MUST read `IMPORTED_LOCATION` entries in CMake package config files that derive their own prefix from their location (`get_filename_component(<VAR> "${CMAKE_CURRENT_LIST_FILE}" PATH)`, repeated), not only in generated exported-targets files. A location using any other variable is unresolved and counted.
-- **FR-002**: Each shipped file such a config names MUST be tied to the declaring CMake package, as the clarification decides.
+- **FR-002**: Each shipped file such a config names MUST be tied to the declaring CMake package:
+  - **The package:** a versionless component named after the CMake package (`pkg:generic/<name>`, as the CMake reader names packages), with its missing version explained by C197 (`waybill:version-absence`).
+  - **The tie:** an edge from each named file's component to it. Spec 1705's single-version rule gains its versionless case: a file all of whose declaring records are this one versionless package depends on it. A file also listed by a versioned record keeps today's rule.
+  - **No version is inferred:** none is taken from a neighbouring record, a soname or the compiler stamp.
+  - **Unversioned exported targets:** the same applies to an exported-targets package with no version file (OpenMP's `openmp`, which names `libomp.so`). Today those locations count in C225 `exported-targets.no-package-version`.
 - **FR-003**: Static libraries MUST be read for embedded source paths, the evidence spec 1534 reads in shared libraries and programs. No member is extracted and no member becomes a component (#1534).
 - **FR-004**: A static library's path evidence MUST be judged by the same rules as a binary's: source files attribute; headers alone (`header-only`) and toolchain paths do not. Its attribution then follows spec 1705's TheRock join and spec 1534's bundled-tree rules unchanged.
 - **FR-005**: The compiler stamp, the OpenMP interface version and a resource-directory name MUST NOT attribute a file (FR-005 is pinned by tests).
@@ -123,7 +127,7 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 
 ### Measurable Outcomes
 
-- **SC-001**: On the ROCm SDK, the 64 device-library bitcode components (70 files) are tied to the declaring package. The prediction is 64, recorded before the run.
+- **SC-001**: On the ROCm SDK, the 64 device-library bitcode components (70 files) depend on a versionless `amddevicelibs` package, and `libomp.so` also depends on a versionless `openmp` package. The predictions are recorded before the run.
 - **SC-002**: On the ROCm SDK, the static runtimes carrying source-file paths (54 files) are attributed to `llvm-project`, and the 7 without are not.
 - **SC-003**: The five LLVM files with no usable evidence stay unowned. No file is attributed by the compiler stamp, the interface version or a directory name (tests, and the SDK count).
 - **SC-004**: Output is byte-identical on trees with none of these shapes; the corpus run confirms it, or matches per-file predictions.
