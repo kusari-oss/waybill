@@ -703,3 +703,109 @@ fn s1710_us1_the_guards_make_no_versionless_package() {
         assert_eq!(coverage(&run)["exported-targets"][key], 1, "{key}");
     }
 }
+
+// ---------------------------------------------------------------------
+// US2 (T014): static runtimes attributed by their paths
+// ---------------------------------------------------------------------
+
+/// A per-component annotation's value in each format: CycloneDX's property,
+/// and the envelope's `value` in both SPDX formats.
+fn annotation(run: &Run, name: &str, key: &str) -> [Option<Value>; 3] {
+    let cdx = cdx_components(&run.cdx)
+        .into_iter()
+        .find(|c| c["name"] == name)
+        .and_then(|c| cdx_prop(c, key))
+        .map(|v| serde_json::from_str(v).unwrap_or_else(|_| Value::String(v.to_string())));
+    let envelope = |s: &str| -> Option<Value> {
+        let v: Value = serde_json::from_str(s).ok()?;
+        (v["field"] == key).then(|| v["value"].clone())
+    };
+    let spdx = run.spdx["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["name"] == name)
+        .and_then(|p| p["annotations"].as_array().into_iter().flatten().find_map(|a| envelope(a["comment"].as_str()?)));
+    let id = spdx3_packages(&run.spdx3).find(|p| p["name"] == name).and_then(|p| p["spdxId"].as_str());
+    let spdx3 = run.spdx3["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|a| a["type"] == "Annotation" && a["subject"].as_str() == id)
+        .find_map(|a| envelope(a["statement"].as_str()?));
+    [cdx, spdx, spdx3]
+}
+
+/// The file names the submodule component lists, per format.
+fn listed_by_submodule(run: &Run) -> [Vec<String>; 3] {
+    annotation(run, "waybill-fixture-llvm", "waybill:embedded-path-binaries").map(|v| {
+        let mut names: Vec<String> = v
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|e| e["path"].as_str().map(|p| p.rsplit('/').next().unwrap_or(p).to_string()))
+            .collect();
+        names.sort();
+        names
+    })
+}
+
+#[test]
+fn s1710_us2_a_static_library_is_attributed_as_its_shared_counterpart_is() {
+    let (_d, root) = tree(static_paths_therock_tree);
+    let run = scan(&root);
+    let want = ["libwaybill-fixture-rt.a".to_string(), "libwaybill-fixture-rt.so".to_string()];
+    for (i, got) in listed_by_submodule(&run).iter().enumerate() {
+        assert_eq!(got, &want, "format {i}");
+    }
+}
+
+#[test]
+fn s1710_us2_debug_sections_and_header_paths_do_not_attribute() {
+    for build in [static_debug_only_tree as fn(&Path), static_headers_only_tree] {
+        let (_d, root) = tree(build);
+        let run = scan(&root);
+        for (i, got) in listed_by_submodule(&run).iter().enumerate() {
+            assert!(got.is_empty(), "format {i}: {got:?}");
+        }
+    }
+}
+
+#[test]
+fn s1710_us2_vendored_code_in_a_static_library_is_a_nested_bundled_tree() {
+    let (_d, root) = tree(static_vendored_tree);
+    let run = scan(&root);
+    let lib = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == "libwaybill-fixture-vend.a").unwrap();
+    let nested: Vec<&str> = lib["components"].as_array().into_iter().flatten().filter_map(|c| c["name"].as_str()).collect();
+    assert_eq!(nested, ["waybill-fixture-zz"]);
+    assert!(run.spdx["packages"].as_array().unwrap().iter().any(|p| p["name"] == "waybill-fixture-zz"));
+    assert!(spdx3_packages(&run.spdx3).any(|p| p["name"] == "waybill-fixture-zz"));
+}
+
+#[test]
+fn s1710_us2_no_archive_member_is_ever_a_component() {
+    for build in [static_paths_therock_tree as fn(&Path), static_vendored_tree, static_debug_only_tree] {
+        let (_d, root) = tree(build);
+        let run = scan(&root);
+        let all = format!("{}{}{}", run.cdx, run.spdx, run.spdx3);
+        assert!(!all.contains("waybill-fixture.o"), "a member appears in a document");
+    }
+}
+
+// ---------------------------------------------------------------------
+// US3 (T015): no evidence, no owner
+// ---------------------------------------------------------------------
+
+#[test]
+fn s1710_us3_the_stamp_the_interface_version_and_a_directory_attribute_nothing() {
+    let (_d, root) = tree(traps_tree);
+    let run = scan(&root);
+    for (i, got) in listed_by_submodule(&run).iter().enumerate() {
+        assert!(got.is_empty(), "format {i}: {got:?}");
+    }
+    for (i, e) in edges(&run).iter().enumerate() {
+        for lib in ["libwaybill-fixture-stamped.so.1", "libwaybill-fixture-omp5.so", "libclang_rt.waybill-fixture-x86_64.so"] {
+            assert!(!e.iter().any(|(a, _)| a == lib), "format {i}: {lib} has an edge: {e:?}");
+        }
+    }
+}

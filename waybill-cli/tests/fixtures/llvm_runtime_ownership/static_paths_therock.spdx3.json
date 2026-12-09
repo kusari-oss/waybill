@@ -307,7 +307,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-J3Y3TMV4OTPDLB3O",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:embedded-path-binaries\",\"value\":[{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\"}]}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:embedded-path-binaries\",\"value\":[{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\"},{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N2GON2F4KJIXMMOB",
       "type": "Annotation"
     },
@@ -443,7 +443,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-QOTLKJPGSZLSGTEJ",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/share/therock/therock_manifest.json\",\"sha256\":\"<masked-sha256>\"}]}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/share/therock/therock_manifest.json\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N2GON2F4KJIXMMOB",
       "type": "Annotation"
     },
@@ -467,7 +467,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-XIDD4UMTMGSCAIBC",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"opt/waybill-fixture/share/therock/therock_manifest.json\"]}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\",\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"opt/waybill-fixture/share/therock/therock_manifest.json\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-N2GON2F4KJIXMMOB",
       "type": "Annotation"
     },

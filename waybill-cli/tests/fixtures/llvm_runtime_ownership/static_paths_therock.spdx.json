@@ -300,7 +300,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"opt/waybill-fixture/share/therock/therock_manifest.json\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\",\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"opt/waybill-fixture/share/therock/therock_manifest.json\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -312,13 +312,13 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/share/therock/therock_manifest.json\",\"sha256\":\"<masked-sha256>\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/share/therock/therock_manifest.json\",\"sha256\":\"<masked-sha256>\"}]}"
         },
         {
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:embedded-path-binaries\",\"value\":[{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:embedded-path-binaries\",\"value\":[{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\"},{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\"}]}"
         },
         {
           "annotationDate": "<masked>",

@@ -166,6 +166,10 @@
         "occurrences": [
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/libwaybill-fixture-rt.a"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
             "location": "opt/waybill-fixture/lib/libwaybill-fixture-rt.so"
           },
           {
@@ -178,7 +182,7 @@
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"opt/waybill-fixture/share/therock/therock_manifest.json\"]"
+          "value": "[\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\",\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\",\"opt/waybill-fixture/share/therock/therock_manifest.json\"]"
         },
         {
           "name": "waybill:sbom-tier",
@@ -186,7 +190,7 @@
         },
         {
           "name": "waybill:embedded-path-binaries",
-          "value": "[{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\"}]"
+          "value": "[{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.a\"},{\"path\":\"opt/waybill-fixture/lib/libwaybill-fixture-rt.so\"}]"
         },
         {
           "name": "waybill:source-mechanism",

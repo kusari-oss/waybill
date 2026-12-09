@@ -85,6 +85,8 @@ pub(crate) struct EmbeddedPathsCoverage {
     /// Spec 1705 FR-008: no versioned package, attributed to the TheRock
     /// submodule its compiled sources lie under. Absent at zero.
     pub(crate) submodule: usize,
+    /// Spec 1710: how many of `read` were static libraries. Absent at zero.
+    pub(crate) static_libraries: usize,
 }
 
 /// Spec 1532 FR-007 (data-model.md). Counts after `read` and
@@ -167,6 +169,9 @@ impl Coverage {
                 });
             if e.submodule > 0 {
                 ep["submodule"] = e.submodule.into();
+            }
+            if e.static_libraries > 0 {
+                ep["static-libraries"] = e.static_libraries.into();
             }
             v.insert("embedded-paths", ep);
         }
@@ -573,6 +578,9 @@ fn attach_embedded_paths(
             continue;
         }
         cov.read += 1;
+        if b.binary_role == Some(BinaryRole::StaticLibrary) {
+            cov.static_libraries += 1;
+        }
         let Some(f) = findings.get(sp) else { continue };
         if f.has_paths {
             cov.with_paths += 1;

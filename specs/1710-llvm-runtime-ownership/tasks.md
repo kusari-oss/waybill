@@ -87,13 +87,13 @@
   - a non-ELF member is skipped;
   - the cap holds.
 - [x] T012 [US2] Before wiring it in, run the T011 reader over the SDK's unowned `lib/llvm` static runtimes, through a `#[test] #[ignore]` probe in `waybill-cli` taking a path list from an environment variable. That uses the T011 reader itself, never a separate parser. Record in `sdk-before.md` how many carry a `compiler/amd-llvm/` compiled-source path under the rule. That is the SC-002 prediction.
-- [ ] T013 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs`, extend spec 1709's `hash_files` worker to also return the region (one open file: stream the hash, then read the region through `ReadCache`). In the static-library loop, when the embedded-paths context exists:
+- [x] T013 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs`, extend spec 1709's `hash_files` worker to also return the region (one open file: stream the hash, then read the region through `ReadCache`). In the static-library loop, when the embedded-paths context exists:
   - run `embedded_paths::extract_with(&region, ctx.lookup)`;
   - emit `bundled_tree_to_entry` children under the static library (its PURL as parent);
   - insert the finding into `ctx.findings` under its path, exactly as the binary loop does.
 
   Count `embedded-paths.static-libraries` (C225; reach it through the finding map or a counter in `TierTiming` passed to the installed-library coverage, whichever the existing `with_paths` count uses). Static libraries folded as copies (spec 1709) take the first copy's finding.
-- [ ] T014 [US2] Regenerate the `static_*` baselines, and assert in all three formats:
+- [x] T014 [US2] Regenerate the `static_*` baselines, and assert in all three formats:
   - `static_paths_therock`: listed in the submodule component's `waybill:embedded-path-binaries`;
   - `static_debug_only` and `static_headers_only`: not attributed;
   - `static_vendored`: a bundled-tree component nested under the static library;
@@ -105,7 +105,7 @@
 **Goal:** FR-005.
 **Independent test:** the `traps` baseline.
 
-- [ ] T015 [US3] Assert on `traps`: no file is attributed to anything LLVM-named by the stamp, the interface version or the directory (`unowned-binary`, no edge, no listing). The tree is expected byte-identical to its base. If not, explain before accepting.
+- [x] T015 [US3] Assert on `traps`: no file is attributed to anything LLVM-named by the stamp, the interface version or the directory (`unowned-binary`, no edge, no listing). The tree is expected byte-identical to its base. If not, explain before accepting.
 
 ## Phase 6: Polish and cross-cutting
 

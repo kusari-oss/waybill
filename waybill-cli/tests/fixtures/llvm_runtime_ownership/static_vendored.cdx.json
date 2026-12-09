@@ -3,6 +3,52 @@
   "components": [
     {
       "bom-ref": "pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428",
+      "components": [
+        {
+          "bom-ref": "pkg:generic/waybill-fixture-zz#pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428",
+          "evidence": {
+            "identity": [
+              {
+                "confidence": 0.85,
+                "field": "purl",
+                "methods": [
+                  {
+                    "confidence": 0.85,
+                    "technique": "binary-analysis"
+                  }
+                ]
+              }
+            ],
+            "occurrences": [
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "opt/waybill-fixture/lib/libwaybill-fixture-vend.a"
+              }
+            ]
+          },
+          "name": "waybill-fixture-zz",
+          "properties": [
+            {
+              "name": "waybill:source-files",
+              "value": "[\"opt/waybill-fixture/lib/libwaybill-fixture-vend.a\"]"
+            },
+            {
+              "name": "waybill:sbom-tier",
+              "value": "analyzed"
+            },
+            {
+              "name": "waybill:evidence-kind",
+              "value": "embedded-source-path"
+            },
+            {
+              "name": "waybill:confidence",
+              "value": "heuristic"
+            }
+          ],
+          "purl": "pkg:generic/waybill-fixture-zz",
+          "type": "library"
+        }
+      ],
       "evidence": {
         "identity": [
           {
@@ -52,13 +98,15 @@
     {
       "aggregate": "incomplete",
       "assemblies": [
-        "pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428"
+        "pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428",
+        "pkg:generic/waybill-fixture-zz"
       ]
     },
     {
       "aggregate": "unknown",
       "dependencies": [
-        "pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428"
+        "pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428",
+        "pkg:generic/waybill-fixture-zz"
       ]
     },
     {
@@ -78,6 +126,10 @@
     {
       "dependsOn": [],
       "ref": "pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-zz#pkg:generic/libwaybill-fixture-vend.a?file-sha256=1f5efacb7d883510184ca5d0a5280ef4acb7718336febeab8600e31c562f2428"
     },
     {
       "dependsOn": [
@@ -122,7 +174,11 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":0}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:bundled-source-trees",
+        "value": "{\"binaries\":1,\"components\":1,\"excluded\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",
