@@ -1,0 +1,137 @@
+# Feature Specification: LLVM toolchain runtimes owned by what ships them
+
+**Feature Branch**: `1710-llvm-runtime-ownership`
+**Created**: 2026-12-08
+**Status**: Draft
+**Input**: #1914 (LLVM's share), #1807 (device-library bitcode). LLVM's runtimes in an installed tree are tied to the package or source that ships them, by evidence in the tree, not by directory name.
+
+## Context
+
+Measured on the ROCm SDK nightly (gfx1150 `7.14.0a20260612`) at `main` `02d303b1`, after spec 1709 (`measurements/base.md`).
+
+**Where `lib/llvm` stands.**
+- There are 845 binary components under `lib/llvm`.
+- **703 have an edge to an LLVM CMake record** (`mlir`, `llvm`, `clang`, `flang`, `lld`, all `23.0.0git`). This is mostly because spec 1709 made static libraries components, and the records list them.
+- Of the 142 without an edge, **13 are already attributed**: OpenMP's four shared libraries and nine compiler-rt shared libraries carry `compiler/amd-llvm/` source paths. Spec 1705's join therefore lists them on the TheRock `llvm-project` submodule component.
+
+**What remains, by the evidence each carries:**
+
+1. **Device-library bitcode, 64 components (70 files).**
+   - **The evidence:** `lib/llvm/lib/cmake/AMDDeviceLibs/AMDDeviceLibsConfig.cmake` names every one of the 70 files as `IMPORTED_LOCATION`, under its own prefix variable (`AMD_DEVICE_LIBS_PREFIX`, derived four directories up from the file).
+   - **Why it doesn't count today:** the file is hand-written, not a CMake-generated exported-targets file, so spec 1532 does not read it. It also states no version.
+   - **Nothing else:** the bitcode itself carries only the compiler stamp.
+2. **Static runtimes, 60 components (61 files).**
+   - **The evidence:** 54 of the files carry the same `compiler/amd-llvm/…` source-file paths in their bytes that attribute their shared counterparts: compiler-rt builtins and sanitizers, `libc++abi.a`, the OpenMP and device runtimes.
+   - **Why it doesn't count today:** spec 1709 records a static library without reading its contents, so the path evidence is never read.
+   - **The other 7 files** carry no source-file path.
+3. **Five with no usable evidence:**
+   - three programs (`clang-build-select-link`, `llvm-omp-kernel-replay`, `llvm-offload-device-info`): no paths;
+   - `libunwind.so`: only source *headers*, which spec 1534 deliberately does not treat as attribution;
+   - `libclang_rt.ubsan_minimal-x86_64.so`: one source path, not attributed. Why is to be explained in planning.
+
+**Traps found while measuring** (they must not become evidence):
+- **The compiler stamp:** "AMD clang version 23.0.0git (…llvm-project.git 52226beb…)" is in every LLVM runtime and in non-LLVM libraries such as `librocblas.so`. It names the compiler, not the owner (#1914).
+- **The OpenMP interface version:** `libomp.so` says "LLVM OMP version: 5.0.20140926", the interface version, not a release.
+- **A directory name:** clang's resource directory (`lib/clang/23/`) is not needed as evidence, because the compiler-rt files carry source paths of their own. Using the directory name would be a guess.
+
+## Clarifications
+
+### Session 2026-12-08
+
+- Q: A CMake package that names its files but states no version (`AMDDeviceLibs`; also OpenMP's `openmp`, which names `libomp.so`): what owns those files? → A: [NEEDS CLARIFICATION: (a) a versionless package for that CMake package name, owning the files it names, with its missing version explained; (b) that package, versioned from the LLVM record installed beside it in the same CMake directory; (c) no new package: attribute the files to the TheRock submodule the install belongs to, as spec 1705 does by source paths]
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Device-library bitcode has an owner (Priority: P1)
+
+A consumer of the SDK's SBOM sees the 70 device-library bitcode files tied to the package that declares them, instead of 64 unowned components.
+
+**Why this priority**: These files are about half of what remains unowned under `lib/llvm`. Their owner declares them file by file in a file the tree ships.
+
+**Independent Test**: A synthetic tree with a hand-written CMake config that names bitcode files under its own prefix variable. Each named, shipped file gets the owner. A file it doesn't name gets none.
+
+**Acceptance Scenarios**:
+
+1. **Given** a hand-written CMake config that derives a prefix from its own location and names files as `IMPORTED_LOCATION` under that prefix, **When** scanned, **Then** each named file that ships is tied to the declaring package (per the clarification), in all three formats.
+2. **Given** a named file that does not ship, **When** scanned, **Then** it is counted as not shipped, as spec 1532 does, and nothing is invented.
+3. **Given** a location using a variable the file never sets, **When** scanned, **Then** that location is unresolved and counted, never guessed.
+4. **Given** a tree without such a file, **When** scanned, **Then** output is byte-identical to the base.
+
+---
+
+### User Story 2 - Static runtimes are attributed by the source paths they carry (Priority: P1)
+
+A static runtime that carries the same source-path evidence as its shared counterpart gets the same attribution: compiler-rt, `libc++abi`, and the OpenMP and device runtimes, to the `llvm-project` submodule component.
+
+**Why this priority**: 54 files, about 40% of what remains. The evidence is already accepted for shared libraries; only the reading is missing.
+
+**Independent Test**: A synthetic static library whose bytes carry source-file paths under a TheRock submodule path is attributed to that submodule. One carrying only header paths, or none, is not.
+
+**Acceptance Scenarios**:
+
+1. **Given** a static library whose bytes contain source-file paths under a submodule's path, **When** scanned with a TheRock manifest, **Then** it is attributed to that submodule exactly as a shared library with the same paths is.
+2. **Given** a static library carrying only header paths, or no paths, **When** scanned, **Then** it is not attributed.
+3. **Given** any static library, **When** scanned, **Then** no member is extracted, and no component is made for a member (#1534 unchanged).
+4. **Given** a tree without TheRock's manifest, **When** scanned, **Then** whatever the path evidence attributes elsewhere (spec 1534's bundled-tree rules) applies to static libraries as it does to shared ones. The change is predicted per committed golden before regenerating.
+
+---
+
+### User Story 3 - What has no evidence says so (Priority: P3)
+
+The five LLVM files with no usable evidence stay unowned, and the document already says why (`unowned-binary`). No directory-name or compiler-stamp rule is added for them.
+
+**Why this priority**: It prevents a guess from filling the gap. It needs only a test that pins the traps.
+
+**Independent Test**: Synthetic files carrying only the compiler stamp, only an interface version, or sitting in a `lib/clang/<n>/` directory are not attributed by any of those.
+
+**Acceptance Scenarios**:
+
+1. **Given** a library whose only LLVM evidence is the compiler stamp, **When** scanned, **Then** it is not attributed to LLVM.
+2. **Given** a file in `lib/clang/<major>/lib/<target>/` with no source paths, **When** scanned, **Then** the directory does not attribute it.
+
+---
+
+### Edge Cases
+
+- **The same file named by a hand-written config and by an exported-targets file:** both name the same file; one owner per spec 1705's single-version rule, or none if they disagree.
+- **A hand-written config whose prefix climbs out of the scan root:** its locations are unresolved, never resolved outside the root.
+- **Identical bitcode copies** (6 pairs on the SDK, folded by spec 1709): the folded component is attributed once, with all its paths.
+- **A static library whose paths name two submodules:** spec 1705's rule for shared libraries applies unchanged (one owner or none).
+- **A very large static library** (the largest compiler-rt archives are tens of MB): the evidence is read within the existing per-file limits. The cost is measured.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The scan MUST read `IMPORTED_LOCATION` entries in CMake package config files that derive their own prefix from their location (`get_filename_component(<VAR> "${CMAKE_CURRENT_LIST_FILE}" PATH)`, repeated), not only in generated exported-targets files. A location using any other variable is unresolved and counted.
+- **FR-002**: Each shipped file such a config names MUST be tied to the declaring CMake package, as the clarification decides.
+- **FR-003**: Static libraries MUST be read for embedded source paths, the evidence spec 1534 reads in shared libraries and programs. No member is extracted and no member becomes a component (#1534).
+- **FR-004**: A static library's path evidence MUST be judged by the same rules as a binary's: source files attribute; headers alone (`header-only`) and toolchain paths do not. Its attribution then follows spec 1705's TheRock join and spec 1534's bundled-tree rules unchanged.
+- **FR-005**: The compiler stamp, the OpenMP interface version and a resource-directory name MUST NOT attribute a file (FR-005 is pinned by tests).
+- **FR-006**: Counts MUST be recorded where the existing coverage rows record them: configs read, locations resolved, unresolved and not shipped (C225's exported-targets counts or a sibling key), and static libraries read for paths and attributed (C225 `embedded-paths`).
+- **FR-007**: Trees without a hand-written config, and without static libraries carrying paths, MUST produce byte-identical output. Every committed golden that changes MUST be predicted per file before regenerating.
+- **FR-008**: No new Cargo dependency.
+- **FR-009**: The SDK is measured on the local sha256-verified copy or in fixture CI. Only counts are committed.
+- **FR-010**: Standards-native fields first (Principle V): ownership uses the existing native forms (dependency edges, or spec 1705's attribution listing). A new `waybill:` annotation is added only if the clarification needs one, with its C-row and extractors.
+
+### Key Entities
+
+- **Declaring config:** a hand-written CMake package config naming shipped files under a prefix derived from its own location. It has a package name and, possibly, no version.
+- **Static library path evidence:** the source-file paths a static library carries in its bytes, judged as spec 1534 judges a binary's.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: On the ROCm SDK, the 64 device-library bitcode components (70 files) are tied to the declaring package. The prediction is 64, recorded before the run.
+- **SC-002**: On the ROCm SDK, the static runtimes carrying source-file paths (54 files) are attributed to `llvm-project`, and the 7 without are not.
+- **SC-003**: The five LLVM files with no usable evidence stay unowned. No file is attributed by the compiler stamp, the interface version or a directory name (tests, and the SDK count).
+- **SC-004**: Output is byte-identical on trees with none of these shapes; the corpus run confirms it, or matches per-file predictions.
+- **SC-005**: Scan time on the SDK stays within the base's own run-to-run spread (3 runs each), or the added cost is measured and stated.
+
+## Assumptions
+
+- **Reading a static library's bytes for paths does not open it.** #1534 decided not to extract archive members and identify their contents. Reading strings from the archive file, as is done for any binary, extracts nothing. That reading is the default here.
+- **Attribution keeps spec 1705's representation:** a submodule lists the binaries attributed to it. Turning those listings into dependency edges is a separate question.
+- **The 7 static files and 5 others without evidence** stay as they are. Who owns LLVM's toolchain programs that no record lists is a later batch.
+- **Out of scope:** the about 27 product programs in `bin/`; other packages' GPU code objects (#1807's remainder: rocBLAS, hipBLASLt, rocrtst); the about 219 test, example and benchmark programs in `bin/` (#1913).
