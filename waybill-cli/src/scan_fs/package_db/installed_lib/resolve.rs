@@ -1487,6 +1487,50 @@ mod tests {
         e
     }
 
+    /// Spec 1710 (data-model "File-to-package edge, extended"): versioned
+    /// owners win, one versionless owner gives an edge, two give none.
+    #[test]
+    fn s1710_owner_table() {
+        let record = |kind: RecordKind, path: &str, name: &str, version: &str| {
+            entry(
+                &Live {
+                    record: rec(kind, path, name, "/r", version, &[], &[]),
+                    prefix: PathBuf::from("/r"),
+                    lname: name.into(),
+                    version: version.into(),
+                    purl: Purl::new(&if version.is_empty() { format!("pkg:generic/{name}") } else { format!("pkg:generic/{name}@{version}") })
+                        .unwrap(),
+                },
+                vec![],
+                vec![],
+                vec![],
+            )
+        };
+        let file = || {
+            let mut e = shared_lib("/r/lib/libwaybill-fixture-f.so");
+            e.purl = Purl::new("pkg:generic/libwaybill-fixture-f.so?file-sha256=00").unwrap();
+            e
+        };
+        let depends = |owners: &[(RecordKind, &str, &str, &str)]| -> (Vec<String>, FilePackageEdges) {
+            let mut entries = vec![file()];
+            let mut attributions: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for (kind, path, name, version) in owners {
+                entries.push(record(*kind, path, name, version));
+                attributions.entry("/r/lib/libwaybill-fixture-f.so".into()).or_default().insert((*path).into());
+            }
+            let out = add_file_package_edges(&mut entries, &attributions).unwrap();
+            (entries[0].depends.clone(), out)
+        };
+        let v = (RecordKind::CmakeVersion, "/r/lib/cmake/v/vConfigVersion.cmake", "v", "1.0");
+        let a = (RecordKind::CmakeConfig, "/r/lib/cmake/a/aTargets.cmake", "a", "");
+        let b = (RecordKind::CmakeConfig, "/r/lib/cmake/b/bTargets.cmake", "b", "");
+        assert_eq!(depends(&[v, a]).0, ["pkg:generic/v@1.0"], "a versioned owner wins");
+        assert_eq!(depends(&[a]).0, ["pkg:generic/a"], "one versionless owner");
+        let (d, out) = depends(&[a, b]);
+        assert!(d.is_empty(), "two versionless owners: {d:?}");
+        assert_eq!(out.ambiguous, 1);
+    }
+
     #[test]
     fn binaries_match_within_their_own_prefix_and_ambiguity_lists_none() {
         let binaries = [
