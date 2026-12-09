@@ -27,7 +27,7 @@ Measured on the ROCm SDK nightly (gfx1150 `7.14.0a20260612`) at `main` `02d303b1
 3. **Five with no usable evidence:**
    - three programs (`clang-build-select-link`, `llvm-omp-kernel-replay`, `llvm-offload-device-info`): no paths;
    - `libunwind.so`: only source *headers*, which spec 1534 deliberately does not treat as attribution;
-   - `libclang_rt.ubsan_minimal-x86_64.so`: one source path, not attributed. Why is to be explained in planning.
+   - `libclang_rt.ubsan_minimal-x86_64.so`: its one source path is in `.debug_str`, outside the string region the rule reads, so it is correctly not attributed (research R3).
 
 **Traps found while measuring** (they must not become evidence):
 - **The compiler stamp:** "AMD clang version 23.0.0git (…llvm-project.git 52226beb…)" is in every LLVM runtime and in non-LLVM libraries such as `librocblas.so`. It names the compiler, not the owner (#1914).
@@ -99,7 +99,7 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 - **A hand-written config whose prefix climbs out of the scan root:** its locations are unresolved, never resolved outside the root.
 - **Identical bitcode copies** (6 pairs on the SDK, folded by spec 1709): the folded component is attributed once, with all its paths.
 - **A static library whose paths name two submodules:** spec 1705's rule for shared libraries applies unchanged (one owner or none).
-- **A very large static library** (the largest compiler-rt archives are tens of MB): the evidence is read within the existing per-file limits. The cost is measured.
+- **A very large static library** (the largest on the SDK is 1.76 GB, `lib/libdevice_conv_operations.a`): only member headers and the read sections are touched, through a read cache, and the region is capped at 16 MB as a binary's is (research R3). The 500 MB binary size limit does not apply, since the library is not loaded whole. The cost is measured.
 
 ## Requirements *(mandatory)*
 
@@ -107,11 +107,11 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 
 - **FR-001**: The scan MUST read `IMPORTED_LOCATION` entries in CMake package config files that derive their own prefix from their location (`get_filename_component(<VAR> "${CMAKE_CURRENT_LIST_FILE}" PATH)`, repeated), not only in generated exported-targets files. A location using any other variable is unresolved and counted.
 - **FR-002**: Each shipped file such a config names MUST be tied to the declaring CMake package:
-  - **The package:** a versionless component named after the CMake package (`pkg:generic/<name>`, as the CMake reader names packages), with its missing version explained by C197 (`waybill:version-absence`).
+  - **The package:** a versionless component named after the directory holding the declaring files, lowercased, which is the name `find_package` and spec 1532's record lookup already use (`pkg:generic/<name>`). Its missing version is explained by C197 (`waybill:version-absence` `not-declared`).
   - **The tie:** an edge from each named file's component to it. Spec 1705's single-version rule gains its versionless case: a file all of whose declaring records are this one versionless package depends on it. A file also listed by a versioned record keeps today's rule.
   - **No version is inferred:** none is taken from a neighbouring record, a soname or the compiler stamp.
   - **Unversioned exported targets:** the same applies to an exported-targets package with no version file (OpenMP's `openmp`, which names `libomp.so`). Today those locations count in C225 `exported-targets.no-package-version`.
-- **FR-003**: Static libraries MUST be read for embedded source paths, the evidence spec 1534 reads in shared libraries and programs. No member is extracted and no member becomes a component (#1534).
+- **FR-003**: Static libraries MUST be read for embedded source paths, the evidence spec 1534 reads in shared libraries and programs. What is read is each ELF member's read-only string sections (`.rodata*`, `.data.rel.ro*`), the sections a linked library's string region is made of, never debug sections (research R3). No member is extracted, and no member becomes a component (#1534).
 - **FR-004**: A static library's path evidence MUST be judged by the same rules as a binary's: source files attribute; headers alone (`header-only`) and toolchain paths do not. Every consequence those rules have for a shared library applies unchanged:
   - spec 1705's TheRock join (submodule attribution);
   - spec 1534's attribution to installed records;
@@ -126,7 +126,7 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 ### Key Entities
 
 - **Declaring config:** a hand-written CMake package config naming shipped files under a prefix derived from its own location. It has a package name and, possibly, no version.
-- **Static library path evidence:** the source-file paths a static library carries in its bytes, judged as spec 1534 judges a binary's.
+- **Static library path evidence:** the source-file paths in a static library's members' read-only string sections, judged as spec 1534 judges a binary's.
 
 ## Success Criteria *(mandatory)*
 
@@ -140,7 +140,8 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 
 ## Assumptions
 
-- **Reading a static library's bytes for paths does not open it.** #1534 decided not to extract archive members and identify their contents. Reading strings from the archive file, as is done for any binary, extracts nothing. That reading is the default here.
+- **Reading a static library's members in place does not open it** in #1534's sense. #1534 decided not to extract archive members and identify their contents as components. Reading a member's read-only string sections where they lie, as a binary's sections are read, extracts nothing.
+- **Existing rules reach the new packages** (research R5): a `find_package(<Name>)` in the tree pairs with a versionless package as with a record (spec 1543's search pairing), so the tree's consumers gain edges to it. Its files are test-scoped when it is a test package (spec 1533), and link attachment reaches it. Library-identity reconciliation (it needs a version) and the TheRock join (no source-path evidence ties a config to a submodule) do not. On the SDK, the tree's in-tree searches for `AMDDeviceLibs` and `openmp` are predicted to pair.
 - **Attribution keeps spec 1705's representation:** a submodule lists the binaries attributed to it. Turning those listings into dependency edges is a separate question.
 - **The 7 static files and 5 others without evidence** stay as they are. Who owns LLVM's toolchain programs that no record lists is a later batch.
 - **Out of scope:** the about 27 product programs in `bin/`; other packages' GPU code objects (#1807's remainder: rocBLAS, hipBLASLt, rocrtst); the about 219 test, example and benchmark programs in `bin/` (#1913).

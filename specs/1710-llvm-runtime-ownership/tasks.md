@@ -35,6 +35,8 @@
   - `static_headers_only`: only `.h` paths;
   - `static_vendored`: a member path under `third_party/waybill-fixture-zz/`;
   - `static_thin`: a thin archive;
+  - `search_pairs_versionless`: an in-tree project whose `CMakeLists.txt` calls `find_package(WaybillFixtureV)`, beside an installed versionless export set `WaybillFixtureV` naming a shipped library (research R5);
+  - `test_package_versionless`: a versionless export set named as a test package (spec 1533's `is_test_package`), naming a shipped program;
   - `traps`: a library whose only LLVM evidence is the compiler stamp string, one with `LLVM OMP version: 5.0.20140926`, and a file in `lib/clang/23/lib/linux/` with no paths;
   - `control`: none of the shapes (an ELF library and a versioned CMake record).
 - [ ] T004 Predict each tree's base output in `specs/1710-llvm-runtime-ownership/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
@@ -49,7 +51,7 @@
 ## Phase 3: User Story 1, device-library bitcode has an owner (P1)
 
 **Goal:** FR-001, FR-002, FR-006 (`package-config`, `versionless`); clarification Q1.
-**Independent test:** the `config_*`, `exports_*` and `two_versionless` baselines.
+**Independent test:** the `config_*`, `exports_*`, `two_versionless`, `search_pairs_versionless` and `test_package_versionless` baselines.
 
 - [ ] T006 [US1] In `waybill-cli/src/scan_fs/package_db/installed_lib/targets.rs`, generalise `parse` to the first variable derived from `${CMAKE_CURRENT_LIST_FILE}` with `PATH` (not only `_IMPORT_PREFIX`), recording its name with the raise count. Add unit tests: `_IMPORT_PREFIX` files parse exactly as before (existing tests unchanged), a custom variable, a foreign variable in a location, and the generated `PACKAGE_PREFIX_DIR` form (no derivation).
 - [ ] T007 [US1] In `installed_lib/mod.rs`:
@@ -64,13 +66,15 @@
 
   Then decide the R5 sites: include `cmake-package-config` in `test_scope.rs:237`, `cmake_search_pair.rs:179` and `cmake_link_attach.rs:56`; leave `library_identity.rs:29` and `therock/join.rs:87` out, each with a comment citing research R5.
 - [ ] T009 [US1] Docs for C55 and C225: in `docs/reference/sbom-format-mapping.md`, add the C55 value `cmake-package-config` and the C225 keys, and note in C197 that `not-declared` also marks a versionless CMake package. If C55's values are enumerated in a parity extractor or an allowlist, update it (grep for `cmake-project` to find every list).
-- [ ] T010 [US1] Regenerate the `config_*`, `exports_*` and `two_versionless` baselines, and assert in all three formats:
+- [ ] T010 [US1] Regenerate the `config_*`, `exports_*`, `two_versionless`, `search_pairs_versionless` and `test_package_versionless` baselines, and assert in all three formats:
   - `config_versionless`: one `pkg:generic/<name>` with no version, C197 `not-declared`, C55 `cmake-package-config`; three files depend on it; `not-shipped` 1 and `unresolved-location` 1 in `package-config`;
   - `config_with_version`: the files depend on the versioned record, and there is no versionless package;
   - `config_generated`: byte-identical to its base;
   - `exports_versionless`: the shared library depends on the versionless package;
   - `exports_also_versioned`: the edge goes to the versioned record only;
-  - `two_versionless`: no edge, counted ambiguous.
+  - `two_versionless`: no edge, counted ambiguous;
+  - `search_pairs_versionless`: the project's search pairs with the versionless package (C243 counts it), and the consumer has its edge;
+  - `test_package_versionless`: the named program is test-scoped (C62 `exported-targets-test-package`), as with a versioned test package.
 
 ## Phase 4: User Story 2, static runtimes attributed by their paths (P1)
 
@@ -82,7 +86,7 @@
   - `.debug_str` strings are not;
   - a non-ELF member is skipped;
   - the cap holds.
-- [ ] T012 [US2] Before wiring it in, run the T011 reader over the SDK's unowned `lib/llvm` static runtimes (a `#[test] #[ignore]` probe taking a path list from an environment variable, or an example binary in `xtask`; never a hand-written parser). Record in `sdk-before.md` how many carry a `compiler/amd-llvm/` compiled-source path under the rule. That is the SC-002 prediction.
+- [ ] T012 [US2] Before wiring it in, run the T011 reader over the SDK's unowned `lib/llvm` static runtimes, through a `#[test] #[ignore]` probe in `waybill-cli` taking a path list from an environment variable. That uses the T011 reader itself, never a separate parser. Record in `sdk-before.md` how many carry a `compiler/amd-llvm/` compiled-source path under the rule. That is the SC-002 prediction.
 - [ ] T013 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs`, extend spec 1709's `hash_files` worker to also return the region (one open file: stream the hash, then read the region through `ReadCache`). In the static-library loop, when the embedded-paths context exists:
   - run `embedded_paths::extract_with(&region, ctx.lookup)`;
   - emit `bundled_tree_to_entry` children under the static library (its PURL as parent);
