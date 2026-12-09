@@ -1,0 +1,299 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/libwaybill-fixture-v.so.1"
+          }
+        ]
+      },
+      "name": "libwaybill-fixture-v.so.1",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/lib/libwaybill-fixture-v.so.1\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "false"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "dynamic"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "unowned-binary"
+        }
+      ],
+      "purl": "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybillfixturev",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "app/CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "waybillfixturev",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"app/CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-find-package-name",
+          "value": "WaybillFixtureV"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-find-package"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "find_package() states a requirement; the version found at build time is not in source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"app\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybillfixturev",
+      "type": "library"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b",
+        "pkg:generic/waybill-fixture-app@1.0",
+        "pkg:generic/waybillfixturev"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b",
+        "pkg:generic/waybill-fixture-app@1.0",
+        "pkg:generic/waybillfixturev"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-app@1.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-app@1.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybillfixturev"
+      ],
+      "ref": "pkg:generic/waybill-fixture-app@1.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybillfixturev"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:generic/waybill-fixture-app@1.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "app/CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"app/CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"app\"]"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-project"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-app@1.0",
+      "type": "application",
+      "version": "1.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      },
+      {
+        "phase": "post-build"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:installed-library-coverage",
+        "value": "{\"cmake-version\":{\"emitted\":0,\"read\":0},\"exported-targets\":{\"attached\":0,\"locations\":1,\"no-package-version\":1,\"not-shipped\":0,\"owned-by-os-package\":0,\"read\":2,\"unresolved-location\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+      },
+      {
+        "name": "waybill:cmake-find-coverage",
+        "value": "{\"components\":1,\"conditional\":0,\"in-tree\":[],\"in-tree-declarations\":0,\"paired\":{\"fetch\":0,\"installed\":0,\"submodule\":0},\"read\":1,\"test\":0,\"tools\":0,\"unresolved\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"app\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

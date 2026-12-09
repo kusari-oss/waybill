@@ -13,17 +13,17 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base binary at `02d303b1` as `target/release/waybill-base-1710` (`waybill-main-02d303b1` is the same build: confirm no source diff since). Record commit, toolchain and host in `specs/1710-llvm-runtime-ownership/measurements/environment.md`.
+- [x] T001 Build the base binary at `02d303b1` as `target/release/waybill-base-1710` (`waybill-main-02d303b1` is the same build: confirm no source diff since). Record commit, toolchain and host in `specs/1710-llvm-runtime-ownership/measurements/environment.md`.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Write `waybill-cli/tests/llvm_runtime_ownership.rs`: a three-format scan harness (copied from `tests/shipped_binaries_complete.rs`, update switch `WAYBILL_UPDATE_LLVM_RUNTIME_OWNERSHIP`, baselines under `tests/fixtures/llvm_runtime_ownership/`). Add these builders:
+- [x] T002 Write `waybill-cli/tests/llvm_runtime_ownership.rs`: a three-format scan harness (copied from `tests/shipped_binaries_complete.rs`, update switch `WAYBILL_UPDATE_LLVM_RUNTIME_OWNERSHIP`, baselines under `tests/fixtures/llvm_runtime_ownership/`). Add these builders:
   - a hand-written config writer: `get_filename_component(<V> "${CMAKE_CURRENT_LIST_FILE}" PATH)`, n raises, `add_library(... STATIC IMPORTED)` + `IMPORTED_LOCATION "${<V>}/<rel>"`;
   - an export-set writer with no version file (copy `cmake_record` from `tests/shipped_binaries_complete.rs` without the `ConfigVersion` file);
   - bitcode via `common::installed_lib::llvm_bitcode`;
   - an ELF relocatable object (`ET_REL`) with a `.rodata.str1.1` section holding given strings, and one with the same strings only in `.debug_str`. Extend `common::installed_lib` if no builder exists.
   - an `ar` builder over those objects (copy `ar()` from `tests/shipped_binaries_complete.rs`).
-- [ ] T003 Add these trees to the harness:
+- [x] T003 Add these trees to the harness:
   - `config_versionless`: a hand-written config naming three shipped bitcode files and one that does not ship, one location using a foreign variable, no version file;
   - `config_with_version`: the same config, with a `ConfigVersion.cmake` beside it;
   - `config_generated`: a `configure_package_config_file`-style config (`PACKAGE_PREFIX_DIR`, `ABSOLUTE`, no `IMPORTED_LOCATION`);
@@ -39,7 +39,7 @@
   - `test_package_versionless`: a versionless export set named as a test package (spec 1533's `is_test_package`), naming a shipped program;
   - `traps`: a library whose only LLVM evidence is the compiler stamp string, one with `LLVM OMP version: 5.0.20140926`, and a file in `lib/clang/23/lib/linux/` with no paths;
   - `control`: none of the shapes (an ELF library and a versioned CMake record).
-- [ ] T004 Predict each tree's base output in `specs/1710-llvm-runtime-ownership/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
+- [x] T004 Predict each tree's base output in `specs/1710-llvm-runtime-ownership/measurements/baseline.md`, then save the baselines at the base commit and mark each prediction held or failed.
 - [ ] T005 Write the SDK predictions in `specs/1710-llvm-runtime-ownership/measurements/sdk-before.md`, taking the base numbers from `measurements/base.md`:
   - **Owned:** `lib/llvm` components with no owner (142 → predicted 142 − 64 − the static runtimes attributed − `libomp`'s edge).
   - **Versionless packages:** components depending on `amddevicelibs` (64) and on `openmp` (1).
