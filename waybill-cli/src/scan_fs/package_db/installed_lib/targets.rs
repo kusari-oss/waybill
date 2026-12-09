@@ -6,6 +6,11 @@
 //! (`…-<config>.cmake`) whose `set_target_properties` name each target's
 //! installed file in `IMPORTED_LOCATION[_<CONFIG>]`. Both are read
 //! textually; nothing is evaluated.
+//!
+//! Spec 1710 (#1807): a hand-written package config (`<Pkg>Config.cmake`,
+//! `<pkg>-config.cmake`) that derives its own prefix variable the same way,
+//! from `${CMAKE_CURRENT_LIST_FILE}`, and names files under it, is read the
+//! same way ([`Role::PackageConfig`]).
 
 use super::cmake_version::{commands, strip_comments};
 
@@ -14,6 +19,9 @@ use super::cmake_version::{commands, strip_comments};
 pub(crate) enum Role {
     Main,
     Config(String),
+    /// Spec 1710: a package config file; read only when it derives its own
+    /// prefix ([`Parsed::var`]).
+    PackageConfig,
 }
 
 /// The role a file name selects, or `None` when it is not an
@@ -43,13 +51,25 @@ pub(crate) fn classify_with_base(file_name: &str) -> Option<(Role, &str)> {
     None
 }
 
+/// Spec 1710: the package a config file's name declares
+/// (`AMDDeviceLibsConfig.cmake` → `AMDDeviceLibs`, `openmp-config.cmake` →
+/// `openmp`), or `None` when it is not a package config file.
+pub(crate) fn classify_config(file_name: &str) -> Option<&str> {
+    let stem = file_name.strip_suffix(".cmake")?;
+    let base = stem.strip_suffix("-config").or_else(|| stem.strip_suffix("Config"))?;
+    (!base.is_empty() && !base.ends_with('-')).then_some(base)
+}
+
 /// What one exported-targets file says.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Parsed {
-    /// `Some(n)` when the file computes `_IMPORT_PREFIX` from its own
-    /// location (`get_filename_component(_IMPORT_PREFIX "${CMAKE_CURRENT_LIST_FILE}" PATH)`)
+    /// `Some(n)` when the file computes [`Parsed::var`] from its own
+    /// location (`get_filename_component(<var> "${CMAKE_CURRENT_LIST_FILE}" PATH)`)
     /// and raises it `n` times. `None` otherwise.
     pub(crate) raise: Option<usize>,
+    /// Spec 1710: the variable so derived: `_IMPORT_PREFIX` when the file
+    /// derives it, otherwise the first variable derived that way.
+    pub(crate) var: Option<String>,
     /// Raw `IMPORTED_LOCATION` / `IMPORTED_LOCATION_<CONFIG>` values, in
     /// file order.
     pub(crate) locations: Vec<String>,
@@ -58,20 +78,24 @@ pub(crate) struct Parsed {
 pub(crate) fn parse(content: &str) -> Parsed {
     let text = strip_comments(content);
     let mut out = Parsed::default();
-    let mut based = false;
-    let mut raises = 0usize;
+    // Each variable derived from the file's own location, in order of first
+    // derivation, with its raise count. Deriving it again restarts the count.
+    let mut derived: Vec<(String, usize)> = Vec::new();
     for (command, args) in commands(&text) {
         let command = command.to_ascii_lowercase();
         let a: Vec<&str> = args.iter().map(|x| x.text.as_str()).collect();
         match command.as_str() {
-            "get_filename_component" if a.first() == Some(&"_IMPORT_PREFIX") && a.get(2) == Some(&"PATH") => {
-                match a.get(1).copied() {
-                    Some("${CMAKE_CURRENT_LIST_FILE}") => {
-                        based = true;
-                        raises = 0;
+            "get_filename_component" if a.get(2) == Some(&"PATH") => {
+                let (Some(var), Some(from)) = (a.first().copied(), a.get(1).copied()) else { continue };
+                if from == "${CMAKE_CURRENT_LIST_FILE}" {
+                    match derived.iter_mut().find(|(v, _)| v == var) {
+                        Some(d) => d.1 = 0,
+                        None => derived.push((var.to_string(), 0)),
                     }
-                    Some("${_IMPORT_PREFIX}") if based => raises += 1,
-                    _ => {}
+                } else if from == format!("${{{var}}}") {
+                    if let Some(d) = derived.iter_mut().find(|(v, _)| v == var) {
+                        d.1 += 1;
+                    }
                 }
             }
             "set_target_properties" => {
@@ -86,11 +110,16 @@ pub(crate) fn parse(content: &str) -> Parsed {
             _ => {}
         }
     }
-    if based {
-        out.raise = Some(raises);
+    let chosen = derived.iter().find(|(v, _)| v == IMPORT_PREFIX).or_else(|| derived.first());
+    if let Some((var, raise)) = chosen {
+        out.var = Some(var.clone());
+        out.raise = Some(*raise);
     }
     out
 }
+
+/// The variable CMake's generated exported-targets files derive.
+pub(crate) const IMPORT_PREFIX: &str = "_IMPORT_PREFIX";
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
@@ -114,6 +143,51 @@ mod tests {
                   "FooConfigVersion.cmake", "Targets.cmake", "FooTargets-.cmake", "foo-targets-a.b.cmake"] {
             assert_eq!(classify(n), None, "{n}");
         }
+    }
+
+    /// Spec 1710: config file names.
+    #[test]
+    fn s1710_classify_config() {
+        assert_eq!(classify_config("AMDDeviceLibsConfig.cmake"), Some("AMDDeviceLibs"));
+        assert_eq!(classify_config("openmp-config.cmake"), Some("openmp"));
+        for n in ["Config.cmake", "-config.cmake", "FooConfigVersion.cmake", "foo-config-version.cmake",
+                  "FooTargets.cmake", "FindFoo.cmake", "FooConfig.cmake.in", "foo--config.cmake"] {
+            assert_eq!(classify_config(n), None, "{n}");
+        }
+    }
+
+    /// Spec 1710: a hand-written config deriving its own variable.
+    #[test]
+    fn s1710_a_custom_prefix_variable() {
+        let p = parse(
+            "get_filename_component(WF_P \"${CMAKE_CURRENT_LIST_FILE}\" PATH)\n\
+             get_filename_component(WF_P \"${WF_P}\" PATH)\n\
+             get_filename_component(WF_P \"${WF_P}\" PATH)\n\
+             add_library(a STATIC IMPORTED)\n\
+             set_target_properties(a PROPERTIES IMPORTED_LOCATION \"${WF_P}/x/a.bc\")\n",
+        );
+        assert_eq!((p.var.as_deref(), p.raise), (Some("WF_P"), Some(2)));
+        assert_eq!(p.locations, ["${WF_P}/x/a.bc"]);
+    }
+
+    /// `_IMPORT_PREFIX` wins over another derived variable, so generated
+    /// files read as before; a raise of another variable is not counted.
+    #[test]
+    fn s1710_import_prefix_is_preferred() {
+        let p = parse(
+            "get_filename_component(OTHER \"${CMAKE_CURRENT_LIST_FILE}\" PATH)\n\
+             get_filename_component(_IMPORT_PREFIX \"${CMAKE_CURRENT_LIST_FILE}\" PATH)\n\
+             get_filename_component(_IMPORT_PREFIX \"${_IMPORT_PREFIX}\" PATH)\n\
+             get_filename_component(OTHER \"${_IMPORT_PREFIX}\" PATH)\n",
+        );
+        assert_eq!((p.var.as_deref(), p.raise), (Some("_IMPORT_PREFIX"), Some(1)));
+    }
+
+    /// `configure_package_config_file`'s form derives nothing.
+    #[test]
+    fn s1710_a_generated_package_config_derives_nothing() {
+        let p = parse("get_filename_component(PACKAGE_PREFIX_DIR \"${CMAKE_CURRENT_LIST_DIR}/../../../\" ABSOLUTE)\n");
+        assert_eq!((p.var, p.raise), (None, None));
     }
 
     /// A main file CMake 4.4.5 generated: three raises.

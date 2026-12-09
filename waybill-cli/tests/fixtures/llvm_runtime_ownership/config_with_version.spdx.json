@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"file-package-edges\\\":{\\\"added\\\":3,\\\"ambiguous\\\":0},\\\"package-config\\\":{\\\"attached\\\":3,\\\"locations\\\":5,\\\"no-package-version\\\":0,\\\"not-shipped\\\":1,\\\"owned-by-os-package\\\":0,\\\"read\\\":1,\\\"unresolved-location\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -47,7 +47,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspaces-detected\",\"value\":\"[\\\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev\\\"]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspaces-detected\",\"value\":\"[\\\"opt/waybill-fixture/amdgcn/bitcode\\\",\\\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev\\\"]\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -289,7 +289,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev/WaybillFixtureDevConfigVersion.cmake\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-a.bc\",\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-b.bc\",\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-c.bc\",\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev/WaybillFixtureDevConfigVersion.cmake\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -301,7 +301,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev/WaybillFixtureDevConfigVersion.cmake\",\"sha256\":\"<masked-sha256>\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-a.bc\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-b.bc\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-c.bc\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev/WaybillFixtureDevConfigVersion.cmake\",\"sha256\":\"<masked-sha256>\"}]}"
         },
         {
           "annotationDate": "<masked>",
@@ -319,7 +319,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev\\\"]\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"opt/waybill-fixture/amdgcn/bitcode\\\",\\\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev\\\"]\"}"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -344,11 +344,6 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-F6QTRVWZEHW6CH6R",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-G45VTMPFUO5MXUP2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
@@ -362,6 +357,21 @@
       "relatedSpdxElement": "SPDXRef-Package-X3IEWOLJNDKF6HX2",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-F6QTRVWZEHW6CH6R",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-G45VTMPFUO5MXUP2"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-F6QTRVWZEHW6CH6R",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-V4PK6WGZX6XCYMZH"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-F6QTRVWZEHW6CH6R",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-Package-X3IEWOLJNDKF6HX2"
     }
   ],
   "spdxVersion": "SPDX-2.3"

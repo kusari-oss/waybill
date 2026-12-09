@@ -48,7 +48,7 @@ pub(crate) fn prefix_of(rel: &Path, kind: RecordKind, name: &str) -> Option<Path
             }
             libdir_prefix(dirs, d - 2)
         }
-        RecordKind::CmakeVersion => cmake_prefix(dirs, name),
+        RecordKind::CmakeVersion | RecordKind::CmakeConfig => cmake_prefix(dirs, name),
     }
 }
 

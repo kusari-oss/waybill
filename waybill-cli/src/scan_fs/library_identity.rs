@@ -26,6 +26,9 @@ use crate::scan_fs::package_db::PackageDbEntry;
 
 const SOURCE_MECHANISM: &str = "waybill:source-mechanism";
 /// The mechanisms the installed-library reader emits (spec 1531).
+// Spec 1710 (research R5): not `cmake-package-config`; reconciliation
+// renames a library to a record's `name@version`, and a versionless package
+// has no version.
 const RECORD_MECHANISMS: [&str; 2] = ["pkg-config", "cmake-package-version"];
 const CURATED_EVIDENCE: &str = "embedded-version-string";
 

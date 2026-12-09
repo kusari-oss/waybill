@@ -53,19 +53,19 @@
 **Goal:** FR-001, FR-002, FR-006 (`package-config`, `versionless`); clarification Q1.
 **Independent test:** the `config_*`, `exports_*`, `two_versionless`, `search_pairs_versionless` and `test_package_versionless` baselines.
 
-- [ ] T006 [US1] In `waybill-cli/src/scan_fs/package_db/installed_lib/targets.rs`, generalise `parse` to the first variable derived from `${CMAKE_CURRENT_LIST_FILE}` with `PATH` (not only `_IMPORT_PREFIX`), recording its name with the raise count. Add unit tests: `_IMPORT_PREFIX` files parse exactly as before (existing tests unchanged), a custom variable, a foreign variable in a location, and the generated `PACKAGE_PREFIX_DIR` form (no derivation).
-- [ ] T007 [US1] In `installed_lib/mod.rs`:
+- [x] T006 [US1] In `waybill-cli/src/scan_fs/package_db/installed_lib/targets.rs`, generalise `parse` to the first variable derived from `${CMAKE_CURRENT_LIST_FILE}` with `PATH` (not only `_IMPORT_PREFIX`), recording its name with the raise count. Add unit tests: `_IMPORT_PREFIX` files parse exactly as before (existing tests unchanged), a custom variable, a foreign variable in a location, and the generated `PACKAGE_PREFIX_DIR` form (no derivation).
+- [x] T007 [US1] In `installed_lib/mod.rs`:
   - match `<Pkg>Config.cmake` and `<pkg>-config.cmake` in the walker (a `Role` or file kind for configs beside `targets::Role`);
   - add `RecordKind::CmakeConfig` with `source_mechanism()` = `cmake-package-config`;
   - fix every exhaustive match the compiler lists.
-- [ ] T008 [US1] In `installed_lib/resolve.rs`:
+- [x] T008 [US1] In `installed_lib/resolve.rs`:
   - route configs through `attach_exported_targets`' per-directory path (`import_location` with the parsed variable);
   - when a directory has no record but ships a named file, make the versionless package (data-model);
   - extend `add_file_package_edges` with data-model's owner table (versioned wins; one versionless gives an edge; two or more give none and count `ambiguous`);
   - add the C225 keys (`exported-targets.versionless`, `package-config`), present only when non-zero or read.
 
   Then decide the R5 sites: include `cmake-package-config` in `test_scope.rs:237`, `cmake_search_pair.rs:179` and `cmake_link_attach.rs:56`; leave `library_identity.rs:29` and `therock/join.rs:87` out, each with a comment citing research R5.
-- [ ] T009 [US1] Docs for C55 and C225: in `docs/reference/sbom-format-mapping.md`, add the C55 value `cmake-package-config` and the C225 keys, and note in C197 that `not-declared` also marks a versionless CMake package. If C55's values are enumerated in a parity extractor or an allowlist, update it (grep for `cmake-project` to find every list).
+- [x] T009 [US1] Docs for C55 and C225: in `docs/reference/sbom-format-mapping.md`, add the C55 value `cmake-package-config` and the C225 keys, and note in C197 that `not-declared` also marks a versionless CMake package. If C55's values are enumerated in a parity extractor or an allowlist, update it (grep for `cmake-project` to find every list).
 - [ ] T010 [US1] Regenerate the `config_*`, `exports_*`, `two_versionless`, `search_pairs_versionless` and `test_package_versionless` baselines, and assert in all three formats:
   - `config_versionless`: one `pkg:generic/<name>` with no version, C197 `not-declared`, C55 `cmake-package-config`; three files depend on it; `not-shipped` 1 and `unresolved-location` 1 in `package-config`;
   - `config_with_version`: the files depend on the versioned record, and there is no versionless package;

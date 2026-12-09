@@ -26,6 +26,9 @@ pub(crate) const ANN_INSTALLED_LIBRARY_COVERAGE: &str = "waybill:installed-libra
 pub(crate) const PRIVATE_REQUIRES: &str = "waybill:pkg-config-private-requires";
 /// C227 (spec 1534): which evidence files came from embedded source paths.
 pub(crate) const EMBEDDED_PATH_BINARIES: &str = "waybill:embedded-path-binaries";
+/// Spec 1710: C197's value on a versionless package (spec 1618's value for a
+/// CMake package that declares no version).
+pub(crate) const NOT_DECLARED: &str = "not-declared";
 /// C103, widened (research R5): the declared case of a CMake package name.
 const CMAKE_DECLARED_NAME: &str = "waybill:cmake-find-package-name";
 
@@ -49,6 +52,8 @@ pub(crate) struct Coverage {
     /// Spec 1532 FR-007: present only when an exported-targets file was
     /// matched.
     pub(crate) exported_targets: Option<ExportedTargetsCoverage>,
+    /// Spec 1710: self-deriving package configs. Present only when one was read.
+    pub(crate) package_config: Option<ExportedTargetsCoverage>,
     /// Spec 1534 FR-007: present only when an examined binary carried a
     /// source path (FR-008).
     pub(crate) embedded_paths: Option<EmbeddedPathsCoverage>,
@@ -93,6 +98,35 @@ pub(crate) struct ExportedTargetsCoverage {
     pub(crate) not_shipped: usize,
     pub(crate) no_package_version: usize,
     pub(crate) unresolved_location: usize,
+    /// Spec 1710: locations attached to a versionless package, and those
+    /// given none by research R1's two guards. Each absent at zero.
+    pub(crate) versionless: usize,
+    pub(crate) unread_version_file: usize,
+    pub(crate) named_by_versioned_record: usize,
+}
+
+impl ExportedTargetsCoverage {
+    fn wire(&self) -> serde_json::Value {
+        let mut v = serde_json::json!({
+            "attached": self.attached,
+            "locations": self.locations,
+            "no-package-version": self.no_package_version,
+            "not-shipped": self.not_shipped,
+            "owned-by-os-package": self.owned_by_os_package,
+            "read": self.read,
+            "unresolved-location": self.unresolved_location,
+        });
+        for (k, n) in [
+            ("named-by-versioned-record", self.named_by_versioned_record),
+            ("unread-version-file", self.unread_version_file),
+            ("versionless", self.versionless),
+        ] {
+            if n > 0 {
+                v[k] = n.into();
+            }
+        }
+        v
+    }
 }
 
 impl Coverage {
@@ -112,18 +146,11 @@ impl Coverage {
             ("version-disagreements", self.version_disagreements.into()),
         ]);
         if let Some(t) = &self.exported_targets {
-            v.insert(
-                "exported-targets",
-                serde_json::json!({
-                    "attached": t.attached,
-                    "locations": t.locations,
-                    "no-package-version": t.no_package_version,
-                    "not-shipped": t.not_shipped,
-                    "owned-by-os-package": t.owned_by_os_package,
-                    "read": t.read,
-                    "unresolved-location": t.unresolved_location,
-                }),
-            );
+            v.insert("exported-targets", t.wire());
+        }
+        // Spec 1710: present only when a self-deriving package config was read.
+        if let Some(t) = &self.package_config {
+            v.insert("package-config", t.wire());
         }
         if let Some(f) = &self.file_package_edges {
             v.insert("file-package-edges", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
@@ -224,6 +251,13 @@ pub(crate) fn resolve(
     embedded: &BTreeMap<String, crate::scan_fs::binary::embedded_paths::EmbeddedPathFinding>,
 ) -> Resolved {
     let Phase1 { records, targets: targets_files, ctest: ctest_files } = phase1;
+    // Spec 1710: a package config that derives no prefix of its own (every
+    // generated one) is not read at all, so it changes no count and no
+    // presence (C225 stays absent on a tree with nothing else).
+    let targets_files: Vec<TargetsFile> = targets_files
+        .into_iter()
+        .filter(|f| f.role != targets::Role::PackageConfig || f.parsed.as_ref().is_some_and(|p| p.var.is_some()))
+        .collect();
     let mut out = Resolved::default();
     resolve_ctest(ctest_files, scan_root, claims, &mut out.tests);
     if records.is_empty() && targets_files.is_empty() {
@@ -235,6 +269,8 @@ pub(crate) fn resolve(
         match record.kind {
             RecordKind::PkgConfig => cov.pkg_config_read += 1,
             RecordKind::CmakeVersion => cov.cmake_read += 1,
+            // Made in this phase, never read from a file (spec 1710).
+            RecordKind::CmakeConfig => {}
         }
         let owned = record.prefix.is_some() && os_owned(&record, scan_root, claims);
         let outcome = match (&record.prefix, &record.version) {
@@ -271,8 +307,44 @@ pub(crate) fn resolve(
     let deps = resolve_requires(&live, &mut cov);
     let mut evidence = match_binaries(&live, binaries);
     if !targets_files.is_empty() {
-        cov.exported_targets =
-            Some(attach_exported_targets(&live, targets_files, scan_root, claims, &mut evidence, &mut out.tests));
+        let has_export_set = targets_files.iter().any(|f| f.role != targets::Role::PackageConfig);
+        let attached = attach_exported_targets(&live, targets_files, scan_root, claims, &mut evidence, &mut out.tests);
+        // C225's `exported-targets` keeps its pre-1710 presence: only when an
+        // exported-targets file was matched.
+        if has_export_set {
+            cov.exported_targets = Some(attached.exported_targets);
+        }
+        cov.package_config = attached.package_config;
+        // Spec 1710: versionless packages join the live records, so the
+        // attribution map and the file-to-package edges reach them as any
+        // record's (research R1).
+        for v in attached.versionless {
+            let purl_str = format!("pkg:generic/{}", encode_purl_segment(&v.name));
+            let Ok(purl) = Purl::new(&purl_str) else {
+                tracing::warn!(reader = "installed-lib", purl = %purl_str, "unparseable PURL");
+                continue;
+            };
+            if v.test {
+                out.tests.package_purls.insert(purl.as_str().to_string());
+            }
+            live.push(Live {
+                record: Record {
+                    kind: RecordKind::CmakeConfig,
+                    path: v.decl,
+                    resolved: v.resolved,
+                    name: v.name.clone(),
+                    prefix: Some(v.prefix.clone()),
+                    version: Err(SkipReason::NoVersion),
+                    requires: Vec::new(),
+                    requires_private: Vec::new(),
+                },
+                prefix: v.prefix,
+                lname: v.name,
+                version: String::new(),
+                purl,
+            });
+            evidence.insert(live.len() - 1, v.evidence);
+        }
     }
     for (i, paths) in &evidence {
         for p in paths {
@@ -292,8 +364,12 @@ pub(crate) fn resolve(
             match l.record.kind {
                 RecordKind::PkgConfig => cov.pkg_config_emitted += 1,
                 RecordKind::CmakeVersion => cov.cmake_emitted += 1,
+                // Counted as `exported-targets.versionless` / `package-config.versionless`.
+                RecordKind::CmakeConfig => {}
             }
-            let (depends, private_only) = deps[i].clone();
+            // Spec 1710: versionless packages, added after requirements
+            // were resolved, have none.
+            let (depends, private_only) = deps.get(i).cloned().unwrap_or_default();
             let mut e = entry(l, depends, private_only, evidence.get(&i).cloned().unwrap_or_default());
             if let Some(mut list) = embedded_evidence.remove(&i) {
                 list.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
@@ -324,16 +400,19 @@ pub(crate) fn add_file_package_edges(
     if attributions.is_empty() {
         return None;
     }
-    let record_purl: HashMap<&str, (String, String)> = entries
+    // (PURL, version, versionless). Spec 1710: a versionless package
+    // (`cmake-package-config`) owns a file only when no versioned record does
+    // (data-model "File-to-package edge, extended").
+    let record_purl: HashMap<&str, (String, String, bool)> = entries
         .iter()
         .filter(|e| e.binary_class.is_none() && e.parent_purl.is_none())
-        .filter(|e| {
-            matches!(
-                e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()),
-                Some(m) if m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism()
-            )
+        .filter_map(|e| {
+            let m = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())?;
+            let versionless = m == RecordKind::CmakeConfig.source_mechanism();
+            let record = m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism();
+            (record || versionless)
+                .then(|| (e.source_path.as_str(), (e.purl.as_str().to_string(), e.version.clone(), versionless)))
         })
-        .map(|e| (e.source_path.as_str(), (e.purl.as_str().to_string(), e.version.clone())))
         .collect();
     let mut out = FilePackageEdges::default();
     let mut edges: Vec<(usize, Vec<String>)> = Vec::new();
@@ -341,23 +420,28 @@ pub(crate) fn add_file_package_edges(
         if e.parent_purl.is_some() || !e.purl.as_str().contains("?file-sha256=") {
             continue;
         }
-        let owners: BTreeSet<&(String, String)> = std::iter::once(&e.source_path)
+        let all: BTreeSet<&(String, String, bool)> = std::iter::once(&e.source_path)
             .chain(&e.extra_source_paths)
             .filter_map(|p| attributions.get(p))
             .flatten()
             .filter_map(|r| record_purl.get(r.as_str()))
             .collect();
+        let versioned: BTreeSet<&(String, String, bool)> = all.iter().copied().filter(|(_, _, vl)| !vl).collect();
+        let owners = if versioned.is_empty() { all } else { versioned };
         if owners.is_empty() {
             continue;
         }
-        let versions: BTreeSet<&str> = owners.iter().map(|(_, v)| v.as_str()).collect();
-        if versions.len() > 1 {
+        // Versioned owners must state one version (spec 1705); versionless
+        // owners must be one package (spec 1710).
+        let versions: BTreeSet<&str> = owners.iter().map(|(_, v, _)| v.as_str()).collect();
+        let versionless_only = owners.iter().all(|(_, _, vl)| *vl);
+        if versions.len() > 1 || (versionless_only && owners.len() > 1) {
             out.ambiguous += 1;
             continue;
         }
         let targets: Vec<String> = owners
             .into_iter()
-            .map(|(purl, _)| purl)
+            .map(|(purl, _, _)| purl)
             .filter(|purl| purl.as_str() != e.purl.as_str() && !e.depends.contains(purl))
             .cloned()
             .collect();
@@ -694,9 +778,57 @@ fn path_os_owned(path: &Path, resolved: Option<&Path>, scan_root: &Path, claims:
     resolved.is_some_and(|r| in_homebrew_keg(r, scan_root))
 }
 
+/// Spec 1710 (research R1): a package that names shipped files but states no
+/// version, made as a versionless component its files depend on.
+pub(crate) struct Versionless {
+    /// The directory's name, lowercased.
+    name: String,
+    /// The first declaring file, as the walker saw it, and resolved.
+    decl: PathBuf,
+    resolved: Option<PathBuf>,
+    prefix: PathBuf,
+    /// Shipped files it names, root-relative-resolved, sorted.
+    evidence: Vec<String>,
+    /// Each named location, and whether a package config (not an export
+    /// set) named it, for counting once the package is known to be made.
+    named: Vec<(String, bool)>,
+    /// Named as a test package (spec 1533 FR-004).
+    test: bool,
+}
+
+/// Spec 1710 (research R1): why a directory with no record gets a
+/// versionless package, or does not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NoRecord {
+    Versionless,
+    /// A file whose name ends `version.cmake` the reader does not recognise
+    /// (#1919): a version may be declared there.
+    UnreadVersionFile,
+    /// A versioned record of the same name exists elsewhere in the scan.
+    NamedByVersionedRecord,
+}
+
+/// Spec 1710: whether `dir` holds a file whose name ends `version.cmake`.
+fn has_version_file(dir: &Path) -> bool {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
+        e.file_name().to_str().is_some_and(|n| n.to_ascii_lowercase().ends_with("version.cmake"))
+    })
+}
+
+/// What [`attach_exported_targets`] found: exported-targets files, spec 1710's
+/// self-deriving package configs (present only when one was read), and the
+/// versionless packages made.
+pub(crate) struct Attached {
+    pub(crate) exported_targets: ExportedTargetsCoverage,
+    pub(crate) package_config: Option<ExportedTargetsCoverage>,
+    pub(crate) versionless: Vec<Versionless>,
+}
+
 /// Spec 1532 phase 2 (data-model.md "Resolution"): resolve each export
 /// set's locations, find its package's live record, and add each shipped
-/// file to that record's evidence.
+/// file to that record's evidence. Spec 1710: a directory's self-deriving
+/// package configs are a set of their own, read the same way; a directory
+/// with no record gets a versionless package (research R1).
 fn attach_exported_targets(
     live: &[Live],
     files: Vec<TargetsFile>,
@@ -704,58 +836,88 @@ fn attach_exported_targets(
     claims: &OsClaims<'_>,
     evidence: &mut BTreeMap<usize, Vec<String>>,
     tests: &mut TestDeclarations,
-) -> ExportedTargetsCoverage {
+) -> Attached {
     let mut cov = ExportedTargetsCoverage::default();
-    // One export set per directory, OS-owned files skipped.
-    let mut by_dir: BTreeMap<PathBuf, Vec<TargetsFile>> = BTreeMap::new();
+    let mut pcov: Option<ExportedTargetsCoverage> = None;
+    // One set per (directory, export set or package config), OS-owned files
+    // skipped. A package config that derives no prefix is not read at all,
+    // so a generated config leaves every count as it was.
+    let mut by_dir: BTreeMap<(PathBuf, bool), Vec<TargetsFile>> = BTreeMap::new();
     for f in files {
         if f.prefix.is_none() {
             continue;
         }
+        let config = f.role == targets::Role::PackageConfig;
+        if config && f.parsed.as_ref().and_then(|p| p.var.as_ref()).is_none() {
+            continue;
+        }
+        let c = if config { pcov.get_or_insert_with(Default::default) } else { &mut cov };
         if path_os_owned(&f.path, f.resolved.as_deref(), scan_root, claims) {
-            cov.owned_by_os_package += 1;
+            c.owned_by_os_package += 1;
             if f.test_package {
                 tests.coverage.owned_by_os_package += 1;
             }
             continue;
         }
-        cov.read += 1;
+        c.read += 1;
         if f.test_package {
             tests.coverage.exported_targets += 1;
         }
-        by_dir.entry(f.dir.clone()).or_default().push(f);
+        by_dir.entry((f.dir.clone(), config)).or_default().push(f);
     }
-    for (dir, set) in by_dir {
-        let raise = set
+    let mut versionless: BTreeMap<String, Versionless> = BTreeMap::new();
+    for ((dir, config), set) in by_dir {
+        let c = if config { pcov.get_or_insert_with(Default::default) } else { &mut cov };
+        // An export set's per-configuration files use the main file's
+        // derived variable; a package config uses its own.
+        let main = set
             .iter()
             .find(|f| f.role == targets::Role::Main)
             .and_then(|f| f.parsed.as_ref())
-            .and_then(|p| p.raise);
+            .and_then(|p| Some((p.var.clone()?, p.raise?)));
         let prefix = set.iter().find_map(|f| f.prefix.clone());
         let component = package_record(live, &dir, prefix.as_deref());
+        let name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("").to_lowercase();
+        let no_record = if has_version_file(&dir) {
+            NoRecord::UnreadVersionFile
+        } else if live.iter().any(|l| l.lname == name && l.record.kind != RecordKind::CmakeConfig) {
+            NoRecord::NamedByVersionedRecord
+        } else {
+            NoRecord::Versionless
+        };
         // Spec 1533 FR-004: a test package's export set declares its files,
         // and its own component, test payload.
         let test_set = set.iter().any(|f| f.test_package);
         if let (true, Some(idx)) = (test_set, component) {
             tests.package_purls.insert(live[idx].purl.as_str().to_string());
         }
-        let locations: BTreeSet<&str> =
-            set.iter().filter_map(|f| f.parsed.as_ref()).flat_map(|p| p.locations.iter().map(String::as_str)).collect();
-        for loc in locations {
-            cov.locations += 1;
-            let rel = match (raise, location::relative_to_root(&dir, scan_root)) {
-                (Some(n), Some(dir_rel)) => import_location(&dir_rel, n, loc),
+        let mut locations: BTreeSet<(&str, Option<(&str, usize)>)> = BTreeSet::new();
+        for f in &set {
+            let Some(p) = f.parsed.as_ref() else { continue };
+            let base = match f.role {
+                targets::Role::Config(_) => main.as_ref().map(|(v, n)| (v.as_str(), *n)),
+                targets::Role::Main | targets::Role::PackageConfig => p.var.as_deref().zip(p.raise),
+            };
+            for loc in &p.locations {
+                locations.insert((loc.as_str(), base));
+            }
+        }
+        let mut found: Vec<String> = Vec::new();
+        for (loc, base) in locations {
+            c.locations += 1;
+            let rel = match (base, location::relative_to_root(&dir, scan_root)) {
+                (Some((var, n)), Some(dir_rel)) => import_location(&dir_rel, var, n, loc),
                 _ => None,
             };
             let Some(rel) = rel else {
-                cov.unresolved_location += 1;
+                c.unresolved_location += 1;
                 if test_set {
                     tests.coverage.unresolved += 1;
                 }
                 continue;
             };
             let Some(resolved) = shipped(scan_root, &rel) else {
-                cov.not_shipped += 1;
+                c.not_shipped += 1;
                 if test_set {
                     tests.coverage.not_shipped += 1;
                 }
@@ -765,23 +927,71 @@ fn attach_exported_targets(
                 tests.coverage.resolved += 1;
                 declare(tests, scan_root, rel.clone(), &resolved, TestRule::ExportedTargetsTestPackage);
             }
-            let Some(idx) = component else {
-                cov.no_package_version += 1;
-                continue;
-            };
             // The binary scan reports a file under this same root-relative
             // spelling, so the evidence-hash cache it seeds is hit
             // (`an_attributed_binary_keeps_the_binary_components_spelling`).
             let path = resolved.to_string_lossy().into_owned();
-            evidence.entry(idx).or_default().push(path);
-            cov.attached += 1;
+            match (component, no_record) {
+                (Some(idx), _) => {
+                    evidence.entry(idx).or_default().push(path);
+                    c.attached += 1;
+                }
+                // Counted below, once it is known whether the package is made.
+                (None, NoRecord::Versionless) => found.push(path),
+                (None, NoRecord::UnreadVersionFile) => {
+                    c.no_package_version += 1;
+                    c.unread_version_file += 1;
+                }
+                (None, NoRecord::NamedByVersionedRecord) => {
+                    c.no_package_version += 1;
+                    c.named_by_versioned_record += 1;
+                }
+            }
         }
+        if found.is_empty() {
+            continue;
+        }
+        let Some(prefix) = prefix else { continue };
+        let first = &set[0];
+        let v = versionless.entry(name.clone()).or_insert_with(|| Versionless {
+            name,
+            decl: first.path.clone(),
+            resolved: first.resolved.clone(),
+            prefix,
+            evidence: Vec::new(),
+            named: Vec::new(),
+            test: false,
+        });
+        v.named.extend(found.iter().map(|p| (p.clone(), config)));
+        v.evidence.extend(found);
+        v.test |= test_set;
     }
     for v in evidence.values_mut() {
         v.sort();
         v.dedup();
     }
-    cov
+    // A versionless package exists only to own files: one whose every file a
+    // versioned record already names would own nothing (data-model), and is
+    // not made.
+    let versioned: BTreeSet<&String> = evidence.values().flatten().collect();
+    let mut versionless: Vec<Versionless> = versionless.into_values().collect();
+    for v in &mut versionless {
+        v.evidence.retain(|p| !versioned.contains(p));
+        v.evidence.sort();
+        v.evidence.dedup();
+        let made = !v.evidence.is_empty();
+        for (p, config) in &v.named {
+            let c = if *config { pcov.get_or_insert_with(Default::default) } else { &mut cov };
+            if made && !versioned.contains(p) {
+                c.versionless += 1;
+            } else {
+                // Owned by a versioned record instead: as before spec 1710.
+                c.no_package_version += 1;
+            }
+        }
+    }
+    versionless.retain(|v| !v.evidence.is_empty());
+    Attached { exported_targets: cov, package_config: pcov, versionless }
 }
 
 /// FR-004: the live record a targets directory belongs to. First the CMake
@@ -802,8 +1012,8 @@ fn package_record(live: &[Live], dir: &Path, prefix: Option<&Path>) -> Option<us
 /// FR-003: `${_IMPORT_PREFIX}/<rest>` with `_IMPORT_PREFIX` = `dir_rel` raised
 /// `raise` times, as a root-relative path. `None` for any other variable,
 /// for raising above the root, or for `..` that climbs above the root.
-fn import_location(dir_rel: &Path, raise: usize, loc: &str) -> Option<PathBuf> {
-    let rest = loc.strip_prefix("${_IMPORT_PREFIX}/")?;
+fn import_location(dir_rel: &Path, var: &str, raise: usize, loc: &str) -> Option<PathBuf> {
+    let rest = loc.strip_prefix(&format!("${{{var}}}/"))?;
     if rest.contains("${") || rest.contains("$<") {
         return None;
     }
@@ -860,6 +1070,8 @@ fn count_disagreements(live: &[Live]) -> usize {
         match l.record.kind {
             RecordKind::PkgConfig => e.0.insert(l.version.as_str()),
             RecordKind::CmakeVersion => e.1.insert(l.version.as_str()),
+            // A versionless package states no version to disagree with.
+            RecordKind::CmakeConfig => false,
         };
     }
     by_key.values().filter(|(pc, cm)| !pc.is_empty() && !cm.is_empty() && pc != cm).count()
@@ -1002,6 +1214,13 @@ fn entry(l: &Live, depends: Vec<String>, private_only: Vec<String>, binaries: Ve
         extra_annotations.insert(
             PRIVATE_REQUIRES.to_string(),
             serde_json::Value::Array(private_only.into_iter().map(serde_json::Value::String).collect()),
+        );
+    }
+    // Spec 1710: a versionless package says why it has no version (C197).
+    if l.record.kind == RecordKind::CmakeConfig {
+        extra_annotations.insert(
+            crate::scan_fs::package_db::pants_resolve::VERSION_ABSENCE_KEY.to_string(),
+            serde_json::json!(NOT_DECLARED),
         );
     }
     if l.record.kind == RecordKind::CmakeVersion && l.record.name != l.lname {
@@ -1218,14 +1437,14 @@ mod tests {
     #[test]
     fn import_locations() {
         let d = Path::new("opt/sdk/lib/cmake/WaybillFixtureP");
-        assert_eq!(import_location(d, 3, "${_IMPORT_PREFIX}/lib/libops.a"), Some(PathBuf::from("opt/sdk/lib/libops.a")));
-        assert_eq!(import_location(d, 3, "${_IMPORT_PREFIX}/bin/tool"), Some(PathBuf::from("opt/sdk/bin/tool")));
-        assert_eq!(import_location(d, 5, "${_IMPORT_PREFIX}/x"), Some(PathBuf::from("x")), "raised to the root");
-        assert_eq!(import_location(d, 6, "${_IMPORT_PREFIX}/x"), None, "raised above the root");
-        assert_eq!(import_location(d, 3, "${_IMPORT_PREFIX}/../../../../x"), None, "climbs above the root");
-        assert_eq!(import_location(d, 3, "${CMAKE_INSTALL_PREFIX}/lib/x.so"), None);
-        assert_eq!(import_location(d, 3, "${_IMPORT_PREFIX}/lib/${FOO}.so"), None);
-        assert_eq!(import_location(d, 3, "/usr/lib/x.so"), None);
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 3, "${_IMPORT_PREFIX}/lib/libops.a"), Some(PathBuf::from("opt/sdk/lib/libops.a")));
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 3, "${_IMPORT_PREFIX}/bin/tool"), Some(PathBuf::from("opt/sdk/bin/tool")));
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 5, "${_IMPORT_PREFIX}/x"), Some(PathBuf::from("x")), "raised to the root");
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 6, "${_IMPORT_PREFIX}/x"), None, "raised above the root");
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 3, "${_IMPORT_PREFIX}/../../../../x"), None, "climbs above the root");
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 3, "${CMAKE_INSTALL_PREFIX}/lib/x.so"), None);
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 3, "${_IMPORT_PREFIX}/lib/${FOO}.so"), None);
+        assert_eq!(import_location(d, "_IMPORT_PREFIX", 3, "/usr/lib/x.so"), None);
     }
 
     // T026: binary matching.

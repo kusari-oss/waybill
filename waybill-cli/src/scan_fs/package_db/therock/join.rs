@@ -84,6 +84,8 @@ fn mechanism(e: &PackageDbEntry) -> Option<&str> {
 fn is_record(e: &PackageDbEntry) -> bool {
     e.binary_class.is_none()
         && e.parent_purl.is_none()
+        // Spec 1710 (research R5): not `cmake-package-config`; no source-path
+        // evidence ties a package config to a submodule.
         && matches!(mechanism(e), Some("pkg-config" | "cmake-package-version"))
 }
 

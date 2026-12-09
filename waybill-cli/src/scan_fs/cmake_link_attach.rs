@@ -54,6 +54,8 @@ pub(crate) struct LinkAttachment {
 fn record_kind(c: &ResolvedComponent) -> Option<RecordKind> {
     match c.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())? {
         "cmake-package-version" => Some(RecordKind::CmakeVersion),
+        // Spec 1710 (research R5).
+        "cmake-package-config" => Some(RecordKind::CmakeConfig),
         "pkg-config" => Some(RecordKind::PkgConfig),
         _ => None,
     }

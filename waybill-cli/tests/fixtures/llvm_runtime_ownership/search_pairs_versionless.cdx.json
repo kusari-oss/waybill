@@ -75,7 +75,11 @@
         "occurrences": [
           {
             "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "app/CMakeLists.txt"
+            "location": "opt/waybill-fixture/lib/cmake/WaybillFixtureV/WaybillFixtureVTargets-release.cmake"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/libwaybill-fixture-v.so.1"
           }
         ]
       },
@@ -83,27 +87,27 @@
       "properties": [
         {
           "name": "waybill:source-files",
-          "value": "[\"app/CMakeLists.txt\"]"
+          "value": "[\"app/CMakeLists.txt\",\"opt/waybill-fixture/lib/cmake/WaybillFixtureV/WaybillFixtureVTargets-release.cmake\",\"opt/waybill-fixture/lib/libwaybill-fixture-v.so.1\"]"
         },
         {
           "name": "waybill:sbom-tier",
-          "value": "design"
+          "value": "deployed"
         },
         {
-          "name": "waybill:cmake-find-package-name",
-          "value": "WaybillFixtureV"
+          "name": "waybill:also-detected-via",
+          "value": "[\"cmake-find-package\"]"
         },
         {
           "name": "waybill:source-mechanism",
-          "value": "cmake-find-package"
+          "value": "cmake-package-config"
         },
         {
-          "name": "waybill:unresolved-reason",
-          "value": "find_package() states a requirement; the version found at build time is not in source"
+          "name": "waybill:version-absence",
+          "value": "not-declared"
         },
         {
           "name": "waybill:workspace-member",
-          "value": "[\"app\"]"
+          "value": "[\"app\",\"opt/waybill-fixture/lib\",\"opt/waybill-fixture/lib/cmake/WaybillFixtureV\"]"
         }
       ],
       "purl": "pkg:generic/waybillfixturev",
@@ -112,7 +116,7 @@
   ],
   "compositions": [
     {
-      "aggregate": "incomplete",
+      "aggregate": "complete",
       "assemblies": [
         "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b",
         "pkg:generic/waybill-fixture-app@1.0",
@@ -142,7 +146,9 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/waybillfixturev"
+      ],
       "ref": "pkg:generic/libwaybill-fixture-v.so.1?file-sha256=aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b"
     },
     {
@@ -220,7 +226,7 @@
     ],
     "lifecycles": [
       {
-        "phase": "design"
+        "phase": "operations"
       },
       {
         "phase": "post-build"
@@ -244,11 +250,11 @@
       },
       {
         "name": "waybill:installed-library-coverage",
-        "value": "{\"cmake-version\":{\"emitted\":0,\"read\":0},\"exported-targets\":{\"attached\":0,\"locations\":1,\"no-package-version\":1,\"not-shipped\":0,\"owned-by-os-package\":0,\"read\":2,\"unresolved-location\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+        "value": "{\"cmake-version\":{\"emitted\":0,\"read\":0},\"exported-targets\":{\"attached\":0,\"locations\":1,\"no-package-version\":0,\"not-shipped\":0,\"owned-by-os-package\":0,\"read\":2,\"unresolved-location\":0,\"versionless\":1},\"file-package-edges\":{\"added\":1,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
       },
       {
         "name": "waybill:cmake-find-coverage",
-        "value": "{\"components\":1,\"conditional\":0,\"in-tree\":[],\"in-tree-declarations\":0,\"paired\":{\"fetch\":0,\"installed\":0,\"submodule\":0},\"read\":1,\"test\":0,\"tools\":0,\"unresolved\":0}"
+        "value": "{\"components\":0,\"conditional\":0,\"in-tree\":[],\"in-tree-declarations\":0,\"paired\":{\"fetch\":0,\"installed\":1,\"submodule\":0},\"read\":1,\"test\":0,\"tools\":0,\"unresolved\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -280,7 +286,7 @@
       },
       {
         "name": "waybill:workspaces-detected",
-        "value": "[\"app\"]"
+        "value": "[\"app\",\"opt/waybill-fixture/lib\",\"opt/waybill-fixture/lib/cmake/WaybillFixtureV\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

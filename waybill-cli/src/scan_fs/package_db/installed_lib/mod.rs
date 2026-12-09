@@ -34,6 +34,10 @@ const MAX_FILE_BYTES: u64 = 1024 * 1024;
 pub(crate) enum RecordKind {
     PkgConfig,
     CmakeVersion,
+    /// Spec 1710 (#1807): a versionless package, made from a directory whose
+    /// exported-targets file or hand-written config names shipped files and
+    /// which has no version record (`resolve.rs`, research R1).
+    CmakeConfig,
 }
 
 impl RecordKind {
@@ -42,6 +46,7 @@ impl RecordKind {
         match self {
             Self::PkgConfig => "pkg-config",
             Self::CmakeVersion => "cmake-package-version",
+            Self::CmakeConfig => "cmake-package-config",
         }
     }
 }
@@ -149,7 +154,9 @@ fn wanted(file_name: &str) -> bool {
 /// The package metadata files, which the virtual-environment probe also
 /// reads. CTest files are not installed into site-packages.
 fn wanted_metadata(file_name: &str) -> bool {
-    classify_name(file_name).is_some() || targets::classify(file_name).is_some()
+    classify_name(file_name).is_some()
+        || targets::classify(file_name).is_some()
+        || targets::classify_config(file_name).is_some()
 }
 
 /// Walker state: every matched path.
@@ -247,6 +254,10 @@ fn registration() -> anyhow::Result<ReaderRegistration> {
         "**/*-targets-*.cmake",
         "**/*Exports.cmake",
         "**/*Exports-*.cmake",
+        // Spec 1710: package config files, read only when they derive their
+        // own prefix (`targets::classify_config`, `resolve.rs`).
+        "**/*Config.cmake",
+        "**/*-config.cmake",
         // Spec 1533: installed CTest files (test declarations).
         "**/CTestTestfile.cmake",
     ])?;
@@ -372,7 +383,9 @@ fn finalize(
 }
 
 fn read_targets(path: &Path, scan_root: &Path) -> Option<TargetsFile> {
-    let (role, base) = targets::classify_with_base(path.file_name()?.to_str()?)?;
+    let file_name = path.file_name()?.to_str()?;
+    let (role, base) = targets::classify_with_base(file_name)
+        .or_else(|| targets::classify_config(file_name).map(|base| (targets::Role::PackageConfig, base)))?;
     let rel = location::relative_to_root(path, scan_root)?;
     let dir = path.parent()?.to_path_buf();
     // A `find_package` location matches either the package the file is
@@ -439,6 +452,9 @@ fn read_record(path: &Path, scan_root: &Path) -> Option<Record> {
             record.requires_private = pc.requires_private;
         }
         RecordKind::CmakeVersion => record.version = cmake_version::parse(&content),
+        // Never classified from a file name (`classify_name`); spec 1710 makes
+        // it in `resolve.rs`.
+        RecordKind::CmakeConfig => {}
     }
     Some(record)
 }

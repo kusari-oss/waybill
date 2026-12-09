@@ -176,7 +176,9 @@ pub(crate) fn pair(
 ) -> (Vec<Pairing>, SearchRewrites) {
     let mut records: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for c in components.iter() {
-        if matches!(mechanism(c), Some("cmake-package-version" | "pkg-config")) {
+        // Spec 1710 (research R5): a versionless package answers a search
+        // as a record does.
+        if matches!(mechanism(c), Some("cmake-package-version" | "pkg-config" | "cmake-package-config")) {
             records.entry(c.name.to_lowercase()).or_default().push(c.purl.as_str().to_string());
         }
     }
