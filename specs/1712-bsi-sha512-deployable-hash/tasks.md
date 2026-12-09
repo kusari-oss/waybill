@@ -112,7 +112,7 @@
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T021 Corpus regen, early. Commit, push, then run `gh workflow run public-corpus.yml -f branch=1712-bsi-sha512-deployable-hash -f regen_goldens=true`.
+- [x] T021 Corpus regen, early. Commit, push, then run `gh workflow run public-corpus.yml -f branch=1712-bsi-sha512-deployable-hash -f regen_goldens=true`.
   - Predict: only the 13 goldens change, by one SHA-512 on each of their 187 file components per format.
   - Check the `scanned commit:` line.
   - Download `corpus-goldens-regen` and compare all files with `check_baseline_churn.py`.
@@ -139,9 +139,9 @@
   - (k) I17's SHA-512 check removed;
   - (l) FR-002: the static-library path computes its SHA-512 by a second `digest_file` call. Kill it with a test that counts opens of one file (a FIFO or a file removed after its first open); otherwise record FR-002 as verified by code review and by T023's timing, and say which.
 - [x] T025 [P] `CHANGELOG.md` `[Unreleased]` and a hand-written `CLAUDE.md` Recent Changes entry.
-- [ ] T026 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines, and check that `git diff --stat df5ecc20 -- Cargo.lock '*Cargo.toml'` is empty.
-- [ ] T027 Push and open the PR (body from the measurements; it ends with the attribution line). Enumerate every CI job's conclusion.
-- [ ] T028 Final corpus run at the PR head, predicting 0 changed goldens. Check that `scanned commit:` equals the head, and record the result in the PR description with `gh pr edit --body-file`, with no commit. *(Ticked in the last commit before the dispatch.)*
+- [x] T026 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines, and check that `git diff --stat df5ecc20 -- Cargo.lock '*Cargo.toml'` is empty.
+- [x] T027 Push and open the PR (body from the measurements; it ends with the attribution line). Enumerate every CI job's conclusion.
+- [x] T028 Final corpus run at the PR head, predicting 0 changed goldens. Check that `scanned commit:` equals the head, and record the result in the PR description with `gh pr edit --body-file`, with no commit. *(Ticked in the last commit before the dispatch.)*
 
 ## Dependencies
 
