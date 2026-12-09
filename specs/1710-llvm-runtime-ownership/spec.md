@@ -39,6 +39,7 @@ Measured on the ROCm SDK nightly (gfx1150 `7.14.0a20260612`) at `main` `02d303b1
 ### Session 2026-12-08
 
 - Q: A CMake package that names its files but states no version (`AMDDeviceLibs`; also OpenMP's `openmp`, which names `libomp.so`): what owns those files? → A: (a) a versionless package for that CMake package name, owning the files it names, with its missing version explained. No version is taken from a neighbouring record or the compiler stamp, and nothing is attributed to a submodule by install location.
+- Q: Reading a static library's embedded paths: attribution only, or also spec 1534's bundled-tree components for vendored code it carries? → A: All of spec 1534's rules, bundled-tree components included, exactly as for a shared library.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -72,7 +73,8 @@ A static runtime that carries the same source-path evidence as its shared counte
 1. **Given** a static library whose bytes contain source-file paths under a submodule's path, **When** scanned with a TheRock manifest, **Then** it is attributed to that submodule exactly as a shared library with the same paths is.
 2. **Given** a static library carrying only header paths, or no paths, **When** scanned, **Then** it is not attributed.
 3. **Given** any static library, **When** scanned, **Then** no member is extracted, and no component is made for a member (#1534 unchanged).
-4. **Given** a tree without TheRock's manifest, **When** scanned, **Then** whatever the path evidence attributes elsewhere (spec 1534's bundled-tree rules) applies to static libraries as it does to shared ones. The change is predicted per committed golden before regenerating.
+4. **Given** a static library whose paths name vendored code (for example `third_party/<x>/…`), **When** scanned, **Then** a bundled-tree component for it is nested under the static library, exactly as under a shared library with the same paths.
+5. **Given** a tree without TheRock's manifest, **When** scanned, **Then** spec 1534's rules apply to static libraries as they do to shared ones. The change is predicted per committed golden before regenerating.
 
 ---
 
@@ -110,7 +112,10 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
   - **No version is inferred:** none is taken from a neighbouring record, a soname or the compiler stamp.
   - **Unversioned exported targets:** the same applies to an exported-targets package with no version file (OpenMP's `openmp`, which names `libomp.so`). Today those locations count in C225 `exported-targets.no-package-version`.
 - **FR-003**: Static libraries MUST be read for embedded source paths, the evidence spec 1534 reads in shared libraries and programs. No member is extracted and no member becomes a component (#1534).
-- **FR-004**: A static library's path evidence MUST be judged by the same rules as a binary's: source files attribute; headers alone (`header-only`) and toolchain paths do not. Its attribution then follows spec 1705's TheRock join and spec 1534's bundled-tree rules unchanged.
+- **FR-004**: A static library's path evidence MUST be judged by the same rules as a binary's: source files attribute; headers alone (`header-only`) and toolchain paths do not. Every consequence those rules have for a shared library applies unchanged:
+  - spec 1705's TheRock join (submodule attribution);
+  - spec 1534's attribution to installed records;
+  - spec 1534's bundled-tree components for vendored code the library carries, nested under the static library as under a shared one (clarified).
 - **FR-005**: The compiler stamp, the OpenMP interface version and a resource-directory name MUST NOT attribute a file (FR-005 is pinned by tests).
 - **FR-006**: Counts MUST be recorded where the existing coverage rows record them: configs read, locations resolved, unresolved and not shipped (C225's exported-targets counts or a sibling key), and static libraries read for paths and attributed (C225 `embedded-paths`).
 - **FR-007**: Trees without a hand-written config, and without static libraries carrying paths, MUST produce byte-identical output. Every committed golden that changes MUST be predicted per file before regenerating.
@@ -128,7 +133,7 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 ### Measurable Outcomes
 
 - **SC-001**: On the ROCm SDK, the 64 device-library bitcode components (70 files) depend on a versionless `amddevicelibs` package, and `libomp.so` also depends on a versionless `openmp` package. The predictions are recorded before the run.
-- **SC-002**: On the ROCm SDK, the static runtimes carrying source-file paths (54 files) are attributed to `llvm-project`, and the 7 without are not.
+- **SC-002**: On the ROCm SDK, the static runtimes carrying source-file paths (54 files) are attributed to `llvm-project`, and the 7 without are not. The bundled-tree components the SDK's static libraries newly yield (across all 820, not only LLVM's) are predicted and counted before the run.
 - **SC-003**: The five LLVM files with no usable evidence stay unowned. No file is attributed by the compiler stamp, the interface version or a directory name (tests, and the SDK count).
 - **SC-004**: Output is byte-identical on trees with none of these shapes; the corpus run confirms it, or matches per-file predictions.
 - **SC-005**: Scan time on the SDK stays within the base's own run-to-run spread (3 runs each), or the added cost is measured and stated.
