@@ -133,7 +133,7 @@ The five LLVM files with no usable evidence stay unowned, and the document alrea
 ### Measurable Outcomes
 
 - **SC-001**: On the ROCm SDK, the 64 device-library bitcode components (70 files) depend on a versionless `amddevicelibs` package, and `libomp.so` also depends on a versionless `openmp` package. The predictions are recorded before the run.
-- **SC-002**: On the ROCm SDK, the static runtimes carrying source-file paths (54 files) are attributed to `llvm-project`, and the 7 without are not. The bundled-tree components the SDK's static libraries newly yield (across all 820, not only LLVM's) are predicted and counted before the run.
+- **SC-002**: On the ROCm SDK, the static runtimes whose members' read-only string sections carry source-file paths are attributed to `llvm-project`, and the others are not. At most 54: that count is over raw bytes, debug sections included, which the rule does not read (research R3). The count under the rule is predicted before the run. The bundled-tree components the SDK's static libraries newly yield (across all 820, not only LLVM's) are predicted and counted before the run.
 - **SC-003**: The five LLVM files with no usable evidence stay unowned. No file is attributed by the compiler stamp, the interface version or a directory name (tests, and the SDK count).
 - **SC-004**: Output is byte-identical on trees with none of these shapes; the corpus run confirms it, or matches per-file predictions.
 - **SC-005**: Scan time on the SDK stays within the base's own run-to-run spread (3 runs each), or the added cost is measured and stated.
