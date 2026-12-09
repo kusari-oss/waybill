@@ -489,3 +489,217 @@ baseline! {
     s1710_traps_tree => "traps", traps_tree;
     s1710_control_tree_is_unchanged => "control", control_tree;
 }
+
+// ---------------------------------------------------------------------
+// Views of the three documents (copied from tests/shipped_binaries_complete.rs)
+// ---------------------------------------------------------------------
+
+fn cdx_components(cdx: &Value) -> Vec<&Value> {
+    fn walk<'a>(v: &'a Value, out: &mut Vec<&'a Value>) {
+        for c in v["components"].as_array().into_iter().flatten() {
+            out.push(c);
+            walk(c, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(cdx, &mut out);
+    out
+}
+
+fn cdx_prop<'a>(c: &'a Value, name: &str) -> Option<&'a str> {
+    c["properties"].as_array()?.iter().find(|p| p["name"] == name)?["value"].as_str()
+}
+
+fn spdx3_packages(spdx3: &Value) -> impl Iterator<Item = &Value> {
+    spdx3["@graph"].as_array().into_iter().flatten().filter(|e| e["type"] == "software_Package")
+}
+
+/// Dependency edges between named components, per format, the document
+/// root left out.
+fn edges(run: &Run) -> [std::collections::BTreeSet<(String, String)>; 3] {
+    use std::collections::{BTreeSet, HashMap};
+    let root = "waybill-fixture-root";
+    let keep = |a: &str, b: &str| a != root && b != root;
+    // The document's root component is in `metadata.component`, outside
+    // `components[]`: a main module can be it.
+    let names: HashMap<&str, &str> = cdx_components(&run.cdx)
+        .into_iter()
+        .chain(std::iter::once(&run.cdx["metadata"]["component"]))
+        .filter_map(|c| Some((c["bom-ref"].as_str()?, c["name"].as_str()?)))
+        .collect();
+    let names = &names;
+    let cdx: BTreeSet<(String, String)> = run.cdx["dependencies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|d| {
+            let from = names.get(d["ref"].as_str().unwrap_or("")).copied().unwrap_or("");
+            d["dependsOn"].as_array().into_iter().flatten().filter_map(move |t| Some((from, *names.get(t.as_str()?)?)))
+        })
+        .filter(|(a, b)| !a.is_empty() && keep(a, b))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    let names2: HashMap<&str, &str> = run.spdx["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["SPDXID"].as_str()?, p["name"].as_str()?)))
+        .collect();
+    let spdx: BTreeSet<(String, String)> = run.spdx["relationships"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["relationshipType"] == "DEPENDS_ON")
+        .filter_map(|r| Some((*names2.get(r["spdxElementId"].as_str()?)?, *names2.get(r["relatedSpdxElement"].as_str()?)?)))
+        .filter(|(a, b)| keep(a, b))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    let names3: HashMap<&str, &str> =
+        spdx3_packages(&run.spdx3).filter_map(|p| Some((p["spdxId"].as_str()?, p["name"].as_str()?))).collect();
+    let names3 = &names3;
+    let spdx3: BTreeSet<(String, String)> = run.spdx3["@graph"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["type"] == "Relationship" && r["relationshipType"] == "dependsOn")
+        .flat_map(|r| {
+            let from = names3.get(r["from"].as_str().unwrap_or("")).copied();
+            r["to"].as_array().into_iter().flatten().filter_map(move |t| Some((from?, *names3.get(t.as_str()?)?)))
+        })
+        .filter(|(a, b)| keep(a, b))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    [cdx, spdx, spdx3]
+}
+
+/// The package named `purl` (no version) in each format: whether it is
+/// present and has no version.
+fn versionless_in_all_formats(run: &Run, purl: &str) -> bool {
+    let cdx = cdx_components(&run.cdx).into_iter().any(|c| c["purl"] == purl && c.get("version").is_none());
+    let name = purl.trim_start_matches("pkg:generic/");
+    // SPDX 2.3 states an unknown version as NOASSERTION.
+    let spdx = run.spdx["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|p| p["name"] == name && p.get("versionInfo").is_none_or(|v| v == "NOASSERTION"));
+    let spdx3 = spdx3_packages(&run.spdx3).any(|p| p["name"] == name && p.get("software_packageVersion").is_none());
+    cdx && spdx && spdx3
+}
+
+fn count_purl(run: &Run, purl: &str) -> usize {
+    cdx_components(&run.cdx).into_iter().filter(|c| c["purl"] == purl).count()
+}
+
+fn coverage(run: &Run) -> Value {
+    let v = run.cdx["metadata"]["properties"]
+        .as_array()
+        .and_then(|a| a.iter().find(|p| p["name"] == "waybill:installed-library-coverage"))
+        .and_then(|p| p["value"].as_str())
+        .unwrap_or("null");
+    serde_json::from_str(v).unwrap()
+}
+
+fn edge(from: &str, to: &str) -> (String, String) {
+    (from.to_string(), to.to_string())
+}
+
+fn every_format_has(run: &Run, want: &[(String, String)]) {
+    for (i, e) in edges(run).iter().enumerate() {
+        for w in want {
+            assert!(e.contains(w), "format {i} lacks {w:?}: {e:?}");
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// US1 (T010): device-library bitcode has an owner
+// ---------------------------------------------------------------------
+
+#[test]
+fn s1710_us1_a_handwritten_config_makes_a_versionless_package_its_files_depend_on() {
+    let (_d, root) = tree(config_versionless_tree);
+    let run = scan(&root);
+    let purl = "pkg:generic/waybillfixturedev";
+    assert!(versionless_in_all_formats(&run, purl));
+    let c = cdx_components(&run.cdx).into_iter().find(|c| c["purl"] == purl).unwrap();
+    assert_eq!(cdx_prop(c, "waybill:version-absence"), Some("not-declared"));
+    assert_eq!(cdx_prop(c, "waybill:source-mechanism"), Some("cmake-package-config"));
+    let want: Vec<_> = BITCODE.iter().map(|f| edge(f, "waybillfixturedev")).collect();
+    every_format_has(&run, &want);
+    let pc = &coverage(&run)["package-config"];
+    assert_eq!((pc["versionless"].as_u64(), pc["not-shipped"].as_u64(), pc["unresolved-location"].as_u64()), (Some(3), Some(1), Some(1)), "{pc}");
+}
+
+#[test]
+fn s1710_us1_a_version_record_beside_the_config_owns_its_files() {
+    let (_d, root) = tree(config_with_version_tree);
+    let run = scan(&root);
+    assert_eq!(count_purl(&run, "pkg:generic/waybillfixturedev"), 0, "no versionless package");
+    let want: Vec<_> = BITCODE.iter().map(|f| edge(f, "waybillfixturedev")).collect();
+    every_format_has(&run, &want);
+    assert_eq!(count_purl(&run, "pkg:generic/waybillfixturedev@4.5.6"), 1);
+}
+
+#[test]
+fn s1710_us1_an_export_set_with_no_version_makes_a_versionless_package() {
+    let (_d, root) = tree(exports_versionless_tree);
+    let run = scan(&root);
+    assert!(versionless_in_all_formats(&run, "pkg:generic/waybill-fixture-omp"));
+    every_format_has(&run, &[edge("libwaybill-fixture-omp.so", "waybill-fixture-omp")]);
+}
+
+#[test]
+fn s1710_us1_a_versioned_owner_wins_and_no_orphan_versionless_package_is_made() {
+    let (_d, root) = tree(exports_also_versioned_tree);
+    let run = scan(&root);
+    assert_eq!(count_purl(&run, "pkg:generic/waybill-fixture-xa"), 0);
+    for (i, e) in edges(&run).iter().enumerate() {
+        let from: Vec<_> = e.iter().filter(|(a, _)| a == "libwaybill-fixture-x.so.1").collect();
+        assert_eq!(from, [&edge("libwaybill-fixture-x.so.1", "waybill-fixture-xb")], "format {i}");
+    }
+}
+
+#[test]
+fn s1710_us1_two_versionless_owners_give_no_edge() {
+    let (_d, root) = tree(two_versionless_tree);
+    let run = scan(&root);
+    for (i, e) in edges(&run).iter().enumerate() {
+        assert!(!e.iter().any(|(a, _)| a == "libwaybill-fixture-y.so.1"), "format {i}: {e:?}");
+    }
+    assert_eq!(coverage(&run)["file-package-edges"]["ambiguous"], 1);
+}
+
+#[test]
+fn s1710_us1_an_in_tree_search_meets_the_versionless_package() {
+    let (_d, root) = tree(search_pairs_versionless_tree);
+    let run = scan(&root);
+    assert_eq!(count_purl(&run, "pkg:generic/waybillfixturev"), 1, "one component");
+    every_format_has(
+        &run,
+        &[edge("libwaybill-fixture-v.so.1", "waybillfixturev"), edge("waybill-fixture-app", "waybillfixturev")],
+    );
+}
+
+#[test]
+fn s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped() {
+    let (_d, root) = tree(test_package_versionless_tree);
+    let run = scan(&root);
+    for name in ["waybill-fixture-check", "waybill-fixture-q-tests"] {
+        let c = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == name).unwrap();
+        assert_eq!(c["scope"], "excluded", "{name}");
+    }
+}
+
+#[test]
+fn s1710_us1_the_guards_make_no_versionless_package() {
+    for (build, purl, key) in [
+        (guard_version_file_tree as fn(&Path), "pkg:generic/waybillfixtureg1", "unread-version-file"),
+        (guard_named_by_pkgconfig_tree, "pkg:generic/waybill-fixture-g2", "named-by-versioned-record"),
+    ] {
+        let (_d, root) = tree(build);
+        let run = scan(&root);
+        assert_eq!(count_purl(&run, purl), 0, "{purl}");
+        assert_eq!(coverage(&run)["exported-targets"][key], 1, "{key}");
+    }
+}

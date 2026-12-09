@@ -66,7 +66,7 @@
 
   Then decide the R5 sites: include `cmake-package-config` in `test_scope.rs:237`, `cmake_search_pair.rs:179` and `cmake_link_attach.rs:56`; leave `library_identity.rs:29` and `therock/join.rs:87` out, each with a comment citing research R5.
 - [x] T009 [US1] Docs for C55 and C225: in `docs/reference/sbom-format-mapping.md`, add the C55 value `cmake-package-config` and the C225 keys, and note in C197 that `not-declared` also marks a versionless CMake package. If C55's values are enumerated in a parity extractor or an allowlist, update it (grep for `cmake-project` to find every list).
-- [ ] T010 [US1] Regenerate the `config_*`, `exports_*`, `two_versionless`, `search_pairs_versionless` and `test_package_versionless` baselines, and assert in all three formats:
+- [x] T010 [US1] Regenerate the `config_*`, `exports_*`, `two_versionless`, `search_pairs_versionless` and `test_package_versionless` baselines, and assert in all three formats:
   - `config_versionless`: one `pkg:generic/<name>` with no version, C197 `not-declared`, C55 `cmake-package-config`; three files depend on it; `not-shipped` 1 and `unresolved-location` 1 in `package-config`;
   - `config_with_version`: the files depend on the versioned record, and there is no versionless package;
   - `config_generated`: byte-identical to its base;
