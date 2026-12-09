@@ -163,6 +163,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/libwaybill-fixture-both.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "426b24cb8b9a80f4d1b7f584296b02f5fcf4fa9f92fb87e1c40a56e79f5da9b4"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -228,6 +234,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/libwaybill-fixture-impl.so.2\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/sdk/lib/libwaybill-fixture-impl.so.2.4.0\",\"sha256\":\"<masked-sha256>\"}]}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9720d94a5b29a7e1f175eed100d9598140c2c32c5180af84a5c387057a3fd111"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -301,6 +313,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-runpath\",\"value\":[\"$ORIGIN/../lib\"]}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ecab1c67ea8e9b7d4f130af254aa3f9a43295566fed409544e572167ccc034d1"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -590,6 +608,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-runpath\",\"value\":[\"$ORIGIN/../lib\"]}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "68689a244a51d622ec86b8bf4194805f5d958021e30ea334a7de5e70846b6562"
         }
       ],
       "downloadLocation": "NOASSERTION",

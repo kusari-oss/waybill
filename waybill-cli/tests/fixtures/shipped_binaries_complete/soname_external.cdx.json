@@ -63,6 +63,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a49b4e4ab1d20b000ea71869a1fcce958e83ff07e0e0a515dcfeacbaa9311e37"
+        }
+      ],
       "name": "waybill-fixture-tool",
       "properties": [
         {

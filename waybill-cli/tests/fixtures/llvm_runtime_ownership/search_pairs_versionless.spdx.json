@@ -158,6 +158,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "aca4b40b884d1976fbdc89c50277624191082ebc7bd60fab6c409e576b69532b"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

@@ -21,6 +21,7 @@ pub mod closure_role_scope;
 pub mod compiler_supplied_scope;
 pub mod completeness_honesty;
 pub mod compositions_honesty;
+pub mod file_hash_present;
 pub mod file_tier_edges;
 pub mod identity_unique;
 pub mod orphan_explained;

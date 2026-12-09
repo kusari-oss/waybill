@@ -277,6 +277,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/homebrew/Cellar/waybill-fixture-formula/1.2.3/bin/waybill-fixture-brew-tool\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

@@ -199,6 +199,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-k.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "12b6e8609f3c3fc1536ef210e9ecabe4388fc2c4021410b6afc8b46f5f38b00b"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -270,6 +276,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-runpath\",\"value\":[\"$ORIGIN/../lib\"]}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7a0b9223df597bc29700ef9eb4b414a43960a02901b4fd83c74b3fc3b11b9b36"
         }
       ],
       "downloadLocation": "NOASSERTION",

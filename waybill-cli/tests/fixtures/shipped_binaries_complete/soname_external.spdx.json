@@ -205,6 +205,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-runpath\",\"value\":[\"$ORIGIN/../lib\"]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a49b4e4ab1d20b000ea71869a1fcce958e83ff07e0e0a515dcfeacbaa9311e37"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

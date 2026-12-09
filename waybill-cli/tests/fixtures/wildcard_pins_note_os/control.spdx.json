@@ -163,6 +163,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-compiler-stamps\",\"value\":[\"GCC: (waybill fixture) 1.0\"]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1c06644755b6f62311b881179e38d977f3bfcd9d3e4802c685c949d353d423db"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

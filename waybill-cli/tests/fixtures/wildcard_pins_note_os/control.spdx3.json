@@ -109,7 +109,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-plain?file-sha256=1c06644755b6f62311b881179e38d977f3bfcd9d3e4802c685c949d353d423db",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-UEYVOTULSZLZZMP4",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "1c06644755b6f62311b881179e38d977f3bfcd9d3e4802c685c949d353d423db",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

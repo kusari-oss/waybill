@@ -23,6 +23,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ca0a2bc9d6338a58f85f9a29f3542145cd8c18c3a14bc9461b1e8678c1a5ec35"
+        }
+      ],
       "name": "libclang_rt.waybill-fixture-x86_64.so",
       "properties": [
         {
@@ -75,6 +81,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2e9277bcfab4adf69adb152e7a43db615d6f07eb1a40d2d2a0fb5cf9a6af0877"
+        }
+      ],
       "name": "libwaybill-fixture-omp5.so",
       "properties": [
         {
@@ -127,6 +139,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fe67d18700799954ea8ebcc61628e81fff579b3f2430028733431d7e773b9e32"
+        }
+      ],
       "name": "libwaybill-fixture-stamped.so.1",
       "properties": [
         {

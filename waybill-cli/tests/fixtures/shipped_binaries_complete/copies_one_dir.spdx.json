@@ -151,6 +151,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-c.so\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-c.so.2\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-c.so.2.0\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "082853a8fe5d4b8a6d9b0fb8e01777a56f75ec9395478979cb41f5d8bf8c500a"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

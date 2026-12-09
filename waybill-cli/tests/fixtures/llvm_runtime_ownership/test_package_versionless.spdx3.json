@@ -86,7 +86,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551",
       "software_primaryPurpose": "test",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-4WG33OG3QQNTZIIU",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

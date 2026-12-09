@@ -66,6 +66,12 @@
               }
             ]
           },
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cbb8d9c02bb5d0354687645b410e2212a3dd4171c26043797c8397732d5ce3d5"
+            }
+          ],
           "name": "libwaybill-fixture-z.dylib",
           "properties": [
             {

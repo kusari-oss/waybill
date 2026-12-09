@@ -83,7 +83,14 @@
       "software_packageUrl": "pkg:generic/libwaybill-fixture-omp.so?file-sha256=d7677f46c733c3994d0f733edadf40e2574f03b1ee70c0ae2f9b7c3ec9bbbe57",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-47TBFWJIR324GRF6",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "d7677f46c733c3994d0f733edadf40e2574f03b1ee70c0ae2f9b7c3ec9bbbe57",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

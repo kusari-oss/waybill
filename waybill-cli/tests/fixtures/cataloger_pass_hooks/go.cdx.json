@@ -23,6 +23,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8"
+        }
+      ],
       "name": "hello",
       "properties": [
         {

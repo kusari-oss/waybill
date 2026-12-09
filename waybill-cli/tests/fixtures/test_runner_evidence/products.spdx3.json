@@ -82,7 +82,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-x-test?file-sha256=63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2IBKCKF52POSPRWR",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "63b8da5aaea77d56d20cfabef7afee75c2da08463812f4bc48e29a143c5f1f59",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -97,7 +104,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-encode?file-sha256=2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3JKJT53QDOR6H6Z2",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "2825da695136df92dc1e2316bc9d2a170183123922402f274100fb84845d2465",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -126,7 +140,14 @@
       "software_packageUrl": "pkg:generic/libgtest.so.1.15.2?file-sha256=ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TUPEJE6NHWPFP3MJ",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "ef5dba7dd15cc80a1e2902522c57ec5de0701a361691202680927b45364ca77a",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -141,7 +162,14 @@
       "software_packageUrl": "pkg:generic/libgtest_main.so.1.15.2?file-sha256=f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WRQUMV4QQQJXKEEP",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "f8fcc41ad89d5622fe5e36bdbb4b0195e1360abd009b79e30e9eabfa5dd8f9ff",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "completeness": "noAssertion",

@@ -163,6 +163,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-build-id\",\"value\":\"53816d35670c88fe42bf4ce382d092fd345c7a42\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {

@@ -236,7 +236,14 @@
       "software_packageUrl": "pkg:generic/hello?file-sha256=088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-QHVAV27LJCO3ZDVF",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

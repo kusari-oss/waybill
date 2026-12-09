@@ -23,6 +23,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d7677f46c733c3994d0f733edadf40e2574f03b1ee70c0ae2f9b7c3ec9bbbe57"
+        }
+      ],
       "name": "libwaybill-fixture-omp.so",
       "properties": [
         {

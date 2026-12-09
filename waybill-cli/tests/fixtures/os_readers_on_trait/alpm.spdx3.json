@@ -96,7 +96,14 @@
       "software_packageUrl": "pkg:generic/waybill-fixture-free-tool?file-sha256=44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-7UWFFCDTVYGW6L4P",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

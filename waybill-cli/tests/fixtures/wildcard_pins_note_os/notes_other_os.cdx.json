@@ -121,6 +121,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7d4b7e17b36b859569f61ff3708ab003750d8e9cc0731e116224ef806d7d9e88"
+        }
+      ],
       "name": "waybill-fixture-neither",
       "properties": [
         {
@@ -173,6 +179,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63041dde14ba8f49a568de6567a6b388cbc019a45648f25979c1d0e840c0b131"
+        }
+      ],
       "name": "waybill-fixture-os-only",
       "properties": [
         {

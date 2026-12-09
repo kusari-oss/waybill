@@ -205,6 +205,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5aeb83466ca252edb75da8b1f3140e02d536efa0580bfa2b7b641823cebda66c"
+        }
+      ],
       "name": "waybill-fixture-inner",
       "properties": [
         {

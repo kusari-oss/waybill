@@ -121,6 +121,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "048800d35b9b3b76389df0570405b7300a998a6a50a40f6c7ecda1802410770f"
+        }
+      ],
       "name": "waybill-fixture-brew-tool",
       "properties": [
         {

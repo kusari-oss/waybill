@@ -321,6 +321,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:detected-cargo-auditable\",\"value\":\"true\"}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d0a9d18867b7cc0a2b9bb593c710ae0cefb1bf26ae3962d01f26db8ca700f654"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
