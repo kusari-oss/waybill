@@ -81,12 +81,12 @@
 **Goal:** FR-003, FR-004; clarification Q2.
 **Independent test:** the `static_*` baselines.
 
-- [ ] T011 [US2] In `waybill-cli/src/scan_fs/binary/static_lib.rs`, add `string_region(file) -> Vec<u8>`: `object::read::archive::ArchiveFile` over `object::ReadCache<File>`; for each ELF member, `.rodata*` and `.data.rel.ro*` section data, capped at 16 MB in total; thin archives give nothing. Unit tests use T002's builders:
+- [x] T011 [US2] In `waybill-cli/src/scan_fs/binary/static_lib.rs`, add `string_region(file) -> Vec<u8>`: `object::read::archive::ArchiveFile` over `object::ReadCache<File>`; for each ELF member, `.rodata*` and `.data.rel.ro*` section data, capped at 16 MB in total; thin archives give nothing. Unit tests use T002's builders:
   - `.rodata.str1.1` strings are read;
   - `.debug_str` strings are not;
   - a non-ELF member is skipped;
   - the cap holds.
-- [ ] T012 [US2] Before wiring it in, run the T011 reader over the SDK's unowned `lib/llvm` static runtimes, through a `#[test] #[ignore]` probe in `waybill-cli` taking a path list from an environment variable. That uses the T011 reader itself, never a separate parser. Record in `sdk-before.md` how many carry a `compiler/amd-llvm/` compiled-source path under the rule. That is the SC-002 prediction.
+- [x] T012 [US2] Before wiring it in, run the T011 reader over the SDK's unowned `lib/llvm` static runtimes, through a `#[test] #[ignore]` probe in `waybill-cli` taking a path list from an environment variable. That uses the T011 reader itself, never a separate parser. Record in `sdk-before.md` how many carry a `compiler/amd-llvm/` compiled-source path under the rule. That is the SC-002 prediction.
 - [ ] T013 [US2] In `waybill-cli/src/scan_fs/binary/mod.rs`, extend spec 1709's `hash_files` worker to also return the region (one open file: stream the hash, then read the region through `ReadCache`). In the static-library loop, when the embedded-paths context exists:
   - run `embedded_paths::extract_with(&region, ctx.lookup)`;
   - emit `bundled_tree_to_entry` children under the static library (its PURL as parent);
