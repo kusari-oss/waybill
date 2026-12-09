@@ -21,6 +21,10 @@
         {
           "alg": "SHA-256",
           "content": "442c9974dd5f78d3fca46a8f57149b8b2e049f7e943aed434fc60a094e2ec773"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "87e159a87c485fcc08cc391eebb3cbe310931c2de690197d385ccbce01cf3b8310ff563c7dfca4f3c37b117ba41c9799893c6c611c67bb2eea6a70e8e617f643"
         }
       ],
       "name": "waybill-fixture-bundle.tar.gz",
@@ -61,6 +65,10 @@
         {
           "alg": "SHA-256",
           "content": "974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "3454a11fce46d71015a2bfa8695fb1c84a8346311afcf8c7b789f43f9696ed5b6e29614e387d2ddc5c53da06dfef2d1e9b3b99778501a3ad06afe5df47a87f80"
         }
       ],
       "name": "waybill-fixture-run",

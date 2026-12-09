@@ -31,6 +31,10 @@
         {
           "alg": "SHA-256",
           "content": "dd149320d5c3b2af92c51060c25264de9d49dc13da80f94d8db3e14c284ccab3"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "0ff4752156a8e93a76db927bbff2f811ea67e2c3eadc88bf9699f1480fa0cd93c02ad703931f05c3f8bf0d050a4f2e39a5b77c5f3aeeb78363cde468ee85d255"
         }
       ],
       "name": "librocm_sysdeps_waybill-fixture-x.so.1",
@@ -89,6 +93,10 @@
         {
           "alg": "SHA-256",
           "content": "202854ffcd44e4143738b604e4f9a11b0a3d74b71fb81a56c07ff7cb2f5893de"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e62a6f7cb5fcf14c01e14acccee305623a652e2116a40fa13f1d8dccc6d2234a6ca1b79417c1339b9f7af02db2b6f4308534793ea567a95475105f9a8073a1c9"
         }
       ],
       "name": "librocm_sysdeps_waybill-fixture-y.so.2",
@@ -151,6 +159,10 @@
         {
           "alg": "SHA-256",
           "content": "9df7b5856ebf584b825eb064e5235de5d02b80d438f25b6a716c5c5a27950db1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8dea11f16aab329565fccdc7423a8a6252de185434297af4563825c080068b04b771cbf7b44d415b30231fea8a24602ef9dd77155868a804c13a868d5403bd88"
         }
       ],
       "name": "librocm_sysdeps_waybill-fixture-z.so.1.3.1",
@@ -209,6 +221,10 @@
         {
           "alg": "SHA-256",
           "content": "2561ec133485b160ec4a4364beb5c93461f39b2e25967117a3b867cfb5930c34"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b7021dc3b2ce8bd383d0e3e271f712d32a9eacbbd2035bd94d5aebc2ddc0820b1054417399bd178762636cd55f7df14ef522d1c81592011d13877333b59d4893"
         }
       ],
       "name": "waybill-fixture-app",

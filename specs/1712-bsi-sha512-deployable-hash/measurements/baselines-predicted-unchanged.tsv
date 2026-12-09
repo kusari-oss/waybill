@@ -1,0 +1,6 @@
+1 cdx waybill-cli/tests/fixtures/golden/cyclonedx/npm.cdx.json
+1 spdx23 waybill-cli/tests/fixtures/golden/spdx-2.3/npm.spdx.json
+1 cdx waybill-cli/tests/fixtures/pkg_alias_binding/image-baz.cdx.json
+2 cdx waybill-cli/tests/fixtures/sbom_edit/full.cdx.json
+2 spdx23 waybill-cli/tests/fixtures/sbom_edit/full.spdx.json
+2 spdx3 waybill-cli/tests/fixtures/sbom_edit/full.spdx3.json

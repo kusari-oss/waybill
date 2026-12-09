@@ -250,7 +250,8 @@ pub static REGISTRY: &[Invariant] = &[
     Invariant {
         id: "I17",
         statement: "Every component whose package URL carries `file-sha256` has exactly one SHA-256 hash, \
-                    equal to it, in every format",
+                    equal to it, and exactly one SHA-512 hash, the same in every format; a BSI placement \
+                    carries that SHA-512",
         precondition: "at least one component's package URL carries `file-sha256`",
         kinds: checks::file_hash_present::KINDS,
         checker: checks::file_hash_present::check,

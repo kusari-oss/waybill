@@ -68,6 +68,10 @@
         {
           "alg": "SHA-256",
           "content": "786cc81631bea8d7de2a7b2facdd5ddbc19f8790a637f39063def2890fad339b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "0dc062ee2cc70e79774e7c9e0214b49fe33f067fa591532eb690428d5c0b69bca3d3c3bda51a6982b7465f91a66312c20dc6fe5e1680469f18d0508a3f369dbb"
         }
       ],
       "name": "unit",

@@ -67,6 +67,10 @@
         {
           "alg": "SHA-256",
           "content": "12b6e8609f3c3fc1536ef210e9ecabe4388fc2c4021410b6afc8b46f5f38b00b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "cdc25b748bd2c10e0a614392fdff52aba6cf3755ef018a01294129fa99c602d5934d3a37e78e270b174d39d3c6a6df990a91b3f71611350c998fe7cec32c060a"
         }
       ],
       "name": "libwaybill-fixture-k.so.1",
@@ -125,6 +129,10 @@
         {
           "alg": "SHA-256",
           "content": "7a0b9223df597bc29700ef9eb4b414a43960a02901b4fd83c74b3fc3b11b9b36"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "19a649278745f2f6ca0d5eac75735e482e70f93e6a29837f02a22ab4ccbe79a6e1370ff02194979ad59877037cde2fe72bd51f432d2cb9ca08a99db091751342"
         }
       ],
       "name": "waybill-fixture-app",

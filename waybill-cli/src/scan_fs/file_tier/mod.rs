@@ -120,6 +120,9 @@ pub(crate) struct FileTierEntry {
     /// streaming hash (8 KB chunk buffer) to avoid loading huge
     /// files into memory. Mandatory per FR-008.
     pub(crate) sha256_hex: String,
+    /// Spec 1712 (#1905): the same file's SHA-512, from the same read. `None`
+    /// only for entries built outside the walker (unit tests).
+    pub(crate) sha512_hex: Option<String>,
     /// Every path observed for this content, sorted lex-ascending
     /// per FR-007. Rootfs-relative + no leading `/` per the FR-007
     /// / FR-012 convention.
@@ -146,6 +149,7 @@ impl FileTierEntry {
     ) -> Self {
         Self {
             sha256_hex,
+            sha512_hex: None,
             paths: vec![first_path],
             shape,
             size_bytes,
@@ -211,10 +215,11 @@ impl FileTierEntry {
         let purl = Purl::new(&placeholder_purl_raw)
             .expect("placeholder file-tier PURL syntax is valid");
 
-        let hashes = ContentHash::with_algorithm(HashAlgorithm::Sha256, &self.sha256_hex)
-            .ok()
-            .map(|h| vec![h])
-            .unwrap_or_default();
+        let mut hashes: Vec<ContentHash> =
+            ContentHash::with_algorithm(HashAlgorithm::Sha256, &self.sha256_hex).ok().into_iter().collect();
+        hashes.extend(
+            self.sha512_hex.as_deref().and_then(|h| ContentHash::with_algorithm(HashAlgorithm::Sha512, h).ok()),
+        );
 
         // Cap path list at FILE_PATHS_CAP and set the truncated
         // flag when we drop overflow. FR-007 demands sorted-

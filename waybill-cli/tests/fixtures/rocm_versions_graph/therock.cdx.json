@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "e2a1ddbe5f3f603968d9891a1d79cb865635b820dccd68fcc3321a4783c743ce"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "639adfb4aec0490425fe56675cf7f9803cfbecd7a4e4eea48c45d751a14c4f43d8bd0bf2aa25170974688031cad907078c1b09a0616d31b8f571bb0d3777813a"
         }
       ],
       "name": "libwaybill-fixture-alpha.so.3",
@@ -85,6 +89,10 @@
         {
           "alg": "SHA-256",
           "content": "98cc98a5908c5c0f9cb6ebb514f99a6a9385006d6f3f0e1045e4b49b653198da"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1aa399aad229914be669b1bf0c23e301459ce8cfbc3568083752c7d9f15a40012dd35232d6d3f97ed802b2de52752e1ef0f1e7a5467b9584ff7ee6387106d241"
         }
       ],
       "name": "libwaybill-fixture-base.so.1",
@@ -143,6 +151,10 @@
         {
           "alg": "SHA-256",
           "content": "56a6589764b1f78a644f5415b64e05f7ea9da668409c6d804ae7ab5892ce5a44"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b7dd38bb55356ddde7ccead1f970114925c535e6daf29844e43d011c52739a863502a608e875d43f35f362b1e79101b415d5c226e1cd6a9a5a90339341b0d6f2"
         }
       ],
       "name": "libwaybill-fixture-beta.so.4",
@@ -370,6 +382,10 @@
         {
           "alg": "SHA-256",
           "content": "c6a39a0930ddeb22b8c0f4b491c56f37480856000a72a8398a729ed8dd519e34"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2d23d427b3d34c79df7021ca7835406f4de4f3a33ceeb7f0709543a7de451b52e334f49a5c16c75dabef007d09bde5f65e250866b117498ee0e73b4b7f23adb7"
         }
       ],
       "name": "waybill-fixture-other",
@@ -428,6 +444,10 @@
         {
           "alg": "SHA-256",
           "content": "eac5645c536d82c89f911bf47b3d537cfa39de43f3859319aad917ba138a46a6"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d25e5964916ae125ca5a8b3bb52c3733b7636e7448d26256d936da89b2168d62a49d9c1af6460af63460645d5679fc18305c22a8ebc2fdf3836e9945c40094e3"
         }
       ],
       "name": "waybill-fixture-runner",

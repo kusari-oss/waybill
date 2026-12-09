@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "a9e47a7bf626912cbc726dfe1313e8b842883d7145168c05e9960ab80a5af8b0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ac4b526ff524083d910463235b004098c5cdffed46ccf6fea89bfc2b2a92ac17b17777cdaa02e7df4c9fa1799d903483db1c85fa28018016a47932ea9b267264"
         }
       ],
       "name": "waybill-fixture-flake.tar",

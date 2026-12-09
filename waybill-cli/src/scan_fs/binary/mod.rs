@@ -50,6 +50,9 @@ pub(crate) use discover::TEST_INPUT_DIRS;
 /// caller that wants a binary's contents and not a scan of its directory.
 pub(crate) mod embedded;
 mod entry;
+/// Spec 1712: one read, both digests, for every site that hashes a file
+/// component (file tier, artifact walker, pants shell scripts too).
+pub(crate) use entry::digest_file;
 mod predicates;
 mod scan;
 
@@ -404,7 +407,7 @@ use discover::discover_binaries;
 pub(crate) const ANN_BINARY_SCAN_SKIPPED_TEST_INPUTS: &str =
     "waybill:binary-scan-skipped-test-inputs";
 use entry::{
-    cargo_auditable_packages_to_entries, make_file_level_component_hashed, note_package_to_entry, sha256_hex,
+    cargo_auditable_packages_to_entries, make_file_level_component_hashed, note_package_to_entry,
     symbol_match_to_entry, v2_match_to_entry, version_match_to_entry,
 };
 use predicates::{
@@ -629,9 +632,9 @@ pub fn read(
         if claimed {
             continue;
         }
-        match entry::sha256_file(&candidate.path) {
-            Ok(sha256) => {
-                archive_findings.components.push(entry::make_archive_component(&candidate.path, &sha256));
+        match entry::digest_file(&candidate.path) {
+            Ok(digests) => {
+                archive_findings.components.push(entry::make_archive_component(&candidate.path, &digests));
                 archive_findings.candidates.push(candidate);
             }
             Err(e) => tracing::warn!(path = %candidate.path.display(), error = %e, "archive unreadable; not reported"),
@@ -667,19 +670,20 @@ pub fn read(
     let hashes = hash_files(&unclaimed, embedded.as_ref().map(|ctx| ctx.lookup));
     for (path, (hashed, finding)) in unclaimed.iter().zip(hashes) {
         match hashed {
-            Ok(sha256) => {
+            Ok(digests) => {
+                let sha256 = &digests.sha256;
                 // A folded copy's bytes are the first copy's, and so is its
                 // finding: it adds nothing.
-                if first_copy.fold(&mut out, path, &sha256, &aliases) {
+                if first_copy.fold(&mut out, path, sha256, &aliases) {
                     timing.copies_folded += 1;
                     continue;
                 }
-                let mut c = entry::make_static_library_component(path, &sha256);
+                let mut c = entry::make_static_library_component(path, &digests);
                 c.extra_source_paths =
                     aliases.get(path).into_iter().flatten().map(|p| p.to_string_lossy().into_owned()).collect();
                 let parent_bom_ref = c.purl.as_str().to_string();
                 out.push(c);
-                first_copy.remember(path, &sha256, out.len() - 1);
+                first_copy.remember(path, sha256, out.len() - 1);
                 timing.static_libraries += 1;
                 // Spec 1710 (clarification Q2): spec 1534's rules, as for a
                 // binary: bundled trees nested under the library, and the
@@ -805,13 +809,13 @@ pub fn read(
             ) || (rootfs_kind == RootfsKind::Linux && has_rpmdb && is_os_managed_directory(rootfs, &path));
             match found {
                 _ if claimed => {}
-                Ok(_) if first_copy.fold(&mut out, &path, &prep.sha256, &aliases) => timing.copies_folded += 1,
+                Ok(_) if first_copy.fold(&mut out, &path, &prep.digests.sha256, &aliases) => timing.copies_folded += 1,
                 Ok((code, stats)) => {
                     timing.count_device(&code);
                     if let Some(stats) = &stats {
                         timing.count_bundles(stats);
                     }
-                    let mut c = entry::make_device_code_component(&path, &prep.sha256, &code);
+                    let mut c = entry::make_device_code_component(&path, &prep.digests, &code);
                     // Spec 1681: the links that lead to this file are its other paths.
                     c.extra_source_paths = aliases
                         .get(&path)
@@ -820,7 +824,7 @@ pub fn read(
                         .map(|p| p.to_string_lossy().into_owned())
                         .collect();
                     out.push(c);
-                    first_copy.remember(&path, &prep.sha256, out.len() - 1);
+                    first_copy.remember(&path, &prep.digests.sha256, out.len() - 1);
                 }
                 Err(DeviceSkip::HostBitcode) => timing.device_skipped_host_bitcode += 1,
                 Err(DeviceSkip::Unreadable) => timing.device_skipped_unreadable += 1,
@@ -1050,14 +1054,14 @@ pub fn read(
         // directory is that component's other path, as a link is (spec
         // 1681). Its bytes are identical, so it adds no evidence. Owned
         // binaries (spec 1536) are left out, since each is attached by path.
-        if !skip_file_level && owner.is_none() && first_copy.fold(&mut out, &path, &prep.sha256, &aliases) {
+        if !skip_file_level && owner.is_none() && first_copy.fold(&mut out, &path, &prep.digests.sha256, &aliases) {
             timing.copies_folded += 1;
             if walker_debug {
                 eprintln!("WALKER {}: FOLDED reason=identical-copy", path.display());
             }
             continue;
         }
-        let mut file_level = make_file_level_component_hashed(&path, &prep.sha256, &scan, go_in_linux);
+        let mut file_level = make_file_level_component_hashed(&path, &prep.digests, &scan, go_in_linux);
         // Spec 1536 FR-008: an owned library auditwheel renamed is named
         // without the hash. Only owned binaries: elsewhere the name is left
         // as the file has it.
@@ -1111,10 +1115,10 @@ pub fn read(
             }
             out.push(file_level);
             if let Some(soname) = &scan.soname {
-                soname_index.insert(soname, &prep.sha256, &path);
+                soname_index.insert(soname, &prep.digests.sha256, &path);
             }
             if owner.is_none() {
-                first_copy.remember(&path, &prep.sha256, out.len() - 1);
+                first_copy.remember(&path, &prep.digests.sha256, out.len() - 1);
             }
 
             // Spec 1534 (#1532): the source paths embedded in this binary.
@@ -1553,7 +1557,8 @@ struct Prepared {
     len: u64,
     scan: Option<entry::BinaryScan>,
     is_go: bool,
-    sha256: String,
+    /// Spec 1712: SHA-256 (the identity) and SHA-512, from one in-memory read.
+    digests: entry::FileDigests,
     version_matches: Vec<version_strings::EmbeddedVersionMatch>,
     embedded: Option<embedded_paths::EmbeddedPathFinding>,
     /// Spec 1682: a bitcode file or an offload bundle, which `object` does
@@ -1590,7 +1595,7 @@ fn prepare_held(path: &std::path::Path, names: Option<embedded_paths::Lookup<'_>
         len: bytes.len() as u64,
         scan: None,
         is_go: false,
-        sha256: String::new(),
+        digests: entry::FileDigests::default(),
         version_matches: Vec::new(),
         embedded: None,
         read,
@@ -1604,14 +1609,14 @@ fn prepare_held(path: &std::path::Path, names: Option<embedded_paths::Lookup<'_>
         if device_code::has_device_magic(&bytes) {
             p.device_file = Some(device_file(&bytes));
             if matches!(p.device_file, Some(Ok(_))) {
-                p.sha256 = sha256_hex(&bytes);
+                p.digests = entry::digests(&bytes);
             }
         }
         return Some(p);
     };
     p.is_go = is_go_binary(&bytes);
     let t = std::time::Instant::now();
-    p.sha256 = sha256_hex(&bytes);
+    p.digests = entry::digests(&bytes);
     p.hash = t.elapsed();
     drop(bytes);
     let t = std::time::Instant::now();
@@ -1720,9 +1725,9 @@ struct ResolvedLink {
 /// file component (dropped by `read` after discovery) falls back to the
 /// pre-1681 soname component, so nothing is lost (FR-007). Sorted first, so
 /// the order the parallel stage finished in cannot show.
-/// What one worker of [`hash_files`] gives: the file's SHA-256, and spec
-/// 1710's path finding (with a lookup).
-type HashedLibrary = (std::io::Result<String>, Option<embedded_paths::EmbeddedPathFinding>);
+/// What one worker of [`hash_files`] gives: the file's SHA-256 and SHA-512
+/// (spec 1712, one read), and spec 1710's path finding (with a lookup).
+type HashedLibrary = (std::io::Result<entry::FileDigests>, Option<embedded_paths::EmbeddedPathFinding>);
 
 /// Spec 1709 (#1916): the SHA-256 of each file, streamed, on up to eight
 /// threads, in `paths`' order. Spec 1710 (research R4): with `lookup`, the
@@ -1730,7 +1735,7 @@ type HashedLibrary = (std::io::Result<String>, Option<embedded_paths::EmbeddedPa
 /// paths, so each file is opened once.
 fn hash_files(paths: &[std::path::PathBuf], lookup: Option<embedded_paths::Lookup<'_>>) -> Vec<HashedLibrary> {
     let one = |p: &std::path::PathBuf| -> HashedLibrary {
-        let hash = entry::sha256_file(p);
+        let hash = entry::digest_file(p);
         let finding = match (&hash, lookup) {
             (Ok(_), Some(l)) => Some(embedded_paths::extract_with(&static_lib::string_region(p), l)),
             _ => None,

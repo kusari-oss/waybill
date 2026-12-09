@@ -12,7 +12,6 @@ use rayon::prelude::*;
 use waybill_common::types::hash::ContentHash;
 
 use crate::scan_fs::package_db::exclude_path::ExclusionSet;
-use crate::trace::hasher::sha256_file_hex;
 
 /// File-extension allowlist. A path only becomes a hashing candidate if
 /// its lowercased basename ends with one of these. Keeps the walker from
@@ -40,6 +39,9 @@ pub struct HashedArtifact {
     pub path: PathBuf,
     pub size: u64,
     pub hash: Option<ContentHash>,
+    /// Spec 1712 (#1905): the same file's SHA-512, from the same read;
+    /// `None` exactly when `hash` is. Read only by `sbom scan`.
+    pub sha512: Option<ContentHash>,
     pub mtime: SystemTime,
 }
 
@@ -91,17 +93,20 @@ pub fn walk_and_hash(
                     path: path.clone(),
                     size: meta.len(),
                     hash: None,
+                    sha512: None,
                     mtime,
                 });
             }
-            let hex = match sha256_file_hex(path, size_cap) {
-                Ok(h) => h,
+            // The size cap was checked above; both digests in one read.
+            let digests = match crate::scan_fs::binary::digest_file(path) {
+                Ok(d) => d,
                 Err(e) => {
                     tracing::debug!(path = %path.display(), error = %e, "hash failed");
                     return None;
                 }
             };
-            let hash = match ContentHash::sha256(&hex) {
+            let sha512 = ContentHash::with_algorithm(waybill_common::types::hash::HashAlgorithm::Sha512, &digests.sha512).ok();
+            let hash = match ContentHash::sha256(&digests.sha256) {
                 Ok(h) => h,
                 Err(e) => {
                     tracing::debug!(error = %e, "invalid sha256 hex");
@@ -112,6 +117,7 @@ pub fn walk_and_hash(
                 path: path.clone(),
                 size: meta.len(),
                 hash: Some(hash),
+                sha512,
                 mtime,
             })
         })

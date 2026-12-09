@@ -21,6 +21,10 @@
         {
           "alg": "SHA-256",
           "content": "059fce50c25aec907dbf02c41995891fcb56721c312d064440a2a6f7f072ce50"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "fe600945bd4132888c70c23bda7abe8620d51e98e9f7fbb455f6e2c5aa6d75c7522ed085fe427d0a80fdbcb902a0f5ac01075530577663beb988f29235bf88b3"
         }
       ],
       "name": "waybill-fixture.ipk",

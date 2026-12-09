@@ -1083,6 +1083,7 @@ cdx_anno!(c260_cdx, "waybill:soname-resolution", component);
 cdx_anno!(c261_cdx, "waybill:cmake-version-included-by", component);
 cdx_anno!(c255_cdx, "waybill:cataloger-failures", document);
 cdx_anno!(c256_cdx, "waybill:catalogers-selected", document);
+cdx_anno!(c262_cdx, "waybill:profile", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

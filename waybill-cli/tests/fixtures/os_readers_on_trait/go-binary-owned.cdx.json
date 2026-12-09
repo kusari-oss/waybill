@@ -156,6 +156,10 @@
         {
           "alg": "SHA-256",
           "content": "9e4a0c65732ec43fcd9b63283b946a99b645b57f1ef8f8307ed9bf724b0182fa"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "39db96f315235fca13cdc34f5c0f24d1046f307b88af85adee072506e2014a00845de3fc4819172ae613fbd17d7545ab441be809eee72efde8f8b91c797c2be4"
         }
       ],
       "name": "waybill-fixture-go",

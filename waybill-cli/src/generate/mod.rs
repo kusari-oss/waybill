@@ -20,6 +20,7 @@
 //!   - any `HashMap` use is forbidden on the serialization path —
 //!     use `BTreeMap` or an explicitly sorted `Vec`.
 
+pub mod bsi;
 pub mod compiler_pipeline_annotation;
 pub mod cpe_source;
 pub mod cpe;
@@ -89,6 +90,9 @@ pub struct ScanArtifacts<'a> {
     /// Spec 1708: the CycloneDX `specVersion` written (1.6 unless asked).
     /// SPDX formats ignore it.
     pub cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion,
+    /// Spec 1712 (FR-010): `--profile`; `None` writes nothing profile-only.
+    /// Inherited by every split document.
+    pub profile: Option<crate::generate::bsi::Profile>,
     /// Milestone 839 (FR-017a) — set when the enrichment phase
     /// completed in a degraded state. Value is
     /// `<mode>[,<mode>…];unenriched=<n>`; `None` on a clean scan, which

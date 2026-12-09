@@ -11,38 +11,15 @@
 //! `waybill:source-file` (m080 row) annotations. See
 //! `contracts/build-file-dsl-schema.md` for the full field mapping.
 
-use std::io::Read;
 use std::path::Path;
 
 use serde_json::json;
-use sha2::Digest;
 use waybill_common::resolution::LifecycleScope;
 use waybill_common::types::hash::ContentHash;
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 use super::ShellTargetKind;
 use crate::scan_fs::package_db::PackageDbEntry;
-
-/// Stream SHA-256 the file's bytes in 8 KB chunks. Returns
-/// lowercase-hex. `None` on any I/O failure.
-fn streaming_sha256_hex(abs_path: &Path) -> Option<String> {
-    let mut f = std::fs::File::open(abs_path).ok()?;
-    let mut hasher = sha2::Sha256::new();
-    let mut buf = [0u8; 8 * 1024];
-    loop {
-        let n = f.read(&mut buf).ok()?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-    }
-    let out = hasher.finalize();
-    let mut hex = String::with_capacity(out.len() * 2);
-    for b in out.iter() {
-        hex.push_str(&format!("{b:02x}"));
-    }
-    Some(hex)
-}
 
 /// Convert a resolved shell script file into a `PackageDbEntry`.
 /// `target_addresses` is a slice of ALL owning target addresses;
@@ -57,9 +34,10 @@ pub(crate) fn script_to_package_db_entry(
     kind: ShellTargetKind,
     scan_root: &Path,
 ) -> Option<PackageDbEntry> {
-    let sha256_full = match streaming_sha256_hex(file) {
-        Some(h) => h,
-        None => {
+    // Spec 1712 (research R13): SHA-256 and SHA-512 from one read.
+    let digests = match crate::scan_fs::binary::digest_file(file) {
+        Ok(d) => d,
+        Err(_) => {
             tracing::warn!(
                 path = %file.display(),
                 "pants-shell reader: could not hash file; skipping"
@@ -78,7 +56,7 @@ pub(crate) fn script_to_package_db_entry(
         );
         return None;
     }
-    let sha256_prefix: String = sha256_full.chars().take(12).collect();
+    let sha256_prefix: String = digests.sha256.chars().take(12).collect();
     let purl_str = format!(
         "pkg:generic/{}@{}",
         encode_purl_segment(basename),
@@ -117,7 +95,10 @@ pub(crate) fn script_to_package_db_entry(
         json!(vec![rel_path]),
     );
 
-    let hash = ContentHash::sha256(&sha256_full).ok()?;
+    let hashes = vec![
+        ContentHash::sha256(&digests.sha256).ok()?,
+        ContentHash::with_algorithm(waybill_common::types::hash::HashAlgorithm::Sha512, &digests.sha512).ok()?,
+    ];
 
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -145,7 +126,7 @@ pub(crate) fn script_to_package_db_entry(
         parent_purl: None,
         npm_role: None,
         co_owned_by: None,
-        hashes: vec![hash],
+        hashes,
         sbom_tier: Some("source".to_string()),
         shade_relocation: None,
         extra_annotations,
@@ -268,7 +249,12 @@ mod tests {
         .expect("emit ok");
         assert_eq!(out.name, "deploy.sh");
         assert!(out.purl.as_str().starts_with("pkg:generic/deploy.sh@"));
-        assert_eq!(out.hashes.len(), 1);
+        // Spec 1712 (research R13): SHA-256 and SHA-512, from one read.
+        let algs: Vec<_> = out.hashes.iter().map(|h| h.algorithm).collect();
+        assert_eq!(
+            algs,
+            [waybill_common::types::hash::HashAlgorithm::Sha256, waybill_common::types::hash::HashAlgorithm::Sha512]
+        );
         assert_eq!(out.sbom_tier.as_deref(), Some("source"));
         assert_eq!(out.lifecycle_scope, Some(LifecycleScope::Runtime));
         assert_eq!(

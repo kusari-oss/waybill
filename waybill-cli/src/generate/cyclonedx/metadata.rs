@@ -220,6 +220,8 @@ pub struct MetadataExtras<'a> {
     pub cataloger_failures: Option<&'a str>,
     /// Spec 1703 (C256): the row's value, already rendered.
     pub catalogers_selected: Option<&'a str>,
+    /// Spec 1712 (C262): the profile requested, when one was.
+    pub profile: Option<&'a str>,
     /// C229 (spec 1535) — declared CMake downloads.
     pub declared_downloads: Option<&'a str>,
     pub cmake_fetch_coverage: Option<&'a str>,
@@ -330,6 +332,7 @@ pub fn build_metadata(
         archives_not_opened,
         cataloger_failures,
         catalogers_selected,
+        profile,
         declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
@@ -597,6 +600,11 @@ pub fn build_metadata(
     // C256 (spec 1703): present only when the set that ran is not the default.
     if let Some(record) = catalogers_selected {
         properties.push(json!({ "name": crate::scan_fs::catalog::selection::ANN_CATALOGERS_SELECTED, "value": record }));
+    }
+    // C262 (spec 1712): present only when `--profile` was given. It names
+    // what was requested and claims no conformance.
+    if let Some(name) = profile {
+        properties.push(json!({ "name": crate::generate::bsi::PROFILE_KEY, "value": name }));
     }
     // C229 (spec 1535): present only when a `file(DOWNLOAD)` was read.
     if let Some(record) = declared_downloads {

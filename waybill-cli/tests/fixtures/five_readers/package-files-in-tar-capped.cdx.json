@@ -21,6 +21,10 @@
         {
           "alg": "SHA-256",
           "content": "edb5209ac9eab56927735f0d3867103ba98c42136c9c30963f8d6d33698e7245"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "754b17eabdc6d556873e87c6bc794f859725a38fc0d5240210820e11823563aa8736f376967713c41d8424670427f32a8a92fe85caeb1f6255a26502b91d9cd8"
         }
       ],
       "name": "waybill-fixture-rpm-2.3.4-1.noarch.rpm",
@@ -71,6 +75,10 @@
         {
           "alg": "SHA-256",
           "content": "1c3c8a3cc121aec306e122c4e8c047d60786cf3e7e868ffac865883c1a6a044b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "5b90d6e45a16539b317a8a82ce64f13c5713aab7a5365c72e2d3c5f74240d97a0f22ae2a45d78c2e48397a1cf5e7e05b655b44af2091d2f9efd599675bdfe519"
         }
       ],
       "name": "waybill-fixture-inner.tar",
