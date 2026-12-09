@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"exported-targets\\\":{\\\"attached\\\":0,\\\"locations\\\":1,\\\"no-package-version\\\":1,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":2,\\\"unresolved-location\\\":0,\\\"version-file-present\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":1},\\\"exported-targets\\\":{\\\"attached\\\":0,\\\"locations\\\":1,\\\"no-package-version\\\":1,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":2,\\\"unresolved-location\\\":0,\\\"version-file-present\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":1,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -155,6 +155,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-f.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5d06ee471f36f34cc083ce155060400fc70f67c8b02c00f265d2b8724c96d2bb"
         }
       ],
       "downloadLocation": "NOASSERTION",

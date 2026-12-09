@@ -32,3 +32,29 @@ No unit test failed (T009: nothing to fix; no unit test asserted an empty `hashe
 
 - Checker `tests/corpus_harness_195/invariants/checks/file_hash_present.rs`, registered as I17; catalog row and section in `docs/reference/sbom-invariants.md`. Unit tests: pass, n/a, a missing hash in each format, a different hash, a repeated hash.
 - The hermetic golden matrix (`corpus_harness_self_tests::invariants_tests::golden_matrix_is_evaluable_and_gated`, run by the normal gate on the committed goldens) evaluates 20 targets. **Predicted:** `image-postgres16` fails until its goldens are regenerated, and every other target is n/a. **Measured:** `I17 / image-postgres16: UndeclaredFailure — file-hash-missing x3` (one per format, `pkg:generic/gosu`), with `I17: 1/20` applicable. No declarations file is needed: the regenerated golden (T014) is what makes the cell pass, and no target is meant to keep failing. No `invariant-must-pass.toml` exists at the base.
+
+## US3–US4 (T015–T022): CMake version files
+
+This spec's 22 trees, regenerated after US4 and compared with their base-state baselines (committed in `6236c252`):
+- **Hash only, exactly as predicted** (`check_baseline_churn.py`, 33 files OK): `hashes_elf` 2, `hashes_device` 4, `hashes_copies` 2, `hashes_test_input_copy` 1, `spell_known_two` 2, `include_outside` 1, `include_targets_file` 1, `include_and_named` 1, `guard_empty_version` 1; `hashes_already` and `lockfile_only` byte-identical.
+- **The 11 CMake trees whose record changes** each gained exactly 1 hash (their library) plus the change in `predictions.md`, read off each document (components, C55, C261, C225 `exported-targets` and `cmake-version`):
+  - records `waybill-fixture-a@1.2.3` and `-b@2.3.4`;
+  - `-d@1.0` → `@2.0`;
+  - `-c@3.4.5` and `-cq@3.4.6`, with C261 = `opt/waybill-fixture/lib/cmake/<name>/<name>-config.cmake`;
+  - versionless `-e`, `-g`, `-h`, `-l`, `-s`;
+  - `spell_computed`: read 1, computed-version 1.
+
+  All held.
+- **One change not written in `predictions.md`:** `spell_computed.warnings.txt` gains the existing `installed-library file skipped … reason="computed-version"` WARN, because the file is now read. It is the same line `guard_empty_version` has had since the base.
+
+Spec 1710's `llvm_runtime_ownership/guard_version_file.*`: as predicted.
+- `pkg:generic/waybillfixtureg1@0.1.0` added, with the library's edge to it;
+- `exported-targets` `attached` 0 → 1, `no-package-version` 1 → 0, `version-file-present` absent;
+- `cmake-version` 0/0 → 1/1;
+- one hash on its library.
+
+Every other `llvm_runtime_ownership` file changed by hash entries only. The 1710 assertion now checks the G1 record, and the guard case is this spec's `guard_empty_version`.
+
+## Corpus (T014)
+
+Run 48373512997, `regen_goldens=true`, `scanned commit: 6236c252…` (the US1+US2 head); conclusion success. Predicted: only `image-postgres16`'s three goldens change, one ELF gaining one SHA-256 each. Measured: of the 87 JSON files in `corpus-goldens-regen` (84 goldens, 3 `recall-truth.json`), exactly `image-postgres16/{cdx,spdx-2.3,spdx-3}.json` differ from the branch. `check_baseline_churn.py`: each gained 1 SHA-256 (`pkg:generic/gosu`), rest equal. Committed with US3–US4. The hermetic invariant matrix then shows I17 `.` (pass) on `image-postgres16`, applicable on 1 of 20 targets.

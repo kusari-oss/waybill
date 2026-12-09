@@ -1080,6 +1080,7 @@ cdx_anno!(c257_cdx, "waybill:therock-submodule", component);
 cdx_anno!(c258_cdx, "waybill:therock-release", component);
 cdx_anno!(c259_cdx, "waybill:bundled-candidate", component);
 cdx_anno!(c260_cdx, "waybill:soname-resolution", component);
+cdx_anno!(c261_cdx, "waybill:cmake-version-included-by", component);
 cdx_anno!(c255_cdx, "waybill:cataloger-failures", document);
 cdx_anno!(c256_cdx, "waybill:catalogers-selected", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);

@@ -163,6 +163,12 @@
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-d.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4aae0e00c5a2f33becefc1cd718cdcc856f1a9aa00726a0421a5105193547a2c"
+        }
+      ],
       "downloadLocation": "NOASSERTION",
       "externalRefs": [
         {
@@ -179,7 +185,7 @@
       "versionInfo": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-Package-CDQWPSYVO5LMA7AF",
+      "SPDXID": "SPDXRef-Package-CTC3KK6L5L6FNFWD",
       "annotations": [
         {
           "annotationDate": "<masked>",
@@ -191,7 +197,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/lib/cmake/waybill-fixture-d/waybill-fixture-dConfigVersion.cmake\",\"opt/waybill-fixture/lib/libwaybill-fixture-d.so.1\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"opt/waybill-fixture/lib/cmake/waybill-fixture-d/waybill-fixture-dConfig-version.cmake\",\"opt/waybill-fixture/lib/libwaybill-fixture-d.so.1\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -203,7 +209,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/cmake/waybill-fixture-d/waybill-fixture-dConfigVersion.cmake\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-d.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/cmake/waybill-fixture-d/waybill-fixture-dConfig-version.cmake\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-d.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
         },
         {
           "annotationDate": "<masked>",
@@ -222,7 +228,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/waybill-fixture-d@1.0",
+          "referenceLocator": "pkg:generic/waybill-fixture-d@2.0",
           "referenceType": "purl"
         }
       ],
@@ -230,7 +236,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "waybill-fixture-d",
-      "versionInfo": "1.0"
+      "versionInfo": "2.0"
     }
   ],
   "relationships": [
@@ -245,7 +251,7 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-CDQWPSYVO5LMA7AF",
+      "relatedSpdxElement": "SPDXRef-Package-CTC3KK6L5L6FNFWD",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-HAQLSCC4JBWLR6XY"
     }

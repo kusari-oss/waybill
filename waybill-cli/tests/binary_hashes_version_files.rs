@@ -737,3 +737,190 @@ fn s1711_us1_documents_stay_schema_valid() {
         assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
     }
 }
+
+// ---------------------------------------------------------------------
+// US3 (T017): every version-file spelling CMake reads is read
+// ---------------------------------------------------------------------
+
+fn component<'a>(run: &'a Run, purl: &str) -> Option<&'a Value> {
+    cdx_components(&run.cdx).into_iter().find(|c| c["purl"] == purl)
+}
+
+/// The library `lib<name>.so.1`'s dependencies, by PURL.
+fn library_depends(run: &Run, name: &str) -> Vec<String> {
+    let lib = cdx_components(&run.cdx)
+        .into_iter()
+        .find(|c| c["name"] == format!("lib{name}.so.1"))
+        .and_then(|c| c["bom-ref"].as_str())
+        .unwrap()
+        .to_string();
+    run.cdx["dependencies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["ref"] == lib)
+        .map(|d| d["dependsOn"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect())
+        .unwrap_or_default()
+}
+
+fn exported(run: &Run, key: &str) -> u64 {
+    coverage(run)["exported-targets"][key].as_u64().unwrap_or(0)
+}
+
+#[test]
+fn s1711_us3_the_two_other_spellings_are_read() {
+    for (build, name, version) in [
+        (spell_config_dash_version_tree as fn(&Path), "waybill-fixture-a", "1.2.3"),
+        (spell_dash_config_version_upper_tree, "waybill-fixture-b", "2.3.4"),
+    ] {
+        let (_d, root) = tree(build);
+        let run = scan(&root);
+        let purl = format!("pkg:generic/{name}@{version}");
+        let c = component(&run, &purl).unwrap_or_else(|| panic!("{purl} in {:?}", purls(&run)));
+        assert_eq!(cdx_prop(c, "waybill:source-mechanism"), Some("cmake-package-version"));
+        assert!(cdx_prop(c, "waybill:cmake-version-included-by").is_none());
+        assert_eq!(library_depends(&run, name), vec![purl.clone()]);
+        assert_eq!((exported(&run, "attached"), exported(&run, "version-file-present")), (1, 0), "{name}");
+        assert_eq!(coverage(&run)["cmake-version"]["emitted"], 1);
+    }
+}
+
+/// FR-011: CMake reads `<config>-version.cmake` and never the other.
+#[test]
+fn s1711_us3_dash_version_wins_over_version() {
+    let (_d, root) = tree(spell_both_differ_tree);
+    let run = scan(&root);
+    let records: Vec<String> = purls(&run).into_iter().filter(|p| p.starts_with("pkg:generic/waybill-fixture-d@")).collect();
+    assert_eq!(records, ["pkg:generic/waybill-fixture-d@2.0"]);
+    assert_eq!(coverage(&run)["cmake-version"]["read"], 1);
+}
+
+/// A version file whose version is computed is read, and gives no version.
+#[test]
+fn s1711_us3_a_computed_version_under_a_new_spelling_is_not_invented() {
+    let (_d, root) = tree(spell_computed_tree);
+    let run = scan(&root);
+    assert!(purls(&run).iter().all(|p| !p.starts_with("pkg:generic/waybill-fixture-f")), "{:?}", purls(&run));
+    assert_eq!(coverage(&run)["cmake-version"]["read"], 1);
+    assert_eq!(coverage(&run)["skipped"]["computed-version"], 1);
+    assert_eq!(exported(&run, "version-file-present"), 1);
+}
+
+/// SC-007: identical packages give the same record whichever of the four
+/// names their version file has.
+#[test]
+fn s1711_us3_four_spellings_give_the_same_record() {
+    let shape = |run: &Run, name: &str, version: &str, version_file: &str| -> String {
+        let c = component(run, &format!("pkg:generic/{name}@{version}")).unwrap();
+        // The files' own digests differ because their bytes do.
+        let sha = regex::Regex::new("[0-9a-f]{64}").unwrap();
+        sha.replace_all(&c.to_string(), "<SHA256>")
+            .replace(version_file, "<VERSION-FILE>")
+            .replace(name, "<NAME>")
+            .replace(&format!("\"{version}\""), "\"<V>\"")
+            .replace(&format!("@{version}"), "@<V>")
+    };
+    let (_d, a) = tree(spell_config_dash_version_tree);
+    let (_e, b) = tree(spell_dash_config_version_upper_tree);
+    let (_f, k) = tree(spell_known_two_tree);
+    let known = scan(&k);
+    let shapes = [
+        shape(&scan(&a), "waybill-fixture-a", "1.2.3", "waybill-fixture-aConfig-version.cmake"),
+        shape(&scan(&b), "waybill-fixture-b", "2.3.4", "waybill-fixture-b-configVersion.cmake"),
+        shape(&known, "waybill-fixture-n1", "1.0.0", "waybill-fixture-n1ConfigVersion.cmake"),
+        shape(&known, "waybill-fixture-n2", "2.0.0", "waybill-fixture-n2-config-version.cmake"),
+    ];
+    for s in &shapes[1..] {
+        assert_eq!(s, &shapes[0]);
+    }
+}
+
+// ---------------------------------------------------------------------
+// US4 (T022): a version file the config includes, and the guard
+// ---------------------------------------------------------------------
+
+const C261: &str = "waybill:cmake-version-included-by";
+
+/// C261's value on `name`'s component in each format: CycloneDX's
+/// property, and the envelope's `value` in both SPDX formats.
+fn c261(run: &Run, name: &str) -> [Option<String>; 3] {
+    let cdx = cdx_components(&run.cdx).into_iter().find(|c| c["name"] == name).and_then(|c| cdx_prop(c, C261)).map(String::from);
+    let envelope = |s: &str| -> Option<String> {
+        let v: Value = serde_json::from_str(s).ok()?;
+        (v["field"] == C261).then(|| v["value"].as_str().unwrap().to_string())
+    };
+    let spdx = spdx_packages(&run.spdx)
+        .find(|p| p["name"] == name)
+        .and_then(|p| p["annotations"].as_array().into_iter().flatten().find_map(|a| envelope(a["comment"].as_str()?)));
+    let id = spdx3_packages(&run.spdx3).find(|p| p["name"] == name).and_then(|p| p["spdxId"].as_str()).map(String::from);
+    let spdx3 = run.spdx3["@graph"].as_array().into_iter().flatten().find_map(|e| {
+        (e["type"] == "Annotation" && e["subject"].as_str() == id.as_deref()).then(|| envelope(e["statement"].as_str()?)).flatten()
+    });
+    [cdx, spdx, spdx3]
+}
+
+#[test]
+fn s1711_us4_an_included_version_file_is_read_and_marked() {
+    for (build, name, version) in
+        [(include_literal_tree as fn(&Path), "waybill-fixture-c", "3.4.5"), (include_quoted_tree, "waybill-fixture-cq", "3.4.6")]
+    {
+        let (_d, root) = tree(build);
+        let run = scan(&root);
+        let purl = format!("pkg:generic/{name}@{version}");
+        assert!(component(&run, &purl).is_some(), "{purl} in {:?}", purls(&run));
+        let want = format!("opt/waybill-fixture/lib/cmake/{name}/{name}-config.cmake");
+        assert_eq!(c261(&run, name), [Some(want.clone()), Some(want.clone()), Some(want)], "{name}");
+        assert_eq!(library_depends(&run, name), vec![purl]);
+        assert_eq!((exported(&run, "attached"), exported(&run, "version-file-present")), (1, 0), "{name}");
+    }
+}
+
+/// An include CMake might not run, or one that does not name a file in the
+/// config's own directory, reads nothing; with no version record there, the
+/// package is spec 1710's versionless one.
+#[test]
+fn s1711_us4_other_includes_read_nothing() {
+    for (build, name) in [
+        (include_absent_tree as fn(&Path), "waybill-fixture-g"),
+        (include_variable_tree, "waybill-fixture-h"),
+        (include_in_block_tree, "waybill-fixture-l"),
+        (include_outside_tree, "waybill-fixture-i"),
+        (include_targets_file_tree, "waybill-fixture-j"),
+    ] {
+        let (_d, root) = tree(build);
+        let run = scan(&root);
+        let records: Vec<String> =
+            purls(&run).into_iter().filter(|p| p.starts_with(&format!("pkg:generic/{name}"))).collect();
+        assert_eq!(records, [format!("pkg:generic/{name}")], "{name}");
+        assert_eq!(c261(&run, name), [None, None, None], "{name}");
+        assert_eq!(coverage(&run)["cmake-version"]["read"], 0, "{name}");
+        assert_eq!(exported(&run, "versionless"), 1, "{name}");
+    }
+}
+
+/// The named file wins: it is the version CMake selects.
+#[test]
+fn s1711_us4_a_named_version_file_wins_over_an_included_one() {
+    let (_d, root) = tree(include_and_named_tree);
+    let run = scan(&root);
+    let records: Vec<String> = purls(&run).into_iter().filter(|p| p.starts_with("pkg:generic/waybill-fixture-k@")).collect();
+    assert_eq!(records, ["pkg:generic/waybill-fixture-k@2.0"]);
+    assert_eq!(c261(&run, "waybill-fixture-k"), [None, None, None]);
+}
+
+/// FR-013: a module named `*Version.cmake`, or a wrong-case version file,
+/// does not stop the versionless package; a version record with no version
+/// still does.
+#[test]
+fn s1711_us4_only_a_version_record_guards() {
+    for (build, name) in [(guard_stray_module_tree as fn(&Path), "waybill-fixture-s"), (spell_wrong_case_tree, "waybill-fixture-e")] {
+        let (_d, root) = tree(build);
+        let run = scan(&root);
+        assert!(component(&run, &format!("pkg:generic/{name}")).is_some(), "{name}: {:?}", purls(&run));
+        assert_eq!((exported(&run, "versionless"), exported(&run, "version-file-present")), (1, 0), "{name}");
+    }
+    let (_d, root) = tree(guard_empty_version_tree);
+    let run = scan(&root);
+    assert!(purls(&run).iter().all(|p| !p.starts_with("pkg:generic/waybill-fixture-m")), "{:?}", purls(&run));
+    assert_eq!((exported(&run, "versionless"), exported(&run, "version-file-present")), (0, 1));
+}

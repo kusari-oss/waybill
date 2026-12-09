@@ -693,15 +693,20 @@ fn s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped() {
 
 #[test]
 fn s1710_us1_the_guards_make_no_versionless_package() {
-    for (build, purl, key) in [
-        (guard_version_file_tree as fn(&Path), "pkg:generic/waybillfixtureg1", "version-file-present"),
-        (guard_named_by_pkgconfig_tree, "pkg:generic/waybill-fixture-g2", "named-by-versioned-record"),
-    ] {
-        let (_d, root) = tree(build);
-        let run = scan(&root);
-        assert_eq!(count_purl(&run, purl), 0, "{purl}");
-        assert_eq!(coverage(&run)["exported-targets"][key], 1, "{key}");
-    }
+    let (_d, root) = tree(guard_named_by_pkgconfig_tree);
+    let run = scan(&root);
+    assert_eq!(count_purl(&run, "pkg:generic/waybill-fixture-g2"), 0);
+    assert_eq!(coverage(&run)["exported-targets"]["named-by-versioned-record"], 1);
+    // Spec 1711 (#1919): `WaybillFixtureG1Config-version.cmake` is one of
+    // CMake's four version-file names, so it is now read: the export set
+    // attaches to its record and no versionless package is made. The
+    // version-file guard is tested by spec 1711's `guard_empty_version` tree.
+    let (_d, root) = tree(guard_version_file_tree);
+    let run = scan(&root);
+    assert_eq!(count_purl(&run, "pkg:generic/waybillfixtureg1"), 0);
+    assert_eq!(count_purl(&run, "pkg:generic/waybillfixtureg1@0.1.0"), 1);
+    assert_eq!(coverage(&run)["exported-targets"]["attached"], 1);
+    assert!(coverage(&run)["exported-targets"].get("version-file-present").is_none());
 }
 
 // ---------------------------------------------------------------------

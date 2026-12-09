@@ -78,13 +78,13 @@
 **Independent test**: the recipes print `<with> of <total>`; I17 fails on a document with a hashless `file-sha256` component.
 
 - [x] T010 [P] [US2] In `docs/cisa-2026-coverage.md` Appendix A, replace the element 12 and 13 recipes with `contracts/cisa-hash-recipes.md`'s. Each must print nothing when no component has a hash. Run each on `scratchpad/sdk1711/base/out/*` (predicted `file-sha256` line: 824 of 2,692 in every format) and on the T023 output (predicted 2,692 of 2,692), and on a no-hash document (`hashes_elf --no-hashes`), recording the output in `measurements/cisa-recipes.md`. Run `cargo nextest run -p waybill --test cisa_2026_coverage_matrix`.
-- [ ] T011 [P] [US2] Rewrite rows 12 and 13 of the table in `docs/cisa-2026-coverage.md` (research R8): what carries a hash and what by nature cannot. The SDK share is filled in from T020.
+- [x] T011 [P] [US2] Rewrite rows 12 and 13 of the table in `docs/cisa-2026-coverage.md` (research R8): what carries a hash and what by nature cannot. The SDK share is filled in from T020.
 - [x] T012 [US2] Add invariant I17 per `contracts/i17-file-hash-present.md`:
   - code: `waybill-cli/tests/corpus_harness_195/invariants/checks/file_hash_present.rs` and its registration in `checks/mod.rs` and `invariants/mod.rs`;
   - docs: the table row and section in `docs/reference/sbom-invariants.md`;
   - cases: n/a on a document with no `file-sha256` component; a violation on a hashless one and on a repeated one; a pass on `hashes_elf`'s documents (unit tests beside the checker, built from small JSON values).
 - [x] T013 [US2] Find how the corpus harness evaluates invariants on committed goldens locally (`rg -n "evaluate_cell|REGISTRY" waybill-cli/tests`). Predict I17's outcome per target: `image-postgres16` violation on the committed golden (one hashless ELF) until T014; n/a on the other 27. Find any registry of invariants by `rg -n "must.pass|MUST_PASS|invariant-declarations" waybill-cli/tests` (no `invariant-must-pass.toml` exists under `tests/corpus_harness_195/` at the base). If a declarations or must-pass file has to list the new invariant, update it, with the reason in `measurements/goldens.md`.
-- [ ] T014 [US2] Commit and push US1+US2, then dispatch `gh workflow run public-corpus.yml -f branch=1711-binary-hashes-version-files -f regen_goldens=true`.
+- [x] T014 [US2] Commit and push US1+US2, then dispatch `gh workflow run public-corpus.yml -f branch=1711-binary-hashes-version-files -f regen_goldens=true`.
   - Before reading it, predict: only `image-postgres16`'s three goldens change, one ELF gaining one SHA-256 each.
   - Check the run's `scanned commit:` line.
   - Download `corpus-goldens-regen` and compare all 84 files to the branch with `check_baseline_churn.py`. Commit only the three `image-postgres16` files, verified as predicted.
@@ -97,14 +97,14 @@
 **Goal**: four spellings, exact case, `-version` first (FR-009 to FR-011).
 **Independent test**: the `spell_*` trees.
 
-- [ ] T015 [US3] In `waybill-cli/src/scan_fs/package_db/installed_lib/mod.rs`, extend `classify_name`'s suffix list to `ConfigVersion.cmake`, `Config-version.cmake`, `-config-version.cmake`, `-configVersion.cmake`, matched with exact case. Unit tests in the same file:
+- [x] T015 [US3] In `waybill-cli/src/scan_fs/package_db/installed_lib/mod.rs`, extend `classify_name`'s suffix list to `ConfigVersion.cmake`, `Config-version.cmake`, `-config-version.cmake`, `-configVersion.cmake`, matched with exact case. Unit tests in the same file:
   - each of the four spellings gives `(CmakeVersion, stem)`;
   - `FooConfig-Version.cmake` and `fooconfigversion.cmake` give `None`;
   - `Config-version.cmake` alone gives `None`;
   - `FooConfig-version.cmake.in` gives `None`;
   - `wanted_metadata` accepts the new names.
-- [ ] T016 [US3] In `installed_lib/mod.rs::finalize`, drop a record whose file is `<X>Version.cmake` when `<X>-version.cmake` is also among the matched paths in the same directory (research R4, data-model rule 2). Add a unit test with both present and differing versions.
-- [ ] T017 [US3] Assertions in `tests/binary_hashes_version_files.rs`:
+- [x] T016 [US3] In `installed_lib/mod.rs::finalize`, drop a record whose file is `<X>Version.cmake` when `<X>-version.cmake` is also among the matched paths in the same directory (research R4, data-model rule 2). Add a unit test with both present and differing versions.
+- [x] T017 [US3] Assertions in `tests/binary_hashes_version_files.rs`:
   - `spell_config_dash_version` gives `pkg:generic/waybill-fixture-a@1.2.3` with the library attached and the file edge;
   - `spell_dash_config_Version` gives `pkg:generic/waybill-fixture-b@2.3.4`;
   - `spell_both_differ` gives exactly one record, at `2.0`;
@@ -119,23 +119,23 @@
 **Goal**: FR-012 and C261; the guard of FR-013.
 **Independent test**: the `include_*` and `guard_*` trees.
 
-- [ ] T018 [US4] In `installed_lib/targets.rs`, add `Parsed.version_includes: Vec<String>`. `parse` records each **top-level** `include` (block depth counted as in `cmake_version::parse`) whose single argument, quoted or not, is exactly `${CMAKE_CURRENT_LIST_DIR}/<f>`, where:
+- [x] T018 [US4] In `installed_lib/targets.rs`, add `Parsed.version_includes: Vec<String>`. `parse` records each **top-level** `include` (block depth counted as in `cmake_version::parse`) whose single argument, quoted or not, is exactly `${CMAKE_CURRENT_LIST_DIR}/<f>`, where:
   - `<f>` has no `/`, `$` or `..`;
   - `<f>` ends `-version.cmake` or `Version.cmake`, exact case.
 
   Unit tests cover: unquoted, quoted, another variable, a subdirectory, `..`, a targets file, an include inside `if()`, and an include with two arguments.
-- [ ] T019 [US4] In `installed_lib/mod.rs`:
+- [x] T019 [US4] In `installed_lib/mod.rs`:
   - add `Record.included_by: Option<PathBuf>`, set to `None` by `read_record`;
   - in `finalize`, for each `PackageConfig` targets file whose `parsed.version_includes` names a file, resolve it in the config's directory with `location::resolve_in_root`, read it with `read_record` under the config's stem (`targets::classify_config`), and set `included_by` to the config path;
   - skip the include when a record from one of the four names already exists for that stem in that directory (data-model rule 3).
 
   The config is read once: reuse the text `read_targets` already parsed.
-- [ ] T020 [US4] C261 `waybill:cmake-version-included-by`:
+- [x] T020 [US4] C261 `waybill:cmake-version-included-by`:
   - in `installed_lib/resolve.rs::entry`, add it to `extra_annotations` when `l.record.included_by` is `Some`, as the config path relative to the scan root with `/` separators;
   - parity extractors: add `c261_cdx`, `c261_spdx23` and `c261_spdx3` and the `ParityExtractor` row (`SymmetricEqual`, not order-sensitive) in `waybill-cli/src/parity/extractors/{cdx,spdx2,spdx3,mod}.rs`;
   - add the row to `docs/reference/sbom-format-mapping.md` per `contracts/c261-cmake-version-included-by.md`.
-- [ ] T021 [US4] In `installed_lib/resolve.rs`, replace `has_version_file(dir)` with a set of directories holding a CMake version record of any outcome, included records counted, passed into `attach_exported_targets` (research R6). Update C225's description of `version-file-present` in `docs/reference/sbom-format-mapping.md`. Unit test: a directory holding only `WaybillFixtureSetupVersion.cmake` is not guarded; one with an empty-version record is.
-- [ ] T022 [US4] Assertions in `tests/binary_hashes_version_files.rs`:
+- [x] T021 [US4] In `installed_lib/resolve.rs`, replace `has_version_file(dir)` with a set of directories holding a CMake version record of any outcome, included records counted, passed into `attach_exported_targets` (research R6). Update C225's description of `version-file-present` in `docs/reference/sbom-format-mapping.md`. Unit test: a directory holding only `WaybillFixtureSetupVersion.cmake` is not guarded; one with an empty-version record is. *(Done as an integration test, `s1711_us4_only_a_version_record_guards`, over `guard_stray_module`, `spell_wrong_case` and `guard_empty_version`: the guard needs `resolve`'s whole Phase 1 input, which no unit test in `resolve.rs` builds.)*
+- [x] T022 [US4] Assertions in `tests/binary_hashes_version_files.rs`:
   - `include_literal` and `include_quoted` give `pkg:generic/waybill-fixture-c@3.4.5`, with C261 equal to `lib/cmake/waybill-fixture-c/waybill-fixture-c-config.cmake` in all three formats, the library attached and the file edge present;
   - `include_absent`, `include_variable` and `include_in_block` give spec 1710's versionless package with no C261; `include_outside` and `include_targets_file` differ from baseline only by hashes;
   - `include_and_named` gives one record at `2.0` (the named file) with no C261;
@@ -147,14 +147,14 @@
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T023 SDK after-run: build release, then scan the SDK in three formats exactly as `measurements/base.md` did. Check every research R7 prediction in `measurements/sdk-after.md` (held or failed, failures explained):
+- [x] T023 SDK after-run: build release, then scan the SDK in three formats exactly as `measurements/base.md` did. Check every research R7 prediction in `measurements/sdk-after.md` (held or failed, failures explained):
   - with `hash_coverage.py` and `hashless_per_document.py`: hashless 1,868 → 0 per format; hash share 928/3,982 → 2,796/3,984; file tier 104;
   - the two new records and their PURLs; C261 on `rocprofiler-systems` only;
   - the C225 keys;
   - sizes against the +1% to +2% prediction.
 
   Fill T011's share.
-- [ ] T024 Timing: run spec 1709's `sdk_timing.sh` (3 runs each, base and branch alternating) and record min, median and max in `measurements/sdk-after.md` (SC-008).
+- [x] T024 Timing: run spec 1709's `sdk_timing.sh` (3 runs each, base and branch alternating) and record min, median and max in `measurements/sdk-after.md` (SC-008).
 - [ ] T025 Mutations, each restored with `cp` and checked with `cmp`. Each must be killed by a named test. Record in `measurements/mutations.md`; copy spec 1709's `mutate.py` to `measurements/mutate.py`.
   - (a) `make_file_level_component_hashed` back to `Vec::new()`;
   - (b) `make_device_code_component` back to `Vec::new()`;

@@ -113,7 +113,14 @@
       "software_packageUrl": "pkg:generic/libwaybill-fixture-n2.so.1?file-sha256=fcd989d3f1024eff2d773d25b7bdee5accc518d5e34a57e8ffe56002603b9926",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-J4IBZNZQM372R4JC",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "fcd989d3f1024eff2d773d25b7bdee5accc518d5e34a57e8ffe56002603b9926",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",
@@ -128,7 +135,14 @@
       "software_packageUrl": "pkg:generic/libwaybill-fixture-n1.so.1?file-sha256=c488f97e9ed8ed7ea85441987933c1b57a989a588ae4d0166e52ecc25aed5ffd",
       "software_primaryPurpose": "library",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZPYVQQAOULKETRE2",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "c488f97e9ed8ed7ea85441987933c1b57a989a588ae4d0166e52ecc25aed5ffd",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "completeness": "complete",

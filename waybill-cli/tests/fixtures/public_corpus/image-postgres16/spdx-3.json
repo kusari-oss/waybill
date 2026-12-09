@@ -5684,7 +5684,14 @@
       "software_packageUrl": "pkg:generic/gosu?file-sha256=52c8749d0142edd234e9d6bd5237dff2d81e71f43537e2f4f66f75dd4b243dd0",
       "software_primaryPurpose": "application",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TL6R2PPHUVZ3CSIP",
-      "type": "software_Package"
+      "type": "software_Package",
+      "verifiedUsing": [
+        {
+          "algorithm": "sha256",
+          "hashValue": "52c8749d0142edd234e9d6bd5237dff2d81e71f43537e2f4f66f75dd4b243dd0",
+          "type": "Hash"
+        }
+      ]
     },
     {
       "creationInfo": "<masked>",

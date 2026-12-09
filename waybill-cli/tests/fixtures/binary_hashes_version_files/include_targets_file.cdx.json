@@ -23,6 +23,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2fc7b20d413d26bce69dfa37cb7ab837e8ed5e1f0c8f603d8ce4e306e6eb55bc"
+        }
+      ],
       "name": "libwaybill-fixture-j.so.1",
       "properties": [
         {

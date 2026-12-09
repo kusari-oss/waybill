@@ -869,6 +869,7 @@ spdx3_anno!(c257_spdx3, "waybill:therock-submodule", component);
 spdx3_anno!(c258_spdx3, "waybill:therock-release", component);
 spdx3_anno!(c259_spdx3, "waybill:bundled-candidate", component);
 spdx3_anno!(c260_spdx3, "waybill:soname-resolution", component);
+spdx3_anno!(c261_spdx3, "waybill:cmake-version-included-by", component);
 spdx3_anno!(c255_spdx3, "waybill:cataloger-failures", document);
 spdx3_anno!(c256_spdx3, "waybill:catalogers-selected", document);
 spdx3_anno!(c42_spdx3, "waybill:lifecycle-scope", component);

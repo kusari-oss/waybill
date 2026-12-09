@@ -23,6 +23,12 @@
           }
         ]
       },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e"
+        }
+      ],
       "name": "libwaybill-fixture-b.so.1",
       "properties": [
         {
@@ -52,19 +58,70 @@
       ],
       "purl": "pkg:generic/libwaybill-fixture-b.so.1?file-sha256=0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e",
       "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-b@2.3.4",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/cmake/waybill-fixture-b/waybill-fixture-b-configVersion.cmake"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/libwaybill-fixture-b.so.1"
+          }
+        ]
+      },
+      "name": "waybill-fixture-b",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/lib/cmake/waybill-fixture-b/waybill-fixture-b-configVersion.cmake\",\"opt/waybill-fixture/lib/libwaybill-fixture-b.so.1\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-package-version"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/waybill-fixture/lib\",\"opt/waybill-fixture/lib/cmake/waybill-fixture-b\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-b@2.3.4",
+      "type": "library",
+      "version": "2.3.4"
     }
   ],
   "compositions": [
     {
-      "aggregate": "incomplete",
+      "aggregate": "complete",
       "assemblies": [
-        "pkg:generic/libwaybill-fixture-b.so.1?file-sha256=0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e"
+        "pkg:generic/libwaybill-fixture-b.so.1?file-sha256=0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e",
+        "pkg:generic/waybill-fixture-b@2.3.4"
       ]
     },
     {
       "aggregate": "unknown",
       "dependencies": [
-        "pkg:generic/libwaybill-fixture-b.so.1?file-sha256=0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e"
+        "pkg:generic/libwaybill-fixture-b.so.1?file-sha256=0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e",
+        "pkg:generic/waybill-fixture-b@2.3.4"
       ]
     },
     {
@@ -82,8 +139,14 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-b@2.3.4"
+      ],
       "ref": "pkg:generic/libwaybill-fixture-b.so.1?file-sha256=0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-b@2.3.4"
     },
     {
       "dependsOn": [
@@ -114,6 +177,9 @@
     ],
     "lifecycles": [
       {
+        "phase": "operations"
+      },
+      {
         "phase": "post-build"
       }
     ],
@@ -128,11 +194,11 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":1,\"with_candidates\":0}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":0}"
       },
       {
         "name": "waybill:installed-library-coverage",
-        "value": "{\"cmake-version\":{\"emitted\":0,\"read\":0},\"exported-targets\":{\"attached\":0,\"locations\":1,\"no-package-version\":1,\"not-shipped\":0,\"owned-by-os-package\":0,\"read\":2,\"unresolved-location\":0,\"version-file-present\":1},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+        "value": "{\"cmake-version\":{\"emitted\":1,\"read\":1},\"exported-targets\":{\"attached\":1,\"locations\":1,\"no-package-version\":0,\"not-shipped\":0,\"owned-by-os-package\":0,\"read\":2,\"unresolved-location\":0},\"file-package-edges\":{\"added\":1,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
       },
       {
         "name": "waybill:os-release-missing-fields",
@@ -161,6 +227,10 @@
       {
         "name": "waybill:graph-completeness-reason",
         "value": "transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"opt/waybill-fixture/lib\",\"opt/waybill-fixture/lib/cmake/waybill-fixture-b\"]"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",
