@@ -372,7 +372,7 @@ macro_rules! baseline {
             }
             #[test]
             fn $profile_test() {
-                compare(concat!($name, ".profile"), $build, PROFILE);
+                compare(concat!($name, ".bsi"), $build, PROFILE);
             }
         )*
     };
