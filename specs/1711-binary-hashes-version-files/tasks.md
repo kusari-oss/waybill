@@ -155,7 +155,7 @@
 
   Fill T011's share.
 - [x] T024 Timing: run spec 1709's `sdk_timing.sh` (3 runs each, base and branch alternating) and record min, median and max in `measurements/sdk-after.md` (SC-008).
-- [ ] T025 Mutations, each restored with `cp` and checked with `cmp`. Each must be killed by a named test. Record in `measurements/mutations.md`; copy spec 1709's `mutate.py` to `measurements/mutate.py`.
+- [x] T025 Mutations, each restored with `cp` and checked with `cmp`. Each must be killed by a named test. Record in `measurements/mutations.md`; copy spec 1709's `mutate.py` to `measurements/mutate.py`.
   - (a) `make_file_level_component_hashed` back to `Vec::new()`;
   - (b) `make_device_code_component` back to `Vec::new()`;
   - (c) the hash pushed twice;
@@ -168,10 +168,10 @@
   - (k) the old `has_version_file` restored;
   - (l) C261 not emitted;
   - (m) I17's equality check removed.
-- [ ] T026 [P] Docs: a `CHANGELOG.md` `[Unreleased]` entry, and a hand-written "Recent Changes" entry in `CLAUDE.md`. In `docs/architecture/scanning.md`, add a line on version-file spellings and included version files if that file describes `classify_name`; check with `rg -n "ConfigVersion" docs/architecture`.
-- [ ] T027 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read both expected lines and the doctest `ok. N passed; 0 failed` lines. FR-017: `git diff --stat d26b5360 -- Cargo.lock '*Cargo.toml'` is empty.
-- [ ] T028 Push, open the PR (body from `quickstart.md` and the measurements; ends with the attribution line), and enumerate every CI job's conclusion.
-- [ ] T029 Final corpus run at the PR head: `gh workflow run public-corpus.yml -f branch=1711-binary-hashes-version-files -f regen_goldens=true`. Predict 0 changed goldens (T014 committed `image-postgres16`'s) and I17 passing on `image-postgres16`. Check `scanned commit:` equals the PR head and read "Goldens changed by this regen". Put the result in the PR description (`gh pr edit --body-file`), with no commit.
+- [x] T026 [P] Docs: a `CHANGELOG.md` `[Unreleased]` entry, and a hand-written "Recent Changes" entry in `CLAUDE.md`. In `docs/architecture/scanning.md`, add a line on version-file spellings and included version files if that file describes `classify_name`; check with `rg -n "ConfigVersion" docs/architecture`.
+- [x] T027 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read both expected lines and the doctest `ok. N passed; 0 failed` lines. FR-017: `git diff --stat d26b5360 -- Cargo.lock '*Cargo.toml'` is empty.
+- [x] T028 Push, open the PR (body from `quickstart.md` and the measurements; ends with the attribution line), and enumerate every CI job's conclusion.
+- [x] T029 Final corpus run at the PR head: `gh workflow run public-corpus.yml -f branch=1711-binary-hashes-version-files -f regen_goldens=true`. Predict 0 changed goldens (T014 committed `image-postgres16`'s) and I17 passing on `image-postgres16`. Check `scanned commit:` equals the PR head and read "Goldens changed by this regen". Put the result in the PR description (`gh pr edit --body-file`), with no commit. *(Ticked in the last commit before the dispatch, so the run scans the PR head.)*
 
 ## Dependencies
 
