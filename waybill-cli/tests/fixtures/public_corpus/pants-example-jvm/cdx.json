@@ -1782,6 +1782,10 @@
         {
           "alg": "SHA-256",
           "content": "8b8ba722dd787ede20b01259a974a1f8f5798e9a4a8f94d72a2dfb2298a2a981"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "37fb2749148612757e405995d722c54afd2e27e0b2483e5b2f3eb4948232a494515d8ea47bf985d98351672ae407f8a7786022836f46e5891b6fd74412f48e68"
         }
       ],
       "name": "get-pants.sh",

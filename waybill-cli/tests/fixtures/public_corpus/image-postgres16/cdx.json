@@ -49745,6 +49745,10 @@
         {
           "alg": "SHA-256",
           "content": "32dac27a0b52e82a1f32860c4f42ae550b1e1337812f6d655b7b837d430ea1d7"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "62ed1c8dd42377c8e3a3b3c8835ce064a64fb3fe62225464d7c367ad29bb9fa9e2b90bc0da2ad797a9b66e1767a760b03e839054a1d19eeebfcc2e3735995266"
         }
       ],
       "name": "eipp.log.xz",
@@ -49799,6 +49803,10 @@
         {
           "alg": "SHA-256",
           "content": "52c8749d0142edd234e9d6bd5237dff2d81e71f43537e2f4f66f75dd4b243dd0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8174960ce7613ac6388a9d0f4ba6030b176185a6436a4ae424315afd2564cfbbef2631c876545aa38330e1d0b70b69a7fb58a89364eb8100b2ba24db50195a1a"
         }
       ],
       "name": "gosu",
@@ -50009,6 +50017,10 @@
         {
           "alg": "SHA-256",
           "content": "01d0ce8ac3b7cd30e42d588bddf13c3cede1c6c696550295bc83922a32938630"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d9623921d079177c1d8716bf99b2449e5817a03249db57f8dddfb01bbe859663a23a1410a698bec4529d2375f29bb02aa12a8fb563a924f05109ba178877f459"
         }
       ],
       "name": "passwd.postinst",
@@ -50049,6 +50061,10 @@
         {
           "alg": "SHA-256",
           "content": "03f4a74e0fbd8b7d3e142640464b4c39e92821abb6bf14880fa3c1f43b89ba5a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "bb8818820c4fd7ede9d65a55b07d6aa094ff432e0ee5bac300c4ba51f5b58d147ec1a00b6100d8db244adb7a93a046082b809f5983d8e56fa1cc41b4410f0e6d"
         }
       ],
       "name": "xz-utils.prerm",
@@ -50089,6 +50105,10 @@
         {
           "alg": "SHA-256",
           "content": "06f8919ea007066aafcea57d3f89efbbeec10fc3b346cace209ca80eb8576e40"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "09323887b905939077d336555912788c362841b018259375505118f9a5c02fb1a0f08ed42ff6f6d5aa6b8a6bf587f8f09fd9b95ec09d2034d965037d7eab6d0b"
         }
       ],
       "name": "apt.postrm",
@@ -50129,6 +50149,10 @@
         {
           "alg": "SHA-256",
           "content": "07dfa54d9a3f59a86e1e04705ceaa2596a05fc00a08bb964792dc8e8dc517108"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b4bec802fe41845d6fe3c1d6df362b4d07041db05eb18df07ffd70b2c6d368ad2c4a65d2654066554a4149ae50629008872fffacbfe4f2a4c2f003fa5c6151bf"
         }
       ],
       "name": "dash.preinst",
@@ -50169,6 +50193,10 @@
         {
           "alg": "SHA-256",
           "content": "08b8f72d44d8cd41407138f6b4e1819054fe41d59a8db53d2a5a858b79f1774b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1d92f47a265393e6a08f7c215195da3519e65f17d0878a22c0f2d975ce31ea96bc99173b327f809f9661696dbed30163adcb29a23f418e5195b556222af86547"
         }
       ],
       "name": "base-files.postrm",
@@ -50209,6 +50237,10 @@
         {
           "alg": "SHA-256",
           "content": "08ec7174480d09bfc2b6097db0ffba6cecdfebfb62ba1680c79a2113abf62821"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "a99925c284d4e016d58e050e579ae916f69b78143bdd02d5a8f523458613ece12aefc8fce7550ba2a90eead819db6e44dff1569ea0f96b3831776eec75ff877a"
         }
       ],
       "name": "libpam-runtime.postrm",
@@ -50249,6 +50281,10 @@
         {
           "alg": "SHA-256",
           "content": "09dbf6d394e92c0c694fd8c17cfcbc198af5072f605dc006205a172293fa977d"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2958d973d26bd56c7914d163ffd33321acbc0152c2a3155e98af4978984da2d97fabd8e2cf7b8e2e3fc29b399224c8176014b3b9edeff41175e85f47338319a8"
         }
       ],
       "name": "gzip.preinst",
@@ -50289,6 +50325,10 @@
         {
           "alg": "SHA-256",
           "content": "0c4fbc6be55724a419356a8fe592efd2fde03c7c3f0bbc0692119654ee58a015"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "df5fd48d585d10e247af731d0c34b5ea8023efadf0bd5850e9f42a3d527209a09a384d822080ce2b8ec4e328d3a40dc71948a9f506353a8d9402dc213baca8a8"
         }
       ],
       "name": "libpam-modules-bin.prerm",
@@ -50329,6 +50369,10 @@
         {
           "alg": "SHA-256",
           "content": "0c67c40938b57d18fc1874721eda215d4a0540d5523b1d6bf002966b4acf9efd"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "0922ae0e1b346eebdf00213164f220936e9fdc2011eb69c662882e93783f7128693c0142444b0a0707db138926c94667c6c5dfda72629de61eced9f12c746404"
         }
       ],
       "name": "postgresql-client-common.postinst",
@@ -50369,6 +50413,10 @@
         {
           "alg": "SHA-256",
           "content": "0cf430598b502fe8151e403d7c8f98c585333819b137ef96f56f7385783209d9"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2983a1068db53cde2f2d96f0573b3d90c76da89fe8ac7ee8c8e55c21d43792ec4e1f09b2e66bd243c18e8c9ba8d7ac493636be839f59149a83350f981db2e620"
         }
       ],
       "name": "postgresql-client-16.prerm",
@@ -50409,6 +50457,10 @@
         {
           "alg": "SHA-256",
           "content": "0f97b851e74c3ddff77d5f22698bafc46ba773ab38ee873b3c978b35a97b637a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "70101be41d4309448f5b45dad6fdc5a62496f9e7e9d02fa7c972039ffb3feac1d079d8e87f0033b9a8dd2c588f11bd146e0d678081604b0938fef4a4f01e9b73"
         }
       ],
       "name": "procps.postinst",
@@ -50449,6 +50501,10 @@
         {
           "alg": "SHA-256",
           "content": "115eb8d446552fa63d3dff297ab1c69c065c44a50f7dd69c34284c8991b589c6"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b0f5d0335de7dbc03f50a107fd1b364e00f1baeed93bccd14b4c45c681696bd686bd0fc83ed99d3c95ee8018f3c60279d48c7547cf6efac3684b4295463dc14a"
         }
       ],
       "name": "libpam0g:amd64.postinst",
@@ -50489,6 +50545,10 @@
         {
           "alg": "SHA-256",
           "content": "1199c855f24e9f8e84af61d661f4f7baaaa21ddbadbeb59c927c38a4af1a7187"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "de93f66ae61bf9f6bfcece13a942fb9fdd8423f0c9ce7f5a4d44edab2ccfacfd9fea95b7c89348371d617a6452ed3db6b19fd7c13301c7b400fa01f8ad1a7df0"
         }
       ],
       "name": "ssl-cert.postinst",
@@ -50529,6 +50589,10 @@
         {
           "alg": "SHA-256",
           "content": "11de3854a4e92fc8033b6589d368392ae34c89c96f5b45d90af1a676fa737db2"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "88440f89f5440297fbe2c041ccc46b4d16d293c0ad6b8ba0fcee8e283dc101f2a1a2a111173811785a5cc0e02f0986c533361f95ea089da90449e7a6b52180c2"
         }
       ],
       "name": "dash.prerm",
@@ -50569,6 +50633,10 @@
         {
           "alg": "SHA-256",
           "content": "189916a8ee22303db9aba364a38172661c0f4692a5fa700da42799bd8246a010"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "69a85d7492fffc45bdd1c1456c7b36018c5fbc694a25e4caf5bc9b48c08943f4b7f65bc9080ea1417c72a5732086b83b6866ccf7aa0a605a3e96b0256e305304"
         }
       ],
       "name": "gpg-agent.postinst",
@@ -50609,6 +50677,10 @@
         {
           "alg": "SHA-256",
           "content": "1925d252696a0cff484af986b8ecd084f25f686b82a2cc7db2a6f7b80d7bbcb9"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4300dbc95880159500a9c38103961825042572d13eccb59a2826b2ed48db97476f8a999a42662f346260a559cc096c35a361aa70f5234bb1b041453e03a06dfe"
         }
       ],
       "name": "ucf.preinst",
@@ -50649,6 +50721,10 @@
         {
           "alg": "SHA-256",
           "content": "1c681aec0a7dd580faf35d36ff99f9f425552bda594ef00a535929de3b22c442"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "085651c0eaa8b37097dc88b9dafe126a42b5cf691ddac225730bb594b5ebbc26f1f07416930c74ea14b7a8a5272c77e22952c2cec22695a0d204febe6acd97d3"
         }
       ],
       "name": "locales.postinst",
@@ -50689,6 +50765,10 @@
         {
           "alg": "SHA-256",
           "content": "1cff0ea9b8dd12bcb4f6da505bdbd225c905df423f89f4a1be871667ab40c7c6"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1b6e357b6cf11836fa434b89722158130764bf6539cef06de54dd25f52d71f694b4a01ebe1edcc52b59a168098424dd7545057993338583deb3a79c59337253e"
         }
       ],
       "name": "base-passwd.postinst",
@@ -50729,6 +50809,10 @@
         {
           "alg": "SHA-256",
           "content": "1d2b4e91d7ff2083faeb43b75b57e22341ef7996af5d91697cfde82c936267f8"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "714b2dcd31198d9560ca4e16b32dc0ae66f6a3bdbf4dcda0703f1493e6cf39f729c7bcc7e27a235e6bcd45330f32ed4b6b5783d9999c52b8ce92d40c8876ff09"
         }
       ],
       "name": "base-passwd.postrm",
@@ -50769,6 +50853,10 @@
         {
           "alg": "SHA-256",
           "content": "216a91194494d22d4f72f5fd96e5b8c0649dee5c81dbaea342c7bb24f365a766"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "25c668f47cbab88cee00f3defa91be8f55943aa89d6b49721c8a18d59d01d3fd751fd0881e5b548d767b29d0bac3e43f05ffea7800858c2c30caa1c9656e01f6"
         }
       ],
       "name": "mawk.postinst",
@@ -50809,6 +50897,10 @@
         {
           "alg": "SHA-256",
           "content": "21a8dca0d6a52cbac52cb7a86178d973616ffb42ea08747e6ff311659ab095e1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "071556f28a86f342c1a32652fd723d0a3a2b460ed79ca2879de5c1520d27a96a53da16a9af03d3914887ff4b3d9c01b012cd2ba7679eebff84e62b49a43e7dcd"
         }
       ],
       "name": "policy-rc.d",
@@ -50849,6 +50941,10 @@
         {
           "alg": "SHA-256",
           "content": "225961e49082032d50eab911a3da0a1aa544e6fe1c868630d6a6d2fc85fa995a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "137f5c43a8d387461da45519f3b7f2f74845d1e520bc679ed6593c435200821e1b32e193cd96c40d3761e698ae59628a78edf7f7a86a8dd56adbb14184bca97e"
         }
       ],
       "name": "ld.so.cache",
@@ -50889,6 +50985,10 @@
         {
           "alg": "SHA-256",
           "content": "22b1db010859db57c9bbc2ff275774375204043884a79f9b55368b21a7d46006"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "5a343cca73d6e940b065e664570fadab1262f61ff40140b2dbd4e16d4d2104e3856a0f6f677cef6b397b385f309830d4044de45cd8cbf4bba4cdfca0c4180f83"
         }
       ],
       "name": "init-system-helpers.postinst",
@@ -50929,6 +51029,10 @@
         {
           "alg": "SHA-256",
           "content": "25afee8d0e10e58d07b9df34fef2d61a20777f0711e29a1062dc6a3f3048e073"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "114de25acb1c77159d4278c54211688c342b913df9a468c5d4e1f644b36711236eb5ebf3d06401c8239abe6393761cd7dbe12bfa1774c346f448293b4c516473"
         }
       ],
       "name": "procps.prerm",
@@ -50969,6 +51073,10 @@
         {
           "alg": "SHA-256",
           "content": "289966589a833b6c2b8eb35548ca84cd3b63797c21703a25445604d72d667540"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "5dec743940993225381bcb3e491a8bb535a4373acb3264247eaa26ea8c6ad73e2e96d02a4892bcdc7b249d2b0120fa00b01fcdf9b391805d4f7ee9fab97dca23"
         }
       ],
       "name": "dirmngr.postinst",
@@ -51009,6 +51117,10 @@
         {
           "alg": "SHA-256",
           "content": "2efc44d2e18be2e3ec85e8e37d9be9e97c98ed77df801da6919ce2860bf68e1e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ce570664995d769ff03bf39c5dc7a2dd35ea344a7105ea8524188b49a11cfa1c81d50eaf1b2b666bcc0d884f50c64dbac728be59dabb7ae098ea21dedfbb47ad"
         }
       ],
       "name": "util-linux.postrm",
@@ -51049,6 +51161,10 @@
         {
           "alg": "SHA-256",
           "content": "327e0aae9f2bd286b311e9f2ef129b516923dc9b0b40c20b52ce4e30f2577a00"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b9e3112f35cbfface15d64d8493ff99bbc5dff3b101db6477640c0396fc214aaa8b34cc47d474f55f9976ddeba66990451ee1d51dd7649a6f08c8a726794f510"
         }
       ],
       "name": "locales.prerm",
@@ -51089,6 +51205,10 @@
         {
           "alg": "SHA-256",
           "content": "33e4c16d76feda60110db808a5a18a2bd30e72dd4c6f44c31170c25a63e7214a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "182b902621e0437e6a8ad4083ce0426384e1697300e48d53ed945ab40f24da61370b42607b33f1bbcd8fa0e6637b9bb8f1601ce311f901917a31d1a212f36eaf"
         }
       ],
       "name": "postgresql-client-16.postinst",
@@ -51129,6 +51249,10 @@
         {
           "alg": "SHA-256",
           "content": "3754b8b62d3e2daeea56d39ec6abaeec00a4d5694ff3d0a4ab9fe50d70ec9b8c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1b1d4cf741e469a9a2723ed40724565c6ee59cb551b58c68f61d22f0192889022da9ef42d07e39ee9bb9780c95ccc66c37925e7669daa6433502e2fcca9b49f8"
         }
       ],
       "name": "libpam-modules-bin.postrm",
@@ -51169,6 +51293,10 @@
         {
           "alg": "SHA-256",
           "content": "3bcd47c5a1a275c6560f9ae897766697d3768699e874179533ae23276809f307"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "73ed39c2ae893a9dad6506d2be4593ad05a7a254fb6abe02e31c5891fabc176c852944497001d1c000651004328b5156e7f0b02dbb8f6f990d3a180082f549b3"
         }
       ],
       "name": "readline-common.postrm",
@@ -51209,6 +51337,10 @@
         {
           "alg": "SHA-256",
           "content": "3d69d7fd74d7664abb374aafc016a06e433c1931e7b0813db95361c9926b954d"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "979910106d58db56121000d53537b9de33b68f115b360cc0a5289bff51c6e71312b0dc4540fce7f215b319c3832a789ce67c6e203e6dfd4c0d402e29fd08cf88"
         }
       ],
       "name": "procps.preinst",
@@ -51249,6 +51381,10 @@
         {
           "alg": "SHA-256",
           "content": "3daa7e3ffd429c1d77287f0fc840a490a607697906d2303452f70578647ce0d4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "dc175c7c095222df420fb6e5711a9bde3de7fdbce806d0082a83bece3bd83d731bca1fed7c0566268bd9a0e5c2d7e4f3c5d5edf96a96f261fa6fce788040c3cd"
         }
       ],
       "name": "libc-bin.postinst",
@@ -51289,6 +51425,10 @@
         {
           "alg": "SHA-256",
           "content": "3e80595cce09408210cd772572b7ebcfba3d04f21a882bd6863b9eac27eba75b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "85348af5aedc13148d458f7ca23ab06159cc62ab72e4fe4957413218eec09918fa4ae41c1ce020669845c80877a4111c05ee8dd5f8ffba896f0d9c7d76d8b6f0"
         }
       ],
       "name": "libreadline8t64:amd64.preinst",
@@ -51329,6 +51469,10 @@
         {
           "alg": "SHA-256",
           "content": "3f14a9072f325ae86bba92499799bdc64b1e190ace59c2ef3c593fc7a564edd1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "bf48b43309f523e59757067de44f9ff83646c5c3728f82a2ef92a25d2c9f2be796ac7d157e1b22c33c59b0d6dbf2d4941789256e9cd5600eb8a1859e8c27d0a7"
         }
       ],
       "name": "gpg.postrm",
@@ -51369,6 +51513,10 @@
         {
           "alg": "SHA-256",
           "content": "4080f4b3f4245e8a1a490c8ea07d4cda9820fa76cc9380c023c5cdb305680cc9"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ee2df3c7a9cd1287c824499944dc7f78a52c3876bec74f8c0ed2df41e66a650115587d6b286b045fe9694f89c5f9e0ff9d637bca7f09df5fdcd3d50587296a55"
         }
       ],
       "name": "netbase.postrm",
@@ -51409,6 +51557,10 @@
         {
           "alg": "SHA-256",
           "content": "42c69a334e142885410308eef9e7bd40b89ab01710ba7adfef68f986fdfab081"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "7feafc474359963632181c87e0b72bff3f7c628b81bb6f486feaca3d66e47273436b6c95a5c60e64149f9a9262d20997d654608ab08f1d4daa137711582a5705"
         }
       ],
       "name": "postgresql-16.prerm",
@@ -51449,6 +51601,10 @@
         {
           "alg": "SHA-256",
           "content": "43057f1497d67a72e47fcc4a4cd49d388f20f9b8a332f5e5e0db763fdab72356"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ffd354efe8b2df3398fddb791762a3dbccb011894b916fab5afcb91603008381e96908551f75ff1552e5b796ed18c5df4c1cfd9c72dd03995156c45879c6b836"
         }
       ],
       "name": "postgresql-common.postrm",
@@ -51489,6 +51645,10 @@
         {
           "alg": "SHA-256",
           "content": "46dccfe29646a5cd280aefcb889c78fe64246dd7a9cc8f0303d4c317a95c585b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "462b8f1aa192612724cc915849c490d142ded7056035e1e02e136811c3710dbf44305fd5cfe492a8064e66a457692928a7c9850a37ae890aa8971e8cee4a6636"
         }
       ],
       "name": "dpkg.postinst",
@@ -51529,6 +51689,10 @@
         {
           "alg": "SHA-256",
           "content": "47f6f8ee55faa32f7ff23337772c05bfcc7c01aa0804e1ffeffd71ebff0e21b9"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "712ecec85bbae78fab69f4ca7aec66ceb3a3ed071914f05875ad55726848a60043a76709869cfe8de250269bf2ecba8f903b20fc978e84c625fafca42fb887af"
         }
       ],
       "name": "base-passwd.preinst",
@@ -51569,6 +51733,10 @@
         {
           "alg": "SHA-256",
           "content": "4eed7466e8f44c6b480002d80becc0d998c462b759c0118e285170a93f4b3dca"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "3235975af1361d5d7edd97dcb57f4e3757d3e535b7d0edd7b38b3f8355ef39dda8f49a7b8f9a53720ef96fba3f08e60712edd0e4fce3066659e6c9a479f5a42d"
         }
       ],
       "name": "tar.postinst",
@@ -51609,6 +51777,10 @@
         {
           "alg": "SHA-256",
           "content": "50a32cd821b7355a098bc93b7c336f1d6ecc58453e7c8a7b83a7fe0782c4f257"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "9e1c3322c476635b7b16b7ebea835be3323c045e33b2cb9fd000a56ae2316b8a40a6bfb3200a4be1017fb2c19b3ba3307714e88d29c3bab123f2a374e4a38e9c"
         }
       ],
       "name": "debian-archive-keyring.preinst",
@@ -51649,6 +51821,10 @@
         {
           "alg": "SHA-256",
           "content": "555ed6cfc95b70d0e209ffcbfbcef31670cf50bea5e9ff686f6f9c456acb0f46"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8ed286f55d38ff450d819df6b8279690aec01c57fa91545777a86afed786de28e14d2bcad2914718ba98fd8f138a837c9d58fc1ac4c62d853ef415bc7b771426"
         }
       ],
       "name": "tzdata.postinst",
@@ -51689,6 +51865,10 @@
         {
           "alg": "SHA-256",
           "content": "5a2e9dd3174db7116b8baca7479df372bc898a04cf9136ebefca3c98de959f3c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1b08dc89586d8110fe6fc58f53805a99eab59216610201d1deb6bb9e91c468c7d4a28101024627fdf931451a20fe4db3109f1c2b220ba753e0256f985b14d52a"
         }
       ],
       "name": "debconf.postinst",
@@ -51729,6 +51909,10 @@
         {
           "alg": "SHA-256",
           "content": "5f50cd34def92f60602c2d923081b8b58c902a9e93b12f8fcc0371307e88c690"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "852b2a3844c138757d40680523c26dba94eccd4fbcbea6b0118738e4eb48324a4a0b42a4e8893ca5c84edf08ab52e4228adcbe59f564e2485a4ddb2aa475b62a"
         }
       ],
       "name": "postgresql-common.prerm",
@@ -51769,6 +51953,10 @@
         {
           "alg": "SHA-256",
           "content": "625ae8f649ec61f00e1ab53568a84f85f964f10fdbd9f25b800cc229205d1714"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e752477f49f670d6813ba8d5afe1dbbe315a7af0c849a365b0b173d01f7cf52f24666d688f08e77e606878233761f8498b63319b0442dfbb2372200806e9fdbe"
         }
       ],
       "name": "openssl.postinst",
@@ -51809,6 +51997,10 @@
         {
           "alg": "SHA-256",
           "content": "682563c2242106393a53264ec3182a85d9d04921803897e4f1649a49e744f9aa"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8b41951f2df9d94904c406ecf96e862106fcd991104558e14ca5e51ff6b08405d9be7d8bade18018f0d6b41b0ab4f499d13201024ac07421e0993676549451ee"
         }
       ],
       "name": "debian-archive-keyring.postrm",
@@ -51849,6 +52041,10 @@
         {
           "alg": "SHA-256",
           "content": "6b9337e54d3e3873ce868b4515bf047ad5445ba86eddab70e195a050feae15fe"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e66dc92bda50df824609f3f538f3fc313815d2335d0650be765221730ed831868fb0f2498b5c01f97391a1a85d70e259fd85d93859dde38f4223951507a7ac58"
         }
       ],
       "name": "less.prerm",
@@ -51889,6 +52085,10 @@
         {
           "alg": "SHA-256",
           "content": "6d1b5aafa381703582cefe6ba5e4b7b0cfa7f10b0b0a9b299361c4afd5172a21"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "fe6c221fc579eda991934b3a2d0b9d36c29d2c24efda1740c673822cc5ffb0bb7092523a5de056084ac0efabbdee82aafcb3905e2a0c96ad8ab3ea9d55db9a78"
         }
       ],
       "name": "bash.postinst",
@@ -51929,6 +52129,10 @@
         {
           "alg": "SHA-256",
           "content": "735487c6cd61a042922909d41bcde51b1e89dac894d0ea9f589fd3e2af245e5a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4d11ca6139e8a218a50a854162b325acd1db233a77d4ca89c7bd074c4e19369e7aae1d29d7ca6087882fcb888f3a9acd7fdd6a2ea989f0022b8f399b0bd21601"
         }
       ],
       "name": "dirmngr.postrm",
@@ -51969,6 +52173,10 @@
         {
           "alg": "SHA-256",
           "content": "799f93260841676d2eee8f4c132d2613ec6b0a84fd69e67ddaf0dc1689cbc041"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c378606e177ce46e08917889f7a4d512c76e7e3a8d49a0585a8e6179e03415430a01f8052a47a06bdb1e6aeabfc5e209a8013f47df30ecce9ec13e1a0b4f2d9d"
         }
       ],
       "name": "apt.postinst",
@@ -52009,6 +52217,10 @@
         {
           "alg": "SHA-256",
           "content": "7c46509a11137b3504e5e4f4976bd65277894c17d51504e2caad3e4a4e5b0c87"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ec05a129dcd67087ed21272784e943ee6ce3d120562ecfc0de653aa8dd1440c4a203f6f2bbe517b33e81f7300fb275a6f6fcfba534438febede6fa8530d4ce52"
         }
       ],
       "name": "postgresql-common.postinst",
@@ -52049,6 +52261,10 @@
         {
           "alg": "SHA-256",
           "content": "7f6b6affc5b83a6bbe3c620457d13a96671b8482b9389ebfc393548dff92dff5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ba66c0c091f8e48204f2575d2447a5a629c0c69b83a7217931bd84e8a5a9906ad6ae10e85fb720a57c8f246ce070883cb6758c37a3affe99e244c4713dcf7407"
         }
       ],
       "name": "adduser.preinst",
@@ -52089,6 +52305,10 @@
         {
           "alg": "SHA-256",
           "content": "7f90d7fdae7590c8ccbe36e8cca03909441afcf95c3e966b67a8097981b23c52"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "7e603af2b7b42378cfa5c3eb230af5e7803ddc887372eadd95198423ee750c60e25b9989a312f8ee8252422ad57a4d73a00ba4d37552343418ac34c595603cce"
         }
       ],
       "name": "dash.postinst",
@@ -52129,6 +52349,10 @@
         {
           "alg": "SHA-256",
           "content": "811c9041546ccc4bcf8a788a06cb6585c73eeb7572ee334f31f3c8b24d9e2330"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "7e74516c3fb78a7634494a459c6d8429817c5403f65f26c703e54dcbb4a45b89912b46a3d0ca2bafafb5b129c226bf3d3041f692895b0e42631a5b5223671d61"
         }
       ],
       "name": "postgresql-common.preinst",
@@ -52169,6 +52393,10 @@
         {
           "alg": "SHA-256",
           "content": "8489ab1ec595bea8563532bc92c3950447a810d3e30f93163907321beb43d411"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "f12ae7501357a4ffeab35e52fe44ce60a822134fb8622755a8c87781f7c29d4c5f339dc868bc5309e905781d9c0e7d99671aa742cd95ae3443e324f34f9b8647"
         }
       ],
       "name": "tzdata.postrm",
@@ -52209,6 +52437,10 @@
         {
           "alg": "SHA-256",
           "content": "871ed463e124969b584a90a4fd03343af5878f32bc4d831bc7a274110294fe92"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1e0e48bcb4fb7abadf1d00087e77cc92e1d818af8dcffb2ab28538cabe03ca5d9f0258621aa995ffe0b754f4336686faae06e01e2fc65434b86e79625cfa107f"
         }
       ],
       "name": "postgresql-16.postrm",
@@ -52249,6 +52481,10 @@
         {
           "alg": "SHA-256",
           "content": "87c5a9bcde481ad65bb699df2693b69756622e6d0a6592b2f2d5d881b97e0580"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ac953cd14e905c070a0001c99172a3c12421716f982458e74b696352577e68b897f6a5ccd2169efa9f2030223ed7cce5fec0aa96361034e28ac40f82dd80fe80"
         }
       ],
       "name": "libpam-modules:amd64.preinst",
@@ -52289,6 +52525,10 @@
         {
           "alg": "SHA-256",
           "content": "8d4c0e961f582ca7821cd5b81c8ba304a90f2ddfd6efd963f58cf6020eb2198a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "326edbe6c20e316567bc3748196ffc00e7ec0422ed1f4fe36663cb9383e59984cd85384c8a291ef0396d2cb3e3e21e677b5d61f0964a3c978dd900d4295038cc"
         }
       ],
       "name": "bash.prerm",
@@ -52329,6 +52569,10 @@
         {
           "alg": "SHA-256",
           "content": "8eb3b42a48eeaf411b61c854cdba35dcfeefa9c990e41aa7b0520932cc819ab1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "09b4a99da55d4010c67e4db04434c66f580af60352f4ca9b63cdcb903d334e1b566e324f68d363bcaa45c7847e78240ef33a2df59fb8da4fcb2a999a0746eb00"
         }
       ],
       "name": "tzdata.config",
@@ -52369,6 +52613,10 @@
         {
           "alg": "SHA-256",
           "content": "91099512fd520bb4f36f84074cbd6f7406b6cc85c8c2132396dd9b1d6dbf6310"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d611f7d7660dd340eaa757938ed0b8f1e7ff109f6ea025c701f246293cd054a94ef25978766372cd7d8c59e27fccbc07078a6102e9593e18c78d08ea1a12a331"
         }
       ],
       "name": "dash.postrm",
@@ -52409,6 +52657,10 @@
         {
           "alg": "SHA-256",
           "content": "922ade6b23a312e65023349b36e873752b15ff38ae4c0ae461d74451e104f312"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "f6c970e875e8edb5987094d3f2ac5ef92ecffe330f7fd061deef5247df06fb89eb3e2986d63fced9e6aa7e5ebeef70ebd4e628fdd995f35a2c2cb333086a254c"
         }
       ],
       "name": "docker-ensure-initdb.sh",
@@ -52449,6 +52701,10 @@
         {
           "alg": "SHA-256",
           "content": "94506bc8b626670c34c3f328df3615033b8520e4b686e3a9e74814bf0219aee1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "84dcb6063b6229f48b0de5b1c6b3cf4284624f0045618c5e364ff057be695b3b446de786ccb8fad8db8843b806ed72eef36fa488f543f64fed6fcf1916118b75"
         }
       ],
       "name": "readline-common.postinst",
@@ -52489,6 +52745,10 @@
         {
           "alg": "SHA-256",
           "content": "9557a98b0d97868b22fc39bf86c91949b384fb74ad95443014d85b1c71ebac17"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "635da7df8ec9bb616d9f3764c833afc42e8b2276e6541ba655f2a7ff29f56afdab029b094af60765f7d27f1299bc6d69905fd47b2c8616113dbbdbe2fa575df9"
         }
       ],
       "name": "mawk.prerm",
@@ -52529,6 +52789,10 @@
         {
           "alg": "SHA-256",
           "content": "964a417b9c330f80213fe8aebb1f44eaea307203962aecb0de493742583bb454"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8421523f2d2a8eb6d1ffe2e2f732410108008bb46de282c2d2fbe66cee067e5681bee5e1668e681097189da7b70bb07bac48683ea2c847ffe0a9895e4cc45f7e"
         }
       ],
       "name": "libc6:amd64.preinst",
@@ -52569,6 +52833,10 @@
         {
           "alg": "SHA-256",
           "content": "9771057d64c74e62068f4bd72a9dfc74a802d6ee98ecf6f54f74ba1acd138787"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "163d0568debf592f47b7789432c24241d58ee4b848a4dbe802e1123a6b81b28dc24d4a0394c474d080653ff7427ca2422ef73caadcb2d59118f49220222239f7"
         }
       ],
       "name": "pinentry-curses.postinst",
@@ -52609,6 +52877,10 @@
         {
           "alg": "SHA-256",
           "content": "9c440299ae04a0a79d55b8bf03307036d890a40979d2fb698073c9050d4b20a5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "bc170cc10d9b905a791f20afb7b9ec7c9bf38d050a640f3bf3cf455583eb7405b19a3df41287d8c6a63e06c5918fb5beaf97952bde1584b391f11ce05305ddd2"
         }
       ],
       "name": "docker-entrypoint.sh",
@@ -52649,6 +52921,10 @@
         {
           "alg": "SHA-256",
           "content": "9e7ee82a94e72f21088b113d57fc0f777b9375adab97a1ee75d98882046cf6bd"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ddf31c01c3c4502ed605c4924c746f802a61dab0b9782dc12404dd32c29a231a9d21b9e2bc7c4f50b1a3b07f96b3bfd14a9ffca74443cbec083eac21c30fa62d"
         }
       ],
       "name": "locales.postrm",
@@ -52689,6 +52965,10 @@
         {
           "alg": "SHA-256",
           "content": "a197e5454f724a5c58fa01c62caa1c2ecac941c4a50006ff2a55f239a97bdfc4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "8d4fe6cf89489807969e06967187f90bcd45b54166a502f8ef29c6ecf806c90c008b741ae71269ef329de3f74fbd460bbb1d69685840c96086284cd97b53bdf8"
         }
       ],
       "name": "postgresql-16.postinst",
@@ -52729,6 +53009,10 @@
         {
           "alg": "SHA-256",
           "content": "a33a1e6ef5a22e63a66e42853fc0bcff3107b4653d7b5cea891354a5f28db6c4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "60fefc47cf366f5bf60c924778fe958ca44ead69ad1a3eecd5398d52106a6ef716240507157e86ea0be3a4c2a815e41df7d3923db00874c62d863fc6af758bc0"
         }
       ],
       "name": "less.postinst",
@@ -52769,6 +53053,10 @@
         {
           "alg": "SHA-256",
           "content": "a36e7b7df91bdd67023323d8a7194ed18765dc4ff86fead0702de9e75db0330f"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "47ce65eb8b7fdc50e5a63aa2b40cba2642067cababfa5fc2cb1fca440411da8f668f2e48e52a510eb4190d763be3b28dddbdfa667d1aa36aa8bd504ff1a8a8dd"
         }
       ],
       "name": "debianutils.postrm",
@@ -52809,6 +53097,10 @@
         {
           "alg": "SHA-256",
           "content": "a5f4a07edfb37614c3a643f8413ed15bc9bfe321681964fc94726a82391d5841"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2b109de31e38d03be3eeea0cad7ad0db45ece4481e577b3556c1743da6a3964fd93aa47ea4a75ea7903ad48a3ecbf388bd6fbdda2bfde0dc61047a9b856c774f"
         }
       ],
       "name": "xz-utils.postinst",
@@ -52849,6 +53141,10 @@
         {
           "alg": "SHA-256",
           "content": "a8007a3c0d266dcecef6b554083ac437871aee4f3c971c3d412cc9b71d518601"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e71d421214fd553f3e9de9ec3c22ed228f975fe57c0eb5df08e442a6d93c5b6832d5af7b56e0b83066a4cf03056f259d5185e9ef83a0d8900f604dfa9a12e9df"
         }
       ],
       "name": "apt.preinst",
@@ -52889,6 +53185,10 @@
         {
           "alg": "SHA-256",
           "content": "abe587408235bf70e018ab0002a822bb7d50bbbd365ac44cbf874bae8647e796"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "aa886c182ea8f14a5e7bc7812915434ce0adddbb7d9434477817cdc8b0a8254a60322b1c165a849ffa827b805af872ad04570a29c8680e73eb4fac3d4c6eacf6"
         }
       ],
       "name": "debianutils.prerm",
@@ -52929,6 +53229,10 @@
         {
           "alg": "SHA-256",
           "content": "acdd7ead3d3eac762f1bd0ac0b4fd0c75a322948749ffc7a3722896864046f2e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c058a10f434ea788ff9d15e48cbf5402e2117ccc002104d0f836680af7d8a549c3c35cc035244c5b072b1ace59e0c83a483c22924f43fb2ab83bb3e98bf117ad"
         }
       ],
       "name": "postgresql-16.preinst",
@@ -52969,6 +53273,10 @@
         {
           "alg": "SHA-256",
           "content": "b5e3b3e647c5159fa901bd5e2f5366f1e424d3e3323d862eb7303a4523e03f73"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "69757b8f4cdba16813b03584c7e0070871e0b1cebb1d02127b468baa02de99cba6ca6f2a81576b5ee7ef9d6a1e3b40492f3e429fd19b39f9296de79fc8e10e21"
         }
       ],
       "name": "pinentry-curses.prerm",
@@ -53009,6 +53317,10 @@
         {
           "alg": "SHA-256",
           "content": "b6a6ee46fff116770120ec86c39a1c2bdf3485699d4213c47596327d57a65d0a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b75902b1ff28965f2c23e4b01070973af7d2dd0e3a7e98ffe23809d8d441528710ee470c8cbce5b98735643fef302f4e6dadb750aa18cf60bbfc7b63d9947bc2"
         }
       ],
       "name": "login.defs.postinst",
@@ -53049,6 +53361,10 @@
         {
           "alg": "SHA-256",
           "content": "b77a17632d781d99dbdd0eb0f02ace85edf60132d6c3ee735533ef382b83e898"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e6ef1628a16e30d67b5409618c4066746e6e7c3fad5f600d02d2bcc8aebb0343b1d87e34b528f2d190323d740843ef877fb22093ea5e72c0a80e575ef717828b"
         }
       ],
       "name": "postgresql-common.config",
@@ -53089,6 +53405,10 @@
         {
           "alg": "SHA-256",
           "content": "b7d5dc9b8698213c89195927892084d9dfd3a21f459d9ac30928ccfde7903f4c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "df888c2fc8e4de2d97ce7229e371d3386e98fd6a7aa50c0d09b991365789b42fed8084ca7d034cc9672af0dec176a310b8606da35a739ef6d8b1984d997d8a11"
         }
       ],
       "name": "apt.prerm",
@@ -53129,6 +53449,10 @@
         {
           "alg": "SHA-256",
           "content": "b8c7ef3c7310264e0c7d37728d6328aa0bab95534b38058b64c2d3d30180aeee"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1d363f0bea1148124329893878218cc4a0227fd0aa2d12047945e52ac6a7b883666a02a0358d36ee4417b11c6b89a6cdb72efa937c90642c9ea4870c78355504"
         }
       ],
       "name": "gpg.postinst",
@@ -53169,6 +53493,10 @@
         {
           "alg": "SHA-256",
           "content": "b8ccd8524c389b644c072df2e66b376ec243c8c9159b9b6be66136f94be9a687"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "183cdf95df07b814cdd1d694e5b76435314dd006cce3df0085126bcfe003021963b12a584def4f6bde041858b4bc26f578b090ed4e691f7f6836c23bc17ea38c"
         }
       ],
       "name": "libgcrypt20:amd64.postinst",
@@ -53209,6 +53537,10 @@
         {
           "alg": "SHA-256",
           "content": "bc0642a144204182b6a437947679bdbe86c62febc44700aec5a27a4d43a49727"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "667fa69ade3af5ce582d43d76273d2b8e05c9ab9f858ba328e3458393f55ae6a887a1b0e66e654736965d5d72f7556548393e7e56ede99fd05153108420fa500"
         }
       ],
       "name": "libpam-runtime.prerm",
@@ -53249,6 +53581,10 @@
         {
           "alg": "SHA-256",
           "content": "be4d3d37ee6abd9f99c8eddd0c20e012aaffbdd984fbbc3ed6322adbd32a93f2"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ef87d501154e9bbf20efd60de0915e82ed09524152ede4aff44a9bee47ebd5211c162c2782dbcaed8e3a711ab2a47fdd0e37d626b1d10a5214e4fb54241b2464"
         }
       ],
       "name": "libstdc++6:amd64.prerm",
@@ -53289,6 +53625,10 @@
         {
           "alg": "SHA-256",
           "content": "c0d36c8ab48f121e21895ce5b23d7bc2c2c77d10aa7f91d405a64b0306f0e035"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "45376df45c4ad2c91697c53e2eb79bbb4e44a776bbee365eb71668f203e245f1f14f0ec94d5b7925790bd6f1900b54130ffcec29fcd27bde38d457b9b0b1ce5e"
         }
       ],
       "name": "libgssapi-krb5-2:amd64.postrm",
@@ -53329,6 +53669,10 @@
         {
           "alg": "SHA-256",
           "content": "c3afcbe1aa12e56b62955e75bbf432f21446c4901e66f19468f68351791b08be"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "a2bb6e28ae452d0e5c48b685a0559109fd5fdf843a0116c85298fd0d302e85dde3bbbf77148db05fcff56531577e694b5f7b99712e97f84e2ad5e070140782d4"
         }
       ],
       "name": "base-files.postinst",
@@ -53369,6 +53713,10 @@
         {
           "alg": "SHA-256",
           "content": "c58d2634c82e1f30f8272346f22132c5ba72ce90e0fad9211688821e992a98e4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ce731ad2a5fc32e42deaa778f4cdd69ff29c270a04690b6c2ab23cbd6c6c76791e8215a4b492874e88b56333f0afbcc9e0432de419bd8665f4577ad1c12c76bf"
         }
       ],
       "name": "libreadline8t64:amd64.postrm",
@@ -53409,6 +53757,10 @@
         {
           "alg": "SHA-256",
           "content": "c597d6a5870d5408fa83bd2aa659b741f68c3e8b75046345dab45b7c871c4834"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "cff6bdee6dc3f48cd013cba33b44c7aedb89edf8728312be7279a6a191f53892a3e20b9a1d27477ae3895c7e14dae601c701c74175105b324b6fecd2804cffc7"
         }
       ],
       "name": "locales.config",
@@ -53449,6 +53801,10 @@
         {
           "alg": "SHA-256",
           "content": "c72b2f152d56cae58b8f39efe22e6f0d85d676c4ac3060f40cfe0c463f1f8d94"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "0de3d54b8048d9924c2d92f06daea55dc3834ca2492ea398dde21204aab3346bf1fc2df1b1e14f55e6f219352e7fdba3bcd12c76082f0c5c967f334c1e8a8508"
         }
       ],
       "name": "less.preinst",
@@ -53489,6 +53845,10 @@
         {
           "alg": "SHA-256",
           "content": "c731f0c0da75870e0454a597124dede134fd4b1dde145586c62142205c819829"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "62373c572210c8edf78e38dd0bdc47a99b57486fe9de9786762eaeaec1fc767298e60096ab146b56cecf27f67c7749deb9fa7af8bb3cc4f4dbe7f92fbab5569f"
         }
       ],
       "name": "libpam-modules:amd64.postrm",
@@ -53529,6 +53889,10 @@
         {
           "alg": "SHA-256",
           "content": "cc68ada3c2373196f47756341237d59b7dc6929627adeaeaf4ac5ba39349cc37"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "81f09cedb9d813fcc9c8438a7a9b9a80dcca26fb30130e1fa6c594e1f9ba84afa79c9c64f156861f4078bd5f4268ff44f85297c51e457d91b1b463a96de375c8"
         }
       ],
       "name": "debian-archive-keyring.postinst",
@@ -53569,6 +53933,10 @@
         {
           "alg": "SHA-256",
           "content": "cddcb049fa57988f1be16035569af310a7f9cb6bc401dd9c732ee01d956f97d8"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2d42af73a22053989a3cbf5efe7fa4cef3ce74c56e43fdfa06c265f446c23b4eb667ec002edf6affb9de9a4e7d19a5c8f5fa045713bacc529fd6f8d5e29a4fa6"
         }
       ],
       "name": "gzip.postinst",
@@ -53609,6 +53977,10 @@
         {
           "alg": "SHA-256",
           "content": "cebad2b86e1823e6c3cc40d3eae6e4a4dad67177b7c3a47bb5b1fa7df3ba4337"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c2a17bba3368b49b3c59a3de6df698cfd329f4ae324ec4b4a582c76e28f150de15fd54dd63ae9b6aaadbefd349f5aa3db09774e0ec3aecdd7b0124799913df6b"
         }
       ],
       "name": "perl.postinst",
@@ -53649,6 +54021,10 @@
         {
           "alg": "SHA-256",
           "content": "cfc40bf63157eb7882d14fdb42c6c056872212da63a3ea78d17ffd2679ead51e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ccbdbe97bb3f3439af25e0c8640fcd7039b394add0df72d003bf3c87891c0212ce3030d2bec074a2cc26adc2de4f5876e2901d147c7bdae55be3881dd14b9558"
         }
       ],
       "name": "postgresql-client-common.postrm",
@@ -53689,6 +54065,10 @@
         {
           "alg": "SHA-256",
           "content": "d12ce1c34fbc5460fd38659e871fb0018db5f6114d4a7ef4556b017c823c61b4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "309fb676dfd82820c90ec1a17d357f6235d7cd12067b58c42bbb2a7e9b854bacf9a31add0415759a6ebf3865e6c03593c5108bf9238b60bf98ee538b4482e7ec"
         }
       ],
       "name": "libselinux1:amd64.postinst",
@@ -53729,6 +54109,10 @@
         {
           "alg": "SHA-256",
           "content": "d15926d4a2130c02b368e2a609fbeb563455355e717007937e36893f88668eff"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "6091b858768acd615f51cfab2e03f2f01b60f37a47c39d00b23b4ee8902acb6d387d1245b2aa6345314e94517849d316d1de4717a4c63118952ca6e0ea1dcaa9"
         }
       ],
       "name": "debianutils.postinst",
@@ -53769,6 +54153,10 @@
         {
           "alg": "SHA-256",
           "content": "d1f0bc11c0d56785e2ed7fbfbbd24c66bfda4b42c6d4d05aff1305a571cc8d20"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ba72a9ef9a935f36cb3a18f0f6f5990e200b7c9dc80413c9c4c5dcd6734b222b3d74979a22097bf76876953a5e38d608dae37968812bf0863fdfbac62a3cad4a"
         }
       ],
       "name": "ucf.postrm",
@@ -53809,6 +54197,10 @@
         {
           "alg": "SHA-256",
           "content": "d35b4f411365be0694d8f423077c8d0f857739d64bc459c7c213ee922213b680"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c4750f5a136474f9e4082bcf8922f2ccd6f4cbe88ef7ef671e847622cd62f4a9f7903b9a99d19354c3405d4ed139e550091432a499e7ffc6f215aa7cae76f85a"
         }
       ],
       "name": "ucf.postinst",
@@ -53849,6 +54241,10 @@
         {
           "alg": "SHA-256",
           "content": "d5ffa198cd5179281833da9ac72160c45c979644c111e90f9062ed7b4aa9fdd3"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ad7af6d26d5a53cf9d976c13d79aacb4d2bf73ae5a9316008736f87766c757663b09cad8e222ed02e6e5aa9d7f2cec752555294213b0c33368834363eb9ed4d7"
         }
       ],
       "name": "login.postinst",
@@ -53889,6 +54285,10 @@
         {
           "alg": "SHA-256",
           "content": "d772cad158818805843cc24d0c7d2753886f774efc9e52f57e603dfcdca2ff9b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "138ad347981eccabe59bc8813e07165cc51d71a95361ec481d41a60c2271c791f909705455120b4690b3a430491a6ae736d91d0ce737c3a4f4595fc810d5122c"
         }
       ],
       "name": "libpam-modules-bin.postinst",
@@ -53929,6 +54329,10 @@
         {
           "alg": "SHA-256",
           "content": "d781477cac1b221378593aaacc180228b91cc8e17196a6f898e141b48dbd3109"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "54eadae2531023697479ed3be00931ffc355d5e7e6330f6a0c41651cbca2b8e21ab234ab9d56730c56e89985581dfaf994443170f737a646d5ebc4f04d0bf373"
         }
       ],
       "name": "util-linux.postinst",
@@ -53969,6 +54373,10 @@
         {
           "alg": "SHA-256",
           "content": "d911893b23b52a371e843a621a27d49060f0aefdc07c8cb43ef77563a84fbd5b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4a975799c3a51f345c1085147f7ec93f778ce8822c8b74d450f6795a77b443946dca8d29cd0bc2f22a0b08407d4ac0d1b5bd10000d3dcb78ab9dade7e5bf9361"
         }
       ],
       "name": "libc6:amd64.postrm",
@@ -54009,6 +54417,10 @@
         {
           "alg": "SHA-256",
           "content": "dbca5850b8a06014e88ecf7b5c6441c0065d5383350c92fcaf6bb6842dadffdb"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4b93befbd25e74ac3d1d951a539d466f695e63f70d4ff7e9c016b134981cf192c97ab8f6192fb42adc04ce17bf311f9d040d9509fd4e833faff591d9e31586d4"
         }
       ],
       "name": "passwd.postrm",
@@ -54049,6 +54461,10 @@
         {
           "alg": "SHA-256",
           "content": "ddf77f362eeeb9720f05fa59cc2583aeda90a25ec721dd6807e0eda568ce84d1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "b89b48acb4a847f85b8375cdce350281d535eec1a8892c22a4473cd11cb691d8b0e281692137c30732081abd87f56a86df32026b0d11957ec296e15c0ae79b6f"
         }
       ],
       "name": "libpam-modules:amd64.postinst",
@@ -54089,6 +54505,10 @@
         {
           "alg": "SHA-256",
           "content": "de3fa1115a52ea8e0017f65b767176146e35585e050581adcef95aab495d648c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "077f6f5689fd0ed6dbe79fb9b4773eb3f6bf9d983ab0e1db0fc72bec21980fedb702bd6cd7f0122e0be68c0a4c93889c18c298241ae82c1b8bf3c7f0852fbf99"
         }
       ],
       "name": "tar.prerm",
@@ -54129,6 +54549,10 @@
         {
           "alg": "SHA-256",
           "content": "df5d1ba9ea9787e230eee0a0a8feaee02265cc30485b6bd9f6828bbedb4eb401"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2aab9bee3f85773fabae00f19dd15d751881abfba6a863635cac728eb91ead8814e48bf8533f7f7e09a5cb9ed57e02a2fb0658472eb9bde472a8ebc867b603c8"
         }
       ],
       "name": "libpam-runtime.postinst",
@@ -54169,6 +54593,10 @@
         {
           "alg": "SHA-256",
           "content": "e243f1768626aff1c90bbe5f30fad907b737d7a02547175d2dc309e54c0658ae"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d8f49ea52deccd56d3ddcd63684db2306a84f2f9081147ab00c99fa6539b557f3b1235c04bc90951a510730cb1a22d2d05b08358d18993e55db8710ed675bc84"
         }
       ],
       "name": "dpkg.postrm",
@@ -54209,6 +54637,10 @@
         {
           "alg": "SHA-256",
           "content": "e4281cab5316aa28177447f8c8c5ee6e17cfdcad3edca77c81fc77670fe0a5f4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ceb3a00ffe60514276c88ceb3de9d3ba282b2ae2112f631faf703b6bf1ad415425a843cf6e24aa0b1a3c2b3c5e66b6c903739eb067fd6fed6930dec99b179e15"
         }
       ],
       "name": "libgssapi-krb5-2:amd64.postinst",
@@ -54249,6 +54681,10 @@
         {
           "alg": "SHA-256",
           "content": "e5753add164e23189bdc54746c37908c380a877dc80340d443c7105d7a4582ca"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1c3c4e69e786b7e40c8a39fdf498ce9b337e27e45d2b5dcd6165ed8773bdf184a7433d2f75e18844d1a3830cdd7417a16c01870c2e07d9bf21b0b23d4de74f34"
         }
       ],
       "name": "dirmngr.preinst",
@@ -54289,6 +54725,10 @@
         {
           "alg": "SHA-256",
           "content": "e593a5b0e3be354a3c0c0c0b5905de242da960e50bc0bb6d8f128247f125088a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "69afead0bdae3098d3d4dabec1541a5e3fb2592d1c71dcd85990653ef79dd93f906115eb3c5191cecf033661d8e06117469dbcd1604322edf17a2bed12ebe151"
         }
       ],
       "name": "base-files.preinst",
@@ -54329,6 +54769,10 @@
         {
           "alg": "SHA-256",
           "content": "e680124703855fe46a60a2e48c0a130147380bd278d19c020429c293ffbcc467"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c828122f24a7e0a406f4efc738394b5c16ba428eb8336a93e27006ccceaca573a80d08b349e51a5a96a9d6e56130f30672a604a05617dc7308ba739a237e850f"
         }
       ],
       "name": "procps.postrm",
@@ -54369,6 +54813,10 @@
         {
           "alg": "SHA-256",
           "content": "e8f835625839bd2403fd46b7707dd84caab180dfce1fd2fc04883050d84f16b0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "30dfb9f98e9704cff18a700ecd418f4e408c0fc7ad52eceddb9436eac01c62b89df5e290bdc44bc9e895943a9c5906d8cda3ed4bd49bae4723ed8a6d546a7013"
         }
       ],
       "name": "bash.postrm",
@@ -54409,6 +54857,10 @@
         {
           "alg": "SHA-256",
           "content": "e91259e40c51b1dfb94d9a49eb58d6808096f291bc238c9da1e901f55639106d"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "34eebf814204e868059d7a428e78bea6d22cdd11a9a084662ea83215b0a8b12f482bc8987fb11419f06933aa367f5fde83da2567edf33db557e80c61f3ed5fb4"
         }
       ],
       "name": "debconf.config",
@@ -54449,6 +54901,10 @@
         {
           "alg": "SHA-256",
           "content": "e917d60a2b71383d56d7fec793bf2a40912d4dc7ec45bcdf35aa09f9b0061ccf"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "935105de8189286b92b326dedb1fc5d018b3953a5a6afdd8e1155926cc48aa92239aa3f0f4313554eaff5c41c7ccccd60a004634a020774bf0658259e9759839"
         }
       ],
       "name": "adduser.postrm",
@@ -54489,6 +54945,10 @@
         {
           "alg": "SHA-256",
           "content": "f1a8b21d03cb61a1d02630d8337bfcc8c98c4115a714115188145510bfe2864a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "0a1a177a242b3fb8623a6ed02ba1321f5526b7e157f600e5424a8e33384c1339c07c50d4174443bab74d9f52bcd8ff4576815b63f679252c07b672aecec4e391"
         }
       ],
       "name": "util-linux.prerm",
@@ -54529,6 +54989,10 @@
         {
           "alg": "SHA-256",
           "content": "f1f034ca93a9e934b934239acb18d12904d1a20c5b5dd74730af30dbd480585c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4e4a5cb94f77435474c161054deee6993454d9e3cd8b43a6c013f95414dcbb529f31eba80c4d18640fb74ba67a0251e861ad422bcb780f70ec944e959ee65bb1"
         }
       ],
       "name": "netbase.postinst",
@@ -54569,6 +55033,10 @@
         {
           "alg": "SHA-256",
           "content": "fb86279f76be5e22763d7ba668f09da8b608af3eb86a04ea5cae24ce550f30e1"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "f8f46187a3cfe82d98276fbe41e6d51618536cd5750d72f659f2a30f7f7a05b8f7cb5efcc7f76d3c318048aa2d402318577f97371ebc17677e67962b0f27b2d0"
         }
       ],
       "name": "gpg-agent.postrm",
@@ -54609,6 +55077,10 @@
         {
           "alg": "SHA-256",
           "content": "ff2a3a7a0e74ceac331ca5ad22e7ef57c974a7b891a9b1e7f3def4377ec6f1b5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c175088a5aff66711d3e78e239261a96906cfcc27907c2027c8f9d0b4fbd4ba97d07397605e49c5132df76b67876d7518f6b9124c1451458cd80c37652fd7e8e"
         }
       ],
       "name": "libc6:amd64.postinst",
@@ -54649,6 +55121,10 @@
         {
           "alg": "SHA-256",
           "content": "ffcc26291abed7e717f33b407a67915857bbb4d5b33302008f5e457544df2838"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1edccf0840ebf411d870ce63fb922e02d979ceb31e47d67be034c5ba4bbf372025a752db44578048344487dfc933aceceae34c0340bbc2a73250adf6b350b507"
         }
       ],
       "name": "ssl-cert.postrm",

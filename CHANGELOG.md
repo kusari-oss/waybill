@@ -9,6 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **SHA-512 for every file waybill hashes, and BSI TR-03183-2's placement on request (#1905, #1906; spec 1712).** Measured on the ROCm SDK (gfx1150 7.14.0a20260612):
+  - **SHA-512:** every file waybill hashes itself carries SHA-512 beside SHA-256, from the same read: file-level binaries, GPU device code, static libraries, archives, file-tier files, package files on disk (`.whl`, `.deb`, `.jar`, …) and Pants shell scripts. BSI TR-03183-2 §5.2.2 requires the SHA-512 of each deployable file. On the SDK, 2,796 of 2,796 file components carry it in all three formats, each re-checked against its file. `--no-hashes` removes it. Invariant I17 now also requires one SHA-512 per `file-sha256` component, the same in every format.
+  - **`sbom scan --profile bsi-tr-03183`** (`WAYBILL_PROFILE`) writes the TR's §8.2 placement:
+    - CycloneDX: a `distribution` external reference carrying the SHA-512, plus `bsi:component:filename`. Its `url` is the file's path relative to the scan root, because the schema requires a `url` that the TR's example omits.
+    - SPDX 3: a `hasDistributionArtifact` `software_File` for each file-level package.
+    - SPDX 2.3: nothing further; the TR does not map it.
+
+    New row C262 `waybill:profile` records the profile. It does not claim conformance: delivered executable files that are not components (#1926) and the TR's file properties (#1907) are still missing.
+  - **Cost:** documents grow 3.0% to 3.9% without the profile. With it, CycloneDX grows a further 7.5% and SPDX 3 14.5%. Computing SHA-512 adds 20.8 s of user CPU (12.4 s user + sys) and 8.9 s of wall time to a 43 s scan of 11.92 GiB.
+
 - **Binary hashes in the hash fields, and CMake's other version-file spellings (#1904, #1919; spec 1711).** Measured on the ROCm SDK (gfx1150 7.14.0a20260612):
   - **Hashes:** every file-level binary component (ELF, Mach-O, PE, GPU code objects, offload bundles, LLVM bitcode) carries the SHA-256 its package URL names in CycloneDX `hashes`, SPDX 2.3 `checksums` and SPDX 3 `verifiedUsing`. Before, 1,868 of 2,692 had it only in the package URL. Nothing is re-hashed. The CISA rows 12–13 recipes now print the share of components with a hash, and new corpus invariant I17 checks that every `file-sha256` component carries exactly that digest. Corpus: one ELF in `image-postgres16` gains its hash; nothing else changes.
   - **CMake version files:** all four names CMake's `find_package` reads are read, exact case, `<config>-version.cmake` first when both exist for one config (measured with CMake 4.5.1). A version file a config `include()`s literally from its own directory is read too, and marked with new row C261 `waybill:cmake-version-included-by`, since CMake's version selection never reads it. Spec 1710's guard now needs a CMake version record, not a file named `*version.cmake`. On the SDK: `mxdatagenerator@0.1.0` and `rocprofiler-systems@1.7.0`; 24 rocprofiler-systems products move from the TheRock submodule component to the new record by their compiled source paths.

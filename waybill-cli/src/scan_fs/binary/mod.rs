@@ -1729,7 +1729,8 @@ struct ResolvedLink {
 /// (spec 1712, one read), and spec 1710's path finding (with a lookup).
 type HashedLibrary = (std::io::Result<entry::FileDigests>, Option<embedded_paths::EmbeddedPathFinding>);
 
-/// Spec 1709 (#1916): the SHA-256 of each file, streamed, on up to eight
+/// Spec 1709 (#1916): the SHA-256 of each file (spec 1712: and its SHA-512,
+/// from the same read), streamed, on up to eight
 /// threads, in `paths`' order. Spec 1710 (research R4): with `lookup`, the
 /// same worker also reads the file's member string region and extracts its
 /// paths, so each file is opened once.

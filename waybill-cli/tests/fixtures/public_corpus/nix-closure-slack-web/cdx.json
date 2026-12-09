@@ -72622,6 +72622,10 @@
         {
           "alg": "SHA-256",
           "content": "323d7f61950a565a24aa5f11b13f733969c8719345191cd3816acaf2715033aa"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "9bcc7c0a13c1db676d9e9f609f996794e35da35c2a6a04261bd75d0b55dcad3e4a326cc586981a7ff1867891ca82b2e3a7d79bb8adcea44e9bd31d3c12b18b95"
         }
       ],
       "name": "release.sh",
@@ -72662,6 +72666,10 @@
         {
           "alg": "SHA-256",
           "content": "4c96be2d3b56190ee61508678eb512af869d4d6ce40baf6cbf2379077ad68b13"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c83e8f6200a39914a9479a0fecf88189a4e50a972dc46c78d6d8c83ecb63716c54bfb7d2596f8cdec391299299a2a7f9b9911730c65efbe2bf639b7447958dd8"
         }
       ],
       "name": "sanitize.jq",
@@ -72702,6 +72710,10 @@
         {
           "alg": "SHA-256",
           "content": "743b77cac74743aa557c354fe196bf2f7fff1cb254c7d3fb5edf7ec3719bd78b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "fca0b6663e7b130c5197ad4da10ae077bc7b97e0d2eb03042ec38a6ddd55f85bfcfce2ed2b92a90df9349be85974275114a73e10d21d42cfa675c89503532661"
         }
       ],
       "name": "update-golden.sh",

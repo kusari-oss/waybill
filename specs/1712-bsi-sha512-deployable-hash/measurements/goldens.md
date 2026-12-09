@@ -58,3 +58,15 @@ This spec's own baselines were regenerated after US2 and compared with the base-
   All as predicted.
 - **Schema validation:** profile output validates against CycloneDX 1.6 and 1.7 and passes `spdx3-validate` (the validator is installed; the skip marker did not print).
 - **Manual check** on a mixed tree (a library, a static library, a `.whl` and a file-tier file): the artifact walker's `pkg:pypi` component is placed as a package (R14). Its SPDX 3 file is named by the wheel, and its CycloneDX `url` is `dist/waybill_fixture-1.0.0-py3-none-any.whl`.
+
+## Corpus (T021, SC-004, SC-005)
+
+Run `48422149207` (`public-corpus.yml`, `regen_goldens=true`), `scanned commit: c43139eddffe0ea69db1c39dfb570e53456f2007`, the branch head. Artifact `corpus-goldens-regen`: 88 files (28 targets × 3 formats, 2 `recall-truth.json`, 1 README).
+
+- **49 files byte-identical:** the 15 targets without file components (45 documents), the two `recall-truth.json` and the README.
+- **39 files changed:** the 13 predicted targets × 3 formats. With every SHA-512 removed, each equals the committed golden, and each gained exactly the predicted count: `image-postgres16` 119, `haskell-language-server` 29, `maven-guice` 13, `nix-closure-slacklinker` 7, `rust-ripgrep` 7, `nix-closure-slack-web` 3, `haskell-aeson` 2, `pants-example-golang` 2, and 1 each for `go-opentelemetry`, `npm-express`, `pants-example-django`, `pants-example-jvm` and `pants-example-python`. 187 per format. 0 mismatches.
+- The 39 were committed. The I17 golden matrix then passes on `image-postgres16` (`corpus_harness_self_tests`: 179 of 179).
+
+**Schema validation.** `public-corpus.yml` does not validate schemas, so this was done by hand:
+- **CycloneDX:** the 13 changed goldens were checked against the official CycloneDX 1.6 schema, with the real `spdx.schema.json`. 12 are valid. `image-postgres16` fails 5 `licenses` `oneOf` checks, because it uses the license ids `SMAIL-GPL` and `Artistic-dist`, which are absent from CycloneDX 1.6's bundled SPDX license list (1.7's has them). **This predates the spec:** the golden at the base `df5ecc20` fails the same 5. The test suite's validator (`tests/common/cdx_schema.rs`) stubs `spdx.schema.json`, so it cannot see this. Not fixed here; reported.
+- **SPDX 3:** `spdx3-validate` 0.0.5 on the 13 changed SPDX 3 goldens. Result below.

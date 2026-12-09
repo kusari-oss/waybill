@@ -363,6 +363,34 @@ Two additions surfaced by the ipk-reader Yocto-fixes milestone:
 
 **(b) `waybill:arch-source`** — NEW property. Three closed-enum values indicating where the PURL `?arch=` qualifier came from: `"control-file"` (extracted from the ipk's control-file `Architecture:` field — authoritative; emitted on the ar-format primary path only, NOT on the legacy gzip-tar path per SC-005 byte-identity guarantee), `"parent-directory"` (extracted from the ipk's parent directory name via FR-010 suffix-match gate — the Yocto convention), `"filename-heuristic"` (extracted from the filename's last `_`-delimited segment via legacy rsplit — lowest confidence, used when neither authoritative source is available). Native-field audit per Constitution Principle V: no CDX / SPDX 2.3 / SPDX 3 native construct carries "which extraction layer supplied a PURL qualifier value." This is a waybill-specific transparency signal that lets SBOM consumers filter for high-confidence arch emissions vs low-confidence salvage-path emissions when auditing Yocto-scanned SBOMs. Wire shape: `properties[].name = "waybill:arch-source"`, `properties[].value ∈ {"control-file", "parent-directory", "filename-heuristic"}`.
 
+## BSI TR-03183-2 profile (spec 1712)
+
+BSI TR-03183-2 v2.1.0 (2025-08-20) §5.2.2 Table 3 requires, for each component that is an executable or archive file, the SHA-512 of the deployable file. §8.2 Table 9 maps where it goes. waybill follows that mapping, because it is the guideline's own (Principle V: no `waybill:` row is added for it).
+
+**Always, without the profile (#1905):** every file waybill hashes itself carries SHA-512 beside SHA-256, both computed from one read: file-level binaries, device code, static libraries, archives, file-tier files, package files on disk (`.whl`, `.deb`, `.jar`, …) and Pants shell scripts. In CycloneDX it is `hashes[]` `SHA-512`, in SPDX 2.3 `checksums[]` `SHA512`, in SPDX 3 `verifiedUsing[]` `sha512`. `--no-hashes` removes it with the rest.
+
+**With `sbom scan --profile bsi-tr-03183` (`WAYBILL_PROFILE`, #1906):** each component with a deployable file (file-level binaries, static libraries, archives, file-tier files, packages identified from a package file) also carries:
+
+| Format | Placement |
+|---|---|
+| CycloneDX 1.6 / 1.7 | `externalReferences[]` entry `{"type": "distribution", "url": <path>, "hashes": [{"alg": "SHA-512", …}]}`, and property `bsi:component:filename` (the path's last segment). |
+| SPDX 3.0.1 | the package is `from` of a `Relationship` `hasDistributionArtifact`, `completeness: complete`, whose `to` is a `software_File` with `name` (the filename) and `verifiedUsing` (SHA-256 and SHA-512). A file-tier component is already a `software_File` and gets none. |
+| SPDX 2.3 | nothing further: the TR maps no SPDX 2 field (its minimum is SPDX 3.0.1). |
+
+The document records the profile as C262 `waybill:profile`.
+
+- **`url` deviates from the TR's example.** The TR's example omits `url`, but `externalReference` requires it in the CycloneDX 1.6 and 1.7 schemas, so copying the example would give an invalid document. waybill writes the file's path relative to the scan root, `/`-separated, with characters an IRI forbids percent-encoded. A relative reference is a valid `iri-reference`. An archive member keeps `<archive>!/<member>`. waybill knows where the file is, not where it is downloaded from.
+- **Which path:** a component standing for several copies or links (spec 1681, 1709) uses the first of its sorted source paths. CycloneDX and SPDX 3 use the same one.
+- **Other `distribution` references:** references a reader already wrote (A11: a lockfile's registry URL, a deps.dev link) are kept as they are. The profile's own carries a SHA-512.
+- **`--no-hashes` with the profile:** the reference keeps its `url` and loses `hashes`, `bsi:component:filename` stays, and the SPDX 3 file keeps its `name` without `verifiedUsing`.
+
+**Not delivered by the profile.** C262 says the profile was requested, not that the document conforms:
+- delivered executable files that are not components, interpreted code among them (#1926);
+- the TR's executable, archive and structured properties (#1907);
+- registry artifacts in source trees, whose SHA-512 exists only where a lockfile records it (#1908).
+
+Installed OS packages and lockfile packages have no deployable file on disk (TR §3.2.2: a logical component addresses no hash), so they are not given one.
+
 ## Maintenance contract
 
 This map MUST be updated in lockstep with any change that adds a new waybill property, new external reference, new evidence type, or new ecosystem. A CI check enforces 100% row coverage by scanning the existing CDX output for distinct property names and asserting each has a row here.

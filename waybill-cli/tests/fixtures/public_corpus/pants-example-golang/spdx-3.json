@@ -155,6 +155,11 @@
           "algorithm": "sha256",
           "hashValue": "5ba4768ee4a229d8c3c1b57e4e713dc890876c28113f76abd88ad079dc25cf62",
           "type": "Hash"
+        },
+        {
+          "algorithm": "sha512",
+          "hashValue": "211904ad64af69755fb8d19b9027816c971d16487f84ba4057c9bca83d2f51e948ed1cccaccbf6704dc7a465ee87623c5b18abf955e887745e31c7ada7d3aed4",
+          "type": "Hash"
         }
       ]
     },
@@ -214,6 +219,11 @@
         {
           "algorithm": "sha256",
           "hashValue": "2af0148f674aa936503e6f06fdd5a09d44f948a36524e135f66ebbddc66c1bbd",
+          "type": "Hash"
+        },
+        {
+          "algorithm": "sha512",
+          "hashValue": "83a5d3d80d189e39643da8363918b9521394a057773ce5a4d7fc2501a723cc3e7adab230dc19a21d9d65146e6f56f9702755143edc2579205ba850f982ec7ea1",
           "type": "Hash"
         }
       ]

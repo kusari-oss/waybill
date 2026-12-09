@@ -668,6 +668,24 @@ fn s1712_us2_no_hashes_with_profile_keeps_url_and_filename() {
     }
 }
 
+/// FR-006/FR-007: a package from a lockfile has no deployable file, even
+/// with a source path and a lockfile SHA-512: no placement in either format.
+/// Its own registry `distribution` reference stays, without hashes.
+#[test]
+fn s1712_us2_no_placement_on_lockfile_packages() {
+    let (_d, root) = tree(lockfile_sha512_tree);
+    let run = scan_with(&root, PROFILE);
+    let comps = cdx_components(&run.cdx);
+    let npm: Vec<&&Value> = comps.iter().filter(|c| c["purl"].as_str().is_some_and(|p| p.starts_with("pkg:npm/"))).collect();
+    assert!(npm.iter().any(|c| !cdx_hashes(c, "SHA-512").is_empty()), "control: a lockfile SHA-512 is present");
+    assert!(npm.iter().any(|c| !source_files(c).is_empty()), "control: a lockfile package has a source path");
+    for c in comps {
+        assert!(distribution_refs(c).iter().all(|r| r.get("hashes").is_none()), "{}", c["name"]);
+        assert!(cdx_prop(c, "bsi:component:filename").is_none(), "{}", c["name"]);
+    }
+    assert!(spdx3_dist(&run).is_empty());
+}
+
 /// A tree with nothing to place: C262 only. An unknown profile: refused.
 #[test]
 fn s1712_us2_profile_on_nothing_and_unknown_profile() {

@@ -105,7 +105,7 @@
   - update `invariants/mod.rs`'s statement and `docs/reference/sbom-invariants.md`.
 
   Predict the golden matrix: on the committed `image-postgres16` golden, `file-sha512-missing` until that golden is regenerated; n/a elsewhere.
-- [ ] T020 [P] [US3] Docs:
+- [x] T020 [P] [US3] Docs:
   - `docs/reference/sbom-format-mapping.md`: a "BSI TR-03183-2 profile" section per `contracts/bsi-placement.md`. It states that the `url` deviates from the TR's example and why, and what the profile does not deliver (#1926, #1907, #1908).
   - `docs/cisa-2026-coverage.md`, rows 12–13: SHA-512 alongside SHA-256 on file components, with the SDK share from T022.
   - Run `cisa_2026_coverage_matrix`.
@@ -118,14 +118,14 @@
   - Download `corpus-goldens-regen` and compare all files with `check_baseline_churn.py`.
   - Commit only the verified goldens. The I17 golden matrix must then pass on `image-postgres16`.
   - SC-005: validate the 13 regenerated CycloneDX goldens against the 1.6 schema (`tests/common/cdx_schema.rs`) and their SPDX 3 goldens with `spdx3-validate`, unless the corpus lane is shown to validate them already, in which case cite the step. Record the result in `goldens.md`.
-- [ ] T022 SDK after-run, without and with the profile (two scans). In `measurements/sdk-after.md`, record against `predictions.md`:
+- [x] T022 SDK after-run, without and with the profile (two scans). In `measurements/sdk-after.md`, record against `predictions.md`:
   - SHA-512 on 2,796 of 2,796 file components and nowhere else;
   - with the profile: CycloneDX references and filename properties 2,796 each; SPDX 3 files and relationships 2,692 each; C262 present;
   - every placement SHA-512 equal to its component's;
   - sizes per format, both runs;
   - schema validation of both runs' CycloneDX against 1.6, and `spdx3-validate` on the profile run's SPDX 3.
-- [ ] T023 Timing: spec 1709's `sdk_timing.sh`, base and branch alternating, 3 runs each. Record min, median and max, and the per-stage `prepare_wall_ms`. Compare the added CPU with the probe's cost per GiB (SC-003), and state the measured wall change.
-- [ ] T024 Mutations, written to `measurements/mutate.py`; each must be killed by a named test, with results in `measurements/mutations.md`:
+- [x] T023 Timing: spec 1709's `sdk_timing.sh`, base and branch alternating, 3 runs each. Record min, median and max, and the per-stage `prepare_wall_ms`. Compare the added CPU with the probe's cost per GiB (SC-003), and state the measured wall change.
+- [x] T024 Mutations, written to `measurements/mutate.py`; each must be killed by a named test, with results in `measurements/mutations.md`:
   - (a) a builder drops the SHA-512;
   - (b) the SHA-512 is computed from the wrong bytes (e.g. hashing the hex SHA-256);
   - (c) the file tier omits it;
@@ -138,7 +138,7 @@
   - (j) C262 missing;
   - (k) I17's SHA-512 check removed;
   - (l) FR-002: the static-library path computes its SHA-512 by a second `digest_file` call. Kill it with a test that counts opens of one file (a FIFO or a file removed after its first open); otherwise record FR-002 as verified by code review and by T023's timing, and say which.
-- [ ] T025 [P] `CHANGELOG.md` `[Unreleased]` and a hand-written `CLAUDE.md` Recent Changes entry.
+- [x] T025 [P] `CHANGELOG.md` `[Unreleased]` and a hand-written `CLAUDE.md` Recent Changes entry.
 - [ ] T026 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines, and check that `git diff --stat df5ecc20 -- Cargo.lock '*Cargo.toml'` is empty.
 - [ ] T027 Push and open the PR (body from the measurements; it ends with the attribution line). Enumerate every CI job's conclusion.
 - [ ] T028 Final corpus run at the PR head, predicting 0 changed goldens. Check that `scanned commit:` equals the head, and record the result in the PR description with `gh pr edit --body-file`, with no commit. *(Ticked in the last commit before the dispatch.)*
