@@ -179,6 +179,37 @@ pub fn parse_debuglink(data: &[u8]) -> Option<DebuglinkEntry> {
 /// expand `$ORIGIN`, `$LIB`, `$PLATFORM` — those substitutions are
 /// runtime-context-dependent and are recorded raw per spec
 /// clarification.
+/// Spec 1709 (#1915): the file's own `DT_SONAME`, the name the loader
+/// knows it by once loaded. `None` when absent or not valid UTF-8. Word
+/// size and endianness as for [`extract_runpath_entries`].
+pub fn extract_soname(dynamic: &[u8], dynstr: &[u8], is_64bit: bool, little_endian: bool) -> Option<String> {
+    const DT_NULL: u64 = 0;
+    const DT_SONAME: u64 = 14;
+    let entry_size = if is_64bit { 16 } else { 8 };
+    for chunk in dynamic.chunks_exact(entry_size) {
+        let word = |b: &[u8]| -> u64 {
+            match (is_64bit, little_endian) {
+                (true, true) => b.try_into().map(u64::from_le_bytes).unwrap_or(0),
+                (true, false) => b.try_into().map(u64::from_be_bytes).unwrap_or(0),
+                (false, true) => b.try_into().map(u32::from_le_bytes).map(u64::from).unwrap_or(0),
+                (false, false) => b.try_into().map(u32::from_be_bytes).map(u64::from).unwrap_or(0),
+            }
+        };
+        let half = entry_size / 2;
+        let (d_tag, d_val) = (word(&chunk[..half]), word(&chunk[half..]));
+        if d_tag == DT_NULL {
+            return None;
+        }
+        if d_tag != DT_SONAME {
+            continue;
+        }
+        let offset = usize::try_from(d_val).ok().filter(|&o| o < dynstr.len())?;
+        let end = dynstr[offset..].iter().position(|&b| b == 0).map_or(dynstr.len(), |p| offset + p);
+        return std::str::from_utf8(&dynstr[offset..end]).ok().filter(|s| !s.is_empty()).map(str::to_string);
+    }
+    None
+}
+
 pub fn extract_runpath_entries(
     dynamic: &[u8],
     dynstr: &[u8],
@@ -528,6 +559,25 @@ mod tests {
             out.extend_from_slice(&val.to_le_bytes());
         }
         out
+    }
+
+    #[test]
+    fn s1709_extract_soname_reads_dt_soname() {
+        let mut dynstr = vec![0u8];
+        let at = dynstr.len() as u64;
+        dynstr.extend_from_slice(b"libwaybill-fixture.so.1\0");
+        let dynamic = build_dyn64_le(&[(1, 0), (14, at), (0, 0)]);
+        assert_eq!(extract_soname(&dynamic, &dynstr, true, true).as_deref(), Some("libwaybill-fixture.so.1"));
+    }
+
+    #[test]
+    fn s1709_extract_soname_none_without_one_or_after_dt_null() {
+        let mut dynstr = vec![0u8];
+        let at = dynstr.len() as u64;
+        dynstr.extend_from_slice(b"libwaybill-fixture.so.1\0");
+        assert_eq!(extract_soname(&build_dyn64_le(&[(29, at), (0, 0)]), &dynstr, true, true), None);
+        assert_eq!(extract_soname(&build_dyn64_le(&[(0, 0), (14, at)]), &dynstr, true, true), None);
+        assert_eq!(extract_soname(&build_dyn64_le(&[(14, 999), (0, 0)]), &dynstr, true, true), None, "out of range");
     }
 
     #[test]

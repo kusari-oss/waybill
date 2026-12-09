@@ -4,7 +4,7 @@
 //! `source_path` field on PackageDbEntry — the scan_fs conversion
 //! layer promotes that into CycloneDX `evidence.occurrences[]`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use waybill_common::types::purl::Purl;
@@ -61,6 +61,55 @@ pub(super) enum Route {
     Standard,
     /// Through the needing binary's `RUNPATH`/`RPATH`.
     Runpath,
+}
+// Spec 1709 (#1915): a third route, the one shipped content whose own
+// `DT_SONAME` is the needed name, is tried only after these two, once
+// every binary has been read (`SonameIndex`, `mod.rs::resolve_by_soname`).
+// The loader finds such a library because an object already loaded
+// declares that soname.
+
+/// Spec 1709 (#1915): C-row `waybill:soname-resolution`, on a soname
+/// component whose name several different shipped contents declare.
+pub(crate) const SONAME_RESOLUTION_KEY: &str = "waybill:soname-resolution";
+
+/// Spec 1709 (#1915): every emitted file-level binary's own `DT_SONAME`,
+/// with its content and paths. Identical copies are one content
+/// (clarification Q2).
+#[derive(Default)]
+pub(super) struct SonameIndex {
+    by_soname: BTreeMap<String, BTreeMap<String, BTreeSet<PathBuf>>>,
+}
+
+/// What [`SonameIndex::resolve`] found for a needed soname.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum SonameResolution<'a> {
+    /// No shipped file declares it: the soname component, as before.
+    NotShipped,
+    /// One content declares it; its lexically smallest path.
+    Shipped(&'a Path),
+    /// Several different contents declare it; every path, sorted.
+    Ambiguous(Vec<&'a Path>),
+}
+
+impl SonameIndex {
+    pub(super) fn insert(&mut self, soname: &str, sha256: &str, path: &Path) {
+        self.by_soname.entry(soname.to_string()).or_default().entry(sha256.to_string()).or_default().insert(path.to_path_buf());
+    }
+
+    pub(super) fn resolve(&self, soname: &str) -> SonameResolution<'_> {
+        let Some(contents) = self.by_soname.get(soname) else {
+            return SonameResolution::NotShipped;
+        };
+        let mut paths = contents.values();
+        match (paths.next(), contents.len()) {
+            (Some(one), 1) => one.iter().next().map_or(SonameResolution::NotShipped, |p| SonameResolution::Shipped(p)),
+            _ => {
+                let mut all: Vec<&Path> = contents.values().flatten().map(PathBuf::as_path).collect();
+                all.sort();
+                SonameResolution::Ambiguous(all)
+            }
+        }
+    }
 }
 
 /// Spec 1681 (#1805): the binary under the root that `soname`, needed by
@@ -132,6 +181,9 @@ pub struct LinkageAggregator {
 struct LinkageRecord {
     purl: Purl,
     parents: Vec<String>,
+    /// Spec 1709: the shipped paths declaring this soname, when several
+    /// different contents do, relative to the root.
+    ambiguous: Option<Vec<String>>,
 }
 
 impl LinkageAggregator {
@@ -167,6 +219,7 @@ impl LinkageAggregator {
             LinkageRecord {
                 purl,
                 parents: Vec::new(),
+                ambiguous: None,
             }
         });
         let parent_str = parent_path.to_string_lossy().into_owned();
@@ -174,6 +227,15 @@ impl LinkageAggregator {
             entry.parents.push(parent_str);
         }
         entry.purl.as_str().to_string()
+    }
+
+    /// Spec 1709 (#1915): records that several different shipped contents
+    /// declare `soname`, at `candidates` (relative to the root). Only for
+    /// a soname already added.
+    pub(super) fn mark_ambiguous(&mut self, soname: &str, candidates: Vec<String>) {
+        if let Some(r) = self.by_soname.get_mut(soname) {
+            r.ambiguous = Some(candidates);
+        }
     }
 
     /// Like [`Self::add`], but first probes standard library search
@@ -260,7 +322,15 @@ impl LinkageAggregator {
                 npm_role: None,
                 co_owned_by: None,
                 hashes: Vec::new(),
-                extra_annotations: Default::default(),
+                extra_annotations: rec
+                    .ambiguous
+                    .map(|candidates| {
+                        std::collections::BTreeMap::from([(
+                            SONAME_RESOLUTION_KEY.to_string(),
+                            serde_json::json!({"reason": "ambiguous", "candidates": candidates}),
+                        )])
+                    })
+                    .unwrap_or_default(),
                 binary_role: None,
                 }
             })
@@ -295,6 +365,47 @@ fn percent_encode_soname(s: &str) -> String {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1709 (data-model): none, one content, several contents.
+    #[test]
+    fn s1709_soname_index_rows() {
+        let mut i = SonameIndex::default();
+        assert_eq!(i.resolve("libwaybill-fixture.so.1"), SonameResolution::NotShipped);
+        i.insert("libwaybill-fixture.so.1", "aa", Path::new("/r/lib/b/libwaybill-fixture.so.1.0"));
+        i.insert("libwaybill-fixture.so.1", "aa", Path::new("/r/lib/a/libwaybill-fixture.so.1.0"));
+        assert_eq!(
+            i.resolve("libwaybill-fixture.so.1"),
+            SonameResolution::Shipped(Path::new("/r/lib/a/libwaybill-fixture.so.1.0")),
+            "identical copies are one content; the smallest path"
+        );
+        i.insert("libwaybill-fixture.so.1", "bb", Path::new("/r/lib/c/libwaybill-fixture.so.1.0"));
+        assert_eq!(
+            i.resolve("libwaybill-fixture.so.1"),
+            SonameResolution::Ambiguous(vec![
+                Path::new("/r/lib/a/libwaybill-fixture.so.1.0"),
+                Path::new("/r/lib/b/libwaybill-fixture.so.1.0"),
+                Path::new("/r/lib/c/libwaybill-fixture.so.1.0"),
+            ])
+        );
+        assert_eq!(i.resolve("libwaybill-fixture-other.so.1"), SonameResolution::NotShipped);
+    }
+
+    #[test]
+    fn s1709_an_ambiguous_soname_component_says_so() {
+        let mut agg = LinkageAggregator::new();
+        agg.add("libwaybill-fixture.so.1", Path::new("/r/bin/tool"), "");
+        agg.add("libc.so.6", Path::new("/r/bin/tool"), "");
+        agg.mark_ambiguous("libwaybill-fixture.so.1", vec!["lib/a/x".into(), "lib/b/x".into()]);
+        agg.mark_ambiguous("libwaybill-fixture-never-added.so.1", vec![]);
+        let entries = agg.into_entries();
+        assert_eq!(entries.len(), 2);
+        let get = |n: &str| entries.iter().find(|e| e.name == n).unwrap();
+        assert_eq!(
+            get("libwaybill-fixture.so.1").extra_annotations.get(SONAME_RESOLUTION_KEY),
+            Some(&serde_json::json!({"reason": "ambiguous", "candidates": ["lib/a/x", "lib/b/x"]}))
+        );
+        assert!(get("libc.so.6").extra_annotations.is_empty(), "not shipped: today's form");
+    }
 
     #[test]
     fn same_soname_across_binaries_dedups_to_one_component() {

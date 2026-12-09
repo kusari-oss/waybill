@@ -360,16 +360,22 @@ fn us2_a_resolved_soname_is_an_edge_in_every_format() {
         "no soname component for libwaybill-fixture-x.so.1");
 }
 
-/// T015, FR-007 and US2 scenario 4.
+/// T015, FR-007 and US2 scenario 4, as spec 1709 (#1915) changed it.
+/// `tool2` has no RUNPATH and `y` is outside the standard directories, so
+/// spec 1681's two routes miss it and it kept a soname component. The y file
+/// declares `Y` as its own `DT_SONAME`, so it now resolves by that, and no
+/// soname component remains. (A library no file declares keeps its soname
+/// component: `shipped_binaries_complete.rs`, `soname_external`.)
 #[test]
-fn us2_partial_resolution_keeps_the_soname_for_the_rest() {
+fn us2_a_pair_both_routes_miss_resolves_by_dt_soname() {
     let (_d, _o, s) = fixture();
     let soname: Vec<&Value> = with_prefix(&s, &format!("pkg:generic/{Y}")).into_iter().filter(|c| !purl(c).contains("file-sha256=")).collect();
-    assert_eq!(soname.len(), 1, "the soname component remains for tool2");
-    assert_eq!(occurrences(soname[0]), ["opt/other/bin/tool2"], "listing only the binary it does not resolve for");
+    assert!(soname.is_empty(), "no soname component for Y: {soname:?}");
     let tool2 = the_one(&s, "pkg:generic/tool2?file-sha256=");
     let y = the_one(&s, &format!("pkg:generic/{Y}?file-sha256="));
-    assert!(!depends_on(&s, bom_ref(tool2)).contains(&bom_ref(y)), "tool2 has no edge to the y file");
+    assert!(depends_on(&s, bom_ref(tool2)).contains(&bom_ref(y)), "tool2 depends on the y file");
+    assert!(spdx23_depends(&s, purl(tool2), purl(y)), "SPDX 2.3 DEPENDS_ON");
+    assert!(spdx3_depends(&s, purl(tool2), purl(y)), "SPDX 3 dependsOn");
 }
 
 /// T016, contract C3: a library's paths are its own.

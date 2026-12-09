@@ -1612,8 +1612,8 @@ impl CycloneDxBuilder {
         }
         if let Some(ref class) = component.binary_class {
             debug_assert!(
-                matches!(class.as_str(), "elf" | "macho" | "pe" | "llvm-bitcode" | "clang-offload-bundle" | "archive"),
-                "waybill:binary-class value '{class}' is not in {{elf, macho, pe, llvm-bitcode, clang-offload-bundle, archive}}"
+                matches!(class.as_str(), "elf" | "macho" | "pe" | "llvm-bitcode" | "clang-offload-bundle" | "archive" | "ar"),
+                "waybill:binary-class value '{class}' is not in {{elf, macho, pe, llvm-bitcode, clang-offload-bundle, archive, ar}}"
             );
             properties.push(json!({
                 "name": "waybill:binary-class",
@@ -2333,7 +2333,7 @@ pub(crate) fn is_dataset(c: &ResolvedComponent) -> bool {
 pub(super) fn binary_role_to_cdx_type(role: Option<BinaryRole>) -> &'static str {
     match role {
         Some(BinaryRole::Application) => "application",
-        Some(BinaryRole::SharedLibrary) => "library",
+        Some(BinaryRole::SharedLibrary) | Some(BinaryRole::StaticLibrary) => "library",
         Some(BinaryRole::Object) | Some(BinaryRole::Archive) => "file",
         Some(BinaryRole::Other) | None => "library",
     }

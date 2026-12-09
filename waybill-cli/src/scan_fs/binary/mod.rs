@@ -43,6 +43,7 @@ pub use discover::TestInputs;
 /// Spec 1534 (#1532): absolute source paths embedded in a binary.
 pub(crate) mod embedded_paths;
 pub(crate) mod test_runner;
+pub(crate) mod static_lib;
 /// Spec 1533 FR-012: the directory names #1524 skips in a directory scan.
 pub(crate) use discover::TEST_INPUT_DIRS;
 /// Milestone 1378 (#1396) — the two embedded-build-information readers, for a
@@ -516,6 +517,10 @@ pub fn read(
     // Spec 1681: (needing binary, soname) pairs that resolved to a binary in
     // the tree, applied after the loop once every target's PURL is known.
     let mut resolved_links: Vec<ResolvedLink> = Vec::new();
+    // Spec 1709 (#1915): pairs the standard directories and RUNPATH
+    // missed, resolved after the walk by `DT_SONAME`.
+    let mut by_soname: Vec<ResolvedLink> = Vec::new();
+    let mut soname_index = linkage::SonameIndex::default();
     let mut python_collapser = python_collapse::PythonStdlibCollapser::default();
     let mut jdk_collapser = jdk_collapse::JdkCollapser::default();
     let rootfs_kind = detect_rootfs_kind(rootfs);
@@ -633,6 +638,47 @@ pub fn read(
         }
     }
     archive_findings.counters.seen = archive_findings.candidates.len();
+    // Spec 1709 (#1916): every static library no package owns is a file
+    // component with its hash. It is not opened (#1534); links to it are
+    // its other paths, as for a binary.
+    // Spec 1709 (#1917): (directory, SHA-256) -> the index in `out` of the
+    // file-level component its first copy emitted. Every path list below is
+    // in path order, so the first copy is the lexically smallest.
+    let mut first_copy = CopyFold::default();
+    timing.static_libraries_test_input_skipped = discovered.static_libraries_test_input_skipped;
+    let unclaimed: Vec<std::path::PathBuf> = discovered
+        .static_libraries
+        .iter()
+        .filter(|path| {
+            !(is_path_claimed(
+                path,
+                claimed_paths,
+                #[cfg(unix)]
+                claimed_inodes,
+            ) || (rootfs_kind == RootfsKind::Linux && has_rpmdb && is_os_managed_directory(rootfs, path)))
+        })
+        .cloned()
+        .collect();
+    // Hashed in parallel: the ROCm SDK's 822 static libraries are 4.26 GiB,
+    // 9.5 s hashed serially (measured, T016).
+    let hashes = hash_files(&unclaimed);
+    for (path, hashed) in unclaimed.iter().zip(hashes) {
+        match hashed {
+            Ok(sha256) => {
+                if first_copy.fold(&mut out, path, &sha256, &aliases) {
+                    timing.copies_folded += 1;
+                    continue;
+                }
+                let mut c = entry::make_static_library_component(path, &sha256);
+                c.extra_source_paths =
+                    aliases.get(path).into_iter().flatten().map(|p| p.to_string_lossy().into_owned()).collect();
+                out.push(c);
+                first_copy.remember(path, &sha256, out.len() - 1);
+                timing.static_libraries += 1;
+            }
+            Err(e) => tracing::warn!(path = %path.display(), error = %e, "static library unreadable; not reported"),
+        }
+    }
     timing.aliases_folded = aliases.values().map(|s| s.len()).sum();
     // Spec 1681: every discovered binary and every link to one, by its
     // reported path, to the path of the file it is.
@@ -644,7 +690,7 @@ pub fn read(
     timing.discover = t_discover.elapsed();
     timing.candidates = candidates.len();
     let t_loop = std::time::Instant::now();
-    let eligible: Vec<std::path::PathBuf> = candidates
+    let mut eligible: Vec<std::path::PathBuf> = candidates
         .into_iter()
         .filter(|path| {
             // Size bounds via metadata BEFORE the full-file read. A
@@ -687,6 +733,8 @@ pub fn read(
             // mismatch, claimed path, rpm-dir heuristic, the
             // build-intermediate drop itself — ended in a side-effect-free
             // skip, so dropping unconditionally is observably identical.
+            // Spec 1709: a real `ar` file never reaches here; it is a static
+            // library (`discover.rs`). Only a binary named `.o` or `.a` does.
             let is_o_or_a_extension = matches!(
                 path.extension().and_then(|e| e.to_str()),
                 Some("o") | Some("a")
@@ -708,6 +756,10 @@ pub fn read(
             true
         })
         .collect();
+    // Spec 1709 (#1917): the walk's order is unspecified; in path order,
+    // the first of a set of identical copies is the lexically smallest,
+    // which keeps the copy fold below deterministic.
+    eligible.sort();
     let names = embedded.as_ref().map(|ctx| ctx.lookup);
     for chunk in eligible.chunks(PREPARE_CHUNK) {
         let t = std::time::Instant::now();
@@ -734,6 +786,7 @@ pub fn read(
             ) || (rootfs_kind == RootfsKind::Linux && has_rpmdb && is_os_managed_directory(rootfs, &path));
             match found {
                 _ if claimed => {}
+                Ok(_) if first_copy.fold(&mut out, &path, &prep.sha256, &aliases) => timing.copies_folded += 1,
                 Ok((code, stats)) => {
                     timing.count_device(&code);
                     if let Some(stats) = &stats {
@@ -748,6 +801,7 @@ pub fn read(
                         .map(|p| p.to_string_lossy().into_owned())
                         .collect();
                     out.push(c);
+                    first_copy.remember(&path, &prep.sha256, out.len() - 1);
                 }
                 Err(DeviceSkip::HostBitcode) => timing.device_skipped_host_bitcode += 1,
                 Err(DeviceSkip::Unreadable) => timing.device_skipped_unreadable += 1,
@@ -878,17 +932,12 @@ pub fn read(
             }
         }
 
-        // v4 Fix 3 — object files (.o) and static archives (.a) are
-        // compilation intermediates, not runtime components. After the
-        // Python collapser has had a chance to route them into the
-        // cpython umbrella (for Python-<ver>/ source trees), any
-        // remaining .o/.a gets silently dropped.
-        //
-        // Real static archives carry magic `!<arch>\n` and are
-        // rejected upstream by `is_supported_binary` — so in practice
-        // the `.a` arm only catches the edge case of an ELF file
-        // misnamed with a `.a` extension (seen in some build
-        // pipelines). Kept as defense-in-depth.
+        // v4 Fix 3 — a binary named `.o` or `.a` is a compilation
+        // intermediate, not a runtime component. After the Python collapser
+        // has had a chance to route it into the cpython umbrella (for
+        // Python-<ver>/ source trees), it is silently dropped. Spec 1709:
+        // a real static archive (`!<arch>`) never reaches here; it is a
+        // static-library component, recorded by `discover.rs`'s content test.
         let is_build_intermediate = !collapsed_by_python
             && matches!(
                 path.extension().and_then(|e| e.to_str()),
@@ -978,6 +1027,17 @@ pub fn read(
         // those crates are real, even when the file-level component
         // is shadowed by an authoritative package-db entry). Build
         // it once outside the skip branch.
+        // Spec 1709 (#1917): a copy of a binary already emitted in the same
+        // directory is that component's other path, as a link is (spec
+        // 1681). Its bytes are identical, so it adds no evidence. Owned
+        // binaries (spec 1536) are left out, since each is attached by path.
+        if !skip_file_level && owner.is_none() && first_copy.fold(&mut out, &path, &prep.sha256, &aliases) {
+            timing.copies_folded += 1;
+            if walker_debug {
+                eprintln!("WALKER {}: FOLDED reason=identical-copy", path.display());
+            }
+            continue;
+        }
         let mut file_level = make_file_level_component_hashed(&path, &prep.sha256, &scan, go_in_linux);
         // Spec 1536 FR-008: an owned library auditwheel renamed is named
         // without the hash. Only owned binaries: elsewhere the name is left
@@ -1031,6 +1091,12 @@ pub fn read(
                 file_level.extra_annotations.insert(test_runner::EVIDENCE_KEY.to_string(), e.wire());
             }
             out.push(file_level);
+            if let Some(soname) = &scan.soname {
+                soname_index.insert(soname, &prep.sha256, &path);
+            }
+            if owner.is_none() {
+                first_copy.remember(&path, &prep.sha256, out.len() - 1);
+            }
 
             // Spec 1534 (#1532): the source paths embedded in this binary.
             // Only where secondary evidence runs: claimed, collapsed and Go
@@ -1117,6 +1183,14 @@ pub fn read(
                             });
                             continue;
                         }
+                        // Spec 1709: tried once every shipped DT_SONAME is known.
+                        by_soname.push(ResolvedLink {
+                            binary: path.clone(),
+                            target: std::path::PathBuf::new(),
+                            soname: soname.clone(),
+                            parent_bom_ref: parent_bom_ref.clone(),
+                        });
+                        continue;
                     }
                     let linked = linkage_agg.add_with_claim_check(
                         soname,
@@ -1392,6 +1466,15 @@ pub fn read(
         }
     }
 
+    resolve_by_soname(
+        by_soname,
+        &soname_index,
+        rootfs,
+        &mut resolved_links,
+        &mut owned_out,
+        &mut linkage_agg,
+        &mut timing,
+    );
     apply_resolved_links(resolved_links, &mut out, &mut owned_out, &mut linkage_agg, &mut timing);
     timing.loop_total = t_loop.elapsed();
     timing.log();
@@ -1618,6 +1701,115 @@ struct ResolvedLink {
 /// file component (dropped by `read` after discovery) falls back to the
 /// pre-1681 soname component, so nothing is lost (FR-007). Sorted first, so
 /// the order the parallel stage finished in cannot show.
+/// Spec 1709 (#1916): the SHA-256 of each file, streamed, on up to eight
+/// threads, in `paths`' order.
+fn hash_files(paths: &[std::path::PathBuf]) -> Vec<std::io::Result<String>> {
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8).min(paths.len().max(1));
+    if workers == 1 {
+        return paths.iter().map(|p| entry::sha256_file(p)).collect();
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut done: Vec<(usize, std::io::Result<String>)> = std::thread::scope(|s| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(path) = paths.get(i) else { break };
+                        mine.push((i, entry::sha256_file(path)));
+                    }
+                    mine
+                })
+            })
+            .collect();
+        handles.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
+    });
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, h)| h).collect()
+}
+
+/// Spec 1709 (#1917): identical copies in one directory are one component,
+/// as links are (spec 1681). Keyed by (directory, SHA-256); the value is the
+/// index in the tier's output of the first copy's component.
+#[derive(Default)]
+struct CopyFold(std::collections::HashMap<(std::path::PathBuf, String), usize>);
+
+impl CopyFold {
+    /// When an earlier copy of `path` was emitted, adds `path` and the links
+    /// to it to that component's paths and returns true.
+    fn fold(
+        &self,
+        out: &mut [PackageDbEntry],
+        path: &std::path::Path,
+        sha256: &str,
+        aliases: &std::collections::BTreeMap<std::path::PathBuf, std::collections::BTreeSet<std::path::PathBuf>>,
+    ) -> bool {
+        let Some(&i) = path.parent().and_then(|d| self.0.get(&(d.to_path_buf(), sha256.to_string()))) else {
+            return false;
+        };
+        let extra = &mut out[i].extra_source_paths;
+        for p in std::iter::once(path).chain(aliases.get(path).into_iter().flatten().map(|p| p.as_path())) {
+            extra.push(p.to_string_lossy().into_owned());
+        }
+        extra.sort();
+        true
+    }
+
+    /// Records the component at `index` as the first copy of `path`'s bytes.
+    fn remember(&mut self, path: &std::path::Path, sha256: &str, index: usize) {
+        if let Some(d) = path.parent() {
+            self.0.entry((d.to_path_buf(), sha256.to_string())).or_insert(index);
+        }
+    }
+}
+
+/// Spec 1709 (#1915): each pair the standard directories and RUNPATH
+/// missed. One shipped content declaring the soname resolves it (an edge,
+/// through [`apply_resolved_links`]); none keeps the soname component, as
+/// before; several keep it and record why on it.
+fn resolve_by_soname(
+    pending: Vec<ResolvedLink>,
+    index: &linkage::SonameIndex,
+    rootfs: &std::path::Path,
+    resolved: &mut Vec<ResolvedLink>,
+    owned_out: &mut [owned::OwnedBinary],
+    linkage_agg: &mut linkage::LinkageAggregator,
+    timing: &mut TierTiming,
+) {
+    for mut link in pending {
+        let ambiguous = match index.resolve(&link.soname) {
+            linkage::SonameResolution::Shipped(target) => {
+                timing.sonames_resolved_soname += 1;
+                link.target = target.to_path_buf();
+                resolved.push(link);
+                continue;
+            }
+            linkage::SonameResolution::NotShipped => None,
+            linkage::SonameResolution::Ambiguous(paths) => {
+                timing.sonames_ambiguous += 1;
+                Some(
+                    paths
+                        .iter()
+                        .map(|p| {
+                            let rel = p.strip_prefix(rootfs).unwrap_or(p);
+                            rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+                        })
+                        .collect::<Vec<_>>(),
+                )
+            }
+        };
+        let purl = linkage_agg.add(&link.soname, &link.binary, &link.parent_bom_ref);
+        if let Some(candidates) = ambiguous {
+            linkage_agg.mark_ambiguous(&link.soname, candidates);
+        }
+        timing.sonames_unresolved += 1;
+        if let Some(o) = owned_out.iter_mut().find(|o| o.path == link.binary) {
+            o.links.insert(purl);
+        }
+    }
+}
+
 fn apply_resolved_links(
     mut links: Vec<ResolvedLink>,
     out: &mut [PackageDbEntry],
@@ -1627,11 +1819,12 @@ fn apply_resolved_links(
 ) {
     links.sort();
     let file_level = |e: &PackageDbEntry| e.purl.as_str().contains("?file-sha256=") && e.parent_purl.is_none();
+    // Spec 1709 (#1917): a folded copy's path names its component too.
     let by_path: std::collections::HashMap<String, usize> = out
         .iter()
         .enumerate()
         .filter(|(_, e)| file_level(e))
-        .map(|(i, e)| (e.source_path.clone(), i))
+        .flat_map(|(i, e)| std::iter::once(e.source_path.clone()).chain(e.extra_source_paths.iter().cloned()).map(move |p| (p, i)))
         .collect();
     for link in links {
         let binary = link.binary.to_string_lossy().into_owned();
@@ -1670,6 +1863,16 @@ struct TierTiming {
     sonames_resolved_standard: usize,
     sonames_resolved_runpath: usize,
     sonames_unresolved: usize,
+    /// Spec 1709 (#1915): pairs resolved by the shipped file's own
+    /// `DT_SONAME`, and sonames left ambiguous (several contents).
+    sonames_resolved_soname: usize,
+    sonames_ambiguous: usize,
+    /// Spec 1709 (#1916): static libraries recorded, and those skipped
+    /// under a test-input directory.
+    static_libraries: usize,
+    static_libraries_test_input_skipped: usize,
+    /// Spec 1709 (#1917): identical copies folded into another copy.
+    copies_folded: usize,
     /// Spec 1682: device code recorded, and files with a device-code
     /// magic that were not (FR-008).
     device_code_objects: usize,
@@ -1788,6 +1991,11 @@ impl TierTiming {
             sonames_resolved_standard = self.sonames_resolved_standard,
             sonames_resolved_runpath = self.sonames_resolved_runpath,
             sonames_unresolved = self.sonames_unresolved,
+            sonames_resolved_soname = self.sonames_resolved_soname,
+            sonames_ambiguous = self.sonames_ambiguous,
+            static_libraries = self.static_libraries,
+            static_libraries_test_input_skipped = self.static_libraries_test_input_skipped,
+            copies_folded = self.copies_folded,
             mib_read = self.bytes / (1024 * 1024),
             discover_ms = ms(self.discover),
             prepare_wall_ms = ms(self.prepare_wall),

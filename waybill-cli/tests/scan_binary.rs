@@ -858,8 +858,10 @@ fn py_suffix_does_not_over_match() {
     std::fs::create_dir_all(dir.path().join("usr/local/bin")).unwrap();
     // These all contain the substring "python" but none is a python
     // runtime we should collapse.
-    std::fs::copy(&src, dir.path().join("usr/bin/pythonic")).unwrap();
-    std::fs::copy(&src, dir.path().join("usr/bin/python3.11-config")).unwrap();
+    // Spec 1709 (#1917): identical bytes in one directory are one
+    // component, so each copy gets a distinct trailing tag.
+    copy_tagged(&src, &dir.path().join("usr/bin/pythonic"));
+    copy_tagged(&src, &dir.path().join("usr/bin/python3.11-config"));
     std::fs::copy(&src, dir.path().join("usr/local/bin/ipython")).unwrap();
 
     let sbom = scan(dir.path());
@@ -956,6 +958,14 @@ fn linux_rootfs_skips_macho_host_system_leakage() {
     );
 }
 
+/// A copy of `src` at `dst` with its name appended, so no two copies share
+/// bytes (spec 1709 folds identical copies in one directory).
+fn copy_tagged(src: &std::path::Path, dst: &std::path::Path) {
+    let mut bytes = std::fs::read(src).unwrap();
+    bytes.extend_from_slice(dst.file_name().unwrap().as_encoded_bytes());
+    std::fs::write(dst, bytes).unwrap();
+}
+
 #[test]
 fn linkage_evidence_dedups_across_parent_binaries() {
     let Some(src) = find_system_binary() else {
@@ -967,8 +977,10 @@ fn linkage_evidence_dedups_across_parent_binaries() {
     // Drop two copies of the same binary — every DT_NEEDED / LC_LOAD_DYLIB
     // entry from both should merge into ONE linkage-evidence component
     // with two occurrences per FR-028a / Q5.
-    std::fs::copy(&src, dir.path().join("bin-a")).unwrap();
-    std::fs::copy(&src, dir.path().join("bin-b")).unwrap();
+    // Spec 1709 (#1917): identical bytes in one directory are one
+    // component, so each copy gets a distinct trailing tag.
+    copy_tagged(&src, &dir.path().join("bin-a"));
+    copy_tagged(&src, &dir.path().join("bin-b"));
 
     let sbom = scan(dir.path());
     let components = sbom["components"].as_array().unwrap();

@@ -219,10 +219,12 @@ fn d3_one_name_different_bytes_is_two_files() {
     assert_repeatable(&docs);
 }
 
-/// D-7: the same bytes under two names are two files (the name is part of
-/// a file component's identity), as before this feature.
+/// D-7: the same bytes under two names in one directory. Before spec 1709
+/// these were two files (the name is part of a file component's identity);
+/// since spec 1709 (#1917, FR-006) they are one component listing both
+/// paths, named by the lexically smaller.
 #[test]
-fn d7_same_bytes_different_names_are_two_files() {
+fn d7_same_bytes_different_names_in_one_directory_are_one_file() {
     let dir = tempfile::tempdir().unwrap();
     let bytes = lib(&[&bundled("waybill-fixture-twin")], "twin");
     std::fs::create_dir_all(dir.path().join("lib")).unwrap();
@@ -231,7 +233,7 @@ fn d7_same_bytes_different_names_are_two_files() {
     let docs = scan_n(dir.path(), SCANS, &[]);
     for d in &docs {
         assert_eq!(file_components(d, "libwaybill-fixture-p.so").len(), 1);
-        assert_eq!(file_components(d, "libwaybill-fixture-q.so").len(), 1);
+        assert_eq!(file_components(d, "libwaybill-fixture-q.so").len(), 0);
         assert_nested(d, "pkg:generic/waybill-fixture-twin");
     }
     assert_repeatable(&docs);

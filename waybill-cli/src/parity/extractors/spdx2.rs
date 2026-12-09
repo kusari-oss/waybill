@@ -792,6 +792,7 @@ spdx23_anno!(c254_spdx23, "waybill:bundled-tree-directory", component);
 spdx23_anno!(c257_spdx23, "waybill:therock-submodule", component);
 spdx23_anno!(c258_spdx23, "waybill:therock-release", component);
 spdx23_anno!(c259_spdx23, "waybill:bundled-candidate", component);
+spdx23_anno!(c260_spdx23, "waybill:soname-resolution", component);
 spdx23_anno!(c255_spdx23, "waybill:cataloger-failures", document);
 spdx23_anno!(c256_spdx23, "waybill:catalogers-selected", document);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
