@@ -133,7 +133,7 @@
   - the CHANGELOG under `[Unreleased]`;
   - the CLAUDE.md "Recent Changes" entry, written by hand.
 - [x] T020 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
-- [ ] T021 Confirm the branch contains `origin/main`. Open the PR (`Refs #1914`, `Refs #1807`; neither closes, since both have scope beyond this spec). Include SDK before and after, mutations and size. Dispatch the corpus run (`gh workflow run public-corpus.yml -f branch=1710-llvm-runtime-ownership -f regen_goldens=true`), then check the `scanned commit:` line and that every golden is byte-identical or changed only as predicted.
+- [x] T021 Confirm the branch contains `origin/main`. Open the PR (`Refs #1914`, `Refs #1807`; neither closes, since both have scope beyond this spec). Include SDK before and after, mutations and size. Dispatch the corpus run (`gh workflow run public-corpus.yml -f branch=1710-llvm-runtime-ownership -f regen_goldens=true`), then check the `scanned commit:` line and that every golden is byte-identical or changed only as predicted.
 
 ## Dependencies
 

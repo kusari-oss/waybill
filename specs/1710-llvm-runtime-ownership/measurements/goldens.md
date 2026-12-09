@@ -28,3 +28,7 @@
 | unit `installed_lib::tests::classify_name_selects_kind_and_stem` | failed, **not predicted** | It asserted `FooConfig.cmake` is not wanted by the walker, which this spec changes. The search above covered integration tests and fixtures but not unit tests. Moved to the wanted list, with `foo-config.cmake`; `FooConfig.cmake.in` stays unwanted. |
 
 Everything else predicted to pass passed, including `the_same_name_rule_stays_within_its_prefix`, `i11_test_package_keeps_spec_1533_scope`, spec 1709's static-library tests and the format goldens. Corpus goldens are checked by the corpus run (T021).
+
+## Corpus run (T021)
+
+`public-corpus.yml`, run 48207727931, `regen_goldens=true`. The scanned commit is `3afc27c2`, the PR head. All 28 targets were regenerated: "None — every regenerated golden is byte-identical to the committed one", as predicted.
