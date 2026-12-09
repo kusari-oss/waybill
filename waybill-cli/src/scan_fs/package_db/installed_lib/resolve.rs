@@ -103,7 +103,7 @@ pub(crate) struct ExportedTargetsCoverage {
     /// Spec 1710: locations attached to a versionless package, and those
     /// given none by research R1's two guards. Each absent at zero.
     pub(crate) versionless: usize,
-    pub(crate) unread_version_file: usize,
+    pub(crate) version_file_present: usize,
     pub(crate) named_by_versioned_record: usize,
 }
 
@@ -120,7 +120,7 @@ impl ExportedTargetsCoverage {
         });
         for (k, n) in [
             ("named-by-versioned-record", self.named_by_versioned_record),
-            ("unread-version-file", self.unread_version_file),
+            ("version-file-present", self.version_file_present),
             ("versionless", self.versionless),
         ] {
             if n > 0 {
@@ -809,9 +809,10 @@ pub(crate) struct Versionless {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NoRecord {
     Versionless,
-    /// A file whose name ends `version.cmake` the reader does not recognise
-    /// (#1919): a version may be declared there.
-    UnreadVersionFile,
+    /// A file whose name ends `version.cmake` sits beside it: a version is
+    /// declared, in a file the reader does not recognise (#1919) or as a
+    /// value it does not resolve (`computed-version`).
+    VersionFilePresent,
     /// A versioned record of the same name exists elsewhere in the scan.
     NamedByVersionedRecord,
 }
@@ -887,7 +888,7 @@ fn attach_exported_targets(
         let component = package_record(live, &dir, prefix.as_deref());
         let name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("").to_lowercase();
         let no_record = if has_version_file(&dir) {
-            NoRecord::UnreadVersionFile
+            NoRecord::VersionFilePresent
         } else if live.iter().any(|l| l.lname == name && l.record.kind != RecordKind::CmakeConfig) {
             NoRecord::NamedByVersionedRecord
         } else {
@@ -946,9 +947,9 @@ fn attach_exported_targets(
                 }
                 // Counted below, once it is known whether the package is made.
                 (None, NoRecord::Versionless) => found.push(path),
-                (None, NoRecord::UnreadVersionFile) => {
+                (None, NoRecord::VersionFilePresent) => {
                     c.no_package_version += 1;
-                    c.unread_version_file += 1;
+                    c.version_file_present += 1;
                 }
                 (None, NoRecord::NamedByVersionedRecord) => {
                     c.no_package_version += 1;

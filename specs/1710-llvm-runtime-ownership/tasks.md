@@ -109,8 +109,8 @@
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T016 Measure the SDK after: the same scans as T005 into `specs/1710-llvm-runtime-ownership/measurements/sdk-after.md`. Compare against every prediction, explaining each mismatch before continuing. Time it with `sdk_timing.sh`, 3 runs each, alternating base and branch.
-- [ ] T017 Run the full suite (`cargo nextest run --workspace --no-fail-fast`) and predict first in `measurements/goldens.md`:
+- [x] T016 Measure the SDK after: the same scans as T005 into `specs/1710-llvm-runtime-ownership/measurements/sdk-after.md`. Compare against every prediction, explaining each mismatch before continuing. Time it with `sdk_timing.sh`, 3 runs each, alternating base and branch.
+- [x] T017 Run the full suite (`cargo nextest run --workspace --no-fail-fast`) and predict first in `measurements/goldens.md`:
   - **Predicted unchanged:** existing installed-library, exported-targets and TheRock tests; format goldens; `image-postgres16` (reads two OS-owned CMake files and no export set).
   - **Predicted to change:** any test whose fixture has an export set with no version file, or a `*Config.cmake` with a self-derived prefix. Grep the fixtures first and list each.
 
@@ -128,7 +128,7 @@
   - bundled trees not emitted for static libraries.
 
   Predict any equivalent mutation before the run.
-- [ ] T019 [P] Documentation:
+- [x] T019 [P] Documentation:
   - `docs/architecture/scanning.md`: versionless CMake packages, hand-written configs, static-library string regions;
   - the CHANGELOG under `[Unreleased]`;
   - the CLAUDE.md "Recent Changes" entry, written by hand.

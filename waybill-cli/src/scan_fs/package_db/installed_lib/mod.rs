@@ -487,10 +487,13 @@ mod tests {
         // Spec 1532: exported-targets files are not #1531 records, but the
         // reader wants them.
         assert_eq!(classify_name("FooTargets.cmake"), None);
-        for n in ["FooTargets.cmake", "foo-targets-release.cmake", "LLVMExports.cmake", "zlib.pc", "FooConfigVersion.cmake"] {
+        // Spec 1710: package configs are wanted too; one that derives no
+        // prefix of its own is filtered in `resolve.rs`.
+        for n in ["FooTargets.cmake", "foo-targets-release.cmake", "LLVMExports.cmake", "zlib.pc", "FooConfigVersion.cmake",
+                  "FooConfig.cmake", "foo-config.cmake"] {
             assert!(wanted(n), "{n}");
         }
-        for n in ["FooTargets.cmake.in", "FooConfig.cmake", "targets.cmake"] {
+        for n in ["FooTargets.cmake.in", "FooConfig.cmake.in", "targets.cmake"] {
             assert!(!wanted(n), "{n}");
         }
     }

@@ -234,7 +234,10 @@ fn us2_nothing_is_attributed_without_certainty() {
         exported(&docs),
         serde_json::json!({
             "attached": 3, "locations": 8, "no-package-version": 1, "not-shipped": 0,
-            "owned-by-os-package": 1, "read": 11, "unresolved-location": 4
+            "owned-by-os-package": 1, "read": 11, "unresolved-location": 4,
+            // Spec 1710: `waybill-fixture-c`'s computed version file keeps it
+            // from becoming a versionless package (research R1, guard 1).
+            "version-file-present": 1
         })
     );
     let _ = prop;

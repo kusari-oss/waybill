@@ -153,6 +153,24 @@ Three rules in the binary tier (`scan_fs/binary/`), each recognised by content, 
 
 The binary tier's INFO line counts `sonames_resolved_soname`, `sonames_ambiguous`, `static_libraries` and `copies_folded`. Measured on the ROCm SDK in `specs/1709-shipped-binaries-complete/measurements/`.
 
+### LLVM's runtimes, owned by what ships them (spec 1710)
+
+Two rules in the installed-library reader (`package_db/installed_lib/`), and one in the binary tier:
+
+- **Versionless CMake packages** (#1807). Some CMake package directories have an export set or package config that names shipped files, but no version record. These get a versionless package (`resolve.rs::Versionless`):
+  - **What it is:** `pkg:generic/<directory name, lowercased>`, C197 `not-declared`, C55 `cmake-package-config`, `RecordKind::CmakeConfig`.
+  - **Its files depend on it.** A versioned owner of the same file wins (`add_file_package_edges`), and two versionless owners give no edge (`ambiguous`).
+  - **Guard 1:** no versionless package when a `*version.cmake` file sits beside it. A version is declared there, unrecognised (#1919) or computed. Counted `version-file-present`.
+  - **Guard 2:** none when a versioned record of the same name exists anywhere in the scan. Counted `named-by-versioned-record`.
+  - **Guard 3:** none when every file it names is already a versioned record's.
+  - **Existing rules reach it:** search pairing, test-package scope and link attachment include `cmake-package-config`. Library-identity reconciliation and the TheRock join do not.
+- **Hand-written package configs** (`<Pkg>Config.cmake`, `<pkg>-config.cmake`). A config that derives its own prefix variable from `${CMAKE_CURRENT_LIST_FILE}` is read like an exported-targets file (`targets::parse` records the variable; `import_location` takes it). A config deriving nothing, as every generated one, is filtered before anything counts. Counts are in C225 `package-config`.
+- **Static libraries' paths** (#1914). The worker that hashes a static library also reads its ELF members' `.rodata*` and `.data.rel.ro*` sections in place (`static_lib::string_region`, through `object`'s `ReadCache`, capped at 16 MB):
+  - **Why those sections:** they are what a linked library's string region is made of. Debug sections are never read, and no member becomes a component.
+  - **The finding** goes through spec 1534's and 1705's rules unchanged: bundled trees nest under the library, and records and TheRock submodules attribute it.
+
+Measured on the ROCm SDK in `specs/1710-llvm-runtime-ownership/measurements/`.
+
 ### Test and benchmark programs, by what is inside them (spec 1706)
 
 Spec 1533's test-scope pass (`scan_fs/test_scope.rs`) scopes declared test payload. Spec 1706 adds one rule there, from evidence inside the file, so it applies to any project's programs, wherever they sit (not only in a recognised installed tree):

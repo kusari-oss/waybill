@@ -694,7 +694,7 @@ fn s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped() {
 #[test]
 fn s1710_us1_the_guards_make_no_versionless_package() {
     for (build, purl, key) in [
-        (guard_version_file_tree as fn(&Path), "pkg:generic/waybillfixtureg1", "unread-version-file"),
+        (guard_version_file_tree as fn(&Path), "pkg:generic/waybillfixtureg1", "version-file-present"),
         (guard_named_by_pkgconfig_tree, "pkg:generic/waybill-fixture-g2", "named-by-versioned-record"),
     ] {
         let (_d, root) = tree(build);
