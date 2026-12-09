@@ -1,0 +1,352 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-a.bc"
+          }
+        ]
+      },
+      "name": "waybill-fixture-a.bc",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-a.bc\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "llvm-bitcode"
+        },
+        {
+          "name": "waybill:device-code",
+          "value": "{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+      "type": "file"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-b.bc"
+          }
+        ]
+      },
+      "name": "waybill-fixture-b.bc",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-b.bc\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "llvm-bitcode"
+        },
+        {
+          "name": "waybill:device-code",
+          "value": "{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+      "type": "file"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-c.bc"
+          }
+        ]
+      },
+      "name": "waybill-fixture-c.bc",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-c.bc\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "llvm-bitcode"
+        },
+        {
+          "name": "waybill:device-code",
+          "value": "{\"kind\":\"llvm-bitcode\",\"triple\":\"amdgcn-amd-amdhsa\"}"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec",
+      "type": "file"
+    },
+    {
+      "bom-ref": "pkg:generic/waybillfixturedev",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-a.bc"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-b.bc"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-c.bc"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/waybill-fixture/lib/cmake/WaybillFixtureDev/WaybillFixtureDevConfig.cmake"
+          }
+        ]
+      },
+      "name": "waybillfixturedev",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-a.bc\",\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-b.bc\",\"opt/waybill-fixture/amdgcn/bitcode/waybill-fixture-c.bc\",\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev/WaybillFixtureDevConfig.cmake\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-package-config"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "not-declared"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/waybill-fixture/amdgcn/bitcode\",\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybillfixturedev",
+      "type": "library"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+        "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+        "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec",
+        "pkg:generic/waybillfixturedev"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+        "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+        "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec",
+        "pkg:generic/waybillfixturedev"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:generic/waybillfixturedev"
+      ],
+      "ref": "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybillfixturedev"
+      ],
+      "ref": "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybillfixturedev"
+      ],
+      "ref": "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybillfixturedev"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-a.bc?file-sha256=493c8733c9a1aa79f4f9a76181505f2cbc33a1156487f76ebc5c818353fbe6b7",
+        "pkg:generic/waybill-fixture-b.bc?file-sha256=0e9dd2c98afda6db47aec3e0b02dbe0cc5ffb25d8273da63ed074185b79d0600",
+        "pkg:generic/waybill-fixture-c.bc?file-sha256=f374b978ae78f19000237f52f2077b58b26fd37ed3fbc10b6ee55f763b680eec"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      },
+      {
+        "phase": "post-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":4,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:installed-library-coverage",
+        "value": "{\"cmake-version\":{\"emitted\":0,\"read\":0},\"file-package-edges\":{\"added\":3,\"ambiguous\":0},\"package-config\":{\"attached\":0,\"locations\":5,\"no-package-version\":0,\"not-shipped\":1,\"owned-by-os-package\":0,\"read\":1,\"unresolved-location\":1,\"versionless\":3},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"opt/waybill-fixture/amdgcn/bitcode\",\"opt/waybill-fixture/lib/cmake/WaybillFixtureDev\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

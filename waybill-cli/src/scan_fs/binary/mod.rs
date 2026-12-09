@@ -661,10 +661,15 @@ pub fn read(
         .collect();
     // Hashed in parallel: the ROCm SDK's 822 static libraries are 4.26 GiB,
     // 9.5 s hashed serially (measured, T016).
-    let hashes = hash_files(&unclaimed);
-    for (path, hashed) in unclaimed.iter().zip(hashes) {
+    // Spec 1710 (research R3, R4): the same worker reads each library's
+    // members' read-only string sections for source paths, when the
+    // embedded-paths context exists.
+    let hashes = hash_files(&unclaimed, embedded.as_ref().map(|ctx| ctx.lookup));
+    for (path, (hashed, finding)) in unclaimed.iter().zip(hashes) {
         match hashed {
             Ok(sha256) => {
+                // A folded copy's bytes are the first copy's, and so is its
+                // finding: it adds nothing.
                 if first_copy.fold(&mut out, path, &sha256, &aliases) {
                     timing.copies_folded += 1;
                     continue;
@@ -672,9 +677,23 @@ pub fn read(
                 let mut c = entry::make_static_library_component(path, &sha256);
                 c.extra_source_paths =
                     aliases.get(path).into_iter().flatten().map(|p| p.to_string_lossy().into_owned()).collect();
+                let parent_bom_ref = c.purl.as_str().to_string();
                 out.push(c);
                 first_copy.remember(path, &sha256, out.len() - 1);
                 timing.static_libraries += 1;
+                // Spec 1710 (clarification Q2): spec 1534's rules, as for a
+                // binary: bundled trees nested under the library, and the
+                // finding for record and submodule attribution.
+                if let (Some(ctx), Some(finding)) = (embedded.as_mut(), finding) {
+                    for (name, dirs) in &finding.bundled_components() {
+                        if let Some(entry) = entry::bundled_tree_to_entry(name, dirs, path, &parent_bom_ref) {
+                            out.push(entry);
+                        }
+                    }
+                    if finding.has_paths || !finding.bundled_excluded.is_empty() {
+                        ctx.findings.insert(path.to_string_lossy().into_owned(), finding);
+                    }
+                }
             }
             Err(e) => tracing::warn!(path = %path.display(), error = %e, "static library unreadable; not reported"),
         }
@@ -1701,15 +1720,29 @@ struct ResolvedLink {
 /// file component (dropped by `read` after discovery) falls back to the
 /// pre-1681 soname component, so nothing is lost (FR-007). Sorted first, so
 /// the order the parallel stage finished in cannot show.
+/// What one worker of [`hash_files`] gives: the file's SHA-256, and spec
+/// 1710's path finding (with a lookup).
+type HashedLibrary = (std::io::Result<String>, Option<embedded_paths::EmbeddedPathFinding>);
+
 /// Spec 1709 (#1916): the SHA-256 of each file, streamed, on up to eight
-/// threads, in `paths`' order.
-fn hash_files(paths: &[std::path::PathBuf]) -> Vec<std::io::Result<String>> {
+/// threads, in `paths`' order. Spec 1710 (research R4): with `lookup`, the
+/// same worker also reads the file's member string region and extracts its
+/// paths, so each file is opened once.
+fn hash_files(paths: &[std::path::PathBuf], lookup: Option<embedded_paths::Lookup<'_>>) -> Vec<HashedLibrary> {
+    let one = |p: &std::path::PathBuf| -> HashedLibrary {
+        let hash = entry::sha256_file(p);
+        let finding = match (&hash, lookup) {
+            (Ok(_), Some(l)) => Some(embedded_paths::extract_with(&static_lib::string_region(p), l)),
+            _ => None,
+        };
+        (hash, finding)
+    };
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8).min(paths.len().max(1));
     if workers == 1 {
-        return paths.iter().map(|p| entry::sha256_file(p)).collect();
+        return paths.iter().map(one).collect();
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let mut done: Vec<(usize, std::io::Result<String>)> = std::thread::scope(|s| {
+    let mut done: Vec<(usize, HashedLibrary)> = std::thread::scope(|s| {
         let handles: Vec<_> = (0..workers)
             .map(|_| {
                 s.spawn(|| {
@@ -1717,7 +1750,7 @@ fn hash_files(paths: &[std::path::PathBuf]) -> Vec<std::io::Result<String>> {
                     loop {
                         let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         let Some(path) = paths.get(i) else { break };
-                        mine.push((i, entry::sha256_file(path)));
+                        mine.push((i, one(path)));
                     }
                     mine
                 })

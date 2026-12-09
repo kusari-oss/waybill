@@ -234,7 +234,9 @@ fn kind(c: &ResolvedComponent) -> Option<Kind> {
     if ann(crate::scan_fs::file_tier::COMPONENT_TIER_KEY) == Some(crate::scan_fs::file_tier::COMPONENT_TIER_FILE_VALUE) {
         return Some(Kind::FileTier);
     }
-    if matches!(ann("waybill:source-mechanism"), Some("pkg-config" | "cmake-package-version")) {
+    // Spec 1710 (research R5): a versionless package is an installed
+    // library as a record is.
+    if matches!(ann("waybill:source-mechanism"), Some("pkg-config" | "cmake-package-version" | "cmake-package-config")) {
         return Some(Kind::InstalledLibrary);
     }
     None
