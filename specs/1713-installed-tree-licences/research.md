@@ -147,6 +147,18 @@ On waybill's side, `ResolvedComponent.concluded_licenses` is filled by ClearlyDe
 | Committed baselines | 0 change. No fixture has a `share/doc` file, a `.brew/*.rb` or a TheRock manifest at its scan root (grepped). Spec 1705's two TheRock tests have the manifest below the scan root. Homebrew tests build kegs without `.brew/`. |
 | Homebrew host | Measured with this Mac's kegs: per-form counts equal `homebrew_census.txt`, and 0 `unsupported-form` among the 169 declarations. |
 
+## R13. Shipped packages and transitive scope (found at T023)
+
+**Measured** on the SDK after US3:
+- With `rocm` as the document's root, spec 1269's transitive scope pass gained a root for the `generic` ecosystem, so it propagated there for the first time. It marked `amd_smi@26.5.0.99999` development. Its only path from `rocm` runs through `amd_smi_example`, an example project marked development: `rocm` → `pkg:pypi/amdsmi` → `amd_smi_example` → `amd_smi`.
+- `amd_smi`'s own `.so` files depend on it (spec 1705), but those edges are not traversed by the pass.
+- With `--root-name`, the `generic` ecosystem has no root seed and the pass skips it (FR-012 of spec 1269).
+- **Base already mislabelled five shipped libraries.** Both base scans, with and without a named root, marked `rocdecode`, `rocjpeg`, `rocprofiler-register`, `rocprofiler-sdk-rocattach` and `rocprofiler-sdk-roctx` `test` (transitive), although their libraries ship.
+
+**Decision (user, clarification).** A package that a runtime file component depends on is immune. `scope_propagation::shipped_packages` seeds Phase A with those targets, whatever the edge's provenance, and counts them as `immune_by_shipped_files`. A test-scoped file protects nothing.
+
+**Result on the SDK:** the six packages are `required`, and no other component's scope differs from either base. The log reads `immune_by_shipped_files=6 … assigned=3`.
+
 ## R12. Agent context
 
 `update-agent-context.sh` is not run. CLAUDE.md "Recent Changes" is written by hand at close-out.

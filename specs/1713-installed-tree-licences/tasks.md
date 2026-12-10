@@ -148,6 +148,8 @@
 
   Confirm spec 1705's `tests/rocm_versions_graph.rs` and `tests/llvm_runtime_ownership.rs` baselines are unchanged (manifest below the scan root).
 
+- [x] T020b [US3] (added at T023, FR-019) In `waybill-cli/src/resolve/scope_propagation.rs`, `shipped_packages`: a package a runtime file component depends on is immune to transitive scope propagation. Unit test `s1713_a_package_with_a_shipped_file_is_not_development` (the defect reproduced without the file edge, fixed with it, and a test program's file protecting nothing). SDK: `amd_smi` and five pre-existing mislabels become `required`.
+
 ## Phase 6: User Story 4, the BSI licence mapping (P3)
 
 **Goal**: FR-015.

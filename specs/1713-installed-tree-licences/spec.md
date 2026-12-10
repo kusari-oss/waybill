@@ -33,6 +33,7 @@ Naming a licence from its text needs SPDX's matching templates, which waybill do
 
 - Q: What is the document root's identity for a TheRock install? → A: `pkg:generic/rocm@<rocm_package_version>`, named `rocm`, with a `vcs` reference to TheRock at `the_rock_commit` and a dependency on TheRock's component.
 - Q: Does `--profile bsi-tr-03183` turn the added declared licences into concluded ones? → A: No. They stay declared; the profile does not change this. BSI users who have reviewed them pass `--conclude-licenses`, as documented in US4.
+- Q (implementation, T023): a `rocm` root mislabelled the shipped `amd_smi` library "development / excluded" through spec 1269's transitive scope pass. How should that be handled? → A: Exempt shipped packages: a package a runtime file component depends on is never given a non-runtime scope by propagation (FR-019).
 - Q: What happens to `share/doc/NOTICES.txt`, which sits directly under `share/doc`? → A: It is reported in the unattributed-licence-files record (path and reason "not under a `<name>` directory") and attached to nothing, not even the root.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -181,6 +182,7 @@ A consumer reading waybill's format mapping can see:
 **General**
 
 - **FR-016**: Output MUST be byte-identical for a tree with none of these inputs: no licence-bearing `share/doc/<name>/` directory, no Homebrew formula source, no TheRock manifest at the scan root.
+- **FR-019** (added at T023): spec 1269's transitive scope propagation MUST NOT give a non-runtime scope to a package that a runtime file component depends on (spec 1705's file-to-package edges, or a binary's link to a library). A package whose files ship is not development or test, whatever path a root takes to it. A test program's file grants no such protection.
 - **FR-017**: No new Cargo dependency. The `spdx` crate's `text` feature stays off.
 - **FR-018**: Every count in the success criteria MUST be predicted before the measuring run, and recorded with its method.
 

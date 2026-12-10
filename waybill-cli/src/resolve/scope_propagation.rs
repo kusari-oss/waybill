@@ -218,6 +218,9 @@ pub(crate) struct PropagationSummary {
     /// Spec 1642 (#1640) FR-005: components that only the runtime root
     /// anchors (research R5) made immune.
     pub immune_by_root_anchors: usize,
+    /// Spec 1713: components that only the shipped-file seeds
+    /// ([`shipped_packages`]) made immune.
+    pub immune_by_shipped_files: usize,
 }
 
 impl PropagationSummary {
@@ -288,6 +291,30 @@ fn declared_adjacency(relationships: &[Relationship]) -> HashMap<&str, Vec<&str>
 /// configuration, carried here by `EnrichmentSummary::boot_libraries`. It is
 /// **empty** when that configuration could not be read, which exempts nothing
 /// (FR-005): unearned immunity is the dangerous default.
+/// Spec 1713: the components a shipped file depends on (spec 1705's
+/// file-to-package edges, and a binary's link to a library it ships with).
+/// A package whose files are in the tree is not development, whatever path
+/// a root takes to it: before this, a release root that reached an installed
+/// library only through an example project marked the library development
+/// (`amd_smi` in the ROCm SDK). A file already non-runtime (a test program)
+/// protects nothing. Seeded into Phase A whatever the edge's provenance,
+/// because the edge itself is not traversed.
+fn shipped_packages(components: &[ResolvedComponent], relationships: &[Relationship]) -> HashSet<String> {
+    let runtime_files: HashSet<&str> = components
+        .iter()
+        .filter(|c| c.purl.as_str().contains("?file-sha256=") && !c.lifecycle_scope.is_some_and(|s| s.is_non_runtime()))
+        .map(|c| c.purl.as_str())
+        .collect();
+    if runtime_files.is_empty() {
+        return HashSet::new();
+    }
+    relationships
+        .iter()
+        .filter(|r| runtime_files.contains(r.from.as_str()))
+        .map(|r| r.to.clone())
+        .collect()
+}
+
 fn compiler_supplied<'a>(
     components: &'a [ResolvedComponent],
     boot: &HashSet<String>,
@@ -479,9 +506,11 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
     let exempt = compiler_supplied(components, boot_libraries);
     let immune_compiler_supplied = exempt.len();
 
-    let (immune, assigned, skipped_unrooted, immune_by_added_seeds, immune_by_root_anchors): (
+    let shipped = shipped_packages(components, relationships);
+    let (immune, assigned, skipped_unrooted, immune_by_added_seeds, immune_by_root_anchors, immune_by_shipped_files): (
         usize,
         HashMap<String, LifecycleScope>,
+        usize,
         usize,
         usize,
         usize,
@@ -511,6 +540,17 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
                 .collect()
         };
         immune.extend(anchor_only.iter().copied());
+        // Spec 1713: what only the shipped-file seeds protect.
+        let shipped_only: HashSet<&str> = if shipped.is_empty() {
+            HashSet::new()
+        } else {
+            let all: HashSet<String> = seeds.union(added_seeds).chain(anchor_seeds).chain(&shipped).cloned().collect();
+            runtime_reachable(components, &adj, &all)
+                .into_iter()
+                .filter(|p| !immune.contains(p) && !exempt.contains(p))
+                .collect()
+        };
+        immune.extend(shipped_only.iter().copied());
         immune.extend(exempt.iter().copied());
 
         let scope_by_purl: HashMap<&str, LifecycleScope> = components
@@ -538,6 +578,7 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
         let mut skipped_unrooted: HashSet<&str> = HashSet::new();
         let mut protected_by_added: HashSet<&str> = HashSet::new();
         let mut protected_by_anchors: HashSet<&str> = HashSet::new();
+        let mut protected_by_shipped: HashSet<&str> = HashSet::new();
         for scope in BY_DESCENDING_STRENGTH {
             let mut seen: HashSet<&str> = HashSet::new();
             let mut queue: VecDeque<&str> = VecDeque::new();
@@ -567,6 +608,9 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
                     if anchor_only.contains(purl) && !scope_by_purl.contains_key(purl) {
                         protected_by_anchors.insert(purl);
                     }
+                    if shipped_only.contains(purl) && !scope_by_purl.contains_key(purl) {
+                        protected_by_shipped.insert(purl);
+                    }
                     continue; // FR-002
                 }
                 if scope_by_purl.contains_key(purl) {
@@ -584,7 +628,14 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
                     .or_insert_with(|| *scope); // FR-004, by iteration order
             }
         }
-        (immune.len(), assigned, skipped_unrooted.len(), protected_by_added.len(), protected_by_anchors.len())
+        (
+            immune.len(),
+            assigned,
+            skipped_unrooted.len(),
+            protected_by_added.len(),
+            protected_by_anchors.len(),
+            protected_by_shipped.len(),
+        )
     };
 
     let mut rooted: Vec<String> = ecosystems_with_root.iter().cloned().collect();
@@ -600,6 +651,7 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
         rooted_ecosystems: rooted,
         immune_by_added_seeds,
         immune_by_root_anchors,
+        immune_by_shipped_files,
         ..Default::default()
     };
     if assigned.is_empty() {
@@ -614,6 +666,7 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
             immune = summary.immune,
             immune_by_added_seeds = summary.immune_by_added_seeds,
             immune_by_root_anchors = summary.immune_by_root_anchors,
+            immune_by_shipped_files = summary.immune_by_shipped_files,
             seeded_from = summary.seeded_from,
             skipped_unrooted_ecosystem = summary.skipped_unrooted_ecosystem,
             rooted_ecosystems = ?summary.rooted_ecosystems,
@@ -656,6 +709,7 @@ pub(crate) fn propagate_non_runtime_scope_seeded(
         immune = summary.immune,
         immune_by_added_seeds = summary.immune_by_added_seeds,
         immune_by_root_anchors = summary.immune_by_root_anchors,
+        immune_by_shipped_files = summary.immune_by_shipped_files,
         seeded_from = summary.seeded_from,
         assigned = summary.assigned_total(),
         by_scope = ?summary.assigned_by_scope,
@@ -1811,6 +1865,53 @@ mod tests {
         assert_eq!(scope_of(&before, SHARED), Some(LifecycleScope::Development), "the defect, across ecosystems");
         propagate_non_runtime_scope_seeded(&mut comps, &rels, &base, &seeds(&[NPM_N]), &HashSet::new(), &ecosystems(&["pypi", "npm"]), &HashSet::new());
         assert_eq!(scope_of(&comps, SHARED), None);
+    }
+
+    // -----------------------------------------------------------------
+    // Spec 1713: a package a shipped file depends on is runtime
+    // -----------------------------------------------------------------
+
+    const S1713_ROOT: &str = "pkg:generic/rocm@9.9.0";
+    const S1713_EXAMPLE: &str = "pkg:generic/waybill-fixture-example";
+    const S1713_LIB: &str = "pkg:generic/waybill-fixture-lib@1.0";
+    const S1713_FILE: &str = "pkg:generic/libwaybill-fixture.so.1?file-sha256=00";
+
+    /// The ROCm SDK's shape: the root reaches the installed library only
+    /// through a development example; the library's own file depends on it.
+    #[test]
+    fn s1713_a_package_with_a_shipped_file_is_not_development() {
+        let graph = |file_edge: bool, file_scope: Option<LifecycleScope>| {
+            let mut comps = vec![mk_component(S1713_ROOT), scoped(S1713_EXAMPLE, LifecycleScope::Development), mk_component(S1713_LIB)];
+            let mut file = mk_component(S1713_FILE);
+            file.lifecycle_scope = file_scope;
+            comps.push(file);
+            let mut rels = vec![mk_rel(S1713_ROOT, S1713_EXAMPLE), mk_rel(S1713_EXAMPLE, S1713_LIB)];
+            if file_edge {
+                rels.push(mk_rel(S1713_FILE, S1713_LIB));
+            }
+            (comps, rels)
+        };
+        let run = |(mut comps, rels): (Vec<ResolvedComponent>, Vec<Relationship>)| {
+            let summary = propagate_non_runtime_scope_seeded(
+                &mut comps,
+                &rels,
+                &seeds(&[S1713_ROOT]),
+                &HashSet::new(),
+                &HashSet::new(),
+                &ecosystems(&["generic"]),
+                &HashSet::new(),
+            );
+            (scope_of(&comps, S1713_LIB), summary)
+        };
+        let (scope, _) = run(graph(false, None));
+        assert_eq!(scope, Some(LifecycleScope::Development), "control: without the file edge the defect reproduces");
+        let (scope, summary) = run(graph(true, None));
+        assert_eq!(scope, None, "a shipped file depends on it");
+        assert_eq!(summary.immune_by_shipped_files, 1, "summary={summary:?}");
+        // A test program's file grants no immunity; being itself a declared
+        // test member, it propagates `Test`, which outranks `Development`.
+        let (scope, _) = run(graph(true, Some(LifecycleScope::Test)));
+        assert_eq!(scope, Some(LifecycleScope::Test), "a test program's file protects nothing");
     }
 
     // -----------------------------------------------------------------

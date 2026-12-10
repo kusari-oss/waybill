@@ -121,6 +121,14 @@ fn is_package(e: &PackageDbEntry) -> bool {
     !e.purl.as_str().contains("?file-sha256=")
 }
 
+/// A PURL without its version (or qualifiers): `pkg:generic/hip@7.14` and a
+/// versionless `pkg:generic/hip` from a `find_package(hip)` are one package
+/// before the deduplicator merges them.
+fn identity(purl: &str) -> &str {
+    let end = purl.find(['@', '?', '#']).unwrap_or(purl.len());
+    &purl[..end]
+}
+
 fn under_prefix(e: &PackageDbEntry, prefix: &str, root: &Path) -> bool {
     if prefix.is_empty() {
         return true;
@@ -146,11 +154,15 @@ pub(crate) fn attach(entries: &mut [PackageDbEntry], files: Vec<LicenceFile>, ro
             .filter(|(_, e)| is_package(e) && e.name.eq_ignore_ascii_case(&name) && under_prefix(e, &prefix, root))
             .map(|(i, _)| i)
             .collect();
-        let purls: BTreeSet<&str> = candidates.iter().map(|&i| entries[i].purl.as_str()).collect();
-        let reason = match purls.len() {
-            0 => Some(Unattached::NoComponent),
-            1 if candidates.iter().any(|&i| !entries[i].licenses.is_empty()) => Some(Unattached::AlreadyLicensed),
-            1 => None,
+        // One package: one identity, and at most one stated version (a
+        // versionless reference to it merges into the versioned record).
+        let identities: BTreeSet<&str> = candidates.iter().map(|&i| identity(entries[i].purl.as_str())).collect();
+        let versions: BTreeSet<&str> =
+            candidates.iter().map(|&i| entries[i].version.as_str()).filter(|v| !v.is_empty()).collect();
+        let reason = match (identities.len(), versions.len()) {
+            (0, _) => Some(Unattached::NoComponent),
+            (1, 0 | 1) if candidates.iter().any(|&i| !entries[i].licenses.is_empty()) => Some(Unattached::AlreadyLicensed),
+            (1, 0 | 1) => None,
             _ => Some(Unattached::SeveralComponents),
         };
         if let Some(r) = reason {
@@ -310,6 +322,26 @@ mod tests {
         attach(&mut es, files, Path::new(ROOT));
         assert_eq!(es[0].licenses.len(), 1);
         assert_eq!(es[0].extra_annotations[ANN_LICENCE_FILES], serde_json::json!(["share/doc/a/LICENSE", "share/doc/a/NOTICE"]));
+    }
+
+    /// A versionless `find_package` reference and the versioned record are
+    /// one package (they merge later); two versions are two.
+    #[test]
+    fn a_versionless_reference_is_the_same_package() {
+        let mut v = entry("hip", "pkg:generic/hip@7.14", "/r/lib/cmake/hip/hip-config-version.cmake");
+        v.version = "7.14".into();
+        let reference = entry("hip", "pkg:generic/hip", "/r/lib/cmake/x/CMakeLists.txt");
+        let mut es = vec![v, reference];
+        let cov = attach(&mut es, vec![file("share/doc/hip/LICENSE.md", b"h")], Path::new(ROOT));
+        assert_eq!(cov.attached, 1, "{cov:?}");
+        assert!(es.iter().all(|e| e.licenses.len() == 1));
+        let mut a = entry("x", "pkg:generic/x@1", "/r/a");
+        a.version = "1".into();
+        let mut b = entry("x", "pkg:generic/x@2", "/r/b");
+        b.version = "2".into();
+        let mut es = vec![a, b];
+        let cov = attach(&mut es, vec![file("share/doc/x/LICENSE", b"x")], Path::new(ROOT));
+        assert_eq!(cov.unattributed[0].1, Unattached::SeveralComponents);
     }
 
     #[test]
