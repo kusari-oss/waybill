@@ -616,3 +616,64 @@ fn s1713_us2_formula_licences() {
     let errors = common::cdx_schema::cdx17_validation_errors(&run17.cdx);
     assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");
 }
+
+// ---------------------------------------------------------------------
+// US3 (T020)
+// ---------------------------------------------------------------------
+
+/// Scenario 1 in all three formats. `rocm` is the only main module here, so
+/// no root-selection record is written (none is at base either).
+#[test]
+fn s1713_us3_a_manifest_at_the_scan_root_names_the_release() {
+    let (_d, root) = tree(therock_root_tree);
+    let run = scan(&root);
+    let rocm = "pkg:generic/rocm@9.9.0a20260101";
+    let therock = "pkg:github/rocm/therock@1111111111111111111111111111111111111111";
+    let vcs = "git+https://github.com/ROCm/TheRock@1111111111111111111111111111111111111111";
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], rocm);
+    assert_eq!(run.cdx["metadata"]["component"]["externalReferences"], serde_json::json!([{"type": "vcs", "url": vcs}]));
+    let deps = run.cdx["dependencies"].as_array().unwrap();
+    assert!(deps.iter().any(|d| d["ref"] == rocm && d["dependsOn"].as_array().unwrap().iter().any(|t| t == therock)));
+    let pkg = spdx_package(&run, "rocm");
+    assert_eq!(pkg["versionInfo"], "9.9.0a20260101");
+    assert!(pkg["externalRefs"].as_array().unwrap().iter().any(|r| r["referenceType"] == "vcs" && r["referenceLocator"] == vcs));
+    let described = run.spdx["documentDescribes"].as_array().unwrap();
+    assert_eq!(described.len(), 1);
+    assert_eq!(&described[0], &pkg["SPDXID"], "SPDX 2.3 describes rocm");
+    let p3 = run.spdx3["@graph"].as_array().unwrap().iter().find(|e| e["name"] == "rocm").unwrap();
+    assert_eq!(p3["software_sourceInfo"], vcs);
+    let doc = run.spdx3["@graph"].as_array().unwrap().iter().find(|e| e["type"] == "SpdxDocument").unwrap();
+    assert_eq!(doc["rootElement"], serde_json::json!([p3["spdxId"]]), "SPDX 3 root is rocm");
+    // TheRock keeps its commit as its version (spec 1705).
+    assert!(run.cdx["components"].as_array().unwrap().iter().any(|c| c["purl"] == therock && c["version"] == "1111111111111111111111111111111111111111"));
+}
+
+/// The rule against competing main modules: the record names it.
+#[test]
+fn s1713_us3_the_rule_is_recorded_when_main_modules_compete() {
+    let (_d, root) = tree(|r: &Path| {
+        therock_root_tree(r);
+        text(r, "app/Cargo.toml", "[package]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+        text(r, "app/Cargo.lock", "version = 3\n\n[[package]]\nname = \"waybill-fixture-app\"\nversion = \"0.1.0\"\n");
+    });
+    let run = scan(&root);
+    assert_eq!(run.cdx["metadata"]["component"]["purl"], "pkg:generic/rocm@9.9.0a20260101");
+    let rec = run.cdx["metadata"]["properties"].as_array().unwrap().iter().find(|p| p["name"] == "waybill:root-selection-heuristic").unwrap();
+    assert_eq!(rec["value"], r#"{"confidence":0.95,"heuristic":"therock-release"}"#);
+}
+
+/// Scenarios 2–3: an operator root wins and `rocm` is demoted; a nested
+/// manifest names nothing.
+#[test]
+fn s1713_us3_operator_root_and_nested_manifest() {
+    let (_d, root) = tree(therock_root_tree);
+    let run = scan_with(&root, &["--root-name", "waybill-fixture-root"]);
+    assert_eq!(run.cdx["metadata"]["component"]["name"], "waybill-fixture-root");
+    let rocm = run.cdx["components"].as_array().unwrap().iter().find(|c| c["name"] == "rocm").unwrap();
+    assert_eq!(rocm["type"], "library");
+    assert!(rocm["properties"].as_array().unwrap().iter().any(|p| p["name"] == "waybill:demoted-from-main-module"));
+    let (_d, root) = tree(therock_nested_tree);
+    let run = scan(&root);
+    assert!(run.cdx["components"].as_array().unwrap().iter().all(|c| c["name"] != "rocm"));
+    assert_eq!(run.cdx["metadata"]["component"]["name"], "waybill-fixture-root");
+}

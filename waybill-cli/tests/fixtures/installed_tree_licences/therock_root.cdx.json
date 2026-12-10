@@ -149,9 +149,7 @@
     {
       "aggregate": "complete",
       "assemblies": [
-        "pkg:generic/waybill-fixture-base@1.0.0"
-      ],
-      "dependencies": [
+        "pkg:generic/rocm@9.9.0a20260101",
         "pkg:generic/waybill-fixture-base@1.0.0"
       ]
     },
@@ -164,22 +162,35 @@
       "dependencies": [
         "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
         "pkg:github/waybill-fixture/waybill-fixture-base@2222222222222222222222222222222222222222"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/rocm@9.9.0a20260101",
+        "pkg:generic/waybill-fixture-base@1.0.0"
       ]
     },
     {
       "aggregate": "incomplete_first_party_only",
       "assemblies": [
-        "waybill-fixture-root@0.0.0"
+        "pkg:generic/rocm@9.9.0a20260101"
       ]
     },
     {
       "aggregate": "complete",
       "dependencies": [
-        "waybill-fixture-root@0.0.0"
+        "pkg:generic/rocm@9.9.0a20260101"
       ]
     }
   ],
   "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
+      ],
+      "ref": "pkg:generic/rocm@9.9.0a20260101"
+    },
     {
       "dependsOn": [],
       "ref": "pkg:generic/waybill-fixture-base@1.0.0"
@@ -193,13 +204,6 @@
     {
       "dependsOn": [],
       "ref": "pkg:github/waybill-fixture/waybill-fixture-base@2222222222222222222222222222222222222222"
-    },
-    {
-      "dependsOn": [
-        "pkg:generic/waybill-fixture-base@1.0.0",
-        "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
-      ],
-      "ref": "waybill-fixture-root@0.0.0"
     }
   ],
   "metadata": {
@@ -209,11 +213,59 @@
       }
     ],
     "component": {
-      "bom-ref": "waybill-fixture-root@0.0.0",
-      "name": "waybill-fixture-root",
-      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "bom-ref": "pkg:generic/rocm@9.9.0a20260101",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "share/therock/therock_manifest.json"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/ROCm/TheRock@1111111111111111111111111111111111111111"
+        }
+      ],
+      "name": "rocm",
+      "properties": [
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"share/therock/therock_manifest.json\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"share/therock\"]"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "therock-manifest"
+        }
+      ],
+      "purl": "pkg:generic/rocm@9.9.0a20260101",
       "type": "application",
-      "version": "0.0.0"
+      "version": "9.9.0a20260101"
     },
     "licenses": [
       {
@@ -241,7 +293,7 @@
       },
       {
         "name": "waybill:cpe-coverage",
-        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":3,\"with_candidates\":0}"
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":4,\"with_candidates\":0}"
       },
       {
         "name": "waybill:installed-library-coverage",
@@ -269,7 +321,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 1 component(s) not reachable from root"
       },
       {
         "name": "waybill:workspaces-detected",

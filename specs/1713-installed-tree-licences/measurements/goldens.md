@@ -36,3 +36,16 @@ This spec's baselines were regenerated after US1 and compared with the base copi
 - C264 passes parity, and CycloneDX 1.7 validates.
 
 **Homebrew host:** `homebrew_host.txt`. The prediction failed on `fontconfig` (see `predictions.md`).
+
+## US3 (T018–T020)
+
+**`therock_root`, as predicted:**
+- The root is `pkg:generic/rocm@9.9.0a20260101` (name `rocm`).
+- Its `vcs` reference `git+https://github.com/ROCm/TheRock@1111…` appears in CycloneDX `externalReferences`, SPDX 2.3 `externalRefs` (`OTHER`/`vcs`) and SPDX 3 `software_sourceInfo`, with a dependency `rocm` → `therock@1111…`.
+- SPDX 2.3 `documentDescribes` and SPDX 3 `rootElement` are `rocm`. TheRock keeps its commit as its version.
+
+**One wording correction, found while checking.** `waybill:root-selection-heuristic` is written only when other main modules competed (`RootSelectionResult::record`, an existing rule). `rocm` is the only main module in `therock_root`, so there is no record there, as at base. FR-013 and the contract were reworded, and `s1713_us3_the_rule_is_recorded_when_main_modules_compete` adds a Cargo crate to the tree and asserts `{"confidence":0.95,"heuristic":"therock-release"}`.
+
+**`therock_root.named`:** the operator's root; `rocm` is a library with `waybill:demoted-from-main-module` and keeps its `vcs` reference and dependency.
+
+**Byte-identical:** `therock_nested`, and spec 1705's `rocm_versions_graph` and `llvm_runtime_ownership` baselines (their manifests are below the scan root).

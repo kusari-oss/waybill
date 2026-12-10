@@ -171,7 +171,7 @@ A consumer reading waybill's format mapping can see:
 
 **TheRock root (US3)**
 
-- **FR-013**: When the scan root contains `share/therock/therock_manifest.json` with a `rocm_package_version`, and the operator names no root, the document root MUST be `pkg:generic/rocm@<rocm_package_version>`, named `rocm`, carrying a `vcs` reference to TheRock at `the_rock_commit`, and depending on TheRock's component. The root-selection record MUST name this rule.
+- **FR-013**: When the scan root contains `share/therock/therock_manifest.json` with a `rocm_package_version`, and the operator names no root, the document root MUST be `pkg:generic/rocm@<rocm_package_version>`, named `rocm`, carrying a `vcs` reference to TheRock at `the_rock_commit`, and depending on TheRock's component. When the root-selection record is written (as for every rule, only when other main modules competed), it MUST name this rule (`therock-release`).
 - **FR-014**: A TheRock manifest elsewhere in the tree MUST NOT name the document root. An operator-named root MUST take precedence, and `rocm` is then kept and demoted to a library (milestone 860). TheRock's own component MUST keep its commit as its version (spec 1705).
 
 **BSI mapping (US4)**

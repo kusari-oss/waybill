@@ -133,15 +133,15 @@
 **Goal**: FR-013, FR-014.
 **Independent Test**: `therock_root` (root `pkg:generic/rocm@9.9.0a20260101`, `therock-release`), `therock_nested` (unchanged from base), and `therock_root --root-name` (operator root; `rocm` demoted).
 
-- [ ] T018 [US3] In `waybill-cli/src/scan_fs/package_db/therock/mod.rs::read_manifest`, when the manifest's root-relative path is exactly `share/therock/therock_manifest.json` and `rocm_package_version` is present, emit `pkg:generic/rocm@<rocm_package_version>` as in data-model "TheRock release root":
+- [x] T018 [US3] In `waybill-cli/src/scan_fs/package_db/therock/mod.rs::read_manifest`, when the manifest's root-relative path is exactly `share/therock/therock_manifest.json` and `rocm_package_version` is present, emit `pkg:generic/rocm@<rocm_package_version>` as in data-model "TheRock release root":
   - C55, C40 `main-module`, the internal `waybill:therock-release-root`, `SOURCE_VCS_KEY`, and a dependency on TheRock's PURL.
   - Add `waybill:therock-release-root` to `is_internal_emission_key`.
-- [ ] T019 [US3] In `waybill-cli/src/generate/root_selector.rs`:
+- [x] T019 [US3] In `waybill-cli/src/generate/root_selector.rs`:
   - add `RootSelectionHeuristic::TheRockRelease` (`"therock-release"`, 0.95) to `name()` and `confidence()`, as exhaustive matches;
   - add a rung after `NixEvaluatedPackage`: exactly one component with `waybill:therock-release-root` → `MainModule(picked)`, with the other main modules as `losers`;
   - unit tests: one tag, two tags (falls through), none;
   - update the heuristic list in `docs/reference/sbom-format-mapping.md`'s root-selection row.
-- [ ] T020 [US3] Assertions in `tests/installed_tree_licences.rs` for US3's scenarios 1–4, in all three formats:
+- [x] T020 [US3] Assertions in `tests/installed_tree_licences.rs` for US3's scenarios 1–4, in all three formats:
   - the `vcs` reference (CycloneDX `externalReferences`, SPDX 2.3 `externalRefs` `vcs`, SPDX 3 `software_sourceInfo`);
   - the dependency on TheRock;
   - `--root-name` demotion.

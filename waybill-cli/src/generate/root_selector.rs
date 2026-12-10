@@ -83,6 +83,9 @@ pub enum RootSelectionHeuristic {
     /// a workspace at the scan root. It is what was scanned; its members
     /// are its parts, and the ladder below would pick one of them.
     WorkspaceRoot,
+    /// Spec 1713 (FR-013) — a TheRock manifest at the scan root names the
+    /// release the tree is (`pkg:generic/rocm@<rocm_package_version>`).
+    TheRockRelease,
     /// Fallback to the existing Maven JAR-walker `scan_target_coord`.
     MavenScanTargetCoord,
     /// Fallback to `pkg:generic/<target>@0.0.0`.
@@ -99,6 +102,7 @@ impl RootSelectionHeuristic {
             Self::ExplicitScanTarget => "explicit-scan-target",
             Self::NixEvaluatedPackage => "nix-evaluated-package",
             Self::WorkspaceRoot => "workspace-root",
+            Self::TheRockRelease => "therock-release",
             Self::MavenScanTargetCoord => "maven-scan-target-coord",
             Self::SyntheticPlaceholder => "synthetic-placeholder",
         }
@@ -112,6 +116,7 @@ impl RootSelectionHeuristic {
             Self::NixEvaluatedPackage => 0.99,
             Self::RepoRoot => 0.95,
             Self::WorkspaceRoot => 0.95,
+            Self::TheRockRelease => 0.95,
             Self::LongestCommonPrefix => 0.80,
             Self::EcosystemPriority => 0.70,
             Self::MavenScanTargetCoord => 0.60,
@@ -322,6 +327,18 @@ pub fn select_root(
                 .filter(|&i| i != picked)
                 .map(|i| components[i].purl.clone())
                 .collect(),
+            lost_catalogers: Vec::new(),
+        };
+    }
+
+    // Spec 1713 (FR-013): the release a TheRock manifest at the scan root
+    // names. Told, like the workspace root below: the manifest describes
+    // the whole tree, so a lost reader cannot make it the wrong subject.
+    if let Some(picked) = therock_release(components) {
+        return RootSelectionResult {
+            subject: ResolvedRootSubject::MainModule(picked),
+            heuristic: Some(RootSelectionHeuristic::TheRockRelease),
+            losers: main_modules.iter().copied().filter(|&i| i != picked).map(|i| components[i].purl.clone()).collect(),
             lost_catalogers: Vec::new(),
         };
     }
@@ -551,6 +568,17 @@ pub fn evaluated_nix_package(
 /// or bun workspace scanned at its root made a member the subject and
 /// stranded the workspace root. Two at the root (say uv and bun) promote
 /// neither; both are then root anchors (`scan_fs::workspace_root_anchors`).
+/// Spec 1713: the one component a TheRock manifest at the scan root made.
+fn therock_release(components: &[ResolvedComponent]) -> Option<usize> {
+    let mut tagged = components.iter().enumerate().filter(|(_, c)| {
+        c.extra_annotations.get(crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY).and_then(|v| v.as_bool()) == Some(true)
+    });
+    match (tagged.next(), tagged.next()) {
+        (Some((i, _)), None) => Some(i),
+        _ => None,
+    }
+}
+
 fn workspace_root_at_scan_root(components: &[ResolvedComponent]) -> Option<usize> {
     let mut at_root = components.iter().enumerate().filter(|(_, c)| {
         c.extra_annotations.get(COMPONENT_ROLE_KEY).and_then(|v| v.as_str()) == Some("workspace-root")
@@ -859,6 +887,8 @@ pub fn is_internal_emission_key(key: &str) -> bool {
             | crate::scan_fs::binary::test_runner::EVIDENCE_KEY
             | NIX_EVALUATED_PACKAGE_KEY
             | crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY
+            // Spec 1713: the TheRock release root's marker (FR-013).
+            | crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY
             // Spec 1713: carries licence texts and files to the emitters.
             | crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY
             | crate::scan_fs::package_db::nix::closure::identifiers::ANN_CURATED_CPE
@@ -2063,6 +2093,35 @@ mod tests {
         assert_eq!(r.heuristic.map(|h| (h.name(), h.confidence())), Some(("workspace-root", 0.95)));
         let losers: Vec<&str> = r.losers.iter().map(|p| p.as_str()).collect();
         assert_eq!(losers, ["pkg:pypi/waybill-fixture-a@0.1.0", "pkg:pypi/waybill-fixture-root@5.0.0"]);
+    }
+
+    fn make_therock_release(purl_str: &str) -> ResolvedComponent {
+        let mut c = make_library(purl_str);
+        c.extra_annotations.insert(COMPONENT_ROLE_KEY.to_string(), serde_json::json!("main-module"));
+        c.extra_annotations.insert(crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY.to_string(), serde_json::json!(true));
+        c
+    }
+
+    /// Spec 1713 (FR-013): one tagged release is the subject, over other
+    /// main modules; two (or none) fall through to the ladder.
+    #[test]
+    fn s1713_the_therock_release_rung() {
+        let mut comps = members();
+        comps.push(make_therock_release("pkg:generic/rocm@9.9.0a20260101"));
+        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        assert!(matches!(r.subject, ResolvedRootSubject::MainModule(2)), "{:?}", r.subject);
+        assert_eq!(r.heuristic.map(|h| (h.name(), h.confidence())), Some(("therock-release", 0.95)));
+        assert_eq!(r.losers.len(), 2);
+        assert_eq!(r.record().unwrap()["heuristic"], "therock-release");
+
+        comps.push(make_therock_release("pkg:generic/rocm@9.9.1"));
+        let r = select_root(&comps, &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        assert_ne!(r.heuristic, Some(RootSelectionHeuristic::TheRockRelease), "two tags: the ladder decides");
+
+        let r = select_root(&members(), &no_override(), None, "t", "0.0.0", ScanTargetKind::Path);
+        assert_ne!(r.heuristic, Some(RootSelectionHeuristic::TheRockRelease));
+        assert!(is_internal_emission_key(crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY));
+        assert!(is_internal_emission_key(crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY));
     }
 
     #[test]
