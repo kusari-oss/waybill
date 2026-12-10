@@ -312,6 +312,12 @@ Rows 12 and 13 print a share rather than one value (spec 1711): the number of co
 - SPDX 2.3: `jq -r '.packages[]?.licenseDeclared // empty' /tmp/scan.spdx.json | head -1`
 - SPDX 3: `jq -r '.["@graph"][]? | select(.type=="simplelicensing_LicenseExpression") | .simplelicensing_licenseExpression // empty' /tmp/scan.spdx3.json | head -1`
 
+Installed trees (spec 1713):
+- A package's `<P>/share/doc/<name>/` licence files give it declared licences. A file stating `SPDX-License-Identifier`, or a Debian machine-readable copyright file, gives SPDX ids; any other file gives a `LicenseRef-` that carries the file's text.
+- A Homebrew formula's `license` stanza gives its declared licence.
+- C264 `waybill:licence-coverage` lists the licence files found and not attached, with reasons.
+- On the ROCm SDK (gfx1150 7.14.0a20260612), 35 of 1,189 package components carry a licence, against 0 before. Of the other licence directories, 19 are CMake project names that match no package (`specs/1713-installed-tree-licences/measurements/sdk-after.md`).
+
 **Element: Component Name** (row 16)
 - CDX: `jq -r '.components[]?.name // empty' /tmp/scan.cdx.json | head -1`
 - SPDX 2.3: `jq -r '.packages[]?.name // empty' /tmp/scan.spdx.json | head -1`

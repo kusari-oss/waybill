@@ -721,6 +721,10 @@ pub fn annotate_document(
     if let Some(record) = artifacts.archives_not_opened {
         push(&mut out, crate::scan_fs::archive::NOT_OPENED_KEY, json!(record));
     }
+    // C264 (spec 1713).
+    if let Some(record) = artifacts.licence_coverage {
+        push(&mut out, crate::scan_fs::package_db::licence_files::ANN_LICENCE_COVERAGE, json!(record));
+    }
     // C255 (spec 1692).
     if let Some(record) = crate::scan_fs::catalog::failures::wire(artifacts.cataloger_failures) {
         push(&mut out, crate::scan_fs::catalog::failures::ANN_CATALOGER_FAILURES, json!(record));

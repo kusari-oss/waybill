@@ -1,0 +1,56 @@
+share/doc/amd-smi-lib	no-component	LICENSE.txt=text copyright=dep5:MIT
+share/doc/amd_comgr	ATTACH pkg:generic/amd_comgr@3.3.0	LICENSE.txt=text
+share/doc/composablekernel	no-component	LICENSE=header:MIT
+share/doc/half	ATTACH pkg:github/rocm/half@207ee58595a64b5c4a70df221f1e6e704b807811	LICENSE.txt=text
+share/doc/hip	ATTACH pkg:generic/hip@7.14.60850	LICENSE.md=text
+share/doc/hip-asan	no-component	LICENSE.md=text
+share/doc/hipblas	ATTACH pkg:generic/hipblas@3.5.0	LICENSE.md=text
+share/doc/hipblas-common	ATTACH pkg:generic/hipblas-common@1.4.0	LICENSE.md=text
+share/doc/hipblaslt	ATTACH pkg:generic/hipblaslt@1.4.0	LICENSE.md=text
+share/doc/hipcc	no-component	LICENSE.txt=text
+share/doc/hipcub	ATTACH pkg:generic/hipcub@4.4.0	LICENSE.txt=text
+share/doc/hipfft	ATTACH pkg:generic/hipfft@1.0.24	LICENSE.md=text
+share/doc/hiprand	ATTACH pkg:generic/hiprand@3.3.0	LICENSE.md=text
+share/doc/hipsolver	ATTACH pkg:generic/hipsolver@3.5.0	LICENSE.md=text
+share/doc/hipsparse	ATTACH pkg:generic/hipsparse@4.6.0	LICENSE.md=text
+share/doc/hipsparselt	ATTACH pkg:generic/hipsparselt@0.2.9	LICENSE.md=text
+share/doc/hsa-amd-aqlprofile	no-component	LICENSE.md=text
+share/doc/miopen-hip	no-component	LICENSE.md=text
+share/doc/mxDataGenerator	ATTACH pkg:generic/mxdatagenerator@0.1.0	LICENSE.md=text
+share/doc/opencl	no-component	LICENSE.md=text
+share/doc/opencl-asan	no-component	LICENSE.md=text
+share/doc/rccl	ATTACH pkg:generic/rccl@2.29.7	LICENSE.txt=text
+share/doc/rccl-tests	no-component	LICENSE.txt=text
+share/doc/rdc	no-component	LICENSE.md=text
+share/doc/rocblas	ATTACH pkg:generic/rocblas@5.5.0	LICENSE.md=text
+share/doc/rocdecode	ATTACH pkg:generic/rocdecode@1.8.0	LICENSE=text
+share/doc/rocfft	ATTACH pkg:generic/rocfft@1.0.38	LICENSE.md=text
+share/doc/rocjpeg	ATTACH pkg:generic/rocjpeg@1.6.0	LICENSE=text
+share/doc/rocm-cmake	ATTACH pkg:github/rocm/rocm-cmake@10155d7272ea1bf79f6b5a9dbc339657af1aa372	LICENSE=text
+share/doc/rocm-core	ATTACH pkg:generic/rocm-core@7.14.0	LICENSE.md=text
+share/doc/rocm-dbgapi	no-component	LICENSE.txt=text
+share/doc/rocm-dbgapi-asan	no-component	LICENSE.txt=text
+share/doc/rocm-debug-agent	no-component	LICENSE.txt=text
+share/doc/rocm-smi-lib	no-component	LICENSE.md=text
+share/doc/rocminfo	no-component	License.txt=text
+share/doc/rocprim	ATTACH pkg:generic/rocprim@4.4.0	LICENSE.md=text
+share/doc/rocprofiler-compute	no-component	LICENSE.md=text
+share/doc/rocprofiler-register	ATTACH pkg:generic/rocprofiler-register@0.6.0	LICENSE.md=text
+share/doc/rocprofiler-sdk	ATTACH pkg:generic/rocprofiler-sdk@1.3.1	LICENSE.md=text
+share/doc/rocprofiler-sdk-rocattach	ATTACH pkg:generic/rocprofiler-sdk-rocattach@1.3.1	LICENSE.md=text
+share/doc/rocprofiler-sdk-rocpd	ATTACH pkg:generic/rocprofiler-sdk-rocpd@1.3.1	LICENSE.md=text
+share/doc/rocprofiler-sdk-roctx	ATTACH pkg:generic/rocprofiler-sdk-roctx@1.3.1	LICENSE.md=text
+share/doc/rocprofiler-sdk-tests	ATTACH pkg:generic/rocprofiler-sdk-tests@1.3.1	LICENSE.md=text
+share/doc/rocprofiler-systems	ATTACH pkg:generic/rocprofiler-systems@1.7.0	LICENSE.md=text
+share/doc/rocr	no-component	LICENSE.md=text
+share/doc/rocrand	ATTACH pkg:generic/rocrand@4.4.0	LICENSE.md=text
+share/doc/rocroller	ATTACH pkg:generic/rocroller@1.0.0	LICENSE.md=text
+share/doc/rocshmem	ATTACH pkg:generic/rocshmem@3.4.0	LICENSE.md=header:MIT
+share/doc/rocsolver	ATTACH pkg:generic/rocsolver@3.35.0	LICENSE.md=text
+share/doc/rocsparse	ATTACH pkg:generic/rocsparse@4.6.0	LICENSE.md=text
+share/doc/rocthrust	ATTACH pkg:generic/rocthrust@4.4.0	LICENSE=text
+share/doc/roctracer	no-component	LICENSE.md=text
+share/doc/roctracer-asan	no-component	LICENSE.md=text
+lib/rocm_sysdeps/share/doc/mpfr	ATTACH pkg:generic/mpfr@4.2.2	COPYING=text COPYING.LESSER=text
+share/doc/NOTICES.txt	not-in-a-package-directory	text
+directories 54; attached 35; no-component 19; several-components 0; loose files 1

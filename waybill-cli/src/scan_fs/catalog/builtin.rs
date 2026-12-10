@@ -41,7 +41,7 @@
 use super::Cataloger;
 use crate::scan_fs::package_db::{
     alpm, apk, bazel, brew, cargo, cmake, cocoapods, composer, conan, dart, dpkg, elixir, erlang, gem, git_submodule,
-    go_binary, golang, gradle, haskell, helm, installed_lib, ipk_file, kotlin_dsl, maven, nix, npm, nuget, opkg, pants,
+    go_binary, golang, gradle, haskell, helm, installed_lib, ipk_file, kotlin_dsl, licence_files, maven, nix, npm, nuget, opkg, pants,
     pants_go, pants_jvm, pants_shell, pip, rpm, rpm_file, scala, swift, therock, vcpkg, yocto,
 };
 
@@ -114,6 +114,10 @@ pub(crate) const BUILTIN_CATALOGERS: &[&dyn Cataloger] = &[
 /// is what `repo report` uses; it has never run the binary tier.
 pub(crate) static SCAN_CATALOGERS: std::sync::LazyLock<Vec<&'static dyn Cataloger>> = std::sync::LazyLock::new(|| {
     let mut all: Vec<&'static dyn Cataloger> = BUILTIN_CATALOGERS.to_vec();
+    // Spec 1713: licence files. Not a package reader (it emits no entries;
+    // `scan_path` attaches what it collects), and it reads the OS packages'
+    // claims (FR-010), so it follows every reader.
+    all.push(&licence_files::LicenceFilesCataloger);
     all.push(&crate::scan_fs::binary::BinaryTierCataloger);
     all
 });
@@ -182,7 +186,7 @@ mod tests {
     fn s1699_the_binary_tier_is_last_in_the_scans_list_only() {
         let tier = crate::scan_fs::walk_registry::ReaderId::BINARY_TIER;
         assert!(BUILTIN_CATALOGERS.iter().all(|c| c.id() != tier), "the default list holds the binary tier");
-        assert_eq!(SCAN_CATALOGERS.len(), BUILTIN_CATALOGERS.len() + 1);
+        assert_eq!(SCAN_CATALOGERS.len(), BUILTIN_CATALOGERS.len() + 2, "the licence-file cataloger and the tier");
         let last = SCAN_CATALOGERS[SCAN_CATALOGERS.len() - 1];
         assert_eq!(last.id(), tier);
         assert!(last.reads_claims());
@@ -213,7 +217,7 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), all.len(), "a cataloger is in two lists");
-        assert_eq!(all.len(), 44);
+        assert_eq!(all.len(), 45);
     }
 
     #[test]

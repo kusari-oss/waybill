@@ -873,6 +873,8 @@ spdx3_anno!(c261_spdx3, "waybill:cmake-version-included-by", component);
 spdx3_anno!(c255_spdx3, "waybill:cataloger-failures", document);
 spdx3_anno!(c256_spdx3, "waybill:catalogers-selected", document);
 spdx3_anno!(c262_spdx3, "waybill:profile", document);
+spdx3_anno!(c263_spdx3, "waybill:licence-files", component);
+spdx3_anno!(c264_spdx3, "waybill:licence-coverage", document);
 spdx3_anno!(c42_spdx3, "waybill:lifecycle-scope", component);
 spdx3_anno!(c194_spdx3_raw, "waybill:derivation", document);
 spdx3_anno!(c195_spdx3, "waybill:go-mod-why", document);

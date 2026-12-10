@@ -216,6 +216,8 @@ pub struct MetadataExtras<'a> {
     pub bundled_source_trees: Option<&'a str>,
     /// C252 (spec 1683) — archives not descended into, with their reasons.
     pub archives_not_opened: Option<&'a str>,
+    /// C264 (spec 1713): licence files not attached, and Homebrew's counts.
+    pub licence_coverage: Option<&'a str>,
     /// Spec 1692 (C255): the row's value, already rendered.
     pub cataloger_failures: Option<&'a str>,
     /// Spec 1703 (C256): the row's value, already rendered.
@@ -330,6 +332,7 @@ pub fn build_metadata(
         test_scope_coverage,
         bundled_source_trees,
         archives_not_opened,
+        licence_coverage,
         cataloger_failures,
         catalogers_selected,
         profile,
@@ -592,6 +595,11 @@ pub fn build_metadata(
     // C252 (spec 1683): present only when an archive was not descended into.
     if let Some(record) = archives_not_opened {
         properties.push(json!({ "name": crate::scan_fs::archive::NOT_OPENED_KEY, "value": record }));
+    }
+    // C264 (spec 1713): present only when a licence file was found or a
+    // Homebrew formula source read.
+    if let Some(record) = licence_coverage {
+        properties.push(json!({ "name": crate::scan_fs::package_db::licence_files::ANN_LICENCE_COVERAGE, "value": record }));
     }
     // C255 (spec 1692): present only when a cataloger's results are missing.
     if let Some(record) = cataloger_failures {

@@ -670,9 +670,11 @@ fn the_tier_is_recorded_as_run_without_a_lost_readers_claims() {
         // this way still are.
         assert!(records.contains(&record("dpkg", "unreadable-input", Some("var/lib/dpkg/status"), None)), "{name}");
         assert!(records.contains(&record("maven", "input-unavailable", None, Some("dpkg"))), "{name}");
+        // Spec 1713: the licence-file reader also reads OS claims (FR-010).
+        assert!(records.contains(&record("licence_files", "input-unavailable", None, Some("dpkg"))), "{name}");
         let (value, reason) = completeness(&run);
         assert_eq!(value, "unknown", "{name}");
-        assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, maven"), "{name}: {reason}");
+        assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, licence_files, maven"), "{name}: {reason}");
     }
     // The tier still analysed the binaries it could see.
     let (_d, root) = tree(lost_claimer_tree);

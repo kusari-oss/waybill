@@ -463,8 +463,20 @@ pub fn build_document(
     // hatch path in `rpm_file.rs`) and merge with the milestone-012 hash-
     // fallback entries returned above. Existing entries with real
     // extracted text win over the sweep's placeholder entries.
-    let has_extracted_licensing_infos =
-        sweep_extracted_license_refs(&packages, has_extracted_licensing_infos);
+    // Spec 1713 (FR-005): licence texts read from licence files are real
+    // extracted text, seeded first so milestone 012's entries still win and
+    // the sweep writes no placeholder for them.
+    let mut seeded: Vec<SpdxExtractedLicensingInfo> =
+        crate::scan_fs::package_db::licence_files::texts(artifacts.components)
+            .into_iter()
+            .map(|(license_id, extracted_text)| SpdxExtractedLicensingInfo {
+                name: license_id.strip_prefix("LicenseRef-").unwrap_or(&license_id).to_string(),
+                license_id,
+                extracted_text,
+            })
+            .collect();
+    seeded.extend(has_extracted_licensing_infos);
+    let has_extracted_licensing_infos = sweep_extracted_license_refs(&packages, seeded);
 
     // Root selection: deterministic single-root algorithm.
     //   0. Milestone 053 FR-008 + US3: if exactly one top-level
@@ -1220,6 +1232,7 @@ mod tests {
             test_scope_coverage: None,
             bundled_source_trees: None,
             archives_not_opened: None,
+            licence_coverage: None,
             cataloger_failures: &[],
             catalogers_selected: None,
             declared_downloads: None,

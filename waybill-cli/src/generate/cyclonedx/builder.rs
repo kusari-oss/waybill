@@ -217,6 +217,8 @@ pub struct CycloneDxBuilder {
     bundled_source_trees: Option<String>,
     /// C252 (spec 1683).
     archives_not_opened: Option<String>,
+    /// C264 (spec 1713).
+    licence_coverage: Option<String>,
     /// Spec 1692 (C255).
     cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     /// C256 (spec 1703).
@@ -332,6 +334,7 @@ impl CycloneDxBuilder {
             test_scope_coverage: None,
             bundled_source_trees: None,
             archives_not_opened: None,
+            licence_coverage: None,
             cataloger_failures: Vec::new(),
             catalogers_selected: None,
             declared_downloads: None,
@@ -512,6 +515,11 @@ impl CycloneDxBuilder {
     /// C252 (spec 1683).
     pub fn with_archives_not_opened(mut self, value: Option<String>) -> Self {
         self.archives_not_opened = value;
+        self
+    }
+    /// C264 (spec 1713).
+    pub fn with_licence_coverage(mut self, value: Option<String>) -> Self {
+        self.licence_coverage = value;
         self
     }
     /// C255 (spec 1692).
@@ -1070,6 +1078,7 @@ impl CycloneDxBuilder {
                 test_scope_coverage: self.test_scope_coverage.as_deref(),
                 bundled_source_trees: self.bundled_source_trees.as_deref(),
                 archives_not_opened: self.archives_not_opened.as_deref(),
+                licence_coverage: self.licence_coverage.as_deref(),
                 cataloger_failures: crate::scan_fs::catalog::failures::wire(&self.cataloger_failures).as_deref(),
                 catalogers_selected: self.catalogers_selected.as_deref(),
                 profile: self.config.bsi.then(|| crate::generate::bsi::Profile::BsiTr03183.as_str()),
@@ -1713,6 +1722,11 @@ impl CycloneDxBuilder {
                 // would double-stamp and produce value drift.
                 continue;
             }
+            if key == crate::scan_fs::package_db::licence_files::ANN_LICENCE_FILES {
+                // Spec 1713: CycloneDX carries these paths natively, as each
+                // licence's `url` (above). C263 is the SPDX formats' bridge.
+                continue;
+            }
             if key == crate::scan_fs::package_db::nix::closure::emit::ANN_CLOSURE_PATCHES {
                 // Milestone 1035: CycloneDX carries these in native
                 // `pedigree.patches[]` just above, so re-emitting the
@@ -2137,10 +2151,33 @@ impl CycloneDxBuilder {
             // individual ids when possible, and fall back to a single
             // expression entry (concluded > declared) only when a
             // genuine compound remains.
-            let final_licenses = super::licenses::render_licenses(
+            let mut final_licenses = super::licenses::render_licenses(
                 &component.licenses,
                 &component.concluded_licenses,
             );
+            // Spec 1713 (FR-005, FR-007): a declared licence read from a
+            // licence file carries that file as its native `url`, and a
+            // text licence its text. The `expression` form has no `url`.
+            if let Some(sources) = component
+                .extra_annotations
+                .get(crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY)
+                .and_then(|v| v.as_object())
+            {
+                for l in &mut final_licenses {
+                    let Some(lic) = l.get_mut("license").and_then(|v| v.as_object_mut()) else { continue };
+                    if lic.get("acknowledgement").and_then(|v| v.as_str()) != Some("declared") {
+                        continue;
+                    }
+                    let key = lic.get("id").or_else(|| lic.get("name")).and_then(|v| v.as_str()).map(str::to_string);
+                    let Some(source) = key.and_then(|k| sources.get(&k)) else { continue };
+                    if let Some(text) = source.get("text").and_then(|v| v.as_str()) {
+                        lic.insert("text".into(), json!({ "content": text, "contentType": "text/plain" }));
+                    }
+                    if let Some(path) = source.get("path").and_then(|v| v.as_str()) {
+                        lic.insert("url".into(), json!(crate::generate::bsi::iri_path(path)));
+                    }
+                }
+            }
             if !final_licenses.is_empty() {
                 entry["licenses"] = json!(final_licenses);
             }

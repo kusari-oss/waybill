@@ -35,6 +35,12 @@ pub(crate) const SYSDEPS_MECHANISM: &str = "therock-sysdeps";
 pub(crate) const ANN_SUBMODULE: &str = "waybill:therock-submodule";
 /// The ROCm release a TheRock build belongs to, on TheRock's component.
 pub(crate) const ANN_RELEASE: &str = "waybill:therock-release";
+/// Spec 1713 (FR-013): internal; marks the `rocm` release component that a
+/// manifest at the scan root names, for `root_selector`'s TheRock rung.
+/// Never emitted (`root_selector::is_internal_emission_key`).
+pub(crate) const RELEASE_ROOT_KEY: &str = "waybill:therock-release-root";
+/// Spec 1713: where a manifest names the whole tree it is in.
+const ROOT_MANIFEST: &str = "share/therock/therock_manifest.json";
 
 const MANIFEST: &str = "therock_manifest.json";
 /// TheRock's repository. The manifest records only its commit; it is
@@ -213,7 +219,32 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
             "rocm_version": manifest.rocm_version,
         }),
     );
+    let therock_purl = id.purl.as_str().to_string();
     entries.push(entry(id.purl, id.name, manifest.the_rock_commit.clone(), path, submodule_purls, ann));
+    // Spec 1713 (FR-013, FR-014): a manifest at the scan root names the
+    // release the tree is: `pkg:generic/rocm@<rocm_package_version>`, built
+    // from TheRock at its commit. TheRock keeps its commit as its version
+    // (spec 1705); the release is the root's.
+    let Some(release) = manifest.rocm_package_version.as_deref().filter(|v| !v.is_empty()) else { return };
+    if rel != ROOT_MANIFEST {
+        return;
+    }
+    let Ok(purl) = waybill_common::types::purl::Purl::new(&format!(
+        "pkg:generic/rocm@{}",
+        waybill_common::types::purl::encode_purl_segment(release)
+    )) else {
+        tracing::warn!(reader = "therock", release, "TheRock release is not a PURL version; no release root");
+        return;
+    };
+    let mut ann = BTreeMap::new();
+    ann.insert("waybill:source-mechanism".to_string(), serde_json::json!(SOURCE_MECHANISM));
+    ann.insert("waybill:component-role".to_string(), serde_json::json!("main-module"));
+    ann.insert(RELEASE_ROOT_KEY.to_string(), serde_json::json!(true));
+    ann.insert(
+        join::SOURCE_VCS_KEY.to_string(),
+        serde_json::json!([format!("git+{THEROCK_URL}@{}", manifest.the_rock_commit)]),
+    );
+    entries.push(entry(purl, "rocm".to_string(), release.to_string(), path, vec![therock_purl], ann));
 }
 
 fn entry(

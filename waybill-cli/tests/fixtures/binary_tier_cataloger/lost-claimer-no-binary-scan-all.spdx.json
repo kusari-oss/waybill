@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"dpkg\\\",\\\"file\\\":\\\"var/lib/dpkg/status\\\",\\\"reason\\\":\\\"unreadable-input\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"}]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"dpkg\\\",\\\"file\\\":\\\"var/lib/dpkg/status\\\",\\\"reason\\\":\\\"unreadable-input\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"}]\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -35,7 +35,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-failed: dpkg; cataloger-input-unavailable: maven\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-failed: dpkg; cataloger-input-unavailable: licence_files, maven\"}"
     },
     {
       "annotationDate": "<masked>",

@@ -1,0 +1,17 @@
+Spec 1713 T015: the reader on this Mac's /opt/homebrew/Cellar (174 kegs),
+`brew_licence::tests::host_homebrew_formulae` (#[ignore]d, run by hand).
+
+S1713-HOST read=174 absent=5 forms={"list": 28, "string": 136, "with": 4} unread=[("fontconfig", "unsupported-form")]
+
+- read 174 formula sources; 5 declare no licence (as homebrew_census.txt);
+  168 give an SPDX expression.
+- forms here are classified by the *resulting* expression (a list holding
+  a WITH counts as "with"), not by the source's first line as in the census.
+- PREDICTION FAILED: 0 unsupported was predicted; 1 is. fontconfig's
+  `license all_of: [ … "MIT", :public_domain, … ]` holds a symbol inside the
+  list. The census classified stanzas by their first line only, so it
+  counted this as a multi-line list. The contract's answer is right:
+  reading four ids and dropping the symbol would misstate the licence, so
+  the whole stanza is unread (C264 `unsupported-form`). It is the only
+  formula on the host whose source contains `:public_domain` or
+  `:cannot_represent` (grep: 1 file).

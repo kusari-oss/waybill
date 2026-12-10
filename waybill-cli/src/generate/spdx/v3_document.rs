@@ -569,10 +569,12 @@ pub fn build_document(
     // milestone 153's SPDX 2.3 hasExtractedLicensingInfos[] sweep —
     // preserves cross-format symmetry (same LicenseRef set defined in
     // both formats with byte-identical placeholder text).
-    let custom_license_elements = super::v3_licenses::sweep_custom_licenses(
+    let custom_license_elements = super::v3_licenses::sweep_custom_licenses_with_texts(
         &license_elements,
         &doc_iri,
         CREATION_INFO_ID,
+        // Spec 1713 (FR-005): the texts read from licence files.
+        &crate::scan_fs::package_db::licence_files::texts(scan.components),
     );
 
     for elem in license_elements {

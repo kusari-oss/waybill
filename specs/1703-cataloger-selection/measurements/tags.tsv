@@ -44,3 +44,4 @@ file	generic	file	file	measured
 nix_closure	generic,hackage	build	build-graph	read
 # spec 1705: added with the reader (read from its code, not measured)
 therock	generic,github	source	manifest	read
+licence_files	generic	deployed	file	read

@@ -1,0 +1,729 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-allof@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-allof/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        },
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "waybill-fixture-allof",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-allof/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-allof@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-anyof@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-anyof/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "LGPL-3.0-or-later OR GPL-2.0-or-later"
+        }
+      ],
+      "name": "waybill-fixture-anyof",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-anyof/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-anyof@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-block@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-block/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "name": "waybill-fixture-block",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-block/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-block@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-enum@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-enum/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "HPND-export2-US"
+          }
+        }
+      ],
+      "name": "waybill-fixture-enum",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-enum/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-enum@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-nested@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-nested/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "(GPL-2.0-or-later OR LGPL-3.0-or-later) AND BSD-2-Clause AND (CC0-1.0 OR MIT)"
+        }
+      ],
+      "name": "waybill-fixture-nested",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-nested/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-nested@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-none@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-none/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "name": "waybill-fixture-none",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-none/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-none@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-norb@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-norb/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "name": "waybill-fixture-norb",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-norb/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-norb@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-string@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-string/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "waybill-fixture-string",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-string/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-string@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-symbol@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-symbol/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "name": "waybill-fixture-symbol",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-symbol/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-symbol@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:brew/waybill-fixture-with@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "opt/homebrew/Cellar/waybill-fixture-with/1.0.0/INSTALL_RECEIPT.json"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "GPL-3.0-or-later WITH GCC-exception-3.1"
+        }
+      ],
+      "name": "waybill-fixture-with",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"opt/homebrew/Cellar/waybill-fixture-with/1.0.0/INSTALL_RECEIPT.json\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "brew"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "brew-install-receipt"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"opt/homebrew\"]"
+        }
+      ],
+      "purl": "pkg:brew/waybill-fixture-with@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:brew/waybill-fixture-allof@1.0.0",
+        "pkg:brew/waybill-fixture-anyof@1.0.0",
+        "pkg:brew/waybill-fixture-block@1.0.0",
+        "pkg:brew/waybill-fixture-enum@1.0.0",
+        "pkg:brew/waybill-fixture-nested@1.0.0",
+        "pkg:brew/waybill-fixture-none@1.0.0",
+        "pkg:brew/waybill-fixture-norb@1.0.0",
+        "pkg:brew/waybill-fixture-string@1.0.0",
+        "pkg:brew/waybill-fixture-symbol@1.0.0",
+        "pkg:brew/waybill-fixture-with@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:brew/waybill-fixture-allof@1.0.0",
+        "pkg:brew/waybill-fixture-anyof@1.0.0",
+        "pkg:brew/waybill-fixture-block@1.0.0",
+        "pkg:brew/waybill-fixture-enum@1.0.0",
+        "pkg:brew/waybill-fixture-nested@1.0.0",
+        "pkg:brew/waybill-fixture-none@1.0.0",
+        "pkg:brew/waybill-fixture-norb@1.0.0",
+        "pkg:brew/waybill-fixture-string@1.0.0",
+        "pkg:brew/waybill-fixture-symbol@1.0.0",
+        "pkg:brew/waybill-fixture-with@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-allof@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-anyof@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-block@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-enum@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-nested@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-none@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-norb@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-string@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-symbol@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:brew/waybill-fixture-with@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:brew/waybill-fixture-allof@1.0.0",
+        "pkg:brew/waybill-fixture-anyof@1.0.0",
+        "pkg:brew/waybill-fixture-block@1.0.0",
+        "pkg:brew/waybill-fixture-enum@1.0.0",
+        "pkg:brew/waybill-fixture-nested@1.0.0",
+        "pkg:brew/waybill-fixture-none@1.0.0",
+        "pkg:brew/waybill-fixture-norb@1.0.0",
+        "pkg:brew/waybill-fixture-string@1.0.0",
+        "pkg:brew/waybill-fixture-symbol@1.0.0",
+        "pkg:brew/waybill-fixture-with@1.0.0"
+      ],
+      "ref": "waybill-fixture-root@0.0.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@0.0.0",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":10,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:licence-coverage",
+        "value": "{\"attached\":0,\"homebrew\":{\"absent\":1,\"read\":9,\"unread\":[{\"formula\":\"waybill-fixture-block\",\"reason\":\"unsupported-form\"},{\"formula\":\"waybill-fixture-symbol\",\"reason\":\"unsupported-form\"}]},\"unattributed\":[]}"
+      },
+      {
+        "name": "waybill:file-inventory-skipped-build-dirs",
+        "value": "9"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"opt/homebrew\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

@@ -368,7 +368,11 @@ fn cask_to_entry(
 /// Walk `<rootfs>/<prefix>/Cellar/*/*/INSTALL_RECEIPT.json` and emit
 /// one `PackageDbEntry` per parsed formula. Per-formula failures
 /// warn-and-skip per FR-007.
-fn read_formulae(rootfs: &Path, prefix: &str) -> Vec<PackageDbEntry> {
+fn read_formulae(
+    rootfs: &Path,
+    prefix: &str,
+    licences: &mut crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
+) -> Vec<PackageDbEntry> {
     let cellar = rootfs.join(prefix).join("Cellar");
     if !cellar.is_dir() {
         return Vec::new();
@@ -436,7 +440,7 @@ fn read_formulae(rootfs: &Path, prefix: &str) -> Vec<PackageDbEntry> {
                 continue;
             };
             let source_path = receipt_path.to_string_lossy().into_owned();
-            let Some(entry) = receipt_to_entry(&receipt, &formula_name, &version, source_path)
+            let Some(mut entry) = receipt_to_entry(&receipt, &formula_name, &version, source_path)
             else {
                 tracing::warn!(
                     formula = formula_name.as_str(),
@@ -445,6 +449,16 @@ fn read_formulae(rootfs: &Path, prefix: &str) -> Vec<PackageDbEntry> {
                 );
                 continue;
             };
+            // Spec 1713 (FR-011, FR-012): the formula's declared licence,
+            // from the source the keg keeps. A keg without it is unchanged.
+            if let Some(text) = formula_source(&version_dir, &formula_name) {
+                licences.read += 1;
+                match crate::scan_fs::package_db::brew_licence::formula_licence(&text) {
+                    Ok(Some(expr)) => entry.licenses = vec![expr],
+                    Ok(None) => licences.absent += 1,
+                    Err(why) => licences.unread.push((formula_name.clone(), why.as_str())),
+                }
+            }
             out.push(entry);
         }
     }
@@ -577,10 +591,19 @@ fn find_casks_dir(metadata_root: &Path, version: &str) -> Option<std::path::Path
 /// `namespace` or `distro_version` params — Homebrew components don't
 /// carry an OS-distro namespace. The three prefix locations ARE the
 /// discrimination signal, not `/etc/os-release`.
+#[cfg(test)]
 pub fn read(rootfs: &Path) -> Result<Vec<PackageDbEntry>, BrewError> {
+    read_with_licences(rootfs).map(|(entries, _)| entries)
+}
+
+/// Spec 1713: [`read`], with the formula-licence counts (C264).
+fn read_with_licences(
+    rootfs: &Path,
+) -> Result<(Vec<PackageDbEntry>, crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage), BrewError> {
+    let mut licences = crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage::default();
     let mut out: Vec<PackageDbEntry> = Vec::new();
     for prefix in HOMEBREW_PREFIXES {
-        out.extend(read_formulae(rootfs, prefix));
+        out.extend(read_formulae(rootfs, prefix, &mut licences));
         out.extend(read_casks(rootfs, prefix));
     }
     if !out.is_empty() {
@@ -590,8 +613,20 @@ pub fn read(rootfs: &Path) -> Result<Vec<PackageDbEntry>, BrewError> {
             "parsed Homebrew install metadata",
         );
     }
-    Ok(out)
+    Ok((out, licences))
 }
+
+/// Spec 1713: the formula source a keg keeps, `.brew/<formula>.rb`; `None`
+/// when absent or unreadable.
+fn formula_source(version_dir: &Path, formula: &str) -> Option<String> {
+    std::fs::read_to_string(version_dir.join(".brew").join(format!("{formula}.rb"))).ok()
+}
+
+/// Spec 1713: Homebrew's formula-licence counts, for C264. Internal; present
+/// only when a formula source was read.
+pub(crate) static LICENCE_COUNTS: crate::scan_fs::catalog::facts::FactDecl<
+    crate::scan_fs::package_db::licence_files::attach::HomebrewCoverage,
+> = crate::scan_fs::catalog::facts::FactDecl { id: "brew-licence-counts", rule: crate::scan_fs::catalog::facts::Rule::KeepFirst, to_json: None };
 
 /// Spec 1696: the Homebrew install metadata as a cataloger. The one way a scan runs it.
 pub(crate) struct BrewCataloger;
@@ -629,8 +664,11 @@ impl crate::scan_fs::catalog::Cataloger for BrewCataloger {
         // Homebrew claims no file (its symlinked layout needs its own
         // rule): a binary in the Cellar is still reported by the binary
         // tier.
-        match read(ctx.root) {
-            Ok(entries) => Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)),
+        match read_with_licences(ctx.root) {
+            Ok((entries, licences)) => {
+                let out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries);
+                Ok(if licences.read == 0 { out } else { out.with_fact(&LICENCE_COUNTS, licences) })
+            }
             // No path of `read` returns this today (a broken receipt drops
             // one formula with a warning). If one ever does, it is recorded.
             Err(e) => {
@@ -913,7 +951,9 @@ mod tests {
         assert_eq!(entry.evidence_kind.as_deref(), Some("brew-install-receipt"));
         assert_eq!(entry.sbom_tier.as_deref(), Some("deployed"));
         assert_eq!(entry.depends, vec!["brotli".to_string(), "openssl@3".to_string()]);
-        assert!(entry.licenses.is_empty()); // FR-011 deferred
+        // The receipt carries no licence; spec 1713 reads the formula's
+        // `license` stanza from `.brew/<formula>.rb` in `read_formulae`.
+        assert!(entry.licenses.is_empty());
         assert!(entry.arch.is_none());
     }
 

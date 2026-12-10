@@ -141,11 +141,11 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"binary\",\"input\":\"opkg\",\"reason\":\"input-deselected\"},{\"cataloger\":\"go_binary\",\"input\":\"opkg\",\"reason\":\"input-deselected\"},{\"cataloger\":\"maven\",\"input\":\"opkg\",\"reason\":\"input-deselected\"},{\"cataloger\":\"opkg\",\"reason\":\"deselected\"}]"
+        "value": "[{\"cataloger\":\"binary\",\"input\":\"opkg\",\"reason\":\"input-deselected\"},{\"cataloger\":\"go_binary\",\"input\":\"opkg\",\"reason\":\"input-deselected\"},{\"cataloger\":\"licence_files\",\"input\":\"opkg\",\"reason\":\"input-deselected\"},{\"cataloger\":\"maven\",\"input\":\"opkg\",\"reason\":\"input-deselected\"},{\"cataloger\":\"opkg\",\"reason\":\"deselected\"}]"
       },
       {
         "name": "waybill:catalogers-selected",
-        "value": "{\"deselected\":[\"opkg\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"binary\",\"brew\",\"cargo\",\"cmake\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"go_binary\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"maven\",\"nix\",\"npm\",\"nuget\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"therock\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
+        "value": "{\"deselected\":[\"opkg\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"binary\",\"brew\",\"cargo\",\"cmake\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"go_binary\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"licence_files\",\"maven\",\"nix\",\"npm\",\"nuget\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"therock\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
       },
       {
         "name": "waybill:trace-integrity-ring-buffer-overflows",
