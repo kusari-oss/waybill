@@ -33,5 +33,6 @@ All state is in process, per scan.
 ## Validation
 
 - A component is scoped at most once, and never loses a scope.
+- Components sharing a PURL are scoped together or not at all (`contracts/naming-rule.md`, all copies).
 - Every component scoped by step 2 or 4 has a namer whose names include each of its source paths' base names.
 - `not-named` and the scoped components are disjoint, as are `kept-runtime` and the scoped components.

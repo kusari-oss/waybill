@@ -4,7 +4,8 @@
 **Base commit**: `7c14accc` (`main`; the branch changes no production code before T005). Tests are requested by the spec (FR-010, FR-011, SC-001 to SC-008).
 
 **Rules for every task:**
-- **Fixtures:** synthetic `waybill-fixture-*` trees only. Build ELF files with `common::installed_lib::elf_with_dynamic(e_type, soname, needed, runpath, rodata)`, with chosen `.rodata`. A tree is recognised as installed by a `.pc` file plus its library, and a program is test-scoped by an installed `CTestTestfile.cmake`, both as `tests/installed_test_scope.rs` does. Never use real package bytes.
+- **Fixtures:** synthetic `waybill-fixture-*` trees only. Build ELF files with `common::installed_lib::elf_with_dynamic(e_type, soname, needed, runpath, rodata)`, with chosen `.rodata`.
+- **Every target is a component:** a file a test expects to be scoped, held or listed must be one the scan emits. Kernels and other payload are AMDGPU code objects (`common::installed_lib::amdgpu_code_object`, spec 1682's builder); programs and libraries are `elf_with_dynamic`; file-tier targets are executable scripts. Plain data files get no component, so a test on them would exercise nothing. A tree is recognised as installed by a `.pc` file plus its library, and a program is test-scoped by an installed `CTestTestfile.cmake`, both as `tests/installed_test_scope.rs` does. Never use real package bytes.
 - **SDK measurement:** on the local sha256-verified copy (`scratchpad/rocm-local/vol/sdk`). Only counts, names and root-relative paths are committed.
 - **Predictions first:** write every count down before its run, mark it held or failed, and explain each failure. A prediction may model; a measurement asks the binary.
 - **Python:** run as `python3 -I -B`. Never pipe a check through `head`. Restore mutations with `cp`, and check with `cmp`.
@@ -28,34 +29,37 @@
 - [ ] T003 Add these trees to `waybill-cli/tests/test_payload_scope.rs`. Every one is recognised (a `.pc` file plus its library), except where stated.
   - **`named_same_dir`:** `share/waybill-fixture-x/fixture_tests/` holds a test program, test-scoped by an installed CTest declaration. Its `.rodata` holds, as separate strings:
     - `waybill-fixture-helper`, a whole string naming a program beside it;
-    - `./waybill-fixture-kernel.code`, a path naming a data file beside it;
-    - `run waybill-fixture-token now`: a token only. The file `waybill-fixture-token` exists beside it.
-    - Also beside it: `waybill-fixture-kernel.code.bak`, which no string names (US1 scenario 5), and `waybill-fixture-lonely`, named by nothing.
+    - `./waybill-fixture-kernel.code`, a path naming a code object beside it;
+    - `run waybill-fixture-token now`: a token only. The program `waybill-fixture-token` exists beside it.
+    - `waybill-fixture-sub.code.bak`, a string longer than a file name. The code object `waybill-fixture-sub.code` exists beside it, and no `.bak` file does (US1 scenario 5: not reached).
+    - Also beside it: the code object `waybill-fixture-kernel.code.bak`, which no string names, and the program `waybill-fixture-lonely`, named by nothing.
 
-    The helper's own `.rodata` names `waybill-fixture-nested.code` (scenario 2).
-  - **`named_by_segment`:** `bin/waybill-fixture-suite` is test-scoped. Its `.rodata` holds the compiled-source path `/b/waybill-fixture-proj/waybill-fixture-suite/suites/main.cpp` and the whole strings `kern.hsaco`, `waybill-fixture-tool` and `libwaybill-fixture-x.so`. Files:
-    - `share/waybill-fixture-suite/gfxa/kern.hsaco` (reached by its segment);
+    The helper's own `.rodata` names the code object `waybill-fixture-nested.code` (scenario 2).
+  - **`named_by_segment`:** the `rocrtst64` shape, where the program's file name differs from its source segment. `bin/waybill-fixture-kit64` is test-scoped. Its `.rodata` holds the compiled-source path `/b/waybill-fixture-proj/waybill-fixture-kit/suites/main.cpp` and the whole strings `kern.hsaco`, `waybill-fixture-tool` and `libwaybill-fixture-x.so`. Files, kernels as code objects:
+    - `share/waybill-fixture-kit/gfxa/kern.hsaco` (reached by its segment);
     - `share/waybill-fixture-elsewhere/kern.hsaco`, different bytes (not reached);
     - `bin/waybill-fixture-tool`, a runtime program (not reached: `bin` is a layout name);
     - `lib/libwaybill-fixture-x.so` (not reached).
 
     A second test program, `bin/waybill-fixture-suite2`, has a compiled-source path under `/b/lib/` and `/b/src/` and names `libwaybill-fixture-x.so`. The `lib`, `src` and `build` segments never qualify, so it is not reached either.
-  - **`runtime_holds`:** a test program in `share/waybill-fixture-r/fixture_tests/` names `a.bin`, `b.so` and `c.bin` beside it.
+
+    A third test program, `bin/waybill-fixture-solo`, has sources only under `/b/waybill-fixture-proj/other/` and names `solo.hsaco`. The code object `share/waybill-fixture-solo/solo.hsaco` is not reached: the program's file name is not a source segment (FR-003, "Not these").
+  - **`runtime_holds`:** a test program in `share/waybill-fixture-r/fixture_tests/` names `a.bin`, `b.so` and `c.bin` beside it. `a.bin` and `c.bin` are code objects; `b.so` is a library.
     - A runtime program in the same directory names `a.bin`: held.
     - A runtime program elsewhere links `b.so` (`DT_NEEDED`, with a `RUNPATH` that resolves it): held.
     - A runtime library in `lib/waybill-fixture-r2/` names `c.bin` and has its own `lib/waybill-fixture-r2/hsaco/c.bin`: RDC's shape (R3). The test's `c.bin` is reached, and the runtime library's is not.
   - **`helper_chain`:**
-    - a test program names helper A, A names B, and B names A (a cycle);
+    - a test program names helper A, A names B, and B names A (a cycle); all are programs;
     - separately, a test program names C, and C names D, which a runtime program in that directory names: D is held, C is reached;
     - a cycle with a runtime member stays runtime.
-  - **`copies`:** a named file and the same bytes, unnamed, in another directory. Test what the pass sees: the deduplicator merges by PURL before the pass, so they are one component with two paths. If so, it stays runtime under the all-paths rule (R8). The spec's edge case is amended at T015 to state the measured behaviour.
+  - **`copies`:** a named code object, and the same name and bytes, unnamed, in another directory, neither contained. The deduplicator keys on name, version, container and content hash (`deduplicator.rs:192`), so they are one component with two paths. It stays runtime under the all-paths rule, as the spec's edge case states. Two contained copies, which stay separate components sharing a PURL, are covered by a unit test in T013.
   - **`examples`:**
     - `libexec/waybill-fixture-samples/` with two programs;
     - `share/waybill-fixture-x/examples/` with one program and one executable script (file tier);
     - `share/doc/waybill-fixture-x/` with text only;
     - a sample a runtime program links (held);
     - a sample a test program names (Test wins, `named-by-test`);
-    - a program in `share/waybill-fixture-x/Examples/` (case-insensitive) whose `.rodata` names a data file beside it (`named-by-example`).
+    - a program in `share/waybill-fixture-x/Examples/` (case-insensitive) whose `.rodata` names a code object beside it (`named-by-example`).
   - **`examples_unrecognised`:** the same `examples/` directory in a tree with no `.pc` file: unchanged.
   - **`no_inputs`:** a recognised tree with a test program naming nothing. Its C226 must stay byte-identical (FR-010).
 - [ ] T004 Save every tree's baselines **before any production change**, at `7c14accc` with only the test file added. Regenerate twice and confirm the results are identical (determinism). Copy them outside the repository for later comparison.
@@ -88,6 +92,7 @@
   - **Per program:** it calls `scan::scan_binary`, `file_names::named` and `embedded_paths::extract`, and writes `program\tnamed\tsegs`, the format `measurements/predict_reach.py` reads (`name:W` or `name:P`, comma-separated). Add a fourth column, `needed`, with `BinaryScan::imports`.
   - **Run it** over `inputs.jq`'s test and runtime lists (`quickstart.md`), then `predict_reach.py`.
   - **Record** in `measurements/probe.md`. It must reproduce research: 330 files reached (58 catch_tests, 270 rocrtst, 2 already scoped), 0 held, 30 not named. Any difference is explained before T011.
+  - **FR-002's count:** the names a test-scoped program names (W or P) that match more than one file in the tree, from this run (research: 10 on the SDK, the rocrtst kernels at 27 each and `gpuReadWrite_kernels.hsaco` at 51). Corpus: 0, as no corpus target has a test-scoped binary (R10).
 - [ ] T010 Run the full `cargo nextest run --workspace --no-fail-fast --color never`. Every baseline must be byte-identical, including T004's: the reading writes only internal keys. Scan the SDK with this build and compare it with T001, masking serial, timestamp and version. It must be identical, which proves that no internal key leaked.
 - [ ] T011 Write `specs/1715-test-payload-scope/measurements/predictions.md` before any rule exists:
   - **SC-001, SC-002:** commit `predict_reach.py`'s per-file output as `measurements/predicted-reach.tsv` (file, arm, namer). Map it to components: 58 catch_tests and 246 rocrtst PURLs.
@@ -119,6 +124,7 @@
   - segment reach;
   - segment blocked for each of `lib`, `src` and `test`;
   - all-paths, with a partial reach scoping nothing;
+  - two components sharing a PURL (contained in different packages), one reached and one not: neither is scoped (spec 1705's rule, I1);
   - held by a runtime namer;
   - held by a runtime dependent;
   - RDC's shape not held;
@@ -140,13 +146,21 @@
   - return `Some` when any of these is present.
 
   Update the one call site in `waybill-cli/src/cli/scan_cmd.rs` (`:6039`) and the existing unit tests' calls. Unit test: `wire()` of a coverage with no new rule equals the pre-change string, byte for byte.
-- [ ] T015 [US1] Assertions in `waybill-cli/tests/test_payload_scope.rs` for US1's scenarios 1–5 and the edge cases, in three formats:
+
+  **Diagnostics (SC-005):** emit one DEBUG event per decision under target `waybill::test_scope::naming`, so the run can be checked against the prediction without a model:
+  - `scoped`, with `{path, by, arm, rule}`;
+  - `held`, with `{path, by, evidence: name|dependent}`;
+  - `not-named`, with `{path}`.
+
+  Paths are root-relative, and `arm` is `same-directory` or `source-segment:<segment>`.
+- [ ] T015 [US1] Assertions in `waybill-cli/tests/test_payload_scope.rs` for US1's scenarios 1–5 and the edge cases, in three formats.
+  - **Positive control first:** every target T003 names (scoped, held or listed) is present as a component in each format. A test of a scope on a missing component fails here, not silently later.
   - **CycloneDX:** `scope: excluded`, with C62 `named-by-test`.
   - **SPDX 2.3:** the inverted test relationship, as `installed_test_scope.rs` asserts it.
   - **SPDX 3:** the `LifecycleScopedRelationship` with `test`, and `software_primaryPurpose: test` with the role kept as additional purpose.
-  - **C226:** `scoped.named-by-test`, `not-named` (`waybill-fixture-lonely`, `waybill-fixture-token`, `waybill-fixture-kernel.code.bak`) and `kept-runtime`.
+  - **C226:** `scoped.named-by-test`, `not-named` (`waybill-fixture-lonely`, `waybill-fixture-token`, `waybill-fixture-kernel.code.bak`, `waybill-fixture-sub.code`) and `kept-runtime`.
   - **Internal keys:** neither appears in any document.
-  - **`copies`:** amend the spec's "two copies" edge case to the behaviour measured.
+  - **`copies`:** the merged component stays runtime, as the spec's edge case states. If the scan shows otherwise, stop and explain before amending anything.
   - **`no_inputs`:** byte-identical to its T004 baseline.
   - **Parity:** `sbom parity-check` on each tree's three documents reports no new gap.
 - [ ] T016 [US1] Run the full nextest and list failing suites against T011. Write `measurements/check_scope_diff.py`. Every change must be one of:
@@ -196,7 +210,7 @@
 
 - [ ] T022 Corpus regeneration, early: push, then run `gh workflow run public-corpus.yml -f branch=1715-test-payload-scope -f regen_goldens=true`. Predict 0 changed goldens (R10). Check that `scanned commit:` equals the branch head, and record the result in `measurements/goldens.md` with the committed-baseline changes from T016 and T021.
 - [ ] T023 SDK after-run without `--root-name`, against `predictions.md`. Record in `measurements/sdk-after.md`:
-  - SC-001 to SC-005, each held or failed, with the per-file list compared to `predicted-reach.tsv`;
+  - SC-001 to SC-005, each held or failed. Run with `RUST_LOG=waybill::test_scope::naming=debug` and compare the `scoped`, `held` and `not-named` events (path, namer, arm) with `predicted-reach.tsv`, file by file. The namer is the binary's answer, not the model's;
   - a normalised diff against T001: components by PURL, with nesting walked. The only allowed changes are scope, C62, SPDX 3 purpose and C226;
   - sizes (SC-008).
 - [ ] T024 Schema validation of T023's documents and of this spec's fixture documents:
@@ -220,7 +234,8 @@
   - (k) FR-006's installed-tree gate removed;
   - (l) step 3 before step 2;
   - (m) the binary's own name kept;
-  - (n) `not-named` and `kept-runtime` always emitted.
+  - (n) `not-named` and `kept-runtime` always emitted;
+  - (o) the same-PURL rule removed.
 
   Restore with `cp` and check with `cmp`, then rebuild before the next mutation.
 - [ ] T027 Write the hand-written `CLAUDE.md` "Recent Changes" entry for 1715 (do not run `update-agent-context.sh`) and the `CHANGELOG.md` `[Unreleased]` entry, with SDK figures. Re-read `spec.md` for statements T009 to T023 made false, and amend each with a note.

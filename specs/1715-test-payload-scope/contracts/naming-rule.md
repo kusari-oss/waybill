@@ -32,7 +32,9 @@ LAYOUT     = {bin, sbin, lib, lib32, lib64, libexec, include, share, etc, var}
 BUILD_TREE = {src, build, test, tests}
 ```
 
-A component is **reached** when every one of its source paths is reached by some namer (spec 1533's all-paths rule).
+A component is **reached** when both hold:
+- **All paths:** every one of its source paths is reached by some namer (spec 1533's all-paths rule).
+- **All copies:** every other component sharing its PURL is reached too. Copies contained in different packages stay separate components with one PURL (the deduplicator keys on the container), and SPDX holds them as one package. This is spec 1705's rule for nested scope. On the SDK no reached PURL has another copy (research R8).
 
 ## Runtime evidence (FR-004)
 
@@ -68,6 +70,15 @@ It terminates because the scoped set only grows and is bounded. A target with tw
 ## Not named (FR-007)
 
 These are the components that stay runtime and whose every source path's directory holds a component step 2 or 4 scoped. Their root-relative first source paths, sorted, go into C226 `not-named`.
+
+## Diagnostics (SC-005)
+
+One DEBUG event per decision, target `waybill::test_scope::naming`:
+- `scoped`: `{path, by, arm, rule}`;
+- `held`: `{path, by, evidence}`, where `evidence` is `name` or `dependent`;
+- `not-named`: `{path}`.
+
+Paths are root-relative. `arm` is `same-directory` or `source-segment:<segment>`. These events are how a run is checked against `predict_reach.py`, file by file.
 
 ## Never
 

@@ -56,7 +56,7 @@ A test program that launches a helper or loads a kernel file names it in its own
 
 **Why this priority**: It covers the most files: 58 of 61 in HIP's catch_tests, and up to 270 rocrtst kernels. The evidence is in the test's own bytes, not in a name or a directory.
 
-**Independent Test**: A synthetic installed tree in which a test-scoped program's read-only data names a helper program and a kernel file in its directory. The helper and the kernel are test-scoped in all three formats, with a new C62 value. A file with the same bytes that no test names stays runtime.
+**Independent Test**: A synthetic installed tree in which a test-scoped program's read-only data names a helper program and a kernel file in its directory. The helper and the kernel are test-scoped in all three formats, with a new C62 value. A file beside them that no test names stays runtime and is listed in C226 (FR-007).
 
 **Acceptance Scenarios**:
 
@@ -68,13 +68,13 @@ A test program that launches a helper or loads a kernel file names it in its own
 
 ---
 
-### User Story 2 - A library only tests link is test-scoped (Priority: P2)
+### User Story 2 - The gtest pair's missing edge is explained (Priority: P2)
 
 `rdctst`'s own `libgtest.so` and `libgtest_main.so` sit beside the test-scoped `rdctst` but stay runtime, and the document has no edge from `rdctst` to them.
 
 **Outcome at plan (research R4):** `rdctst` neither links nor names them, so the missing edge is correct and neither fix applies. This story is answered by the recorded cause, with no rule (FR-009).
 
-**Why this priority**: These are 2 files, but the defect, an expected link edge that is absent, may reach further.
+**Why this priority**: An absent link edge would have been a reader defect reaching beyond 2 files. The finding (R4) shows the edge is correctly absent, so this story is a recorded explanation and a guard test.
 
 **Independent Test**: The recorded cause, read with the binary reader (research R4): `rdctst`'s `DT_NEEDED`, `RUNPATH` and string-region names.
 
@@ -103,7 +103,10 @@ hipBLASLt's 41 samples and rocprofiler-systems' 27 example programs ship in dire
 
 - **A name that is also a common word** (`test`, `data`, `config`): only names of files present in the scanned tree count. Short names are measured for false matches before predictions are made (FR-002).
 - **A file named by both a test-scoped and a runtime program:** stays runtime (FR-004).
-- **Two copies of one file**, one named by a test and one not: only the named copy's scope changes; spec 1709 copies, spec 1714 containment and SPDX's one package per PURL decide how that shows (FR-008).
+- **Two copies of one file**, one named by a test and one not:
+  - **Same name and bytes, neither contained:** the deduplicator makes them one component with two paths, and it stays runtime, because not every path is named (FR-008).
+  - **Contained in different packages:** they stay separate components sharing one PURL. SPDX holds them as one package, so neither is scoped unless every component with that PURL is reached, as spec 1705 decides nested scope.
+  - **Different names:** they are separate PURLs, decided separately.
 - **A name built at run time** (`<dir>/<gfx>/<name>.hsaco`): only the file name is in the bytes. FR-003's source-path segment decides which directories count.
 - **A program whose source paths name many directories** (a monorepo build): each candidate directory is listed in the probe's output, and the false-match measurement covers it.
 - **A cycle among helpers** (A names B, B names A): the transitive closure terminates.

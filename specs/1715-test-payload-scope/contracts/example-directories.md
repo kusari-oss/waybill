@@ -8,6 +8,8 @@
 - `s.to_ascii_lowercase()` ∈ `cmake::projects::EXAMPLE_DIRS` (`example`, `examples`, `sample`, `samples`, `benchmark`, `benchmarks`, `bench`, `doc`, `docs`, `documentation`); or
 - `s.to_ascii_lowercase()` ends with `-samples` or `-examples`.
 
+**All copies.** A candidate whose PURL is shared with a component that is not a candidate is not scoped (spec 1705's rule; `contracts/naming-rule.md`).
+
 **Runtime evidence (FR-004).** A candidate is held, and recorded in C226 `kept-runtime`, when a component that stays runtime and is not a candidate reaches it under `contracts/naming-rule.md`'s relation, or depends on it.
 
 **Result.** Every other candidate gets `LifecycleScope::Development` and C62 `installed-example-directory`.

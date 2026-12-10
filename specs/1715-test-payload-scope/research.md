@@ -115,7 +115,7 @@ So a test rule always wins over a directory, and a directory over a Development 
 
 ## R8. Copies and PURLs
 
-**Decision.** As spec 1533's rule does, a component is reached only when every one of its source paths is reached.
+**Decision.** As spec 1533's rule does, a component is reached only when every one of its source paths is reached. And, as spec 1705's rule for nested scope does, only when every other component sharing its PURL is reached too. The deduplicator keys on name, version, container and content hash (`deduplicator.rs:192`). Uncontained copies with one name and one content are therefore one component, but copies contained in different packages stay separate with one PURL, which SPDX holds as one package.
 
 **Measured.**
 - **No partial reaches:** 0 components are reached on some paths only.
