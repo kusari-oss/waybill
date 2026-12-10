@@ -8,8 +8,13 @@
 //!   variables defined above it; `$$` is a literal `$`. An undefined
 //!   variable is left as `${var}`, which makes a version unresolved — it is
 //!   never guessed. Expanding at definition time cannot loop.
+//! - `${pcfiledir}` is the directory holding the `.pc` file, defined before
+//!   the file's own variables (spec 1714 FR-004), as pkg-config defines it.
+//! - `Libs:` gives the link names (`-l`) and their directories (`-L`); see
+//!   [`link_names`]. `Libs.private` is not read.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 use super::SkipReason;
 
@@ -19,11 +24,33 @@ pub(crate) struct PkgConfig {
     pub(crate) version: Result<String, SkipReason>,
     pub(crate) requires: Vec<String>,
     pub(crate) requires_private: Vec<String>,
+    /// Spec 1714 (FR-004): each `-l` on the `Libs:` line, with the `-L`
+    /// directories before it on that line.
+    pub(crate) libs: Vec<LinkName>,
 }
 
+/// One `-l<name>` and the `-L` directories that precede it on its line,
+/// expanded. A directory still holding `${` (an undefined variable) is
+/// dropped: it attributes nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LinkName {
+    pub(crate) dirs: Vec<PathBuf>,
+    pub(crate) name: String,
+}
+
+#[cfg(test)]
 pub(crate) fn parse(content: &str) -> PkgConfig {
+    parse_in(content, None)
+}
+
+/// Parse a `.pc` file whose directory is `pcfiledir`.
+pub(crate) fn parse_in(content: &str, pcfiledir: Option<&str>) -> PkgConfig {
     let mut vars: HashMap<String, String> = HashMap::new();
+    if let Some(dir) = pcfiledir {
+        vars.insert("pcfiledir".to_string(), dir.to_string());
+    }
     let mut version: Option<String> = None;
+    let mut libs = Vec::new();
     let mut requires = Vec::new();
     let mut requires_private = Vec::new();
     for line in logical_lines(content) {
@@ -42,6 +69,7 @@ pub(crate) fn parse(content: &str) -> PkgConfig {
                 "Version" => version = Some(value),
                 "Requires" => requires = module_names(&value),
                 "Requires.private" => requires_private = module_names(&value),
+                "Libs" => libs = link_names(&value),
                 _ => {}
             }
         } else if let Some(value) = rest.strip_prefix('=') {
@@ -56,7 +84,105 @@ pub(crate) fn parse(content: &str) -> PkgConfig {
         }
         Some(v) => Ok(v),
     };
-    PkgConfig { version, requires, requires_private }
+    PkgConfig { version, requires, requires_private, libs }
+}
+
+/// The `-l` names of an expanded `Libs:` value, each with the `-L`
+/// directories before it. Split as pkg-config splits it (`g_shell_parse_argv`):
+/// whitespace separates, `'…'` and `"…"` quote, `\` escapes. `-L dir` and
+/// `-l name` may be written separated; anything else is ignored.
+pub(crate) fn link_names(value: &str) -> Vec<LinkName> {
+    let words = shell_words(value);
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < words.len() {
+        let w = &words[i];
+        let (flag, arg) = match w.as_str() {
+            "-L" | "-l" => {
+                i += 1;
+                match words.get(i) {
+                    Some(next) => (w.as_str(), next.clone()),
+                    None => break,
+                }
+            }
+            _ if w.starts_with("-L") => ("-L", w[2..].to_string()),
+            _ if w.starts_with("-l") => ("-l", w[2..].to_string()),
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        if flag == "-L" {
+            if !arg.is_empty() && !arg.contains("${") {
+                dirs.push(PathBuf::from(arg));
+            }
+        } else if !arg.is_empty() && !arg.contains("${") {
+            out.push(LinkName { dirs: dirs.clone(), name: arg });
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Split as a POSIX shell would, without expansion: whitespace separates
+/// words, `'…'` is literal, `"…"` honours `\` before `"`, `\`, `$` and a
+/// backquote, and a bare `\` escapes the next character. An unclosed quote
+/// ends the value.
+fn shell_words(value: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut in_word = false;
+    let mut chars = value.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            c if c.is_whitespace() => {
+                if in_word {
+                    out.push(std::mem::take(&mut cur));
+                    in_word = false;
+                }
+            }
+            '\'' => {
+                in_word = true;
+                for q in chars.by_ref() {
+                    if q == '\'' {
+                        break;
+                    }
+                    cur.push(q);
+                }
+            }
+            '"' => {
+                in_word = true;
+                while let Some(q) = chars.next() {
+                    match q {
+                        '"' => break,
+                        '\\' => match chars.peek() {
+                            Some(&n) if matches!(n, '"' | '\\' | '$' | '`') => {
+                                cur.push(n);
+                                chars.next();
+                            }
+                            _ => cur.push('\\'),
+                        },
+                        _ => cur.push(q),
+                    }
+                }
+            }
+            '\\' => {
+                in_word = true;
+                if let Some(n) = chars.next() {
+                    cur.push(n);
+                }
+            }
+            _ => {
+                in_word = true;
+                cur.push(c);
+            }
+        }
+    }
+    if in_word {
+        out.push(cur);
+    }
+    out
 }
 
 /// `@VERSION@` and similar: a configure-time placeholder that was never
@@ -197,6 +323,58 @@ pub(crate) fn module_names(value: &str) -> Vec<String> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    fn libs_in(s: &str, dir: &str) -> Vec<(Vec<String>, String)> {
+        parse_in(s, Some(dir))
+            .libs
+            .into_iter()
+            .map(|l| (l.dirs.iter().map(|d| d.to_string_lossy().into_owned()).collect(), l.name))
+            .collect()
+    }
+
+    /// Spec 1714 T014: libnl's shape, `libdir` through two variables.
+    #[test]
+    fn s1714_libs_through_two_variables() {
+        let pc = "prefix=/opt/x\nexec_prefix=${prefix}\nlibdir=${exec_prefix}/lib\nVersion: 3.12.0\nLibs: -L${libdir} -lnl-3\n";
+        assert_eq!(libs_in(pc, "/r/lib/pkgconfig"), [(vec!["/opt/x/lib".to_string()], "nl-3".to_string())]);
+    }
+
+    #[test]
+    fn s1714_pcfiledir_is_the_files_directory() {
+        let pc = "prefix=${pcfiledir}/../..\nlibdir=${prefix}/lib\nLibs: -L${libdir} -lcap\n";
+        assert_eq!(libs_in(pc, "/r/sdk/lib/pkgconfig"), [(vec!["/r/sdk/lib/pkgconfig/../../lib".to_string()], "cap".to_string())]);
+        // Without a directory `${pcfiledir}` is undefined, and the directory
+        // that still holds it is dropped.
+        assert_eq!(parse(pc).libs, [LinkName { dirs: vec![], name: "cap".into() }]);
+    }
+
+    #[test]
+    fn s1714_separated_flags_quotes_and_order() {
+        let pc = "Libs: -L /a -lx -L\"/b c\" -l y -pthread -Wl,-rpath,/z\n";
+        assert_eq!(
+            libs_in(pc, "/r"),
+            [(vec!["/a".to_string()], "x".to_string()), (vec!["/a".to_string(), "/b c".to_string()], "y".to_string())]
+        );
+    }
+
+    #[test]
+    fn s1714_an_undefined_variable_attributes_nothing() {
+        let pc = "Libs: -L${nowhere}/lib -lx\n";
+        assert_eq!(libs_in(pc, "/r"), [(Vec::<String>::new(), "x".to_string())]);
+        assert!(libs_in("Libs: -l${name}\n", "/r").is_empty());
+    }
+
+    #[test]
+    fn s1714_libs_private_is_not_read() {
+        let pc = "Libs: -L/a -lx\nLibs.private: -L/a -lpriv\nRequires: req\n";
+        assert_eq!(libs_in(pc, "/r"), [(vec!["/a".to_string()], "x".to_string())]);
+    }
+
+    #[test]
+    fn s1714_shell_words() {
+        assert_eq!(shell_words(r#"a 'b c' "d\"e" f\ g"#), ["a", "b c", "d\"e", "f g"]);
+        assert!(shell_words("  ").is_empty());
+    }
 
     fn version(s: &str) -> Result<String, SkipReason> {
         parse(s).version

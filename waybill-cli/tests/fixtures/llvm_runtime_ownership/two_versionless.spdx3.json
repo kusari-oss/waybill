@@ -271,7 +271,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EZ3MCU5R2OKCZKLA",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"exported-targets\\\":{\\\"attached\\\":0,\\\"locations\\\":2,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":4,\\\"unresolved-location\\\":0,\\\"versionless\\\":2},\\\"file-package-edges\\\":{\\\"added\\\":0,\\\"ambiguous\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"exported-targets\\\":{\\\"attached\\\":0,\\\"locations\\\":2,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":4,\\\"unresolved-location\\\":0,\\\"versionless\\\":2},\\\"file-package-containment\\\":{\\\"added\\\":0,\\\"ambiguous\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

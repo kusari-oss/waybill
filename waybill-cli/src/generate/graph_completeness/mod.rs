@@ -321,6 +321,17 @@ pub fn compute_graph_completeness(
         .collect();
     let reachable_component_count = reachable_set.len();
     let orphan_count = total_count.saturating_sub(reachable_component_count);
+    // Spec 1714: each unreachable component's node key, at debug level, so
+    // a measurement can ask the binary which components its own search left
+    // unreachable instead of re-implementing the search (multiple seeds,
+    // containment, nested-PURL resolution).
+    if tracing::enabled!(target: "waybill::graph_completeness::unreachable", tracing::Level::DEBUG) {
+        let mut unreachable: Vec<&String> = component_keys.difference(&reachable_set).collect();
+        unreachable.sort();
+        for key in unreachable {
+            tracing::debug!(target: "waybill::graph_completeness::unreachable", key = %key);
+        }
+    }
 
     let mut reason_codes: Vec<ReasonCode> = Vec::new();
 

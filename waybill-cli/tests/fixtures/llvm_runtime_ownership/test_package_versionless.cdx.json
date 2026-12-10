@@ -2,78 +2,80 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
+      "bom-ref": "pkg:generic/waybill-fixture-q-tests",
+      "components": [
+        {
+          "bom-ref": "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551#pkg:generic/waybill-fixture-q-tests",
+          "evidence": {
+            "identity": [
               {
                 "confidence": 0.85,
-                "technique": "manifest-analysis"
+                "field": "purl",
+                "methods": [
+                  {
+                    "confidence": 0.85,
+                    "technique": "manifest-analysis"
+                  }
+                ]
+              }
+            ],
+            "occurrences": [
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "opt/waybill-fixture/bin/waybill-fixture-check"
               }
             ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "opt/waybill-fixture/bin/waybill-fixture-check"
-          }
-        ]
-      },
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551"
-        },
-        {
-          "alg": "SHA-512",
-          "content": "e22504fae1eb873e622d9d8f25f6ae287fea9e8bb6c5014e7922d7214d00ddfa57531c173e063ef193b1d2d45cb01f5fd253053772c7bb17507475d41f0e7708"
+          },
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551"
+            },
+            {
+              "alg": "SHA-512",
+              "content": "e22504fae1eb873e622d9d8f25f6ae287fea9e8bb6c5014e7922d7214d00ddfa57531c173e063ef193b1d2d45cb01f5fd253053772c7bb17507475d41f0e7708"
+            }
+          ],
+          "name": "waybill-fixture-check",
+          "properties": [
+            {
+              "name": "waybill:source-files",
+              "value": "[\"opt/waybill-fixture/bin/waybill-fixture-check\"]"
+            },
+            {
+              "name": "waybill:lifecycle-scope",
+              "value": "test"
+            },
+            {
+              "name": "waybill:sbom-tier",
+              "value": "analyzed"
+            },
+            {
+              "name": "waybill:binary-class",
+              "value": "elf"
+            },
+            {
+              "name": "waybill:binary-stripped",
+              "value": "false"
+            },
+            {
+              "name": "waybill:linkage-kind",
+              "value": "dynamic"
+            },
+            {
+              "name": "waybill:binary-packed",
+              "value": "none"
+            },
+            {
+              "name": "waybill:lifecycle-scope-derivation",
+              "value": "exported-targets-test-package"
+            }
+          ],
+          "purl": "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551",
+          "scope": "excluded",
+          "type": "application"
         }
       ],
-      "name": "waybill-fixture-check",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"opt/waybill-fixture/bin/waybill-fixture-check\"]"
-        },
-        {
-          "name": "waybill:lifecycle-scope",
-          "value": "test"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "analyzed"
-        },
-        {
-          "name": "waybill:binary-class",
-          "value": "elf"
-        },
-        {
-          "name": "waybill:binary-stripped",
-          "value": "false"
-        },
-        {
-          "name": "waybill:linkage-kind",
-          "value": "dynamic"
-        },
-        {
-          "name": "waybill:binary-packed",
-          "value": "none"
-        },
-        {
-          "name": "waybill:lifecycle-scope-derivation",
-          "value": "exported-targets-test-package"
-        }
-      ],
-      "purl": "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551",
-      "scope": "excluded",
-      "type": "application"
-    },
-    {
-      "bom-ref": "pkg:generic/waybill-fixture-q-tests",
       "evidence": {
         "identity": [
           {
@@ -164,10 +166,8 @@
   ],
   "dependencies": [
     {
-      "dependsOn": [
-        "pkg:generic/waybill-fixture-q-tests"
-      ],
-      "ref": "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551"
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551#pkg:generic/waybill-fixture-q-tests"
     },
     {
       "dependsOn": [],
@@ -175,7 +175,7 @@
     },
     {
       "dependsOn": [
-        "pkg:generic/waybill-fixture-check?file-sha256=45bec9a528e9b6bc9e02dc3dbd4d7d785b8498c5fb10a055391a5406774ae551"
+        "pkg:generic/waybill-fixture-q-tests"
       ],
       "ref": "waybill-fixture-root@0.0.0"
     }
@@ -223,7 +223,7 @@
       },
       {
         "name": "waybill:installed-library-coverage",
-        "value": "{\"cmake-version\":{\"emitted\":0,\"read\":0},\"exported-targets\":{\"attached\":0,\"locations\":1,\"no-package-version\":0,\"not-shipped\":0,\"owned-by-os-package\":0,\"read\":2,\"unresolved-location\":0,\"versionless\":1},\"file-package-edges\":{\"added\":1,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
+        "value": "{\"cmake-version\":{\"emitted\":0,\"read\":0},\"exported-targets\":{\"attached\":0,\"locations\":1,\"no-package-version\":0,\"not-shipped\":0,\"owned-by-os-package\":0,\"read\":2,\"unresolved-location\":0,\"versionless\":1},\"file-package-containment\":{\"added\":1,\"ambiguous\":0},\"pkg-config\":{\"emitted\":0,\"read\":0},\"skipped\":{\"computed-version\":0,\"malformed\":0,\"no-version\":0,\"owned-by-os-package\":0,\"unrecognised-location\":0,\"unresolved-version\":0},\"unresolved-requires\":0,\"version-disagreements\":0}"
       },
       {
         "name": "waybill:test-scope-coverage",

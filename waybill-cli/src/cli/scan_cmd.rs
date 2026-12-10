@@ -4383,6 +4383,12 @@ pub async fn execute(
     let graph_added = components.len().saturating_sub(pre_graph_count);
     let pre_fold_count = components.len();
     components = crate::resolve::deduplicator::deduplicate(components);
+    // Spec 1714: the archive merge can bring the same file PURL from two
+    // sub-scans, one copy contained by its owner and one not (a byte-identical
+    // file in an archive with no record). `deduplicate()` keeps them apart
+    // (`parent_purl` is in its key), and `scan_path`'s milestone-148 union ran
+    // per sub-scan, so it runs again here: SPDX emits one package per PURL.
+    crate::resolve::deduplicator::canonicalize_source_files_by_purl(&mut components);
     let folded = pre_fold_count.saturating_sub(components.len());
     if folded > 0 {
         tracing::info!(

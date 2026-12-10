@@ -270,6 +270,14 @@ pub enum OrphanReasonCode {
     /// It does NOT claim the pin is unused, which is what
     /// `dead-lockfile-entry` would say.
     EdgelessLockPin,
+    /// Spec 1714 FR-017: contained in a component that is itself unreachable
+    /// (a binary its unreachable record lists; a bundled tree inside an
+    /// orphan binary). The component has an owner; its owner is the orphan.
+    ContainedInOrphan,
+    /// Spec 1714 FR-017: a vendored-tree build (US3) whose vendoring project
+    /// has no installed record, so nothing contains it. Recognised by the
+    /// internal `installed_lib::vendored::VENDORING_PROJECT_KEY`.
+    UnrecordedVendoringProject,
 }
 
 impl OrphanReasonCode {
@@ -293,6 +301,8 @@ impl OrphanReasonCode {
             Self::UnownedBinary => "unowned-binary",
             Self::UnownedArchive => "unowned-archive",
             Self::EdgelessLockPin => "edgeless-lock-pin",
+            Self::ContainedInOrphan => "contained-in-orphan",
+            Self::UnrecordedVendoringProject => "unrecorded-vendoring-project",
         }
     }
 }
@@ -316,6 +326,8 @@ pub struct OrphanReasonCounts {
     pub unowned_binary: usize,
     pub unowned_archive: usize,
     pub edgeless_lock_pin: usize,
+    pub contained_in_orphan: usize,
+    pub unrecorded_vendoring_project: usize,
 }
 
 impl OrphanReasonCounts {
@@ -348,6 +360,8 @@ impl OrphanReasonCounts {
             OrphanReasonCode::UnownedBinary => self.unowned_binary += 1,
             OrphanReasonCode::UnownedArchive => self.unowned_archive += 1,
             OrphanReasonCode::EdgelessLockPin => self.edgeless_lock_pin += 1,
+            OrphanReasonCode::ContainedInOrphan => self.contained_in_orphan += 1,
+            OrphanReasonCode::UnrecordedVendoringProject => self.unrecorded_vendoring_project += 1,
         }
     }
 }
@@ -770,6 +784,22 @@ pub fn classify_orphans(
                     // component; the enum variant's doc says so, and says
                     // what to check if a surprising one appears.
                     OrphanReasonCode::ReachableOnlyThroughUnemittedPackage
+                } else if c.parent_purl.is_some()
+                    && !((c.sbom_tier.as_deref() == Some("analyzed")
+                        || crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref()))
+                        && all_under_test_data_dirs(&c.evidence.source_file_paths))
+                {
+                    // Spec 1714 FR-017: unreachable only because its container
+                    // is (containment edges reach every child of a reachable
+                    // container, spec 1541). Test data keeps its own reason.
+                    OrphanReasonCode::ContainedInOrphan
+                } else if c.parent_purl.is_none()
+                    && c.extra_annotations
+                        .contains_key(crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY)
+                {
+                    // Spec 1714 FR-017: a vendored-tree build whose project has
+                    // no installed record to contain it (US3).
+                    OrphanReasonCode::UnrecordedVendoringProject
                 } else if c.sbom_tier.as_deref() == Some("analyzed")
                     || crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref())
                 {
@@ -873,6 +903,8 @@ pub fn classify_orphans_pre_emit(
         orphan_reason_test_data_binary = counts.test_data_binary,
         orphan_reason_unowned_binary = counts.unowned_binary,
         orphan_reason_unowned_archive = counts.unowned_archive,
+        orphan_reason_contained_in_orphan = counts.contained_in_orphan,
+        orphan_reason_unrecorded_vendoring_project = counts.unrecorded_vendoring_project,
         orphan_reason_edgeless_lock_pin = counts.edgeless_lock_pin,
         "orphan-reason classification complete"
     );
@@ -1819,6 +1851,36 @@ mod tests {
         };
         assert_eq!(code_for(library(&["lib/libwaybill-fixture.a"])).as_deref(), Some("unowned-binary"));
         assert_eq!(code_for(library(&["tests/libwaybill-fixture.a"])).as_deref(), Some("test-data-binary"));
+    }
+
+    /// Spec 1714 FR-017: a contained component whose container is unreachable
+    /// is `contained-in-orphan`, not `unowned-binary`; under test data it
+    /// keeps `test-data-binary`. A listed binary under an unreachable lister
+    /// (US1 scenario 5) is this case: no SDK tree produces one (T001).
+    #[test]
+    fn s1714_a_component_in_an_orphan_container_is_contained_in_orphan() {
+        let mut listed = analyzed("pkg:generic/waybill-fixture-tool?file-sha256=00", &["bin/waybill-fixture-tool"]);
+        listed.parent_purl = Some("pkg:generic/waybill-fixture-pkg@1.0".to_string());
+        assert_eq!(code_for(listed.clone()).as_deref(), Some("contained-in-orphan"));
+        listed.parent_purl = None;
+        assert_eq!(code_for(listed).as_deref(), Some("unowned-binary"), "control: not contained");
+        let mut test = analyzed("pkg:generic/waybill-fixture-t?file-sha256=01", &["share/x/tests/waybill-fixture-t"]);
+        test.parent_purl = Some("pkg:generic/waybill-fixture-pkg@1.0".to_string());
+        assert_eq!(code_for(test).as_deref(), Some("test-data-binary"), "test data keeps its reason");
+    }
+
+    /// Spec 1714 FR-017: a vendored-tree build whose project has no record is
+    /// `unrecorded-vendoring-project`; with a container, `contained-in-orphan`.
+    #[test]
+    fn s1714_an_uncontained_vendored_tree_build_is_unrecorded_vendoring_project() {
+        let mut tree = analyzed("pkg:generic/libwaybill-fixture-z.so.1?file-sha256=00", &["lib/libwaybill-fixture-z.so.1"]);
+        tree.extra_annotations.insert(
+            crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY.to_string(),
+            serde_json::Value::String("build".to_string()),
+        );
+        assert_eq!(code_for(tree.clone()).as_deref(), Some("unrecorded-vendoring-project"));
+        tree.parent_purl = Some("pkg:generic/waybill-fixture-proj@1.7.0".to_string());
+        assert_eq!(code_for(tree).as_deref(), Some("contained-in-orphan"));
     }
 
     /// O-7: an earlier code wins by position.

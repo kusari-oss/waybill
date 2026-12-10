@@ -51,7 +51,10 @@ pub(crate) fn component_name(dir: &str) -> &str {
 }
 
 const VENDOR_MARKERS: &[&str] = &["third_party", "third-party", "thirdparty", "3rdparty", "external", "extern", "vendor"];
-const COMPILED: &[&str] = &["c", "cc", "cpp", "cxx", "c++", "hip", "cu"];
+/// Case-sensitive: `.c` is C and `.C` is C++. Spec 1714 FR-010a added `C`,
+/// `cp` and `CPP`, which clang compiles as C++ (`-x c++`, measured with Apple
+/// clang 21); Dyninst names its sources `.C`.
+const COMPILED: &[&str] = &["c", "cc", "cpp", "cxx", "c++", "hip", "cu", "C", "cp", "CPP"];
 const HEADERS: &[&str] = &["h", "hh", "hpp", "hxx", "inl", "inc", "cuh", "ipp", "tcc"];
 const TOOLCHAIN: &[&str] = &["/usr/", "/builddir/", "/opt/"];
 
@@ -74,6 +77,17 @@ pub(crate) struct EmbeddedPathFinding {
     /// binary's compiled sources lie under, when one has more of them than
     /// any other. `None` without a manifest, and on a tie.
     pub(crate) submodule: Option<String>,
+    /// Spec 1714 (FR-007): when every compiled, non-toolchain source path
+    /// lies in a vendored tree and all share one chain, that chain: the
+    /// vendoring project's directory (the one before the outermost marker),
+    /// then each tree, outermost first, lowercase, before spec 1687's aliases.
+    /// A path through a [`BUNDLED_EXCLUSIONS`] tree has no chain. Header paths
+    /// neither count nor disqualify.
+    pub(crate) sole_tree: Option<Vec<String>>,
+    /// Spec 1714 (FR-011): the one `third-party/sysdeps/linux/<name>`
+    /// directory among the compiled paths (TheRock's own build tree, which
+    /// names the upstream project), lowercase. `None` for none or several.
+    pub(crate) sysdeps_dir: Option<String>,
 }
 
 /// What the extraction matches paths against: the versioned package names
@@ -177,6 +191,49 @@ fn submodule_of<'s>(dirs: &[&str], submodules: &'s BTreeSet<String>) -> Option<&
     best.map(|(_, s)| s)
 }
 
+/// Spec 1714: a compiled path's chain, or `None` when it lies outside every
+/// vendored tree, under a marker with no directory before it, or through an
+/// excluded tree.
+fn chain_of(dirs: &[&str]) -> Option<Vec<String>> {
+    let mut chain: Vec<String> = Vec::new();
+    for (i, seg) in dirs.iter().enumerate() {
+        let low = seg.to_ascii_lowercase();
+        let (tree, marker_at) = if VENDOR_MARKERS.contains(&low.as_str()) {
+            match dirs.get(i + 1) {
+                Some(n) => (n.to_ascii_lowercase(), i),
+                None => continue,
+            }
+        } else if i > 0 && dirs[i - 1] == "_deps" {
+            match low.strip_suffix("-src") {
+                Some(n) => (n.to_string(), i - 1),
+                None => continue,
+            }
+        } else {
+            continue;
+        };
+        if chain.is_empty() {
+            chain.push(dirs.get(marker_at.checked_sub(1)?)?.to_ascii_lowercase());
+        }
+        if tree.is_empty() || BUNDLED_EXCLUSIONS.contains(&tree.as_str()) {
+            return None;
+        }
+        if chain.last() != Some(&tree) {
+            chain.push(tree);
+        }
+    }
+    (chain.len() >= 2).then_some(chain)
+}
+
+/// Spec 1714: the `<name>` of a `third-party/sysdeps/linux/<name>/` run in
+/// `dirs` (TheRock's layout, measured: `output/build/third-party/sysdeps/
+/// linux/libnl/source`).
+fn sysdeps_dir_of(dirs: &[&str]) -> Option<String> {
+    dirs.windows(4)
+        .find(|w| w[0] == "third-party" && w[1] == "sysdeps" && w[2] == "linux")
+        .map(|w| w[3].to_ascii_lowercase())
+        .filter(|n| !n.is_empty())
+}
+
 /// Read `region` against `names` alone (no submodule paths).
 #[cfg(test)]
 pub(crate) fn extract(region: &[u8], names: &BTreeSet<String>) -> EmbeddedPathFinding {
@@ -191,6 +248,11 @@ pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFin
     let mut header_names: BTreeSet<String> = BTreeSet::new();
     let mut any_source = false;
     let mut any_non_toolchain = false;
+    // Spec 1714: the distinct chains of compiled paths, and whether a
+    // compiled path had none.
+    let mut chains: BTreeSet<Vec<String>> = BTreeSet::new();
+    let mut unchained = false;
+    let mut sysdeps_dirs: BTreeSet<String> = BTreeSet::new();
     let mut found = Vec::new();
     for s in region.split(|b| *b == 0) {
         found.clear();
@@ -204,6 +266,15 @@ pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFin
             any_non_toolchain = true;
             let parts: Vec<&str> = p.trim_start_matches('/').split('/').collect();
             let dirs = &parts[..parts.len().saturating_sub(1)];
+            if kind == Kind::Compiled {
+                sysdeps_dirs.extend(sysdeps_dir_of(dirs));
+                match chain_of(dirs) {
+                    Some(c) => {
+                        chains.insert(c);
+                    }
+                    None => unchained = true,
+                }
+            }
             if kind == Kind::Compiled && !lookup.submodules.is_empty() {
                 if let Some(sub) = submodule_of(dirs, lookup.submodules) {
                     *submodule_hits.entry(sub).or_default() += 1;
@@ -263,6 +334,12 @@ pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFin
         f.submodule = Some((*only).to_string());
     }
     f.header_only = f.packages.is_empty() && !header_names.is_empty();
+    if !unchained && chains.len() == 1 {
+        f.sole_tree = chains.into_iter().next();
+    }
+    if sysdeps_dirs.len() == 1 {
+        f.sysdeps_dir = sysdeps_dirs.into_iter().next();
+    }
     f
 }
 
@@ -286,6 +363,74 @@ mod tests {
 
     fn set(v: &[&str]) -> BTreeSet<String> {
         names(v)
+    }
+
+    fn sole(paths: &[&str]) -> Option<Vec<String>> {
+        extract(&region(paths), &names(&[])).sole_tree
+    }
+
+    fn chain(v: &[&str]) -> Option<Vec<String>> {
+        Some(v.iter().map(|s| s.to_string()).collect())
+    }
+
+    /// Spec 1714 FR-010a: `.C`, `.cp` and `.CPP` are compiled C++; `.c`
+    /// stays C; matching is case-sensitive (`.Cc` is neither).
+    #[test]
+    fn s1714_cxx_suffixes_are_compiled() {
+        for ext in ["C", "cp", "CPP", "c"] {
+            assert!(matches!(source_kind(&format!("/s/x.{ext}")), Some(Kind::Compiled)), "{ext}");
+        }
+        for ext in ["Cc", "CP", "Cpp", "H"] {
+            assert!(source_kind(&format!("/s/x.{ext}")).is_none(), "{ext}");
+        }
+    }
+
+    #[test]
+    fn s1714_a_dyninst_shaped_chain() {
+        let p = "/b/rocm-systems/projects/waybill-fixture-proj/external/waybill-fixture-dyn";
+        let paths = [format!("{p}/dyninstAPI/src/a.C"), format!("{p}/common/src/c.C"), format!("{p}/elf/src/e.cpp")];
+        let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+        assert_eq!(sole(&refs), chain(&["waybill-fixture-proj", "waybill-fixture-dyn"]));
+    }
+
+    #[test]
+    fn s1714_a_nested_chain_and_deps() {
+        assert_eq!(
+            sole(&["/b/Proj/External/Timemory/external/Gotcha/src/g.c"]),
+            chain(&["proj", "timemory", "gotcha"])
+        );
+        assert_eq!(sole(&["/b/proj/_deps/zlib-src/z.c"]), chain(&["proj", "zlib"]));
+    }
+
+    #[test]
+    fn s1714_no_sole_tree() {
+        // One compiled path outside the tree.
+        assert_eq!(sole(&["/b/p/external/t/a.c", "/b/p/src/b.c"]), None);
+        // Two trees.
+        assert_eq!(sole(&["/b/p/external/t/a.c", "/b/p/external/u/b.c"]), None);
+        // No compiled path at all.
+        assert_eq!(sole(&["/b/p/external/t/a.h"]), None);
+        // A marker with nothing before it, and an excluded tree.
+        assert_eq!(sole(&["/third_party/t/a.c"]), None);
+        assert_eq!(sole(&["/b/out/third-party/sysdeps/linux/libnl/a.c"]), None);
+    }
+
+    #[test]
+    fn s1714_sysdeps_dir() {
+        let d = |paths: &[&str]| extract(&region(paths), &names(&[])).sysdeps_dir;
+        let b = "/b/output/build/third-party/sysdeps/linux";
+        assert_eq!(d(&[&format!("{b}/libnl/source/lib/a.c"), &format!("{b}/libnl/source/lib/b.c")]), Some("libnl".into()));
+        assert_eq!(d(&[&format!("{b}/libnl/source/a.c"), &format!("{b}/elfutils/build/b.c")]), None, "two");
+        assert_eq!(d(&["/b/src/a.c"]), None, "none");
+        assert_eq!(d(&[&format!("{b}/libnl/include/a.h")]), None, "headers do not count");
+    }
+
+    #[test]
+    fn s1714_headers_and_toolchain_paths_are_ignored() {
+        assert_eq!(
+            sole(&["/b/p/external/t/a.c", "/b/other/include/x.h", "/b/p/external/u/y.hpp", "/usr/include/c++/v.cpp"]),
+            chain(&["p", "t"])
+        );
     }
 
     #[test]

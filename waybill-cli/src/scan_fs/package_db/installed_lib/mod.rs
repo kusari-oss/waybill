@@ -12,6 +12,8 @@
 //!   resolves `Requires`, builds entries and the coverage record (C225).
 
 pub(crate) mod cmake_version;
+pub(crate) mod contain;
+pub(crate) mod vendored;
 pub(crate) mod ctest;
 pub(crate) mod discovery;
 pub(crate) mod location;
@@ -101,6 +103,8 @@ pub(crate) struct Record {
     pub(crate) version: Result<String, SkipReason>,
     pub(crate) requires: Vec<String>,
     pub(crate) requires_private: Vec<String>,
+    /// Spec 1714 (FR-004): a `.pc` file's `Libs:` link names.
+    pub(crate) link_names: Vec<pkgconfig::LinkName>,
     /// Spec 1711 (FR-012): the config file that `include()`s this version
     /// file, relative to the scan root, when the file is not one of CMake's
     /// four version-file names. CMake's version selection never reads such a
@@ -506,6 +510,7 @@ fn read_record_as(path: &Path, scan_root: &Path, kind: RecordKind, name: &str) -
         version: Err(SkipReason::Malformed),
         requires: Vec::new(),
         requires_private: Vec::new(),
+        link_names: Vec::new(),
         included_by: None,
     };
     if record.prefix.is_none() {
@@ -517,10 +522,14 @@ fn read_record_as(path: &Path, scan_root: &Path, kind: RecordKind, name: &str) -
     };
     match kind {
         RecordKind::PkgConfig => {
-            let pc = pkgconfig::parse(&content);
+            // `${pcfiledir}`: the directory as walked, as pkg-config uses the
+            // path it opened.
+            let dir = path.parent().map(|d| d.to_string_lossy().into_owned());
+            let pc = pkgconfig::parse_in(&content, dir.as_deref());
             record.version = pc.version;
             record.requires = pc.requires;
             record.requires_private = pc.requires_private;
+            record.link_names = pc.libs;
         }
         RecordKind::CmakeVersion => record.version = cmake_version::parse(&content),
         // Never classified from a file name (`classify_name`); spec 1710 makes

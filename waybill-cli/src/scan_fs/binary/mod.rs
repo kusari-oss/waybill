@@ -55,6 +55,9 @@ mod entry;
 pub(crate) use entry::digest_file;
 mod predicates;
 mod scan;
+/// Spec 1714 (FR-015): the reader probe, a measurement aid run by hand.
+#[cfg(test)]
+mod probe_1714;
 
 /// Every `evidence_kind` a binary reader attaches to a component.
 ///

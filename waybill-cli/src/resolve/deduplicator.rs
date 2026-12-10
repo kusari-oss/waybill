@@ -5,9 +5,9 @@
 //! merge them into a single `ResolvedComponent` with the highest confidence
 //! score and combined evidence from all sources.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use waybill_common::resolution::ResolvedComponent;
+use waybill_common::resolution::{FileOccurrence, ResolvedComponent};
 
 use crate::scan_fs::also_detected;
 use waybill_common::resolution::{IdentityMethod, ResolutionTechnique};
@@ -791,6 +791,33 @@ pub fn canonicalize_source_files_by_purl(
     for c in components.iter_mut() {
         if let Some(union) = paths_by_purl.get(c.purl.as_str()) {
             c.evidence.source_file_paths = union.iter().cloned().collect();
+        }
+    }
+
+    // Spec 1714: `evidence.occurrences` too, by location, for the same
+    // reason. A binary contained by its owner and a byte-identical copy
+    // elsewhere that nothing owns share a PURL but not a container, and
+    // SPDX emits one package for both. Only PURLs with several entries are
+    // touched, so a single entry's list keeps its order.
+    //
+    // Only binary files (`?file-sha256=`), the copies this spec creates. A
+    // bundled tree nested in many binaries has one copy per binary, each
+    // with that binary's location: on the ROCm SDK `googletest` has 445,
+    // and giving each all 445 locations added 30 MB to the CycloneDX
+    // document (measured). Their SPDX package keeps one location, as before.
+    let mut occurrences_by_purl: HashMap<String, (usize, BTreeMap<String, FileOccurrence>)> = HashMap::new();
+    for c in components.iter().filter(|c| c.purl.as_str().contains("?file-sha256=")) {
+        let (n, by_location) = occurrences_by_purl.entry(c.purl.as_str().to_string()).or_default();
+        *n += 1;
+        for o in &c.occurrences {
+            by_location.entry(o.location.clone()).or_insert_with(|| o.clone());
+        }
+    }
+    for c in components.iter_mut() {
+        if let Some((n, by_location)) = occurrences_by_purl.get(c.purl.as_str()) {
+            if *n > 1 {
+                c.occurrences = by_location.values().cloned().collect();
+            }
         }
     }
 }
@@ -1731,6 +1758,45 @@ mod tests {
             components[1].parent_purl,
             Some("pkg:maven/com.example/fat-bundle@1.0".to_string())
         );
+    }
+
+    /// Spec 1714: occurrences are unioned by location across same-PURL
+    /// file entries (a contained copy and an uncontained byte-identical
+    /// copy); a single entry's list, and a bundled tree's, are left as they
+    /// are.
+    #[test]
+    fn s1714_occurrences_are_unioned_across_same_purl_entries() {
+        let occ = |loc: &str| FileOccurrence {
+            location: loc.to_string(),
+            sha256: "00".to_string(),
+            md5_legacy: None,
+            apk_sha1: None,
+            rpm_file_digest: None,
+        };
+        let purl = "pkg:generic/libwaybill-fixture.so.1?file-sha256=00";
+        let mut owned = make_component_with_parent(purl, Some("pkg:generic/waybill-fixture@1.2.3"), vec!["a/lib/x.so.1"]);
+        owned.occurrences = vec![occ("a/lib/x.so"), occ("a/lib/x.so.1")];
+        let mut loose = make_component_with_parent(purl, None, vec!["b/lib/x.so.1"]);
+        loose.occurrences = vec![occ("b/lib/x.so.1")];
+        let mut single = make_component_with_parent("pkg:generic/other?file-sha256=01", None, vec!["c/z"]);
+        single.occurrences = vec![occ("c/z2"), occ("c/z1")];
+        let mut components = vec![owned, loose, single];
+        canonicalize_source_files_by_purl(&mut components);
+        let locs = |c: &ResolvedComponent| c.occurrences.iter().map(|o| o.location.clone()).collect::<Vec<_>>();
+        let union = vec!["a/lib/x.so".to_string(), "a/lib/x.so.1".to_string(), "b/lib/x.so.1".to_string()];
+        assert_eq!(locs(&components[0]), union);
+        assert_eq!(locs(&components[1]), union);
+        assert_eq!(locs(&components[2]), ["c/z2", "c/z1"], "control: a single entry keeps its order");
+        // A bundled tree nested in two binaries keeps one location per copy.
+        let mut a = make_component_with_parent("pkg:generic/waybill-fixture-tree", Some("pkg:generic/x?file-sha256=02"), vec!["x"]);
+        a.occurrences = vec![occ("x")];
+        let mut b = make_component_with_parent("pkg:generic/waybill-fixture-tree", Some("pkg:generic/y?file-sha256=03"), vec!["y"]);
+        b.occurrences = vec![occ("y")];
+        let mut trees = vec![a, b];
+        canonicalize_source_files_by_purl(&mut trees);
+        assert_eq!((locs(&trees[0]), locs(&trees[1])), (vec!["x".to_string()], vec!["y".to_string()]));
+        assert_eq!(components[0].parent_purl.as_deref(), Some("pkg:generic/waybill-fixture@1.2.3"));
+        assert_eq!(components[1].parent_purl, None, "topology unchanged");
     }
 
     /// Milestone 148 T005 — FR-007 (content-preserving no-op for

@@ -60,19 +60,24 @@ pub(crate) struct Coverage {
     /// Spec 1534 FR-007: present only when an examined binary carried a
     /// source path (FR-008).
     pub(crate) embedded_paths: Option<EmbeddedPathsCoverage>,
-    /// Spec 1705 FR-010: present only when some file component was
-    /// attributed to a package.
-    pub(crate) file_package_edges: Option<FilePackageEdges>,
+    /// Spec 1705 FR-010, spec 1714 FR-018: present only when some file
+    /// component was attributed to a package.
+    pub(crate) file_package_containment: Option<FilePackageContainment>,
 }
 
-/// Spec 1705 FR-010: file components given edges to the packages that
-/// attribute them, and those whose attributing packages state different
-/// versions (no edge).
+/// Spec 1714 FR-018 (was spec 1705's `FilePackageEdges`): file components
+/// contained in the packages that attribute them, and those whose
+/// attributing packages state different versions (not contained).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct FilePackageEdges {
+pub(crate) struct FilePackageContainment {
     pub(crate) added: usize,
     pub(crate) ambiguous: usize,
 }
+
+/// Spec 1714 FR-018: each attributed file component's owners, keyed by the
+/// file's PURL and source path (a PURL alone can name two copies), for
+/// `contain::contain_listed` to apply after pip ownership (research R8, R10).
+pub(crate) type FilePackageOwners = BTreeMap<(String, String), Vec<String>>;
 
 /// Spec 1534 FR-007 (contracts/wire.md). One binary counts in exactly one
 /// of the outcome buckets after `read` and `with_paths`.
@@ -157,8 +162,8 @@ impl Coverage {
         if let Some(t) = &self.package_config {
             v.insert("package-config", t.wire());
         }
-        if let Some(f) = &self.file_package_edges {
-            v.insert("file-package-edges", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
+        if let Some(f) = &self.file_package_containment {
+            v.insert("file-package-containment", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
         }
         if let Some(e) = &self.embedded_paths {
             let mut ep = serde_json::json!({
@@ -193,6 +198,10 @@ struct Live {
     lname: String,
     version: String,
     purl: Purl,
+    /// Spec 1714 (FR-004): the `.pc` file's `-l` names, each with one of its
+    /// `-L` directories, relative to the scan root. Directories outside the
+    /// root are dropped.
+    link_names: Vec<(PathBuf, String)>,
 }
 
 /// Phase 2's output.
@@ -315,7 +324,8 @@ pub(crate) fn resolve(
             cov.skip(SkipReason::Malformed);
             continue;
         };
-        live.push(Live { record, prefix, lname, version, purl });
+        let link_names = link_dirs(&record.link_names, scan_root);
+        live.push(Live { record, prefix, lname, version, purl, link_names });
     }
     live.sort_by(|a, b| (a.record.kind, &a.record.path).cmp(&(b.record.kind, &b.record.path)));
 
@@ -354,15 +364,29 @@ pub(crate) fn resolve(
                     version: Err(SkipReason::NoVersion),
                     requires: Vec::new(),
                     requires_private: Vec::new(),
+                    link_names: Vec::new(),
                     included_by: None,
                 },
                 prefix: v.prefix,
                 lname: v.name,
                 version: String::new(),
                 purl,
+                link_names: Vec::new(),
             });
             evidence.insert(live.len() - 1, v.evidence);
         }
+    }
+    // Spec 1714 (FR-004, FR-004a): `-l` names, after the record names and
+    // exported targets they must not override.
+    let links = match_link_names(&live, binaries, scan_root, &mut evidence);
+    if links != LinkCoverage::default() {
+        tracing::info!(
+            reader = "installed-lib",
+            attributed = links.attributed,
+            several_libraries = links.several_libraries,
+            already_attributed = links.already_attributed,
+            "pkg-config link names (spec 1714)"
+        );
     }
     for (i, paths) in &evidence {
         for p in paths {
@@ -402,21 +426,26 @@ pub(crate) fn resolve(
     out
 }
 
-/// Spec 1705 FR-010 (#1894): a file component depends on each package that
-/// attributes it (`attributions`, from [`resolve`]) when they all state one
-/// version, so following edges from a binary that links the file reaches
-/// the package's version. Two packages of one release can export one file
-/// (`hip` and `hip-lang` both name `libamdhip64`); packages stating
-/// different versions contradict each other, and the file gets no edge.
-/// Every existing edge stays. Runs after spec 1645's and 1685's
-/// reconciliation, which can rewrite a record's PURL in place, so a package
-/// is found by its record file. `None` when nothing was attributed.
-pub(crate) fn add_file_package_edges(
-    entries: &mut [PackageDbEntry],
+/// Spec 1705 FR-010 (#1894), spec 1714 FR-018: the packages that own each
+/// file component (`attributions`, from [`resolve`]), when they all state
+/// one version. Two packages of one release can export one file (`hip` and
+/// `hip-lang` both name `libamdhip64`); packages stating different versions
+/// contradict each other, and the file has no owner.
+///
+/// Spec 1705 gave the file a `dependsOn` edge to each owner. That edge
+/// pointed away from the file, so it never made the file reachable, and it
+/// stated a dependency that does not exist. The owners now contain the file
+/// instead (`contain::contain_listed`), and nothing here changes `entries`.
+/// Runs after spec 1645's and 1685's reconciliation, which can rewrite a
+/// record's PURL in place, so a package is found by its record file. The
+/// counts are `None` when nothing was attributed.
+pub(crate) fn file_package_owners(
+    entries: &[PackageDbEntry],
     attributions: &BTreeMap<String, BTreeSet<String>>,
-) -> Option<FilePackageEdges> {
+) -> (FilePackageOwners, Option<FilePackageContainment>) {
+    let mut owners_of = FilePackageOwners::new();
     if attributions.is_empty() {
-        return None;
+        return (owners_of, None);
     }
     // (PURL, version, versionless). Spec 1710: a versionless package
     // (`cmake-package-config`) owns a file only when no versioned record does
@@ -432,9 +461,8 @@ pub(crate) fn add_file_package_edges(
                 .then(|| (e.source_path.as_str(), (e.purl.as_str().to_string(), e.version.clone(), versionless)))
         })
         .collect();
-    let mut out = FilePackageEdges::default();
-    let mut edges: Vec<(usize, Vec<String>)> = Vec::new();
-    for (i, e) in entries.iter().enumerate() {
+    let mut out = FilePackageContainment::default();
+    for e in entries {
         if e.parent_purl.is_some() || !e.purl.as_str().contains("?file-sha256=") {
             continue;
         }
@@ -460,18 +488,15 @@ pub(crate) fn add_file_package_edges(
         let targets: Vec<String> = owners
             .into_iter()
             .map(|(purl, _, _)| purl)
-            .filter(|purl| purl.as_str() != e.purl.as_str() && !e.depends.contains(purl))
+            .filter(|purl| purl.as_str() != e.purl.as_str())
             .cloned()
             .collect();
         if !targets.is_empty() {
             out.added += 1;
-            edges.push((i, targets));
+            owners_of.insert((e.purl.as_str().to_string(), e.source_path.clone()), targets);
         }
     }
-    for (i, targets) in edges {
-        entries[i].depends.extend(targets);
-    }
-    Some(out)
+    (owners_of, Some(out))
 }
 
 /// Spec 1705 FR-011 (#1820): C259, why a bundled tree beside an installed
@@ -1195,6 +1220,132 @@ fn match_binaries(live: &[Live], binaries: &[PackageDbEntry]) -> BTreeMap<usize,
     out
 }
 
+/// What [`match_link_names`] did, for its INFO line.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct LinkCoverage {
+    /// Files attributed by a `-l` name.
+    attributed: usize,
+    /// `Libs:` lines naming more than one library with a file in the tree,
+    /// which attribute nothing (FR-004a).
+    several_libraries: usize,
+    /// Files a `-l` name matched that a record already attributes by its
+    /// name or an exported target, left with that record (FR-004a).
+    already_attributed: usize,
+}
+
+/// `path` with `.` and `..` removed lexically, as pkg-config's `-L` value
+/// is a string, not a file the reader opens.
+fn lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
+            std::path::Component::ParentDir => {
+                if !out.pop() {
+                    out.push("..");
+                }
+            }
+            std::path::Component::CurDir => {}
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+/// A record's link names as (root-relative directory, name), one pair per
+/// `-L` directory. A directory outside the scan root is dropped.
+fn link_dirs(names: &[super::pkgconfig::LinkName], scan_root: &Path) -> Vec<(PathBuf, String)> {
+    let mut out = Vec::new();
+    for l in names {
+        for d in &l.dirs {
+            if let Some(rel) = location::relative_to_root(&lexical(d), scan_root) {
+                if !rel.components().any(|c| c == std::path::Component::ParentDir) {
+                    out.push((rel, l.name.clone()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `lib<name>.so`, `lib<name>.so.<digits>(.<digits>)*` or `lib<name>.a`.
+fn names_link_file(file_name: &str, name: &str) -> bool {
+    let Some(rest) = file_name.strip_prefix("lib").and_then(|r| r.strip_prefix(name)) else {
+        return false;
+    };
+    if rest == ".a" || rest == ".so" {
+        return true;
+    }
+    rest.strip_prefix(".so.")
+        .is_some_and(|v| v.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())))
+}
+
+/// Spec 1714 (FR-004, FR-004a, FR-006): the files each pkg-config record's
+/// `Libs:` `-l` names, found in the `-L` directories before them, whatever
+/// the file's binary role (the record names the file itself). A record
+/// attributes only when exactly one of its names has a file in the tree, and
+/// never a file a record already attributes (`evidence`, by name or exported
+/// target).
+fn match_link_names(
+    live: &[Live],
+    binaries: &[PackageDbEntry],
+    scan_root: &Path,
+    evidence: &mut BTreeMap<usize, Vec<String>>,
+) -> LinkCoverage {
+    let mut cov = LinkCoverage::default();
+    if live.iter().all(|l| l.link_names.is_empty()) {
+        return cov;
+    }
+    // Root-relative directory -> (file name, binary source path, candidate).
+    let mut by_dir: BTreeMap<PathBuf, Vec<(String, &str, &str)>> = BTreeMap::new();
+    for b in binaries.iter().filter(|b| b.binary_class.is_some()) {
+        for candidate in std::iter::once(&b.source_path).chain(&b.extra_source_paths) {
+            let Some(rel) = location::relative_to_root(&lexical(Path::new(candidate)), scan_root) else { continue };
+            let (Some(dir), Some(file)) = (rel.parent(), rel.file_name().and_then(|f| f.to_str())) else { continue };
+            by_dir.entry(dir.to_path_buf()).or_default().push((file.to_string(), &b.source_path, candidate));
+        }
+    }
+    let already: BTreeSet<String> = evidence.values().flatten().cloned().collect();
+    for (i, l) in live.iter().enumerate() {
+        if l.link_names.is_empty() {
+            continue;
+        }
+        let mut per_name: BTreeMap<&str, BTreeSet<(&str, &str)>> = BTreeMap::new();
+        for (dir, name) in &l.link_names {
+            for (file, source, candidate) in by_dir.get(dir).into_iter().flatten() {
+                if names_link_file(file, name) {
+                    per_name.entry(name.as_str()).or_default().insert((source, candidate));
+                }
+            }
+        }
+        if per_name.len() > 1 {
+            cov.several_libraries += 1;
+            continue;
+        }
+        let Some((_, files)) = per_name.into_iter().next() else { continue };
+        let mut added = false;
+        for (source, candidate) in files {
+            if already.contains(source) {
+                cov.already_attributed += 1;
+                continue;
+            }
+            let paths = evidence.entry(i).or_default();
+            paths.push(source.to_string());
+            if candidate != source {
+                paths.push(candidate.to_string());
+            }
+            added = true;
+            cov.attributed += 1;
+        }
+        if added {
+            if let Some(v) = evidence.get_mut(&i) {
+                v.sort();
+                v.dedup();
+            }
+        }
+    }
+    cov
+}
+
 /// Spec 1681: the live records `path`'s file name names, within the deepest
 /// prefix holding `path`, when exactly one library name matches (FR-010).
 fn match_one(live: &[Live], path: &Path) -> Option<Vec<usize>> {
@@ -1296,6 +1447,7 @@ mod tests {
             version: Ok(version.into()),
             requires: req.iter().map(|s| s.to_string()).collect(),
             requires_private: private.iter().map(|s| s.to_string()).collect(),
+            link_names: Vec::new(),
             included_by: None,
         }
     }
@@ -1490,6 +1642,7 @@ mod tests {
                 lname: "bin".into(),
                 version: "0".into(),
                 purl: Purl::new("pkg:generic/bin@0").unwrap(),
+                link_names: Vec::new(),
             },
             vec![],
             vec![],
@@ -1497,6 +1650,130 @@ mod tests {
         );
         e.binary_role = Some(BinaryRole::SharedLibrary);
         e
+    }
+
+    // ---- Spec 1714 US2 (T015): `-l` names --------------------------------
+
+    fn pc_libs(name: &str, version: &str, libs: &[(&str, &str)]) -> Record {
+        let mut r = pc(&format!("/r/lib/pkgconfig/{name}.pc"), name, "/r", version, &[], &[]);
+        r.link_names = libs
+            .iter()
+            .map(|(d, n)| super::super::pkgconfig::LinkName { dirs: vec![PathBuf::from(d)], name: n.to_string() })
+            .collect();
+        r
+    }
+
+    fn file(path: &str, role: BinaryRole) -> PackageDbEntry {
+        let mut e = shared_lib(path);
+        e.binary_role = Some(role);
+        e.binary_class = Some(if path.ends_with(".a") { "ar" } else { "elf" }.to_string());
+        e
+    }
+
+    fn run_at_r(records: Vec<Record>, binaries: &[PackageDbEntry]) -> Vec<PackageDbEntry> {
+        let paths = HashSet::new();
+        #[cfg(unix)]
+        let inodes = HashSet::new();
+        let claims = OsClaims {
+            paths: &paths,
+            #[cfg(unix)]
+            inodes: &inodes,
+        };
+        resolve(Phase1 { records, ..Phase1::default() }, Path::new("/r"), &claims, binaries, &BTreeMap::new()).entries
+    }
+
+    fn listed(entries: &[PackageDbEntry], purl: &str) -> Vec<String> {
+        entries.iter().find(|e| e.purl.as_str() == purl).unwrap().extra_source_paths.clone()
+    }
+
+    #[test]
+    fn s1714_l_names_a_file_whatever_its_role() {
+        let bins = [
+            file("/r/lib/libcap.so.2.69", BinaryRole::Application),
+            file("/r/lib/libcap.a", BinaryRole::StaticLibrary),
+            file("/r/lib/libcapx.so", BinaryRole::SharedLibrary),
+        ];
+        let entries = run_at_r(vec![pc_libs("cap", "2.69", &[("/r/lib", "cap")])], &bins);
+        assert_eq!(listed(&entries, "pkg:generic/cap@2.69"), ["/r/lib/libcap.a", "/r/lib/libcap.so.2.69"]);
+    }
+
+    #[test]
+    fn s1714_l_matches_a_link_alias() {
+        let mut f = file("/r/lib/librocm_sysdeps_nl-3.so.200", BinaryRole::SharedLibrary);
+        f.extra_source_paths = vec!["/r/lib/libnl-3.so".into()];
+        let entries = run_at_r(vec![pc_libs("libnl-3.0", "3.12.0", &[("/r/sdk/../lib", "nl-3")])], &[f]);
+        assert_eq!(listed(&entries, "pkg:generic/libnl-3.0@3.12.0"), ["/r/lib/libnl-3.so", "/r/lib/librocm_sysdeps_nl-3.so.200"]);
+    }
+
+    #[test]
+    fn s1714_two_records_naming_one_file_both_list_it() {
+        let bins = [file("/r/lib/libwaybill-fixture-s.so.1", BinaryRole::SharedLibrary)];
+        let entries = run_at_r(
+            vec![pc_libs("one", "1.0", &[("/r/lib", "waybill-fixture-s")]), pc_libs("two", "1.0", &[("/r/lib", "waybill-fixture-s")])],
+            &bins,
+        );
+        assert_eq!(listed(&entries, "pkg:generic/one@1.0"), ["/r/lib/libwaybill-fixture-s.so.1"]);
+        assert_eq!(listed(&entries, "pkg:generic/two@1.0"), ["/r/lib/libwaybill-fixture-s.so.1"]);
+    }
+
+    /// FR-004a: `mpfr.pc` names `-lmpfr -lgmp`, both in the tree, so it
+    /// attributes nothing; `gmp.pc` owns `libgmp`. A second `-l` with no file
+    /// in the tree does not count.
+    #[test]
+    fn s1714_a_line_naming_two_libraries_attributes_nothing() {
+        let bins = [
+            file("/r/lib/libmpfr.so.6", BinaryRole::SharedLibrary),
+            file("/r/lib/libgmp.so.10", BinaryRole::SharedLibrary),
+            file("/r/lib/libx.so.1", BinaryRole::SharedLibrary),
+        ];
+        let entries = run_at_r(
+            vec![
+                pc_libs("waybill-fixture-mp", "4.2", &[("/r/lib", "mpfr"), ("/r/lib", "gmp")]),
+                pc_libs("waybill-fixture-gm", "6.3", &[("/r/lib", "gmp")]),
+                pc_libs("waybill-fixture-x", "1.0", &[("/r/lib", "x"), ("/r/lib", "notthere")]),
+            ],
+            &bins,
+        );
+        assert!(listed(&entries, "pkg:generic/waybill-fixture-mp@4.2").is_empty());
+        assert_eq!(listed(&entries, "pkg:generic/waybill-fixture-gm@6.3"), ["/r/lib/libgmp.so.10"]);
+        assert_eq!(listed(&entries, "pkg:generic/waybill-fixture-x@1.0"), ["/r/lib/libx.so.1"]);
+    }
+
+    /// FR-004a: a file a record attributes by its name is not attributed again
+    /// by another record's `-l`; its own record lists it once.
+    #[test]
+    fn s1714_l_never_overrides_a_record_name() {
+        let bins = [file("/r/lib/libwaybill-fixture-n.so.1", BinaryRole::SharedLibrary)];
+        let entries = run_at_r(
+            vec![
+                pc_libs("waybill-fixture-n", "1.0", &[("/r/lib", "waybill-fixture-n")]),
+                pc_libs("waybill-fixture-other", "2.0", &[("/r/lib", "waybill-fixture-n")]),
+            ],
+            &bins,
+        );
+        assert_eq!(listed(&entries, "pkg:generic/waybill-fixture-n@1.0"), ["/r/lib/libwaybill-fixture-n.so.1"]);
+        assert!(listed(&entries, "pkg:generic/waybill-fixture-other@2.0").is_empty());
+    }
+
+    #[test]
+    fn s1714_a_directory_outside_the_root_attributes_nothing() {
+        let bins = [file("/r/lib/libwaybill-fixture-o.so", BinaryRole::SharedLibrary)];
+        for dir in ["/opt/outside/lib", "/r/../lib", "/r/lib/../../r/lib/.."] {
+            let entries = run_at_r(vec![pc_libs("waybill-fixture-out", "1.0", &[(dir, "waybill-fixture-o")])], &bins);
+            assert!(listed(&entries, "pkg:generic/waybill-fixture-out@1.0").is_empty(), "{dir}");
+        }
+        let entries = run_at_r(vec![pc_libs("waybill-fixture-out", "1.0", &[("/r/lib/../lib", "waybill-fixture-o")])], &bins);
+        assert_eq!(listed(&entries, "pkg:generic/waybill-fixture-out@1.0"), ["/r/lib/libwaybill-fixture-o.so"], "control");
+    }
+
+    #[test]
+    fn s1714_link_file_names() {
+        for f in ["libz.so", "libz.so.1", "libz.so.1.3.1", "libz.a"] {
+            assert!(names_link_file(f, "z"), "{f}");
+        }
+        for f in ["libz.so.x", "libz.so.", "libz.so.1..2", "libzz.so", "libz.dylib", "z.so", "libz.a.1", "libz-1.so"] {
+            assert!(!names_link_file(f, "z"), "{f}");
+        }
     }
 
     /// Spec 1710 (data-model "File-to-package edge, extended"): versioned
@@ -1512,6 +1789,7 @@ mod tests {
                     version: version.into(),
                     purl: Purl::new(&if version.is_empty() { format!("pkg:generic/{name}") } else { format!("pkg:generic/{name}@{version}") })
                         .unwrap(),
+                    link_names: Vec::new(),
                 },
                 vec![],
                 vec![],
@@ -1523,15 +1801,18 @@ mod tests {
             e.purl = Purl::new("pkg:generic/libwaybill-fixture-f.so?file-sha256=00").unwrap();
             e
         };
-        let depends = |owners: &[(RecordKind, &str, &str, &str)]| -> (Vec<String>, FilePackageEdges) {
+        // Spec 1714 FR-018: the owners chosen; no `depends` is added.
+        let depends = |owners: &[(RecordKind, &str, &str, &str)]| -> (Vec<String>, FilePackageContainment) {
             let mut entries = vec![file()];
             let mut attributions: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
             for (kind, path, name, version) in owners {
                 entries.push(record(*kind, path, name, version));
                 attributions.entry("/r/lib/libwaybill-fixture-f.so".into()).or_default().insert((*path).into());
             }
-            let out = add_file_package_edges(&mut entries, &attributions).unwrap();
-            (entries[0].depends.clone(), out)
+            let (owned, out) = file_package_owners(&entries, &attributions);
+            assert!(entries[0].depends.is_empty(), "no dependsOn edge (FR-018)");
+            let key = (entries[0].purl.as_str().to_string(), entries[0].source_path.clone());
+            (owned.get(&key).cloned().unwrap_or_default(), out.unwrap())
         };
         let v = (RecordKind::CmakeVersion, "/r/lib/cmake/v/vConfigVersion.cmake", "v", "1.0");
         let a = (RecordKind::CmakeConfig, "/r/lib/cmake/a/aTargets.cmake", "a", "");

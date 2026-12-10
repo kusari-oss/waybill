@@ -1,0 +1,444 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/librocm_sysdeps_waybill_fixture_two.so.1?file-sha256=010614865e29492ee01d3d37fe0c831f9ceea2a3a61cdf0931c438d371e88bf5",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture_two.so.1"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "010614865e29492ee01d3d37fe0c831f9ceea2a3a61cdf0931c438d371e88bf5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ebb17068a5adaeaca9bebef1ce905d32da95d120efb8d10373b719df0e9e981646ebe9551c40c9c53b77103667c6426eec4c36105f25037906fed91043079d4b"
+        }
+      ],
+      "name": "librocm_sysdeps_waybill_fixture_two.so.1",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture_two.so.1\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "elf"
+        },
+        {
+          "name": "waybill:binary-stripped",
+          "value": "false"
+        },
+        {
+          "name": "waybill:linkage-kind",
+          "value": "dynamic"
+        },
+        {
+          "name": "waybill:binary-packed",
+          "value": "none"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "unowned-binary"
+        }
+      ],
+      "purl": "pkg:generic/librocm_sysdeps_waybill_fixture_two.so.1?file-sha256=010614865e29492ee01d3d37fe0c831f9ceea2a3a61cdf0931c438d371e88bf5",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-up",
+      "components": [
+        {
+          "bom-ref": "pkg:generic/librocm_sysdeps_waybill_fixture_up.so.1?file-sha256=b30bae072ab5acab8fc1631d18f4120125790d8c70a2a1d34a615f1ad8796742#pkg:generic/waybill-fixture-up",
+          "evidence": {
+            "identity": [
+              {
+                "confidence": 0.85,
+                "field": "purl",
+                "methods": [
+                  {
+                    "confidence": 0.85,
+                    "technique": "manifest-analysis"
+                  }
+                ]
+              }
+            ],
+            "occurrences": [
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture_up.so.1"
+              },
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "lib/rocm_sysdeps/lib/libwaybill-fixture-up.so"
+              }
+            ]
+          },
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b30bae072ab5acab8fc1631d18f4120125790d8c70a2a1d34a615f1ad8796742"
+            },
+            {
+              "alg": "SHA-512",
+              "content": "5bf750a65f05952ee180214cf806378c982d5354abef295c9ddcd6d5b2f2e3accdaee1e2f1b02b03a1392544e68d2f730a1896f04feb6e6046481eac2d982ea6"
+            }
+          ],
+          "name": "librocm_sysdeps_waybill_fixture_up.so.1",
+          "properties": [
+            {
+              "name": "waybill:source-files",
+              "value": "[\"lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture_up.so.1\",\"lib/rocm_sysdeps/lib/libwaybill-fixture-up.so\"]"
+            },
+            {
+              "name": "waybill:sbom-tier",
+              "value": "analyzed"
+            },
+            {
+              "name": "waybill:binary-class",
+              "value": "elf"
+            },
+            {
+              "name": "waybill:binary-stripped",
+              "value": "false"
+            },
+            {
+              "name": "waybill:linkage-kind",
+              "value": "dynamic"
+            },
+            {
+              "name": "waybill:binary-packed",
+              "value": "none"
+            },
+            {
+              "name": "waybill:orphan-reason",
+              "value": "contained-in-orphan"
+            }
+          ],
+          "purl": "pkg:generic/librocm_sysdeps_waybill_fixture_up.so.1?file-sha256=b30bae072ab5acab8fc1631d18f4120125790d8c70a2a1d34a615f1ad8796742",
+          "type": "library"
+        }
+      ],
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture_up.so.1"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture_up.so.1"
+          }
+        ]
+      },
+      "name": "waybill-fixture-up",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture_up.so.1\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "unowned-binary"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "therock-sysdeps"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-up",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "share/therock/therock_manifest.json"
+          }
+        ]
+      },
+      "name": "therock",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"share/therock/therock_manifest.json\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "therock-manifest"
+        },
+        {
+          "name": "waybill:therock-release",
+          "value": "{\"manifest\":\"share/therock/therock_manifest.json\",\"rocm_package_version\":\"9.9.0a20260101\",\"rocm_version\":\"9.9.0\"}"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"share/therock\"]"
+        }
+      ],
+      "purl": "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
+      "type": "library",
+      "version": "1111111111111111111111111111111111111111"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/librocm_sysdeps_waybill_fixture_two.so.1?file-sha256=010614865e29492ee01d3d37fe0c831f9ceea2a3a61cdf0931c438d371e88bf5",
+        "pkg:generic/librocm_sysdeps_waybill_fixture_up.so.1?file-sha256=b30bae072ab5acab8fc1631d18f4120125790d8c70a2a1d34a615f1ad8796742",
+        "pkg:generic/rocm@9.9.0a20260101",
+        "pkg:generic/waybill-fixture-up"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
+      ],
+      "dependencies": [
+        "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/librocm_sysdeps_waybill_fixture_two.so.1?file-sha256=010614865e29492ee01d3d37fe0c831f9ceea2a3a61cdf0931c438d371e88bf5",
+        "pkg:generic/librocm_sysdeps_waybill_fixture_up.so.1?file-sha256=b30bae072ab5acab8fc1631d18f4120125790d8c70a2a1d34a615f1ad8796742",
+        "pkg:generic/rocm@9.9.0a20260101",
+        "pkg:generic/waybill-fixture-up"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "pkg:generic/rocm@9.9.0a20260101"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "pkg:generic/rocm@9.9.0a20260101"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/librocm_sysdeps_waybill_fixture_two.so.1?file-sha256=010614865e29492ee01d3d37fe0c831f9ceea2a3a61cdf0931c438d371e88bf5"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/librocm_sysdeps_waybill_fixture_up.so.1?file-sha256=b30bae072ab5acab8fc1631d18f4120125790d8c70a2a1d34a615f1ad8796742#pkg:generic/waybill-fixture-up"
+    },
+    {
+      "dependsOn": [
+        "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
+      ],
+      "ref": "pkg:generic/rocm@9.9.0a20260101"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-up"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:github/rocm/therock@1111111111111111111111111111111111111111"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:generic/rocm@9.9.0a20260101",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "share/therock/therock_manifest.json"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/ROCm/TheRock@1111111111111111111111111111111111111111"
+        }
+      ],
+      "name": "rocm",
+      "properties": [
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"share/therock/therock_manifest.json\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"share/therock\"]"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "therock-manifest"
+        }
+      ],
+      "purl": "pkg:generic/rocm@9.9.0a20260101",
+      "type": "application",
+      "version": "9.9.0a20260101"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":5,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:bundled-source-trees",
+        "value": "{\"binaries\":0,\"components\":0,\"excluded\":2}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\"share/therock\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

@@ -380,19 +380,19 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-MRUD5OZMWFXMXRTJ",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-UU3Y3LFFVI5AKSVT",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-N2GON2F4KJIXMMOB",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-G7JMMGKXGFU2QPGP"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-MRUD5OZMWFXMXRTJ",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-N2GON2F4KJIXMMOB"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-UU3Y3LFFVI5AKSVT",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-N2GON2F4KJIXMMOB"
     }
   ],
   "spdxVersion": "SPDX-2.3"

@@ -887,18 +887,18 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // Spec 1685 (#1527): a bundled-library fingerprint on a file a
             // record lists joins the record's component (FR-003, FR-013).
             library_identity::reconcile_fingerprints(&mut db_entries);
-            // Spec 1705 (#1894): a file one package attributes depends on it,
-            // after the reconciliations above have settled its PURL.
-            let file_edges = package_db::installed_lib::resolve::add_file_package_edges(
-                &mut db_entries,
-                &resolved.file_attributions,
-            );
+            // Spec 1705 (#1894), spec 1714 FR-018: the packages that own
+            // each attributed file, after the reconciliations above have
+            // settled its PURL. They contain it (`contain_listed`, below,
+            // after pip ownership); no `dependsOn` edge is added.
+            let (mut file_owners, file_containment) =
+                package_db::installed_lib::resolve::file_package_owners(&db_entries, &resolved.file_attributions);
             if let Some(c) = coverage.as_mut() {
-                c.file_package_edges = file_edges;
+                c.file_package_containment = file_containment;
             }
             // Spec 1705 (#1541): TheRock's manifest, joined to the binaries
             // and records above. Nothing happens without the manifest.
-            package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
+            let therock = package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
             installed_library_coverage = coverage.map(|c| c.wire());
             // Spec 1705 (#1820): a bundled tree joins a same-named record
             // only when the record lists the binary it is compiled into.
@@ -907,6 +907,46 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // its package, with its identifications and edges (C230).
             python_owned_binaries =
                 binary::owned::attach(&mut db_entries, &owned_binaries).map(|c| c.wire());
+            // Spec 1714 (#1914) US3: a binary built wholly from one vendored
+            // tree is owned by the project that vendors it, when nothing above
+            // owns it.
+            let vendored = package_db::installed_lib::vendored::vendored_owners(
+                &mut db_entries,
+                &embedded_findings,
+                &mut file_owners,
+                root,
+            );
+            if vendored != package_db::installed_lib::vendored::VendoredCoverage::default() {
+                tracing::info!(
+                    owned = vendored.owned,
+                    no_record = vendored.no_record,
+                    ambiguous = vendored.ambiguous,
+                    already_owned = vendored.already_owned,
+                    not_a_library = vendored.not_a_library,
+                    "vendored-tree builds (spec 1714)"
+                );
+            }
+            // Spec 1714 (FR-011, FR-018): TheRock's renamed system libraries
+            // are contained in their upstream, not linked to it by an edge.
+            for (key, owners) in therock.map(|o| o.sysdeps_owners).unwrap_or_default() {
+                file_owners.entry(key).or_insert(owners);
+            }
+            // Spec 1714 (#1914) FR-002, FR-018: a binary its owners name is
+            // contained in them: the components listing it (C227) and the
+            // records attributing it. After pip ownership, which keeps its
+            // owner, and after every join above, so the listings are final.
+            let contained =
+                package_db::installed_lib::contain::contain_listed(&mut db_entries, &file_owners, root);
+            if contained != package_db::installed_lib::contain::ContainCoverage::default() {
+                tracing::info!(
+                    by_record = contained.by_record,
+                    by_listing = contained.by_listing,
+                    by_both = contained.by_both,
+                    several_owners = contained.several_owners,
+                    already_contained = contained.already_contained,
+                    "owned binaries contained in their owners (spec 1714)"
+                );
+            }
             // Spec 1713 (#1900): each `<P>/share/doc/<name>/` directory's
             // licences, on the one package of that name under `<P>`. After
             // every join above, so the records are entries and their PURLs
