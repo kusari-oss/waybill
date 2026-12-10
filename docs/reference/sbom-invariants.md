@@ -99,11 +99,16 @@ For the per-annotation wire shapes these invariants read, see
 | I14 | When the project compiler's output ships, its whole boot-library set is in the document, and what was added for it reads as installed in every format | C219 names an in-table project compiler that is a closure member | `whole-boot-set-incomplete`, `compiler-output-present-misplaced` | Active |
 | I15 | Every component is in a composition, and no ecosystem's `assemblies` is `complete` while the document's completeness reason says members may be missing | the CycloneDX document has `compositions` and a component besides the root | `component-in-no-composition`, `assemblies-complete-over-unresolved` | Active |
 | I16 | Every library of a bootstrap compiler's set (milestone 966's table, the closure's system) is a component of the closure document | the document is a closure document whose C219 names a `ghc-binary-*` compiler, other than the project's, that the table holds | `bootstrap-boot-set-incomplete` | Active |
-| I17 | Every component whose package URL carries `file-sha256` has exactly one SHA-256 hash, equal to it, in every format | at least one component's package URL carries `file-sha256` | `file-hash-missing`, `file-hash-repeated` | Active |
+| I17 | Every component whose package URL carries `file-sha256` has exactly one SHA-256 hash, equal to it, and exactly one SHA-512 hash, the same in every format; a BSI placement carries that SHA-512 | at least one component's package URL carries `file-sha256` | `file-hash-missing`, `file-hash-repeated`, `file-sha512-missing`, `file-placement-disagrees` | Active |
 
 ### I17
 
-**Catches**: a component whose package URL carries `file-sha256=<hex>` (a file-level binary, static library or archive) with no SHA-256 hash, a SHA-256 hash other than `<hex>`, or more than one, in CycloneDX `hashes[]`, SPDX 2.3 `checksums[]` or SPDX 3 `verifiedUsing[]`. Spec 1711 (#1904).
+**Catches**: a component whose package URL carries `file-sha256=<hex>` (a file-level binary, static library or archive) with:
+- no SHA-256 hash, a SHA-256 hash other than `<hex>`, or more than one, in CycloneDX `hashes[]`, SPDX 2.3 `checksums[]` or SPDX 3 `verifiedUsing[]` (`file-hash-missing`, `file-hash-repeated`; spec 1711, #1904);
+- not exactly one SHA-512 hash in any format, or SHA-512 hashes that differ between formats (`file-sha512-missing`; spec 1712, #1905). BSI TR-03183-2 §5.2.2 requires SHA-512 of each deployable file;
+- a BSI placement (`--profile bsi-tr-03183`: a CycloneDX `distribution` reference, or the SPDX 3 `software_File` its package `hasDistributionArtifact`) carrying a SHA-512 other than the component's (`file-placement-disagrees`; spec 1712, #1906). The corpus scans without the profile, so this kind can fire only on a document scanned with it.
+
+File-tier components have no package URL and are outside this row; `waybill-cli/tests/bsi_sha512_deployable_hash.rs` asserts their SHA-512 directly.
 
 **Identified** from each document alone: the package URL is CycloneDX `purl` (components walked recursively, `metadata.component` included), SPDX 2.3's `purl` external reference, or SPDX 3's `software_packageUrl`; the algorithm is `SHA-256`, `SHA256` or `sha256` respectively. The checker never reads a file.
 
@@ -111,7 +116,7 @@ For the per-annotation wire shapes these invariants read, see
 
 **Boundary with the CISA recipes:** `docs/cisa-2026-coverage.md` Appendix A reports the share of components with a hash and enforces nothing. This row is the check.
 
-**When it fires:** check that `binary::entry`'s builders for file-level components still set `hashes` to the digest they put in the package URL, and that `scan_fs/mod.rs` still copies `entry.hashes` onto the resolved component.
+**When it fires:** check that `binary::entry`'s builders for file-level components still set `hashes` from `FileDigests::hashes()` (both digests, from the one read that gave the package URL's), and that `scan_fs/mod.rs` still copies `entry.hashes` onto the resolved component. For `file-placement-disagrees`, check `generate::bsi::deployable` and the two placement writers (CycloneDX builder, SPDX 3 document).
 
 ### I16
 

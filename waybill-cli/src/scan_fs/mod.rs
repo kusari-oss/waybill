@@ -556,7 +556,8 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             },
             licenses: vec![],
             concluded_licenses: Vec::new(),
-            hashes: artifact.hash.into_iter().collect(),
+            // Spec 1712 (#1905): the artifact's SHA-512 beside its SHA-256.
+            hashes: artifact.hash.into_iter().chain(artifact.sha512).collect(),
             supplier: None,
             cpes: vec![],
             advisories: vec![],
@@ -585,7 +586,12 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             co_owned_by: None,
             shade_relocation: None,
             external_references: Vec::new(),
-            extra_annotations: Default::default(),
+            // Spec 1712 (research R14): the artifact file is this package's
+            // deployable form; the BSI profile places its hash. Internal.
+            extra_annotations: std::collections::BTreeMap::from([(
+                crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY.to_string(),
+                serde_json::Value::Bool(true),
+            )]),
             binary_role: None,
         });
     }
@@ -3630,7 +3636,10 @@ mod tests {
         assert_eq!(c.version, "1.0.197");
         assert_eq!(c.evidence.technique, ResolutionTechnique::FilePathPattern);
         assert!((c.evidence.confidence - 0.70).abs() < 1e-9);
-        assert_eq!(c.hashes.len(), 1, "scan-sourced component must carry its file hash");
+        // Spec 1712 (research R14): the artifact's SHA-256 and SHA-512.
+        let algs: Vec<_> = c.hashes.iter().map(|h| h.algorithm).collect();
+        assert_eq!(algs, [waybill_common::types::hash::HashAlgorithm::Sha256, waybill_common::types::hash::HashAlgorithm::Sha512], "scan-sourced component must carry its file hashes");
+        assert!(c.extra_annotations.contains_key(crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY));
         assert_eq!(c.evidence.source_file_paths.len(), 1);
     }
 

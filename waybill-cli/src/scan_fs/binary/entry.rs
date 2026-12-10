@@ -8,9 +8,9 @@
 
 use std::path::Path;
 
-use waybill_common::types::hash::ContentHash;
+use waybill_common::types::hash::{ContentHash, HashAlgorithm};
 use waybill_common::types::purl::Purl;
-use sha2::{Digest, Sha256};
+use sha2::{Digest, Sha256, Sha512};
 
 use super::cargo_auditable;
 use super::elf;
@@ -708,7 +708,7 @@ pub(super) fn make_file_level_component(
     scan: &BinaryScan,
     detected_go: bool,
 ) -> PackageDbEntry {
-    make_file_level_component_hashed(path, &sha256_hex(bytes), scan, detected_go)
+    make_file_level_component_hashed(path, &digests(bytes), scan, detected_go)
 }
 
 /// Lowercase hex SHA-256 of `bytes`: a binary's file-level identity.
@@ -718,16 +718,57 @@ pub(super) fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", hasher.finalize())
 }
 
+/// Spec 1712 (#1905): a file's SHA-256 (its identity) and SHA-512 (BSI
+/// TR-03183-2's hash of the deployable component), lowercase hex, always
+/// computed together from one read of the file (FR-002).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct FileDigests {
+    pub(crate) sha256: String,
+    pub(crate) sha512: String,
+}
+
+impl FileDigests {
+    /// Both digests, SHA-256 first, as a component's hashes.
+    pub(crate) fn hashes(&self) -> Vec<ContentHash> {
+        vec![
+            ContentHash::sha256(&self.sha256).expect("Sha256 hex is always well-formed"),
+            ContentHash::with_algorithm(HashAlgorithm::Sha512, &self.sha512).expect("Sha512 hex is always well-formed"),
+        ]
+    }
+}
+
+/// Spec 1712: both digests of bytes already in memory.
+pub(crate) fn digests(bytes: &[u8]) -> FileDigests {
+    FileDigests { sha256: sha256_hex(bytes), sha512: format!("{:x}", Sha512::digest(bytes)) }
+}
+
+/// Spec 1712: both digests of a file, streamed once, each chunk fed to both
+/// hashers (an archive can be gigabytes).
+pub(crate) fn digest_file(path: &Path) -> std::io::Result<FileDigests> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)?;
+    let (mut a, mut b) = (Sha256::new(), Sha512::new());
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        a.update(&buf[..n]);
+        b.update(&buf[..n]);
+    }
+    Ok(FileDigests { sha256: format!("{:x}", a.finalize()), sha512: format!("{:x}", b.finalize()) })
+}
+
 /// [`make_file_level_component`] with the SHA-256 already computed, so the
 /// hash can run on a worker thread with the read (#1611 follow-up).
 pub(super) fn make_file_level_component_hashed(
     path: &Path,
-    sha256: &str,
+    digests: &FileDigests,
     scan: &BinaryScan,
     detected_go: bool,
 ) -> PackageDbEntry {
-    let hash = ContentHash::sha256(sha256)
-        .expect("Sha256 hex is always well-formed");
+    let sha256 = digests.sha256.as_str();
 
     // File-level binary components get a synthetic pkg:generic PURL
     // keyed on sha256 so they have a stable identity. The filename
@@ -804,8 +845,8 @@ pub(super) fn make_file_level_component_hashed(
         npm_role: None,
         co_owned_by: None,
         // Spec 1711 (#1904): the digest the PURL names, in the hash field
-        // every format reads it from.
-        hashes: vec![hash],
+        // every format reads it from; spec 1712 (#1905): and its SHA-512.
+        hashes: digests.hashes(),
         extra_annotations: device_code_annotations(scan, build_binary_identity_annotations(scan)),
         // Milestone 104 — every file-level binary component carries
         // the role classified from the format header.
@@ -834,10 +875,10 @@ fn device_code_annotations(
 /// carries C250; its identity has the same form as every file-level binary.
 pub(super) fn make_device_code_component(
     path: &Path,
-    sha256: &str,
+    digests: &FileDigests,
     code: &super::device_code::DeviceCode,
 ) -> PackageDbEntry {
-    let hash = ContentHash::sha256(sha256).expect("Sha256 hex is always well-formed");
+    let sha256 = digests.sha256.as_str();
     let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("unknown").to_string();
     let encoded_filename = waybill_common::types::purl::encode_purl_segment(&filename);
     let purl = Purl::new(&format!("pkg:generic/{encoded_filename}?file-sha256={sha256}")).unwrap_or_else(|_| {
@@ -878,7 +919,7 @@ pub(super) fn make_device_code_component(
         parent_purl: None,
         npm_role: None,
         co_owned_by: None,
-        hashes: vec![hash],
+        hashes: digests.hashes(),
         extra_annotations,
         binary_role: Some(waybill_common::resolution::BinaryRole::Object),
     }
@@ -888,8 +929,8 @@ pub(super) fn make_device_code_component(
 /// identity has the same form as every file-level binary, with no version;
 /// like an archive's, it carries its content hash. It is never opened
 /// (#1534). Role `StaticLibrary`, C10 `ar`.
-pub(crate) fn make_static_library_component(path: &Path, sha256: &str) -> PackageDbEntry {
-    let hash = ContentHash::sha256(sha256).expect("Sha256 hex is always well-formed");
+pub(crate) fn make_static_library_component(path: &Path, digests: &FileDigests) -> PackageDbEntry {
+    let sha256 = digests.sha256.as_str();
     let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("unknown").to_string();
     let encoded_filename = waybill_common::types::purl::encode_purl_segment(&filename);
     let purl = Purl::new(&format!("pkg:generic/{encoded_filename}?file-sha256={sha256}")).unwrap_or_else(|_| {
@@ -924,19 +965,10 @@ pub(crate) fn make_static_library_component(path: &Path, sha256: &str) -> Packag
         parent_purl: None,
         npm_role: None,
         co_owned_by: None,
-        hashes: vec![hash],
+        hashes: digests.hashes(),
         extra_annotations: std::collections::BTreeMap::new(),
         binary_role: Some(waybill_common::resolution::BinaryRole::StaticLibrary),
     }
-}
-
-/// Spec 1683 (#1530): SHA-256 of a file, streamed, since an archive can be
-/// gigabytes (the ROCm devel wheel's tar is 3.1 GB).
-pub(crate) fn sha256_file(path: &Path) -> std::io::Result<String> {
-    let mut hasher = Sha256::new();
-    let mut file = std::fs::File::open(path)?;
-    std::io::copy(&mut file, &mut hasher)?;
-    Ok(format!("{:x}", hasher.finalize()))
 }
 
 /// Spec 1683 (data-model "Archive component"): the file-level component of
@@ -944,8 +976,8 @@ pub(crate) fn sha256_file(path: &Path) -> std::io::Result<String> {
 /// same form as every file-level binary, with no version (FR-011); unlike
 /// a binary's, it carries its content hash (FR-002). Role `Archive`, C10
 /// `archive`.
-pub(crate) fn make_archive_component(path: &Path, sha256: &str) -> PackageDbEntry {
-    let hash = ContentHash::sha256(sha256).expect("Sha256 hex is always well-formed");
+pub(crate) fn make_archive_component(path: &Path, digests: &FileDigests) -> PackageDbEntry {
+    let sha256 = digests.sha256.as_str();
     let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("unknown").to_string();
     let encoded_filename = waybill_common::types::purl::encode_purl_segment(&filename);
     let purl = Purl::new(&format!("pkg:generic/{encoded_filename}?file-sha256={sha256}")).unwrap_or_else(|_| {
@@ -980,7 +1012,7 @@ pub(crate) fn make_archive_component(path: &Path, sha256: &str) -> PackageDbEntr
         parent_purl: None,
         npm_role: None,
         co_owned_by: None,
-        hashes: vec![hash],
+        hashes: digests.hashes(),
         // C197: an archive has no version to find (FR-011: none is taken
         // from its name), so its empty version is explained (invariant I8).
         extra_annotations: std::collections::BTreeMap::from([(

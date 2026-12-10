@@ -1,0 +1,32 @@
+//! Spec 1712 probe: SHA-256 vs SHA-512 vs both in one pass, sha2 0.10.9.
+use sha2::{Digest, Sha256, Sha512};
+use std::io::Read;
+use std::time::Instant;
+fn main() {
+    let files: Vec<String> = std::env::args().skip(1).collect();
+    let mut total = 0u64;
+    let mut bufs = Vec::new();
+    for f in &files {
+        let mut v = Vec::new();
+        std::fs::File::open(f).unwrap().read_to_end(&mut v).unwrap();
+        total += v.len() as u64;
+        bufs.push(v);
+    }
+    for round in 0..3 {
+        for mode in ["sha256", "sha512", "both"] {
+            let t = Instant::now();
+            let mut sink = 0u8;
+            for b in &bufs {
+                for chunk in b.chunks(1 << 16) { let _ = chunk; }
+                match mode {
+                    "sha256" => sink ^= Sha256::digest(b)[0],
+                    "sha512" => sink ^= Sha512::digest(b)[0],
+                    _ => { let mut a = Sha256::new(); let mut c = Sha512::new(); for ch in b.chunks(1 << 16) { a.update(ch); c.update(ch); } sink ^= a.finalize()[0] ^ c.finalize()[0]; }
+                }
+            }
+            let s = t.elapsed().as_secs_f64();
+            println!("round {round} {mode:6} {:.3} s  {:.0} MiB/s  (sink {sink})", s, total as f64 / (1 << 20) as f64 / s);
+        }
+    }
+    println!("bytes {total}  arch {}", std::env::consts::ARCH);
+}

@@ -1,0 +1,10 @@
+lib/librocroller.so.1.0.0
+lib/librccl.so.1.0
+lib/librocblas.so.5.5
+lib/librocrand.so.1.1
+lib/librocsolver.so.0.10
+lib/librocjitsu_kmd.so
+lib/libamdhip64.so.7.14.60850-1b2a555677
+lib/librocsparse.so.1.0
+lib/libMIOpenCKGroupedConv_gfx1150.so
+lib/librocprof-sys.so.1.7.0

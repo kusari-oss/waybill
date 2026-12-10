@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "a0dc3cec8e075c800e6b205849154dc0fb77fa1218d697075b8239cd017e9a3f"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4a7baf5050cd42c786f48d1acae64b8cebef1d9ce37578a3f02d8f667d0e27011fba3b68b785d38d000f9cc783af0609220b301d8ed7398e5f5689513f36e5ed"
         }
       ],
       "name": "libwaybill-fixture-free.so.1",
@@ -79,6 +83,10 @@
         {
           "alg": "SHA-256",
           "content": "1de4b9872d858cec6c7117940369b0e839d6698c2432be7385964999e32a42ca"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "f3a178145afae015903df2a6fb11c9fb4aec672285142eba6bb99674627b27f743af354edf16c6b38a262e44babe5eb4bb6689c1e20deb55ff4d2de73afcb753"
         }
       ],
       "name": "waybill_fixture.py",
@@ -119,6 +127,10 @@
         {
           "alg": "SHA-256",
           "content": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "6ee38dcfca17f36a3c0a5c3d67611123a920390aa2eb95c5282e211f3a78331313eb33cd333b4eca810e5a33603c847789123d336fc83274db7e7dc57935b271"
         }
       ],
       "name": "waybill_fixture.rs",
@@ -159,6 +171,10 @@
         {
           "alg": "SHA-256",
           "content": "974c6034f312d82843613e789bd8753121fa269f1ac0e8d25aec3ad80457d678"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "3454a11fce46d71015a2bfa8695fb1c84a8346311afcf8c7b789f43f9696ed5b6e29614e387d2ddc5c53da06dfef2d1e9b3b99778501a3ad06afe5df47a87f80"
         }
       ],
       "name": "waybill-fixture-run",

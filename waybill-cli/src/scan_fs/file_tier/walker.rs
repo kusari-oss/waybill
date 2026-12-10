@@ -17,7 +17,6 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::path::Path;
 
-use sha2::Digest;
 
 use super::content_shape::{sibling_lockfiles_for, ContentShape, POM_BUILD_OUTPUT_DIR};
 use super::dedupe::DedupeIndex;
@@ -293,14 +292,13 @@ pub(crate) fn walk_file_tier(
             }
         };
 
-        // Stream-hash the file's bytes.
-        let sha = match streaming_sha256_hex(abs_path) {
-            Some(s) => s,
-            None => {
-                stats.unreadable_skipped += 1;
-                return;
-            }
+        // Stream-hash the file's bytes: SHA-256 (the key) and SHA-512
+        // (spec 1712), in one read.
+        let Ok(digests) = crate::scan_fs::binary::digest_file(abs_path) else {
+            stats.unreadable_skipped += 1;
+            return;
         };
+        let sha = digests.sha256.clone();
 
         // FR-011 hybrid dedupe.
         if cfg.dedupe_index.is_covered(&rel_path, &sha) {
@@ -313,10 +311,9 @@ pub(crate) fn walk_file_tier(
         match entries.get_mut(&sha) {
             Some(existing) => existing.push_path(rel_path),
             None => {
-                entries.insert(
-                    sha.clone(),
-                    FileTierEntry::new(sha, rel_path, shape, meta.len()),
-                );
+                let mut entry = FileTierEntry::new(sha.clone(), rel_path, shape, meta.len());
+                entry.sha512_hex = Some(digests.sha512);
+                entries.insert(sha, entry);
             }
         }
         stats.emitted += 1;
@@ -378,22 +375,7 @@ fn lockfile_present_for(abs_manifest: &Path, manifest_filename: Option<&str>) ->
     siblings.iter().any(|lock| parent.join(lock).is_file())
 }
 
-/// Stream SHA-256 the file's bytes in 8 KB chunks. Returns
-/// lowercase-hex. `None` on any I/O failure.
-fn streaming_sha256_hex(abs_path: &Path) -> Option<String> {
-    let mut f = std::fs::File::open(abs_path).ok()?;
-    let mut hasher = sha2::Sha256::new();
-    let mut buf = [0u8; 8 * 1024];
-    loop {
-        let n = f.read(&mut buf).ok()?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-    }
-    Some(hex_encode(&hasher.finalize()))
-}
-
+#[cfg(test)]
 fn hex_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() * 2);
     for b in bytes {

@@ -823,6 +823,58 @@ pub fn build_document(
         &doc_iri,
         CREATION_INFO_ID,
     );
+    // Spec 1712 (#1906, FR-007): under `--profile bsi-tr-03183`, each package
+    // whose deployable file waybill hashed is distributed as one
+    // `software_File` (the TR's §8.2 mapping). A file-tier component is
+    // already a `software_File` and gets none (research R3).
+    if scan.profile == Some(crate::generate::bsi::Profile::BsiTr03183) {
+        let mut placed: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+        for c in scan.components {
+            let Some(d) = crate::generate::bsi::deployable(c) else { continue };
+            if d.kind != crate::generate::bsi::DeployableKind::Package {
+                continue;
+            }
+            let Some(pkg_iri) = package_iri_by_purl.get(c.purl.as_str()) else { continue };
+            if !placed.insert(pkg_iri.as_str()) {
+                continue;
+            }
+            let file_iri = format!("{doc_iri}/dist-{}", hash_prefix(format!("{pkg_iri}|{}", d.path).as_bytes(), 16));
+            let mut file = json!({
+                "type": "software_File",
+                "spdxId": file_iri,
+                "creationInfo": CREATION_INFO_ID,
+                "name": d.filename,
+            });
+            if scan.include_hashes {
+                let hashes: Vec<Value> = c
+                    .hashes
+                    .iter()
+                    .filter_map(|h| {
+                        let alg = match h.algorithm {
+                            waybill_common::types::hash::HashAlgorithm::Sha256 => "sha256",
+                            waybill_common::types::hash::HashAlgorithm::Sha512 => "sha512",
+                            waybill_common::types::hash::HashAlgorithm::Sha1
+                            | waybill_common::types::hash::HashAlgorithm::Md5 => return None,
+                        };
+                        Some(json!({ "type": "Hash", "algorithm": alg, "hashValue": h.value.as_str() }))
+                    })
+                    .collect();
+                if !hashes.is_empty() {
+                    file["verifiedUsing"] = json!(hashes);
+                }
+            }
+            graph.push(file);
+            let mut rel = super::v3_relationships::build_relationship(
+                pkg_iri,
+                "hasDistributionArtifact",
+                &file_iri,
+                &doc_iri,
+                CREATION_INFO_ID,
+            );
+            rel["completeness"] = json!("complete");
+            all_relationships.push(rel);
+        }
+    }
     all_relationships.sort_by(|a, b| {
         let key = |v: &Value| v["spdxId"].as_str().unwrap_or("").to_string();
         key(a).cmp(&key(b))

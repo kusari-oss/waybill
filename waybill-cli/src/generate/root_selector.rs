@@ -858,6 +858,7 @@ pub fn is_internal_emission_key(key: &str) -> bool {
             | crate::scan_fs::package_db::therock::join::SOURCE_VCS_KEY
             | crate::scan_fs::binary::test_runner::EVIDENCE_KEY
             | NIX_EVALUATED_PACKAGE_KEY
+            | crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY
             | crate::scan_fs::package_db::nix::closure::identifiers::ANN_CURATED_CPE
             // Spec 1491: the operator marker; the source is carried natively.
             | crate::generate::cpe_source::ANN_OPERATOR_CPE

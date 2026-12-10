@@ -21,6 +21,10 @@
         {
           "alg": "SHA-256",
           "content": "1e6df0e28eab670799eae2764a2320dce1f2c82e80756d6fbb7d7e6b73655d46"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "24dc1ac6c26597e638884a4361ea0bb414ca8cce1d14869f42fca890868b1b050552e0a21f67e5346e720fcfeb464f446564bf4c5b4ed5ff69883e0f782d47f3"
         }
       ],
       "name": "waybill-fixture-mid-run",
@@ -71,6 +75,10 @@
         {
           "alg": "SHA-256",
           "content": "db983631901fefa34513c58ff136ec05b252a2c3ee3168248c06b8d170810713"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "0e3a108cdc10003df3e0844ca4d317e25ab0aed4d72b5758c5cf14730e02dd6341c0fbfb19468b6dc5fc681993c52dad850e1c675e99a15ba36f8df452874847"
         }
       ],
       "name": "waybill-fixture-inner.tar",
@@ -121,6 +129,10 @@
         {
           "alg": "SHA-256",
           "content": "9fbc4a41eb15260ee76f85d91cb6fd6597224bc571fd68a919a2d021ced8dd37"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "6f89dcef831a37ec32437bae5874053d7f04fe8c3adcc498dd1afb7d33537ee6f05090b947f47d0ff4e1e05577410530eaf64deab5617095f11f6eb903001984"
         }
       ],
       "name": "waybill-fixture-outer.tar",

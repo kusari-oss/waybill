@@ -665,6 +665,7 @@ pub(crate) mod tests {
             // Milestone 221 US4 — test default preserves pre-m221 behavior.
             sbom_version: None,
             cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
+            profile: None,
             enrichment_degraded: None,
             scope_mode: crate::generate::ScopeMode::Artifact,
             source_document_binding: None,

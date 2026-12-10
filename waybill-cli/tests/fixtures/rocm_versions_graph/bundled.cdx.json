@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "67d93a06348186256b4e4ed0568befbafaa86fa728298091303edab1e0408630"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "dda2eec7caba36c77a17711ab6cd92db3697b36e78419b8fbc03ba190e6bb91a962d47d5b39c2c2f7be5c18e5a773893ac2871a71c5b0e0e062293a6bfab742a"
         }
       ],
       "name": "libwaybill-fixture-proto.so.31",
@@ -135,6 +139,10 @@
         {
           "alg": "SHA-256",
           "content": "90809dcd7e4c0aa082a1ccc0c578ec626f9112fc6e99b562deb4cce5a3b4608d"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "330a2aa13b41e69b3554ceaddcc925b31987bc7de04d879630ba63781462741f43f07d8d99e82bff982b899846861ed607206913d7bab3379c81f19528bdca3e"
         }
       ],
       "name": "libwaybill-fixture-rdc.so.1",

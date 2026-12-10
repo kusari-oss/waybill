@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "91f7919a164a20006e8d1ea07a25ea1bc3a02755275a426bf65c21094b27585a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "17e42a4b829a6a66bfe0e79e575a630d3f146cc24596e0c65e130a21373400da72950754e53133198ada7e94b341414f6f112051049ef79b74ada1973f9806f3"
         }
       ],
       "name": "libwaybill-fixture-unnamed.so.5",
@@ -130,6 +134,10 @@
         {
           "alg": "SHA-256",
           "content": "2f5abe12c26e2a67a90a2ce66b307fb9895219ce6b6bc6c400df038f72a09b28"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "a0f3069e64cfae02f882f19c6208d55cc10630dd6468d4be3424ab21c8d808c5ccd7c648a996e8f6e677eb10b83d7e6604114c47a714550bc4e6468dfc8ea7df"
         }
       ],
       "name": "waybill-fixture-unrelated",

@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "1c3c8a3cc121aec306e122c4e8c047d60786cf3e7e868ffac865883c1a6a044b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "5b90d6e45a16539b317a8a82ce64f13c5713aab7a5365c72e2d3c5f74240d97a0f22ae2a45d78c2e48397a1cf5e7e05b655b44af2091d2f9efd599675bdfe519"
         }
       ],
       "name": "waybill-fixture-inner.tar",

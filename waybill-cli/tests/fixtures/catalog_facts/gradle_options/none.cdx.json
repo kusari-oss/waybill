@@ -140,6 +140,10 @@
         {
           "alg": "SHA-256",
           "content": "0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e36e6dfcd9850ce4d6ba8259eebd8a3f5f4c89afc41b0c5e2810ae7c42b0493a4b2290628be731f478e042da4597a5d30bda1fe17cfa94c8a85c04fc6836e1c9"
         }
       ],
       "name": "gradlew.real",
@@ -180,6 +184,10 @@
         {
           "alg": "SHA-256",
           "content": "b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "22423c6915de9bde2c63706bc8a02e7d3f6f3c86d9608eabe555e3266ac657091aa4845c0b83d0f4e6da8da94d76f9f7629c2df2ffe5a8fc77fc725eaa0eaa5b"
         }
       ],
       "name": "gradlew",

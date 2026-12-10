@@ -21857,6 +21857,10 @@
         {
           "alg": "SHA-256",
           "content": "070c32d27c672d06c7a2ecb19cc3ba3a2e471c9f47873e62664d3d6418506a7e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1f49684f30708a23fafd0b37ec715a994b2274960cea82ca940c42f0a1f34169b6110a85d2257137305a14748265321c88c1919f3c28096fe0a2e71c16d8ebb4"
         }
       ],
       "name": "upload.sh",
@@ -21897,6 +21901,10 @@
         {
           "alg": "SHA-256",
           "content": "082450de114978336f6c1da4133d9d375530637e0384c6116d4838540bf1e6d4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2126502e539ad517ddae4d92eb8dc5229f1b15379d3d2e3cac2d1f009894f486d046d6bf1db1e865cb69633af2a0f25da86eb8af08f2088283a936f3b9f089de"
         }
       ],
       "name": "create-yaml-snippet.sh",
@@ -21937,6 +21945,10 @@
         {
           "alg": "SHA-256",
           "content": "214ecded5c89ab3ef2aa47a521cc68ef6db43d5d0af813033e887c4aa67209e5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4f12a86f373a062f9f5b54006009c05e8c4f57d5dc9533a1bb5340cbd7c8591573e7cbfe38e7bc8ca3159ac6d80e4bfcfb8388ae9c55ce606d70eb4372e214c8"
         }
       ],
       "name": "BeforeDocInterchanging.hs",
@@ -21977,6 +21989,10 @@
         {
           "alg": "SHA-256",
           "content": "23f975a18cafd12c906474fa7cbc1cfa43c9984a7ca2f5f230e4ce04395aaf0f"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "51e333ed9ce27530e351b4e1d21a76f9243e3fec0a2b5757a030684602c44a8d0939df5953796e19819b8541152bd5f87edd60d474cf0671dea2341416bde639"
         }
       ],
       "name": "GenChangelogs.hs",
@@ -22017,6 +22033,10 @@
         {
           "alg": "SHA-256",
           "content": "28c1a82f4f66ab1fdedb3d00aecbc9e9dca608a1cae45d0683ed7aca4f8ff9ae"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "32537337bc3eb3db5c943a66a600c0897f00d402a8ec330287260114974e3f4deb8da99dc3aecd421f6762c81cf9096e80c2db4f67fdd75fb16e08f6c04c56f8"
         }
       ],
       "name": "AfterShebang.expected.hs",
@@ -22057,6 +22077,10 @@
         {
           "alg": "SHA-256",
           "content": "2afc549c38885f5a0475f6df103d6ca77fea81ffa9a0821ba7fef3e9d006ab52"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "51b28bdf49619a22412a3b7d9e19a3812ac92283ab061ca84eb86c3fe4e28dac466cf77ebc2e4b142ba1c40f823441afa469e97a3603428a4a7e27314e6371cf"
         }
       ],
       "name": "AddOptsGhcAfterLanguage.hs",
@@ -22097,6 +22121,10 @@
         {
           "alg": "SHA-256",
           "content": "2bb0832c851c9964ca3965f8bed8e569217b4d7946be5baba8b15601f747511f"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "17c5b2abde582ccb05f5a16170621585f559396d3585ceda88e1235e6186aeb711c18f5a1d7073eb102ad990e1e47ceb557047e00cc68596d49a8badf259cf9b"
         }
       ],
       "name": "AddLanguageAfterLanguageThenOptsGhc.expected.hs",
@@ -22137,6 +22165,10 @@
         {
           "alg": "SHA-256",
           "content": "2d1b095099f3dc38af4efdd03adf20210dcaee9a00bc2237d3645d5b3ac8fb5a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "89bbdda4fe81f2e9dbde8786ca5d17dabfa83ded9c67fbf973a29f485e9ab569f4318747d56af453712e33af426c7ee62b72cb8aa3c74c837d200539c0560196"
         }
       ],
       "name": "update_versions.sh",
@@ -22177,6 +22209,10 @@
         {
           "alg": "SHA-256",
           "content": "2e93f7bbdfc1703a6346c2c0f17707704a5219f28d463b6402999d58b511843a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "19bcb3abac351de6198a4ef0afaf1d452921fc50f9b10da7c62024fbba8c9437d636a45703ac828d31cf71ef8687746e9d9acb3fcc59ddb3ed4f292f7f94ad5a"
         }
       ],
       "name": "AfterShebangAndOptionsAndPragmasIgnoreInline.hs",
@@ -22217,6 +22253,10 @@
         {
           "alg": "SHA-256",
           "content": "35f47bd19a5028583586cf705dfea3bed11086b86d4ef12435c578ca0222b0ad"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "51aab8e1aeb5d41602e6c8a6fa22c9c80eb0186cc0e1fce37430be2ffd059bb2f99ee82d1d084138604f0dbd61cfbb6dea6b1500f74e1f7a7be8cfc677696bdb"
         }
       ],
       "name": "AfterShebangAndOptionsAndPragma.expected.hs",
@@ -22257,6 +22297,10 @@
         {
           "alg": "SHA-256",
           "content": "3f610ab020a3c8622c35c456f80789dc2ce7cbbcd1d31b546c76cb1ff0807cb0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "4149eedfee892a9e4ea11679b6491a98613e2844117ed6a118d06d869fb496748cdcc90ec2ae328b29e5e27737e3455f85bc4a8a0134305d2c1d26822ad9ee5b"
         }
       ],
       "name": "fmt.sh",
@@ -22297,6 +22341,10 @@
         {
           "alg": "SHA-256",
           "content": "5510671ee937d82051f73309656fb448980801bc0491cbcf42ab9c4cff5cd840"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "62060cb0473c9dd5ca382b999c4da883c09c42329af75cc0a9b756408ed72fde66c8296b99afa7a3b38ef3b04b8cdfc8ec6264e7f3602b42bdec7e79b92ce015"
         }
       ],
       "name": "AfterShebangAndPragma.expected.hs",
@@ -22337,6 +22385,10 @@
         {
           "alg": "SHA-256",
           "content": "58b25253438cbe8487bbf092c43d51576f908f6844ffc6065bea5b4f7754cddd"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "ef364d7c2cfbff4419962f3e0f3d5d0c2a7e3ff8fbde797dabb432c4c4bab75cac14185e960fdfdfb15084bdfa97b386094a2c8c758834c2fa1681ba8f3ab19c"
         }
       ],
       "name": "BeforeDocComment.expected.hs",
@@ -22377,6 +22429,10 @@
         {
           "alg": "SHA-256",
           "content": "5b44dc229facd41a4840803b054fdd9e86d20a62ffbc3f762e0dd6ad5f6dc336"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "2a7f008b6d7caa7c49bff78c900407e3d83f6b9d7bd734368c73661274fb147757044836465e8faf74b3dca0dad72d13daa5427d243fd3844d550cb4ffa74310"
         }
       ],
       "name": "download-gh-artifacts.sh",
@@ -22417,6 +22473,10 @@
         {
           "alg": "SHA-256",
           "content": "642e79863be921073c3c01f71cf58ca6741088dedfd4d393b2df6d0937200d41"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "732aec807ca60c354639ee51e47eaea2641202aac2c8030b80875ab799d5860842552743725f4ce6a3feea5b8e5be02d246d26dd1145b8119991b2af2b2407fa"
         }
       ],
       "name": "AfterShebangAndOpts.hs",
@@ -22457,6 +22517,10 @@
         {
           "alg": "SHA-256",
           "content": "6c7ed3a541d7cf20d281ab73aafabd538e6de789e20e631e6e3b5639fcdbc1e0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "52dc04b2f1771e43f3f912e16fa28ec791a76ccd8390d135c208d3e37aa83aab7db95eb1e536d640f4b9a730b936acb9a8b4d1027d8685188b5e93b6cc63717a"
         }
       ],
       "name": "BeforeDocComment.hs",
@@ -22497,6 +22561,10 @@
         {
           "alg": "SHA-256",
           "content": "7eff85a7b8a7144bf6a5240ff47b6b87330d747737f57a87ac468a00d177820a"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "7d220a9df8f1749ad7d4274f21b31e51d4bc427d48ebe2fcb3b5df99613e544953d02910742618065e51067d0fbb174379b9d40453300f0b00ee0938721ea01c"
         }
       ],
       "name": "AfterShebangAndOptionsAndPragma.hs",
@@ -22537,6 +22605,10 @@
         {
           "alg": "SHA-256",
           "content": "84bfe8ba51ce7c3f344996644542a162b0b5755563383e3e9087ad2a63f25303"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e86b1ff2c8ed1a300876b68cebe64a64ba630dad077ca0a8124c9bf05ea924a83b8d6ae3cc9ac5fe5dd01d938602af25e62c2efc15d8853d2bbf95ecaf48409b"
         }
       ],
       "name": "AfterShebangAndPragma.hs",
@@ -22577,6 +22649,10 @@
         {
           "alg": "SHA-256",
           "content": "8703320c2b3d9ec63bc863c7f0f9a0fe46a56b5d3d794e230a916364406cc411"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "18f1fa530015da90f34f95c7a1d208e741e868abbcc15d9d1781de19d638756a1b667d03579cbf9d5e4ca4803693556c96c15065a7a38c42522a52e7771c48a5"
         }
       ],
       "name": "AfterShebangAndOptionsAndPragmasIgnoreInline.expected.hs",
@@ -22617,6 +22693,10 @@
         {
           "alg": "SHA-256",
           "content": "9194d5687eabf94aa50289d553afab36a1bc9c510e8dab27d9b44fcabe3620d4"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "fa10dc76d0ad4798cbd953ce6664cf005ada7291ef3238b77f7893f91ade6cffdf679ceb1bf8df72e734bc06ee104cb5a92c77428405ae49adf5ab408e308781"
         }
       ],
       "name": "relpath.sh",
@@ -22657,6 +22737,10 @@
         {
           "alg": "SHA-256",
           "content": "9a695e0f2a9f937abfdc9f730d8e03f6c24b9649ec7dfad774365e39fd8b5fb0"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e84b5e8e3678b88116081fc10c9dd853146e5b756709174e0f019ecbbf57c39fa60e0fd3fff2acc5d8dc61a0516e74cac6429c40d0738116b108d44bd810ab16"
         }
       ],
       "name": "AfterShebangAndOpts.expected.hs",
@@ -22697,6 +22781,10 @@
         {
           "alg": "SHA-256",
           "content": "9fb80417f6aa95784fdc3a8ceeb624d2f8518f744b7859cf1d7656ecfeae65f3"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "9d19f938d91f753a82a39ed141980f639f9f4d9933a3afb7d50b1ac1a9f85768a22c6758dc7921d42a060825ea6346b19f87cf19a62f942a0f7a5d9ea0668ee3"
         }
       ],
       "name": "AfterAllWithMultipleInlines.hs",
@@ -22737,6 +22825,10 @@
         {
           "alg": "SHA-256",
           "content": "af29ce636404ff7134c7b7e7621f3e2aa941f9aaaba0ea594185cd8adee65f93"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "5142b1e2201aea99d3baad1198c4ceedf094b28c83e271fedce4457dbe486334cccf417756c5e91cc091a121b99261d740f2f8bff0fc45c2115f264c67350534"
         }
       ],
       "name": "AddOptsGhcAfterLanguage.expected.hs",
@@ -22777,6 +22869,10 @@
         {
           "alg": "SHA-256",
           "content": "bc78bafacf3f578589482c48aa33feb61ba6129b6da24a4273e6bcdb75843cf9"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "31b4cdc72992d00c905c19c450367aaefd2eefa8c41d035a968610935f5596013106caa3572d35845af517aca1ccc54683b6f3e4d99051858f174d1922f9423f"
         }
       ],
       "name": "wrapper.in",
@@ -22817,6 +22913,10 @@
         {
           "alg": "SHA-256",
           "content": "d1dc51a8476af689c675c45b98456dd23e41ddc0fad15d40b67823bd943cff6c"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "cb5f13ff1ae6f48555e77249f986f9f0db9cff4218c60e935ef14d1f61c837511345978b5b9ec48c9bc250c1c3b9e53996a764c4b9b43370aa515ff06eb6f174"
         }
       ],
       "name": "MultiLayerModules.sh",
@@ -22857,6 +22957,10 @@
         {
           "alg": "SHA-256",
           "content": "dd274e6ca3ee0dbc78cc06ec329c97b90974984bffff33c5d212562d2b8061c7"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "7b63ca326c8ae79ed142c43b9962d5f6d30656c82f47c547910d241b1eba5a2a3a8ccda79f898a5c1c3e07f6551b44e0b1664bff0405b96e3cfdf4d2ae649d5d"
         }
       ],
       "name": "AddLanguageAfterLanguageThenOptsGhc.hs",
@@ -22897,6 +23001,10 @@
         {
           "alg": "SHA-256",
           "content": "e7561f3f688e51d4aeff6b5ba6f60fa0987895c490e48afea760dbaad89b1757"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "1132e7554079409bc4dc0fd0896c52eb5e4a711f75cd61c2a613ccd598158939dc264732ca8c2c5efff459a1ee9c8add20cf64c48dd17d7c81496fd740e22cc8"
         }
       ],
       "name": "AfterShebang.hs",
@@ -22937,6 +23045,10 @@
         {
           "alg": "SHA-256",
           "content": "f5dda6df33727b0780ed397539fe320e1ad3f0c454f8c3d50e093166cf2b8ef3"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "5fb7eb0b8fe58bf54faa1f2840a833762a271106279601bf3865904a5f1b67df12c0d9f82fe9beaeee6a40ff5e3ca0d43113aa4830959c461c296aa4dd92b47d"
         }
       ],
       "name": "AfterAllWithMultipleInlines.expected.hs",
@@ -22977,6 +23089,10 @@
         {
           "alg": "SHA-256",
           "content": "fd0eb2c250696c6e2ee5175d89911ee0b4f4cf09a48604a2b75e05e25349de06"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "e0a8b7e1ccae7cca6d32dfab649eda2ad1eff09372c6ae739243c3a53457c63ed5b8cde87bed19af6e7b7bdfbd1382cf872f6d46954b187340e5a5123d58fba3"
         }
       ],
       "name": "BeforeDocInterchanging.expected.hs",

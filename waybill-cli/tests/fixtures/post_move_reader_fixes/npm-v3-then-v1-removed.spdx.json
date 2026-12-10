@@ -304,6 +304,10 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "fc85ed946f524f04bc90abb8244e1be85dd2528d4284a0df9dfb873b4364ae31"
+        },
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "f58bbf2ea394da27ad9726efa9d6027807bccf0c776dfa187dc635ba33651e5fe6308ae41a3dc9b11b56984abf84bc9f14418389bf792c38d5d1373e40dbdfb5"
         }
       ],
       "downloadLocation": "NOASSERTION",

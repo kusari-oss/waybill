@@ -969,6 +969,14 @@ pub struct ScanArgs {
     )]
     pub cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion,
 
+    /// Spec 1712 (#1906): also write what a standard's profile asks for.
+    /// `bsi-tr-03183`: BSI TR-03183-2's placement of each file component's
+    /// SHA-512 and filename (a CycloneDX `distribution` reference and
+    /// `bsi:component:filename`; an SPDX 3 `hasDistributionArtifact` file),
+    /// and C262 `waybill:profile`. It claims no conformance to the TR.
+    #[arg(long = "profile", value_name = "NAME", value_enum, env = "WAYBILL_PROFILE")]
+    pub profile: Option<crate::generate::bsi::Profile>,
+
     /// Milestone 215/219 — split monorepo SBOM into per-workspace-
     /// member OR per-directory sub-SBOMs.
     ///
@@ -6399,6 +6407,7 @@ pub async fn execute(
         // per FR-009).
         sbom_version: args.sbom_version,
         cyclonedx_version: args.cyclonedx_version,
+        profile: args.profile,
         enrichment_degraded: enrichment_degraded.as_deref(),
         scope_mode: if effective_include_declared_deps {
             crate::generate::ScopeMode::Manifest
@@ -9439,6 +9448,7 @@ mod tests {
         ScanArgs {
             path: Some(PathBuf::from(".")),
             cyclonedx_version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
+            profile: None,
             nix_eval: false,
             nix_eval_system: None,
             nix_eval_timeout_secs: None,

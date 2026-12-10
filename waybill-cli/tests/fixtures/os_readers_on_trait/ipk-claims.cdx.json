@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "730453476979263e331b98134e167216a1ee018509ad8e00aa5a757a60559660"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "aae6f9499066896b3230a42df8196a0182e9529b9087059093170434244efdae66cd57abce6f789fbcaf6415c14f8809ed7dc4d9306763f3b14167c219fd6ae0"
         }
       ],
       "name": "waybill-fixture-free.jar",

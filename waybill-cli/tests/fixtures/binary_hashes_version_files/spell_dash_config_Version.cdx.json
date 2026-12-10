@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "0ba19b19abb6c76647efadea54031b5f6d853bfd749d4492ad37ba9098f8ed4e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "791ade62f9efbc6fa778912b2c6f1e62afbb23a1cd68e66e72b5024f6ef66f285345aafabaf57cc93d3977b79b7544af0df66ab17629ce736d9439b573392b80"
         }
       ],
       "name": "libwaybill-fixture-b.so.1",

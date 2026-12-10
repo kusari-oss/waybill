@@ -742,6 +742,10 @@ fn push_document_fields(
     if let Some(record) = scan.catalogers_selected {
         push(out, crate::scan_fs::catalog::selection::ANN_CATALOGERS_SELECTED, json!(record));
     }
+    // C262 (spec 1712).
+    if let Some(profile) = scan.profile {
+        push(out, crate::generate::bsi::PROFILE_KEY, json!(profile.as_str()));
+    }
     // C229 (spec 1535).
     if let Some(record) = scan.declared_downloads {
         push(out, crate::scan_fs::package_db::cmake_download::ANN_DECLARED_DOWNLOADS, json!(record));

@@ -167,6 +167,10 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "c488f97e9ed8ed7ea85441987933c1b57a989a588ae4d0166e52ecc25aed5ffd"
+        },
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "16d8be99d5672f3a2a4ffab11b710ee712d3e2fb3ec77a2bc6e9e3fc7afe097e4e3b2876a780f36f34adc4d1678b696868b12a7d547289aa68f28aa8b5cfbdd1"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -240,6 +244,10 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "fcd989d3f1024eff2d773d25b7bdee5accc518d5e34a57e8ffe56002603b9926"
+        },
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "a23057a3b06a8827eabfa9fc535169f030030773d87fffef89e4810cb0df826d0aefa050797805fc81d44f22b767c0f3674b62284664d2ab89edcfb374890d2a"
         }
       ],
       "downloadLocation": "NOASSERTION",

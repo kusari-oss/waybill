@@ -205,6 +205,8 @@ pub async fn execute(args: GenerateArgs, offline: bool) -> anyhow::Result<()> {
         sbom_version: None,
         enrichment_degraded: None,
         version: args.cyclonedx_version,
+        // Spec 1712: `sbom generate` takes no `--profile`.
+        bsi: false,
     };
     let builder = CycloneDxBuilder::new(cdx_config)
         // Milestone 073 — propagate manual identifier flags to the

@@ -247,6 +247,10 @@
         {
           "alg": "SHA-256",
           "content": "44654948f03a6b3a3d6ad1e714edaf05c62f059628a24a47471acc9a8b068e3e"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "56f04562c6a9990b73070ff4e41909323d360a7882b461dca9405773b56ce3a7ad8e13f7750b3d4f781b89e81620a4cdb622258526761db7b1ba2c735a317f1d"
         }
       ],
       "name": "waybill-fixture-free-tool",
@@ -299,6 +303,10 @@
         {
           "alg": "SHA-256",
           "content": "ac8acb954c979354268c2b4376c63f72b409030a6ea35bda85749957bd3da8f5"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "f71bded25f334d5d5a71218b3bf21f4014955712c21e2535aca49bf2999ed617a16e3fff2b562bc7e7ed5163825078c5a8fdbfdc05e79e4f9c6b69f9e9ca5a26"
         }
       ],
       "name": "waybill-fixture-apk-tool",
@@ -339,6 +347,10 @@
         {
           "alg": "SHA-256",
           "content": "ad6746965e4d4ab4bb0acbd67dca5f35746f2bc1561bc03973a5a6c0c8cf2a05"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "76e0a8378bf437ff2884899cceaa71e17a8f1ad0cea4b47bd005a0a25fddc449223e023818ca67d7d16c1c940db963282ec45a4a31a1236952d2da2cb599f9a1"
         }
       ],
       "name": "waybill-fixture-tool",

@@ -244,7 +244,8 @@ fn us1_glob_sources_expands_to_3_components() {
             "all 3 should carry the single owning target",
         );
         let hashes = c.get("hashes").and_then(|v| v.as_array()).unwrap();
-        for h in hashes {
+        // Spec 1712: each script also carries its SHA-512; count SHA-256s.
+        for h in hashes.iter().filter(|h| h["alg"] == "SHA-256") {
             if let Some(sha) = h.get("content").and_then(|v| v.as_str()) {
                 shas.push(sha.to_string());
             }

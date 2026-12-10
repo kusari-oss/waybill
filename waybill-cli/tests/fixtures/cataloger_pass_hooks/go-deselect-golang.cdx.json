@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "088a70c9d02d9f50f251a23928b4729aa434c95f953303ab548b4fd7a90f55c8"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "d773d675a7e4e1c440bf5969f070e8c24858171629e3cb59c1f73da41e5e6e4c7c62d5e47d9b474e51d99597faadb3cfbed53529e6637fd1f7c52389a05389ed"
         }
       ],
       "name": "hello",

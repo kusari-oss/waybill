@@ -87,6 +87,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             sbom_version: scan.sbom_version,
             enrichment_degraded: scan.enrichment_degraded.map(str::to_string),
             version: scan.cyclonedx_version,
+            bsi: scan.profile == Some(crate::generate::bsi::Profile::BsiTr03183),
         };
         let builder = CycloneDxBuilder::new(cdx_config)
             .with_os_release_missing_fields(scan.os_release_missing_fields.to_vec())

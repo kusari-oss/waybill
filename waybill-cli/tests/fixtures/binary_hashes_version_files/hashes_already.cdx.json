@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "b1be616cd3ffb2f7e4121ade63d7ed399c0a58bd2d59dbca4cadd2bdc78c9a3b"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "33454e49d06cd216f2ba1a4cf3068d9bf4221436860aca8a90e73b7a6ab05165d1d8c6936451e47e8f118af4dd3ba5baca71b221c68fd361d37ebc7a037164a6"
         }
       ],
       "name": "libwaybill-fixture-s.a",
@@ -73,6 +77,10 @@
         {
           "alg": "SHA-256",
           "content": "0eaa512f2fe6d2639bf713443261ef17dfebbbd18131a35b2b2fc02e5ed048d2"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "fcb21045450b94f8e64dd7e0191ae31d7c1233d845cf9a7bc8d1112a9ceec637fcd42b0d7225ff20cf66a6ea41d9df7b4c4bb7f6c2d7e3c18d043449943774e9"
         }
       ],
       "name": "waybill-fixture-data.tar",

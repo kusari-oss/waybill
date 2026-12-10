@@ -796,6 +796,7 @@ spdx23_anno!(c260_spdx23, "waybill:soname-resolution", component);
 spdx23_anno!(c261_spdx23, "waybill:cmake-version-included-by", component);
 spdx23_anno!(c255_spdx23, "waybill:cataloger-failures", document);
 spdx23_anno!(c256_spdx23, "waybill:catalogers-selected", document);
+spdx23_anno!(c262_spdx23, "waybill:profile", document);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
 spdx23_anno!(c194_spdx23_raw, "waybill:derivation", document);
 spdx23_anno!(c195_spdx23, "waybill:go-mod-why", document);

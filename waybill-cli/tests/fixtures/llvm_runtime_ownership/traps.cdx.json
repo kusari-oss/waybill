@@ -27,6 +27,10 @@
         {
           "alg": "SHA-256",
           "content": "ca0a2bc9d6338a58f85f9a29f3542145cd8c18c3a14bc9461b1e8678c1a5ec35"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "140e2fa5764c0fb7e9ee741af34ec746eda11e967ab3d9a25f5475b038f574c9092b4ee43d67b2f7508153225195dd2a761fdaf87a92d0db061f39f065fb75e3"
         }
       ],
       "name": "libclang_rt.waybill-fixture-x86_64.so",
@@ -85,6 +89,10 @@
         {
           "alg": "SHA-256",
           "content": "2e9277bcfab4adf69adb152e7a43db615d6f07eb1a40d2d2a0fb5cf9a6af0877"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "47ab0596ecc717c122f32e24d028576f743627a7efe83055d5d2c4dbbf188594cc96591e431a6c8f51dabb289be189b2009229c34b72f95cf80598d20fdfe31b"
         }
       ],
       "name": "libwaybill-fixture-omp5.so",
@@ -143,6 +151,10 @@
         {
           "alg": "SHA-256",
           "content": "fe67d18700799954ea8ebcc61628e81fff579b3f2430028733431d7e773b9e32"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "7d89eead8bfab1c524c713a4650833ef533b4c6e26da9d4fdb32948c573df49dc6be6c0c7778ccce67b32ff98226bb4cb814e870f67a66b474d6defa21c7c199"
         }
       ],
       "name": "libwaybill-fixture-stamped.so.1",

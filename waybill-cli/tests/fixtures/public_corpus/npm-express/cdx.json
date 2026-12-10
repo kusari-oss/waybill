@@ -2345,6 +2345,10 @@
         {
           "alg": "SHA-256",
           "content": "aa8b520c40aa78e5a2ddd5f8c2fe610f95a5fcb6b7d9b5766a3a765d70ea9977"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "c7df72b89db5463f3a3031dd0c241869aa387b80d03131e771abf73a9b008ab9c1fce7e3e53bc2e079d03cc16976a98002b06ab71d5172d5dc8774314bd302f0"
         }
       ],
       "name": "run",

@@ -41,6 +41,9 @@ pub struct CycloneDxConfig {
     pub enrichment_degraded: Option<String>,
     /// Spec 1708: the `specVersion` written.
     pub version: super::CycloneDxVersion,
+    /// Spec 1712 (FR-010): `--profile bsi-tr-03183` — the TR's placement of
+    /// each file component's SHA-512 and filename.
+    pub bsi: bool,
 }
 
 impl Default for CycloneDxConfig {
@@ -55,6 +58,7 @@ impl Default for CycloneDxConfig {
             sbom_version: None,
             enrichment_degraded: None,
             version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
+            bsi: false,
         }
     }
 }
@@ -1068,6 +1072,7 @@ impl CycloneDxBuilder {
                 archives_not_opened: self.archives_not_opened.as_deref(),
                 cataloger_failures: crate::scan_fs::catalog::failures::wire(&self.cataloger_failures).as_deref(),
                 catalogers_selected: self.catalogers_selected.as_deref(),
+                profile: self.config.bsi.then(|| crate::generate::bsi::Profile::BsiTr03183.as_str()),
                 declared_downloads: self.declared_downloads.as_deref(),
                 cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
                 cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),
@@ -2159,6 +2164,21 @@ impl CycloneDxBuilder {
                 entry["externalReferences"] = json!(refs);
             }
 
+            // Spec 1712 (#1906, FR-006): under `--profile bsi-tr-03183`, the
+            // TR's `distribution` reference for a component's deployable
+            // file, with its SHA-512 and a schema-valid relative `url`.
+            let deployable = if self.config.bsi { crate::generate::bsi::deployable(component) } else { None };
+            if let Some(d) = &deployable {
+                let mut r = json!({ "type": "distribution", "url": d.url });
+                if let (true, Some(h)) = (self.config.include_hashes, &d.sha512) {
+                    r["hashes"] = json!([{ "alg": "SHA-512", "content": h }]);
+                }
+                match entry["externalReferences"].as_array_mut() {
+                    Some(refs) => refs.push(r),
+                    None => entry["externalReferences"] = json!([r]),
+                }
+            }
+
             // CycloneDX `component.cpe` is single-valued. Emit the first
             // (highest-signal) synthesized candidate there; stash the full
             // vendor-candidate list under a property so downstream NVD
@@ -2167,7 +2187,10 @@ impl CycloneDxBuilder {
             if !component.cpes.is_empty() {
                 entry["cpe"] = json!(component.cpes[0]);
             }
-            let properties = self.component_properties(component, Some(&mut *match_counts));
+            let mut properties = self.component_properties(component, Some(&mut *match_counts));
+            if let Some(d) = &deployable {
+                properties.push(json!({ "name": crate::generate::bsi::FILENAME_PROPERTY, "value": d.filename }));
+            }
 
             if !properties.is_empty() {
                 entry["properties"] = json!(properties);
@@ -2836,6 +2859,7 @@ mod tests {
             sbom_version: None,
             enrichment_degraded: None,
             version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
+            bsi: false,
         };
         let builder = CycloneDxBuilder::new(config);
 
@@ -3673,6 +3697,7 @@ mod tests {
             sbom_version: None,
             enrichment_degraded: None,
             version: crate::generate::cyclonedx::CycloneDxVersion::V1_6,
+            bsi: false,
         })
         .with_identifiers(identifiers)
         .with_root_override(crate::generate::RootComponentOverride {

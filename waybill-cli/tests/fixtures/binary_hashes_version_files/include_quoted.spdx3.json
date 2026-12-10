@@ -89,6 +89,11 @@
           "algorithm": "sha256",
           "hashValue": "ae7ec8a3b2558c07ab24c7c7bf6f8dc81601af7144403ccf827989926f060507",
           "type": "Hash"
+        },
+        {
+          "algorithm": "sha512",
+          "hashValue": "118efc8da61bce826ea969a6f447fa909a1007e5cf37c6516b31c912820c5ecc590200877fe311ad1220683b7e94c0fbc75e0c3ed5b8535bd7c4f4ef5db07e48",
+          "type": "Hash"
         }
       ]
     },
