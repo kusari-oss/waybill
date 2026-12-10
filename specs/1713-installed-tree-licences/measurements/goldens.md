@@ -69,3 +69,10 @@ Regenerated: 51 files in 19 scans.
 | format goldens | `rpm` in CycloneDX, SPDX 2.3 and SPDX 3 |
 
 **Checked:** each of the 51 files equals the committed one once `licence_files` is removed from C255 records, from reason lists and from `ran` lists. Two tests' hand-written expectations gain the entry (`os_readers_on_trait::lost`, `binary_tier_cataloger`). The binary tier test also asserts the new record directly.
+
+## Corpus (T022)
+
+Run 48471960487 (regenerating goldens), scanned commit `bd36ec61`. Every production change in this spec is in that commit. Later commits change tests, documents and measurements only. Result:
+- 28 of 28 targets pass.
+- 84 of 84 goldens unchanged, as predicted.
+- `image-postgres16`'s licence files are all dpkg's, so the new reader attaches nothing and writes no C264. Every target names its root, so the TheRock rung is never reached.

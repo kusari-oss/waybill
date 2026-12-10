@@ -164,7 +164,7 @@
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T022 Corpus regeneration, early (goldens under `waybill-cli/tests/fixtures/public_corpus/`). Commit, push, then run `gh workflow run public-corpus.yml -f branch=1713-installed-tree-licences -f regen_goldens=true`.
+- [x] T022 Corpus regeneration, early (goldens under `waybill-cli/tests/fixtures/public_corpus/`). Commit, push, then run `gh workflow run public-corpus.yml -f branch=1713-installed-tree-licences -f regen_goldens=true`.
   - Predict 0 changed goldens (R11).
   - Check the `scanned commit:` line.
   - Download `corpus-goldens-regen` and compare every file (`cmp`).
@@ -198,8 +198,8 @@
   - (p) a `license` inside a `do` block read as the formula's licence.
   - (q) (added with FR-019) shipped packages not exempt from transitive scope propagation.
 - [x] T027 [P] `CHANGELOG.md` `[Unreleased]` and a hand-written `CLAUDE.md` Recent Changes entry.
-- [ ] T028 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines. Check `git diff --stat 2fce5c36 -- Cargo.lock '*Cargo.toml'` is empty, and that no new file is git-ignored.
-- [ ] T029 Push and open the PR, with its body built from `specs/1713-installed-tree-licences/measurements/` and ending with the attribution line. Enumerate every CI job's conclusion.
+- [x] T028 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines. Check `git diff --stat 2fce5c36 -- Cargo.lock '*Cargo.toml'` is empty, and that no new file is git-ignored.
+- [x] T029 Push and open the PR, with its body built from `specs/1713-installed-tree-licences/measurements/` and ending with the attribution line. Enumerate every CI job's conclusion.
 - [ ] T030 Final corpus run at the PR head, predicting 0 changed goldens. Check `scanned commit:` equals the head, and record the result in the PR description with `gh pr edit --body-file`, with no commit. *(Ticked in the last commit before the dispatch.)*
 
 ## Dependencies
