@@ -40,6 +40,10 @@
           "value": "[\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-helper\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -58,9 +62,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "named-by-test"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-helper?file-sha256=555ab0681a6d8ca4e053e077f977c2b44ebaad17df91c950d7a19154ae65eebe",
+      "scope": "excluded",
       "type": "application"
     },
     {
@@ -164,6 +173,10 @@
           "value": "[\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-kernel.code\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -182,9 +195,14 @@
         {
           "name": "waybill:device-code",
           "value": "{\"kind\":\"code-object\",\"targets\":[\"gfx1150\"]}"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "named-by-test"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-kernel.code?file-sha256=83d944fe36b81d5ebbdce6169ba88fb747099643f0956fc044c400f9607bbb9d",
+      "scope": "excluded",
       "type": "library"
     },
     {
@@ -288,6 +306,10 @@
           "value": "[\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-nested.code\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -306,9 +328,14 @@
         {
           "name": "waybill:device-code",
           "value": "{\"kind\":\"code-object\",\"targets\":[\"gfx1150\"]}"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "named-by-test"
         }
       ],
       "purl": "pkg:generic/waybill-fixture-nested.code?file-sha256=2d35fc80597005421879592151fc0c2c94afab2f896ab62b07cebe01190f6650",
+      "scope": "excluded",
       "type": "library"
     },
     {
@@ -767,7 +794,7 @@
       },
       {
         "name": "waybill:test-scope-coverage",
-        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"recognised\",\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"runner-evidence\":{\"googletest\":{\"already-scoped\":0,\"library\":0,\"scoped\":1}},\"scoped\":{\"benchmark-runner\":0,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"test-directory\":0,\"test-runner\":1}}"
+        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"recognised\",\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"not-named\":[\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-kernel.code.bak\",\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-lonely\",\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-sub.code\",\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-token\"],\"runner-evidence\":{\"googletest\":{\"already-scoped\":0,\"library\":0,\"scoped\":1}},\"scoped\":{\"benchmark-runner\":0,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"named-by-test\":3,\"test-directory\":0,\"test-runner\":1}}"
       },
       {
         "name": "waybill:os-release-missing-fields",

@@ -29,7 +29,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"runner-evidence\\\":{\\\"googletest\\\":{\\\"already-scoped\\\":0,\\\"library\\\":0,\\\"scoped\\\":1}},\\\"scoped\\\":{\\\"benchmark-runner\\\":0,\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"test-directory\\\":0,\\\"test-runner\\\":1}}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"not-named\\\":[\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-kernel.code.bak\\\",\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-lonely\\\",\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-sub.code\\\",\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-token\\\"],\\\"runner-evidence\\\":{\\\"googletest\\\":{\\\"already-scoped\\\":0,\\\"library\\\":0,\\\"scoped\\\":1}},\\\"scoped\\\":{\\\"benchmark-runner\\\":0,\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"named-by-test\\\":3,\\\"test-directory\\\":0,\\\"test-runner\\\":1}}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -207,6 +207,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}"
         },
         {
@@ -244,6 +250,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-helper\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"named-by-test\"}"
         }
       ],
       "checksums": [
@@ -361,6 +373,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}"
         },
         {
@@ -398,6 +416,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"kind\":\"code-object\",\"targets\":[\"gfx1150\"]}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"named-by-test\"}"
         }
       ],
       "checksums": [
@@ -515,6 +539,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}"
         },
         {
@@ -552,6 +582,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:device-code\",\"value\":{\"kind\":\"code-object\",\"targets\":[\"gfx1150\"]}}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"named-by-test\"}"
         }
       ],
       "checksums": [
@@ -884,21 +920,6 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-3SJK2HLSZYE3E6SC",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-A42LBIIGV4C2B5VL",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-BESDJLSDPIYDPENX",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-IEQBOSRQ5IRY5R4G",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
@@ -922,6 +943,21 @@
       "relatedSpdxElement": "SPDXRef-Package-T53DOLETQR4AYEVQ",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relationshipType": "TEST_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-3SJK2HLSZYE3E6SC"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relationshipType": "TEST_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-A42LBIIGV4C2B5VL"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relationshipType": "TEST_DEPENDENCY_OF",
+      "spdxElementId": "SPDXRef-Package-BESDJLSDPIYDPENX"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-GUJURZDXW5NMHDFD",

@@ -59,7 +59,7 @@
     - `share/doc/waybill-fixture-x/` with text only;
     - a sample a runtime program links (held);
     - a sample a test program names (Test wins, `named-by-test`);
-    - a program in `share/waybill-fixture-x/Examples/` (case-insensitive) whose `.rodata` names a code object beside it (`named-by-example`).
+    - a program in `share/waybill-fixture-y/Examples/` (case-insensitive; its own directory, because on a case-insensitive filesystem `Examples/` and `examples/` are one) whose `.rodata` names, through its source segment, a code object in `share/waybill-fixture-e3proj/` (`named-by-example`).
   - **`examples_unrecognised`:** the same `examples/` directory in a tree with no `.pc` file: unchanged.
   - **`no_inputs`:** a recognised tree with a test program naming nothing. Its C226 must stay byte-identical (FR-010).
 - [x] T004 Save every tree's baselines **before any production change**, at `7c14accc` with only the test file added. Regenerate twice and confirm the results are identical (determinism). Copy them outside the repository for later comparison.
@@ -108,14 +108,14 @@
 **Goal**: SC-001 and SC-002: 304 SDK components become `named-by-test`, and the 30 left are listed.
 **Independent test**: the `named_same_dir`, `named_by_segment`, `runtime_holds`, `helper_chain`, `copies` and `no_inputs` trees, against `contracts/naming-rule.md` and `contracts/wire.md`.
 
-- [ ] T012 [US1] In `waybill-cli/src/scan_fs/test_scope.rs`:
+- [x] T012 [US1] In `waybill-cli/src/scan_fs/test_scope.rs`:
   - add `TestRule::{NamedByTest, InstalledExampleDirectory, NamedByExample}` with their `c62()` values;
   - add `scope()`: `Development` for the two example rules, `Test` for the rest;
   - add `TestRule::NAMING`;
   - `apply`'s assignment uses `rule.scope()`.
   - **Byte identity:** `TestRule::ALL` (always listed in C226) stays unchanged.
   - **SPDX 3 purpose:** `scoped_by_this_feature` also accepts `named-by-test` (wire.md). Unit test: a component scoped `named-by-test` is `scoped_by_this_feature`, and one scoped `installed-example-directory` is not.
-- [ ] T013 [US1] Create `waybill-cli/src/scan_fs/test_scope/naming.rs` (`mod naming;` in `test_scope.rs`) with `Index`, `reaches`, `closure` and `NamingOutcome` (data-model, `contracts/naming-rule.md`).
+- [x] T013 [US1] Create `waybill-cli/src/scan_fs/test_scope/naming.rs` (`mod naming;` in `test_scope.rs`) with `Index`, `reaches`, `closure` and `NamingOutcome` (data-model, `contracts/naming-rule.md`).
   - **Shared definitions:** `LAYOUT` and `BUILD_TREE` constants with the R2 citation. The target filter (`Kind::BinaryFile`/`FileTier`, no scope, not truncated, not OS-owned) is the existing `kind`, `os_owned` and truncation check, made shareable rather than copied.
 
   Unit tests:
@@ -131,10 +131,10 @@
   - helper chain;
   - cycle;
   - cycle with a runtime member;
-  - Test beats Development for one target in one closure;
+  - Test beats Development for one target in one closure. *Done differently:* each closure carries one scope, and the Test closure (step 2) runs before the example steps, so a target both reach takes Test. This is tested in `test_scope`'s `s1715_examples_are_development_unless_a_rule_or_evidence_says_otherwise` and the `examples` tree;
   - records, OS-owned and truncated components never targets;
   - deterministic output order.
-- [ ] T014 [US1] In `waybill-cli/src/scan_fs/test_scope.rs::apply`:
+- [x] T014 [US1] In `waybill-cli/src/scan_fs/test_scope.rs::apply`:
   - take `relationships: &[Relationship]`;
   - after the per-component loop, run step 2 (`closure` with Test-scoped namers, `NamedByTest`);
   - add its count to `scoped`;
@@ -153,7 +153,7 @@
   - `not-named`, with `{path}`.
 
   Paths are root-relative, and `arm` is `same-directory` or `source-segment:<segment>`.
-- [ ] T015 [US1] Assertions in `waybill-cli/tests/test_payload_scope.rs` for US1's scenarios 1–5 and the edge cases, in three formats.
+- [x] T015 [US1] Assertions in `waybill-cli/tests/test_payload_scope.rs` for US1's scenarios 1–5 and the edge cases, in three formats.
   - **Positive control first:** every target T003 names (scoped, held or listed) is present as a component in each format. A test of a scope on a missing component fails here, not silently later.
   - **CycloneDX:** `scope: excluded`, with C62 `named-by-test`.
   - **SPDX 2.3:** the inverted test relationship, as `installed_test_scope.rs` asserts it.
@@ -169,7 +169,7 @@
   - C226's new keys.
 
   Regenerate only the predicted suites, with their update variables, and check each with the script. Investigate an unpredicted suite before regenerating it.
-- [ ] T017 [P] [US1] In `docs/reference/sbom-format-mapping.md`, add the three C62 values and C226's `not-named` and `kept-runtime` keys. Check `waybill-cli/src/parity/extractors/` for a closed C62 or C226 value list, and extend it.
+- [x] T017 [P] [US1] In `docs/reference/sbom-format-mapping.md`, add the three C62 values and C226's `not-named` and `kept-runtime` keys. Check `waybill-cli/src/parity/extractors/` for a closed C62 or C226 value list, and extend it.
 
 ## Phase 4: User Story 2, the gtest pair's missing edge (P2)
 
@@ -179,14 +179,14 @@
 - [x] T018 [US2] Run `s1715_probe` over `share/rdc/rdctst_tests/{rdctst,libgtest.so.1.14.0,libgtest_main.so.1.14.0}`. Record in `measurements/rdctst.md`:
   - `DT_NEEDED`, `RUNPATH` and names;
   - research R4's claims, each held or failed.
-- [ ] T019 [US2] Add a tree `unlinked_neighbour` to `waybill-cli/tests/test_payload_scope.rs`: a test program and a library beside it that it neither links nor names. Assert the library stays runtime in three formats. It guards against a directory rule reaching it later.
+- [x] T019 [US2] Add a tree `unlinked_neighbour` to `waybill-cli/tests/test_payload_scope.rs`: a test program and a library beside it that it neither links nor names. Assert the library stays runtime in three formats. It guards against a directory rule reaching it later.
 
 ## Phase 5: User Story 3, samples and examples are development code (P3)
 
 **Goal**: SC-004. The 68 SDK programs become `Development`, with C62 `installed-example-directory`.
 **Independent test**: the `examples` and `examples_unrecognised` trees, against `contracts/example-directories.md`.
 
-- [ ] T020 [US3] In `waybill-cli/src/scan_fs/test_scope.rs::apply`, add step 3, then step 4 (`contracts/naming-rule.md`, order):
+- [x] T020 [US3] In `waybill-cli/src/scan_fs/test_scope.rs::apply`, add step 3, then step 4 (`contracts/naming-rule.md`, order):
   - **Step 3, the directory rule:** under `inputs.installed_tree.path_rules()`, a target whose every root-relative source path has a segment in `cmake::projects::EXAMPLE_DIRS` (lowercased) or ending in `-samples`/`-examples` becomes `Development` with `InstalledExampleDirectory`. Candidates held by FR-004 go to `kept-runtime`; the evidence considered is from components that stay runtime and are not candidates.
   - **Step 4:** `closure` with namers = step 3's components, scope `Development`, `NamedByExample`.
 

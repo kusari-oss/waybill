@@ -80,8 +80,11 @@
         }
       ],
       "name": "waybill-fixture-helper",
+      "software_additionalPurpose": [
+        "application"
+      ],
       "software_packageUrl": "pkg:generic/waybill-fixture-helper?file-sha256=555ab0681a6d8ca4e053e077f977c2b44ebaad17df91c950d7a19154ae65eebe",
-      "software_primaryPurpose": "application",
+      "software_primaryPurpose": "test",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SJK2HLSZYE3E6SC",
       "type": "software_Package",
       "verifiedUsing": [
@@ -107,8 +110,11 @@
         }
       ],
       "name": "waybill-fixture-nested.code",
+      "software_additionalPurpose": [
+        "library"
+      ],
       "software_packageUrl": "pkg:generic/waybill-fixture-nested.code?file-sha256=2d35fc80597005421879592151fc0c2c94afab2f896ab62b07cebe01190f6650",
-      "software_primaryPurpose": "library",
+      "software_primaryPurpose": "test",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A42LBIIGV4C2B5VL",
       "type": "software_Package",
       "verifiedUsing": [
@@ -134,8 +140,11 @@
         }
       ],
       "name": "waybill-fixture-kernel.code",
+      "software_additionalPurpose": [
+        "library"
+      ],
       "software_packageUrl": "pkg:generic/waybill-fixture-kernel.code?file-sha256=83d944fe36b81d5ebbdce6169ba88fb747099643f0956fc044c400f9607bbb9d",
-      "software_primaryPurpose": "library",
+      "software_primaryPurpose": "test",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BESDJLSDPIYDPENX",
       "type": "software_Package",
       "verifiedUsing": [
@@ -329,6 +338,36 @@
       ]
     },
     {
+      "completeness": "complete",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
+      "relationshipType": "dependsOn",
+      "scope": "test",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-5MSXJF7IU63L56HJ",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SJK2HLSZYE3E6SC",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A42LBIIGV4C2B5VL",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BESDJLSDPIYDPENX",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZE262FEPQJC7RJUC"
+      ],
+      "type": "LifecycleScopedRelationship"
+    },
+    {
+      "completeness": "complete",
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
+      "relationshipType": "dependsOn",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-66R4ZVCN3SXIFNCO",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IEQBOSRQ5IRY5R4G",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MY4GCAV624B2N4XC",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-P4QM7JEOPTNLKNMA",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SJGRPQWPFIUZJDNI",
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T53DOLETQR4AYEVQ"
+      ],
+      "type": "Relationship"
+    },
+    {
       "completeness": "noAssertion",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SJGRPQWPFIUZJDNI",
@@ -347,24 +386,6 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-BMWKBGVKWOSK47RV",
       "to": [
         "NoAssertionElement"
-      ],
-      "type": "Relationship"
-    },
-    {
-      "completeness": "complete",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
-      "relationshipType": "dependsOn",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-CHJART6JS2DLUCCN",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SJK2HLSZYE3E6SC",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A42LBIIGV4C2B5VL",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BESDJLSDPIYDPENX",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IEQBOSRQ5IRY5R4G",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MY4GCAV624B2N4XC",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-P4QM7JEOPTNLKNMA",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-SJGRPQWPFIUZJDNI",
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-T53DOLETQR4AYEVQ"
       ],
       "type": "Relationship"
     },
@@ -389,18 +410,6 @@
         "NoAssertionElement"
       ],
       "type": "Relationship"
-    },
-    {
-      "completeness": "complete",
-      "creationInfo": "<masked>",
-      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
-      "relationshipType": "dependsOn",
-      "scope": "test",
-      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-GVUJILVWOFO5EQ73",
-      "to": [
-        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZE262FEPQJC7RJUC"
-      ],
-      "type": "LifecycleScopedRelationship"
     },
     {
       "completeness": "noAssertion",
@@ -633,6 +642,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-DPQVAVXEXLQBJLKF",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"named-by-test\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SJK2HLSZYE3E6SC",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-DUFX6LE3LBM652W4",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZE262FEPQJC7RJUC",
@@ -810,7 +827,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-KNT3N7W6EMOWUOYV",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"runner-evidence\\\":{\\\"googletest\\\":{\\\"already-scoped\\\":0,\\\"library\\\":0,\\\"scoped\\\":1}},\\\"scoped\\\":{\\\"benchmark-runner\\\":0,\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"test-directory\\\":0,\\\"test-runner\\\":1}}\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"not-named\\\":[\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-kernel.code.bak\\\",\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-lonely\\\",\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-sub.code\\\",\\\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-token\\\"],\\\"runner-evidence\\\":{\\\"googletest\\\":{\\\"already-scoped\\\":0,\\\"library\\\":0,\\\"scoped\\\":1}},\\\"scoped\\\":{\\\"benchmark-runner\\\":0,\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"named-by-test\\\":3,\\\"test-directory\\\":0,\\\"test-runner\\\":1}}\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -1001,6 +1018,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PCSXR7WI5WGTGVEJ",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"named-by-test\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A42LBIIGV4C2B5VL",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-PZ42DXUV5DJWWCZR",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-stripped\",\"value\":\"true\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-P4QM7JEOPTNLKNMA",
@@ -1113,6 +1138,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-V5ENHLAWHNFQXBUZ",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-3SJK2HLSZYE3E6SC",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VDSQZ3GLTLBEADH6",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/share/waybill-fixture-x/fixture_tests/waybill-fixture-runner\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-ZE262FEPQJC7RJUC",
@@ -1156,6 +1189,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-W74IQRS4Z6EE4BSY",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IEQBOSRQ5IRY5R4G",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-WYL3MUVTPMU74FIA",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-A42LBIIGV4C2B5VL",
       "type": "Annotation"
     },
     {
@@ -1233,8 +1274,24 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ZXYUN3O6YCSZEQWW",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"named-by-test\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BESDJLSDPIYDPENX",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ZYD5MXWCAZWOJPCK",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-stripped\",\"value\":\"true\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BESDJLSDPIYDPENX",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-ZZASAX7LHTSYBG6M",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-BESDJLSDPIYDPENX",
       "type": "Annotation"
     }

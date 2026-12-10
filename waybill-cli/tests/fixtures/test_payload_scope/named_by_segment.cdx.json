@@ -40,6 +40,10 @@
           "value": "[\"opt/waybill-fixture/share/waybill-fixture-kit/gfxa/kern.hsaco\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -58,9 +62,14 @@
         {
           "name": "waybill:device-code",
           "value": "{\"kind\":\"code-object\",\"targets\":[\"gfx1150\"]}"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "named-by-test"
         }
       ],
       "purl": "pkg:generic/kern.hsaco?file-sha256=3ac3d7b089178be82be1044bb3bab6a4ba1b9cdc5fda6a8c01311ee94d36d6a1",
+      "scope": "excluded",
       "type": "library"
     },
     {
@@ -785,7 +794,7 @@
       },
       {
         "name": "waybill:test-scope-coverage",
-        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"recognised\",\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"runner-evidence\":{\"googletest\":{\"already-scoped\":0,\"library\":0,\"scoped\":3}},\"scoped\":{\"benchmark-runner\":0,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"test-directory\":0,\"test-runner\":3}}"
+        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"recognised\",\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"runner-evidence\":{\"googletest\":{\"already-scoped\":0,\"library\":0,\"scoped\":3}},\"scoped\":{\"benchmark-runner\":0,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"named-by-test\":1,\"test-directory\":0,\"test-runner\":3}}"
       },
       {
         "name": "waybill:os-release-missing-fields",
