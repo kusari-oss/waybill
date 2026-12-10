@@ -18,21 +18,21 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Write `specs/1716-googletest-test-scope/measurements/base.md` from spec 1715's after-run documents. Confirm first that `git diff --stat 06f98b17 HEAD -- waybill-cli/src waybill-common` is empty. Record:
+- [x] T001 Write `specs/1716-googletest-test-scope/measurements/base.md` from spec 1715's after-run documents. Confirm first that `git diff --stat 06f98b17 HEAD -- waybill-cli/src waybill-common` is empty. Record:
   - sizes per format;
   - C226;
   - googletest's nested copies (446), their containers by scope, and its SPDX 2.3 package count (1);
   - the pair's paths, parent, incoming edges and orphan reason (research R2).
-- [ ] T002 Write `specs/1716-googletest-test-scope/measurements/controls.md`. Rebuild the controls with `sh measurements/build-controls.sh <scratch>` and scan each with `waybill-after-1715`. Record per control:
+- [x] T002 Write `specs/1716-googletest-test-scope/measurements/controls.md`. Rebuild the controls with `sh measurements/build-controls.sh <scratch>` and scan each with `waybill-after-1715`. Record per control:
   - C226 `runner-evidence`;
   - for each runner-carrying library: its parent (owner) and whether a test-scoped component shares its directory.
 
   Expected: googletest's own install has 5 libraries, all owned and none beside a test; Fedora, Debian and Homebrew have none.
-- [ ] T003 Create `waybill-cli/tests/framework_library_scope.rs`:
+- [x] T003 Create `waybill-cli/tests/framework_library_scope.rs`:
   - a three-format harness copied from `tests/test_payload_scope.rs`, with `common::parity::assert_parity` and `RUST_LOG=waybill::test_scope::framework_library=debug`;
   - baselines in `waybill-cli/tests/fixtures/framework_library_scope/`;
   - `WAYBILL_UPDATE_FRAMEWORK_LIBRARY_SCOPE` to regenerate.
-- [ ] T004 Add these trees to `waybill-cli/tests/framework_library_scope.rs`. Each is recognised as installed (a `.pc` file and its library), as in spec 1715's trees.
+- [x] T004 Add these trees to `waybill-cli/tests/framework_library_scope.rs`. Each is recognised as installed (a `.pc` file and its library), as in spec 1715's trees.
   - **`rdctst_shape`:**
     - `share/waybill-fixture-r/fixture_tests/` holds a test program (googletest's help string: `test-runner`).
     - Beside it, a library `libwaybill-fixture-gt.so.1.0` defines `GTEST_RUNNER`, with a link `libwaybill-fixture-gt.so`.
@@ -48,11 +48,11 @@
   - **`not_beside`:** spec 1706's products shape. The runner-carrying libraries are in `lib/`, and the test program in `bin/`.
   - **`copies`:** the same library bytes beside the test program and in `lib/`, one component with two paths. One path has no test neighbour.
   - **`no_inputs`:** a recognised tree with a test program and no runner-carrying library. Its C226 must stay byte-identical.
-- [ ] T005 Save every tree's baselines **before any production change**, at the branch head (production equal to `299e6e5b`). Regenerate twice and confirm they are identical. Copy them outside the repository. Then check the positive control on the base baselines: every target library and bundled-tree copy is present as a component in each format.
+- [x] T005 Save every tree's baselines **before any production change**, at the branch head (production equal to `299e6e5b`). Regenerate twice and confirm they are identical. Copy them outside the repository. Then check the positive control on the base baselines: every target library and bundled-tree copy is present as a component in each format.
 
 ## Phase 2: Foundational
 
-- [ ] T006 Write `specs/1716-googletest-test-scope/measurements/predictions.md` before any rule exists:
+- [x] T006 Write `specs/1716-googletest-test-scope/measurements/predictions.md` before any rule exists:
   - **SC-001:** the pair, 2 components `test-framework-library`, with each signal's value.
   - **SC-002:** googletest, 446 copies `inherited`, 1 SPDX package; abseil-cpp, fmt and ptl unchanged.
   - **SC-003:** each control's decisions from T002: the 5 libraries `owned` (none `scoped`); the others none.
