@@ -1656,6 +1656,10 @@ mod wiremock_integration {
         // proxy fetch supplies edges. Asserts ≥ 90% of expected-with-
         // edges modules emit at least one outgoing edge, every edge
         // target is in go.sum, and the FR-009 summary's proxy_count > 0.
+        // The resolver also reads WAYBILL_OFFLINE, which another test in
+        // the same `cargo test` process may set: hold it unset (#1888).
+        let mut env = crate::testing::EnvGuard::acquire();
+        env.remove("WAYBILL_OFFLINE");
         let server = start_mock_proxy().await;
         let mock_url = server.uri();
 
@@ -1804,8 +1808,10 @@ mod wiremock_integration {
 
         // Run waybill's resolver against the same fixture (no `--offline`,
         // so step 1 is allowed). WAYBILL_OFFLINE may be set by other
-        // tests in the same binary — ensure it's cleared for this test.
-        std::env::remove_var("WAYBILL_OFFLINE");
+        // tests in the same binary: clear it under the shared lock, so it
+        // cannot change under a test that set it (#1888).
+        let mut env = crate::testing::EnvGuard::acquire();
+        env.remove("WAYBILL_OFFLINE");
         let go_mod_text = std::fs::read_to_string(fixture.join("go.mod")).unwrap();
         let go_sum_text = std::fs::read_to_string(fixture.join("go.sum")).unwrap();
         let doc = crate::scan_fs::package_db::golang::legacy::parse_go_mod(&go_mod_text);
@@ -1883,6 +1889,9 @@ mod wiremock_integration {
         // FR-008 + FR-009 + spec Edge Case ("network failure"): every
         // proxy fetch returns 404 → resolver falls through to step 4
         // gracefully; missing_count > 0; fetch_errors records http_404.
+        // As above: hold WAYBILL_OFFLINE unset (#1888).
+        let mut env = crate::testing::EnvGuard::acquire();
+        env.remove("WAYBILL_OFFLINE");
         let server = MockServer::start().await;
         Mock::given(any())
             .respond_with(ResponseTemplate::new(404))

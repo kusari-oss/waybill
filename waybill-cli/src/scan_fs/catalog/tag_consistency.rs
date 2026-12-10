@@ -118,7 +118,11 @@ fn scan(root: &Path) -> Vec<emitted::Emission> {
 
 #[test]
 fn s1703_every_emission_is_within_its_catalogers_tags() {
-    std::env::set_var("WAYBILL_OFFLINE", "1");
+    // Under the shared lock, and restored when the test ends: set bare, it
+    // stayed set for every later test in a `cargo test` process and turned
+    // the Go resolver's mock-proxy tests offline (#1888).
+    let mut env = crate::testing::EnvGuard::acquire();
+    env.set("WAYBILL_OFFLINE", "1");
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let extra = tempfile::tempdir().unwrap();
     os_and_binary_tree(extra.path());
