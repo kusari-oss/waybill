@@ -891,6 +891,9 @@ pub fn is_internal_emission_key(key: &str) -> bool {
             | crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY
             // Spec 1713: carries licence texts and files to the emitters.
             | crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY
+            // Spec 1714: a vendored-tree build's project with no record, for
+            // `orphan_reason.rs`; the reason is the emitted fact.
+            | crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY
             | crate::scan_fs::package_db::nix::closure::identifiers::ANN_CURATED_CPE
             // Spec 1491: the operator marker; the source is carried natively.
             | crate::generate::cpe_source::ANN_OPERATOR_CPE

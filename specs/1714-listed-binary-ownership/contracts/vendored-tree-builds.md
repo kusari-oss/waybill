@@ -1,32 +1,24 @@
 # Contract: vendored-tree builds (US3, FR-007 to FR-010)
 
+Revised at T018 (clarification): the first version created tree components
+(`pkg:generic/<tree>`) and a chain file ⊂ tree ⊂ project. That identity is the
+one spec 1534 gives the same tree nested inside other binaries, and CycloneDX
+nesting and SPDX both key containers by PURL: on the SDK, `timemory` is nested
+in 10 other binaries, so `libgotcha.so.2.4.2` would have been emitted under
+each of them.
+
 ## Which binaries
 
 A binary file component B qualifies when all of these hold:
-- **Its reader finding has a chain:** `sole_tree` is `Some(chain)`. Every compiled, non-toolchain source path in its read-only data lies under a vendored marker (`external`, `third_party`, `third-party`, `3rdparty`, `_deps/<x>-src`), and all paths share one chain `[project, tree₁, …, treeₙ]`.
-- **Nothing else owns it:** B is not listed in any C227, has no owner under FR-018's record selection, and is not contained (`parent_purl` is `None`).
+- **Its reader finding has a chain:** `sole_tree` is `Some(chain)`. Every compiled, non-toolchain source path in its read-only data lies under a vendored marker (`external`, `third_party`, `third-party`, `3rdparty`, `_deps/<x>-src`, and spec 1687's others), and all paths share one chain `[project, tree₁, …, treeₙ]`. A path through an excluded tree (`sysdeps`) has no chain.
+- **Nothing else owns it:** B is not listed in any C227, has no owner under FR-018's record selection, and is not contained (`parent_purl` is `None`, so pip ownership wins).
 
-## What is created
+## What happens
 
-For each distinct chain, as a prefix tree across all qualifying builds:
-- **One tree component per tree name, per container:** `pkg:generic/<alias(treeᵢ)>`.
-  - It is versionless, with `waybill:version-absence` `not-declared`.
-  - Its `waybill:source-mechanism` is `vendored-tree-build`.
-  - Its C227 lists the builds it contains directly.
-- **Containment:**
-  - each build in `treeₙ`'s component;
-  - `treeᵢ` in `treeᵢ₋₁`;
-  - `tree₁` in the vendoring project's installed record, when `project` names one exactly as spec 1534 names a package from a path segment.
-- **No such record:** `tree₁` is top-level. When unreachable, it carries C45 `unrecorded-vendoring-project`.
-
-## What is removed
-
-For a qualifying B only, removed in the same pass that contains it, its nested bundled-tree children (spec 1534) whose name is on its own chain. A binary with `sole_tree` that does not qualify keeps its children. Predicted on the SDK (T004 confirms which of these binaries qualify):
-- `dyninst` under 8 Dyninst libraries;
-- `gotcha` and `timemory` under `libgotcha.so.2.4.2`;
-- `gotcha` under `libgotcha.so.3.0.0`.
-
-Other nested children stay.
+- **A project record:** the installed versioned records whose lowercase name equals `project` (spec 1534's `STOPLIST` excluded). When they state one PURL, that record contains B.
+- **Several records of that name with different PURLs:** nothing contains B (counted).
+- **No such record:** B stays top-level and carries the internal annotation `waybill:vendoring-project` (`project`). When unreachable, its C45 is `unrecorded-vendoring-project`.
+- **Nested children:** unchanged. B keeps spec 1534's nested tree identities (`dyninst`; `timemory` and `gotcha`). No component is created and none is removed, so no cycle can form (FR-009a).
 
 ## Not done
 

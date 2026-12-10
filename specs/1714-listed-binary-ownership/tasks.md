@@ -97,7 +97,7 @@
 - [x] T009b [US1] In `waybill-cli/src/resolve/scope_propagation.rs::shipped_packages` (spec 1713 FR-019), also take each runtime file component's container (`parent_purl`) as a shipped package, beside the targets of its edges. Extend `s1713_a_package_with_a_shipped_file_is_not_development` with a contained file and no edge. Re-check `cmake_link_attach::depended_on`'s unit tests (research R10).
 - [x] T010 [US1] In `waybill-cli/src/generate/orphan_reason.rs`, add `OrphanReasonCode::ContainedInOrphan` (`contained-in-orphan`) and `UnrecordedVendoringProject` (`unrecorded-vendoring-project`).
   - `ContainedInOrphan` applies to a component with `parent_purl` whose container's node is unreachable. It is decided before the binary-derived fallback; `test-data-binary` keeps precedence for files under test data (research R3).
-  - `UnrecordedVendoringProject` applies to an unreachable component with `waybill:source-mechanism` `vendored-tree-build` and no container. It uses that emitted value, with no internal key.
+  - `UnrecordedVendoringProject` applies to an unreachable component with `waybill:source-mechanism` `vendored-tree-build` and no container. It uses that emitted value, with no internal key. (Revised at T018: no tree component is created, so the arm reads the build's internal `waybill:vendoring-project`.)
   - Add both to `as_str`, the counts and the tally.
   - Unit tests: a nested component under an unreachable container; one under a reachable container (no reason); a nested component under test data.
 - [x] T011 [US1] Documentation and catalog:
@@ -143,26 +143,21 @@
 
 ## Phase 5: User Story 3, vendored-tree builds (P2)
 
-**Goal**: a build lying wholly in one vendored-tree chain is contained in that chain's tree components, and they in the vendoring project's record.
+**Goal**: a build lying wholly in one vendored-tree chain is contained in the vendoring project's record, and keeps its nested tree identity.
 **Independent test**: `vendored_tree` against `contracts/vendored-tree-builds.md`.
 
-- [ ] T017 [P] [US3] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `sole_tree: Option<Vec<String>>` to `EmbeddedPathFinding` (data-model).
+- [x] T017 [P] [US3] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `sole_tree: Option<Vec<String>>` to `EmbeddedPathFinding` (data-model).
   - For each compiled, non-toolchain path, compute its chain: the segment before the outermost marker, then each tree.
   - Set `sole_tree` when every such path has a chain and all chains are equal. Header paths are ignored.
   - FR-010a: add `C`, `cp` and `CPP` to `COMPILED`, case-sensitive, with a unit test per suffix and one that `.c` is still C.
   - Unit tests: the Dyninst-shaped chain (with `.C` sources), a nested chain, `_deps/<x>-src`, one path outside the tree (`None`), two different trees (`None`), header-only paths from another tree (ignored), toolchain paths (ignored).
-- [ ] T018 [US3] Create `waybill-cli/src/scan_fs/package_db/installed_lib/vendored.rs` with `pub(crate) fn contain_vendored(entries, findings, names, root) -> VendoredCoverage`:
-  - **Which builds:** take binary file entries whose finding has `sole_tree` and that are uncontained, unlisted in any C227, and without an owner in `FilePackageOwners`.
-  - **Tree components:** create one per (vendoring project, tree path prefix):
-    - `pkg:generic/<alias(tree)>`, versionless, `waybill:version-absence` `not-declared`;
-    - `waybill:source-mechanism` `vendored-tree-build`;
-    - C227 listing the builds it contains directly;
-    - its source paths are the builds'.
-  - **Containment:** set each build's `parent_purl` to its innermost tree, each tree's to the next outer tree, and the outermost tree's to the project record. The record is matched exactly as spec 1534 matches `names` (lowercase, `STOPLIST` excluded).
-  - **No project record:** the outermost tree is top-level. `orphan_reason.rs` gives it `unrecorded-vendoring-project` from its emitted source mechanism (T010).
-  - **Wiring:** in `scan_fs/mod.rs`, call it after `owned::attach` and before `contain_listed`.
-- [ ] T019 [US3] In `vendored.rs`, for each qualifying build only, remove the bundled-tree entries nested under it (`parent_purl` equal to the build's PURL) whose name, after spec 1687's aliases, is on its chain (FR-009a). Keep the others. A binary with `sole_tree` that does not qualify keeps all its children, because qualification (FR-007) is only known here, after installed-library resolution. The binary tier is not changed. Count the removed entries in `VendoredCoverage`.
-- [ ] T020 [US3] Assertions for US3's scenarios 1–6, and FR-009a (no build contains a component of its own tree; no containment cycle anywhere: walk every `parent_purl` chain to a top). Run the full nextest; regenerate the predicted suites with a normalised check (`tests/nested_vendored_trees.rs`, `tests/installed_lib_embedded_paths.rs` are candidates).
+- [x] T018 [US3] Create `waybill-cli/src/scan_fs/package_db/installed_lib/vendored.rs` with `pub(crate) fn vendored_owners(entries, findings, owners, root) -> VendoredCoverage` (revised at T018, clarification: no tree components):
+  - **Which builds:** binary file entries (`?file-sha256=`) whose finding has `sole_tree`, uncontained, listed in no C227, and without an owner in `FilePackageOwners`.
+  - **The project record:** installed versioned records (`pkg-config`, `cmake-package-version`) whose lowercase name equals the chain's first element, `STOPLIST` excluded. One PURL: add it to `owners` for the build, so `contain_listed` contains it. Several PURLs: count `ambiguous`, contain nothing.
+  - **No record:** insert the internal annotation `waybill:vendoring-project` on the build, and add the key to `is_internal_emission_key`. `orphan_reason.rs`'s `UnrecordedVendoringProject` arm reads it (replacing T010's `vendored-tree-build` source-mechanism test).
+  - **Wiring:** in `scan_fs/mod.rs`, call it after `owned::attach` and before `contain_listed`; one INFO line with its counts.
+- [x] T019 [US3] Unit tests in `vendored.rs`: a qualifying build gets its record; a listed, attributed or pip-owned build is left; two records of the project name with different PURLs contain nothing; no record gives the internal annotation; `STOPLIST` names never match.
+- [x] T020 [US3] Assertions for US3's scenarios 1–6 in `tests/listed_binary_ownership.rs` (`vendored` tree): containment in three formats, nested children kept, `unrecorded-vendoring-project` on the `_deps` build, the internal key absent from every document; no containment cycle anywhere (walk every `parent_purl` chain to a top). Run the full nextest; regenerate the predicted suites with a normalised check (`tests/nested_vendored_trees.rs`, `tests/installed_lib_embedded_paths.rs` are candidates for FR-010a's `.C`).
 
 ## Phase 6: User Story 4, TheRock sysdeps names from build paths (P3)
 
@@ -205,13 +200,13 @@
   - (h) `-L` outside the root is accepted;
   - (i) `sole_tree` accepts a path outside the tree;
   - (j) header paths count toward `sole_tree`;
-  - (k) a build's own-chain nested child is kept;
+  - (k) a qualifying build is contained in a record of a different name (the project match is skipped);
   - (l) the vendoring project is matched by substring;
   - (m) `sysdeps_dir` accepts two directories;
   - (n) `sysdeps_dir` is consulted before the table;
   - (o) not applicable: FR-012 was measured unnecessary (T003);
-  - (p) own-chain nested children are removed from a binary with `sole_tree` that does not qualify (listed or with an edge);
-  - (q) `unrecorded-vendoring-project` is given to a tree component that has a container;
+  - (p) a listed or attributed binary with `sole_tree` is given its project as a further owner;
+  - (q) `unrecorded-vendoring-project` is given to a build that has a container;
   - (r) a record-attributed file keeps spec 1705's `dependsOn` edge;
   - (s) `shipped_packages` ignores containment;
   - (t) a file whose attributing records disagree on version is contained anyway;
@@ -219,7 +214,7 @@
   - (v) a `Libs:` line naming two in-tree libraries attributes both;
   - (w) `-l` overrides an attribution by record name.
 - [ ] T029 [P] Documentation:
-  - `docs/reference/sbom-format-mapping.md`: C45 values (T011); C55's `vendored-tree-build`; a note on C227 and containment;
+  - `docs/reference/sbom-format-mapping.md`: C45 values (T011, `unrecorded-vendoring-project` revised for T018); a note on C227 and containment;
   - `CHANGELOG.md` `[Unreleased]`;
   - a hand-written `CLAUDE.md` Recent Changes entry. Do **not** run `update-agent-context.sh`: it truncates the hand-written history.
 - [ ] T030 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines.

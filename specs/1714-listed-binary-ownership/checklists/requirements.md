@@ -33,7 +33,7 @@
 
 - **The three markers are resolved (Clarifications, session 2026-12-10):**
   - FR-002: native containment (SPDX `CONTAINS`/`contains`, CycloneDX nesting); reachability follows it;
-  - FR-008: file → tree component → vendoring project;
+  - FR-008: file → tree component → vendoring project (revised at T018: file → vendoring project, the tree kept as the file's nested identity);
   - FR-010: every marker spec 1687 knows.
 - **Two rules follow from those answers.** FR-017 adds two orphan reasons, for "contained in an orphan" and for a tree whose project has no record, so invariant I7 keeps holding. The vendoring project is found as spec 1534 finds a package from a source path.
 - **One question is still open, about version reading:** whether a vendored tree's version can be read is an assumption, read only where the tree states it, else versionless.

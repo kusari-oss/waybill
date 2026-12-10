@@ -749,3 +749,91 @@ fn s1714_us2_link_names_attribute_their_files() {
         assert!(!from.starts_with("waybill-fixture-cap") && !from.starts_with("waybill-fixture-nl"), "{from}");
     }
 }
+
+// ---------------------------------------------------------------------
+// US3 (T020)
+// ---------------------------------------------------------------------
+
+/// No cycle in a format's containment graph (FR-009a).
+fn assert_acyclic(rels: &[(String, String)], format: &str) {
+    let mut graph: std::collections::BTreeMap<&str, Vec<&str>> = std::collections::BTreeMap::new();
+    for (a, b) in rels {
+        graph.entry(a.as_str()).or_default().push(b.as_str());
+    }
+    fn visit<'a>(
+        n: &'a str,
+        graph: &std::collections::BTreeMap<&'a str, Vec<&'a str>>,
+        on_path: &mut Vec<&'a str>,
+        done: &mut std::collections::BTreeSet<&'a str>,
+        format: &str,
+    ) {
+        if done.contains(n) {
+            return;
+        }
+        assert!(!on_path.contains(&n), "{format}: containment cycle through {n}: {on_path:?}");
+        on_path.push(n);
+        for m in graph.get(n).into_iter().flatten() {
+            visit(m, graph, on_path, done, format);
+        }
+        on_path.pop();
+        done.insert(n);
+    }
+    let mut done = std::collections::BTreeSet::new();
+    for n in graph.keys() {
+        visit(n, &graph, &mut Vec::new(), &mut done, format);
+    }
+}
+
+/// Scenarios 1, 2, 5 and 6; scenario 3 (`mixed`, a path in the project's
+/// own sources) stays with its C227 listing. Scenario 4 (a listed build with
+/// a `sole_tree`) and two trees are unit tests in `installed_lib/vendored.rs`.
+#[test]
+fn s1714_us3_a_vendored_tree_build_is_contained_in_its_project() {
+    let (_d, root) = tree(vendored_tree);
+    let run = scan(&root, &[]);
+    let proj = "waybill-fixture-proj";
+    // Scenarios 1 and 2: every build in the project's record, in three
+    // formats, keeping its nested tree identity (spec 1534); the `.C` ones
+    // (FR-010a) gain it.
+    for (build, trees) in [
+        ("libwaybill-fixture-api.so.13", &["waybill-fixture-dyn"][..]),
+        ("libwaybill-fixture-parse.so.13", &["waybill-fixture-dyn"]),
+        ("libwaybill-fixture-elf.so.13", &["waybill-fixture-dyn"]),
+        ("libwaybill-fixture-common.so.13", &["waybill-fixture-dyn"]),
+        ("libwaybill-fixture-walk.so.13", &["waybill-fixture-dyn"]),
+        ("libwaybill-fixture-inner.so.2", &["waybill-fixture-inner", "waybill-fixture-outer"]),
+    ] {
+        assert_eq!(cdx_containers(&run, build), [Some(proj.to_string())], "{build}");
+        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(proj, build)), "{build}: SPDX 2.3");
+        assert!(spdx3_rel(&run, "contains").contains(&pair(proj, build)), "{build}: SPDX 3");
+        for t in trees {
+            assert!(cdx_containers(&run, t).contains(&Some(build.to_string())), "{build} keeps {t}");
+            assert!(spdx_rel(&run, "CONTAINS").contains(&pair(build, t)), "{build} CONTAINS {t}");
+        }
+    }
+    // No tree component of its own: every copy of a tree is inside a build.
+    for t in ["waybill-fixture-dyn", "waybill-fixture-inner", "waybill-fixture-outer"] {
+        assert!(cdx_containers(&run, t).iter().all(|c| c.as_deref().is_some_and(|c| c.starts_with("lib"))), "{t}: {:?}", cdx_containers(&run, t));
+    }
+    // Scenario 3: a path in the project's own sources; contained by its listing.
+    assert_eq!(cdx_containers(&run, "libwaybill-fixture-mixed.so.1"), [Some(proj.to_string())]);
+    // Scenarios 5 and 6: `_deps`, whose project has no record.
+    let z = "libwaybill-fixture-z.so.1";
+    assert_eq!(cdx_containers(&run, z), [None]);
+    assert_eq!(cdx_reason(&run, z), [Some("unrecorded-vendoring-project".to_string())]);
+    assert_eq!(cdx_reason(&run, "waybill-fixture-z"), [Some("contained-in-orphan".to_string())]);
+    // The internal marker never reaches a document.
+    for doc in [&run.cdx, &run.spdx, &run.spdx3] {
+        assert!(!doc.to_string().contains("waybill:vendoring-project"));
+    }
+    // FR-009a: no cycle, in either SPDX graph.
+    assert_acyclic(&spdx_rel(&run, "CONTAINS"), "SPDX 2.3");
+    assert_acyclic(&spdx3_rel(&run, "contains"), "SPDX 3");
+}
+
+/// Control: the cycle check fails on a cycle.
+#[test]
+#[should_panic(expected = "containment cycle")]
+fn s1714_the_cycle_check_finds_a_cycle() {
+    assert_acyclic(&[pair("a", "b"), pair("b", "c"), pair("c", "a")], "control");
+}

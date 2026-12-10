@@ -2,8 +2,8 @@
 
 ## Existing, reused
 
-- **`ResolvedComponent.parent_purl` / `PackageDbEntry.parent_purl`**: containment. Set on a listed binary to its lister (FR-002), and on a vendored-tree build to its innermost tree component, and so on outwards (FR-008, FR-009a). Emitted as CycloneDX nesting and SPDX `CONTAINS`/`contains`; reachability follows it (spec 1541).
-- **C227 `waybill:embedded-path-binaries`**: a lister's evidence, `[{"path": "<root-relative>"}]`. Unchanged. Vendored-tree components carry it for the builds they contain.
+- **`ResolvedComponent.parent_purl` / `PackageDbEntry.parent_purl`**: containment. Set on a listed binary to its lister (FR-002), and on a vendored-tree build to its vendoring project's record (FR-008). Emitted as CycloneDX nesting and SPDX `CONTAINS`/`contains`; reachability follows it (spec 1541).
+- **C227 `waybill:embedded-path-binaries`**: a lister's evidence, `[{"path": "<root-relative>"}]`. Unchanged.
 
 - **Spec 1705's file → package selection** (`add_file_package_edges`): kept, but its output changes. It returns `FilePackageOwners` (file PURL and source path → owner PURLs) for containment, and adds no `dependsOn` edge (R10). C225's `file-package-edges` becomes `file-package-containment`.
 
@@ -17,7 +17,7 @@
   - `…/rocprofiler-systems/external/dyninst/…` gives `["rocprofiler-systems", "dyninst"]`;
   - `…/rocprofiler-systems/external/timemory/external/gotcha/…` gives `["rocprofiler-systems", "timemory", "gotcha"]`;
   - `…/proj/_deps/zlib-src/…` gives `["proj", "zlib"]`, because the segment before `_deps` is the project.
-- **`None` when:** any compiled non-toolchain path lies outside every tree, two paths give different chains, or there are no compiled paths.
+- **`None` when:** any compiled non-toolchain path lies outside every tree, two paths give different chains, or there are no compiled paths. A path through a tree spec 1534 excludes (`BUNDLED_EXCLUSIONS`: TheRock's `sysdeps`) has no chain, so TheRock's renamed system libraries are left to US4.
 - **Header paths:** neither count nor disqualify. A header from another tree is common, so only compiled sources decide.
 
 ### Pkg-config link names (`installed_lib::pkgconfig::PkgConfig`)
@@ -28,25 +28,19 @@
 - **`Live`:** gains `link_names: Vec<(PathBuf, String)>`.
 - **`match_binaries` second match:** a candidate path `<dir>/lib<name>.so`, `lib<name>.so.<digits>` or `lib<name>.a`, for any `(dir, name)` of a record, whatever the binary role.
 
-### Vendored-tree component
+### Vendored-tree build containment (clarification, T018)
 
-- **Identity:** `pkg:generic/<name>`, `name` after spec 1687's `BUNDLED_ALIASES`; the same identity `entry::bundled_tree_to_entry` gives.
-- **Version:** versionless; `waybill:version-absence` `not-declared`.
-- **`waybill:source-mechanism`:** `vendored-tree-build` (new value of C55's open enum, emitted).
-- **Source paths:** the builds' paths.
-- **C227:** lists the builds it contains.
-- **`parent_purl`:**
-  - the next outer tree component;
-  - for the outermost, the vendoring project's record when one is found;
-  - otherwise `None`, and C45 is `unrecorded-vendoring-project` when it is unreachable. `orphan_reason.rs` recognises such a component from what it already emits, `waybill:source-mechanism` `vendored-tree-build` with no container. No internal key is added, so nothing needs filtering from the output.
-- **One component per tree name per vendoring project.** Several builds share it.
+- **No component is created.** The vendoring project's record contains the build (`parent_purl`), found from `sole_tree`'s first element: the installed versioned records whose lowercase name equals it (spec 1534's `STOPLIST` excluded), when they state one PURL.
+- **The build keeps spec 1534's nested tree identity** (`pkg:generic/<tree>` children). A tree component of its own would share that PURL, and CycloneDX nesting and SPDX both key containers by PURL.
+- **No project record:** the build carries the internal annotation `waybill:vendoring-project` (the project segment), filtered from output by `is_internal_emission_key`. `orphan_reason.rs` gives an unreachable, uncontained build with it `unrecorded-vendoring-project`.
+- **Which builds:** binary file components (`?file-sha256=`) with `sole_tree`, uncontained after pip ownership, listed in no C227, and with no owner under FR-018's selection.
 
 ### C45 `waybill:orphan-reason` new values
 
 | Value | When |
 |---|---|
 | `contained-in-orphan` | The component's container is unreachable. Decided before the binary-derived fallback; `test-data-binary` keeps precedence for files under test data. |
-| `unrecorded-vendoring-project` | A top-level vendored-tree component whose vendoring project has no installed record. |
+| `unrecorded-vendoring-project` | An uncontained vendored-tree build whose vendoring project has no installed record (internal `waybill:vendoring-project`). |
 
 ### Sysdeps upstream (`therock::join::name_sysdeps`)
 

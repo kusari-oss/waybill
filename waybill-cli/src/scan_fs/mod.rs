@@ -891,7 +891,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // each attributed file, after the reconciliations above have
             // settled its PURL. They contain it (`contain_listed`, below,
             // after pip ownership); no `dependsOn` edge is added.
-            let (file_owners, file_containment) =
+            let (mut file_owners, file_containment) =
                 package_db::installed_lib::resolve::file_package_owners(&db_entries, &resolved.file_attributions);
             if let Some(c) = coverage.as_mut() {
                 c.file_package_containment = file_containment;
@@ -907,6 +907,24 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // its package, with its identifications and edges (C230).
             python_owned_binaries =
                 binary::owned::attach(&mut db_entries, &owned_binaries).map(|c| c.wire());
+            // Spec 1714 (#1914) US3: a binary built wholly from one vendored
+            // tree is owned by the project that vendors it, when nothing above
+            // owns it.
+            let vendored = package_db::installed_lib::vendored::vendored_owners(
+                &mut db_entries,
+                &embedded_findings,
+                &mut file_owners,
+                root,
+            );
+            if vendored != package_db::installed_lib::vendored::VendoredCoverage::default() {
+                tracing::info!(
+                    owned = vendored.owned,
+                    no_record = vendored.no_record,
+                    ambiguous = vendored.ambiguous,
+                    already_owned = vendored.already_owned,
+                    "vendored-tree builds (spec 1714)"
+                );
+            }
             // Spec 1714 (#1914) FR-002, FR-018: a binary its owners name is
             // contained in them: the components listing it (C227) and the
             // records attributing it. After pip ownership, which keeps its

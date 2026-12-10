@@ -17,19 +17,19 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":15,\\\"with_candidates\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":20,\\\"with_candidates\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"embedded-paths\\\":{\\\"attributed\\\":1,\\\"header-only\\\":0,\\\"no-versioned-match\\\":3,\\\"read\\\":8,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":4},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"embedded-paths\\\":{\\\"attributed\\\":1,\\\"header-only\\\":0,\\\"no-versioned-match\\\":7,\\\"read\\\":8,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":8},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:bundled-source-trees\",\"value\":\"{\\\"binaries\\\":3,\\\"components\\\":4,\\\"excluded\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:bundled-source-trees\",\"value\":\"{\\\"binaries\\\":8,\\\"components\\\":9,\\\"excluded\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -47,7 +47,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 13 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 18 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -155,7 +155,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -238,7 +238,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -321,7 +321,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -404,7 +404,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -570,7 +570,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -653,7 +653,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -736,7 +736,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unrecorded-vendoring-project\"}"
         }
       ],
       "checksums": [
@@ -855,7 +855,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"lib/waybill-fixture-proj/libwaybill-fixture-api.so.13\",\"lib/waybill-fixture-proj/libwaybill-fixture-common.so.13\",\"lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13\",\"lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1\",\"lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13\",\"lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13\"]}"
         },
         {
           "annotationDate": "<masked>",
@@ -867,7 +867,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13\",\"sha256\":\"<masked-sha256>\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-api.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-common.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13\",\"sha256\":\"<masked-sha256>\"}]}"
         },
         {
           "annotationDate": "<masked>",
@@ -1198,6 +1198,36 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-6K6ADKODDU5MTIR4",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-56PGAV62XBBELIMZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-CW7KQYVOCMGGYHWX",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-56PGAV62XBBELIMZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-K6VZMEHYEOEQXQ23",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-56PGAV62XBBELIMZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TNXUSMCK5KH65MEV",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-56PGAV62XBBELIMZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TZOCI33MPIIWAACX",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-56PGAV62XBBELIMZ"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-U2UAXSKW6YV4DKQH",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-56PGAV62XBBELIMZ"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-WOTRMC4HSFCDOOXF",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-56PGAV62XBBELIMZ"
@@ -1213,6 +1243,16 @@
       "spdxElementId": "SPDXRef-Package-6K6ADKODDU5MTIR4"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-TLIEUIBAJ6GC2LNF",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-CW7KQYVOCMGGYHWX"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TLIEUIBAJ6GC2LNF",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-K6VZMEHYEOEQXQ23"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-2LFCZTCARNC2YWJN",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-KMNOKURBKKWAWYXT"
@@ -1225,7 +1265,22 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-TLIEUIBAJ6GC2LNF",
       "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-TNXUSMCK5KH65MEV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TLIEUIBAJ6GC2LNF",
+      "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Package-TZOCI33MPIIWAACX"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TLIEUIBAJ6GC2LNF",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-U2UAXSKW6YV4DKQH"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-TLIEUIBAJ6GC2LNF",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-WOTRMC4HSFCDOOXF"
     }
   ],
   "spdxVersion": "SPDX-2.3"

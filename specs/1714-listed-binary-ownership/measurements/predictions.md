@@ -45,13 +45,16 @@ Each record states one version, so each record contains its files. The other 119
 
 ## SC-003 (US3)
 
+Revised at T018 (clarification): no tree components (research R5's revision).
+
 - **11 builds qualify:**
   - ten Dyninst libraries (`libcommon`, `libdynDwarf`, `libdynElf`, `libdyninstAPI`, `libinstructionAPI`, `libparseAPI`, `libpatchAPI`, `libpcontrol`, `libstackwalk`, `libsymtabAPI`), chain `[rocprofiler-systems, dyninst]`;
   - `lib/rocprofiler-systems/libgotcha.so.2.4.2`, chain `[rocprofiler-systems, timemory, gotcha]`.
-- **Not a qualifying build:** `lib/rocprofiler-sdk/libgotcha.so.3.0.0`. A record attributes it, so it gets record containment and keeps its nested `gotcha`.
-- **New tree components (3):** `pkg:generic/dyninst`, `pkg:generic/timemory` and `pkg:generic/gotcha`, versionless. `rocprofiler-systems@1.7.0` contains `dyninst` and `timemory`, and `timemory` contains `gotcha`.
-- **Nested children removed (10):** `dyninst` under the 8 Dyninst libraries that nest it today, and `gotcha` and `timemory` under `libgotcha.so.2.4.2`. With FR-010a, `libdynElf` and `libpatchAPI` gain paths, and so would gain a nested `dyninst` that US3 then removes, so they end with none.
-- **Not attributed:** libpfm, TBB, libunwind and `librocprof-sys-dl` (no paths, or none in one tree).
+- **Not a qualifying build:** `lib/rocprofiler-sdk/libgotcha.so.3.0.0`. A record attributes it, so it gets record containment.
+- **Containment:** all 11 in `rocprofiler-systems@1.7.0`'s record (spec 1711's version record). 0 tree components created, 0 nested children removed.
+- **Nested children:** `dyninst` stays under the 8 Dyninst libraries that nest it today. With FR-010a, `libdynElf` and `libpatchAPI` gain compiled paths, so spec 1534 gives them a nested `dyninst` too: 8 → 10. `gotcha` and `timemory` stay under `libgotcha.so.2.4.2`.
+- **Reachability:** follows the record's. The 11 are reachable if the record is, else `contained-in-orphan`; read at T025.
+- **Not attributed:** libpfm, TBB and libunwind and `librocprof-sys-dl` (no paths, or none in one tree).
 
 ## SC-004 (US4)
 
@@ -102,6 +105,6 @@ Each record states one version, so each record contains its files. The other 119
 | `listed_twice` | `abtst`, `test-data-binary`, listed by records `a` and `b` | one copy under each record in CycloneDX; one SPDX package with two `CONTAINS`; reachable, so no reason |
 | `listed_under_orphan` | 2 `unowned-binary`: the holder and its nested `waybill-fixture-bt` | holder unchanged; `waybill-fixture-bt` is `contained-in-orphan` |
 | `pc_link_names` | 7 `unowned-binary`; `two` and `priv` have an edge to their record by record name | `nl-3.0` contains the renamed library (`-l`, two-variable `libdir`); `cap` contains `libwaybill-fixture-cap.so` (application) and `.a`; `two` and `priv` contain their libraries (record name; FR-018). `-ldep` from `two`'s two-library line attributes nothing (FR-004a). `Libs.private`, `Requires`, the absent name and `-L/opt/outside` add nothing. `dep` and `req` keep `unowned-binary`. |
-| `vendored` | 12 `unowned-binary`; `walk` nests `waybill-fixture-dyn`; `inner` nests `inner` and `outer`; `z` nests `waybill-fixture-z`; `mixed` is C227-listed by `proj` | `api`, `parse`, `elf`, `common` (`.C`, FR-010a) and `walk` are contained in a `waybill-fixture-dyn` tree component, which `waybill-fixture-proj@1.7.0` contains. `inner` is contained in `inner` ⊂ `outer` ⊂ `proj`. The nested children on their chains are removed. `mixed` is contained in `proj` by its C227 listing (US1), not as a tree build. `z` is contained in a top-level `waybill-fixture-z` tree component with `unrecorded-vendoring-project`, and `z` itself is `contained-in-orphan`. |
+| `vendored` | 12 `unowned-binary`; `walk` nests `waybill-fixture-dyn`; `inner` nests `inner` and `outer`; `z` nests `waybill-fixture-z`; `mixed` is C227-listed by `proj` | Revised at T018: `api`, `parse`, `elf`, `common` (`.C`, FR-010a) and `walk` are contained in `waybill-fixture-proj@1.7.0`'s record and keep (or, for the `.C` ones, gain) a nested `waybill-fixture-dyn`. `inner` is contained in `proj` and keeps its nested `inner` and `outer`. `mixed` is contained in `proj` by its C227 listing (US1). `z` stays top-level with `unrecorded-vendoring-project` and keeps its nested `waybill-fixture-z`. No component is created or removed. |
 | `sysdeps_paths` | 2 `unowned-binary` | `waybill_fixture_up` (no table row; one sysdeps directory) is contained in a versionless `pkg:generic/waybill-fixture-up`; that component is unreachable (prediction: `unowned-binary`, the fallback), and the file is `contained-in-orphan`. `waybill_fixture_two` (two directories) is unchanged. |
 | `no_inputs` | no orphans | byte-identical |

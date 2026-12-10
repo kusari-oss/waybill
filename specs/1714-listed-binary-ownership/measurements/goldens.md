@@ -87,3 +87,16 @@ After the update: 10,913 tests run, 10,913 passed, 60 skipped.
 - **The other differences from the US1 baseline** are the attribution itself, the same as for a record matched by name (`two`):
   - each record lists the files in `waybill:source-files` and its occurrences;
   - `waybill:workspace-member` gains the files' directory.
+
+## US3 (T020)
+
+**The design changed at T018** (clarification; spec Q5, research R5's revision). Tree components would have shared their PURL with spec 1534's nested copies of the same tree. Measured on T001's document: `timemory` is nested in 10 other binaries. The vendoring project's record now contains the build, and the build keeps its nested tree identity.
+
+- **This spec's `vendored` tree, against the revised prediction:**
+  - all five Dyninst-shaped builds and `inner` are in `waybill-fixture-proj@1.7.0`;
+  - each keeps its nested trees; the four `.C` builds gain `waybill-fixture-dyn` (FR-010a);
+  - `mixed` is contained by its C227 listing;
+  - the `_deps` build `z` is top-level with `unrecorded-vendoring-project`, and its nested `waybill-fixture-z` is `contained-in-orphan`.
+- **The internal marker** `waybill:vendoring-project` is in none of the three documents. The reason that depends on it is in all three, so it was set and filtered.
+- **No cycle** in either SPDX containment graph. The check is a test with a `should_panic` control.
+- **Full suite:** 10,940 tests run, 10,940 passed, and no committed baseline changed. As T004 predicted for FR-010a, no committed fixture has `.C`, `.cp` or `.CPP` paths or a qualifying build.

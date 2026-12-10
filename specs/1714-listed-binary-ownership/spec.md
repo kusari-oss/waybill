@@ -35,6 +35,7 @@ These stay as they are. A name match alone is not evidence: measured, it maps `r
 - Q: What is a vendored-tree build attributed to (FR-008)? → A: Both: the file to a component for the tree (the identity spec 1534 gives a bundled tree), and the tree component to the project that vendors it.
 - Q: Which vendored trees does the rule cover (FR-010)? → A: Every vendored marker spec 1687 knows (`external`, `third_party`, `third-party`, `3rdparty`, `_deps`), with the strict condition that every compiled-source path lies in one tree.
 - Q (implementation, T004): 964 binary files that a record lists directly (exported targets, record names) are tied to it by spec 1705's file → package `dependsOn` edge, so they stay unreachable and carry `unowned-binary` too. How are they treated? → A: Contained in the record, like a C227 listing, under spec 1705's existing selection (versioned records stating one version, else one versionless package). Spec 1705's file → package edge is removed: it stood in for containment and states a dependency that does not exist (FR-018).
+- Q (implementation, T018): Q2's chain (file ⊂ tree component ⊂ project) gives the tree component the PURL spec 1534 already gives the same tree nested inside other binaries, and CycloneDX nesting and SPDX both key containers by PURL. On the SDK, `timemory` is nested in 10 other rocprofiler-systems binaries and `gotcha` in `libgotcha.so.3.0.0`. So `libgotcha.so.2.4.2` would be emitted under every `timemory` copy, and SPDX would imply those binaries contain it. How is a vendored-tree build represented? → A: The vendoring project's record contains the build directly, and the build keeps spec 1534's nested tree identity. No tree component is created and no nested child is removed. This replaces Q2's answer (option B of the question).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -76,21 +77,21 @@ An installed tree's `.pc` file says which library it describes: `Libs: -L${libdi
 
 ---
 
-### User Story 3 - A build of a vendored tree is attributed to that tree (Priority: P2)
+### User Story 3 - A build of a vendored tree is contained in the project that vendors it (Priority: P2)
 
-When all of a shipped library's compiled-source paths lie in one vendored tree of one project, the library is a build of that tree. `libdyninstAPI.so`'s 100 paths are all under `rocprofiler-systems/external/dyninst/`. The document attributes the file per FR-008.
+When all of a shipped library's compiled-source paths lie in one vendored tree of one project, the library is a build of that tree, shipped by that project. `libdyninstAPI.so`'s 100 paths are all under `rocprofiler-systems/external/dyninst/`. The document attributes the file per FR-008.
 
 **Why this priority**: Eleven files on the SDK, all named by their own bytes. It reuses spec 1687's tree detection; nothing is guessed from the directory the file sits in.
 
-**Independent Test**: A synthetic library whose read-only data holds source paths only under `…/waybill-fixture-proj/external/waybill-fixture-tree/` is contained in a `waybill-fixture-tree` component, which `waybill-fixture-proj`'s installed record contains. A second library with one path outside that tree is not.
+**Independent Test**: A synthetic library whose read-only data holds source paths only under `…/waybill-fixture-proj/external/waybill-fixture-tree/` is contained in `waybill-fixture-proj`'s installed record, and keeps its nested `waybill-fixture-tree` identity. A second library with one path outside that tree is not.
 
 **Acceptance Scenarios**:
 
-1. **Given** a library whose every compiled-source path lies in one vendored tree, **When** the tree is scanned, **Then** a component for the tree contains it, and the vendoring project's record contains that component.
-2. **Given** nested trees (`external/timemory/external/gotcha/`), **When** the tree is scanned, **Then** the innermost tree is the one attributed (spec 1687).
+1. **Given** a library whose every compiled-source path lies in one vendored tree, **When** the tree is scanned, **Then** the vendoring project's record contains it, and it keeps its nested component for the tree (spec 1534).
+2. **Given** nested trees (`external/timemory/external/gotcha/`), **When** the tree is scanned, **Then** the vendoring project is the directory before the outermost marker (`rocprofiler-systems`), and the library keeps its nested `timemory` and `gotcha` (spec 1687).
 3. **Given** a library with paths in two trees, or in a tree and its project's own sources, **When** the tree is scanned, **Then** nothing changes.
 4. **Given** a library already listed or linked by an edge, **When** the tree is scanned, **Then** this rule does not apply.
-5. **Given** a vendoring project with no installed record, **When** the tree is scanned, **Then** the tree component still contains the file, and the tree component's orphan reason says that no record for the project was found (FR-017).
+5. **Given** a vendoring project with no installed record, **When** the tree is scanned, **Then** nothing contains the library, and its orphan reason says that no record for the project was found (FR-017).
 6. **Given** a `_deps/<x>-src/` or `third_party/<x>/` tree, **When** the tree is scanned, **Then** the same rule applies as for `external/<x>/`.
 
 ---
@@ -138,12 +139,11 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
   - every compiled-source path in its read-only data lies in one vendored tree, the innermost per spec 1687;
   - it has at least one such path;
   - it is not listed and not linked by an edge.
-- **FR-008**: A vendored-tree build MUST be contained in a component for its tree, with the identity spec 1534 gives a bundled tree (`pkg:generic/<tree>`, after spec 1687's aliases). That tree component MUST in turn be contained in the vendoring project's installed record when one is found.
-  - The vendoring project is identified as spec 1534 identifies a package from a source path: the path segment before the vendored marker, matched against installed records' names as spec 1534 matches them.
-  - Several builds of one tree share one tree component.
-  - A tree's version is read only where the tree states it; otherwise it is versionless with `waybill:version-absence`.
+- **FR-008**: A vendored-tree build MUST be contained in the vendoring project's installed record when one is found. It keeps the nested component spec 1534 gives the tree it was built from (`pkg:generic/<tree>`, after spec 1687's aliases).
+  - The vendoring project is identified as spec 1534 identifies a package from a source path: the path segment before the outermost vendored marker, matched against installed versioned records' names as spec 1534 matches them. More than one record of that name, stating different PURLs, contains nothing.
+  - No tree component is created (clarification, T018). A tree component would share its PURL with spec 1534's nested copies of the same tree, and both formats key containers by PURL.
 - **FR-009**: Vendored-tree attribution MUST NOT use the directory the file is installed in or its file name.
-- **FR-009a**: A vendored-tree build MUST NOT also contain a nested component for a tree on its own chain, because that would form a containment cycle. Spec 1534 nests such children today: `dyninst` inside each Dyninst library, and `gotcha` and `timemory` inside `libgotcha.so` (research R5). Nested trees form a chain: `gotcha` is contained in a `timemory` tree component, which is contained in `rocprofiler-systems`.
+- **FR-009a**: No containment cycle MUST be formed. With the record containing the build, and the build containing its tree's identity, there is none; spec 1534's nested children (`dyninst` inside each Dyninst library, `gotcha` and `timemory` inside `libgotcha.so`) stay as they are.
 - **FR-010a** (measured at T004): The reader's compiled-source suffixes MUST include C++'s `.C`, `.cp` and `.CPP`, case-sensitive, beside the lower-case ones it has. Apple clang 21 compiles all three as C++ (`-x c++`). Dyninst names its sources `.C`, so without this its ten libraries show no compiled path, and US3 reaches none of them. On the SDK, those ten are the only binaries with such paths in the region the reader reads (probe, `measurements/base.md`).
 - **FR-010**: FR-007 MUST apply to every vendored marker spec 1687 knows (`external`, `third_party`, `third-party`, `3rdparty`, `_deps`), under the same condition that every compiled-source path lies in one innermost tree.
 - **FR-011**: For a renamed TheRock sysdeps library no record lists, spec 1705's table MUST name the upstream when it has a row for the stem. Only for a stem without a row MUST the upstream name come from the `third-party/sysdeps/linux/<name>/` directory in the file's own compiled-source paths, when those paths name exactly one such directory. The table's rows match the tree's record names, which the build directory does not always (`dw` → `libdw`, built in `elfutils/`). The rest of spec 1705's rule is unchanged (records of that name in one version, else a versionless component).
@@ -153,14 +153,14 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 - **FR-015**: Every count in the success criteria MUST be predicted before the measuring run, with its method, and the probe that measures the reader's findings MUST be committed with the spec.
 - **FR-016**: No new Cargo dependency.
 - **FR-018**: A binary file that installed records attribute (exported targets, record names, and US2's `-l` names) MUST be contained in its owning record under spec 1705's selection: versioned owners stating one version, else exactly one versionless owner; several owners, one copy each (FR-002). Spec 1705's file → package `dependsOn` edge MUST NOT be emitted any more. C225's `file-package-edges` count becomes `file-package-containment` (`{added, ambiguous}`), with the same meaning for `ambiguous`. A file with ambiguous owners is unchanged: no containment, and `unowned-binary` if unreachable. Every rule that read those edges MUST read containment instead; one is spec 1713's shipped-package exemption (FR-019 there).
-- **FR-017**: A component unreachable only because the component containing it is unreachable MUST NOT carry `unowned-binary`. Its reason MUST name that it is contained in an orphan. A tree component whose vendoring project has no installed record MUST carry a reason saying so. Both are new values of C45 `waybill:orphan-reason`, and invariant I7 holds (research R3).
+- **FR-017**: A component unreachable only because the component containing it is unreachable MUST NOT carry `unowned-binary`. Its reason MUST name that it is contained in an orphan. A vendored-tree build whose vendoring project has no installed record MUST carry a reason saying so. Both are new values of C45 `waybill:orphan-reason`, and invariant I7 holds (research R3).
 
 ### Key Entities
 
 - **Listed binary**: a binary file component whose path appears in some component's C227 `waybill:embedded-path-binaries`. Its lister is a package (spec 1534) or a TheRock submodule (spec 1705), and the lister contains it.
 - **Containment**: the relationship "this component ships that file": SPDX `CONTAINS`/`contains`, CycloneDX nesting. Reachability follows it.
 - **pkg-config link name**: an `-l<x>` in a `.pc` file's `Libs:` line, with the `-L` directories and variables that resolve where `lib<x>` is.
-- **Vendored-tree build**: a shipped binary whose compiled-source paths all lie in one vendored tree, the innermost: `<project>/<marker>/<tree>/` for any marker in FR-010. A tree component contains it, and the vendoring project's record contains the tree component.
+- **Vendored-tree build**: a shipped binary whose compiled-source paths all lie in one vendored tree, the innermost: `<project>/<marker>/<tree>/` for any marker in FR-010. The vendoring project's record contains it; it contains the tree's identity (spec 1534).
 - **Sysdeps build path**: a compiled-source path containing `third-party/sysdeps/linux/<name>/`, naming the upstream of a TheRock system library.
 
 ## Success Criteria *(mandatory)*
@@ -169,17 +169,17 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 - **SC-001 (SDK, US1)**: 0 binaries that a component lists in C227 carry `unowned-binary`, from 794. 0 binaries a record attributes under FR-018 carry it, from 964 (6 are in both groups). Each is contained in its lister in all three formats. How many become reachable, and how many become orphans contained in an orphan, is predicted per lister before the run. The `unowned-binary` total drops by those binaries, plus the nested components (645 carry it today) and edge targets whose reachability follows, predicted per container (`measurements/predictions.md`). 0 file → package `dependsOn` edges remain; 0 shipped packages change scope (spec 1713's FR-019 reads containment).
 - **SC-002 (SDK, US2)**: The files that the tree's `.pc` link names newly reach are attributed to their records: predicted 10 (the six libnl libraries, `libcap` and `libpsx` as `.so` and `.a`; `measurements/predictions.md`), from an upper bound of 11. Each is contained in its record when the record states one version (FR-018).
-- **SC-003 (SDK, US3)**: The 11 vendored-tree builds (10 Dyninst libraries and `libgotcha.so`) are contained in a `dyninst` or `gotcha` tree component. `rocprofiler-systems`'s record contains the `dyninst` component. For `gotcha` (`…/external/timemory/external/gotcha/`), the chain is `gotcha` ⊂ `timemory` ⊂ `rocprofiler-systems` (FR-009a, research R5). libpfm, TBB and libunwind, which carry no paths, are not attributed.
+- **SC-003 (SDK, US3)**: The 11 vendored-tree builds (10 Dyninst libraries and `libgotcha.so.2.4.2`) are contained in `rocprofiler-systems`'s record. Each keeps its nested tree identity (`dyninst`; `timemory` and `gotcha`). libpfm, TBB and libunwind, which carry no paths, are not attributed.
 - **SC-004 (SDK, US4)**: The sysdeps libraries named from their build paths are predicted by name before the run. `sysdeps_named` is reported against today's 2. No library named by the table today changes its name.
 - **SC-005 (SDK)**: Unowned runtime host binaries go from 179 to a predicted N, per group in `measurements/base.md`. `lib/llvm`'s 37, the payload groups and the no-evidence list are unchanged.
-- **SC-006 (no regression)**: No other component changes on the SDK beyond this spec's predicted changes: containment, the new and removed tree components and nested children, the reachability and orphan reasons that follow from them, and the attributions of US2 and US4. This is checked with a normalised diff that accounts for CycloneDX nesting (a nested component compared by `bom-ref`). The corpus goldens change only where a target has listed binaries today, or a build that lies wholly in one vendored tree, predicted per target before the run. All other committed baselines are byte-identical, unless a change is predicted with its cause.
+- **SC-006 (no regression)**: No other component changes on the SDK beyond this spec's predicted changes: containment, the nested `dyninst` that FR-010a's `.C` paths give two more Dyninst libraries, the reachability and orphan reasons that follow from them, and the attributions of US2 and US4. This is checked with a normalised diff that accounts for CycloneDX nesting (a nested component compared by `bom-ref`). The corpus goldens change only where a target has listed binaries today, or a build that lies wholly in one vendored tree, predicted per target before the run. All other committed baselines are byte-identical, unless a change is predicted with its cause.
 - **SC-007 (validity)**: The SDK documents and this spec's fixture documents validate against the CycloneDX 1.6 and 1.7 schemas and the SPDX 2.3 schema, and pass `spdx3-validate`, each with a positive control.
 - **SC-008 (size)**: Document growth on the SDK is measured and stated per format.
 
 ## Assumptions
 
 - **Measured state:** the SDK copy and binary are those of `measurements/base.md`. Counts there are from one scan; predictions for SC-001 to SC-005 are made against the same copy at plan time.
-- **Version reading:** a vendored tree's version is read only from evidence the tree itself states (a version string waybill already reads, an installed record). Absent that, the tree component is versionless with `waybill:version-absence`. The Dyninst and gotcha `CMakeLists.txt` files are not shipped.
+- **Version reading:** no tree component is created (clarification, T018), so no tree version is read. The nested tree identity stays as spec 1534 emits it, versionless. The Dyninst and gotcha `CMakeLists.txt` files are not shipped.
 - **Reader output:** the binary reader's region (`.rodata`, `.data.rel.ro` for ELF) is the evidence for US3 and US4, as for specs 1534 and 1705. Debug sections are not read.
 - **pkg-config semantics:** spec 1531's reader (`installed_lib/pkgconfig.rs`) expands `${var}` in definition order, and leaves an undefined variable as written. It defines no `${pcfiledir}` and reads only the `Version` field, never `Libs`. Every SDK `.pc` file named here derives `prefix` from `${pcfiledir}`, so FR-004 needs both: `${pcfiledir}` as the `.pc` file's own directory, as pkg-config defines it, and the `Libs:` line. `Cflags` and `Requires` are not read for this.
 - **Output form:** synthetic `waybill-fixture-*` trees only, for fixtures.

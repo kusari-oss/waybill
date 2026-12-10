@@ -38,19 +38,16 @@ pub(crate) struct ContainCoverage {
 }
 
 /// A binary file component: what C227 lists and records attribute.
-fn is_binary_file(e: &PackageDbEntry) -> bool {
+pub(super) fn is_binary_file(e: &PackageDbEntry) -> bool {
     e.binary_class.is_some() && e.purl.as_str().contains("?file-sha256=")
 }
 
-/// Contains each owned binary in its owners. A binary with several owners
-/// is cloned, one copy per owner after the first. A binary that already has
-/// a container keeps it.
-pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, owners: &FilePackageOwners, root: &Path) -> ContainCoverage {
-    // C227: root-relative path -> the components listing it. An item marked
-    // `bundled` names a tree joined into its record (`join_bundled`), and its
-    // path is that tree's container, which the record lists separately.
+/// C227: root-relative path -> the components listing it. An item marked
+/// `bundled` names a tree joined into its record (`join_bundled`), and its
+/// path is that tree's container, which the record lists separately.
+pub(super) fn listers(entries: &[PackageDbEntry]) -> BTreeMap<String, BTreeSet<String>> {
     let mut listers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for e in entries.iter() {
+    for e in entries {
         let Some(items) = e.extra_annotations.get(EMBEDDED_PATH_BINARIES).and_then(|v| v.as_array()) else {
             continue;
         };
@@ -63,11 +60,21 @@ pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, owners: &FilePac
             }
         }
     }
-    let rel = |p: &str| {
-        relative_to_root(Path::new(p), root)
-            .map(|r| r.to_string_lossy().replace('\\', "/"))
-            .unwrap_or_else(|| p.to_string())
-    };
+    listers
+}
+
+/// `p` relative to `root`, `/`-separated, as C227 writes paths.
+pub(super) fn rel(p: &str, root: &Path) -> String {
+    relative_to_root(Path::new(p), root)
+        .map(|r| r.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_else(|| p.to_string())
+}
+
+/// Contains each owned binary in its owners. A binary with several owners
+/// is cloned, one copy per owner after the first. A binary that already has
+/// a container keeps it.
+pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, owners: &FilePackageOwners, root: &Path) -> ContainCoverage {
+    let listers = listers(entries);
 
     let mut cov = ContainCoverage::default();
     let mut copies: Vec<PackageDbEntry> = Vec::new();
@@ -80,7 +87,7 @@ pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, owners: &FilePac
             .collect();
         let by_listing: BTreeSet<String> = std::iter::once(&e.source_path)
             .chain(&e.extra_source_paths)
-            .filter_map(|p| listers.get(&rel(p)))
+            .filter_map(|p| listers.get(&rel(p, root)))
             .flatten()
             .filter(|l| l.as_str() != e.purl.as_str())
             .cloned()

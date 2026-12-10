@@ -274,9 +274,9 @@ pub enum OrphanReasonCode {
     /// (a binary its unreachable record lists; a bundled tree inside an
     /// orphan binary). The component has an owner; its owner is the orphan.
     ContainedInOrphan,
-    /// Spec 1714 FR-017: a vendored-tree component (`waybill:source-mechanism`
-    /// `vendored-tree-build`) whose vendoring project has no installed record,
-    /// so nothing contains it.
+    /// Spec 1714 FR-017: a vendored-tree build (US3) whose vendoring project
+    /// has no installed record, so nothing contains it. Recognised by the
+    /// internal `installed_lib::vendored::VENDORING_PROJECT_KEY`.
     UnrecordedVendoringProject,
 }
 
@@ -371,10 +371,6 @@ impl OrphanReasonCounts {
 /// `test`, `Inputs`, `unittests`, `tests`, `testsuite`, `fixtures` and
 /// `test_assets`; the rest are their common spellings. A superset of #1524's
 /// `TEST_INPUT_DIRS`, which decides what a directory scan skips.
-/// Spec 1714 US3: the `waybill:source-mechanism` of a vendored-tree component
-/// (C55's open enum; written by `installed_lib::vendored`).
-pub(crate) const VENDORED_TREE_BUILD: &str = "vendored-tree-build";
-
 pub(crate) const TEST_DATA_DIRS: [&str; 12] = [
     "test",
     "tests",
@@ -798,11 +794,11 @@ pub fn classify_orphans(
                     // container, spec 1541). Test data keeps its own reason.
                     OrphanReasonCode::ContainedInOrphan
                 } else if c.parent_purl.is_none()
-                    && c.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())
-                        == Some(VENDORED_TREE_BUILD)
+                    && c.extra_annotations
+                        .contains_key(crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY)
                 {
-                    // Spec 1714 FR-017: a vendored tree whose project has no
-                    // installed record to contain it (US3).
+                    // Spec 1714 FR-017: a vendored-tree build whose project has
+                    // no installed record to contain it (US3).
                     OrphanReasonCode::UnrecordedVendoringProject
                 } else if c.sbom_tier.as_deref() == Some("analyzed")
                     || crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref())
@@ -1873,14 +1869,14 @@ mod tests {
         assert_eq!(code_for(test).as_deref(), Some("test-data-binary"), "test data keeps its reason");
     }
 
-    /// Spec 1714 FR-017: a vendored-tree component with no container is
+    /// Spec 1714 FR-017: a vendored-tree build whose project has no record is
     /// `unrecorded-vendoring-project`; with a container, `contained-in-orphan`.
     #[test]
-    fn s1714_an_uncontained_vendored_tree_is_unrecorded_vendoring_project() {
-        let mut tree = analyzed("pkg:generic/waybill-fixture-z", &["lib/libwaybill-fixture-z.so.1"]);
+    fn s1714_an_uncontained_vendored_tree_build_is_unrecorded_vendoring_project() {
+        let mut tree = analyzed("pkg:generic/libwaybill-fixture-z.so.1?file-sha256=00", &["lib/libwaybill-fixture-z.so.1"]);
         tree.extra_annotations.insert(
-            "waybill:source-mechanism".to_string(),
-            serde_json::Value::String(VENDORED_TREE_BUILD.to_string()),
+            crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY.to_string(),
+            serde_json::Value::String("build".to_string()),
         );
         assert_eq!(code_for(tree.clone()).as_deref(), Some("unrecorded-vendoring-project"));
         tree.parent_purl = Some("pkg:generic/waybill-fixture-proj@1.7.0".to_string());
