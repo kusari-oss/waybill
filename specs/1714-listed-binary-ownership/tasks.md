@@ -217,11 +217,11 @@
   - `docs/reference/sbom-format-mapping.md`: C45 values (T011, `unrecorded-vendoring-project` revised for T018); a note on C227 and containment;
   - `CHANGELOG.md` `[Unreleased]`;
   - a hand-written `CLAUDE.md` Recent Changes entry. Do **not** run `update-agent-context.sh`: it truncates the hand-written history.
-- [ ] T030 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines.
+- [x] T030 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines.
   - Check that `git diff --stat b677be48 -- Cargo.lock '*Cargo.toml'` is empty.
   - Check that no new file is git-ignored.
-- [ ] T031 Push and open the PR. Its body is built from `specs/1714-listed-binary-ownership/measurements/` and ends with the attribution line. Enumerate every CI job's conclusion.
-- [ ] T032 Final corpus run at the PR head, predicting 0 changed goldens. Check that `scanned commit:` equals the head, and record the result in the PR description with `gh pr edit --body-file`, with no commit. *(Ticked in the last commit before the dispatch.)*
+- [x] T031 Push and open the PR. Its body is built from `specs/1714-listed-binary-ownership/measurements/` and ends with the attribution line. Enumerate every CI job's conclusion.
+- [x] T032 Final corpus run at the PR head, predicting 0 changed goldens. Check that `scanned commit:` equals the head, and record the result in the PR description with `gh pr edit --body-file`, with no commit. *(Ticked in the last commit before the dispatch.)*
 
 ## Dependencies
 
