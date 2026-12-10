@@ -38,3 +38,19 @@ Each figure is marked held or failed after its run (T009, T010, T012, T014, T015
 No committed tree has a library carrying runner evidence beside a test-scoped program. Spec 1706's trees put the framework's libraries in `lib/` with no test program there (`products`); the other test-scope suites have no runner-carrying library.
 
 **Corpus (T013):** 0.
+
+## Results
+
+| Prediction | Held | Where |
+|---|---|---|
+| SC-001: the pair `test-framework-library`, 2 events `scoped` | yes | `sdk-after.md` |
+| SC-002: 446 googletest copies `inherited`; abseil-cpp, fmt, ptl unchanged | yes | `sdk-after.md` |
+| C226: `test-framework-library` 2, `runner-evidence` unchanged | yes | `sdk-after.md` |
+| "no `kept-runtime`" | the wording was wrong: spec 1715's `roctx` entry remains; nothing added | `sdk-after.md` |
+| Other components: none | yes | `sdk-after.md` |
+| SC-006 CycloneDX about +110 KB | +132 KB (+0.66%), 20% above | `sdk-after.md` |
+| SC-006 SPDX 2.3 about +2 KB, SPDX 3 about +3 KB | yes: +1,787 B and +2,859 B | `sdk-after.md` |
+| Controls: none scoped, documents unchanged | yes | `controls.md` |
+| This spec's trees, each as listed | yes, all seven | T009/T012 assertions, `check_scope_diff.py` |
+| Committed baselines outside this spec: 0 | yes: 11,025 tests passed | |
+| Corpus: 0 | in the PR description | |

@@ -24,6 +24,22 @@
 
 **Signals that reject them:** every entry fails two of the rule's three, ownership and location. The prediction is that none is scoped.
 
-## After (T015)
+## After (T015), with `waybill-after-1716`
 
-Recorded at T015.
+Each scan ran with `RUST_LOG=waybill::test_scope::framework_library=debug`. Each document was compared with its base scan, serial numbers, timestamps and tool versions masked.
+
+| Control | Events | Scoped | Documents against base |
+|---|---|---|---|
+| googletest's own install | 5, all `decision="owned"`, `beside_test=false` | 0 | identical (all three) |
+| Fedora | 0 | 0 | identical |
+| Debian | 0 | 0 | identical |
+| Homebrew | 0 | 0 | identical |
+
+**googletest's own install, the 5 events:**
+- `lib/libgmock_main.so` (owners `gmock_main@1.14.0`, `gtest@1.14.0`);
+- `lib/libgtest.so` (`gtest@1.14.0`);
+- `lib/libgtest_main.so` (`gtest@1.14.0`, `gtest_main@1.14.0`).
+
+`libgmock`'s two entries carry no googletest runner evidence, which is why C226 counts 5 of the 7 library entries. My earlier guess, before this run, named `libgmock_main` instead; the events show it was `libgmock`.
+
+**Prediction held** (`predictions.md`): no control scopes anything.

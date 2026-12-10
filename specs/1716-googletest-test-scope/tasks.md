@@ -119,21 +119,21 @@
 
 ## Phase 5: Polish & cross-cutting
 
-- [ ] T013 Corpus regeneration, early: push, then `gh workflow run public-corpus.yml -f branch=1716-googletest-test-scope -f regen_goldens=true`.
+- [x] T013 Corpus regeneration, early: push, then `gh workflow run public-corpus.yml -f branch=1716-googletest-test-scope -f regen_goldens=true`.
   - **Prediction:** 0.
   - **Check:** the log's `scanned commit:` is the branch head's production code, and every target regenerated.
   - **Record:** in the PR description, not a commit.
-- [ ] T014 SDK after-run with the new binary copied to `target/release/waybill-after-1716`, with `NO_COLOR=1 RUST_LOG=info,waybill::test_scope::framework_library=debug`. Record in `measurements/sdk-after.md`:
+- [x] T014 SDK after-run with the new binary copied to `target/release/waybill-after-1716`, with `NO_COLOR=1 RUST_LOG=info,waybill::test_scope::framework_library=debug`. Record in `measurements/sdk-after.md`:
   - the events' candidates and decisions;
   - SC-001 and SC-002, held or failed;
   - `check_scope_diff.py` against the base: every change is the pair or a googletest copy;
   - sizes.
-- [ ] T015 Controls after-run: scan T002's four trees with `waybill-after-1716`.
+- [x] T015 Controls after-run: scan T002's four trees with `waybill-after-1716`.
   - **Expected:** each document identical to its base scan, masked (no rule applied). The events list googletest's own install's 5 libraries as `owned`.
   - **Record:** in `measurements/controls.md`.
-- [ ] T016 Schema validation of T014's documents and this spec's baselines: CycloneDX 1.6 and 1.7, SPDX 2.3, `spdx3-validate` 0.0.5. One positive control each.
-- [ ] T017 Timing: base and branch on the SDK, 3 alternating rounds. Record min, median and max of wall, user and sys in `sdk-after.md`.
-- [ ] T018 Mutations in `measurements/mutate.py`, after spec 1715's script, which judges by nextest's failed count. Each must be killed by a named test:
+- [x] T016 Schema validation of T014's documents and this spec's baselines: CycloneDX 1.6 and 1.7, SPDX 2.3, `spdx3-validate` 0.0.5. One positive control each.
+- [x] T017 Timing: base and branch on the SDK, 3 alternating rounds. Record min, median and max of wall, user and sys in `sdk-after.md`.
+- [x] T018 Mutations in `measurements/mutate.py`, after spec 1715's script, which judges by nextest's failed count. Each must be killed by a named test:
   - (a) the beside check removed;
   - (b) the owner check removed;
   - (c) `is_target` removed;
@@ -145,8 +145,8 @@
   - (i) the rule left out of `scoped_by_this_feature`.
 
   Results go in `measurements/mutations.md`.
-- [ ] T019 Write the `CHANGELOG.md` `[Unreleased]` entry and the hand-written `CLAUDE.md` "Recent Changes" entry, with SDK figures. Do not run `update-agent-context.sh`. Re-read `spec.md` for statements the run made false, and amend each with a note.
-- [ ] T020 Run the gate (`scripts/gate.sh` with both `--expect` patterns, as in CLAUDE.md). Show the `Summary` and doctest lines.
+- [x] T019 Write the `CHANGELOG.md` `[Unreleased]` entry and the hand-written `CLAUDE.md` "Recent Changes" entry, with SDK figures. Do not run `update-agent-context.sh`. Re-read `spec.md` for statements the run made false, and amend each with a note.
+- [x] T020 Run the gate (`scripts/gate.sh` with both `--expect` patterns, as in CLAUDE.md). Show the `Summary` and doctest lines.
 - [ ] T021 Open the PR (`Refs #1893`, `Refs #1896`) with predictions against results, the SC-003 amendment and the corpus result. It ends with the attribution line. After the user lands it: sync `main`, delete the branch, and comment on #1893 and #1896.
 
 ## Dependencies

@@ -980,6 +980,16 @@ mod tests {
         assert_eq!(after(&mut cs, &[], &inputs, GT).0, None);
     }
 
+    /// A library whose path list was truncated may have a path beside no test
+    /// that the list does not show (`is_target`).
+    #[test]
+    fn s1716_a_truncated_path_list_is_not_a_candidate() {
+        let mut lib = framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest");
+        lib.extra_annotations.insert(crate::scan_fs::file_tier::FILE_PATHS_TRUNCATED_KEY.into(), serde_json::json!(true));
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), lib];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
     #[test]
     fn s1716_programs_and_libraries_without_evidence_are_never_candidates() {
         // A program with evidence is spec 1706's, never this rule's.
@@ -992,6 +1002,26 @@ mod tests {
         plain.binary_role = Some(BinaryRole::SharedLibrary);
         let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), plain];
         assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
+    /// The step on its own: a program is never this rule's, even one no
+    /// earlier rule scoped (through `apply`, spec 1706's rule scopes every
+    /// such program first).
+    #[test]
+    fn s1716_the_step_never_takes_a_program() {
+        let mut prog = framework_lib(GT, &format!("{D}/gt-prog"), "googletest");
+        prog.binary_role = Some(BinaryRole::Application);
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), prog];
+        let inputs = installed(InstalledTree::Recognised);
+        let index = naming::Index::new(&cs, &[], &inputs, &roots());
+        let (mut scoped, mut kept) = (BTreeMap::new(), BTreeSet::new());
+        framework_library_step(&mut cs, &index, &inputs, &roots(), &mut scoped, &mut kept);
+        assert_eq!(cs[1].lifecycle_scope, None);
+        assert!(scoped.is_empty());
+        // Positive control: the same file as a library is taken.
+        cs[1].binary_role = Some(BinaryRole::SharedLibrary);
+        framework_library_step(&mut cs, &index, &inputs, &roots(), &mut scoped, &mut kept);
+        assert_eq!(cs[1].lifecycle_scope, Some(LifecycleScope::Test));
     }
 
     #[test]
@@ -1013,6 +1043,19 @@ mod tests {
         let user = named(binary("pkg:generic/user", &format!("{D}/user")), &["libgt.so.1"]);
         let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest"), user];
         assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
+    /// Edge case: a link from a test program is not runtime evidence.
+    #[test]
+    fn s1716_a_library_linked_only_by_tests_is_scoped() {
+        let build = || vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest")];
+        let mut cs = build();
+        let got = after(&mut cs, &[depends("pkg:generic/t", GT)], &installed(InstalledTree::Recognised), GT);
+        assert_eq!(got.1.as_deref(), Some("test-framework-library"));
+        // Positive control: the same edge from a runtime program holds it.
+        let mut cs = build();
+        cs.push(binary("pkg:generic/app", "bin/app"));
+        assert_eq!(after(&mut cs, &[depends("pkg:generic/app", GT)], &installed(InstalledTree::Recognised), GT).0, None);
     }
 
     #[test]
