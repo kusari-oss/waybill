@@ -900,6 +900,9 @@ pub fn is_internal_emission_key(key: &str) -> bool {
             // #1436: the identity is in the PURL, the claims in the VEX, the
             // unscoped count in C220.
             | crate::scan_fs::package_db::nix::closure::emit::ANN_BACKPORT_IDENTITY
+            // Spec 1715: what a binary names, for the test-scope pass.
+            | crate::scan_fs::binary::file_names::NAMES_FILES_KEY
+            | crate::scan_fs::binary::file_names::COMPILED_SOURCE_DIRS_KEY
             // Spec 1695: root-selection inputs.
             | UNCONTAINED_LOSSES_KEY
             | MANIFEST_DIR_KEY
@@ -1140,6 +1143,9 @@ mod tests {
         // Guardrail: filter must not over-broaden.
         assert!(!is_internal_emission_key("waybill:some-other-annotation"));
         assert!(!is_internal_emission_key("waybill:lifecycle-scope"));
+        // Spec 1715.
+        assert!(is_internal_emission_key("waybill:names-files"));
+        assert!(is_internal_emission_key("waybill:compiled-source-dirs"));
     }
 
     /// Spec 1491 (T018): the operator-CPE marker is internal. The CPE's

@@ -88,6 +88,11 @@ pub(crate) struct EmbeddedPathFinding {
     /// directory among the compiled paths (TheRock's own build tree, which
     /// names the upstream project), lowercase. `None` for none or several.
     pub(crate) sysdeps_dir: Option<String>,
+    /// Spec 1715 (FR-003): every directory segment of the compiled,
+    /// non-toolchain source paths, as written. A file another directory
+    /// holds counts as named by this binary only when that directory shares
+    /// one of these segments (`test_scope::naming`).
+    pub(crate) compiled_source_dirs: BTreeSet<String>,
 }
 
 /// What the extraction matches paths against: the versioned package names
@@ -267,6 +272,7 @@ pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFin
             let parts: Vec<&str> = p.trim_start_matches('/').split('/').collect();
             let dirs = &parts[..parts.len().saturating_sub(1)];
             if kind == Kind::Compiled {
+                f.compiled_source_dirs.extend(dirs.iter().filter(|d| !d.is_empty()).map(|d| d.to_string()));
                 sysdeps_dirs.extend(sysdeps_dir_of(dirs));
                 match chain_of(dirs) {
                     Some(c) => {
@@ -499,6 +505,20 @@ mod tests {
         let f = extract(&region(&["/src/app/third_party/waybill-fixture-p/x.cc"]), &names(&["waybill-fixture-p"]));
         assert!(f.packages.is_empty());
         assert_eq!(f.bundled, set(&["waybill-fixture-p"]));
+    }
+
+    /// Spec 1715 (FR-003): compiled paths give their directory segments;
+    /// header and toolchain paths give none, and a file name is never one.
+    #[test]
+    fn s1715_compiled_source_dirs() {
+        let n = names(&[]);
+        let f = extract(
+            &region(&["/b/proj/rocrtst/suites/main.cpp", "/b/proj/inc/x.h", "/usr/include/c++/v.cc", "/b//proj/k.c"]),
+            &n,
+        );
+        assert_eq!(f.compiled_source_dirs, set(&["b", "proj", "rocrtst", "suites"]));
+        assert!(!f.compiled_source_dirs.contains("main.cpp") && !f.compiled_source_dirs.contains("inc"));
+        assert!(extract(&region(&["/b/proj/x.h"]), &n).compiled_source_dirs.is_empty());
     }
 
     #[test]

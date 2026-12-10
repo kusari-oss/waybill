@@ -42,6 +42,7 @@ mod discover;
 pub use discover::TestInputs;
 /// Spec 1534 (#1532): absolute source paths embedded in a binary.
 pub(crate) mod embedded_paths;
+pub(crate) mod file_names;
 pub(crate) mod test_runner;
 pub(crate) mod static_lib;
 /// Spec 1533 FR-012: the directory names #1524 skips in a directory scan.
@@ -58,6 +59,8 @@ mod scan;
 /// Spec 1714 (FR-015): the reader probe, a measurement aid run by hand.
 #[cfg(test)]
 mod probe_1714;
+#[cfg(test)]
+mod probe_1715;
 
 /// Every `evidence_kind` a binary reader attaches to a component.
 ///
@@ -617,10 +620,13 @@ pub fn read(
     // scan. Wall time per stage, summed over binaries.
     let mut timing = TierTiming::default();
     let t_discover = std::time::Instant::now();
-    let discovered = discover_binaries(rootfs, claimed_paths, exclude_set, test_inputs);
+    let mut discovered = discover_binaries(rootfs, claimed_paths, exclude_set, test_inputs);
     // Spec 1681: links to a binary under the root, by the target's path.
     let aliases = discovered.aliases;
     let candidates = discovered.paths;
+    // Spec 1715: a binary's strings count as file names only when a file of
+    // that name is in the tree.
+    let tree_names = std::mem::take(&mut discovered.tree_names);
     // Spec 1683: every archive the walk found that no package owns is a
     // file component with its hash; the candidates go to the archive pass.
     let mut archive_findings = crate::scan_fs::archive::ArchiveFindings::default();
@@ -1115,6 +1121,27 @@ pub fn read(
             let mut file_level = file_level;
             if let Some(e) = test_runner::Evidence::of(&scan.runner_imports, &scan.runner_defined, &scan.string_region) {
                 file_level.extra_annotations.insert(test_runner::EVIDENCE_KEY.to_string(), e.wire());
+            }
+            // Spec 1715 (#1913): the tree files this binary names, and its
+            // compiled-source directories, for the test-scope pass. Internal:
+            // never emitted.
+            let own_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            let names = file_names::named(&scan.string_region, &tree_names, own_name);
+            if !names.is_empty() {
+                let dirs = match prep.embedded.as_ref() {
+                    Some(f) => f.compiled_source_dirs.clone(),
+                    None => {
+                        let none = std::collections::BTreeSet::new();
+                        embedded_paths::extract_with(&scan.string_region, embedded_paths::Lookup { names: &none, submodules: &none })
+                            .compiled_source_dirs
+                    }
+                };
+                file_level.extra_annotations.insert(file_names::NAMES_FILES_KEY.to_string(), file_names::wire(&names));
+                file_level.extra_annotations.insert(
+                    file_names::COMPILED_SOURCE_DIRS_KEY.to_string(),
+                    serde_json::Value::Array(dirs.into_iter().map(serde_json::Value::String).collect()),
+                );
+                timing.binaries_naming_files += 1;
             }
             out.push(file_level);
             if let Some(soname) = &scan.soname {
@@ -1915,6 +1942,8 @@ struct TierTiming {
     static_libraries_test_input_skipped: usize,
     /// Spec 1709 (#1917): identical copies folded into another copy.
     copies_folded: usize,
+    /// Spec 1715: binaries whose strings name a file in the tree.
+    binaries_naming_files: usize,
     /// Spec 1682: device code recorded, and files with a device-code
     /// magic that were not (FR-008).
     device_code_objects: usize,
@@ -2038,6 +2067,7 @@ impl TierTiming {
             static_libraries = self.static_libraries,
             static_libraries_test_input_skipped = self.static_libraries_test_input_skipped,
             copies_folded = self.copies_folded,
+            binaries_naming_files = self.binaries_naming_files,
             mib_read = self.bytes / (1024 * 1024),
             discover_ms = ms(self.discover),
             prepare_wall_ms = ms(self.prepare_wall),
