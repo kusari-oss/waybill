@@ -109,11 +109,12 @@ Once the pair is test-scoped, every container of googletest's bundled tree is te
 - **SC-001 (SDK, US1)**: Both components of the pair (`libgtest.so.1.14.0`, `libgtest_main.so.1.14.0`, each with its link) become Test, under the new C62 value. Predicted per component, with each signal's value, before the run.
 - **SC-002 (SDK, US2)**: googletest's 446 nested copies take test scope (C62 `inherited`) in all three formats. abseil-cpp, fmt and ptl are unchanged.
 - **SC-003 (controls)**: Each control scopes nothing:
-  - googletest's own CMake install into a prefix;
-  - Debian or Ubuntu `libgtest-dev`;
-  - Homebrew's googletest keg;
+  - googletest's own CMake install into a prefix (shared libraries);
+  - Fedora's `gtest` package, shared and rpm-owned (added at plan, research R1);
   - a product tree shipping `libgtest.so` beside no test program (spec 1706's products tree);
   - every other library carrying runner evidence in the SDK (expected: none beyond the pair).
+
+  **Static only** (research R1): Debian's `libgtest-dev` and Homebrew's googletest bottle ship only `.a` files, which carry no evidence (spec 1709). They are scanned and listed, but cannot test the rule.
 - **SC-004 (no regression)**: No other SDK component changes. The corpus goldens change only on targets predicted before the run (predicted: none, since no corpus target has a test-scoped binary). Every other committed baseline is byte-identical unless a change is predicted with its cause.
 - **SC-005 (validity)**: The SDK documents and this spec's fixture documents validate against the CycloneDX 1.6 and 1.7 schemas and the SPDX 2.3 schema, and pass `spdx3-validate`, each with a positive control.
 - **SC-006 (size and time)**: Document sizes in three formats, and scan wall and user time, are measured against the base. Predicted before the run.
