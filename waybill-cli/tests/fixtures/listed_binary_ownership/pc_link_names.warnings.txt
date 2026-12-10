@@ -1,0 +1,1 @@
+waybill::scan_fs::package_db::installed_lib::resolve: Requires names no single module in the scan reader="installed-lib" path=<root>/lib/waybill-fixture-sys/lib/pkgconfig/waybill-fixture-priv.pc module=waybill-fixture-req

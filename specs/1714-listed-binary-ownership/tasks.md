@@ -50,11 +50,11 @@
 
 ## Phase 2: Foundational
 
-- [ ] T005 Write `waybill-cli/tests/listed_binary_ownership.rs`:
+- [x] T005 Write `waybill-cli/tests/listed_binary_ownership.rs`:
   - a three-format scan harness copied from `tests/rocm_versions_graph.rs`, with its ELF helpers;
   - baselines in `tests/fixtures/listed_binary_ownership/`;
   - `WAYBILL_UPDATE_LISTED_BINARY_OWNERSHIP` to regenerate.
-- [ ] T006 Add these trees:
+- [x] T006 Add these trees:
   - `listed_by_record`: a CMake record whose package name appears in one program's `.rodata` paths (spec 1534's C227), plus one binary with no evidence.
   - `listed_by_submodule`: a TheRock manifest at the scan root, and a library whose paths lie under a submodule path.
   - `listed_twice`: the two-lister shape T001 records.
@@ -77,7 +77,7 @@
 
     US4's scenario 2 (a stem with a table row keeps its table name) needs a real row's stem, which fixtures avoid. It is covered by `tests/rocm_versions_graph.rs`'s existing sysdeps tree, re-run unchanged, plus a unit test in `join.rs` with a row's stem and a conflicting `sysdeps_dir`.
   - `no_inputs`: a control with none of these.
-- [ ] T007 Save every tree's baselines **before any production change**, at `b677be48` with only the test file added. Regenerate twice and confirm the results are identical (determinism). Copy them outside the repository for later comparison. Write the per-tree predicted change in `predictions.md`.
+- [x] T007 Save every tree's baselines **before any production change**, at `b677be48` with only the test file added. Regenerate twice and confirm the results are identical (determinism). Copy them outside the repository for later comparison. Write the per-tree predicted change in `predictions.md`.
 
 ## Phase 3: User Story 1, listed binaries are contained (P1) 🎯 MVP
 

@@ -88,3 +88,18 @@ Each record states one version, so each record contains its files. The other 119
 - **CycloneDX:** about 1,760 binary files move under their owners, and their `bom-ref`s and every dependency reference to them grow by `#<owner PURL>`. Expect +1% to +3%.
 - **SPDX 2.3:** about 1,760 `CONTAINS` relationships added, about 970 `DEPENDS_ON` removed. Expect under +1%.
 - **SPDX 3:** about 1,760 `contains` relationship elements added, the `dependsOn` ones removed. Expect +1% to +2%.
+
+## This spec's trees (T007)
+
+**When the baselines were saved.** At `b677be48`'s production code, with only the test file and the `#[cfg(test)]` probe added; `git diff b677be48 -- waybill-cli/src waybill-common` shows `binary/mod.rs` (+3 lines, the probe's `mod`) and `binary/probe_1714.rs`. Every feature tree is an install prefix at the scan root with a TheRock manifest there, as on the SDK, so the root is `rocm` with an edge of its own and unattributed binaries are orphans.
+
+| Tree | Base | Predicted after |
+|---|---|---|
+| `listed_by_record` | 5 `unowned-binary`: `pkg-tool`, `pkgcore` (both C227-listed by `waybill-fixture-pkg`), `expimpl` (edge to `waybill-fixture-exp`), `both`, `stray` | `waybill-fixture-pkg` contains `pkg-tool` and `pkgcore`; `pkg-tool`'s link edge resolves to the nested `pkgcore`. `waybill-fixture-exp` contains `expimpl`, and `expimpl`'s `dependsOn` edge is gone. `both` (two records, two versions) and `stray` keep `unowned-binary`. C225: `file-package-containment`. |
+| `listed_by_submodule` | 1 `unowned-binary`: `libwaybill-fixture-mono` | contained in the submodule component; 0 orphans |
+| `listed_twice` | `abtst`, `test-data-binary`, listed by records `a` and `b` | one copy under each record in CycloneDX; one SPDX package with two `CONTAINS`; reachable, so no reason |
+| `listed_under_orphan` | 2 `unowned-binary`: the holder and its nested `waybill-fixture-bt` | holder unchanged; `waybill-fixture-bt` is `contained-in-orphan` |
+| `pc_link_names` | 7 `unowned-binary`; `two` and `priv` have an edge to their record by record name | `nl-3.0` contains the renamed library (`-l`, two-variable `libdir`); `cap` contains `libwaybill-fixture-cap.so` (application) and `.a`; `two` and `priv` contain their libraries (record name; FR-018). `-ldep` from `two`'s two-library line attributes nothing (FR-004a). `Libs.private`, `Requires`, the absent name and `-L/opt/outside` add nothing. `dep` and `req` keep `unowned-binary`. |
+| `vendored` | 12 `unowned-binary`; `walk` nests `waybill-fixture-dyn`; `inner` nests `inner` and `outer`; `z` nests `waybill-fixture-z`; `mixed` is C227-listed by `proj` | `api`, `parse`, `elf`, `common` (`.C`, FR-010a) and `walk` are contained in a `waybill-fixture-dyn` tree component, which `waybill-fixture-proj@1.7.0` contains. `inner` is contained in `inner` ⊂ `outer` ⊂ `proj`. The nested children on their chains are removed. `mixed` is contained in `proj` by its C227 listing (US1), not as a tree build. `z` is contained in a top-level `waybill-fixture-z` tree component with `unrecorded-vendoring-project`, and `z` itself is `contained-in-orphan`. |
+| `sysdeps_paths` | 2 `unowned-binary` | `waybill_fixture_up` (no table row; one sysdeps directory) is contained in a versionless `pkg:generic/waybill-fixture-up`; that component is unreachable (prediction: `unowned-binary`, the fallback), and the file is `contained-in-orphan`. `waybill_fixture_two` (two directories) is unchanged. |
+| `no_inputs` | no orphans | byte-identical |
