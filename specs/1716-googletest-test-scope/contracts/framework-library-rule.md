@@ -11,7 +11,7 @@ A component is a candidate when every condition below holds:
 - **Unscoped:** `lifecycle_scope` is `None`.
 - **Eligible:** `naming::Index::is_target`, meaning every path is root-relative, the component is not truncated and it is not OS-owned (spec 1533 FR-013).
 - **Unowned:** `parent_purl` is `None`. Spec 1714 contains a binary in each record that attributes it and each component that lists it (C227), and spec 1536 in each pip `RECORD` that owns it.
-- **Beside a test:** for every root-relative path `p`, the directory `parent(p)` holds another component whose `lifecycle_scope` is `Test`.
+- **Beside a test:** for every root-relative path `p`, the directory `parent(p)` holds a test-scoped program: a binary file component with `binary_role == Application` and `lifecycle_scope == Test`.
 
 `libgtest_main`, which supplies `main`, is a candidate on the same terms (FR-003).
 
@@ -38,6 +38,6 @@ owner=<parent PURL|os|none> held_by=<path or PURL|-> decision=<scoped|held|not-b
 
 ## Never
 
-- **Never from a name:** a file's name, or the name of its directory, never decides (FR-010). "Beside" means another component's test scope.
+- **Never from a name:** a file's name, or the name of its directory, never decides (FR-010). "Beside" means a program's test scope.
 - **Never a program:** programs are spec 1706's.
 - **Never a removal:** no existing scope is removed or replaced.

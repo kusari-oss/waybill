@@ -84,7 +84,7 @@ Once the pair is test-scoped, every container of googletest's bundled tree is te
 
 - **FR-001**: A library component carrying a test or benchmark framework's runner evidence (spec 1706) MUST be given a non-runtime scope, with a new C62 value (for example `test-framework-library`), when all three FR-002 signals hold.
 - **FR-002**: The candidate signals, each recorded per library by the measurement (FR-009):
-  - **Beside a test:** every path of the library lies in a directory that holds a component test-scoped by an existing rule.
+  - **Beside a test:** every path of the library lies in a directory that holds a test-scoped program (a binary whose role is application and whose scope is Test, by any earlier rule).
   - **No runtime evidence:** no component that stays runtime links it, names it (spec 1715's relation) or depends on it.
   - **Unowned:** no installed package record lists it (C227) or contains it (spec 1714), and no OS package owns it (spec 1533 FR-013).
 - **FR-003**: A framework's main library, which supplies `main` and imports the runner (`libgtest_main`), MUST count as a framework library under the same rule. It carries the framework's evidence through its own `main` string (spec 1706).
@@ -93,7 +93,9 @@ Once the pair is test-scoped, every container of googletest's bundled tree is te
 - **FR-006**: The rule MUST NOT scope anything in a framework's own install, in an OS package, or in a product tree that ships a framework library beside no test program. The measurement MUST show it clean on each control (SC-003) before it is adopted.
 - **FR-007**: C226 `waybill:test-scope-coverage` MUST count the new rule under `scoped` only when it scoped something. `runner-evidence.<framework>.library` keeps its meaning: libraries carrying evidence. A tree where the rule scopes nothing keeps C226 byte-identical.
 - **FR-008**: The scope MUST be stated in all three formats as the existing test-scope rules state it.
-- **FR-009**: Before predictions, the measurement MUST list every library carrying runner evidence in the SDK, each control and the corpus, with each FR-002 signal's value. It uses a probe committed with the spec that calls the reader's own functions.
+- **FR-009**: Every library carrying runner evidence in the SDK, each control and the corpus MUST be listed with each FR-002 signal's value (amended at analysis):
+  - **Before predictions,** from the scan's documents (owners, neighbours, incoming edges), C226's runner counts and spec 1715's committed probe output (names).
+  - **After the change,** from the scan itself: one DEBUG event per library with its signals and decision, which is the probe (research R6). The two are compared library by library.
 - **FR-010**: A file's name, or the name of its directory, MUST NOT decide this rule. Only the runner evidence and the signals do.
 
 ### Key Entities

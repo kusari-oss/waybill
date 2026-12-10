@@ -40,7 +40,11 @@
     - Both libraries and a second test program at `bin/waybill-fixture-x-test` carry the compiled-source path `/b/waybill-fixture-proj/_deps/waybill-fixture-gtest-src/src/gtest-all.cc`, so each nests the bundled tree `waybill-fixture-gtest`.
   - **`runtime_link`:** as `rdctst_shape`, plus `bin/waybill-fixture-app`, a runtime program that links `libwaybill-fixture-gt.so.1.0` (`DT_NEEDED`, and a `RUNPATH` that resolves it).
   - **`runtime_name`:** as `rdctst_shape`, plus a runtime program in the same directory whose `.rodata` names `libwaybill-fixture-gt.so.1.0` as a whole string.
-  - **`owned`:** as `rdctst_shape`, plus `lib/pkgconfig/waybill-fixture-gt.pc` with `Libs: -L${pcfiledir}/../../share/waybill-fixture-r/fixture_tests -lwaybill-fixture-gt`. Spec 1714 then contains the library in that record.
+  - **`owned`:** as `rdctst_shape`, plus two `.pc` files, each with a `Version:`:
+    - `lib/pkgconfig/waybill-fixture-gt.pc`: `Libs: -L${pcfiledir}/../../share/waybill-fixture-r/fixture_tests -lwaybill-fixture-gt`;
+    - `lib/pkgconfig/waybill-fixture-gt_main.pc`: the same directory, `-lwaybill-fixture-gt_main`.
+
+    One file per library, because spec 1714 attributes nothing when one `Libs:` line names two in-tree libraries. Spec 1714 then contains each library in its own record.
   - **`not_beside`:** spec 1706's products shape. The runner-carrying libraries are in `lib/`, and the test program in `bin/`.
   - **`copies`:** the same library bytes beside the test program and in `lib/`, one component with two paths. One path has no test neighbour.
   - **`no_inputs`:** a recognised tree with a test program and no runner-carrying library. Its C226 must stay byte-identical.
@@ -56,7 +60,7 @@
     - `rdctst_shape`: 2 libraries scoped, 3 bundled copies inherited;
     - `runtime_link`: the runner library held by `waybill-fixture-app`, so the bundled tree stays unscoped. What happens to `gt_main` follows from the rule: still scoped, and the bundled tree stays unscoped because one container is runtime;
     - `runtime_name`: held by name;
-    - `owned`: contained, not a candidate;
+    - `owned`: both libraries contained in their records, so neither is a candidate, and the bundled tree stays unscoped;
     - `not_beside`, `copies` and `no_inputs`: unchanged.
   - **SC-004:** committed baselines outside this spec, 0. Corpus 0.
   - **SC-006:** CycloneDX about +110 KB (+0.55%), SPDX 2.3 and SPDX 3 about +2 KB and +3 KB, time within noise (R8).
@@ -73,14 +77,14 @@
 
   Unit test: a component scoped by it is `scoped_by_this_feature`.
 - [ ] T008 [US1] In `waybill-cli/src/scan_fs/test_scope.rs`, add `framework_library_step(components, index, scoped, kept_runtime)`, called in `apply` after step 2 (`named-by-test`) and before step 3 (examples). It follows `contracts/framework-library-rule.md`:
-  - **Candidates:** a binary file component carrying `binary::test_runner::EVIDENCE_KEY`, with `binary_role != Application`, no scope, `index.is_target`, `parent_purl` `None`, and a Test-scoped neighbour in every path's directory.
+  - **Candidates:** a binary file component carrying `binary::test_runner::EVIDENCE_KEY`, with `binary_role != Application`, no scope, `index.is_target`, `parent_purl` `None`, and a test-scoped program (`binary_role == Application`, scope Test) in every path's directory.
   - **Holds:** `index.hold_fixpoint`. Held candidates go to `kept_runtime`.
   - **Result:** the others get Test and C62 `test-framework-library`.
   - **Events:** one DEBUG event per unscoped library carrying runner evidence, under target `waybill::test_scope::framework_library`, with `{path, framework, beside_test, owner, held_by, decision}`.
 
   Unit tests:
   - a candidate is scoped;
-  - a library with no Test neighbour is not (`not-beside`);
+  - a library with no test-scoped program beside it is not (`not-beside`), including one whose only Test-scoped neighbour is a data file or another library;
   - an owned library is not (`owned`);
   - an OS-owned one is not;
   - a program is never a candidate;

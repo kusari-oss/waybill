@@ -16,6 +16,6 @@ All state is in process, per scan. No new annotation key is written.
 
 ## Validation
 
-- A candidate has no parent, no scope and runner evidence, and every one of its paths has a Test-scoped neighbour.
+- A candidate has no parent, no scope and runner evidence, and every one of its paths has a test-scoped program as a neighbour.
 - The step never scopes a program.
 - After the step, a library scoped by it has C62 `test-framework-library` and scope Test.

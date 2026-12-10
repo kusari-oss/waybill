@@ -50,7 +50,7 @@ What each library contains: one nested component, `pkg:generic/googletest`.
 **Decision.** A new step in `test_scope::apply`, after spec 1715's step 2 (`named-by-test`) and before step 3 (examples).
 - **Candidates:** binary file components that carry the runner evidence (`binary::test_runner::EVIDENCE_KEY`) and are not programs (`binary_role != Application`, as spec 1706 counts libraries), with no scope, not truncated, and not OS-owned. In addition:
   - **Unowned:** `parent_purl` is `None`. Containment is how spec 1714 records ownership, including record attribution and C227 listings; spec 1536 does the same for pip `RECORD`s.
-  - **Beside a test:** every root-relative path's directory holds another Test-scoped component.
+  - **Beside a test:** every root-relative path's directory holds a test-scoped program (`binary_role == Application`, scope Test). Changed from "component" at analysis, to follow the clarification and fail closed.
 - **Runtime evidence:** spec 1715's `naming::Index::hold_fixpoint`. A candidate is held when a component outside the candidates that stays runtime names it, or depends on it with `DependsOn`/`OptionalDependsOn`. A held candidate becomes evidence against the rest, and same-PURL copies go together.
 - **Scope:** Test, C62 `test-framework-library`.
 - **After the step:** `inherit_nested_scope` already runs after `test_scope::apply` in `scan_cmd`, so googletest's copies follow with no change.
