@@ -386,6 +386,18 @@ The document records the profile as C262 `waybill:profile`.
 - **Other `distribution` references:** references a reader already wrote (A11: a lockfile's registry URL, a deps.dev link) are kept as they are. The profile's own carries a SHA-512.
 - **`--no-hashes` with the profile:** the reference keeps its `url` and loses `hashes`, `bsi:component:filename` stays, and the SPDX 3 file keeps its `name` without `verifiedUsing`.
 
+**Licences (spec 1713).** TR-03183-2 defines three kinds of licence (§3.2.8), and §8.1.13 and the §8.2 tables map them onto the formats' declared and concluded fields:
+
+| BSI term | Status in the TR | CycloneDX 1.6/1.7 | SPDX 3.0.1 | waybill's source |
+|---|---|---|---|---|
+| Distribution licences | required (Table 3) | `licenses[]` `acknowledgement: "concluded"` | `hasConcludedLicense` | ClearlyDefined enrichment, or `sbom scan --conclude-licenses` (an operator assertion, annotated `waybill:license-concluded-source = operator-asserted`) |
+| Original licences | additional (Table 5) | `licenses[]` `acknowledgement: "declared"` | `hasDeclaredLicense` | what a package states: its metadata, a `share/doc/<name>/` licence file (C263), a Homebrew formula |
+| Effective licence | optional (Table 6) | not emitted | not emitted | none: it is set by the SBOM's creator for their own use |
+
+- **The licences waybill reads from a package are declared:** what the package says. waybill never concludes a licence on its own, and `--profile bsi-tr-03183` does not either.
+- **An operator who has reviewed them** passes `--conclude-licenses`, which copies each declared licence to concluded and records that the operator asserted it. That fills the TR's required field.
+- **SPDX 2.3** is not mapped by the TR; waybill fills `licenseDeclared` and leaves `licenseConcluded` `NOASSERTION` unless enriched or asserted.
+
 **Not delivered by the profile.** C262 says the profile was requested, not that the document conforms:
 - delivered executable files that are not components, interpreted code among them (#1926);
 - the TR's executable, archive and structured properties (#1907);

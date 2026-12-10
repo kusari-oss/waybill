@@ -11,6 +11,7 @@ Code facts are at `main` `2fce5c36`. Measurements are in `measurements/base.md`.
 - Files directly under `share/doc` (such as `NOTICES.txt`) are kept only so they can be reported (clarification 3).
 - It declares `reads_claims()` and drops any path in `ctx.os_claims`, the OS-only union (spec 1696). A dpkg package's `copyright` therefore stays dpkg's (FR-010). It is listed after the claiming catalogers, as `inputs::admit` requires.
 - It also compares the file's root-relative **resolved** path (`std::fs::canonicalize`, stripped of the root), so a file reached through a symlinked Debian doc directory (`usr/share/doc/<pkg>` → another package's directory) is still recognised as claimed.
+- **Corrected at T026.** A symlinked directory never needs this. The shared walker builds every child path from the directory's canonical path (`walk_registry/walker.rs`, `child_path = canonical.join(&name)`), so such a file arrives under its real path. dpkg also records each listed path with its canonical form (`insert_claim_with_canonical_cached`). The resolution in `collect` matters only for a symlink *file* that no list names, pointing at a claimed file (test tree `doc_dpkg_unlisted_link_tree`).
 - How often that happens on `image-postgres16` is measured in T003 before the corpus prediction is fixed.
 - It returns an internal fact, `licence_files::FILES` (no `to_json`), holding each file's root-relative path, its `<P>` and `<name>`, and its bytes (capped, R6).
 - It produces no entries, so it emits nothing itself.

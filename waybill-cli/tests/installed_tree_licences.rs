@@ -145,6 +145,27 @@ fn doc_dpkg_tree(root: &Path) {
     std::os::unix::fs::symlink("waybill-fixture-deb", root.join("usr/share/doc/waybill-fixture-deb-dep")).unwrap();
 }
 
+/// An unlisted symlink file pointing at a dpkg-owned licence file. The
+/// shared walker reports files under their directory's canonical path, and
+/// dpkg claims each listed path with its canonical form, so a symlinked
+/// directory is already recognised on both sides (`doc_dpkg_tree`, where
+/// mutation (o) survived). What only the resolved comparison in `collect`
+/// recognises (FR-010) is a link file no list names, such as one made after
+/// installation: it is the target package's file, not new evidence.
+fn doc_dpkg_unlisted_link_tree(root: &Path) {
+    text(root, "etc/os-release", DEBIAN);
+    text(root, "var/lib/dpkg/status", DPKG_STATUS);
+    text(root, "var/lib/dpkg/info/waybill-fixture-deb.list", "/usr/share/doc/waybill-fixture-deb\n/usr/share/doc/waybill-fixture-deb/copyright\n");
+    text(root, "var/lib/dpkg/info/waybill-fixture-deb-dep.list", "/usr/share/doc/waybill-fixture-deb-dep\n");
+    text(
+        root,
+        "usr/share/doc/waybill-fixture-deb/copyright",
+        "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nUpstream-Name: waybill-fixture-deb\n\nFiles: *\nCopyright: 2026 Waybill Fixture\nLicense: GPL-2.0-or-later\n",
+    );
+    std::fs::create_dir_all(root.join("usr/share/doc/waybill-fixture-deb-dep")).unwrap();
+    std::os::unix::fs::symlink("../waybill-fixture-deb/copyright", root.join("usr/share/doc/waybill-fixture-deb-dep/copyright")).unwrap();
+}
+
 /// One keg per Homebrew `license` form (contracts/homebrew-licence.md).
 fn brew_forms_tree(root: &Path) {
     let keg = |f: &str, rb: Option<&str>| {
@@ -539,6 +560,10 @@ fn s1713_us1_existing_licences_and_os_claims_are_left_alone() {
     let run = scan(&root);
     assert!(coverage(&run).is_none(), "both copyright files are dpkg's (one through a symlinked directory)");
     assert!(std::fs::symlink_metadata(root.join("usr/share/doc/waybill-fixture-deb-dep")).unwrap().file_type().is_symlink(), "control");
+    let (_d, root) = tree(doc_dpkg_unlisted_link_tree);
+    let run = scan(&root);
+    assert!(coverage(&run).is_none(), "an unlisted link to dpkg's file is dpkg's");
+    assert!(std::fs::symlink_metadata(root.join("usr/share/doc/waybill-fixture-deb-dep/copyright")).unwrap().file_type().is_symlink(), "control");
 }
 
 /// FR-006 and clarification 2: only the operator concludes.

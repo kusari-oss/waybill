@@ -128,7 +128,7 @@ A consumer reading waybill's format mapping can see:
 - **`share/doc/NOTICES.txt` directly under `share/doc`,** belonging to no `<name>` directory: not a package's licence, and not the root's. It is reported as an unattributed licence file with the reason "not under a `<name>` directory".
 - **Licence files nested deeper** (`share/doc/<name>/<sub>/LICENSE`): read only directly inside `share/doc/<name>/`.
 - **Files claimed by an OS package database:** left to that reader. dpkg already reads `/usr/share/doc/<pkg>/copyright`.
-- **Debian doc directories that are symlinks** (`usr/share/doc/<pkg>` → another package's directory): a file whose resolved path is claimed is also left alone (FR-010).
+- **Debian doc directories that are symlinks** (`usr/share/doc/<pkg>` → another package's directory): a file whose resolved path is claimed is also left alone (FR-010). Found at T026: the shared walker already reports such a file under its real path, and dpkg already claims each listed path with its canonical form. The resolution in this reader adds only an unlisted symlink *file* pointing at a claimed file.
 - **A licence file that cannot be read, or is empty:** skipped and reported. The scan continues.
 - **A very large licence file:** its text is carried up to a size limit that the plan sets from the measured largest file (15,014 bytes on the SDK). A larger file is reported, not carried.
 - **A Homebrew `license` stanza inside a platform block** (`on_macos do … end`): not read in this feature (none measured on the host). It is reported as `unsupported-form`.

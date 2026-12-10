@@ -91,3 +91,23 @@ now = {c["bom-ref"]: strip(c) for c in walk(ac)}
 added = sorted(set(now) - set(before)); removed = sorted(set(before) - set(now))
 changed = sorted(k for k in set(now) & set(before) if now[k] != before[k])
 print(f"components before {len(before)} after {len(now)}; added {added}; removed {removed}; changed {len(changed)} {changed[:5]}")
+
+# What changed, by field (a property by name), counted over components.
+def fields(c):
+    out = {k: json.dumps(v, sort_keys=True) for k, v in c.items() if k != "properties"}
+    for p in c.get("properties", []):
+        out["property " + p["name"]] = out.get("property " + p["name"], "") + p["value"]
+    return out
+by_field = {}
+for k in changed:
+    b, n = fields(before[k]), fields(now[k])
+    for f in sorted(set(b) | set(n)):
+        if b.get(f) != n.get(f):
+            by_field.setdefault(f, []).append(k)
+for f, ks in sorted(by_field.items()):
+    print(f"  {f}: {len(ks)}", ks[:3] if len(ks) <= 8 else "")
+orphan = {}
+for k in by_field.get("property waybill:orphan-reason", []):
+    v = fields(now[k]).get("property waybill:orphan-reason", "(removed)")
+    orphan[v] = orphan.get(v, 0) + 1
+print("  orphan reasons now, on those:", orphan)

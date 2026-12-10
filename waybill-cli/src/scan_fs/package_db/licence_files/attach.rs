@@ -292,6 +292,8 @@ mod tests {
             entry("mxdatagenerator", "pkg:generic/mxdatagenerator@0.1.0", "/r/lib/cmake/mxDataGenerator/x.cmake"),
             entry("z", "pkg:generic/z@2", "/r/lib/sysdeps/lib/pkgconfig/z.pc"),
             entry("z", "pkg:pypi/z@1", "/r/usr/lib/python3/site-packages/z-1.dist-info/METADATA"),
+            // As the SDK's `rocm-smi-lib`/`rocm_smi`: only letter case is ignored.
+            entry("rocm_smi", "pkg:generic/rocm_smi@1", "/r/lib/cmake/rocm_smi/x.cmake"),
         ];
         let mut lic = entry("pkg", "pkg:pypi/pkg@1", "/r/usr/lib/python3/site-packages/pkg-1.dist-info/METADATA");
         lic.licenses = vec![SpdxExpression::try_canonical("MIT").unwrap()];
@@ -303,6 +305,7 @@ mod tests {
             file("lib/sysdeps/share/doc/z/COPYING", b"z"),
             file("share/doc/pkg/LICENSE", b"k"),
             file("share/doc/NOTICES.txt", b"n"),
+            file("share/doc/rocm-smi/LICENSE.md", b"r"),
         ];
         let cov = attach(&mut es, files, Path::new(ROOT));
         assert_eq!(cov.attached, 2, "mxDataGenerator by case, z inside its prefix");
@@ -311,8 +314,9 @@ mod tests {
         assert_eq!(reasons["share/doc/dup/LICENSE"], "several-components");
         assert_eq!(reasons["share/doc/pkg/LICENSE"], "already-licensed");
         assert_eq!(reasons["share/doc/NOTICES.txt"], "not-in-a-package-directory");
+        assert_eq!(reasons["share/doc/rocm-smi/LICENSE.md"], "no-component", "no fuzzy matching (FR-003)");
         assert!(es[3].licenses.len() == 1 && es[4].licenses.is_empty(), "only the package under the prefix");
-        assert_eq!(es[5].licenses, vec![SpdxExpression::try_canonical("MIT").unwrap()], "FR-008");
+        assert_eq!(es[6].licenses, vec![SpdxExpression::try_canonical("MIT").unwrap()], "FR-008");
     }
 
     #[test]

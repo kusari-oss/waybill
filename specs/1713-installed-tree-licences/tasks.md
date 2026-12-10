@@ -154,7 +154,7 @@
 
 **Goal**: FR-015.
 
-- [ ] T021 [P] [US4] In `docs/reference/sbom-format-mapping.md`'s "BSI TR-03183-2 profile" section, add a "Licences" subsection covering research R10:
+- [x] T021 [P] [US4] In `docs/reference/sbom-format-mapping.md`'s "BSI TR-03183-2 profile" section, add a "Licences" subsection covering research R10:
   - distribution → concluded (§8.2 Table 3, required), original → declared (Table 5), effective → not emitted, citing §3.2.8 and §8.1.13;
   - this feature's licences are declared;
   - `--conclude-licenses` is the operator's way to distribution licences;
@@ -169,7 +169,7 @@
   - Check the `scanned commit:` line.
   - Download `corpus-goldens-regen` and compare every file (`cmp`).
   - Any change is a failed prediction: explain it before continuing.
-- [ ] T023 SDK after-run, without `--root-name`, against `measurements/attribution_predicted.txt`, recorded in `measurements/sdk-after.md`:
+- [x] T023 SDK after-run, without `--root-name`, against `measurements/attribution_predicted.txt`, recorded in `measurements/sdk-after.md`:
   - each directory's attachment or reason;
   - each licence's form;
   - C264;
@@ -177,9 +177,9 @@
   - sizes per format, against T002;
   - every carried text byte-equal to its file, checked by reading each `url`'s file;
   - no other component changed: with the added licences, C263, C264 and the root change removed, the documents equal the base.
-- [ ] T024 Schema validation of T023's documents and of this spec's fixture documents. CycloneDX against the official 1.6 **and** 1.7 schemas, each with its real `spdx.schema.json` (as in spec 1712), with a positive control. The vendored 1.6 schema differs from upstream, so it is not used here. `spdx3-validate` on the SPDX 3 document, with a positive control. SPDX 2.3 against the vendored schema.
-- [ ] T025 Timing: base against branch on the SDK, 3 alternating runs; record min, median and max of wall, user and sys in `sdk-after.md`.
-- [ ] T026 Mutations, in `measurements/mutate.py`, each killed by a named test, results in `measurements/mutations.md`:
+- [x] T024 Schema validation of T023's documents and of this spec's fixture documents. CycloneDX against the official 1.6 **and** 1.7 schemas, each with its real `spdx.schema.json` (as in spec 1712), with a positive control. The vendored 1.6 schema differs from upstream, so it is not used here. `spdx3-validate` on the SPDX 3 document, with a positive control. SPDX 2.3 against the vendored schema.
+- [x] T025 Timing: base against branch on the SDK, 3 alternating runs; record min, median and max of wall, user and sys in `sdk-after.md`.
+- [x] T026 Mutations, in `measurements/mutate.py`, each killed by a named test, results in `measurements/mutations.md`:
   - (a) fuzzy name matching (strip `-`/`_`);
   - (b) the `<P>` condition removed;
   - (c) several PURLs → pick the first;
@@ -196,7 +196,8 @@
   - (n) C264 written when empty;
   - (o) the claim check without symlink resolution;
   - (p) a `license` inside a `do` block read as the formula's licence.
-- [ ] T027 [P] `CHANGELOG.md` `[Unreleased]` and a hand-written `CLAUDE.md` Recent Changes entry.
+  - (q) (added with FR-019) shipped packages not exempt from transitive scope propagation.
+- [x] T027 [P] `CHANGELOG.md` `[Unreleased]` and a hand-written `CLAUDE.md` Recent Changes entry.
 - [ ] T028 Gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read the positive lines. Check `git diff --stat 2fce5c36 -- Cargo.lock '*Cargo.toml'` is empty, and that no new file is git-ignored.
 - [ ] T029 Push and open the PR, with its body built from `specs/1713-installed-tree-licences/measurements/` and ending with the attribution line. Enumerate every CI job's conclusion.
 - [ ] T030 Final corpus run at the PR head, predicting 0 changed goldens. Check `scanned commit:` equals the head, and record the result in the PR description with `gh pr edit --body-file`, with no commit. *(Ticked in the last commit before the dispatch.)*
