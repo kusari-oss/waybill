@@ -100,3 +100,14 @@ After the update: 10,913 tests run, 10,913 passed, 60 skipped.
 - **The internal marker** `waybill:vendoring-project` is in none of the three documents. The reason that depends on it is in all three, so it was set and filtered.
 - **No cycle** in either SPDX containment graph. The check is a test with a `should_panic` control.
 - **Full suite:** 10,940 tests run, 10,940 passed, and no committed baseline changed. As T004 predicted for FR-010a, no committed fixture has `.C`, `.cp` or `.CPP` paths or a qualifying build.
+
+## US4 (T022)
+
+- **This spec's `sysdeps_paths` tree, as predicted:**
+  - `waybill_fixture_up` has no table row and one `third-party/sysdeps/linux/` directory, and no record of that name exists. So a versionless `pkg:generic/waybill-fixture-up` (C55 `therock-sysdeps`) contains it.
+  - That component is unreachable, so `unowned-binary` (the fallback), and the file is `contained-in-orphan`.
+  - `waybill_fixture_two` (two directories) is unchanged.
+- **FR-018 applies to spec 1705's sysdeps edge too** (T021): the upstream contains the renamed file, and no file → upstream edge remains.
+- **Tests changed by design:** two `rocm_versions_graph` tests asserted that edge and now assert containment (`s1705_us2_an_unreached_renamed_library_is_named_without_a_version`, `s1705_us2_a_renamed_library_reaches_its_record_by_upstream_name`).
+- **Scenario 2** (the table wins, `dw` → `libdw` though built in `elfutils/`) is a unit test.
+- **Full suite:** 10,944 tests run, 10,944 passed; no committed baseline changed.

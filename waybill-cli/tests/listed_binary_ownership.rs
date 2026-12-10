@@ -837,3 +837,31 @@ fn s1714_us3_a_vendored_tree_build_is_contained_in_its_project() {
 fn s1714_the_cycle_check_finds_a_cycle() {
     assert_acyclic(&[pair("a", "b"), pair("b", "c"), pair("c", "a")], "control");
 }
+
+// ---------------------------------------------------------------------
+// US4 (T022)
+// ---------------------------------------------------------------------
+
+/// Scenario 1, in three formats: no table row, one sysdeps build directory,
+/// no record of that name, so a versionless upstream (C55 `therock-sysdeps`)
+/// contains the file. Two directories name nothing. Scenario 2 (a table row
+/// wins over its build directory, `dw` → `libdw`) is a unit test in
+/// `therock/join.rs`; scenario 3 is FR-012, measured unnecessary (T003).
+#[test]
+fn s1714_us4_a_sysdeps_build_directory_names_the_upstream() {
+    let (_d, root) = tree(sysdeps_paths_tree);
+    let run = scan(&root, &[]);
+    let (up, file) = ("waybill-fixture-up", "librocm_sysdeps_waybill_fixture_up.so.1");
+    assert_eq!(cdx_containers(&run, file), [Some(up.to_string())]);
+    assert!(spdx_rel(&run, "CONTAINS").contains(&pair(up, file)));
+    assert!(spdx3_rel(&run, "contains").contains(&pair(up, file)));
+    let c = cdx_all(&run).into_iter().find(|(_, c)| c["name"] == up).map(|(_, c)| c).unwrap();
+    assert_eq!(c["purl"], "pkg:generic/waybill-fixture-up");
+    assert_eq!(prop(c, "waybill:source-mechanism"), Some("therock-sysdeps"));
+    for edges in [cdx_edges(&run), spdx_rel(&run, "DEPENDS_ON"), spdx3_rel(&run, "dependsOn")] {
+        assert!(!edges.contains(&pair(file, up)), "no file -> upstream edge (FR-018)");
+    }
+    let two = "librocm_sysdeps_waybill_fixture_two.so.1";
+    assert_eq!(cdx_containers(&run, two), [None], "two build directories name nothing");
+    assert_eq!(cdx_reason(&run, two), [Some("unowned-binary".to_string())]);
+}

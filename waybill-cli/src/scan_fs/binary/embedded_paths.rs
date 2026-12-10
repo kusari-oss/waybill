@@ -84,6 +84,10 @@ pub(crate) struct EmbeddedPathFinding {
     /// A path through a [`BUNDLED_EXCLUSIONS`] tree has no chain. Header paths
     /// neither count nor disqualify.
     pub(crate) sole_tree: Option<Vec<String>>,
+    /// Spec 1714 (FR-011): the one `third-party/sysdeps/linux/<name>`
+    /// directory among the compiled paths (TheRock's own build tree, which
+    /// names the upstream project), lowercase. `None` for none or several.
+    pub(crate) sysdeps_dir: Option<String>,
 }
 
 /// What the extraction matches paths against: the versioned package names
@@ -220,6 +224,16 @@ fn chain_of(dirs: &[&str]) -> Option<Vec<String>> {
     (chain.len() >= 2).then_some(chain)
 }
 
+/// Spec 1714: the `<name>` of a `third-party/sysdeps/linux/<name>/` run in
+/// `dirs` (TheRock's layout, measured: `output/build/third-party/sysdeps/
+/// linux/libnl/source`).
+fn sysdeps_dir_of(dirs: &[&str]) -> Option<String> {
+    dirs.windows(4)
+        .find(|w| w[0] == "third-party" && w[1] == "sysdeps" && w[2] == "linux")
+        .map(|w| w[3].to_ascii_lowercase())
+        .filter(|n| !n.is_empty())
+}
+
 /// Read `region` against `names` alone (no submodule paths).
 #[cfg(test)]
 pub(crate) fn extract(region: &[u8], names: &BTreeSet<String>) -> EmbeddedPathFinding {
@@ -238,6 +252,7 @@ pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFin
     // compiled path had none.
     let mut chains: BTreeSet<Vec<String>> = BTreeSet::new();
     let mut unchained = false;
+    let mut sysdeps_dirs: BTreeSet<String> = BTreeSet::new();
     let mut found = Vec::new();
     for s in region.split(|b| *b == 0) {
         found.clear();
@@ -252,6 +267,7 @@ pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFin
             let parts: Vec<&str> = p.trim_start_matches('/').split('/').collect();
             let dirs = &parts[..parts.len().saturating_sub(1)];
             if kind == Kind::Compiled {
+                sysdeps_dirs.extend(sysdeps_dir_of(dirs));
                 match chain_of(dirs) {
                     Some(c) => {
                         chains.insert(c);
@@ -320,6 +336,9 @@ pub(crate) fn extract_with(region: &[u8], lookup: Lookup<'_>) -> EmbeddedPathFin
     f.header_only = f.packages.is_empty() && !header_names.is_empty();
     if !unchained && chains.len() == 1 {
         f.sole_tree = chains.into_iter().next();
+    }
+    if sysdeps_dirs.len() == 1 {
+        f.sysdeps_dir = sysdeps_dirs.into_iter().next();
     }
     f
 }
@@ -394,6 +413,16 @@ mod tests {
         // A marker with nothing before it, and an excluded tree.
         assert_eq!(sole(&["/third_party/t/a.c"]), None);
         assert_eq!(sole(&["/b/out/third-party/sysdeps/linux/libnl/a.c"]), None);
+    }
+
+    #[test]
+    fn s1714_sysdeps_dir() {
+        let d = |paths: &[&str]| extract(&region(paths), &names(&[])).sysdeps_dir;
+        let b = "/b/output/build/third-party/sysdeps/linux";
+        assert_eq!(d(&[&format!("{b}/libnl/source/lib/a.c"), &format!("{b}/libnl/source/lib/b.c")]), Some("libnl".into()));
+        assert_eq!(d(&[&format!("{b}/libnl/source/a.c"), &format!("{b}/elfutils/build/b.c")]), None, "two");
+        assert_eq!(d(&["/b/src/a.c"]), None, "none");
+        assert_eq!(d(&[&format!("{b}/libnl/include/a.h")]), None, "headers do not count");
     }
 
     #[test]

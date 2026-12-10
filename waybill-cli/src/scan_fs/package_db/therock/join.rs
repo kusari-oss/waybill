@@ -100,6 +100,9 @@ pub(crate) struct Outcome {
     pub(crate) records_sourced: usize,
     pub(crate) binaries_attributed: usize,
     pub(crate) sysdeps_named: usize,
+    /// Spec 1714 (FR-018): each renamed system library named, with the
+    /// upstream components that contain it, for `contain::contain_listed`.
+    pub(crate) sysdeps_owners: Vec<((String, String), Vec<String>)>,
 }
 
 /// Spec 1705: see the module comment. `None` (and nothing changed) without
@@ -202,7 +205,9 @@ pub(crate) fn join(
         }
     }
 
-    out.sysdeps_named = name_sysdeps(entries);
+    let (named, owners) = name_sysdeps(entries, findings);
+    out.sysdeps_named = named;
+    out.sysdeps_owners = owners;
     tracing::info!(
         reader = "therock",
         merged = out.merged,
@@ -214,13 +219,22 @@ pub(crate) fn join(
     Some(out)
 }
 
-/// FR-009: each renamed system library no record lists depends on its
+/// FR-009: each renamed system library no record lists belongs to its
 /// upstream library: the installed records of that name, when the tree has
 /// them and they state one version (the SDK ships `zlib.pc` while its
 /// library is `librocm_sysdeps_z`, which no name match reaches), else a
-/// versionless component of that name (one per name). Returns how many
-/// files were named.
-fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
+/// versionless component of that name (one per name).
+///
+/// Spec 1714: the upstream is the [`SYSDEPS_NAMES`] row for the stem, else
+/// (FR-011) the file's own `third-party/sysdeps/linux/<name>/` build
+/// directory (`EmbeddedPathFinding::sysdeps_dir`). The table wins because its
+/// rows are the tree's record names, which the build directory is not always
+/// (`dw` → `libdw`, built in `elfutils/`). The upstream contains the file
+/// (FR-018), where spec 1705 gave the file a `dependsOn` edge to it. Returns
+/// how many files were named, and each file's owners.
+type SysdepsOwners = Vec<((String, String), Vec<String>)>;
+
+fn name_sysdeps(entries: &mut Vec<PackageDbEntry>, findings: &BTreeMap<String, EmbeddedPathFinding>) -> (usize, SysdepsOwners) {
     let listed: BTreeSet<String> =
         entries.iter().filter(|e| is_record(e)).flat_map(|e| e.extra_source_paths.iter().cloned()).collect();
     let mut by_name: BTreeMap<&str, BTreeSet<(String, String)>> = BTreeMap::new();
@@ -229,8 +243,9 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
     }
     let by_name: BTreeMap<String, BTreeSet<(String, String)>> =
         by_name.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
-    let mut added: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut added: BTreeMap<String, usize> = BTreeMap::new();
     let mut named = 0;
+    let mut owners: SysdepsOwners = Vec::new();
     let mut new_entries: Vec<PackageDbEntry> = Vec::new();
     for e in entries.iter_mut() {
         if !is_file_level(e)
@@ -239,26 +254,29 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
             continue;
         }
         let Some(stem) = sysdeps_stem(&e.source_path) else { continue };
-        let Some(&(_, name)) = SYSDEPS_NAMES.iter().find(|(x, _)| *x == stem) else { continue };
-        if let Some(recs) = by_name.get(name) {
+        let name: String = match SYSDEPS_NAMES.iter().find(|(x, _)| *x == stem) {
+            Some(&(_, name)) => name.to_string(),
+            None => match findings.get(&e.source_path).and_then(|f| f.sysdeps_dir.clone()) {
+                Some(dir) => dir,
+                None => continue,
+            },
+        };
+        let key = (e.purl.as_str().to_string(), e.source_path.clone());
+        if let Some(recs) = by_name.get(&name) {
             let versions: BTreeSet<&str> = recs.iter().map(|(_, v)| v.as_str()).collect();
             if versions.len() == 1 {
-                for (purl, _) in recs {
-                    if !e.depends.contains(purl) {
-                        e.depends.push(purl.clone());
-                    }
-                }
+                owners.push((key, recs.iter().map(|(purl, _)| purl.clone()).collect()));
                 named += 1;
             }
             continue;
         }
-        let at = match added.get(name) {
+        let at = match added.get(&name) {
             Some(&k) => k,
             None => {
-                let Ok(purl) = Purl::new(&format!("pkg:generic/{}", encode_purl_segment(name))) else { continue };
+                let Ok(purl) = Purl::new(&format!("pkg:generic/{}", encode_purl_segment(&name))) else { continue };
                 let mut c = super::entry(
                     purl,
-                    name.to_string(),
+                    name.clone(),
                     String::new(),
                     Path::new(&e.source_path),
                     Vec::new(),
@@ -266,7 +284,7 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
                 );
                 c.sbom_tier = Some("analyzed".to_string());
                 new_entries.push(c);
-                added.insert(name, new_entries.len() - 1);
+                added.insert(name.clone(), new_entries.len() - 1);
                 new_entries.len() - 1
             }
         };
@@ -275,19 +293,77 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>) -> usize {
         if !new_entries[at].extra_source_paths.contains(&path) {
             new_entries[at].extra_source_paths.push(path);
         }
-        if !e.depends.contains(&target) {
-            e.depends.push(target);
-        }
+        owners.push((key, vec![target]));
         named += 1;
     }
     entries.extend(new_entries);
-    named
+    (named, owners)
 }
 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    fn file(stem: &str) -> PackageDbEntry {
+        let path = format!("/r/lib/rocm_sysdeps/lib/librocm_sysdeps_{stem}.so.1");
+        let purl = Purl::new(&format!("pkg:generic/librocm_sysdeps_{stem}.so.1?file-sha256=00")).unwrap();
+        super::super::entry(purl, String::new(), String::new(), Path::new(&path), Vec::new(), BTreeMap::new())
+    }
+
+    fn with_dir(stems_dirs: &[(&str, &str)]) -> BTreeMap<String, EmbeddedPathFinding> {
+        stems_dirs
+            .iter()
+            .map(|(stem, dir)| {
+                let f = EmbeddedPathFinding { sysdeps_dir: Some(dir.to_string()), ..Default::default() };
+                (format!("/r/lib/rocm_sysdeps/lib/librocm_sysdeps_{stem}.so.1"), f)
+            })
+            .collect()
+    }
+
+    fn owner_of(owners: &SysdepsOwners, stem: &str) -> Option<Vec<String>> {
+        owners.iter().find(|((p, _), _)| p.contains(&format!("librocm_sysdeps_{stem}."))).map(|(_, o)| o.clone())
+    }
+
+    /// Spec 1714 FR-011: the table first; the build directory only for a stem
+    /// without a row; neither, nothing. The upstream owns the file (FR-018)
+    /// and no edge is added.
+    #[test]
+    fn s1714_sysdeps_names_table_first_then_build_directory() {
+        let mut entries = vec![file("dw"), file("asm"), file("bz2")];
+        let findings = with_dir(&[("dw", "elfutils"), ("asm", "elfutils")]);
+        let (named, owners) = name_sysdeps(&mut entries, &findings);
+        assert_eq!(named, 2);
+        assert_eq!(owner_of(&owners, "dw"), Some(vec!["pkg:generic/libdw".to_string()]), "the table's name wins");
+        assert_eq!(owner_of(&owners, "asm"), Some(vec!["pkg:generic/elfutils".to_string()]));
+        assert_eq!(owner_of(&owners, "bz2"), None, "no row and no build directory");
+        assert!(entries.iter().all(|e| e.depends.is_empty()), "no edges");
+        let made: Vec<&str> = entries.iter().filter(|e| mechanism(e) == Some(SYSDEPS_MECHANISM)).map(|e| e.name.as_str()).collect();
+        assert_eq!(made, ["libdw", "elfutils"]);
+    }
+
+    /// Records of the upstream's name in one version own the file.
+    #[test]
+    fn s1714_sysdeps_records_own_the_file() {
+        let rec = |v: &str| {
+            let mut e = super::super::entry(
+                Purl::new(&format!("pkg:generic/elfutils@{v}")).unwrap(),
+                "elfutils".into(),
+                v.into(),
+                Path::new("/r/lib/pkgconfig/elfutils.pc"),
+                Vec::new(),
+                BTreeMap::from([("waybill:source-mechanism".to_string(), serde_json::json!("pkg-config"))]),
+            );
+            e.version = v.into();
+            e
+        };
+        let mut entries = vec![file("asm"), rec("0.192")];
+        let (_, owners) = name_sysdeps(&mut entries, &with_dir(&[("asm", "elfutils")]));
+        assert_eq!(owner_of(&owners, "asm"), Some(vec!["pkg:generic/elfutils@0.192".to_string()]));
+        let mut entries = vec![file("asm"), rec("0.192"), rec("0.193")];
+        let (named, owners) = name_sysdeps(&mut entries, &with_dir(&[("asm", "elfutils")]));
+        assert_eq!((named, owners.len()), (0, 0), "two versions: no owner");
+    }
 
     #[test]
     fn s1705_sysdeps_stem_reads_the_rename() {

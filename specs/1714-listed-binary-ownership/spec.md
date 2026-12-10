@@ -102,7 +102,7 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 **Why this priority**: It covers the 11 files spec 1705 left without a row, using the tree's own evidence, and changes nothing the table already names. Some of them US2 may already reach.
 
-**Independent Test**: A synthetic TheRock tree (manifest at the scan root) with `lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture.so` holding source paths under `…/third-party/sysdeps/linux/waybill-fixture-up/`. It depends on a component named `waybill-fixture-up`, as spec 1705 does for a table row.
+**Independent Test**: A synthetic TheRock tree (manifest at the scan root) with `lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture.so` holding source paths under `…/third-party/sysdeps/linux/waybill-fixture-up/`. A component named `waybill-fixture-up` contains it, as one would for a table row (FR-018 applies to spec 1705's sysdeps edge too, T021).
 
 **Acceptance Scenarios**:
 

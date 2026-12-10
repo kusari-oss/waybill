@@ -898,7 +898,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             }
             // Spec 1705 (#1541): TheRock's manifest, joined to the binaries
             // and records above. Nothing happens without the manifest.
-            package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
+            let therock = package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
             installed_library_coverage = coverage.map(|c| c.wire());
             // Spec 1705 (#1820): a bundled tree joins a same-named record
             // only when the record lists the binary it is compiled into.
@@ -924,6 +924,11 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                     already_owned = vendored.already_owned,
                     "vendored-tree builds (spec 1714)"
                 );
+            }
+            // Spec 1714 (FR-011, FR-018): TheRock's renamed system libraries
+            // are contained in their upstream, not linked to it by an edge.
+            for (key, owners) in therock.map(|o| o.sysdeps_owners).unwrap_or_default() {
+                file_owners.entry(key).or_insert(owners);
             }
             // Spec 1714 (#1914) FR-002, FR-018: a binary its owners name is
             // contained in them: the components listing it (C227) and the

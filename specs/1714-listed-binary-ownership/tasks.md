@@ -164,12 +164,12 @@
 **Goal**: renamed sysdeps libraries are named from `third-party/sysdeps/linux/<name>/`; the table is the fallback.
 **Independent test**: `sysdeps_paths` against `contracts/sysdeps-naming.md`.
 
-- [ ] T021 [US4] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `sysdeps_dir: Option<String>`: the unique `third-party/sysdeps/linux/<name>` directory among the compiled paths (unit tests: one, two, none).
+- [x] T021 [US4] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `sysdeps_dir: Option<String>`: the unique `third-party/sysdeps/linux/<name>` directory among the compiled paths (unit tests: one, two, none).
   - In `waybill-cli/src/scan_fs/package_db/therock/join.rs::name_sysdeps`, use `SYSDEPS_NAMES` first, and the finding's `sysdeps_dir` only for a stem without a row (FR-011; `dw` stays `libdw` though built in `elfutils/`). Unit test: a row's stem with a conflicting `sysdeps_dir` keeps the table's name.
   - FR-012: T003 measured no dropped row (identical documents), so the stem read is left as it is.
   - The upstream contains the renamed file (records of the upstream name in one version, else the versionless component) instead of the file depending on it, as FR-018 does for spec 1705's other edge. Route it through `contain_listed`'s owners map.
   - `join` already receives `findings`.
-- [ ] T022 [US4] Assertions for US4's scenarios 1–3. Run the full nextest; regenerate the predicted suites (`tests/rocm_versions_graph.rs`) with a normalised check.
+- [x] T022 [US4] Assertions for US4's scenarios 1–3. Run the full nextest; regenerate the predicted suites (`tests/rocm_versions_graph.rs`) with a normalised check.
 
 ## Phase 7: Polish & cross-cutting
 

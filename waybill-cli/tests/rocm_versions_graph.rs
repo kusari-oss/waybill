@@ -701,7 +701,8 @@ fn s1705_us2_an_unreached_renamed_library_is_named_without_a_version() {
     assert!(z[0].get("version").is_none(), "no artifact states a version: {}", z[0]);
     assert_eq!(property(z[0], "waybill:source-mechanism"), Some("therock-sysdeps"));
     assert!(z[0].get("cpe").is_none(), "no CPE without a version");
-    assert!(has_edge(&run, "librocm_sysdeps_z.so.1", "zlib"));
+    // Spec 1714 (FR-018): the upstream contains the file; it had an edge.
+    assert!(contains(&run, "zlib", "librocm_sysdeps_z.so.1"));
     assert!(has_edge(&run, "waybill-fixture-zip", "librocm_sysdeps_z.so.1"));
     assert!(cdx_component(&run, "pkg:generic/bzip2").is_empty() && cdx_component(&run, "pkg:generic/bz2").is_empty());
 }
@@ -841,5 +842,6 @@ fn s1705_us2_a_renamed_library_reaches_its_record_by_upstream_name() {
     let z = cdx_component(&run, "pkg:generic/zlib");
     assert_eq!(z.len(), 1, "the record alone: {z:?}");
     assert_eq!(z[0]["version"], "1.3.2");
-    assert!(has_edge(&run, "librocm_sysdeps_z.so.1.3.2", "zlib"));
+    // Spec 1714 (FR-018): the record contains the file; it had an edge.
+    assert!(contains(&run, "zlib", "librocm_sysdeps_z.so.1.3.2"));
 }
