@@ -1,9 +1,14 @@
 version: 2
 updates:
+  # Actions are SHA-pinned. A new release is not proposed until it is
+  # 7 days old, which leaves time for a compromised release to be found
+  # and pulled; security updates are not subject to `cooldown`.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci"
 
