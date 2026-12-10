@@ -66,7 +66,7 @@
 
 ## Phase 2: Foundational (the reading; no document may change)
 
-- [ ] T005 [P] Create `waybill-cli/src/scan_fs/binary/file_names.rs` (`contracts/naming-rule.md`, binary tier):
+- [x] T005 [P] Create `waybill-cli/src/scan_fs/binary/file_names.rs` (`contracts/naming-rule.md`, binary tier):
   - `Strength { Whole, PathSegment }`;
   - `named(region: &[u8], tree_names: &HashSet<String>, own_name: &str) -> BTreeMap<String, Strength>`;
   - the constants `NAMES_FILES_KEY = "waybill:names-files"` and `COMPILED_SOURCE_DIRS_KEY = "waybill:compiled-source-dirs"`.
@@ -81,20 +81,20 @@
   - the binary's own name dropped;
   - a name found both ways keeps `Whole`;
   - a name not in `tree_names` dropped.
-- [ ] T006 [P] In `waybill-cli/src/scan_fs/binary/discover.rs`, collect `Discovered.tree_names: HashSet<String>`: the base name of every regular file the walk visits after the claimed-path skip. Unit test on a tempdir.
-- [ ] T007 [P] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `compiled_source_dirs: BTreeSet<String>` to `EmbeddedPathFinding`: the directory segments of every compiled, non-toolchain source path, de-duplicated. Unit tests: compiled paths give their segments; header and toolchain paths give none; a file name is never a segment.
-- [ ] T008 In `waybill-cli/src/scan_fs/binary/mod.rs`, beside spec 1706's `EVIDENCE_KEY` insertion, call `file_names::named` on `scan.string_region` against `tree_names`. When the result is non-empty, insert `NAMES_FILES_KEY` (an object of name to `"W"`/`"P"`) and `COMPILED_SOURCE_DIRS_KEY` (a sorted array from the binary's finding, empty when none).
+- [x] T006 [P] In `waybill-cli/src/scan_fs/binary/discover.rs`, collect `Discovered.tree_names: HashSet<String>`: the base name of every regular file the walk visits after the claimed-path skip. Unit test on a tempdir.
+- [x] T007 [P] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `compiled_source_dirs: BTreeSet<String>` to `EmbeddedPathFinding`: the directory segments of every compiled, non-toolchain source path, de-duplicated. Unit tests: compiled paths give their segments; header and toolchain paths give none; a file name is never a segment.
+- [x] T008 In `waybill-cli/src/scan_fs/binary/mod.rs`, beside spec 1706's `EVIDENCE_KEY` insertion, call `file_names::named` on `scan.string_region` against `tree_names`. When the result is non-empty, insert `NAMES_FILES_KEY` (an object of name to `"W"`/`"P"`) and `COMPILED_SOURCE_DIRS_KEY` (a sorted array from the binary's finding, empty when none).
   - **Thread** `tree_names` from `discover_binaries` to that loop.
   - **Internal keys:** add both to `waybill-cli/src/generate/root_selector.rs::is_internal_emission_key`, and extend its unit test.
   - **Cover every path:** check each place a file-level binary component is built (ELF/Mach-O/PE, copies folded by spec 1709, aliases), so a folded copy keeps the annotations.
-- [ ] T009 Commit the probe as the `#[ignore]` test `s1715_probe` in `waybill-cli/src/scan_fs/binary/probe_1715.rs`, registered with `#[cfg(test)] mod probe_1715;` in `binary/mod.rs` (R12).
+- [x] T009 Commit the probe as the `#[ignore]` test `s1715_probe` in `waybill-cli/src/scan_fs/binary/probe_1715.rs`, registered with `#[cfg(test)] mod probe_1715;` in `binary/mod.rs` (R12).
   - **Inputs:** `S1715_ROOT`, `S1715_ALL` (every binary path, for the tree's names), `S1715_PROGRAMS` and `S1715_OUT`.
   - **Per program:** it calls `scan::scan_binary`, `file_names::named` and `embedded_paths::extract`, and writes `program\tnamed\tsegs`, the format `measurements/predict_reach.py` reads (`name:W` or `name:P`, comma-separated). Add a fourth column, `needed`, with `BinaryScan::imports`.
   - **Run it** over `inputs.jq`'s test and runtime lists (`quickstart.md`), then `predict_reach.py`.
   - **Record** in `measurements/probe.md`. It must reproduce research: 330 files reached (58 catch_tests, 270 rocrtst, 2 already scoped), 0 held, 30 not named. Any difference is explained before T011.
   - **FR-002's count:** the names a test-scoped program names (W or P) that match more than one file in the tree, from this run (research: 10 on the SDK, the rocrtst kernels at 27 each and `gpuReadWrite_kernels.hsaco` at 51). Corpus: 0, as no corpus target has a test-scoped binary (R10).
-- [ ] T010 Run the full `cargo nextest run --workspace --no-fail-fast --color never`. Every baseline must be byte-identical, including T004's: the reading writes only internal keys. Scan the SDK with this build and compare it with T001, masking serial, timestamp and version. It must be identical, which proves that no internal key leaked.
-- [ ] T011 Write `specs/1715-test-payload-scope/measurements/predictions.md` before any rule exists:
+- [x] T010 Run the full `cargo nextest run --workspace --no-fail-fast --color never`. Every baseline must be byte-identical, including T004's: the reading writes only internal keys. Scan the SDK with this build and compare it with T001, masking serial, timestamp and version. It must be identical, which proves that no internal key leaked.
+- [x] T011 Write `specs/1715-test-payload-scope/measurements/predictions.md` before any rule exists:
   - **SC-001, SC-002:** commit `predict_reach.py`'s per-file output as `measurements/predicted-reach.tsv` (file, arm, namer). Map it to components: 58 catch_tests and 246 rocrtst PURLs.
   - **FR-007:** the 30 `not-named` paths.
   - **SC-004:** the 68 sample and example components, and the 14 installed-library records with a sample path, which stay runtime (R7).
@@ -176,7 +176,7 @@
 **Goal**: SC-003. The cause is recorded, with no rule (FR-009 as amended).
 **Independent test**: the probe's `needed` and `named` columns for the three `rdctst_tests` files.
 
-- [ ] T018 [US2] Run `s1715_probe` over `share/rdc/rdctst_tests/{rdctst,libgtest.so.1.14.0,libgtest_main.so.1.14.0}`. Record in `measurements/rdctst.md`:
+- [x] T018 [US2] Run `s1715_probe` over `share/rdc/rdctst_tests/{rdctst,libgtest.so.1.14.0,libgtest_main.so.1.14.0}`. Record in `measurements/rdctst.md`:
   - `DT_NEEDED`, `RUNPATH` and names;
   - research R4's claims, each held or failed.
 - [ ] T019 [US2] Add a tree `unlinked_neighbour` to `waybill-cli/tests/test_payload_scope.rs`: a test program and a library beside it that it neither links nor names. Assert the library stays runtime in three formats. It guards against a directory rule reaching it later.

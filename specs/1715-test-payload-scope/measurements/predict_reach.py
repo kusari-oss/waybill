@@ -32,7 +32,7 @@ for p in (l.strip() for l in open(all_txt)):
 def load(f):
     d = {}
     for line in list(open(f))[1:]:
-        prog, named, segs = line.rstrip("\n").split("\t")
+        prog, named, segs = line.rstrip("\n").split("\t")[:3]
         if named == "NOSCAN":
             continue
         names = [n for n, k in (x.rsplit(":", 1) for x in named.split(",") if x) if k in ("W", "P")]
