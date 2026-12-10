@@ -181,7 +181,7 @@ A consumer reading waybill's format mapping can see:
 
 **General**
 
-- **FR-016**: Output MUST be byte-identical for a tree with none of these inputs: no licence-bearing `share/doc/<name>/` directory, no Homebrew formula source, no TheRock manifest at the scan root.
+- **FR-016**: Output MUST be byte-identical for a tree with none of these inputs: no licence-bearing `share/doc/<name>/` directory, no Homebrew formula source, no TheRock manifest at the scan root. **Except** the records that list catalogers, which name the new reader as they name every reader (corrected at T028). C255 records it as `input-unavailable` when a claiming OS reader is lost, and the graph-completeness reason lists it, because it reads OS claims (FR-010). C256's `ran` list names it when the operator selects catalogers. This is spec 1699's rule for the binary tier, applied to a second reader of claims.
 - **FR-019** (added at T023): spec 1269's transitive scope propagation MUST NOT give a non-runtime scope to a package that a runtime file component depends on (spec 1705's file-to-package edges, or a binary's link to a library). A package whose files ship is not development or test, whatever path a root takes to it. A test program's file grants no such protection.
 - **FR-017**: No new Cargo dependency. The `spdx` crate's `text` feature stays off.
 - **FR-018**: Every count in the success criteria MUST be predicted before the measuring run, and recorded with its method.

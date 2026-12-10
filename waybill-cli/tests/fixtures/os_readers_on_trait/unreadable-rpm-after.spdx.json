@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"rpm\\\",\\\"file\\\":\\\"var/lib/rpm/rpmdb.sqlite\\\",\\\"reason\\\":\\\"unreadable-input\\\"}]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"rpm\\\",\\\"file\\\":\\\"var/lib/rpm/rpmdb.sqlite\\\",\\\"reason\\\":\\\"unreadable-input\\\"}]\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -35,7 +35,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-failed: rpm; cataloger-input-unavailable: binary, go_binary, maven\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-failed: rpm; cataloger-input-unavailable: binary, go_binary, licence_files, maven\"}"
     },
     {
       "annotationDate": "<masked>",

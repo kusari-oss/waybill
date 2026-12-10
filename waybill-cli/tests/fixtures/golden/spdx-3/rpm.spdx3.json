@@ -69,7 +69,7 @@
       "annotationType": "other",
       "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5/anno-A7P6QUN7D5YUFXD6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"rpm\\\",\\\"file\\\":\\\"var/lib/rpm/Packages\\\",\\\"reason\\\":\\\"unsupported-database-format\\\"}]\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"rpm\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"rpm\\\",\\\"file\\\":\\\"var/lib/rpm/Packages\\\",\\\"reason\\\":\\\"unsupported-database-format\\\"}]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5",
       "type": "Annotation"
     },
@@ -133,7 +133,7 @@
       "annotationType": "other",
       "creationInfo": "_:creation-info",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5/anno-MVSJNKJPCFZTHVYE",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-input-unsupported: rpm; cataloger-input-unavailable: binary, go_binary, maven\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-input-unsupported: rpm; cataloger-input-unavailable: binary, go_binary, licence_files, maven\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-AKRVBNFKANJWPKYTB5BB7SJ5",
       "type": "Annotation"
     },

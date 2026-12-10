@@ -27,6 +27,7 @@ Baselines were saved at the base `2fce5c36` with only the test file added (`test
 ## Repository-wide
 
 - **Committed baselines:** 0 change outside this spec's directory (R11: no fixture has a `share/doc` file, a `.brew/*.rb` or a TheRock manifest at its scan root). Spec 1705's `rocm_versions_graph` and `llvm_runtime_ownership` are unchanged.
+  - **Failed (T028): 51 files in 19 scans changed outside this spec.** The new reader reads OS claims, so it is listed wherever the readers of claims are: C255 and the graph-completeness reason when a claiming reader is lost, and C256's `ran` list under a selection. I did not predict this. `goldens.md` has the list and the check.
 - **Corpus:** 0 goldens change. `image-postgres16`'s 142 `usr/share/doc` licence files are all claimed after resolving symlinks (`base.md` T003). No other target has these inputs, and every target names its root.
 
 ## SDK (`attribution_predicted.txt`)

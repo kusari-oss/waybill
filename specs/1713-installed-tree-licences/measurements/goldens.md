@@ -49,3 +49,23 @@ This spec's baselines were regenerated after US1 and compared with the base copi
 **`therock_root.named`:** the operator's root; `rocm` is a library with `waybill:demoted-from-main-module` and keeps its `vcs` reference and dependency.
 
 **Byte-identical:** `therock_nested`, and spec 1705's `rocm_versions_graph` and `llvm_runtime_ownership` baselines (their manifests are below the scan root).
+
+## Outside this spec (T028): a failed prediction
+
+The full gate failed 18 tests in 6 suites. The new cataloger reads OS claims (FR-010), so it is listed wherever spec 1699 lists the binary tier:
+- **C255:** a scan that loses a claiming reader records `{"cataloger":"licence_files","input":"<reader>","reason":"input-unavailable"}`.
+- **Graph completeness:** the reason's `cataloger-input-unavailable` list names it.
+- **C256:** a scan with `--catalogers` lists it under `ran`.
+
+I predicted no change outside this spec's directory. FR-016 is corrected to state the exception.
+
+Regenerated: 51 files in 19 scans.
+
+| Suite | Scans |
+|---|---|
+| `binary_tier_cataloger` | `lost-claimer`, `lost-claimer-no-binary`, `lost-claimer-no-binary-scan-all` |
+| `cataloger_pass_hooks` | `cmake-deselect-cmake`, `dedup-deselect-ipk_file`, `dedup-deselect-opkg`, `go-deselect-go_binary`, `go-deselect-golang` |
+| `os_readers_on_trait` | `berkeley-rpm-after`, `unreadable-apk-after`, `unreadable-dpkg-after`, `unreadable-dpkg-alone-after`, `unreadable-dpkg-no-go-after`, `unreadable-dpkg-project-after`, `unreadable-opkg-after`, `unreadable-rpm-after` |
+| format goldens | `rpm` in CycloneDX, SPDX 2.3 and SPDX 3 |
+
+**Checked:** each of the 51 files equals the committed one once `licence_files` is removed from C255 records, from reason lists and from `ran` lists. Two tests' hand-written expectations gain the entry (`os_readers_on_trait::lost`, `binary_tier_cataloger`). The binary tier test also asserts the new record directly.

@@ -798,13 +798,14 @@ fn record(cataloger: &str, reason: &str, file: Option<&str>, input: Option<&str>
 }
 
 /// The reader's own record, and one for each reader of claimed paths that
-/// ran without its claims: the two package readers and, since spec 1699,
-/// the binary tier.
+/// ran without its claims: the two package readers, since spec 1699 the
+/// binary tier, and since spec 1713 the licence-file reader.
 fn lost(cataloger: &str, reason: &str, file: &str) -> Vec<Value> {
     let mut all = vec![
         record(cataloger, reason, Some(file), None),
         record("binary", "input-unavailable", None, Some(cataloger)),
         record("go_binary", "input-unavailable", None, Some(cataloger)),
+        record("licence_files", "input-unavailable", None, Some(cataloger)),
         record("maven", "input-unavailable", None, Some(cataloger)),
     ];
     // C255 is ordered by cataloger.
@@ -879,7 +880,7 @@ fn assert_unknown_naming(run: &Run, failed: &str) {
     let (value, reason) = completeness(run);
     assert_eq!(value, "unknown", "{reason}");
     assert!(reason.contains(&format!("cataloger-failed: {failed}")), "{reason}");
-    assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, maven"), "{reason}");
+    assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, licence_files, maven"), "{reason}");
 }
 
 /// P1: an unreadable dpkg status file, a jar and a Go binary.
@@ -919,6 +920,7 @@ fn the_readers_of_claims_are_recorded_whatever_the_tree_holds() {
             // the binary tier.
             record("binary", "input-unavailable", None, Some("dpkg")),
             record("dpkg", "unreadable-input", Some("var/lib/dpkg/status"), None),
+            record("licence_files", "input-unavailable", None, Some("dpkg")),
             record("maven", "input-unavailable", None, Some("dpkg")),
         ]
     );
@@ -969,7 +971,7 @@ fn a_berkeley_db_rpm_database_is_a_known_gap() {
     assert_eq!(value, "unknown", "{reason}");
     assert!(reason.contains("cataloger-input-unsupported: rpm"), "{reason}");
     assert!(!reason.contains("cataloger-failed"), "{reason}");
-    assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, maven"), "{reason}");
+    assert!(reason.contains("cataloger-input-unavailable: binary, go_binary, licence_files, maven"), "{reason}");
 }
 
 /// P9: the root is inferred, and what the scan lost could be anywhere
