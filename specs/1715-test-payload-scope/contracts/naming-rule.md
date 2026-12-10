@@ -47,18 +47,24 @@ A held target is never scoped. When FR-001 would otherwise have reached it, it i
 ## Closure (FR-005)
 
 ```text
-closure(namers: set, scope, rule):
+closure(namers0, scope, rule):
+  blocked = {}
   loop
-    reached = targets reached by a namer, not yet scoped
-    held    = targets reached, or depended on, by a component that stays runtime
-              (runtime = no non-runtime scope, and not in reached)
-    new     = reached − held
-    if new is empty: stop
-    scope each new component with (scope, rule)
-    namers += new components carrying names
+    S = every target reachable from namers0 through names, never entering a
+        blocked target; a target in S that carries names is a namer too
+        (the all-paths and all-copies rules apply to entry into S)
+    R = components that stay runtime: no non-runtime scope, and not in S
+    H = targets in S that a member of R reaches, or depends on
+    if H is empty: stop
+    blocked += H          (recorded in kept-runtime with the evidence)
+  scope every member of S with (scope, rule)
 ```
 
-It terminates because the scoped set only grows and is bounded. A target with two namers of different scopes, in one closure, takes Test.
+**Why runtime evidence comes only from outside `S`.** A helper cycle (A names B, B names A) must not hold itself. Checking evidence round by round would see B as runtime when A is first reached, and stop with nothing scoped (found while writing the test trees, T003).
+
+**Termination.** `blocked` only grows and `S` only shrinks, so the loop ends. A cycle with a member that stays runtime outside `S` is held whole: that member holds the file it names, which then holds the next.
+
+When two namers of different scopes reach one target in a single closure, it takes Test.
 
 ## Order inside `test_scope::apply`
 

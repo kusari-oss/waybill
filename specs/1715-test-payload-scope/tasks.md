@@ -17,16 +17,16 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base binary at `7c14accc` as `target/release/waybill-base-1715`, after confirming that `git diff --stat 7c14accc HEAD -- waybill-cli/src waybill-common` is empty. Scan the SDK in three formats without `--root-name`, and write `specs/1715-test-payload-scope/measurements/base.md`:
+- [x] T001 Build the base binary at `7c14accc` as `target/release/waybill-base-1715`, after confirming that `git diff --stat 7c14accc HEAD -- waybill-cli/src waybill-common` is empty. Scan the SDK in three formats without `--root-name`, and write `specs/1715-test-payload-scope/measurements/base.md`:
   - sizes per format;
   - the C226 value, and the count of each C62 value on file components;
   - the runtime file components in `share/hip/catch_tests` (expect 61), `share/rocrtst` (expect 273), `libexec/hipblaslt-samples` (41) and `share/rocprofiler-systems/examples` (27);
   - `measurements/inputs.jq`'s three counts (expect 3,012, 654, 1,014).
-- [ ] T002 Create `waybill-cli/tests/test_payload_scope.rs`:
+- [x] T002 Create `waybill-cli/tests/test_payload_scope.rs`:
   - a three-format scan harness using `common::installed_lib` (`scan`, `Docs`, `row_all_formats`, `doc_field_all_formats`);
   - baselines in `waybill-cli/tests/fixtures/test_payload_scope/`;
   - `WAYBILL_UPDATE_TEST_PAYLOAD_SCOPE` to regenerate.
-- [ ] T003 Add these trees to `waybill-cli/tests/test_payload_scope.rs`. Every one is recognised (a `.pc` file plus its library), except where stated.
+- [x] T003 Add these trees to `waybill-cli/tests/test_payload_scope.rs`. Every one is recognised (a `.pc` file plus its library), except where stated.
   - **`named_same_dir`:** `share/waybill-fixture-x/fixture_tests/` holds a test program, test-scoped by an installed CTest declaration. Its `.rodata` holds, as separate strings:
     - `waybill-fixture-helper`, a whole string naming a program beside it;
     - `./waybill-fixture-kernel.code`, a path naming a code object beside it;
@@ -62,7 +62,7 @@
     - a program in `share/waybill-fixture-x/Examples/` (case-insensitive) whose `.rodata` names a code object beside it (`named-by-example`).
   - **`examples_unrecognised`:** the same `examples/` directory in a tree with no `.pc` file: unchanged.
   - **`no_inputs`:** a recognised tree with a test program naming nothing. Its C226 must stay byte-identical (FR-010).
-- [ ] T004 Save every tree's baselines **before any production change**, at `7c14accc` with only the test file added. Regenerate twice and confirm the results are identical (determinism). Copy them outside the repository for later comparison.
+- [x] T004 Save every tree's baselines **before any production change**, at `7c14accc` with only the test file added. Regenerate twice and confirm the results are identical (determinism). Copy them outside the repository for later comparison.
 
 ## Phase 2: Foundational (the reading; no document may change)
 

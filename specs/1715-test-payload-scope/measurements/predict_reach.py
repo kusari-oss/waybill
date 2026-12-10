@@ -59,24 +59,37 @@ def reach(prog):
                     got[t] = "source-segment:" + ",".join(sorted(hit))
     return got
 
-scoped, why, cand = set(test), {}, {}
-while True:
-    cand = {}
-    for p in scoped:
-        for t, how in reach(p).items():
-            if t not in scoped:
-                cand.setdefault(t, (how, p))
-    held = {}
-    for p in set(runtime) - scoped:
-        for t in reach(p):
-            held.setdefault(t, p)
-    new = {t: v for t, v in cand.items() if t not in held}
-    if not new:
-        break
-    why.update(new)
-    scoped |= set(new)
+def reach_from(namers, blocked):
+    """Everything the namers reach, never entering a blocked file."""
+    got, frontier = {}, list(namers)
+    while frontier:
+        nxt = []
+        for p in frontier:
+            for t, how in reach(p).items():
+                if t in namers or t in got or t in blocked:
+                    continue
+                got[t] = (how, p)
+                nxt.append(t)
+        frontier = nxt
+    return got
 
-blocked = {t: held[t] for t in cand}
+# Runtime evidence counts only from files that stay runtime whatever happens,
+# so a helper cycle is not held by its own members (contracts/naming-rule.md).
+blocked, held = set(), {}
+while True:
+    why = reach_from(set(test), blocked)
+    stays_runtime = set(runtime) - set(why)
+    new_held = {}
+    for r in stays_runtime:
+        for t in reach(r):
+            if t in why:
+                new_held.setdefault(t, r)
+    if not new_held:
+        break
+    held.update(new_held)
+    blocked |= set(new_held)
+scoped = set(test) | set(why)
+blocked = held
 dirs = {os.path.dirname(t) for t in why}
 all_paths = {p for s in by_name.values() for p in s}
 not_named = sorted(p for p in all_paths if os.path.dirname(p) in dirs and p not in scoped)
