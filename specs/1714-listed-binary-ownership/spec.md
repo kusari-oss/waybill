@@ -106,7 +106,7 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 ### Edge Cases
 
-- A binary listed by two components (a package and a submodule, or two packages): both contain it in SPDX. In CycloneDX, which nests a component in one place, it nests under one lister, chosen deterministically (FR-002), and the other containment is recorded.
+- A binary listed by two components (a package and a submodule, or two packages): both contain it. SPDX has one package with two `CONTAINS`; CycloneDX nests a copy under each lister, as spec 1536 does (FR-002).
 - A binary listed by a package and also linked by an edge: unchanged; it is not an orphan.
 - A `.pc` file's `-L` naming a directory outside the scan root: no file is attributed there.
 - `-l` with a name containing pkg-config variables: resolved before matching. Undefined variables attribute nothing.
@@ -122,13 +122,12 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 - **FR-001**: A binary file component that any component lists in C227 MUST NOT carry `waybill:orphan-reason` `unowned-binary`, in any format.
 - **FR-002**: A listed binary MUST be contained in its lister: SPDX 2.3 `CONTAINS` from the lister, SPDX 3 `contains`, and in CycloneDX the file component nested under the lister. Reachability, and so orphan classification, MUST follow containment as it follows a dependency, so a binary contained in a reachable component is not an orphan.
-  - A binary with several listers is contained in each in SPDX.
-  - In CycloneDX it nests under one lister, chosen by a stated deterministic rule; the other containments are recorded as the Principle V audit (FR-003) decides.
+  - A binary with several listers (1 of 805 on the SDK) is contained in each: one SPDX package that each lister `CONTAINS`, and in CycloneDX a copy nested under each lister. This is spec 1536's precedent (research R1).
   - C227 stays: it records the evidence, and containment states the fact.
 - **FR-003**: Before any `waybill:*` row is added for FR-002, the CycloneDX 1.6/1.7 and SPDX 2.3/3.0.1 constructs for "a package ships this file" MUST be audited and recorded (Principle V).
 - **FR-004**: A pkg-config record MUST attribute each file its `Libs:` `-l<x>` names: `lib<x>.so`, `lib<x>.so.*` or `lib<x>.a`. The file must be found in a directory the same line's `-L` gives. `-L` and the file's variables are resolved as pkg-config resolves them, including `${pcfiledir}` and variables defined through other variables.
 - **FR-005**: `Libs.private`, `Requires` and `-l` names whose file is not in the scanned tree MUST attribute nothing, and MUST create no component and no edge.
-- **FR-006**: A file attributed under FR-004 MUST be attributed as a file named by the record's name or an exported target is today, so spec 1705's file → package edge rule applies unchanged.
+- **FR-006**: A file attributed under FR-004 MUST be attributed as a file named by the record's name or an exported target is today, so spec 1705's file → package edge rule applies unchanged. FR-004's match applies whatever the file's binary role: on the SDK, `libcap.so` is an executable shared object, typed application, and `libcap.a` is a static library, both skipped by today's shared-library-only record-name match (research R4). Record-name matching keeps its role filter.
 - **FR-007**: A shipped binary MUST be treated as a build of a vendored tree when all of the following hold:
   - every compiled-source path in its read-only data lies in one vendored tree, the innermost per spec 1687;
   - it has at least one such path;
@@ -138,6 +137,7 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
   - Several builds of one tree share one tree component.
   - A tree's version is read only where the tree states it; otherwise it is versionless with `waybill:version-absence`.
 - **FR-009**: Vendored-tree attribution MUST NOT use the directory the file is installed in or its file name.
+- **FR-009a**: A vendored-tree build MUST NOT also contain a nested component for a tree on its own chain, because that would form a containment cycle. Spec 1534 nests such children today: `dyninst` inside each Dyninst library, and `gotcha` and `timemory` inside `libgotcha.so` (research R5). Nested trees form a chain: `gotcha` is contained in a `timemory` tree component, which is contained in `rocprofiler-systems`.
 - **FR-010**: FR-007 MUST apply to every vendored marker spec 1687 knows (`external`, `third_party`, `third-party`, `3rdparty`, `_deps`), under the same condition that every compiled-source path lies in one innermost tree.
 - **FR-011**: For a renamed TheRock sysdeps library no record lists, the upstream name MUST come from the `third-party/sysdeps/linux/<name>/` directory in its own compiled-source paths, when those paths name exactly one such directory. Spec 1705's table applies only to files without such paths. The rest of spec 1705's rule is unchanged (records of that name in one version, else a versionless component).
 - **FR-012**: The sysdeps stem MUST be read from the component's renamed file (any source path matching `librocm_sysdeps_*`), not only its first source path. This applies if measurement shows today's read drops a row; otherwise it is recorded as checked and left.
@@ -145,7 +145,7 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 - **FR-014**: Output MUST be byte-identical for a tree with none of these inputs.
 - **FR-015**: Every count in the success criteria MUST be predicted before the measuring run, with its method, and the probe that measures the reader's findings MUST be committed with the spec.
 - **FR-016**: No new Cargo dependency.
-- **FR-017**: A component unreachable only because the component containing it is unreachable MUST NOT carry `unowned-binary`. Its reason MUST name that it is contained in an orphan. A tree component whose vendoring project has no installed record MUST carry a reason saying so. Both are new reason codes (C105 gains them), and invariant I7 holds.
+- **FR-017**: A component unreachable only because the component containing it is unreachable MUST NOT carry `unowned-binary`. Its reason MUST name that it is contained in an orphan. A tree component whose vendoring project has no installed record MUST carry a reason saying so. Both are new values of C45 `waybill:orphan-reason`, and invariant I7 holds (research R3).
 
 ### Key Entities
 
@@ -161,7 +161,7 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 - **SC-001 (SDK, US1)**: 0 binaries that a component lists carry `unowned-binary`, from 1,432. Each is contained in its lister in all three formats. The `unowned-binary` total drops by exactly that number. How many become reachable, and how many become orphans contained in an orphan, is predicted per lister before the run.
 - **SC-002 (SDK, US2)**: The files that the tree's `.pc` link names reach are attributed to their records, at most 11, the exact list predicted with the real resolver before the run. Each gets an edge when its record states one version.
-- **SC-003 (SDK, US3)**: The 11 vendored-tree builds (10 Dyninst libraries and `libgotcha.so`) are contained in a `dyninst` or `gotcha` tree component. `rocprofiler-systems`'s record contains the `dyninst` component. For `gotcha` (`…/external/timemory/external/gotcha/`), FR-008 makes the vendoring project `timemory`, itself a vendored tree with no installed record. Whether `gotcha` is then contained in a `timemory` tree component, or carries FR-017's no-record reason, is decided in the plan and predicted before the run. libpfm, TBB and libunwind, which carry no paths, are not attributed.
+- **SC-003 (SDK, US3)**: The 11 vendored-tree builds (10 Dyninst libraries and `libgotcha.so`) are contained in a `dyninst` or `gotcha` tree component. `rocprofiler-systems`'s record contains the `dyninst` component. For `gotcha` (`…/external/timemory/external/gotcha/`), the chain is `gotcha` ⊂ `timemory` ⊂ `rocprofiler-systems` (FR-009a, research R5). libpfm, TBB and libunwind, which carry no paths, are not attributed.
 - **SC-004 (SDK, US4)**: The sysdeps libraries named from their build paths are predicted by name before the run. `sysdeps_named` is reported against today's 2. No library named by the table today changes its name.
 - **SC-005 (SDK)**: Unowned runtime host binaries go from 179 to a predicted N, per group in `measurements/base.md`. `lib/llvm`'s 37, the payload groups and the no-evidence list are unchanged.
 - **SC-006 (no regression)**: No other component changes on the SDK, checked with a normalised diff that accounts for CycloneDX nesting (a nested component compared by `bom-ref`). The corpus goldens change only where a target has listed binaries today, or a build that lies wholly in one vendored tree, predicted per target before the run. All other committed baselines are byte-identical, unless a change is predicted with its cause.

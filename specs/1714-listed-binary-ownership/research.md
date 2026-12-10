@@ -1,0 +1,100 @@
+# Research: listed binaries are contained, and more unowned binaries get their owner
+
+All measurements are on the SDK scan described in `measurements/base.md` (production code of `main` `47599362`). Code references are to `main` at `b677be48`.
+
+## R1. Containment already exists, so FR-002 sets a parent
+
+**Measured in code:**
+- `ResolvedComponent.parent_purl` (`waybill-common/src/resolution.rs`) is the existing containment field:
+  - the CycloneDX builder nests a component under its parent, with a composite `bom-ref` `<child>#<parent>`, recursively (`builder.rs`, test `three_level_chain_nests_recursively_with_ancestor_chain_bom_refs`);
+  - SPDX emits one package per PURL, and each container `CONTAINS` it (`spdx/packages.rs`, spec 1536 V4);
+  - `dependencies.rs` maps edges that name a nested component's PURL to its nested `bom-ref`.
+- Reachability follows containment: `graph_completeness::add_containment_edges` (spec 1541, FR-003) gives each container an edge to its child's node key. A nested component under a reachable container is reachable.
+- Spec 1536 (`binary/owned.rs::attach`) set `parent_purl` for pip-owned binaries. It also added a package → binary dependency edge, because it predates spec 1541's containment edges.
+
+**Decision.** For each binary file component that a component lists in C227, set `parent_purl` to the lister's PURL. There is no package → binary dependency edge, because containment already makes the binary reachable. The pass runs after `therock::join::join`, `installed_lib::resolve::join_bundled` and `owned::attach` (`scan_fs/mod.rs:901`, `:905`, `:909`), when the listings are final, and after the vendored-tree pass (R5), which adds listings of its own (order in R8).
+
+**Several listers.** 1 of the 805 listed binaries on the SDK has two listers. Spec 1536's precedent is a copy of the binary under each container in CycloneDX, and one SPDX package that each container `CONTAINS`. That is followed here, and FR-002 is amended to match: "nests under each lister, as spec 1536".
+
+**Alternatives.** A new orphan reason with the graph unchanged was rejected at clarify. A package → binary `dependsOn` edge was rejected: it states a dependency that does not exist, and containment is the native construct (Principle V).
+
+## R2. FR-003 audit: the native constructs
+
+- **SPDX 2.3:** `CONTAINS` / `CONTAINED_BY` relationships (spec §11) are the defined "A contains B" construct, already emitted for nested components.
+- **SPDX 3.0.1:** the `contains` relationship type, already emitted the same way.
+- **CycloneDX 1.6/1.7:** `component.components[]` is the nested-components construct ("assemblies"). It is already used for shaded jars, image layers, bundled trees and pip-owned binaries. `dependencies` is for dependency relationships and is not used for containment.
+- **No `waybill:*` row is added for containment.** C227 stays as the evidence of why the lister contains the binary.
+
+## R3. FR-017: two new orphan reasons in C45
+
+- **Correction to the spec:** the row is **C45** `waybill:orphan-reason` (`docs/reference/sbom-format-mapping.md:97`), not C105, which is graph completeness's reason codes.
+- **Today:** 645 nested components on the SDK carry `unowned-binary`. Their container is itself unreachable, and `orphan_reason.rs` gives the `analyzed`-tier fallback (`:787`) without looking at the container.
+- **New code `contained-in-orphan`:** for a component whose container is unreachable. It is decided before the binary-derived fallback, so it wins over `unowned-binary`, `unowned-archive` and `test-data-binary`. Test data still wins when the component *and* its container are under test data: the existing `test-data-binary` rule is kept first for files under test data.
+- **New code `unrecorded-vendoring-project`:** for a top-level vendored-tree component (R5) whose vendoring project has no installed record.
+- **I7** (every orphan has a reason) holds by construction. The C45 enum list in the mapping document gains both values.
+
+## R4. pkg-config `-l`: what blocks the 11 files
+
+`match_binaries` (`installed_lib/resolve.rs:1173`) only considers files whose binary role is `SharedLibrary`. It matches a record to a file only through the record's name (`names_library(file, lname)`: `lib<lname>.so`, `.so.<digits>`, `.dylib`). On the SDK the 11 files fall into three groups:
+
+| Files | Today |
+|---|---|
+| 6 libnl libraries (`libnl-3.so` … `libnl-xfrm-3.so`) | The record is named `libnl-3.0` and the file is `libnl-3.so`, so no name match. Role is `SharedLibrary`. |
+| `libcap.so`, `libpsx.so` (links to `librocm_sysdeps_cap.so.2`, `…_psx…`) | The names match, but the file components are typed `application`: libcap's shared object is executable (`ET_DYN` with an interpreter), so the role filter skips them. |
+| `libcap.a`, `libpsx.a`, `lib/rdc/grpc/lib/libcares.a` | Static libraries (spec 1709). The role filter skips them, and `names_library` knows no `.a`. |
+
+**Reader today.** `installed_lib/pkgconfig.rs` expands `${var}` in definition order and leaves undefined variables as written. It defines no `${pcfiledir}`, and the only field it reads is `Version`.
+
+**Decision.**
+- `pkgconfig.rs` defines `pcfiledir` as the `.pc` file's own directory before expanding, as pkg-config does.
+- It reads `Libs:` into `-L` directories and `-l` names; `Libs.private` is not read.
+- `match_binaries` gains a second match: a file whose path (or an alias path, spec 1681) is `<dir>/lib<x>.so`, `lib<x>.so.<digits>` or `lib<x>.a`, for a `-L` directory `<dir>` and an `-l<x>` of one record. **Whatever the file's binary role:** the record names the file itself, so the role filter, which exists to keep name-based matching to libraries, does not apply.
+- Record-name matching keeps its role filter.
+- Several records naming one file: each lists it, and spec 1705's one-version rule decides the edge, as for record-name matches (FR-006).
+
+**Prediction method (task):** run the reader over the SDK's `.pc` files and list each record's resolved `(dir, -l)` pairs, then the files they reach. The 11 is an upper bound by file name.
+
+## R5. Vendored-tree builds: the reader's data, and a containment cycle
+
+- **The reader already has the trees.** `embedded_paths::extract_with` collects, for every path, each vendored directory, outermost first (spec 1687), into `bundled`. It does not record whether *every* compiled, non-toolchain path lies in a vendored tree, nor which tree is innermost per path, nor the segment before it.
+- **New finding field `sole_tree`:** `Some(chain)` when every compiled non-toolchain path lies in a vendored tree, and all share one innermost-tree chain. The chain runs from the vendoring project segment through each tree, innermost last. Examples:
+  - `…/rocprofiler-systems/external/dyninst/…` gives `[rocprofiler-systems, dyninst]`;
+  - `…/rocprofiler-systems/external/timemory/external/gotcha/…` gives `[rocprofiler-systems, timemory, gotcha]`.
+  - Otherwise `None`.
+- **A containment cycle to avoid.** spec 1534 nests a `pkg:generic/dyninst` bundled-tree component *inside* each of 8 Dyninst libraries, and `gotcha` and `timemory` inside `libgotcha.so.2.4.2` (measured). US3 puts the library *inside* the tree. Keeping both is a cycle. For a sole-tree build, the nested bundled children for the trees on its own chain are dropped: the file is that tree, it does not contain it. Nested children for other trees are kept; a sole-tree build has none by definition.
+- **Nested trees (spec SC-003's open point).** The chain gives `gotcha` ⊂ `timemory` ⊂ `rocprofiler-systems`. One tree component per tree name is created, each contained in the next outer one, and the outermost in the vendoring project's record. A `timemory` tree component therefore exists to hold `gotcha`; it is true that the gotcha source tree lies inside timemory's.
+- **The vendoring project.** The chain's first element, matched against installed records' names exactly as spec 1534 matches a path segment (`names.contains(&low)`, `STOPLIST` excluded). It is the same lowercase versioned name set passed to the reader. No match gives the outermost tree component C45 `unrecorded-vendoring-project` (R3).
+- **Identity.** The tree component is `pkg:generic/<name>` after spec 1687's aliases (`entry::bundled_tree_to_entry`'s identity), versionless with `waybill:version-absence` `not-declared`, its source paths the builds'. Several builds of one tree share one tree component.
+- **Scope (clarification Q3).** Every marker in `VENDOR_MARKERS` and `_deps/<x>-src`.
+
+## R6. TheRock sysdeps naming (US4, FR-011, FR-012)
+
+- **The paths name the upstream.** In the renamed libraries' own paths, the segment after `third-party/sysdeps/linux/` is the upstream directory: `libnl`, `elfutils`, … (`base.md`). FR-011 takes that name, when exactly one such directory appears among the file's compiled paths.
+- **Fall back to the table** only for files without such paths.
+- **The stem read (FR-012).** On the SDK, almost every renamed file component's first source path is its link (`libdrm.so`, `libnl-3.so`, …), because spec 1681's aliases sort first. `sysdeps_stem(&e.source_path)` then finds no stem. Whether that drops a row matters only for a renamed file that no record lists and that has a row. To be measured precisely (task): list file components whose paths include a `librocm_sysdeps_*` path, with the stem from that path, the row, whether a record lists the file, and what `name_sysdeps` does today. Expected from the measured figures: the second copies under `lib/rdc/grpc/lib/rocm_sysdeps/` are the candidates (spec 1705 found the zlib one there).
+
+## R7. Corpus and committed baselines
+
+- **Corpus:** no target's golden has a C227 listing, a nested component, or an `unowned-binary` orphan (all 28 checked). **Predicted: 0 goldens change.** No target has TheRock sysdeps or vendored-tree builds of this shape. `image-postgres16`'s `.pc` files sit under dpkg-claimed paths, so their libraries are never file components.
+- **Committed fixtures with C227:** `llvm_runtime_ownership` and `rocm_versions_graph` (3 files each). Their listed binaries become nested and contained. Predicted per file at the baseline task.
+- **No committed CycloneDX fixture** has a nested component carrying `unowned-binary` (318 checked), so `contained-in-orphan` changes no fixture by itself.
+- **To list at the baseline task:** fixtures whose `.pc` files have a `-l` naming a file the record name does not (pkgconfig and sysdeps suites), and any with sole-tree builds.
+
+## R8. Order of passes
+
+In `scan_fs/mod.rs` after installed-library resolution:
+1. `resolve` (C227 on records);
+2. `reconcile_fingerprints`;
+3. `add_file_package_edges`;
+4. `therock::join::join` (C227 on submodules; FR-011's naming inside `name_sysdeps`);
+5. `join_bundled`;
+6. `owned::attach` (spec 1536). Pip `RECORD` ownership is the strongest evidence, so it is placed first, as today;
+7. **new: vendored-tree builds (R5)**: tree components, file → tree listing, removal of the cyclic nested children. Skips binaries already contained;
+8. **new: containment of listed binaries (R1)**. Skips binaries already contained (a pip-owned binary keeps its owner, whether or not some C227 also lists it; to be counted on the SDK, expected 0 because the SDK has no `dist-info`);
+9. licence attach.
+
+The `-l` matching (R4) is inside `resolve` (step 1), so spec 1705's edges (step 3) see it.
+
+## R9. Probe
+
+**Decision.** The throwaway probe becomes a committed `#[ignore]` test in `binary/` that prints the reader's finding per file: `submodule`, `has_paths`, `toolchain_only`, `header_only`, and the new `sole_tree`. It takes a file list and submodule paths from environment variables, as the measurement did. `measurements/probe.md` documents its use.
