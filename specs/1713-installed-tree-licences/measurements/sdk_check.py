@@ -46,7 +46,7 @@ for c in comps:
         if "text" in l:
             forms["text"] += 1
             with open(os.path.join(sdk, path), "rb") as fh:
-                text_mismatch += fh.read().decode("utf-8").lstrip("﻿") != l["text"]["content"]
+                text_mismatch += fh.read().decode("utf-8").lstrip("\ufeff") != l["text"]["content"]
         else:
             forms["id"] += 1
 print(f"\n## Attachments\ncomponents with a licence-file licence {sum(1 for c in comps if any('url' in (l.get('license') or {}) for l in c.get('licenses', [])))}")

@@ -145,7 +145,7 @@ A consumer reading waybill's format mapping can see:
 **Installed-tree licence files (US1)**
 
 - **FR-001**: A scan MUST find each directory `<P>/share/doc/<name>/`, at any prefix `<P>`, that directly contains a file named like a licence: `LICENSE*`, `LICENCE*`, `COPYING*`, `NOTICE*` or `copyright`, matching case-insensitively.
-- **FR-002**: Such a directory's licences MUST be attached to a package component only when exactly one package component has the name `<name>` and has at least one source file under `<P>/`. Otherwise nothing is attached.
+- **FR-002**: Such a directory's licences MUST be attached to a package component only when exactly one package component has the name `<name>` and has at least one source file under `<P>/`. Otherwise nothing is attached. "One package component" is counted as the document has it, after de-duplication. Found at T023: the reader runs before de-duplication, where a CMake package's versionless `find_package` reference and its versioned record are two entries of one package URL. Candidates are therefore grouped by package URL without version, and one group with at most one version is one component.
 - **FR-003**: Names MUST be compared exactly, except that ASCII letter case is ignored. No other normalisation or fuzzy matching is allowed: measured fuzzy matching attributes `rocr` to `rocrand`.
 - **FR-004**: A file whose first 4 KiB carry `SPDX-License-Identifier: <expr>` with a valid SPDX expression MUST give that expression. A Debian machine-readable copyright file (`Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/`) MUST give the licences waybill's existing Debian copyright reading gives.
 - **FR-005**: Any other licence file MUST be carried as text, without naming a licence:
