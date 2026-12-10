@@ -9,7 +9,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-use waybill_common::resolution::{LifecycleScope, ResolvedComponent};
+use waybill_common::resolution::{LifecycleScope, Relationship, ResolvedComponent};
+
+mod naming;
 
 /// C226: the document-scope coverage record.
 pub(crate) const ANN_TEST_SCOPE_COVERAGE: &str = "waybill:test-scope-coverage";
@@ -31,6 +33,16 @@ pub(crate) enum TestRule {
     TestRunner,
     /// Spec 1706: the same, for a benchmark framework only.
     BenchmarkRunner,
+    /// Spec 1715 (#1913): a file a test-scoped program names in its own
+    /// read-only data (`naming`). After the per-component rules.
+    NamedByTest,
+    /// Spec 1715 (#1896): a file component under an example, sample,
+    /// benchmark or documentation directory of an installed tree.
+    /// Development, not Test.
+    InstalledExampleDirectory,
+    /// Spec 1715: a file an [`Self::InstalledExampleDirectory`] program
+    /// names. Development.
+    NamedByExample,
 }
 
 impl TestRule {
@@ -45,6 +57,25 @@ impl TestRule {
     /// evidence, so a tree without it keeps its C226 (FR-011).
     pub(crate) const RUNNER: [TestRule; 2] = [TestRule::BenchmarkRunner, TestRule::TestRunner];
 
+    /// Spec 1715: listed in C226 only when they scoped something, so a tree
+    /// where none applies keeps its C226 (FR-010).
+    pub(crate) const NAMING: [TestRule; 3] =
+        [TestRule::InstalledExampleDirectory, TestRule::NamedByExample, TestRule::NamedByTest];
+
+    /// The scope the rule gives.
+    pub(crate) fn scope(self) -> LifecycleScope {
+        match self {
+            Self::InstalledExampleDirectory | Self::NamedByExample => LifecycleScope::Development,
+            Self::ExportedTargetsTestPackage
+            | Self::CtestDeclaration
+            | Self::CtestDiscoveryScript
+            | Self::TestDirectory
+            | Self::TestRunner
+            | Self::BenchmarkRunner
+            | Self::NamedByTest => LifecycleScope::Test,
+        }
+    }
+
     /// C62 `waybill:lifecycle-scope-derivation` value.
     pub(crate) fn c62(self) -> &'static str {
         match self {
@@ -54,6 +85,9 @@ impl TestRule {
             Self::TestDirectory => "test-directory",
             Self::TestRunner => "test-runner",
             Self::BenchmarkRunner => "benchmark-runner",
+            Self::NamedByTest => "named-by-test",
+            Self::InstalledExampleDirectory => "installed-example-directory",
+            Self::NamedByExample => "named-by-example",
         }
     }
 }
@@ -151,6 +185,12 @@ pub(crate) struct TestScopeCoverage {
     /// Spec 1706 FR-008: per framework, files carrying its runner evidence
     /// by outcome. Empty when no file carried any.
     pub(crate) runner: BTreeMap<&'static str, RunnerCounts>,
+    /// Spec 1715 FR-007: root-relative paths of files left runtime in a
+    /// directory that holds payload a naming rule scoped.
+    pub(crate) not_named: BTreeSet<String>,
+    /// Spec 1715 FR-004: (path, evidence) for each file a rule would have
+    /// scoped but runtime evidence held.
+    pub(crate) kept_runtime: BTreeSet<(String, String)>,
 }
 
 /// Spec 1706: one framework's files by outcome.
@@ -169,7 +209,7 @@ impl TestScopeCoverage {
     /// (FR-011).
     pub(crate) fn wire(&self, declarations_read: bool) -> Option<String> {
         let runner_seen = !self.runner.is_empty();
-        if !declarations_read && !runner_seen && self.scoped.values().all(|n| *n == 0) {
+        if !declarations_read && !runner_seen && self.scoped.values().all(|n| *n == 0) && self.kept_runtime.is_empty() {
             return None;
         }
         let d = &self.declarations;
@@ -178,10 +218,16 @@ impl TestScopeCoverage {
         } else {
             TestRule::ALL.to_vec()
         };
-        let scoped: serde_json::Map<String, serde_json::Value> = rules
+        let mut scoped: serde_json::Map<String, serde_json::Value> = rules
             .iter()
             .map(|r| (r.c62().to_string(), serde_json::json!(self.scoped.get(r).copied().unwrap_or(0))))
             .collect();
+        // Spec 1715 (FR-010): a naming rule only when it scoped something.
+        for r in TestRule::NAMING {
+            if let Some(n) = self.scoped.get(&r).copied().filter(|n| *n > 0) {
+                scoped.insert(r.c62().to_string(), serde_json::json!(n));
+            }
+        }
         let mut v = serde_json::json!({
             "declarations": {
                 "ctest": d.ctest,
@@ -208,6 +254,14 @@ impl TestScopeCoverage {
                         )
                     })
                     .collect(),
+            );
+        }
+        if !self.not_named.is_empty() {
+            v["not-named"] = serde_json::json!(self.not_named);
+        }
+        if !self.kept_runtime.is_empty() {
+            v["kept-runtime"] = serde_json::Value::Array(
+                self.kept_runtime.iter().map(|(path, by)| serde_json::json!({"by": by, "path": path})).collect(),
             );
         }
         // serde_json's map is a BTreeMap here (no `preserve_order`), so keys
@@ -299,7 +353,12 @@ fn os_owned(path: &str, inputs: &Inputs, roots: &[PathBuf]) -> bool {
 ///
 /// The document subject is never one of the kinds this pass reads: the root
 /// selector picks main modules, and `--root-name` synthesises its own root.
-pub(crate) fn apply(components: &mut [ResolvedComponent], inputs: &Inputs, roots: &[PathBuf]) -> Option<String> {
+pub(crate) fn apply(
+    components: &mut [ResolvedComponent],
+    relationships: &[Relationship],
+    inputs: &Inputs,
+    roots: &[PathBuf],
+) -> Option<String> {
     let mut scoped: BTreeMap<TestRule, usize> = BTreeMap::new();
     let mut runner: BTreeMap<&'static str, RunnerCounts> = BTreeMap::new();
     for c in components.iter_mut() {
@@ -379,6 +438,25 @@ pub(crate) fn apply(components: &mut [ResolvedComponent], inputs: &Inputs, roots
         );
         *scoped.entry(rule).or_default() += 1;
     }
+    // Spec 1715 (#1913): what the test programs name (contracts/naming-rule.md).
+    let index = naming::Index::new(components, relationships, inputs, roots);
+    let mut not_named = BTreeSet::new();
+    let mut kept_runtime = BTreeSet::new();
+    let mut payload_dirs: BTreeSet<PathBuf> = BTreeSet::new();
+    let test_namers: BTreeSet<usize> = (0..components.len()).filter(|&i| components[i].lifecycle_scope == Some(LifecycleScope::Test)).collect();
+    let step = naming_step(components, &index, &test_namers, TestRule::NamedByTest);
+    record_step(&step, &mut scoped, &mut payload_dirs, &mut kept_runtime);
+    // Spec 1715 (#1896, FR-006): samples and examples in an installed tree,
+    // then what they name. After step 2, so a test's name wins.
+    let examples = if inputs.installed_tree.path_rules() {
+        example_step(components, &index, &mut scoped, &mut kept_runtime)
+    } else {
+        BTreeSet::new()
+    };
+    let step = naming_step(components, &index, &examples, TestRule::NamedByExample);
+    record_step(&step, &mut scoped, &mut payload_dirs, &mut kept_runtime);
+    collect_not_named(components, &index, &payload_dirs, &kept_runtime, &mut not_named);
+
     let total: usize = scoped.values().sum();
     if total > 0 {
         tracing::info!(
@@ -392,8 +470,180 @@ pub(crate) fn apply(components: &mut [ResolvedComponent], inputs: &Inputs, roots
         declarations: inputs.declarations.coverage.clone(),
         scoped,
         runner,
+        not_named,
+        kept_runtime,
     }
     .wire(inputs.declarations.read_any())
+}
+
+/// One naming step's decisions, applied to `components`.
+struct NamingStep {
+    rule: TestRule,
+    scoped: usize,
+    dirs: BTreeSet<PathBuf>,
+    kept: BTreeSet<(String, String)>,
+}
+
+/// Runs one closure from `namers`, scopes what it reaches with `rule`, and
+/// logs each decision (contracts/naming-rule.md, Diagnostics).
+fn naming_step(
+    components: &mut [ResolvedComponent],
+    index: &naming::Index,
+    namers: &BTreeSet<usize>,
+    rule: TestRule,
+) -> NamingStep {
+    let closure = if namers.is_empty() { naming::Closure::default() } else { index.closure(components, namers) };
+    let show = |i: usize| -> String {
+        index
+            .first_path(i)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| components.get(i).map(|c| c.purl.as_str().to_string()).unwrap_or_default())
+    };
+    let mut dirs = BTreeSet::new();
+    let mut kept = BTreeSet::new();
+    for (&t, (by, evidence)) in &closure.held {
+        let (path, by) = (show(t), show(*by));
+        tracing::debug!(target: "waybill::test_scope::naming", event = "held", path = %path, by = %by, evidence = evidence.wire());
+        kept.insert((path, by));
+    }
+    for per_path in closure.scoped.values() {
+        for (path, namer, arm) in per_path {
+            dirs.insert(path.parent().map(Path::to_path_buf).unwrap_or_default());
+            tracing::debug!(
+                target: "waybill::test_scope::naming",
+                event = "scoped",
+                path = %path.display(),
+                by = %show(*namer),
+                arm = %arm.wire(),
+                rule = rule.c62(),
+            );
+        }
+    }
+    for &t in closure.scoped.keys() {
+        if let Some(c) = components.get_mut(t) {
+            c.lifecycle_scope = Some(rule.scope());
+            c.extra_annotations.insert(
+                crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.to_string(),
+                serde_json::Value::String(rule.c62().to_string()),
+            );
+        }
+    }
+    NamingStep { rule, scoped: closure.scoped.len(), dirs, kept }
+}
+
+/// The example-directory segment of a root-relative path, if any (FR-006):
+/// spec 1618's names compared case-insensitively, or a name ending
+/// `-samples` or `-examples`.
+fn example_segment(rel: &Path) -> Option<String> {
+    let parent = rel.parent()?;
+    parent.components().find_map(|c| {
+        let s = c.as_os_str().to_str()?;
+        let low = s.to_ascii_lowercase();
+        (crate::scan_fs::package_db::cmake::projects::EXAMPLE_DIRS.contains(&low.as_str())
+            || low.ends_with("-samples")
+            || low.ends_with("-examples"))
+        .then(|| s.to_string())
+    })
+}
+
+/// Step 3 (`contracts/example-directories.md`): file components every path
+/// of which lies under an example directory become Development, unless
+/// runtime evidence from outside them holds them. Returns those scoped.
+fn example_step(
+    components: &mut [ResolvedComponent],
+    index: &naming::Index,
+    scoped: &mut BTreeMap<TestRule, usize>,
+    kept_runtime: &mut BTreeSet<(String, String)>,
+) -> BTreeSet<usize> {
+    let candidates: BTreeSet<usize> = (0..components.len())
+        .filter(|&i| {
+            index.is_target(i)
+                && components[i].lifecycle_scope.is_none()
+                && index.paths(i).iter().all(|p| example_segment(p).is_some())
+        })
+        .collect();
+    if candidates.is_empty() {
+        return candidates;
+    }
+    let (chosen, held) = index.hold_fixpoint(components, &candidates);
+    let show = |i: usize| -> String {
+        index
+            .first_path(i)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| components.get(i).map(|c| c.purl.as_str().to_string()).unwrap_or_default())
+    };
+    for (&t, (by, evidence)) in &held {
+        let (path, by) = (show(t), show(*by));
+        tracing::debug!(target: "waybill::test_scope::naming", event = "held", path = %path, by = %by, evidence = evidence.wire());
+        kept_runtime.insert((path, by));
+    }
+    let rule = TestRule::InstalledExampleDirectory;
+    for &t in &chosen {
+        for p in index.paths(t) {
+            tracing::debug!(
+                target: "waybill::test_scope::naming",
+                event = "scoped",
+                path = %p.display(),
+                arm = %format!("example-directory:{}", example_segment(p).unwrap_or_default()),
+                rule = rule.c62(),
+            );
+        }
+    }
+    for &t in &chosen {
+        if let Some(c) = components.get_mut(t) {
+            c.lifecycle_scope = Some(rule.scope());
+            c.extra_annotations.insert(
+                crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.to_string(),
+                serde_json::Value::String(rule.c62().to_string()),
+            );
+        }
+    }
+    if !chosen.is_empty() {
+        *scoped.entry(rule).or_default() += chosen.len();
+    }
+    chosen
+}
+
+fn record_step(
+    step: &NamingStep,
+    scoped: &mut BTreeMap<TestRule, usize>,
+    payload_dirs: &mut BTreeSet<PathBuf>,
+    kept_runtime: &mut BTreeSet<(String, String)>,
+) {
+    if step.scoped > 0 {
+        *scoped.entry(step.rule).or_default() += step.scoped;
+    }
+    payload_dirs.extend(step.dirs.iter().cloned());
+    kept_runtime.extend(step.kept.iter().cloned());
+}
+
+/// FR-007: runtime file components every one of whose paths lies in a
+/// directory holding payload a naming rule scoped, other than held ones.
+fn collect_not_named(
+    components: &[ResolvedComponent],
+    index: &naming::Index,
+    payload_dirs: &BTreeSet<PathBuf>,
+    kept_runtime: &BTreeSet<(String, String)>,
+    not_named: &mut BTreeSet<String>,
+) {
+    if payload_dirs.is_empty() {
+        return;
+    }
+    let held: BTreeSet<&str> = kept_runtime.iter().map(|(p, _)| p.as_str()).collect();
+    for (i, c) in components.iter().enumerate() {
+        if c.lifecycle_scope.is_some_and(|s| s.is_non_runtime()) || !index.is_target(i) {
+            continue;
+        }
+        let paths = index.paths(i);
+        if paths.iter().all(|p| payload_dirs.contains(&p.parent().map(Path::to_path_buf).unwrap_or_default())) {
+            if let Some(first) = paths.first().map(|p| p.to_string_lossy().into_owned()) {
+                if !held.contains(first.as_str()) {
+                    tracing::debug!(target: "waybill::test_scope::naming", event = "not-named", path = %first);
+                    not_named.insert(first);
+                }
+            }
+        }
+    }
 }
 
 /// Whether `c` was scoped by this feature (SPDX 3 purpose, R8).
@@ -403,7 +653,7 @@ pub(crate) fn scoped_by_this_feature(c: &ResolvedComponent) -> bool {
             .extra_annotations
             .get(crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION)
             .and_then(|v| v.as_str())
-            .is_some_and(|v| TestRule::ALL.iter().any(|r| r.c62() == v))
+            .is_some_and(|v| TestRule::ALL.iter().any(|r| r.c62() == v) || v == TestRule::NamedByTest.c62())
 }
 
 #[cfg(test)]
@@ -441,6 +691,101 @@ mod tests {
         Inputs { installed_tree: tree, ..Inputs::default() }
     }
 
+    /// Spec 1715 FR-010: with no naming rule applied, C226 is the string it
+    /// was before the spec, byte for byte; a naming rule's count appears
+    /// only when non-zero, and `kept-runtime` alone makes C226 present.
+    #[test]
+    fn s1715_c226_is_unchanged_without_a_naming_rule() {
+        let base = |scoped: BTreeMap<TestRule, usize>| TestScopeCoverage {
+            installed_tree: InstalledTree::Recognised,
+            declarations: DeclarationCoverage { ctest: 1, ..DeclarationCoverage::default() },
+            scoped,
+            runner: BTreeMap::new(),
+            not_named: BTreeSet::new(),
+            kept_runtime: BTreeSet::new(),
+        };
+        let before = r#"{"declarations":{"ctest":1,"exported-targets":0,"owned-by-os-package":0},"installed-tree":"recognised","locations":{"not-shipped":0,"outside-root":0,"resolved":0,"unresolved":0},"scoped":{"ctest-declaration":2,"ctest-discovery-script":0,"exported-targets-test-package":0,"test-directory":0}}"#;
+        let scoped: BTreeMap<TestRule, usize> = [(TestRule::CtestDeclaration, 2)].into_iter().collect();
+        assert_eq!(base(scoped.clone()).wire(true).as_deref(), Some(before));
+        let mut zero = scoped;
+        zero.insert(TestRule::NamedByTest, 0);
+        assert_eq!(base(zero).wire(true).as_deref(), Some(before));
+        let mut held = base(BTreeMap::new());
+        held.declarations = DeclarationCoverage::default();
+        assert_eq!(held.wire(false), None);
+        held.kept_runtime.insert(("share/d/a".into(), "share/d/user".into()));
+        let v: serde_json::Value = serde_json::from_str(&held.wire(false).unwrap()).unwrap();
+        assert_eq!(v["kept-runtime"], serde_json::json!([{"by": "share/d/user", "path": "share/d/a"}]));
+        assert!(v.get("not-named").is_none());
+    }
+
+    /// Spec 1715 FR-006: the directory names, case-insensitive, and the
+    /// `-samples`/`-examples` suffixes; never a near miss.
+    #[test]
+    fn s1715_example_segments() {
+        for (rel, want) in [
+            ("share/x/Examples/a", Some("Examples")),
+            ("libexec/x-samples/a", Some("x-samples")),
+            ("share/x/docs/y/a", Some("docs")),
+            ("share/x/benchmarks/a", Some("benchmarks")),
+            ("share/x/exam/a", None),
+            ("share/x/my-samples-dir/a", None),
+            ("examples", None),
+        ] {
+            assert_eq!(example_segment(Path::new(rel)).as_deref(), want, "{rel}");
+        }
+    }
+
+    fn named(mut c: ResolvedComponent, names: &[&str]) -> ResolvedComponent {
+        c.extra_annotations.insert(
+            crate::scan_fs::binary::file_names::NAMES_FILES_KEY.into(),
+            serde_json::Value::Object(names.iter().map(|n| (n.to_string(), serde_json::json!("W"))).collect()),
+        );
+        c.extra_annotations.insert(crate::scan_fs::binary::file_names::COMPILED_SOURCE_DIRS_KEY.into(), serde_json::json!([]));
+        c
+    }
+
+    /// Spec 1715 FR-006: samples in an installed tree are Development; a
+    /// record, an unrecognised tree, a test's name and runtime evidence each
+    /// keep the rule off.
+    #[test]
+    fn s1715_examples_are_development_unless_a_rule_or_evidence_says_otherwise() {
+        let mut record = mk_component("pkg:generic/waybill-fixture-rec@1.0");
+        record.extra_annotations.insert("waybill:source-mechanism".into(), serde_json::json!("pkg-config"));
+        record.evidence.source_file_paths = vec![format!("{ROOT}/share/x/samples/CMakeLists.txt")];
+        let mut tester = named(binary("pkg:generic/t", "libexec/x-samples/t"), &["s-named"]);
+        tester.lifecycle_scope = Some(LifecycleScope::Test);
+        let mut cs = vec![
+            binary("pkg:generic/s1", "libexec/x-samples/s1"),
+            binary("pkg:generic/s-named", "libexec/x-samples/s-named"),
+            binary("pkg:generic/s-held", "libexec/x-samples/s-held"),
+            binary("pkg:generic/app", "bin/app"),
+            record,
+            tester,
+        ];
+        let rels = [Relationship {
+            from: "pkg:generic/app".into(),
+            to: "pkg:generic/s-held".into(),
+            relationship_type: waybill_common::resolution::RelationshipType::DependsOn,
+            provenance: waybill_common::resolution::EnrichmentProvenance { source: "t".into(), data_type: "linkage".into() },
+        }];
+        let wire = apply(&mut cs, &rels, &installed(InstalledTree::Recognised), &roots()).unwrap();
+        assert_eq!((cs[0].lifecycle_scope, c62(&cs[0])), (Some(LifecycleScope::Development), Some("installed-example-directory")));
+        assert_eq!((cs[1].lifecycle_scope, c62(&cs[1])), (Some(LifecycleScope::Test), Some("named-by-test")));
+        assert_eq!(cs[2].lifecycle_scope, None);
+        assert_eq!(cs[3].lifecycle_scope, None);
+        assert_eq!(cs[4].lifecycle_scope, None, "a record is never a target");
+        let v: serde_json::Value = serde_json::from_str(&wire).unwrap();
+        assert_eq!(v["scoped"]["installed-example-directory"], 1);
+        assert_eq!(v["kept-runtime"], serde_json::json!([{"by": "bin/app", "path": "libexec/x-samples/s-held"}]));
+        assert!(!scoped_by_this_feature(&cs[0]), "Development is not test purpose");
+        assert!(scoped_by_this_feature(&cs[1]));
+
+        let mut cs = vec![binary("pkg:generic/s1", "libexec/x-samples/s1")];
+        assert_eq!(apply(&mut cs, &[], &installed(InstalledTree::NotRecognised), &roots()), None);
+        assert_eq!(cs[0].lifecycle_scope, None);
+    }
+
     fn c62(c: &ResolvedComponent) -> Option<&str> {
         c.extra_annotations.get(crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION).and_then(|v| v.as_str())
     }
@@ -463,10 +808,10 @@ mod tests {
     #[test]
     fn the_wire_record_and_its_absence() {
         let mut cs = vec![binary("pkg:generic/a?file-sha256=1", "bin/a")];
-        assert_eq!(apply(&mut cs, &installed(InstalledTree::NotRecognised), &roots()), None);
+        assert_eq!(apply(&mut cs, &[], &installed(InstalledTree::NotRecognised), &roots()), None);
         let mut inputs = installed(InstalledTree::Recognised);
         inputs.declarations.coverage.ctest = 1;
-        let wire = apply(&mut cs, &inputs, &roots()).unwrap();
+        let wire = apply(&mut cs, &[], &inputs, &roots()).unwrap();
         assert_eq!(
             wire,
             r#"{"declarations":{"ctest":1,"exported-targets":0,"owned-by-os-package":0},"installed-tree":"recognised","locations":{"not-shipped":0,"outside-root":0,"resolved":0,"unresolved":0},"scoped":{"ctest-declaration":0,"ctest-discovery-script":0,"exported-targets-test-package":0,"test-directory":0}}"#
@@ -478,7 +823,7 @@ mod tests {
         let mut inputs = installed(InstalledTree::NotRecognised);
         inputs.declarations.declare("bin/t".into(), TestRule::CtestDeclaration);
         let mut cs = vec![binary("pkg:generic/t?file-sha256=1", "bin/t"), binary("pkg:generic/p?file-sha256=2", "bin/p")];
-        apply(&mut cs, &inputs, &roots());
+        apply(&mut cs, &[], &inputs, &roots());
         assert_eq!(cs[0].lifecycle_scope, Some(LifecycleScope::Test));
         assert_eq!(c62(&cs[0]), Some("ctest-declaration"));
         assert_eq!(cs[1].lifecycle_scope, None);
@@ -499,12 +844,12 @@ mod tests {
             ]
         };
         let mut cs = mk();
-        apply(&mut cs, &installed(InstalledTree::Recognised), &roots());
+        apply(&mut cs, &[], &installed(InstalledTree::Recognised), &roots());
         let scoped: Vec<bool> = cs.iter().map(|c| c.lifecycle_scope.is_some()).collect();
         assert_eq!(scoped, [true, true, true, false, false, false, false]);
         assert_eq!(c62(&cs[0]), Some("test-directory"));
         let mut cs = mk();
-        assert_eq!(apply(&mut cs, &installed(InstalledTree::NotRecognised), &roots()), None);
+        assert_eq!(apply(&mut cs, &[], &installed(InstalledTree::NotRecognised), &roots()), None);
         assert!(cs.iter().all(|c| c.lifecycle_scope.is_none()));
     }
 
@@ -517,7 +862,7 @@ mod tests {
             file_tier("pkg:generic/both", &["lib/x.dat", "share/p/tests/x.dat"]),
             file_tier("pkg:generic/weakest", &["bin/t", "share/p/tests/t"]),
         ];
-        apply(&mut cs, &inputs, &roots());
+        apply(&mut cs, &[], &inputs, &roots());
         assert_eq!(cs[0].lifecycle_scope, None);
         assert_eq!(c62(&cs[1]), Some("test-directory"));
     }
@@ -538,7 +883,7 @@ mod tests {
         let mut npm = mk_component("pkg:npm/x@1");
         npm.evidence.source_file_paths = vec![format!("{ROOT}/share/p/tests/x")];
         let mut cs = vec![pre, trunc, embedded, npm];
-        apply(&mut cs, &inputs, &roots());
+        apply(&mut cs, &[], &inputs, &roots());
         assert_eq!(cs[0].lifecycle_scope, Some(LifecycleScope::Development));
         assert!(c62(&cs[0]).is_none());
         assert!(cs[1..].iter().all(|c| c.lifecycle_scope.is_none()));
@@ -554,7 +899,7 @@ mod tests {
             c
         };
         let mut cs = vec![mk("pkg:generic/p-tests@1"), mk("pkg:generic/p@1")];
-        apply(&mut cs, &inputs, &roots());
+        apply(&mut cs, &[], &inputs, &roots());
         assert_eq!(c62(&cs[0]), Some("exported-targets-test-package"));
         assert_eq!(cs[1].lifecycle_scope, None);
     }
@@ -569,7 +914,7 @@ mod tests {
             binary("pkg:generic/b?file-sha256=2", "src/Inputs/x.o"),
             file_tier("pkg:generic/f", &["llvm/test/x.ll"]),
         ];
-        apply(&mut cs, &inputs, &roots());
+        apply(&mut cs, &[], &inputs, &roots());
         assert_eq!(c62(&cs[0]), Some("test-directory"));
         assert_eq!(c62(&cs[1]), Some("test-directory"));
         assert_eq!(cs[2].lifecycle_scope, None);
@@ -594,7 +939,7 @@ mod tests {
             c
         };
         let mut cs = vec![mk(&owned, "pkg:generic/a"), mk(&free, "pkg:generic/b")];
-        apply(&mut cs, &inputs, &[root]);
+        apply(&mut cs, &[], &inputs, &[root]);
         assert_eq!(cs[0].lifecycle_scope, None);
         assert_eq!(cs[1].lifecycle_scope, Some(LifecycleScope::Test));
     }

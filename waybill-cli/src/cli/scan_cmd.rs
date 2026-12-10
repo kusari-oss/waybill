@@ -6036,7 +6036,7 @@ pub async fn execute(
         // reasons as the test scope: after deduplication merged scopes, and
         // after propagation, so this scope never seeds it.
         scan_fs::ci_scope::apply(&mut components, &roots);
-        let coverage = scan_fs::test_scope::apply(&mut components, &test_scope_inputs, &roots);
+        let coverage = scan_fs::test_scope::apply(&mut components, &relationships, &test_scope_inputs, &roots);
         // Spec 1705 (#1893): after every pass that scopes a container, so a
         // component compiled into a test binary is test too.
         crate::resolve::scope_propagation::inherit_nested_scope(&mut components);

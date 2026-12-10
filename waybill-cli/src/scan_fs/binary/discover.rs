@@ -34,6 +34,10 @@ pub(crate) struct Discovered {
     /// Spec 1709: static libraries under a test-input directory, skipped
     /// as binaries there are, and counted apart from C223.
     pub(crate) static_libraries_test_input_skipped: usize,
+    /// Spec 1715 (research R5): the base name of every regular file the
+    /// walk visited, claimed files excluded, links by their own names. A
+    /// binary's strings count as file names only when they are among these.
+    pub(crate) tree_names: HashSet<String>,
 }
 
 impl Discovered {
@@ -136,6 +140,7 @@ pub(super) fn discover_binaries(
     let mut archives_test_input_skipped = 0usize;
     let mut static_libraries: Vec<PathBuf> = Vec::new();
     let mut static_libraries_test_input_skipped = 0usize;
+    let mut tree_names: HashSet<String> = HashSet::new();
     crate::scan_fs::walk::safe_walk(root, &cfg, |path| {
         // Fast-path skip: claimed by an OS-package reader ⇒ definitely
         // not an unattributed binary. Saves the file-open + magic-byte
@@ -145,6 +150,9 @@ pub(super) fn discover_binaries(
         }
         if !path.is_file() {
             return;
+        }
+        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+            tree_names.insert(name.to_string());
         }
         let kind = match probe(path) {
             Probe::Binary => None,
@@ -239,6 +247,7 @@ pub(super) fn discover_binaries(
         archives_test_input_skipped,
         static_libraries,
         static_libraries_test_input_skipped,
+        tree_names,
     }
 }
 
@@ -411,6 +420,25 @@ mod tests {
         )
         .paths;
         assert_eq!(result, vec![tmp.path().join("usr/lib/app/tool")]);
+    }
+
+    /// Spec 1715 (research R5): every regular file's base name, whatever it
+    /// holds, links by their own names; claimed files and directories none.
+    #[test]
+    fn s1715_tree_names_are_every_unclaimed_files_name() {
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path().join("share/x");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("kern.hsaco"), b"not a binary").unwrap();
+        std::fs::write(d.join("helper"), b"\x7FELF\x02\x01\x01\x00binary").unwrap();
+        std::fs::write(d.join("claimed.bin"), b"data").unwrap();
+        std::os::unix::fs::symlink("helper", d.join("helper-link")).unwrap();
+        let claimed: std::collections::HashSet<PathBuf> = [d.join("claimed.bin")].into_iter().collect();
+        let names = discover_binaries(tmp.path(), &claimed, &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(), None)
+            .tree_names;
+        let mut names: Vec<String> = names.into_iter().collect();
+        names.sort();
+        assert_eq!(names, ["helper", "helper-link", "kern.hsaco"]);
     }
 }
 
