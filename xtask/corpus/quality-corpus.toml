@@ -472,8 +472,24 @@ ecosystem = "pip"
 # fetches and searches pytorch_qnnpack and c10 declare move from
 # pkg:pypi/torch to those projects, and the override root anchors each
 # project (m860). Only `edges` violated; bound +/-10% of 303.
+#
+# Re-measured 2026-12-10 for spec 1683 (#1530), #1822. The nightly was green
+# at f7c7c35e (run 47030610518: pkgs 276, files 64, edges 303) and red from
+# d2c19bbd (run 47261196152: pkgs 313, files 63, edges 303), unchanged since.
+# Traced locally with this harness's exact invocation, one binary before
+# spec 1683 (bb8dc224) against main (47599362):
+#   bb8dc224: pkgs 276, files 64 (the green numbers); main: pkgs 313, files 63.
+#   +37 components, all spec 1683 archive components (`file`, C10 `archive`):
+#   35 `.ptl` and 1 `.pt` (zip-format model files) in
+#   android/pytorch_android/src/androidTest/assets, and
+#   android/gradle/wrapper/gradle-wrapper.jar. Each carries a package URL
+#   (`pkg:generic/<name>?file-sha256=`), so `pkgs` counts it.
+#   -1 file-tier component: that same gradle-wrapper.jar, now the archive.
+#   The other 276 packages are the same; edges unchanged.
+# Spec 1683 reports every archive in a scanned tree by design, so the range
+# described pre-1683 behaviour. Only `pkgs` violated; bound +/-10% of 313.
 [targets.expect]
-pkgs      = { min = 234, max = 286 }
+pkgs      = { min = 282, max = 344 }
 files     = { min = 57, max = 71 }
 edges     = { min = 273, max = 333 }
 max_depth = { min = 1, max = 5 }
