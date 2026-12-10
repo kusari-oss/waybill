@@ -9,6 +9,15 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **A test framework's library shipped for the tests beside it is test payload, so googletest's bundled copies in the ROCm SDK are test-scoped (#1893, #1896; spec 1716).** Measured on the ROCm SDK (gfx1150 7.14.0a20260612):
+  - **The rule.** A library (never a program) carrying a test or benchmark framework's runner evidence (spec 1706) becomes Test, with C62 `test-framework-library`, when three signals hold:
+    - every path has a test-scoped program in the same directory;
+    - nothing owns it: no installed record contains it, and no OS package owns it;
+    - no component that stays runtime links, names (spec 1715's relation) or depends on it. One that does keeps it runtime, and C226 lists the pair under `kept-runtime`.
+  - **On the SDK.** RDC's `share/rdc/rdctst_tests/libgtest.so.1.14.0` and `libgtest_main.so.1.14.0` ship beside `rdctst` and nothing else uses them. Both are now Test. They were the only runtime containers of googletest's bundled tree, so spec 1705's every-copy rule now gives all 446 nested copies Test (`inherited`). abseil-cpp, fmt and ptl stay unscoped, because they also ship inside runtime code.
+  - **Controls.** Nothing is scoped in googletest's own CMake install (its records contain the libraries), Fedora's `gtest` package (OS-owned), or Debian's and Homebrew's googletest (static libraries only). Each document is unchanged.
+  - Documents grow 0.66% (CycloneDX), 0.01% (SPDX 2.3) and 0.01% (SPDX 3) on the SDK; wall and user time are within noise (6 runs each). No corpus golden changes.
+
 - **Test payload an installed test names is test-scoped, and installed samples and examples are development code (#1913, #1896; spec 1715).** Measured on the ROCm SDK (gfx1150 7.14.0a20260612):
   - **Named by a test.** A file a test-scoped binary names in its own read-only data (a whole string, or a path's last segment) is test-scoped, with C62 `named-by-test`. Helpers pass the scope on to what they name. A name counts in the binary's own directory, unless that is an install-layout directory such as `bin/`, or in a directory sharing a segment with the binary's compiled-source paths (`bin/rocrtst64` → `share/rocrtst/<gfx>/`). Layout and build-tree names never count. On the SDK: 58 of HIP's 61 runtime catch_tests files and 270 rocrtst kernel files, 304 components in all. Every one was predicted, file by file, with the program that names it.
   - **Runtime evidence wins.** A file that a binary staying runtime names in the same way, or depends on, stays runtime, and C226 lists it under `kept-runtime`. RDC's runtime library names a rocrtst kernel's file name but loads its own copies elsewhere, so it holds nothing.

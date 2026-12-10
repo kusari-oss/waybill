@@ -43,6 +43,10 @@ pub(crate) enum TestRule {
     /// Spec 1715: a file an [`Self::InstalledExampleDirectory`] program
     /// names. Development.
     NamedByExample,
+    /// Spec 1716 (#1893, #1896): a test framework's library shipped beside a
+    /// test-scoped program, owned by nothing and reached by no runtime
+    /// evidence.
+    TestFrameworkLibrary,
 }
 
 impl TestRule {
@@ -59,8 +63,12 @@ impl TestRule {
 
     /// Spec 1715: listed in C226 only when they scoped something, so a tree
     /// where none applies keeps its C226 (FR-010).
-    pub(crate) const NAMING: [TestRule; 3] =
-        [TestRule::InstalledExampleDirectory, TestRule::NamedByExample, TestRule::NamedByTest];
+    pub(crate) const NAMING: [TestRule; 4] = [
+        TestRule::InstalledExampleDirectory,
+        TestRule::NamedByExample,
+        TestRule::NamedByTest,
+        TestRule::TestFrameworkLibrary,
+    ];
 
     /// The scope the rule gives.
     pub(crate) fn scope(self) -> LifecycleScope {
@@ -72,7 +80,8 @@ impl TestRule {
             | Self::TestDirectory
             | Self::TestRunner
             | Self::BenchmarkRunner
-            | Self::NamedByTest => LifecycleScope::Test,
+            | Self::NamedByTest
+            | Self::TestFrameworkLibrary => LifecycleScope::Test,
         }
     }
 
@@ -88,6 +97,7 @@ impl TestRule {
             Self::NamedByTest => "named-by-test",
             Self::InstalledExampleDirectory => "installed-example-directory",
             Self::NamedByExample => "named-by-example",
+            Self::TestFrameworkLibrary => "test-framework-library",
         }
     }
 }
@@ -446,6 +456,9 @@ pub(crate) fn apply(
     let test_namers: BTreeSet<usize> = (0..components.len()).filter(|&i| components[i].lifecycle_scope == Some(LifecycleScope::Test)).collect();
     let step = naming_step(components, &index, &test_namers, TestRule::NamedByTest);
     record_step(&step, &mut scoped, &mut payload_dirs, &mut kept_runtime);
+    // Spec 1716 (#1893, #1896): a test framework's own library shipped for
+    // the tests beside it. After step 2, so its payload counts as a test.
+    framework_library_step(components, &index, inputs, roots, &mut scoped, &mut kept_runtime);
     // Spec 1715 (#1896, FR-006): samples and examples in an installed tree,
     // then what they name. After step 2, so a test's name wins.
     let examples = if inputs.installed_tree.path_rules() {
@@ -529,6 +542,108 @@ fn naming_step(
         }
     }
     NamingStep { rule, scoped: closure.scoped.len(), dirs, kept }
+}
+
+/// Spec 1716 (`contracts/framework-library-rule.md`): a library carrying a
+/// test framework's runner evidence becomes Test when it ships beside a
+/// test-scoped program, nothing owns it, and no runtime evidence reaches it.
+/// One DEBUG event per such library records each signal and the decision.
+fn framework_library_step(
+    components: &mut [ResolvedComponent],
+    index: &naming::Index,
+    inputs: &Inputs,
+    roots: &[PathBuf],
+    scoped: &mut BTreeMap<TestRule, usize>,
+    kept_runtime: &mut BTreeSet<(String, String)>,
+) {
+    use crate::scan_fs::binary::test_runner::{Evidence, EVIDENCE_KEY};
+    use waybill_common::resolution::BinaryRole;
+    let dir_of = |p: &Path| p.parent().map(Path::to_path_buf).unwrap_or_default();
+    // Directories holding a test-scoped program.
+    let test_dirs: BTreeSet<PathBuf> = components
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| {
+            c.binary_class.is_some()
+                && c.binary_role == Some(BinaryRole::Application)
+                && c.lifecycle_scope == Some(LifecycleScope::Test)
+        })
+        .flat_map(|(i, _)| index.paths(i).iter().map(|p| dir_of(p)).collect::<Vec<_>>())
+        .collect();
+    // (component, frameworks, beside, decision before the evidence check).
+    let mut seen: Vec<(usize, String, bool, &'static str)> = Vec::new();
+    let mut candidates: BTreeSet<usize> = BTreeSet::new();
+    for (i, c) in components.iter().enumerate() {
+        let Some(ev) = c.extra_annotations.get(EVIDENCE_KEY) else { continue };
+        if c.binary_role == Some(BinaryRole::Application) || c.lifecycle_scope.is_some() {
+            continue;
+        }
+        let frameworks = Evidence::frameworks_in(ev).join(",");
+        let paths = index.paths(i);
+        let beside = !paths.is_empty() && paths.iter().all(|p| test_dirs.contains(&dir_of(p)));
+        let decision = if c.evidence.source_file_paths.iter().any(|p| os_owned(p, inputs, roots)) {
+            "os-owned"
+        } else if !index.is_target(i) {
+            "not-eligible"
+        } else if c.parent_purl.is_some() {
+            "owned"
+        } else if !beside {
+            "not-beside"
+        } else {
+            candidates.insert(i);
+            "candidate"
+        };
+        seen.push((i, frameworks, beside, decision));
+    }
+    let (chosen, held) = if candidates.is_empty() {
+        (BTreeSet::new(), BTreeMap::new())
+    } else {
+        index.hold_fixpoint(components, &candidates)
+    };
+    let show = |i: usize| -> String {
+        index
+            .first_path(i)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| components.get(i).map(|c| c.purl.as_str().to_string()).unwrap_or_default())
+    };
+    for (i, frameworks, beside, decision) in &seen {
+        let held_by = held.get(i).map(|(by, _)| show(*by));
+        let decision = match (*decision, chosen.contains(i), &held_by) {
+            ("candidate", true, _) => "scoped",
+            ("candidate", false, Some(_)) => "held",
+            ("candidate", false, None) => "copy-not-candidate",
+            (d, _, _) => d,
+        };
+        let owner = components.get(*i).and_then(|c| c.parent_purl.clone()).unwrap_or_else(|| "none".to_string());
+        tracing::debug!(
+            target: "waybill::test_scope::framework_library",
+            path = %show(*i),
+            framework = %frameworks,
+            beside_test = *beside,
+            owner = %owner,
+            held_by = %held_by.as_deref().unwrap_or("-"),
+            decision = decision,
+        );
+    }
+    for (&t, (by, evidence)) in &held {
+        let (path, by) = (show(t), show(*by));
+        tracing::debug!(target: "waybill::test_scope::naming", event = "held", path = %path, by = %by, evidence = evidence.wire());
+        kept_runtime.insert((path, by));
+    }
+    let rule = TestRule::TestFrameworkLibrary;
+    for &t in &chosen {
+        if let Some(c) = components.get_mut(t) {
+            c.lifecycle_scope = Some(rule.scope());
+            c.extra_annotations.insert(
+                crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.to_string(),
+                serde_json::Value::String(rule.c62().to_string()),
+            );
+        }
+    }
+    if !chosen.is_empty() {
+        *scoped.entry(rule).or_default() += chosen.len();
+        tracing::info!(scoped = chosen.len(), held = held.len(), "test scope: test framework libraries scoped (spec 1716)");
+    }
 }
 
 /// The example-directory segment of a root-relative path, if any (FR-006):
@@ -653,7 +768,11 @@ pub(crate) fn scoped_by_this_feature(c: &ResolvedComponent) -> bool {
             .extra_annotations
             .get(crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION)
             .and_then(|v| v.as_str())
-            .is_some_and(|v| TestRule::ALL.iter().any(|r| r.c62() == v) || v == TestRule::NamedByTest.c62())
+            .is_some_and(|v| {
+                TestRule::ALL.iter().any(|r| r.c62() == v)
+                    || v == TestRule::NamedByTest.c62()
+                    || v == TestRule::TestFrameworkLibrary.c62()
+            })
 }
 
 #[cfg(test)]
@@ -784,6 +903,183 @@ mod tests {
         let mut cs = vec![binary("pkg:generic/s1", "libexec/x-samples/s1")];
         assert_eq!(apply(&mut cs, &[], &installed(InstalledTree::NotRecognised), &roots()), None);
         assert_eq!(cs[0].lifecycle_scope, None);
+    }
+
+    /// Spec 1716: a library carrying `framework`'s runner evidence at `rel`.
+    fn framework_lib(purl: &str, rel: &str, framework: &str) -> ResolvedComponent {
+        let mut c = binary(purl, rel);
+        c.binary_role = Some(BinaryRole::SharedLibrary);
+        c.extra_annotations.insert(
+            crate::scan_fs::binary::test_runner::EVIDENCE_KEY.into(),
+            serde_json::json!({ framework: ["defined-runner"] }),
+        );
+        c
+    }
+
+    fn test_prog(purl: &str, rel: &str) -> ResolvedComponent {
+        let mut c = binary(purl, rel);
+        c.lifecycle_scope = Some(LifecycleScope::Test);
+        c
+    }
+
+    fn depends(from: &str, to: &str) -> Relationship {
+        Relationship {
+            from: from.into(),
+            to: to.into(),
+            relationship_type: waybill_common::resolution::RelationshipType::DependsOn,
+            provenance: waybill_common::resolution::EnrichmentProvenance { source: "t".into(), data_type: "linkage".into() },
+        }
+    }
+
+    /// Spec 1716: scope and C62 of the component with `purl` after `apply`.
+    fn after(cs: &mut [ResolvedComponent], rels: &[Relationship], inputs: &Inputs, purl: &str) -> (Option<LifecycleScope>, Option<String>) {
+        apply(cs, rels, inputs, &roots());
+        let c = cs.iter().find(|c| c.purl.as_str() == purl).unwrap();
+        (c.lifecycle_scope, c62(c).map(str::to_string))
+    }
+
+    const GT: &str = "pkg:generic/waybill-fixture-gt?file-sha256=01";
+    const D: &str = "share/x/fixture_tests";
+
+    #[test]
+    fn s1716_a_framework_library_beside_a_test_is_test_payload() {
+        for framework in ["googletest", "google-benchmark"] {
+            let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), framework)];
+            let got = after(&mut cs, &[], &installed(InstalledTree::Recognised), GT);
+            assert_eq!(got, (Some(LifecycleScope::Test), Some("test-framework-library".into())), "{framework}");
+            assert!(scoped_by_this_feature(&cs[1]));
+        }
+    }
+
+    #[test]
+    fn s1716_beside_means_beside_a_test_scoped_program() {
+        // No test anywhere near.
+        let mut cs = vec![test_prog("pkg:generic/t", "bin/t"), framework_lib(GT, "lib/libgt.so.1", "googletest")];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+        // Its only Test neighbour is a library, not a program.
+        let mut other = framework_lib("pkg:generic/other?file-sha256=02", &format!("{D}/libother.so"), "googletest");
+        other.lifecycle_scope = Some(LifecycleScope::Test);
+        let mut cs = vec![other, framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest")];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+        // A second path with no test beside it.
+        let mut two = framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest");
+        two.evidence.source_file_paths.push(format!("{ROOT}/lib/libgt.so.1"));
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), two];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
+    #[test]
+    fn s1716_an_owned_or_os_owned_library_is_not_a_candidate() {
+        let mut owned = framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest");
+        owned.parent_purl = Some("pkg:generic/waybill-fixture-gtest@1.0".into());
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), owned];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest")];
+        let mut inputs = installed(InstalledTree::Image);
+        inputs.os_claimed_paths.insert(PathBuf::from(format!("{ROOT}/{D}/libgt.so.1")));
+        assert_eq!(after(&mut cs, &[], &inputs, GT).0, None);
+    }
+
+    /// A library whose path list was truncated may have a path beside no test
+    /// that the list does not show (`is_target`).
+    #[test]
+    fn s1716_a_truncated_path_list_is_not_a_candidate() {
+        let mut lib = framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest");
+        lib.extra_annotations.insert(crate::scan_fs::file_tier::FILE_PATHS_TRUNCATED_KEY.into(), serde_json::json!(true));
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), lib];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
+    #[test]
+    fn s1716_programs_and_libraries_without_evidence_are_never_candidates() {
+        // A program with evidence is spec 1706's, never this rule's.
+        let mut prog = framework_lib(GT, &format!("{D}/gt-prog"), "googletest");
+        prog.binary_role = Some(BinaryRole::Application);
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), prog];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).1.as_deref(), Some("test-runner"));
+        // A library with no evidence.
+        let mut plain = binary(GT, &format!("{D}/libplain.so"));
+        plain.binary_role = Some(BinaryRole::SharedLibrary);
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), plain];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
+    /// The step on its own: a program is never this rule's, even one no
+    /// earlier rule scoped (through `apply`, spec 1706's rule scopes every
+    /// such program first).
+    #[test]
+    fn s1716_the_step_never_takes_a_program() {
+        let mut prog = framework_lib(GT, &format!("{D}/gt-prog"), "googletest");
+        prog.binary_role = Some(BinaryRole::Application);
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), prog];
+        let inputs = installed(InstalledTree::Recognised);
+        let index = naming::Index::new(&cs, &[], &inputs, &roots());
+        let (mut scoped, mut kept) = (BTreeMap::new(), BTreeSet::new());
+        framework_library_step(&mut cs, &index, &inputs, &roots(), &mut scoped, &mut kept);
+        assert_eq!(cs[1].lifecycle_scope, None);
+        assert!(scoped.is_empty());
+        // Positive control: the same file as a library is taken.
+        cs[1].binary_role = Some(BinaryRole::SharedLibrary);
+        framework_library_step(&mut cs, &index, &inputs, &roots(), &mut scoped, &mut kept);
+        assert_eq!(cs[1].lifecycle_scope, Some(LifecycleScope::Test));
+    }
+
+    #[test]
+    fn s1716_runtime_evidence_holds_a_framework_library() {
+        // A runtime link.
+        let mut cs = vec![
+            test_prog("pkg:generic/t", &format!("{D}/t")),
+            framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest"),
+            binary("pkg:generic/app", "bin/app"),
+        ];
+        let wire = {
+            let got = after(&mut cs, &[depends("pkg:generic/app", GT)], &installed(InstalledTree::Recognised), GT);
+            assert_eq!(got.0, None);
+            apply(&mut cs, &[depends("pkg:generic/app", GT)], &installed(InstalledTree::Recognised), &roots()).unwrap()
+        };
+        let v: serde_json::Value = serde_json::from_str(&wire).unwrap();
+        assert_eq!(v["kept-runtime"], serde_json::json!([{"by": "bin/app", "path": format!("{D}/libgt.so.1")}]));
+        // A runtime name, under spec 1715's relation.
+        let user = named(binary("pkg:generic/user", &format!("{D}/user")), &["libgt.so.1"]);
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest"), user];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
+    /// Edge case: a link from a test program is not runtime evidence.
+    #[test]
+    fn s1716_a_library_linked_only_by_tests_is_scoped() {
+        let build = || vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest")];
+        let mut cs = build();
+        let got = after(&mut cs, &[depends("pkg:generic/t", GT)], &installed(InstalledTree::Recognised), GT);
+        assert_eq!(got.1.as_deref(), Some("test-framework-library"));
+        // Positive control: the same edge from a runtime program holds it.
+        let mut cs = build();
+        cs.push(binary("pkg:generic/app", "bin/app"));
+        assert_eq!(after(&mut cs, &[depends("pkg:generic/app", GT)], &installed(InstalledTree::Recognised), GT).0, None);
+    }
+
+    #[test]
+    fn s1716_copies_sharing_a_purl_are_scoped_together() {
+        let mut far = framework_lib(GT, "lib/libgt.so.1", "googletest");
+        far.parent_purl = None;
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest"), far];
+        apply(&mut cs, &[], &installed(InstalledTree::Recognised), &roots());
+        assert_eq!((cs[1].lifecycle_scope, cs[2].lifecycle_scope), (None, None));
+    }
+
+    #[test]
+    fn s1716_a_scoped_library_keeps_its_derivation_and_output_is_deterministic() {
+        let mut lib = framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest");
+        lib.lifecycle_scope = Some(LifecycleScope::Test);
+        lib.extra_annotations.insert(crate::resolve::scope_propagation::ANN_SCOPE_DERIVATION.into(), serde_json::json!("test-directory"));
+        let mut cs = vec![test_prog("pkg:generic/t", &format!("{D}/t")), lib];
+        assert_eq!(after(&mut cs, &[], &installed(InstalledTree::Recognised), GT).1.as_deref(), Some("test-directory"));
+        let build = || vec![test_prog("pkg:generic/t", &format!("{D}/t")), framework_lib(GT, &format!("{D}/libgt.so.1"), "googletest")];
+        let (mut a, mut b) = (build(), build());
+        assert_eq!(
+            apply(&mut a, &[], &installed(InstalledTree::Recognised), &roots()),
+            apply(&mut b, &[], &installed(InstalledTree::Recognised), &roots())
+        );
     }
 
     fn c62(c: &ResolvedComponent) -> Option<&str> {
