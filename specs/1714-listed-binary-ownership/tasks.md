@@ -127,19 +127,19 @@
 **Goal**: files a `.pc` file's `-l` names are attributed to the record, whatever their binary role.
 **Independent test**: `pc_link_names` against `contracts/pkgconfig-link-names.md`.
 
-- [ ] T014 [P] [US2] In `waybill-cli/src/scan_fs/package_db/installed_lib/pkgconfig.rs`:
+- [x] T014 [P] [US2] In `waybill-cli/src/scan_fs/package_db/installed_lib/pkgconfig.rs`:
   - define `pcfiledir` as the `.pc` file's directory before expanding;
   - parse `Libs:` into `libs: Vec<LinkName { dirs, name }>` (`-L` and `-l`, attached or separated, quote-aware, as the reader splits other fields);
   - ignore `Libs.private`;
   - keep a `Libs:` line's link names only when it names exactly one library (FR-004a); the in-tree check is T015's.
 
   Unit tests: two-variable `libdir`, `${pcfiledir}/../..`, a separated `-L dir`, an undefined variable (it attributes nothing), and `Libs.private` ignored.
-- [ ] T015 [US2] In `waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs`, add `link_names: Vec<(PathBuf, String)>` to `Live`, resolved against the scan root, with directories outside the root dropped.
+- [x] T015 [US2] In `waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs`, add `link_names: Vec<(PathBuf, String)>` to `Live`, resolved against the scan root, with directories outside the root dropped.
   - In `match_binaries`, add a second match: a candidate path (source or alias) equal to `<dir>/lib<name>.so`, `lib<name>.so.<digits…>` or `lib<name>.a`, **whatever `binary_role`**.
   - Record-name matching keeps its shared-library filter.
   - FR-004a: a line naming more than one library with a file in the tree attributes nothing. A file a record already attributes by name or exported target is not attributed again by `-l`. Unit tests for both: the `mpfr`/`gmp` shape, and a line whose second `-l` has no file in the tree.
   - Unit tests: an executable `.so`, a `.a`, a link alias, and two records naming one file.
-- [ ] T016 [US2] Assertions for US2's scenarios 1–5, and the edge cases: `-L` outside the root, undefined variable, a file reached both by `-l` and by record name (listed once). Run the full nextest; regenerate the predicted suites with a normalised check; investigate any unpredicted suite.
+- [x] T016 [US2] Assertions for US2's scenarios 1–5, and the edge cases: `-L` outside the root, undefined variable, a file reached both by `-l` and by record name (listed once). Run the full nextest; regenerate the predicted suites with a normalised check; investigate any unpredicted suite.
 
 ## Phase 5: User Story 3, vendored-tree builds (P2)
 

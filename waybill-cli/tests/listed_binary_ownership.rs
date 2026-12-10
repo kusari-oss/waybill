@@ -706,3 +706,46 @@ fn s1714_us1_a_tree_in_an_orphan_binary_is_contained_in_orphan() {
     assert_eq!(cdx_reason(&run, "libwaybill-fixture-holder.so.1"), [Some("unowned-binary".to_string())]);
     assert_eq!(cdx_reason(&run, "waybill-fixture-bt"), [Some("contained-in-orphan".to_string())]);
 }
+
+// ---------------------------------------------------------------------
+// US2 (T016)
+// ---------------------------------------------------------------------
+
+/// Scenarios 1–4, FR-004a and FR-006, in three formats. Scenario 5 (two
+/// records naming one file) and "listed once" are unit tests in
+/// `installed_lib/resolve.rs`: no fixture file is reached both ways.
+#[test]
+fn s1714_us2_link_names_attribute_their_files() {
+    let (_d, root) = tree(pc_link_names_tree);
+    let run = scan(&root, &[]);
+    for (owner, file) in [
+        // Scenarios 1 and 2: `-l` through a two-variable `libdir` under
+        // `${pcfiledir}`, reaching the renamed file through its link.
+        ("waybill-fixture-nl-3.0", "librocm_sysdeps_waybill_fixture_nl_3.so.200"),
+        // FR-006: an executable shared object (typed application) and
+        // scenario 3, a static library.
+        ("waybill-fixture-cap", "libwaybill-fixture-cap.so"),
+        ("waybill-fixture-cap", "libwaybill-fixture-cap.a"),
+        // By record name, as before (US1).
+        ("waybill-fixture-two", "libwaybill-fixture-two.so.6"),
+        ("waybill-fixture-priv", "libwaybill-fixture-priv.so"),
+    ] {
+        assert_eq!(cdx_containers(&run, file), [Some(owner.to_string())], "{file}");
+        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(owner, file)), "{owner} CONTAINS {file}");
+        assert!(spdx3_rel(&run, "contains").contains(&pair(owner, file)), "{owner} contains {file}");
+    }
+    // FR-004a: `two`'s line also names `-lwaybill-fixture-dep`, in the tree,
+    // so `-l` attributes nothing there. Scenario 4: `Requires` and
+    // `Libs.private` attribute nothing; `-L/opt/outside` and an absent name
+    // create nothing.
+    for file in ["libwaybill-fixture-dep.so.10", "libwaybill-fixture-req.so"] {
+        assert_eq!(cdx_containers(&run, file), [None], "{file}");
+        assert_eq!(cdx_reason(&run, file), [Some("unowned-binary".to_string())], "{file}");
+    }
+    assert!(cdx_all(&run).iter().all(|(_, c)| !c["name"].as_str().unwrap().contains("absent.so")), "no component for an absent file");
+    assert_eq!(c225(&run)["file-package-containment"], serde_json::json!({"added": 5, "ambiguous": 0}));
+    // No edges from `-l`: the records depend on nothing they did not before.
+    for (from, _) in cdx_edges(&run) {
+        assert!(!from.starts_with("waybill-fixture-cap") && !from.starts_with("waybill-fixture-nl"), "{from}");
+    }
+}

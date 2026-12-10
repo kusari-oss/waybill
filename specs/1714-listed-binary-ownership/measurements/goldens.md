@@ -78,3 +78,12 @@ Twelve tests asserted spec 1705's file → package edge. They now assert contain
 - **`shipped_binaries_complete`** (1): renamed `s1709_us2_a_listed_static_library_is_contained_in_its_package`.
 
 After the update: 10,913 tests run, 10,913 passed, 60 skipped.
+
+## US2 (T016)
+
+- **Prediction:** no committed baseline changes from `-l`. T004's SC-006 list covers containment only, and no committed fixture's `Libs:` line names an in-tree file that a record does not already list.
+- **Measured:** 10,927 tests run, 10,927 passed; no committed baseline changed.
+- **Positive control:** this spec's `pc_link_names` tree. `-l` attributes three files there (C225 `file-package-containment.added` 2 → 5): `nl-3.0`'s renamed library through its link, and `cap`'s executable `.so` and its `.a`.
+- **The other differences from the US1 baseline** are the attribution itself, the same as for a record matched by name (`two`):
+  - each record lists the files in `waybill:source-files` and its occurrences;
+  - `waybill:workspace-member` gains the files' directory.

@@ -4,7 +4,7 @@
 
 1. Define `pcfiledir` as the directory holding the `.pc` file.
 2. Read variable definitions in order, expanding `${name}` from earlier definitions; `$$` is `$`. An undefined variable stays as written. Any path still holding `${` afterwards attributes nothing.
-3. Read the `Libs:` line, expanded. Split it as the shell would, honouring quotes and `\`-escapes, as the reader already does for other fields.
+3. Read the `Libs:` line, expanded. Split it as the shell would, honouring quotes and `\`-escapes, as pkg-config does (`g_shell_parse_argv`). (The first version of this contract said the reader already split other fields this way; it did not. `Requires` has its own grammar, so `pkgconfig::shell_words` is new.)
    - `-L<dir>` or `-L <dir>`: add `<dir>` to the line's directories, in order.
    - `-l<name>` or `-l <name>`: a link name, paired with every `-L` directory before it on the line.
    - Anything else is ignored.
