@@ -48,6 +48,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "binary-embedded-findings",
     "binary-owned",
     "binary-test-inputs",
+    "brew-licence-counts",
     "cargo-divergences",
     "cmake-declared-downloads",
     "cmake-fetch-coverage",
@@ -184,6 +185,7 @@ mod tests {
             crate::scan_fs::package_db::nix::closure::READ.id,
             crate::scan_fs::package_db::therock::SUBMODULE_PATHS.id,
             crate::scan_fs::package_db::licence_files::FILES.id,
+            crate::scan_fs::package_db::brew::LICENCE_COUNTS.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");

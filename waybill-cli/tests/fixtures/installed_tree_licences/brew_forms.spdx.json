@@ -23,6 +23,12 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:licence-coverage\",\"value\":\"{\\\"attached\\\":0,\\\"homebrew\\\":{\\\"absent\\\":1,\\\"read\\\":9,\\\"unread\\\":[{\\\"formula\\\":\\\"waybill-fixture-block\\\",\\\"reason\\\":\\\"unsupported-form\\\"},{\\\"formula\\\":\\\"waybill-fixture-symbol\\\",\\\"reason\\\":\\\"unsupported-form\\\"}]},\\\"unattributed\\\":[]}\"}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-inventory-skipped-build-dirs\",\"value\":\"9\"}"
     },
     {
@@ -161,7 +167,7 @@
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
+      "licenseDeclared": "MIT AND BSD-3-Clause",
       "name": "waybill-fixture-allof",
       "versionInfo": "1.0.0"
     },
@@ -221,7 +227,7 @@
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
+      "licenseDeclared": "LGPL-3.0-or-later OR GPL-2.0-or-later",
       "name": "waybill-fixture-anyof",
       "versionInfo": "1.0.0"
     },
@@ -341,7 +347,7 @@
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
+      "licenseDeclared": "HPND-export2-US",
       "name": "waybill-fixture-enum",
       "versionInfo": "1.0.0"
     },
@@ -401,7 +407,7 @@
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
+      "licenseDeclared": "(GPL-2.0-or-later OR LGPL-3.0-or-later) AND BSD-2-Clause AND (CC0-1.0 OR MIT)",
       "name": "waybill-fixture-nested",
       "versionInfo": "1.0.0"
     },
@@ -581,7 +587,7 @@
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
+      "licenseDeclared": "MIT",
       "name": "waybill-fixture-string",
       "versionInfo": "1.0.0"
     },
@@ -701,7 +707,7 @@
       ],
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "NOASSERTION",
+      "licenseDeclared": "GPL-3.0-or-later WITH GCC-exception-3.1",
       "name": "waybill-fixture-with",
       "versionInfo": "1.0.0"
     }

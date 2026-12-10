@@ -220,6 +220,62 @@
       "type": "software_Package"
     },
     {
+      "creationInfo": "<masked>",
+      "simplelicensing_licenseExpression": "MIT",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-4XOP72BWW3WIUWHE",
+      "type": "simplelicensing_LicenseExpression"
+    },
+    {
+      "creationInfo": "<masked>",
+      "simplelicensing_licenseExpression": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-67RRVLMSZY5Y35OF",
+      "type": "simplelicensing_LicenseExpression"
+    },
+    {
+      "creationInfo": "<masked>",
+      "simplelicensing_licenseExpression": "HPND-export2-US",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-JKJWLI6WFDMCOXJA",
+      "type": "simplelicensing_LicenseExpression"
+    },
+    {
+      "creationInfo": "<masked>",
+      "simplelicensing_licenseExpression": "MIT AND BSD-3-Clause",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-MK4HD7C3XFG4AO3D",
+      "type": "simplelicensing_LicenseExpression"
+    },
+    {
+      "creationInfo": "<masked>",
+      "simplelicensing_licenseExpression": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-SIZU3TOQ5NDB2LUY",
+      "type": "simplelicensing_LicenseExpression"
+    },
+    {
+      "creationInfo": "<masked>",
+      "simplelicensing_licenseExpression": "(GPL-2.0-or-later OR LGPL-3.0-or-later) AND BSD-2-Clause AND (CC0-1.0 OR MIT)",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-Z3MZZ3JSMEGXCK3L",
+      "type": "simplelicensing_LicenseExpression"
+    },
+    {
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-B6N7YHORFK5Q3QZD",
+      "relationshipType": "hasDeclaredLicense",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-2KQYNOKUFVWYUGI4",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-67RRVLMSZY5Y35OF"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IH4ZWL3BSML7ETNO",
+      "relationshipType": "hasDeclaredLicense",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-ETW5UNJKBTNFHMDB",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-JKJWLI6WFDMCOXJA"
+      ],
+      "type": "Relationship"
+    },
+    {
       "completeness": "complete",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
@@ -236,6 +292,46 @@
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUYGAPRWYTQPJBYS",
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IH4ZWL3BSML7ETNO",
         "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-MC4B75G373TMNVAU"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-FUEKOXL662NHB5E6",
+      "relationshipType": "hasDeclaredLicense",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-PWBTGOJA67L4SEPM",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-4XOP72BWW3WIUWHE"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-E7VILGF2S6OUO4XR",
+      "relationshipType": "hasDeclaredLicense",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-SKNZIUNF2YMB6MG2",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-SIZU3TOQ5NDB2LUY"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-42AB65DJNWZRCB4P",
+      "relationshipType": "hasDeclaredLicense",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-XN2R74NRWZJ4MBAC",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-MK4HD7C3XFG4AO3D"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-GUYGAPRWYTQPJBYS",
+      "relationshipType": "hasDeclaredLicense",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-ZGFGBXBGVIDRNNEY",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/license-decl-Z3MZZ3JSMEGXCK3L"
       ],
       "type": "Relationship"
     },
@@ -805,6 +901,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-VXZIFZKOC4GTTJJF",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-E7VILGF2S6OUO4XR",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-WCVJKLXOGOWJHJXN",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:licence-coverage\",\"value\":\"{\\\"attached\\\":0,\\\"homebrew\\\":{\\\"absent\\\":1,\\\"read\\\":9,\\\"unread\\\":[{\\\"formula\\\":\\\"waybill-fixture-block\\\",\\\"reason\\\":\\\"unsupported-form\\\"},{\\\"formula\\\":\\\"waybill-fixture-symbol\\\",\\\"reason\\\":\\\"unsupported-form\\\"}]},\\\"unattributed\\\":[]}\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

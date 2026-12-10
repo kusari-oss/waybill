@@ -26,3 +26,13 @@ This spec's baselines were regenerated after US1 and compared with the base copi
 - `licence_files` is a cataloger of the scan (`SCAN_CATALOGERS`, before the binary tier), not a package reader: it emits no entries and covers no ecosystem.
   - So the pinned registry tests changed: 45 catalogers, the scan list +2, and `licence_files` named among the claim readers when an OS reader is deselected (`cataloger_selection.rs`).
   - Spec 1703's `measurements/tags.tsv` gained its row (`read`).
+
+## US2 (T015–T017)
+
+**`brew_forms`, as predicted:**
+- `MIT`; `LGPL-3.0-or-later OR GPL-2.0-or-later`; `MIT AND BSD-3-Clause` (CycloneDX lists the two ids; SPDX keeps the expression); `(GPL-2.0-or-later OR LGPL-3.0-or-later) AND BSD-2-Clause AND (CC0-1.0 OR MIT)`; `GPL-3.0-or-later WITH GCC-exception-3.1`; `HPND-export2-US`.
+- No licence for the symbol, the block, the formula with no stanza, and the keg without `.brew`. That last keg's component is byte-identical to the base.
+- C264's `homebrew` part: `{"absent":1,"read":9,"unread":[block, symbol]}`.
+- C264 passes parity, and CycloneDX 1.7 validates.
+
+**Homebrew host:** `homebrew_host.txt`. The prediction failed on `fontconfig` (see `predictions.md`).

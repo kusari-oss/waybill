@@ -15,6 +15,8 @@ mod entry_passes;
 pub mod apk;
 pub mod bazel;
 pub mod brew;
+// Spec 1713 (US2): a formula's `license` stanza, read by pattern.
+pub(crate) mod brew_licence;
 pub mod cargo;
 pub mod cmake;
 /// Spec 1535 (#1565): declared downloads and the datasets among them.
@@ -411,6 +413,8 @@ pub struct DbScanResult {
     /// Spec 1713: licence files under `share/doc`, not claimed by an OS
     /// package. `scan_path` attaches them after installed-library resolution.
     pub(crate) licence_files: Vec<licence_files::LicenceFile>,
+    /// Spec 1713 (US2): Homebrew formula-licence counts, for C264.
+    pub(crate) homebrew_licences: Option<licence_files::attach::HomebrewCoverage>,
     /// Spec 1699: what the binary tier produced, apart from `entries`.
     /// Empty unless the cataloger list holds the binary tier (a scan's
     /// does; `read_all`'s default list does not) and it ran.
@@ -2163,6 +2167,7 @@ fn read_all_with(
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
     // Spec 1713: licence files, attached in `scan_path` after installed-library resolution.
     let licence_files = shared_pilot.catalog.resolve(&licence_files::FILES).unwrap_or_default();
+    let homebrew_licences = shared_pilot.catalog.resolve(&brew::LICENCE_COUNTS);
     let cmake_fetches = shared_pilot.catalog.resolve(&cmake::FETCHES).unwrap_or_default();
 
     // Milestone 139: CocoaPods (iOS) ecosystem reader. One main-module
@@ -2306,6 +2311,7 @@ fn read_all_with(
         pants_go_build_files,
         installed_lib_records,
         licence_files,
+        homebrew_licences,
         binary_tier,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode back to the caller so the emitter can attach the

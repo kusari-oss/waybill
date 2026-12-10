@@ -40,3 +40,5 @@ Baselines were saved at the base `2fce5c36` with only the test file added (`test
 ## Homebrew host
 
 On `/opt/homebrew/Cellar`, the reader's per-form results equal `homebrew_census.txt`: 136 single-string, 17 + 13 list forms, 3 `with:`, 5 absent. 0 are `unsupported-form`.
+
+**Result (T015): failed on one count.** 174 read, 5 absent, 168 licensed, and **1** `unsupported-form`: `fontconfig`, whose multi-line `all_of` list holds `:public_domain`. The census classified stanzas by their first line only. The reader's answer is the contract's (`homebrew_host.txt`).

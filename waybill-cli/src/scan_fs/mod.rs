@@ -811,6 +811,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         let os_claimed_inodes = scan_result.os_claimed_inodes;
         let installed_lib_records = scan_result.installed_lib_records;
         let licence_files = scan_result.licence_files;
+        licence_coverage.homebrew = scan_result.homebrew_licences;
         let binary_start = db_entries.len();
         // Spec 1699 (#1483 slice 3c-2): the binary tier ran as the last
         // cataloger, with the claims, `RECORD` owners and installed-library
@@ -910,7 +911,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // licences, on the one package of that name under `<P>`. After
             // every join above, so the records are entries and their PURLs
             // final.
-            licence_coverage = package_db::licence_files::attach::attach(&mut db_entries, licence_files, root);
+            licence_coverage.merge(package_db::licence_files::attach::attach(&mut db_entries, licence_files, root));
             test_scope_inputs = test_scope::Inputs {
                 installed_tree,
                 declarations: resolved.tests,

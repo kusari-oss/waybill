@@ -579,3 +579,40 @@ fn s1713_us1_output_is_schema_valid() {
         assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
     }
 }
+
+// ---------------------------------------------------------------------
+// US2 (T017)
+// ---------------------------------------------------------------------
+
+/// Scenarios 1–5, the keg without a source, and the #1928 exposure.
+#[test]
+fn s1713_us2_formula_licences() {
+    let (_d, root) = tree(brew_forms_tree);
+    let run = scan(&root);
+    let declared = |name: &str| spdx_package(&run, name)["licenseDeclared"].as_str().unwrap().to_string();
+    assert_eq!(declared("waybill-fixture-string"), "MIT");
+    assert_eq!(declared("waybill-fixture-anyof"), "LGPL-3.0-or-later OR GPL-2.0-or-later");
+    assert_eq!(declared("waybill-fixture-allof"), "MIT AND BSD-3-Clause");
+    assert_eq!(declared("waybill-fixture-nested"), "(GPL-2.0-or-later OR LGPL-3.0-or-later) AND BSD-2-Clause AND (CC0-1.0 OR MIT)");
+    assert_eq!(declared("waybill-fixture-with"), "GPL-3.0-or-later WITH GCC-exception-3.1");
+    assert_eq!(declared("waybill-fixture-enum"), "HPND-export2-US");
+    for none in ["waybill-fixture-symbol", "waybill-fixture-block", "waybill-fixture-none", "waybill-fixture-norb"] {
+        assert_eq!(declared(none), "NOASSERTION", "{none}");
+    }
+    for name in ["waybill-fixture-string", "waybill-fixture-anyof"] {
+        assert_eq!(spdx_package(&run, name)["licenseConcluded"], "NOASSERTION", "FR-006");
+    }
+    assert_eq!(
+        coverage(&run).unwrap(),
+        serde_json::json!({"attached": 0, "homebrew": {"absent": 1, "read": 9, "unread": [
+            {"formula": "waybill-fixture-block", "reason": "unsupported-form"},
+            {"formula": "waybill-fixture-symbol", "reason": "unsupported-form"},
+        ]}, "unattributed": []})
+    );
+    assert_rows_pass(&run, &["C264"]);
+    // #1928: `HPND-export2-US` is in CycloneDX 1.7's licence list and not in
+    // 1.6's. 1.7 validates; 1.6 is recorded, not asserted valid (SC-007).
+    let run17 = scan_with(&root, &["--cyclonedx-version", "1.7"]);
+    let errors = common::cdx_schema::cdx17_validation_errors(&run17.cdx);
+    assert!(errors.is_empty(), "CycloneDX 1.7: {errors:?}");
+}

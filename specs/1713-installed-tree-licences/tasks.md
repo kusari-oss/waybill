@@ -122,11 +122,11 @@
 **Goal**: FR-011, FR-012.
 **Independent Test**: the `brew_forms` tree's declared licences and C264 `homebrew`.
 
-- [ ] T015 [P] [US2] In `waybill-cli/src/scan_fs/package_db/brew.rs`, add `formula_licence(text) -> Result<SpdxExpression, UnreadFormula>`: a tokenizer over strings, `any_of:`, `all_of:`, `with:`, `[ ] { } , =>` and `#` comments, with the grammar in `contracts/homebrew-licence.md`, then `try_canonical`. `UnreadFormula::{UnsupportedForm, InvalidExpression}`. A `license` inside a `do … end` block is `UnsupportedForm` (`do`/`end` depth).
+- [x] T015 [P] [US2] In `waybill-cli/src/scan_fs/package_db/brew.rs`, add `formula_licence(text) -> Result<SpdxExpression, UnreadFormula>`: a tokenizer over strings, `any_of:`, `all_of:`, `with:`, `[ ] { } , =>` and `#` comments, with the grammar in `contracts/homebrew-licence.md`, then `try_canonical`. `UnreadFormula::{UnsupportedForm, InvalidExpression}`. A `license` inside a `do … end` block is `UnsupportedForm` (`do`/`end` depth).
   - Unit tests: every contract row, unbalanced brackets, interpolation, a method call.
   - Probe the reader on this host's 169 declarations through a `#[ignore]`d test (reads `/opt/homebrew/Cellar` when present). Record per-form results in `measurements/homebrew_host.txt`; predicted 0 unsupported.
-- [ ] T016 [US2] In `read_formulae` in `brew.rs`, read `<version_dir>/.brew/<formula>.rb` when present and set the entry's `licenses`. Return Homebrew counts (`read`, `absent`, `unread`) to the coverage record: add the `homebrew` part to `licence_files::Coverage`, merged in `scan_fs/mod.rs`. Replace the "FR-011 deferred" test with assertions for the new licence.
-- [ ] T017 [US2] Assertions in `tests/installed_tree_licences.rs` for US2's scenarios 1–5. A keg without `.brew` must equal its base entry byte for byte. Regenerate and compare with `predictions.md`.
+- [x] T016 [US2] In `read_formulae` in `brew.rs`, read `<version_dir>/.brew/<formula>.rb` when present and set the entry's `licenses`. Return Homebrew counts (`read`, `absent`, `unread`) to the coverage record: add the `homebrew` part to `licence_files::Coverage`, merged in `scan_fs/mod.rs`. Replace the "FR-011 deferred" test with assertions for the new licence.
+- [x] T017 [US2] Assertions in `tests/installed_tree_licences.rs` for US2's scenarios 1–5. A keg without `.brew` must equal its base entry byte for byte. Regenerate and compare with `predictions.md`.
 
 ## Phase 5: User Story 3, the TheRock release root (P2)
 
