@@ -98,8 +98,10 @@ The paths below lie in the reader's region, counted among the strings that conta
 - **`TheRock manifest joined`:** `merged=0 records_sourced=35 binaries_attributed=169 sysdeps_named=2`.
 - **Pip-owned binaries also in a C227 list:** 0. The tree has no `dist-info`.
 - **Two listers:** one binary, `share/amd_smi/tests/amdsmitst`, listed by the records `pkg:generic/amd_smi@26.5.0.99999` and `pkg:generic/rocm_smi@7.8.0.0-local-build-0-1b2a555677`. Spec 1534's path attribution named both packages in its compiled paths.
-- **No lister is unreachable:** 31 components carry C227, and all 31 are reachable (none has an orphan reason).
-- **Where `contained-in-orphan` does occur:** on the 645 nested components (bundled trees and fingerprint identities) whose container binary is an orphan. T006's `listed_under_orphan` tree uses that shape: an unlisted binary holding a bundled tree. US1 scenario 5, a listed binary under an unreachable lister, is tested at the unit level in `orphan_reason.rs`, because no tree measured here produces it.
+- **Lister reachability: corrected after T008.** The first version of this line said all 31 listers were reachable, because none has an orphan reason. That inference was wrong: an orphan that matches no classifier rule carries no reason.
+  - **The document's own count:** "3625 component(s) not reachable from root", against 3,353 orphan reasons, so 272 unreachable components have none.
+  - **Waybill's own set** (`RUST_LOG=waybill::graph_completeness::unreachable=debug`, a base build with only that debug line added, document byte-identical to this one): **7 of the 31 listers are reachable, and 24 are not.** A search from the document root alone gives 3,729 unreachable and the same 7 listers, but it misses waybill's other seeds, so waybill's set is the one used.
+- **Where `contained-in-orphan` occurs:** on the 645 nested components whose container binary is an orphan, and on any listed binary whose lister is unreachable (24 listers). T006's `listed_under_orphan` tree is the first shape; `listed_by_record` turned out to be the second, because its records are unreachable (fixture document: "9 component(s) not reachable from root").
 
 ## T003: does the first-path stem read drop a sysdeps row? No
 

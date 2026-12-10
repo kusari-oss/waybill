@@ -17,16 +17,18 @@ A prediction may model; the SDK after-run (T025) measures with the binary.
 
 ## SC-001 (US1, with FR-018)
 
-`predict_reachability.py` on T001's document. The 31 C227 listers are all reachable.
+`predict_reachability.py` on T001's document, seeded with waybill's own reachable set (debug line; corrected after T008, see `base.md`). 7 of the 31 C227 listers are reachable, and 24 are not.
 
 | | Predicted |
 |---|---:|
-| C227-listed binary files that become reachable | 794 |
-| Record-attributed binary files that become reachable | 964 |
-| Nested components that become reachable | 578 |
-| Others reachable by an edge | 6 |
-| Nested components that become `contained-in-orphan` | 67 |
-| `unowned-binary`, after US1 | 884 (from 3,293) |
+| Record-attributed binary files that become reachable | 332 |
+| C227-listed binary files that become reachable | 168 |
+| Nested components that become reachable | 192 |
+| Others reachable by an edge | 5 |
+| Become `contained-in-orphan` (owner or container unreachable) | 1,711 |
+| `unowned-binary`, after US1 | 885 (from 3,293) |
+
+The first version of this table seeded with "no orphan reason means reachable" and predicted 2,342 reachable. That was wrong, for the reason recorded in `base.md`: an orphan matching no classifier rule has no reason.
 | File → record `dependsOn` edges | 0 (none remain) |
 | Shipped packages changing scope | 0 (spec 1713 FR-019 reads containment, T009b) |
 
@@ -95,7 +97,7 @@ Each record states one version, so each record contains its files. The other 119
 
 | Tree | Base | Predicted after |
 |---|---|---|
-| `listed_by_record` | 5 `unowned-binary`: `pkg-tool`, `pkgcore` (both C227-listed by `waybill-fixture-pkg`), `expimpl` (edge to `waybill-fixture-exp`), `both`, `stray` | `waybill-fixture-pkg` contains `pkg-tool` and `pkgcore`; `pkg-tool`'s link edge resolves to the nested `pkgcore`. `waybill-fixture-exp` contains `expimpl`, and `expimpl`'s `dependsOn` edge is gone. `both` (two records, two versions) and `stray` keep `unowned-binary`. C225: `file-package-containment`. |
+| `listed_by_record` | 5 `unowned-binary`: `pkg-tool`, `pkgcore` (both C227-listed by `waybill-fixture-pkg`), `expimpl` (edge to `waybill-fixture-exp`), `both`, `stray`. The records themselves are unreachable (no reason). | `waybill-fixture-pkg` contains `pkg-tool` and `pkgcore`; `pkg-tool`'s link edge resolves to the nested `pkgcore`. `waybill-fixture-exp` contains `expimpl`, and `expimpl`'s `dependsOn` edge is gone. The three are `contained-in-orphan`, because their records are unreachable. `both` (two records, two versions) and `stray` keep `unowned-binary`. C225: `file-package-containment`. |
 | `listed_by_submodule` | 1 `unowned-binary`: `libwaybill-fixture-mono` | contained in the submodule component; 0 orphans |
 | `listed_twice` | `abtst`, `test-data-binary`, listed by records `a` and `b` | one copy under each record in CycloneDX; one SPDX package with two `CONTAINS`; reachable, so no reason |
 | `listed_under_orphan` | 2 `unowned-binary`: the holder and its nested `waybill-fixture-bt` | holder unchanged; `waybill-fixture-bt` is `contained-in-orphan` |

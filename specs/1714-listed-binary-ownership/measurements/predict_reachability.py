@@ -9,13 +9,14 @@ Models the document graph after US1's containment on a base CycloneDX document:
                 edge and that the record lists among its source files
                 (spec 1705's attribution, FR-018); that file's edge to the
                 record is dropped.
-Reachability is a breadth-first search seeded with waybill's own verdict:
-every component the base document gives no `waybill:orphan-reason` is
-reachable (waybill searches from several seeds, spec 158's multi-root BFS,
-which this model does not re-implement). A component reachable only through
-the PURL of a nested copy is not modelled; waybill's own search decides.
+Reachability is a breadth-first search seeded with waybill's own reachable
+set: every component except those waybill's graph completeness logged as
+unreachable (`RUST_LOG=waybill::graph_completeness::unreachable=debug`, the
+spec 1714 debug line, run on a base build with only that line added). An
+earlier version seeded with "no `waybill:orphan-reason`", which was wrong:
+an orphan matching no classifier rule carries no reason (272 on the SDK).
 
-Usage: python3 -I -B predict_reachability.py <base waybill.cdx.json>
+Usage: python3 -I -B predict_reachability.py <base waybill.cdx.json> <unreachable keys file>
 """
 import collections, json, sys
 
@@ -40,7 +41,8 @@ for d in doc.get("dependencies", []):
 for child, par in parent.items():
     adj[par].add(child)
 
-seeds = {root} | {r for r, c in comps.items() if "waybill:orphan-reason" not in P(c)}
+unreachable_base = {l.strip() for l in open(sys.argv[2]) if l.strip()}
+seeds = {root} | {r for r in comps if r not in unreachable_base}
 
 def reach(adj):
     seen, q = set(seeds), collections.deque(seeds)
@@ -88,8 +90,9 @@ def reason(ref):
 ub_before = {r for r in comps if reason(r) == "unowned-binary"}
 became_reachable = {r for r in ub_before if r in after}
 still = ub_before - became_reachable
-contained_in_orphan = {r for r in still if r in parent}
 listed = set().union(*listers.values()) if listers else set()
+# Contained after the change: nested today, or a binary US1/FR-018 contains.
+contained_in_orphan = {r for r in still if r in parent or r in listed or r in record_owned}
 
 print(f"listers {len(listers)}, listed top-level binary files {len(listed)}, record-attributed {len(record_owned)} (both {len(listed & record_owned)})")
 print(f"  listers reachable before: {sum(1 for l in listers if l in before)} of {len(listers)}")

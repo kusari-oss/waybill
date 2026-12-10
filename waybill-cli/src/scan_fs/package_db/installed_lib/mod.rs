@@ -12,6 +12,7 @@
 //!   resolves `Requires`, builds entries and the coverage record (C225).
 
 pub(crate) mod cmake_version;
+pub(crate) mod contain;
 pub(crate) mod ctest;
 pub(crate) mod discovery;
 pub(crate) mod location;

@@ -60,19 +60,24 @@ pub(crate) struct Coverage {
     /// Spec 1534 FR-007: present only when an examined binary carried a
     /// source path (FR-008).
     pub(crate) embedded_paths: Option<EmbeddedPathsCoverage>,
-    /// Spec 1705 FR-010: present only when some file component was
-    /// attributed to a package.
-    pub(crate) file_package_edges: Option<FilePackageEdges>,
+    /// Spec 1705 FR-010, spec 1714 FR-018: present only when some file
+    /// component was attributed to a package.
+    pub(crate) file_package_containment: Option<FilePackageContainment>,
 }
 
-/// Spec 1705 FR-010: file components given edges to the packages that
-/// attribute them, and those whose attributing packages state different
-/// versions (no edge).
+/// Spec 1714 FR-018 (was spec 1705's `FilePackageEdges`): file components
+/// contained in the packages that attribute them, and those whose
+/// attributing packages state different versions (not contained).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct FilePackageEdges {
+pub(crate) struct FilePackageContainment {
     pub(crate) added: usize,
     pub(crate) ambiguous: usize,
 }
+
+/// Spec 1714 FR-018: each attributed file component's owners, keyed by the
+/// file's PURL and source path (a PURL alone can name two copies), for
+/// `contain::contain_listed` to apply after pip ownership (research R8, R10).
+pub(crate) type FilePackageOwners = BTreeMap<(String, String), Vec<String>>;
 
 /// Spec 1534 FR-007 (contracts/wire.md). One binary counts in exactly one
 /// of the outcome buckets after `read` and `with_paths`.
@@ -157,8 +162,8 @@ impl Coverage {
         if let Some(t) = &self.package_config {
             v.insert("package-config", t.wire());
         }
-        if let Some(f) = &self.file_package_edges {
-            v.insert("file-package-edges", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
+        if let Some(f) = &self.file_package_containment {
+            v.insert("file-package-containment", serde_json::json!({ "added": f.added, "ambiguous": f.ambiguous }));
         }
         if let Some(e) = &self.embedded_paths {
             let mut ep = serde_json::json!({
@@ -402,21 +407,26 @@ pub(crate) fn resolve(
     out
 }
 
-/// Spec 1705 FR-010 (#1894): a file component depends on each package that
-/// attributes it (`attributions`, from [`resolve`]) when they all state one
-/// version, so following edges from a binary that links the file reaches
-/// the package's version. Two packages of one release can export one file
-/// (`hip` and `hip-lang` both name `libamdhip64`); packages stating
-/// different versions contradict each other, and the file gets no edge.
-/// Every existing edge stays. Runs after spec 1645's and 1685's
-/// reconciliation, which can rewrite a record's PURL in place, so a package
-/// is found by its record file. `None` when nothing was attributed.
-pub(crate) fn add_file_package_edges(
-    entries: &mut [PackageDbEntry],
+/// Spec 1705 FR-010 (#1894), spec 1714 FR-018: the packages that own each
+/// file component (`attributions`, from [`resolve`]), when they all state
+/// one version. Two packages of one release can export one file (`hip` and
+/// `hip-lang` both name `libamdhip64`); packages stating different versions
+/// contradict each other, and the file has no owner.
+///
+/// Spec 1705 gave the file a `dependsOn` edge to each owner. That edge
+/// pointed away from the file, so it never made the file reachable, and it
+/// stated a dependency that does not exist. The owners now contain the file
+/// instead (`contain::contain_listed`), and nothing here changes `entries`.
+/// Runs after spec 1645's and 1685's reconciliation, which can rewrite a
+/// record's PURL in place, so a package is found by its record file. The
+/// counts are `None` when nothing was attributed.
+pub(crate) fn file_package_owners(
+    entries: &[PackageDbEntry],
     attributions: &BTreeMap<String, BTreeSet<String>>,
-) -> Option<FilePackageEdges> {
+) -> (FilePackageOwners, Option<FilePackageContainment>) {
+    let mut owners_of = FilePackageOwners::new();
     if attributions.is_empty() {
-        return None;
+        return (owners_of, None);
     }
     // (PURL, version, versionless). Spec 1710: a versionless package
     // (`cmake-package-config`) owns a file only when no versioned record does
@@ -432,9 +442,8 @@ pub(crate) fn add_file_package_edges(
                 .then(|| (e.source_path.as_str(), (e.purl.as_str().to_string(), e.version.clone(), versionless)))
         })
         .collect();
-    let mut out = FilePackageEdges::default();
-    let mut edges: Vec<(usize, Vec<String>)> = Vec::new();
-    for (i, e) in entries.iter().enumerate() {
+    let mut out = FilePackageContainment::default();
+    for e in entries {
         if e.parent_purl.is_some() || !e.purl.as_str().contains("?file-sha256=") {
             continue;
         }
@@ -460,18 +469,15 @@ pub(crate) fn add_file_package_edges(
         let targets: Vec<String> = owners
             .into_iter()
             .map(|(purl, _, _)| purl)
-            .filter(|purl| purl.as_str() != e.purl.as_str() && !e.depends.contains(purl))
+            .filter(|purl| purl.as_str() != e.purl.as_str())
             .cloned()
             .collect();
         if !targets.is_empty() {
             out.added += 1;
-            edges.push((i, targets));
+            owners_of.insert((e.purl.as_str().to_string(), e.source_path.clone()), targets);
         }
     }
-    for (i, targets) in edges {
-        entries[i].depends.extend(targets);
-    }
-    Some(out)
+    (owners_of, Some(out))
 }
 
 /// Spec 1705 FR-011 (#1820): C259, why a bundled tree beside an installed
@@ -1523,15 +1529,18 @@ mod tests {
             e.purl = Purl::new("pkg:generic/libwaybill-fixture-f.so?file-sha256=00").unwrap();
             e
         };
-        let depends = |owners: &[(RecordKind, &str, &str, &str)]| -> (Vec<String>, FilePackageEdges) {
+        // Spec 1714 FR-018: the owners chosen; no `depends` is added.
+        let depends = |owners: &[(RecordKind, &str, &str, &str)]| -> (Vec<String>, FilePackageContainment) {
             let mut entries = vec![file()];
             let mut attributions: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
             for (kind, path, name, version) in owners {
                 entries.push(record(*kind, path, name, version));
                 attributions.entry("/r/lib/libwaybill-fixture-f.so".into()).or_default().insert((*path).into());
             }
-            let out = add_file_package_edges(&mut entries, &attributions).unwrap();
-            (entries[0].depends.clone(), out)
+            let (owned, out) = file_package_owners(&entries, &attributions);
+            assert!(entries[0].depends.is_empty(), "no dependsOn edge (FR-018)");
+            let key = (entries[0].purl.as_str().to_string(), entries[0].source_path.clone());
+            (owned.get(&key).cloned().unwrap_or_default(), out.unwrap())
         };
         let v = (RecordKind::CmakeVersion, "/r/lib/cmake/v/vConfigVersion.cmake", "v", "1.0");
         let a = (RecordKind::CmakeConfig, "/r/lib/cmake/a/aTargets.cmake", "a", "");
