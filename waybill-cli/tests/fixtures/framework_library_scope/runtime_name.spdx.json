@@ -29,7 +29,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"runner-evidence\\\":{\\\"googletest\\\":{\\\"already-scoped\\\":0,\\\"library\\\":2,\\\"scoped\\\":2}},\\\"scoped\\\":{\\\"benchmark-runner\\\":0,\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"test-directory\\\":0,\\\"test-runner\\\":2}}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"kept-runtime\\\":[{\\\"by\\\":\\\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/waybill-fixture-user\\\",\\\"path\\\":\\\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/libwaybill-fixture-gt.so\\\"}],\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"runner-evidence\\\":{\\\"googletest\\\":{\\\"already-scoped\\\":0,\\\"library\\\":2,\\\"scoped\\\":2}},\\\"scoped\\\":{\\\"benchmark-runner\\\":0,\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"test-directory\\\":0,\\\"test-framework-library\\\":1,\\\"test-runner\\\":2}}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -213,6 +213,12 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope\",\"value\":\"test\"}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}"
         },
         {
@@ -250,6 +256,12 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/libwaybill-fixture-gt_main.so\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/libwaybill-fixture-gt_main.so.1.0\",\"sha256\":\"<masked-sha256>\"}]}"
+        },
+        {
+          "annotationDate": "<masked>",
+          "annotationType": "OTHER",
+          "annotator": "Tool: waybill-<masked>",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:lifecycle-scope-derivation\",\"value\":\"test-framework-library\"}"
         }
       ],
       "checksums": [
@@ -725,11 +737,6 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-2Y275VMEGXLPNMSA",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-6CFKNJYARG7YLE7W",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
@@ -747,6 +754,11 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-ZHHOBOEUMCZXF6T7",
       "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-2Y275VMEGXLPNMSA"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
+      "relationshipType": "TEST_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-2Y275VMEGXLPNMSA"
     },
     {

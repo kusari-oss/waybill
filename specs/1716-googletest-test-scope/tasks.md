@@ -70,13 +70,13 @@
 **Goal**: SC-001 and SC-003: the pair is Test; every control scopes nothing.
 **Independent test**: the `rdctst_shape`, `runtime_link`, `runtime_name`, `owned`, `not_beside`, `copies` and `no_inputs` trees, against `contracts/framework-library-rule.md`.
 
-- [ ] T007 [US1] In `waybill-cli/src/scan_fs/test_scope.rs`:
+- [x] T007 [US1] In `waybill-cli/src/scan_fs/test_scope.rs`:
   - add `TestRule::TestFrameworkLibrary` (`c62()` `test-framework-library`, `scope()` Test);
   - add it to `TestRule::NAMING`, so it is listed in C226 only when non-zero;
   - add it to `scoped_by_this_feature`.
 
   Unit test: a component scoped by it is `scoped_by_this_feature`.
-- [ ] T008 [US1] In `waybill-cli/src/scan_fs/test_scope.rs`, add `framework_library_step(components, index, scoped, kept_runtime)`, called in `apply` after step 2 (`named-by-test`) and before step 3 (examples). It follows `contracts/framework-library-rule.md`:
+- [x] T008 [US1] In `waybill-cli/src/scan_fs/test_scope.rs`, add `framework_library_step(components, index, scoped, kept_runtime)`, called in `apply` after step 2 (`named-by-test`) and before step 3 (examples). It follows `contracts/framework-library-rule.md`:
   - **Candidates:** a binary file component carrying `binary::test_runner::EVIDENCE_KEY`, with `binary_role != Application`, no scope, `index.is_target`, `parent_purl` `None`, and a test-scoped program (`binary_role == Application`, scope Test) in every path's directory.
   - **Holds:** `index.hold_fixpoint`. Held candidates go to `kept_runtime`.
   - **Result:** the others get Test and C62 `test-framework-library`.
@@ -93,15 +93,15 @@
   - copies sharing a PURL go together;
   - an already-scoped library keeps its derivation;
   - output order is deterministic.
-- [ ] T009 [US1] Assertions in `waybill-cli/tests/framework_library_scope.rs` for US1's scenarios 1–5:
+- [x] T009 [US1] Assertions in `waybill-cli/tests/framework_library_scope.rs` for US1's scenarios 1–5:
   - **Positive control:** each target is a component first.
   - **CycloneDX:** `scope: excluded`, C62 `test-framework-library`.
   - **SPDX 2.3:** `TEST_DEPENDENCY_OF` to the root.
   - **SPDX 3:** a `LifecycleScopedRelationship` with `test`, and purpose `test` with `library` kept.
   - **C226:** `scoped.test-framework-library`, `kept-runtime` for the held trees, and `runner-evidence` unchanged.
   - **`no_inputs`:** byte-identical to its base baseline.
-- [ ] T010 [US1] Copy spec 1715's `measurements/check_scope_diff.py` to `specs/1716-googletest-test-scope/measurements/check_scope_diff.py`. Make the new values `test-framework-library` and `inherited` (`inherited` counts only where it is new). Run the full `cargo nextest run --workspace --no-fail-fast --color never`, with nothing building alongside it, and list every failing suite against T006. Regenerate only this spec's baselines, check them with the script, and include a positive control: a planted unrelated change must be caught.
-- [ ] T011 [P] [US1] In `docs/reference/sbom-format-mapping.md`:
+- [x] T010 [US1] Copy spec 1715's `measurements/check_scope_diff.py` to `specs/1716-googletest-test-scope/measurements/check_scope_diff.py`. Make the new values `test-framework-library` and `inherited` (`inherited` counts only where it is new). Run the full `cargo nextest run --workspace --no-fail-fast --color never`, with nothing building alongside it, and list every failing suite against T006. Regenerate only this spec's baselines, check them with the script, and include a positive control: a planted unrelated change must be caught.
+- [x] T011 [P] [US1] In `docs/reference/sbom-format-mapping.md`:
   - the C62 row gains `test-framework-library`;
   - the C226 row notes it in `scoped`;
   - A13 names it among the values with SPDX 3 purpose `test`.
@@ -111,7 +111,7 @@
 **Goal**: SC-002: 446 googletest copies inherit Test on the SDK, with no change to spec 1705's rule.
 **Independent test**: the bundled tree's copies in `rdctst_shape` (inherited) and `runtime_link` (unscoped).
 
-- [ ] T012 [US2] Assertions in `waybill-cli/tests/framework_library_scope.rs`:
+- [x] T012 [US2] Assertions in `waybill-cli/tests/framework_library_scope.rs`:
   - in `rdctst_shape`, every copy of `waybill-fixture-gtest` has scope Test and C62 `inherited` in all three formats (SPDX: one package);
   - in `runtime_link`, no copy changes.
 

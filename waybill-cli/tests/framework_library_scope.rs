@@ -351,3 +351,201 @@ fn s1716_copies() {
 fn s1716_no_inputs() {
     compare("no_inputs", no_inputs, &[]);
 }
+
+// ---------------------------------------------------------------------
+// Assertions (T009, T012)
+// ---------------------------------------------------------------------
+
+const C226: &str = "waybill:test-scope-coverage";
+
+fn docs(run: &Run) -> common::installed_lib::Docs {
+    common::installed_lib::Docs { cdx: run.cdx.clone(), spdx23: run.spdx.clone(), spdx3: run.spdx3.clone(), stderr: run.stderr.clone() }
+}
+
+fn props(c: &Value) -> std::collections::BTreeMap<String, String> {
+    c["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["name"].as_str()?.to_string(), p["value"].as_str()?.to_string())))
+        .collect()
+}
+
+fn walk<'a>(cs: &'a Value, out: &mut Vec<&'a Value>) {
+    for c in cs.as_array().into_iter().flatten() {
+        out.push(c);
+        walk(&c["components"], out);
+    }
+}
+
+/// The CycloneDX component whose source files include `P/rel`.
+fn at<'a>(cdx: &'a Value, rel: &str) -> &'a Value {
+    let want = format!("{P}/{rel}");
+    let mut all = Vec::new();
+    walk(&cdx["components"], &mut all);
+    let found: Vec<&Value> = all
+        .into_iter()
+        .filter(|c| {
+            props(c).get("waybill:source-files").is_some_and(|v| serde_json::from_str::<Vec<String>>(v).unwrap_or_default().contains(&want))
+        })
+        .collect();
+    assert!(!found.is_empty(), "positive control: no component at {rel}");
+    // A nested bundled tree lists every container's path among its own; the
+    // file's own component carries the file's name.
+    let base = rel.rsplit('/').next().unwrap();
+    found.iter().find(|c| c["name"] == base).copied().unwrap_or(found[0])
+}
+
+/// CycloneDX: (lifecycle scope, C62) of the component at `rel`, or `None`
+/// when it is runtime.
+fn scope_at(cdx: &Value, rel: &str) -> Option<(String, String)> {
+    let c = at(cdx, rel);
+    let p = props(c);
+    if c["scope"] != "excluded" {
+        assert!(!p.contains_key("waybill:lifecycle-scope"), "{rel}: C42 without scope");
+        return None;
+    }
+    Some((p["waybill:lifecycle-scope"].clone(), p.get("waybill:lifecycle-scope-derivation").cloned().unwrap_or_default()))
+}
+
+/// SPDX 2.3: the relationship type from the package named `name` to the
+/// document root, if any.
+fn spdx23_to_root(spdx: &Value, name: &str) -> Option<String> {
+    let id = spdx["packages"].as_array()?.iter().find(|p| p["name"] == name)?["SPDXID"].as_str()?.to_string();
+    spdx["relationships"]
+        .as_array()?
+        .iter()
+        .find(|r| r["spdxElementId"] == id.as_str() && r["relatedSpdxElement"].as_str().is_some_and(|t| t.starts_with("SPDXRef-DocumentRoot")))
+        .and_then(|r| r["relationshipType"].as_str().map(str::to_string))
+}
+
+/// SPDX 3: the scope of a `LifecycleScopedRelationship` to the element
+/// named `name`, and its primary purpose.
+fn spdx3_scope(spdx3: &Value, name: &str) -> (Option<String>, Option<String>) {
+    let graph = spdx3["@graph"].as_array().unwrap();
+    let el = graph.iter().find(|e| e["name"] == name).unwrap_or_else(|| panic!("positive control: no SPDX 3 element {name}"));
+    let id = el["spdxId"].as_str().unwrap();
+    let scope = graph
+        .iter()
+        .filter(|e| e["type"] == "LifecycleScopedRelationship")
+        .find(|e| e["to"].as_array().is_some_and(|t| t.iter().any(|x| x == id)))
+        .and_then(|e| e["scope"].as_str().map(str::to_string));
+    (scope, el["software_primaryPurpose"].as_str().map(str::to_string))
+}
+
+fn full(rel: &str) -> String {
+    format!("{P}/{rel}")
+}
+
+
+/// SPDX 2.3 holds same-PURL copies as one package: the relationship type
+/// from the package with `purl` (any copy) to the document root.
+fn spdx23_purl_to_root(spdx: &Value, prefix: &str) -> Vec<String> {
+    let ids: Vec<&str> = spdx["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|p| p["externalRefs"].as_array().is_some_and(|r| r.iter().any(|x| x["referenceLocator"].as_str().is_some_and(|l| l.starts_with(prefix)))))
+        .filter_map(|p| p["SPDXID"].as_str())
+        .collect();
+    spdx["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| ids.iter().any(|i| r["spdxElementId"] == *i) && r["relatedSpdxElement"].as_str().is_some_and(|t| t.starts_with("SPDXRef-DocumentRoot")))
+        .filter_map(|r| r["relationshipType"].as_str().map(str::to_string))
+        .collect()
+}
+
+/// The waybill annotation fields on the SPDX 2.3 package or SPDX 3 element
+/// named `name` (the one package SPDX keeps per PURL).
+fn spdx_fields(doc: &Value, name: &str) -> std::collections::BTreeMap<String, String> {
+    let env = |text: &str| -> Option<(String, String)> {
+        let v: Value = serde_json::from_str(text).ok()?;
+        Some((v["field"].as_str()?.to_string(), v["value"].as_str()?.to_string()))
+    };
+    if let Some(pkgs) = doc["packages"].as_array() {
+        let pkg = pkgs.iter().find(|p| p["name"] == name).unwrap_or_else(|| panic!("positive control: no package {name}"));
+        return pkg["annotations"].as_array().into_iter().flatten().filter_map(|a| env(a["comment"].as_str()?)).collect();
+    }
+    let graph = doc["@graph"].as_array().unwrap();
+    let id = graph.iter().find(|e| e["name"] == name).and_then(|e| e["spdxId"].as_str()).unwrap_or_else(|| panic!("positive control: no element {name}"));
+    graph
+        .iter()
+        .filter(|e| e["type"] == "Annotation" && e["subject"] == id)
+        .filter_map(|e| env(e["statement"].as_str()?))
+        .collect()
+}
+
+/// Every CycloneDX copy of the bundled tree: (scope, C62).
+fn bundled_copies(cdx: &Value) -> Vec<(String, String)> {
+    let mut all = Vec::new();
+    walk(&cdx["components"], &mut all);
+    let copies: Vec<(String, String)> = all
+        .into_iter()
+        .filter(|c| c["name"] == "waybill-fixture-gtest")
+        .map(|c| (c["scope"].as_str().unwrap_or("required").to_string(), props(c).get("waybill:lifecycle-scope-derivation").cloned().unwrap_or_default()))
+        .collect();
+    assert_eq!(copies.len(), 3, "positive control: three copies of the bundled tree");
+    copies
+}
+
+#[test]
+fn s1716_us1_and_us2_the_rdctst_shape() {
+    let run = compare("rdctst_shape", rdctst_shape, &[]);
+    for lib in [GT, GT_MAIN] {
+        assert_eq!(scope_at(&run.cdx, &format!("{D}/{lib}")), Some(("test".into(), "test-framework-library".into())), "{lib}");
+        assert_eq!(spdx23_to_root(&run.spdx, lib).as_deref(), Some("TEST_DEPENDENCY_OF"), "{lib}");
+        assert_eq!(spdx3_scope(&run.spdx3, lib), (Some("test".into()), Some("test".into())), "{lib}");
+    }
+    // US2: every copy of the bundled tree inherits Test, in every format.
+    assert!(bundled_copies(&run.cdx).iter().all(|(s, d)| s == "excluded" && d == "inherited"));
+    // A nested package is contained by its containers, not related to the
+    // root: SPDX carries its scope as C42 and C62 annotations (spec 1705).
+    assert!(spdx23_purl_to_root(&run.spdx, "pkg:generic/waybill-fixture-gtest").is_empty());
+    for doc in [&run.spdx, &run.spdx3] {
+        let ann = spdx_fields(doc, "waybill-fixture-gtest");
+        assert_eq!(ann.get("waybill:lifecycle-scope").map(String::as_str), Some("test"));
+        assert_eq!(ann.get("waybill:lifecycle-scope-derivation").map(String::as_str), Some("inherited"));
+    }
+    let d2 = docs(&run);
+    assert!(common::installed_lib::row_all_formats(&d2, "C62").iter().any(|v| v.contains("test-framework-library")));
+    let cov = common::installed_lib::doc_field_all_formats(&d2, C226).expect("C226");
+    assert_eq!(cov["scoped"]["test-framework-library"], 2);
+    assert_eq!(cov["runner-evidence"]["googletest"], serde_json::json!({"already-scoped": 0, "library": 2, "scoped": 2}));
+    assert!(cov.get("kept-runtime").is_none());
+}
+
+#[test]
+fn s1716_us1_runtime_evidence_holds_the_runner_library() {
+    for (name, build, by) in [
+        ("runtime_link", runtime_link as fn(&Path), "bin/waybill-fixture-app".to_string()),
+        ("runtime_name", runtime_name as fn(&Path), format!("{D}/waybill-fixture-user")),
+    ] {
+        let run = compare(name, build, &[]);
+        assert_eq!(scope_at(&run.cdx, &format!("{D}/{GT}")), None, "{name}");
+        assert_eq!(scope_at(&run.cdx, &format!("{D}/{GT_MAIN}")), Some(("test".into(), "test-framework-library".into())), "{name}");
+        // US2 scenario 2: one container stays runtime, so no copy changes.
+        assert!(bundled_copies(&run.cdx).iter().all(|(s, d)| s == "required" && d.is_empty()), "{name}");
+        let cov = common::installed_lib::doc_field_all_formats(&docs(&run), C226).expect("C226");
+        assert_eq!(cov["scoped"]["test-framework-library"], 1, "{name}");
+        assert_eq!(cov["kept-runtime"], serde_json::json!([{"by": full(&by), "path": full(&format!("{D}/libwaybill-fixture-gt.so"))}]), "{name}");
+    }
+}
+
+#[test]
+fn s1716_us1_owned_not_beside_copies_and_plain_libraries_are_unchanged() {
+    // Each tree is byte-identical to its base baseline (`compare`); the
+    // libraries are components there (positive control) and keep runtime.
+    for (name, build, rel) in [
+        ("owned", owned as fn(&Path), format!("{D}/{GT}")),
+        ("not_beside", not_beside as fn(&Path), format!("lib/{GT}")),
+        ("copies", copies as fn(&Path), format!("{D}/{GT}")),
+        ("no_inputs", no_inputs as fn(&Path), format!("{D}/libwaybill-fixture-plain.so.1")),
+    ] {
+        let run = compare(name, build, &[]);
+        assert_eq!(scope_at(&run.cdx, &rel), None, "{name}");
+        let cov = common::installed_lib::doc_field_all_formats(&docs(&run), C226).expect("C226");
+        assert!(cov["scoped"].get("test-framework-library").is_none(), "{name}");
+    }
+}

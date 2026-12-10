@@ -202,6 +202,10 @@
           "value": "[\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/libwaybill-fixture-gt_main.so\",\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/libwaybill-fixture-gt_main.so.1.0\"]"
         },
         {
+          "name": "waybill:lifecycle-scope",
+          "value": "test"
+        },
+        {
           "name": "waybill:sbom-tier",
           "value": "analyzed"
         },
@@ -220,9 +224,14 @@
         {
           "name": "waybill:binary-packed",
           "value": "none"
+        },
+        {
+          "name": "waybill:lifecycle-scope-derivation",
+          "value": "test-framework-library"
         }
       ],
       "purl": "pkg:generic/libwaybill-fixture-gt_main.so.1.0?file-sha256=ad15c3e1043abda2c9c3ae3a0f435f1da1b23164e4b1170c1121a52d24a24d5a",
+      "scope": "excluded",
       "type": "library"
     },
     {
@@ -729,7 +738,7 @@
       },
       {
         "name": "waybill:test-scope-coverage",
-        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"recognised\",\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"runner-evidence\":{\"googletest\":{\"already-scoped\":0,\"library\":2,\"scoped\":2}},\"scoped\":{\"benchmark-runner\":0,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"test-directory\":0,\"test-runner\":2}}"
+        "value": "{\"declarations\":{\"ctest\":0,\"exported-targets\":0,\"owned-by-os-package\":0},\"installed-tree\":\"recognised\",\"kept-runtime\":[{\"by\":\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/waybill-fixture-user\",\"path\":\"opt/waybill-fixture/share/waybill-fixture-r/fixture_tests/libwaybill-fixture-gt.so\"}],\"locations\":{\"not-shipped\":0,\"outside-root\":0,\"resolved\":0,\"unresolved\":0},\"runner-evidence\":{\"googletest\":{\"already-scoped\":0,\"library\":2,\"scoped\":2}},\"scoped\":{\"benchmark-runner\":0,\"ctest-declaration\":0,\"ctest-discovery-script\":0,\"exported-targets-test-package\":0,\"test-directory\":0,\"test-framework-library\":1,\"test-runner\":2}}"
       },
       {
         "name": "waybill:bundled-source-trees",
