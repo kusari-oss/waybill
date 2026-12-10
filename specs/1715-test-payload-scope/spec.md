@@ -18,6 +18,8 @@ What those tests launch or load, and what ships as samples and examples, is stil
 
 **Measured on the ROCm SDK** (gfx1150 `7.14.0a20260612`, local copy). The document is spec 1714's after-run, whose production code equals `main` at `7c14accc`. Name evidence was found by a raw byte search of each file. For `bin/rocrtst64` the names were confirmed in `.rodata`, which the binary reader reads.
 
+The figures below are from a raw byte search. Plan research R13 re-measured them in the binary reader's string region; where they differ, the requirements and success criteria use the string-region figures.
+
 - **`share/hip/catch_tests`:** 56 programs are test-scoped (spec 1686's discovery scripts). 61 files are runtime: 22 programs and 39 GPU code objects.
   - **What they are:** helpers the tests launch (`ChkPtrdiff_t_Exe`, `chkUUIDFrmChildProc_Exe`) and kernel files they load (`copyKernel.code`, `addKernel-bundle.spv`). No CTest declaration names them.
   - **Named by a test:** 58 of the 61 are named by exact file name in a test-scoped program in the same directory.
@@ -68,16 +70,17 @@ A test program that launches a helper or loads a kernel file names it in its own
 
 ### User Story 2 - A library only tests link is test-scoped (Priority: P2)
 
-`rdctst`'s own `libgtest.so` and `libgtest_main.so` are loaded only by the test-scoped `rdctst`, but stay runtime because the document has no edge from `rdctst` to them.
+`rdctst`'s own `libgtest.so` and `libgtest_main.so` sit beside the test-scoped `rdctst` but stay runtime, and the document has no edge from `rdctst` to them.
+
+**Outcome at plan (research R4):** `rdctst` neither links nor names them, so the missing edge is correct and neither fix applies. This story is answered by the recorded cause, with no rule (FR-009).
 
 **Why this priority**: These are 2 files, but the defect, an expected link edge that is absent, may reach further.
 
-**Independent Test**: A synthetic tree in which a test-scoped program links a library in its own directory, with a `RUNPATH` of `$ORIGIN`. The document has the edge, and the library is test-scoped.
+**Independent Test**: The recorded cause, read with the binary reader (research R4): `rdctst`'s `DT_NEEDED`, `RUNPATH` and string-region names.
 
 **Acceptance Scenarios**:
 
-1. **Given** a test-scoped program linking a library that only test-scoped programs link, **When** the tree is scanned, **Then** the document has the link edge and the library is test-scoped.
-2. **Given** a library a runtime program also links, **When** the tree is scanned, **Then** it stays runtime.
+1. **Given** the SDK, **When** `rdctst` is read with the binary reader, **Then** neither library is among its `DT_NEEDED` entries or its names, so the document has no edge and no rule applies (FR-009).
 
 ---
 
@@ -115,19 +118,22 @@ hipBLASLt's 41 samples and rocprofiler-systems' 27 example programs ship in dire
 - **FR-002**: The match MUST be on an exact file name, delimited as a whole string or path segment, never a substring of a longer name. Before predicting, the measurement MUST count how many names in the SDK and the corpus match more than one file.
 - **FR-003**: A name matches a file in the naming program's own directory, or in a directory whose path has a segment equal to a segment of the naming program's own compiled-source paths (spec 1534's embedded paths, read from the same string region). Example: `bin/rocrtst64` → `share/rocrtst/<gfx>/`. A file anywhere else MUST NOT match.
   - **Not these:** the containing package's name, the program's file name, or its install directory (FR-012).
-  - **Segments too common to count:** source segments that are build-tree or layout names (`src`, `build`, `lib`, `include`, `test`, `tests`, and the like) MUST NOT qualify a directory. The list is measured on the SDK and the corpus before predictions are made, and each entry cites the measurement.
-- **FR-004**: A file also named by a runtime program, or depended on by one, MUST stay runtime. Test scope never overrides runtime evidence.
+  - **Names too common to count** (amended at plan, research R2):
+    - **Install-layout names:** `bin`, `sbin`, `lib`, `lib32`, `lib64`, `libexec`, `include`, `share`, `etc`, `var`, the GNU installation directories plus multilib. They never qualify a directory under the source-segment arm. The same-directory arm does not apply when the shared directory's own name is one of them: every program installs into `bin/`, so sharing it is no evidence.
+    - **Build-tree names:** `src`, `build`, `test`, `tests`. They never qualify under the source-segment arm.
+    - **Measured on the SDK:** without the lists, `bin` would test-scope 3 runtime tools (`MIOpenDriver`, `hipblaslt-bench`, `hipsparselt-bench`) and `lib` 5 runtime libraries (`librocprofiler-sdk.so`, …). `test` fired only at token strength. The other entries withhold only.
+- **FR-004**: A file also named by a runtime program, or depended on by one, MUST stay runtime. Test scope never overrides runtime evidence. "Named by" is FR-001's relation, under FR-002 and FR-003 (amended at plan, research R3): RDC's runtime `librdc_rocr.so` names `gpuReadWrite_kernels.hsaco` but loads its own copies from `lib/rdc/hsaco/`, so a name found anywhere would have held rocrtst's 27 copies runtime.
 - **FR-005**: FR-001 MUST apply transitively: a file made test payload by it, if it is a program, passes the scope on to the files it names. The closure MUST terminate on cycles.
 - **FR-006**: In an installed tree whose path rules apply (spec 1533's FR-015), a component under a directory named like spec 1618's source-tree rule MUST be `Development`, with a new C62 value, for example `installed-example-directory`. The names are spec 1618's (`example`, `examples`, `sample`, `samples`, `benchmark`, `benchmarks`, `bench`, `doc`, `docs`, `documentation`, compared case-insensitively), plus `<x>-samples` and `<x>-examples`.
   - **Test rules win:** a component an existing test rule or FR-001 already scopes keeps that scope.
   - **Runtime evidence wins:** FR-004 applies, so a component a runtime program depends on stays runtime.
 - **FR-007**: A file in a directory that holds test payload under FR-001, but which no rule reaches, MUST stay runtime. C226 lists it (root-relative path) under the new rule, so that a reader sees what was left.
-  - **On the SDK:** the two catch_tests helpers and rocrtst's 27 `vector_add_memory_fault_kernels.hsaco`.
+  - **On the SDK:** three catch_tests files (`chkUUIDInGrandChild_Exe`, `hipDeviceGetP2PAttribute_exe`, and `uuidList`, which `DeviceTest` names only in its code, research R13), and rocrtst's 27 `vector_add_memory_fault_kernels.hsaco`.
   - **Rejected:** no sibling rule and no directory-suffix rule.
 - **FR-008**: The scope MUST be stated in all three formats as the existing test-scope rules state it: CycloneDX `scope: excluded` with `waybill:lifecycle-scope`, the SPDX 2.3 inverted relationship, SPDX 3 `LifecycleScopedRelationship`. Copies and containment behave as spec 1709 and spec 1714 define.
-- **FR-009**: Libraries only test-scoped programs link MUST be test-scoped (US2).
-  - **The missing edge:** the cause of the absent `rdctst` → `libgtest` edge (`DT_NEEDED`, `RUNPATH`, soname resolution) MUST be found and recorded before a fix is chosen.
-  - **The fix:** either the edge, so that spec 1269's propagation scopes the library, or FR-001, if `rdctst` names the library.
+- **FR-009**: The cause of the absent `rdctst` → `libgtest` edge MUST be found and recorded before a fix is chosen. The fix is either the edge, so that spec 1269's propagation scopes the library, or FR-001, if `rdctst` names the library.
+  - **Found at plan (research R4):** `rdctst`'s `DT_NEEDED` is `libc.so.6`, `libgcc_s.so.1` and `libstdc++.so.6` only, and its string region names neither library. There is no link to record and no name to follow. The document's lack of an edge is correct.
+  - **Result:** no rule. Across the SDK no runtime library has only test-scoped dependents, and the corpus has no test-scoped binary. The pair stays runtime, with spec 1714's `unrecorded-vendoring-project`.
 - **FR-010**: C226 `waybill:test-scope-coverage` MUST count the new rules, under its existing `scoped` object. A tree where no new rule applies keeps C226 byte-identical.
 - **FR-011**: The name match MUST use the binary reader's own string region, never the raw bytes. Names found only in debug sections do not count. A probe, committed with the spec, MUST report per file which rule reaches it, using the reader's own functions, as spec 1714's probe does.
 - **FR-012**: Install location and file name MUST NOT decide test scope under FR-001: only a naming test program does. A directory-name rule exists only if FR-006 or FR-007 adopts one.
@@ -142,9 +148,9 @@ hipBLASLt's 41 samples and rocprofiler-systems' 27 example programs ship in dire
 
 ### Measurable Outcomes
 
-- **SC-001 (SDK, US1)**: Of catch_tests' 61 runtime files, 59 become test-scoped (58 named, 1 through a helper). The 2 named by nothing stay runtime and are listed in C226 (FR-007). Predicted per file before the run.
-- **SC-002 (SDK, US1, FR-003)**: rocrtst's 270 named kernel files are test-scoped through `rocrtst64`'s source-path segment `rocrtst`. The 27 memory-fault kernels stay runtime and are listed in C226.
-- **SC-003 (SDK, US2)**: The cause of the absent `rdctst` → `libgtest` edge is recorded, and both libraries are test-scoped.
+- **SC-001 (SDK, US1)**: Of catch_tests' 61 runtime files, 58 become test-scoped, `kernel_composite_test.code` among them through a helper. The 3 not named in any string region stay runtime and are listed in C226 (FR-007). Predicted per file before the run.
+- **SC-002 (SDK, US1, FR-003)**: rocrtst's 270 named kernel files (246 components) are test-scoped through `rocrtst64`'s source-path segment `rocrtst`. The 27 memory-fault kernels stay runtime and are listed in C226.
+- **SC-003 (SDK, US2)**: The cause of the absent `rdctst` → `libgtest` edge is recorded (research R4). Both libraries stay runtime: nothing links or names them.
 - **SC-004 (SDK, US3)**: The 41 hipBLASLt samples and 27 rocprofiler-systems examples are `Development`, unless another rule or FR-004 applies to one of them, which is listed. Directories so named that hold no component change nothing.
 - **SC-005 (no false scope)**: 0 files a runtime program names or depends on change scope. On the SDK, every file a new rule reaches is listed, with the program that named it, and reviewed.
 - **SC-006 (no regression)**: The corpus goldens change only on targets predicted before the run: those with a test program naming files, or with FR-006's directories. All other committed baselines are byte-identical, unless a change is predicted with its cause.
