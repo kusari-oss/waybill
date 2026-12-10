@@ -16,7 +16,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Build the base binary at `b677be48` as `target/release/waybill-base-1714`, after confirming `git diff --stat bd36ec61 b677be48 -- waybill-cli/src waybill-common` is empty. Scan the SDK in three formats without `--root-name`. Append to `specs/1714-listed-binary-ownership/measurements/base.md`:
+- [x] T001 Build the base binary at `b677be48` as `target/release/waybill-base-1714`, after confirming `git diff --stat bd36ec61 b677be48 -- waybill-cli/src waybill-common` is empty. Scan the SDK in three formats without `--root-name`. Append to `specs/1714-listed-binary-ownership/measurements/base.md`:
   - sizes per format;
   - C45 counts per value;
   - `unowned.jq` (expect 179) and `listed_unowned.jq` (expect 1,432);
@@ -25,7 +25,7 @@
   - the count of binaries a pip `RECORD` owns that some C227 also lists (expect 0: no `dist-info`);
   - the one binary with two listers: its path and both listers, and the rule that put it in each list;
   - every lister that is unreachable from the root, with why: which edges are missing, and whether it is a submodule component or a record. T006's `listed_twice` and `listed_under_orphan` trees reproduce these shapes.
-- [ ] T002 Commit the reader probe as `#[ignore]` test `s1714_probe` in `waybill-cli/src/scan_fs/binary/probe_1714.rs`, registered with `#[cfg(test)] mod probe_1714;` in `binary/mod.rs`.
+- [x] T002 Commit the reader probe as `#[ignore]` test `s1714_probe` in `waybill-cli/src/scan_fs/binary/probe_1714.rs`, registered with `#[cfg(test)] mod probe_1714;` in `binary/mod.rs`.
   - **Inputs:** `S1714_FILES` (a file list), `S1714_SUBMODULES` (comma-separated) and `S1714_OUT`.
   - **Per file:** it calls `scan::scan_binary` and `embedded_paths::extract_with`, and writes `has_paths`, `toolchain_only`, `header_only` and `submodule`.
   - **Run** it over the 179 unowned files, and record the table in `measurements/probe.md` (base).
@@ -58,7 +58,7 @@
   - `listed_by_record`: a CMake record whose package name appears in one program's `.rodata` paths (spec 1534's C227), plus one binary with no evidence.
   - `listed_by_submodule`: a TheRock manifest at the scan root, and a library whose paths lie under a submodule path.
   - `listed_twice`: the two-lister shape T001 records.
-  - `listed_under_orphan`: the unreachable-lister shape T001 records.
+  - `listed_under_orphan`: T001 found no unreachable lister on the SDK (31 of 31 reachable). So this is the shape of the 645 nested components that do become `contained-in-orphan`: an unlisted binary holding a bundled tree (`third_party/waybill-fixture-bt/` paths). A listed binary under an unreachable lister (US1 scenario 5) is a unit test in T010.
   - `pc_link_names`, a prefix `waybill-fixture-sys` with these `.pc` files:
     - `waybill-fixture-nl-3.0.pc`: `exec_prefix=${prefix}`, `libdir=${exec_prefix}/lib`, `prefix=${pcfiledir}/../..`, `Libs: -L${libdir} -lwaybill-fixture-nl-3`. Its file is `lib/libwaybill-fixture-nl-3.so`, a link to `librocm_sysdeps_waybill_fixture_nl_3.so.200`.
     - `waybill-fixture-cap.pc`: `-lwaybill-fixture-cap`, naming an executable `lib/libwaybill-fixture-cap.so` (`program()`, so its role is application) and `lib/libwaybill-fixture-cap.a`.

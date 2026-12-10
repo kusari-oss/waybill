@@ -85,3 +85,18 @@ The paths below lie in the reader's region, counted among the strings that conta
 
 - **By location:** 22 HIP catch tests, 11 rocprofiler-systems examples, 2 rdctst gtest libraries and 2 hipBLASLt samples.
 - **By name only (inference):** about 20 programs in `bin/`: the rccl-tests `*_perf` programs, `benchmark_rocrand_*`, `hipblaslt-bench-extop-*`, `hipsolver-bench`, `hipsparselt-bench`, `rocblas-example-*`.
+
+## T001: the base scan
+
+**Setup.** Binary `target/release/waybill-base-1714`, built at the branch head, whose production code equals `b677be48`'s: `git diff b677be48 HEAD -- waybill-cli waybill-common` is empty. `bd36ec61..b677be48` changes test modules only. Scanned the SDK without `--root-name`.
+
+**Results:**
+- **Sizes:** CycloneDX 19,322,949; SPDX 2.3 16,179,397; SPDX 3 22,654,652. These equal spec 1713's after-run, the same production code.
+- **C45:** `unowned-binary` 3,293; `test-data-binary` 60. No other value occurs.
+- **`unowned.jq`:** 179. **`listed_unowned.jq`:** 1,432.
+- **Nested components carrying `unowned-binary`:** 645.
+- **`TheRock manifest joined`:** `merged=0 records_sourced=35 binaries_attributed=169 sysdeps_named=2`.
+- **Pip-owned binaries also in a C227 list:** 0. The tree has no `dist-info`.
+- **Two listers:** one binary, `share/amd_smi/tests/amdsmitst`, listed by the records `pkg:generic/amd_smi@26.5.0.99999` and `pkg:generic/rocm_smi@7.8.0.0-local-build-0-1b2a555677`. Spec 1534's path attribution named both packages in its compiled paths.
+- **No lister is unreachable:** 31 components carry C227, and all 31 are reachable (none has an orphan reason).
+- **Where `contained-in-orphan` does occur:** on the 645 nested components (bundled trees and fingerprint identities) whose container binary is an orphan. T006's `listed_under_orphan` tree uses that shape: an unlisted binary holding a bundled tree. US1 scenario 5, a listed binary under an unreachable lister, is tested at the unit level in `orphan_reason.rs`, because no tree measured here produces it.
