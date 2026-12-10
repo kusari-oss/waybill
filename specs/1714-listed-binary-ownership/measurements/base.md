@@ -100,3 +100,15 @@ The paths below lie in the reader's region, counted among the strings that conta
 - **Two listers:** one binary, `share/amd_smi/tests/amdsmitst`, listed by the records `pkg:generic/amd_smi@26.5.0.99999` and `pkg:generic/rocm_smi@7.8.0.0-local-build-0-1b2a555677`. Spec 1534's path attribution named both packages in its compiled paths.
 - **No lister is unreachable:** 31 components carry C227, and all 31 are reachable (none has an orphan reason).
 - **Where `contained-in-orphan` does occur:** on the 645 nested components (bundled trees and fingerprint identities) whose container binary is an orphan. T006's `listed_under_orphan` tree uses that shape: an unlisted binary holding a bundled tree. US1 scenario 5, a listed binary under an unreachable lister, is tested at the unit level in `orphan_reason.rs`, because no tree measured here produces it.
+
+## T003: does the first-path stem read drop a sysdeps row? No
+
+**The comparison.** One variable: a worktree at `b677be48` with only `therock/join.rs::name_sysdeps` changed. It read the stem from any `librocm_sysdeps_*` source path (`source_path` or `extra_source_paths`) instead of the first only. Built and scanned the SDK.
+
+**Result: identical documents.**
+- `sysdeps_named=2`, as in the base.
+- All three documents are identical to T001's once the serial number, timestamps and document namespace are masked (CycloneDX `ed30614aa318`, SPDX 2.3 `a48614988069`, SPDX 3 `cf72dfd57c77`, `shasum` of the masked JSON).
+
+**Why.** `name_sysdeps` only acts on a renamed file that no record lists. Every such file with a table row has its renamed path first: `librocm_sysdeps_z…` sorts before `libz.so`, for example. Files whose link sorts first are all listed by their records.
+
+**Decision.** FR-012 is checked and left unbuilt (spec FR-012's own condition). Mutation (o) does not apply.

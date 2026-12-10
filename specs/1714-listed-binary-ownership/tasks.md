@@ -29,7 +29,7 @@
   - **Inputs:** `S1714_FILES` (a file list), `S1714_SUBMODULES` (comma-separated) and `S1714_OUT`.
   - **Per file:** it calls `scan::scan_binary` and `embedded_paths::extract_with`, and writes `has_paths`, `toolchain_only`, `header_only` and `submodule`.
   - **Run** it over the 179 unowned files, and record the table in `measurements/probe.md` (base).
-- [ ] T003 FR-012 measurement by one-variable comparison, uncommitted:
+- [x] T003 FR-012 measurement by one-variable comparison, uncommitted:
   - In a scratch worktree at `b677be48`, change only `therock/join.rs::name_sysdeps` to read the stem from any `librocm_sysdeps_*` source path.
   - Build it, scan the SDK, and compare with T001: `sysdeps_named`, the C55 `therock-sysdeps` components, and the edges from renamed files.
   - Record in `base.md` how many rows the first-path read drops today. FR-012 is implemented in T021 only if that number is above 0.
@@ -161,7 +161,7 @@
 
 - [ ] T021 [US4] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `sysdeps_dir: Option<String>`: the unique `third-party/sysdeps/linux/<name>` directory among the compiled paths (unit tests: one, two, none).
   - In `waybill-cli/src/scan_fs/package_db/therock/join.rs::name_sysdeps`, use `SYSDEPS_NAMES` first, and the finding's `sysdeps_dir` only for a stem without a row (FR-011; `dw` stays `libdw` though built in `elfutils/`). Unit test: a row's stem with a conflicting `sysdeps_dir` keeps the table's name.
-  - If T003 measured dropped rows, read the stem from any `librocm_sysdeps_*` path (FR-012); otherwise record "checked, left" in `research.md` R6.
+  - FR-012: T003 measured no dropped row (identical documents), so the stem read is left as it is.
   - `join` already receives `findings`.
 - [ ] T022 [US4] Assertions for US4's scenarios 1–3. Run the full nextest; regenerate the predicted suites (`tests/rocm_versions_graph.rs`) with a normalised check.
 
@@ -198,7 +198,7 @@
   - (l) the vendoring project is matched by substring;
   - (m) `sysdeps_dir` accepts two directories;
   - (n) `sysdeps_dir` is consulted before the table;
-  - (o) the stem is read from the first path only (only if FR-012 was implemented);
+  - (o) not applicable: FR-012 was measured unnecessary (T003);
   - (p) own-chain nested children are removed from a binary with `sole_tree` that does not qualify (listed or with an edge);
   - (q) `unrecorded-vendoring-project` is given to a tree component that has a container.
 - [ ] T029 [P] Documentation:
