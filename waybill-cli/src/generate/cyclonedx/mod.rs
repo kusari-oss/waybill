@@ -214,6 +214,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_test_scope_coverage(scan.test_scope_coverage.map(str::to_string))
             .with_bundled_source_trees(scan.bundled_source_trees.map(str::to_string))
             .with_archives_not_opened(scan.archives_not_opened.map(str::to_string))
+            .with_licence_coverage(scan.licence_coverage.map(str::to_string))
             .with_cataloger_failures(scan.cataloger_failures.to_vec())
             .with_catalogers_selected(scan.catalogers_selected.map(str::to_string))
             .with_declared_downloads(scan.declared_downloads.map(str::to_string))

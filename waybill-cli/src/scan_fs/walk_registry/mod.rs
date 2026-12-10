@@ -241,6 +241,9 @@ impl ReaderId {
     /// every submodule's repository and pin.
     pub const THEROCK: ReaderId = ReaderId::new("therock");
 
+    /// Spec 1713 (#1900): licence files in `<P>/share/doc/<name>/`.
+    pub const LICENCE_FILES: ReaderId = ReaderId::new("licence_files");
+
     /// Installed-library reader (spec 1531, #1531) — `*.pc`,
     /// `*ConfigVersion.cmake` and `*-config-version.cmake`. The walker pass
     /// only collects paths; parsing, OS-ownership filtering and `Requires`

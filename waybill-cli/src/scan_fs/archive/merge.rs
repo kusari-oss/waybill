@@ -89,6 +89,23 @@ impl Mount<'_> {
         if let Some(serde_json::Value::String(s)) = c.extra_annotations.get_mut("waybill:source-files") {
             *s = self.rel_str(s);
         }
+        // Spec 1713: C263's paths, and the internal licence sources' paths.
+        let lf = crate::scan_fs::package_db::licence_files::ANN_LICENCE_FILES;
+        if let Some(serde_json::Value::Array(paths)) = c.extra_annotations.get_mut(lf) {
+            for p in paths.iter_mut() {
+                if let serde_json::Value::String(s) = p {
+                    *s = self.rel_str(s);
+                }
+            }
+        }
+        let ls = crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY;
+        if let Some(serde_json::Value::Object(sources)) = c.extra_annotations.get_mut(ls) {
+            for v in sources.values_mut() {
+                if let Some(serde_json::Value::String(s)) = v.get_mut("path") {
+                    *s = self.rel_str(s);
+                }
+            }
+        }
     }
 }
 
@@ -173,6 +190,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         cmake_find_coverage,
         python_owned_binaries,
         installed_library_coverage,
+        mut licence_coverage,
         test_scope_inputs,
         bundled_source_trees,
         go_workspace_mode,
@@ -248,6 +266,11 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     counts(&mut parent.cmake_find_coverage, cmake_find_coverage, &mut not_merged);
     counts(&mut parent.python_owned_binaries, python_owned_binaries, &mut not_merged);
     counts(&mut parent.installed_library_coverage, installed_library_coverage, &mut not_merged);
+    // Spec 1713: counts add; a member's licence-file paths are moved.
+    for (path, _) in &mut licence_coverage.unattributed {
+        *path = mount.rel_str(path);
+    }
+    parent.licence_coverage.merge(licence_coverage);
     counts(&mut parent.bundled_source_trees, bundled_source_trees, &mut not_merged);
 
     // Parent only: these describe the scan or its root.

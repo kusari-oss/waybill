@@ -172,6 +172,9 @@ pub struct ScanResult {
     /// Spec 1531 FR-008 (C225): the installed-library coverage record, as its
     /// wire value. `None` when no `.pc` or CMake version file was matched.
     pub installed_library_coverage: Option<String>,
+    /// Spec 1713 (C264): licence files found and not attached, and
+    /// Homebrew's formula-licence counts. Rendered by `scan_cmd`.
+    pub(crate) licence_coverage: package_db::licence_files::attach::Coverage,
     /// Spec 1533: what the test-scope post-pass needs (declarations, whether
     /// this is an installed tree, the OS claims). Applied in `scan_cmd` after
     /// file-tier emission.
@@ -635,6 +638,8 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     let mut cmake_find_coverage: Option<package_db::cmake::searches::FindCoverage> = None;
     let mut python_owned_binaries: Option<String> = None;
     let mut installed_library_coverage: Option<String> = None;
+    // Spec 1713 (C264): licence files attached and not, and Homebrew's counts.
+    let mut licence_coverage = package_db::licence_files::attach::Coverage::default();
     let mut test_scope_inputs = test_scope::Inputs::default();
     let mut bundled_source_trees: Option<String> = None;
     // Milestone 161 (T012): doc-scope go-workspace-mode signal.
@@ -805,6 +810,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         #[cfg(unix)]
         let os_claimed_inodes = scan_result.os_claimed_inodes;
         let installed_lib_records = scan_result.installed_lib_records;
+        let licence_files = scan_result.licence_files;
         let binary_start = db_entries.len();
         // Spec 1699 (#1483 slice 3c-2): the binary tier ran as the last
         // cataloger, with the claims, `RECORD` owners and installed-library
@@ -900,6 +906,11 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             // its package, with its identifications and edges (C230).
             python_owned_binaries =
                 binary::owned::attach(&mut db_entries, &owned_binaries).map(|c| c.wire());
+            // Spec 1713 (#1900): each `<P>/share/doc/<name>/` directory's
+            // licences, on the one package of that name under `<P>`. After
+            // every join above, so the records are entries and their PURLs
+            // final.
+            licence_coverage = package_db::licence_files::attach::attach(&mut db_entries, licence_files, root);
             test_scope_inputs = test_scope::Inputs {
                 installed_tree,
                 declarations: resolved.tests,
@@ -1971,6 +1982,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         cmake_find_coverage: cmake_find_coverage.as_ref().and_then(|c| c.wire()),
         python_owned_binaries,
         installed_library_coverage,
+        licence_coverage,
         test_scope_inputs,
         bundled_source_trees,
         go_workspace_mode,

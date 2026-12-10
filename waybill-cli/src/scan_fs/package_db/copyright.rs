@@ -147,6 +147,29 @@ fn extract_licenses(text: &str) -> Vec<SpdxExpression> {
     out
 }
 
+/// Spec 1713 (FR-004): the licences a Debian machine-readable copyright
+/// file states, normalised exactly as [`extract_licenses`] normalises them.
+/// `None` when `text` is not DEP-5: unlike [`read_copyright`], the free-form
+/// heuristics are never applied, because a licence file outside a Debian
+/// package is carried as text rather than guessed at.
+pub(crate) fn dep5_licenses(text: &str) -> Option<Vec<SpdxExpression>> {
+    if !is_dep5(text) {
+        return None;
+    }
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut out: Vec<SpdxExpression> = Vec::new();
+    for raw in extract_dep5(text) {
+        let normalised = normalise_debian_shorthand(&raw);
+        let expr = SpdxExpression::try_canonical(&normalised).or_else(|_| SpdxExpression::new(&normalised)).ok();
+        if let Some(e) = expr {
+            if seen.insert(e.as_str().to_string()) {
+                out.push(e);
+            }
+        }
+    }
+    Some(out)
+}
+
 /// Probe the first ~10 lines for the DEP-5 format URI. Tolerant of
 /// `Format:` keys that span continuations and of either http/https.
 fn is_dep5(text: &str) -> bool {
@@ -606,6 +629,20 @@ License: MIT
         let licenses = read_copyright(dir.path(), "dupe");
         assert_eq!(licenses.len(), 1);
         assert_eq!(licenses[0].as_str(), "MIT");
+    }
+
+    /// Spec 1713 (FR-004): a DEP-5 file gives what `read_copyright` gives;
+    /// a free-form file gives `None`, although `read_copyright` guesses.
+    #[test]
+    fn s1713_dep5_licenses_agrees_with_read_copyright_and_skips_freeform() {
+        let dep5 = "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nUpstream-Name: x\n\nFiles: *\nCopyright: x\nLicense: GPL-2+\n\nFiles: lib/*\nCopyright: y\nLicense: MIT\n";
+        let dir = make_rootfs_with_copyright("x", dep5);
+        assert_eq!(dep5_licenses(dep5), Some(read_copyright(dir.path(), "x")));
+        assert!(dep5_licenses(dep5).is_some_and(|v| v.len() == 2));
+        let freeform = "This is x.\n\nx is licensed under the MIT license.\n";
+        let dir = make_rootfs_with_copyright("y", freeform);
+        assert_eq!(read_copyright(dir.path(), "y").len(), 1, "control: the heuristics name it");
+        assert_eq!(dep5_licenses(freeform), None);
     }
 
     #[test]

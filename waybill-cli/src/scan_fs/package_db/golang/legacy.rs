@@ -832,14 +832,9 @@ const LICENSE_FILE_CANDIDATES: &[&str] = &[
     "COPYING",
 ];
 
-/// Cap on bytes read from each candidate license file. Per spec FR-001
-/// — sufficient for the SPDX header (conventionally on the first line),
-/// bounded against runaway reads on stray text files masquerading as
-/// LICENSE.md.
-const LICENSE_READ_LIMIT: usize = 4 * 1024;
-
-/// SPDX header marker per <https://spdx.dev/specifications/>.
-const SPDX_HEADER_MARKER: &str = "SPDX-License-Identifier:";
+// Cap on bytes read from each candidate license file, and the header
+// parser: shared with the installed-tree licence reader since spec 1713.
+use crate::scan_fs::package_db::licence_files::text::{extract_spdx_header, LICENSE_READ_LIMIT};
 
 /// Layer-1 license detection: scan candidate LICENSE-style files at
 /// `workspace_root` for an `SPDX-License-Identifier:` header and
@@ -919,24 +914,6 @@ fn strip_bom(s: String) -> String {
         stripped.to_string()
     } else {
         s
-    }
-}
-
-fn extract_spdx_header(text: &str) -> Option<&str> {
-    let idx = text.find(SPDX_HEADER_MARKER)?;
-    let after = &text[idx + SPDX_HEADER_MARKER.len()..];
-    let line_end = after.find(['\n', '\r']).unwrap_or(after.len());
-    let mut s = after[..line_end].trim();
-    if let Some(stripped) = s.strip_suffix("-->") {
-        s = stripped.trim();
-    }
-    if let Some(stripped) = s.strip_suffix("*/") {
-        s = stripped.trim();
-    }
-    if s.is_empty() {
-        None
-    } else {
-        Some(s)
     }
 }
 

@@ -24,6 +24,8 @@ pub mod composer;
 pub mod conan;
 pub(crate) mod forge;
 pub mod git_submodule;
+// Spec 1713 (#1900): `share/doc/<name>/` licence files.
+pub(crate) mod licence_files;
 pub(crate) mod installed_lib;
 pub(crate) mod therock;
 pub mod dart;
@@ -406,6 +408,9 @@ pub struct DbScanResult {
     /// the binary scan, when OS ownership and binaries are both known
     /// (`installed_lib::resolve`).
     pub(crate) installed_lib_records: installed_lib::Phase1,
+    /// Spec 1713: licence files under `share/doc`, not claimed by an OS
+    /// package. `scan_path` attaches them after installed-library resolution.
+    pub(crate) licence_files: Vec<licence_files::LicenceFile>,
     /// Spec 1699: what the binary tier produced, apart from `entries`.
     /// Empty unless the cataloger list holds the binary tier (a scan's
     /// does; `read_all`'s default list does not) and it ran.
@@ -2156,6 +2161,8 @@ fn read_all_with(
     diagnostics.git_submodule_dirs = shared_pilot.catalog.resolve(&git_submodule::DIRS).unwrap_or_default();
     // Spec 1693: taken here, before the catalog's remainder is closed.
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
+    // Spec 1713: licence files, attached in `scan_path` after installed-library resolution.
+    let licence_files = shared_pilot.catalog.resolve(&licence_files::FILES).unwrap_or_default();
     let cmake_fetches = shared_pilot.catalog.resolve(&cmake::FETCHES).unwrap_or_default();
 
     // Milestone 139: CocoaPods (iOS) ecosystem reader. One main-module
@@ -2298,6 +2305,7 @@ fn read_all_with(
         // `read_all`).
         pants_go_build_files,
         installed_lib_records,
+        licence_files,
         binary_tier,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode back to the caller so the emitter can attach the

@@ -261,10 +261,22 @@ fn license_ref_regex() -> &'static regex::Regex {
 /// element loop at `v3_document.rs`, this guarantees zero
 /// `expandedlicensing_CustomLicense` elements in `@graph` for happy-path
 /// scans (byte-identity preserved).
+#[cfg(test)]
 pub(super) fn sweep_custom_licenses(
     license_expression_elements: &[Value],
     doc_iri: &str,
     creation_info_id: &str,
+) -> Vec<Value> {
+    sweep_custom_licenses_with_texts(license_expression_elements, doc_iri, creation_info_id, &BTreeMap::new())
+}
+
+/// [`sweep_custom_licenses`], with spec 1713's texts: a reference found in
+/// `texts` carries its text instead of the placeholder.
+pub(super) fn sweep_custom_licenses_with_texts(
+    license_expression_elements: &[Value],
+    doc_iri: &str,
+    creation_info_id: &str,
+    texts: &BTreeMap<String, String>,
 ) -> Vec<Value> {
     let re = license_ref_regex();
     let mut by_idstring: BTreeMap<String, Value> = BTreeMap::new();
@@ -293,7 +305,10 @@ pub(super) fn sweep_custom_licenses(
                         "spdxId": format!("{doc_iri}/licenseref/{idstring}"),
                         "creationInfo": creation_info_id,
                         "name": idstring,
-                        "simplelicensing_licenseText": PLACEHOLDER_EXTRACTED_TEXT,
+                        "simplelicensing_licenseText": texts
+                            .get(license_ref_token)
+                            .map(String::as_str)
+                            .unwrap_or(PLACEHOLDER_EXTRACTED_TEXT),
                     })
                 });
             }

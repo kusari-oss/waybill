@@ -180,6 +180,9 @@ pub struct ScanArtifacts<'a> {
     pub bundled_source_trees: Option<&'a str>,
     /// Spec 1683 (C252): archives not descended into, with their reasons.
     pub archives_not_opened: Option<&'a str>,
+    /// Spec 1713 (C264): licence files found and not attached, and
+    /// Homebrew's formula-licence counts. `None` when nothing to report.
+    pub licence_coverage: Option<&'a str>,
     /// Spec 1692 (C255): catalogers whose results are not in the document.
     pub cataloger_failures: &'a [crate::scan_fs::catalog::failures::CatalogFailure],
     /// Spec 1703 (C256): which catalogers ran, when not the default set.

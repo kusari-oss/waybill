@@ -707,6 +707,7 @@ mod tests {
             test_scope_coverage: None,
             bundled_source_trees: None,
             archives_not_opened: None,
+            licence_coverage: None,
             cataloger_failures: &[],
             catalogers_selected: None,
             declared_downloads: None,

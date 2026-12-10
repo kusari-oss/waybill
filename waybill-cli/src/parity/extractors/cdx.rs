@@ -1084,6 +1084,40 @@ cdx_anno!(c261_cdx, "waybill:cmake-version-included-by", component);
 cdx_anno!(c255_cdx, "waybill:cataloger-failures", document);
 cdx_anno!(c256_cdx, "waybill:catalogers-selected", document);
 cdx_anno!(c262_cdx, "waybill:profile", document);
+
+/// Spec 1713: C263's paths. CycloneDX carries them natively, as the `url`
+/// of each declared licence read from a licence file (percent-encoded by
+/// `generate::bsi::iri_path`), so they are decoded and compared with the
+/// SPDX formats' `waybill:licence-files` annotation values.
+pub(super) fn c263_cdx(doc: &Value) -> BTreeSet<String> {
+    fn decode(s: &str) -> String {
+        let b = s.as_bytes();
+        let mut out = Vec::with_capacity(b.len());
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == b'%' && i + 2 < b.len() {
+                let hex = |c: u8| (c as char).to_digit(16);
+                if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                    out.push((h * 16 + l) as u8);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(b[i]);
+            i += 1;
+        }
+        String::from_utf8_lossy(&out).into_owned()
+    }
+    walk_cdx_components_and_main_module(doc)
+        .iter()
+        .flat_map(|c| c.get("licenses").and_then(|l| l.as_array()).into_iter().flatten())
+        .filter_map(|l| l.get("license"))
+        .filter(|l| l.get("acknowledgement").and_then(|a| a.as_str()) == Some("declared"))
+        .filter_map(|l| l.get("url").and_then(|u| u.as_str()))
+        .map(|u| serde_json::to_string(&Value::String(decode(u))).unwrap_or_default())
+        .collect()
+}
+cdx_anno!(c264_cdx, "waybill:licence-coverage", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

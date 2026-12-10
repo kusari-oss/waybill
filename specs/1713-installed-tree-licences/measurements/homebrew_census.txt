@@ -1,0 +1,5 @@
+kegs 174; formula sources 174; license forms {'string': 136, 'none': 5, 'any/all one line': 17, 'string with exception': 3, 'any/all multi-line': 13}
+  any/all one line ['gmp: any_of: ["LGPL-3.0-or-later", "GPL-2.0-or-later"]', 'libksba: any_of: ["LGPL-3.0-or-later", "GPL-2.0-or-later"]', 'nettle: any_of: ["GPL-2.0-or-later", "LGPL-3.0-or-later"]']
+  string with exception ['wxwidgets@3.2: "LGPL-2.0-or-later" => { with: "WxWindows-exception-3.1" }', 'llvm: "Apache-2.0" => { with: "LLVM-exception" }', 'gcc: "GPL-3.0-or-later" => { with: "GCC-exception-3.1" }']
+  any/all multi-line ['libidn2: all_of: [', 'valkey: all_of: [', 'libassuan: all_of: [']
+kegs with share/doc/<dir> 28; a dir named as the formula 22; a licence file in share/doc/* 9

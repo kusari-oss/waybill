@@ -4175,6 +4175,7 @@ pub async fn execute(
         cmake_find_coverage,
         python_owned_binaries,
         installed_library_coverage,
+        licence_coverage,
         test_scope_inputs,
         bundled_source_trees,
         go_workspace_mode,
@@ -4199,6 +4200,8 @@ pub async fn execute(
     crate::generate::root_selector::mark_uncontained(&mut components, &cataloger_failures, &root_path, scan_mode);
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
+    // Spec 1713 (C264): licence files not attached, and Homebrew's counts.
+    let licence_coverage = licence_coverage.wire();
 
     // Milestone 113 FR-014 / Constitution Principle X: when any
     // exclusion entry is active, install its snapshot via the
@@ -6361,6 +6364,7 @@ pub async fn execute(
         test_scope_coverage: test_scope_coverage.as_deref(),
         bundled_source_trees: bundled_source_trees.as_deref(),
         archives_not_opened: archives_not_opened.as_deref(),
+        licence_coverage: licence_coverage.as_deref(),
         cataloger_failures: &cataloger_failures,
         catalogers_selected: catalogers_selected.as_deref(),
         declared_downloads: declared_downloads.as_deref(),

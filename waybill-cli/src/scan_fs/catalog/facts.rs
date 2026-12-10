@@ -61,6 +61,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "haskell-parse-summary",
     "helm-extraction-mode",
     "installed-lib-records",
+    "licence-files",
     "maven-scan-target-coord",
     "nix-closure-read",
     "opkg-scan-ambiguity",
@@ -182,6 +183,7 @@ mod tests {
             crate::scan_fs::file_tier::WALKER_STATS.id,
             crate::scan_fs::package_db::nix::closure::READ.id,
             crate::scan_fs::package_db::therock::SUBMODULE_PATHS.id,
+            crate::scan_fs::package_db::licence_files::FILES.id,
         ];
         for id in ids {
             assert!(DECLARED_FACTS.contains(&id), "{id} is not in DECLARED_FACTS");
