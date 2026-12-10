@@ -163,7 +163,7 @@
   - **`copies`:** the merged component stays runtime, as the spec's edge case states. If the scan shows otherwise, stop and explain before amending anything.
   - **`no_inputs`:** byte-identical to its T004 baseline.
   - **Parity:** `sbom parity-check` on each tree's three documents reports no new gap.
-- [ ] T016 [US1] Run the full nextest and list failing suites against T011. Write `measurements/check_scope_diff.py`. Every change must be one of:
+- [x] T016 [US1] Run the full nextest and list failing suites against T011. Write `measurements/check_scope_diff.py`. Every change must be one of:
   - a predicted component gaining scope, C62 and SPDX 3 purpose;
   - its SPDX 2.3 relationship type;
   - C226's new keys.
@@ -198,7 +198,7 @@
   - a sample a test names keeps Test;
   - a held sample;
   - a doc directory without file components changes nothing.
-- [ ] T021 [US3] Assertions for US3's scenarios 1–2 and step 4 in `waybill-cli/tests/test_payload_scope.rs`:
+- [x] T021 [US3] Assertions for US3's scenarios 1–2 and step 4 in `waybill-cli/tests/test_payload_scope.rs`:
   - **CycloneDX:** `scope: excluded` with C62 `installed-example-directory` or `named-by-example`.
   - **SPDX 2.3:** the Development relationship form the existing rules use.
   - **SPDX 3:** the `LifecycleScopedRelationship` with `development`, and no `test` purpose.
@@ -209,18 +209,18 @@
 ## Phase 6: Polish & cross-cutting
 
 - [ ] T022 Corpus regeneration, early: push, then run `gh workflow run public-corpus.yml -f branch=1715-test-payload-scope -f regen_goldens=true`. Predict 0 changed goldens (R10). Check that `scanned commit:` equals the branch head, and record the result in `measurements/goldens.md` with the committed-baseline changes from T016 and T021.
-- [ ] T023 SDK after-run without `--root-name`, against `predictions.md`. Record in `measurements/sdk-after.md`:
+- [x] T023 SDK after-run without `--root-name`, against `predictions.md`. Record in `measurements/sdk-after.md`:
   - SC-001 to SC-005, each held or failed. Run with `RUST_LOG=waybill::test_scope::naming=debug` and compare the `scoped`, `held` and `not-named` events (path, namer, arm) with `predicted-reach.tsv`, file by file. The namer is the binary's answer, not the model's;
   - a normalised diff against T001: components by PURL, with nesting walked. The only allowed changes are scope, C62, SPDX 3 purpose and C226;
   - sizes (SC-008).
-- [ ] T024 Schema validation of T023's documents and of this spec's fixture documents:
+- [x] T024 Schema validation of T023's documents and of this spec's fixture documents:
   - CycloneDX against the official 1.6 and 1.7 schemas;
   - SPDX 2.3 against the vendored schema;
   - `spdx3-validate` 0.0.5.
 
   One positive control each.
-- [ ] T025 Timing: base against branch on the SDK, 3 alternating rounds. Record min, median and max of wall, user and sys in `sdk-after.md`.
-- [ ] T026 Mutations in `measurements/mutate.py`, each killed by a named test, with results in `measurements/mutations.md`:
+- [x] T025 Timing: base against branch on the SDK, 3 alternating rounds. Record min, median and max of wall, user and sys in `sdk-after.md`.
+- [x] T026 Mutations in `measurements/mutate.py`, each killed by a named test, with results in `measurements/mutations.md`:
   - (a) tokens accepted;
   - (b) substring match;
   - (c) the same-directory layout exclusion removed;
@@ -238,8 +238,8 @@
   - (o) the same-PURL rule removed.
 
   Restore with `cp` and check with `cmp`, then rebuild before the next mutation.
-- [ ] T027 Write the hand-written `CLAUDE.md` "Recent Changes" entry for 1715 (do not run `update-agent-context.sh`) and the `CHANGELOG.md` `[Unreleased]` entry, with SDK figures. Re-read `spec.md` for statements T009 to T023 made false, and amend each with a note.
-- [ ] T028 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Show the `Summary` and doctest lines.
+- [x] T027 Write the hand-written `CLAUDE.md` "Recent Changes" entry for 1715 (do not run `update-agent-context.sh`) and the `CHANGELOG.md` `[Unreleased]` entry, with SDK figures. Re-read `spec.md` for statements T009 to T023 made false, and amend each with a note.
+- [x] T028 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Show the `Summary` and doctest lines.
 - [ ] T029 Open the PR (`Refs #1913`, `Refs #1896`). Its body lists predictions against results, the spec amendments and the corpus result, and ends with the attribution line. After the user lands it, sync `main`, delete the branch, and comment on #1913 and #1896.
 
 ## Dependencies

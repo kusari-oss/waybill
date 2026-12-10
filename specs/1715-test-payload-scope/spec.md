@@ -110,7 +110,7 @@ hipBLASLt's 41 samples and rocprofiler-systems' 27 example programs ship in dire
 - **A name built at run time** (`<dir>/<gfx>/<name>.hsaco`): only the file name is in the bytes. FR-003's source-path segment decides which directories count.
 - **A program whose source paths name many directories** (a monorepo build): each candidate directory is listed in the probe's output, and the false-match measurement covers it.
 - **A cycle among helpers** (A names B, B names A): the transitive closure terminates.
-- **A program with a non-runtime scope other than test** (development, benchmark): it passes on the scope it carries, under FR-001's rule.
+- **A program with a non-runtime scope other than test** (development, benchmark): it passes on the scope it carries, under FR-001's rule. *As implemented:* benchmark programs are Test-scoped (spec 1706), and a Development program passes Development when FR-006 scoped it (`named-by-example`). No other Development binary exists on the SDK: every non-runtime binary at the base is Test, by the six existing rules (`measurements/base.md`).
 - **Files that are not binaries** (`.spv`, `.code`, data): scoped by the same rule when the scan emits them as components.
 
 ## Requirements *(mandatory)*
@@ -130,7 +130,7 @@ hipBLASLt's 41 samples and rocprofiler-systems' 27 example programs ship in dire
 - **FR-006**: In an installed tree whose path rules apply (spec 1533's FR-015), a component under a directory named like spec 1618's source-tree rule MUST be `Development`, with a new C62 value, for example `installed-example-directory`. The names are spec 1618's (`example`, `examples`, `sample`, `samples`, `benchmark`, `benchmarks`, `bench`, `doc`, `docs`, `documentation`, compared case-insensitively), plus `<x>-samples` and `<x>-examples`.
   - **Test rules win:** a component an existing test rule or FR-001 already scopes keeps that scope.
   - **Runtime evidence wins:** FR-004 applies, so a component a runtime program depends on stays runtime.
-- **FR-007**: A file in a directory that holds test payload under FR-001, but which no rule reaches, MUST stay runtime. C226 lists it (root-relative path) under the new rule, so that a reader sees what was left.
+- **FR-007**: A file in a directory that holds test payload under FR-001, but which no rule reaches, MUST stay runtime. C226 lists it (root-relative path) in its `not-named` key (`contracts/wire.md`), so that a reader sees what was left.
   - **On the SDK:** three catch_tests files (`chkUUIDInGrandChild_Exe`, `hipDeviceGetP2PAttribute_exe`, and `uuidList`, which `DeviceTest` names only in its code, research R13), and rocrtst's 27 `vector_add_memory_fault_kernels.hsaco`.
   - **Rejected:** no sibling rule and no directory-suffix rule.
 - **FR-008**: The scope MUST be stated in all three formats as the existing test-scope rules state it: CycloneDX `scope: excluded` with `waybill:lifecycle-scope`, the SPDX 2.3 inverted relationship, SPDX 3 `LifecycleScopedRelationship`. Copies and containment behave as spec 1709 and spec 1714 define.

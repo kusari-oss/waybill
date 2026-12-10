@@ -109,7 +109,7 @@ So a test rule always wins over a directory, and a directory over a Development 
 
 **Decision.** FR-006 applies to `Kind::BinaryFile` and `Kind::FileTier`. Every source path must lie under such a directory, and the installed tree's path rules must hold, as for spec 1533's `TestDirectory`. Names: `cmake::projects::EXAMPLE_DIRS` (spec 1618's ten, case-insensitive), plus names ending `-samples` or `-examples`.
 
-**Measured on the SDK.** File components under such names: 41 in `libexec/hipblaslt-samples`, 27 in `share/rocprofiler-systems/examples`, and no others. Fourteen installed-library records also list a sample's `CMakeLists.txt` among their source files: `hip`, `rocprofiler-sdk`, `rocdecode`, `hipblaslt`, … It is spec 1531's search evidence. Scoping by directory would have made `hip` Development, so records are excluded, as spec 1533 excludes them from `TestDirectory`. FR-004 on the samples: 0 dependents outside the samples, and 0 runtime programs name one.
+**Measured on the SDK.** File components under such names: 41 in `libexec/hipblaslt-samples`, 27 in `share/rocprofiler-systems/examples`, and no others. Fourteen installed-library records also list a sample's `CMakeLists.txt` among their source files: `hip`, `rocprofiler-sdk`, `rocdecode`, `hipblaslt`, … It is spec 1531's search evidence. Scoping by directory would have made `hip` Development, so records are excluded, as spec 1533 excludes them from `TestDirectory`. FR-004 on the samples: 0 dependents outside the samples, and 0 runtime programs name one. **Found false at T023:** the check grepped the runtime probe for two name patterns only. The runtime `lib/librocprof-sys.so` carries the whole string `roctx` and shares the segment `rocprofiler-systems`, so it holds `share/rocprofiler-systems/examples/roctx` (`measurements/sdk-after.md`).
 
 **Measured on the corpus.** Two file components lie under such names, `haskell-language-server`'s `bench/MultiLayerModules.sh` and `npm-express`'s `benchmarks/run`. Both are in source trees with no installed-library record and no OS claims, which are not recognised installed trees, so they are unchanged.
 
@@ -147,6 +147,7 @@ So a test rule always wins over a directory, and a directory over a Development 
 - **Size:** about 120 bytes per newly scoped component in CycloneDX (scope plus two properties), × 372, about +45 KB (+0.2% of 20.0 MB). SPDX 2.3 (16.2 MB) and SPDX 3 (23.1 MB) change by the same order.
 - **New C226 keys:** about 2 KB (30 paths).
 - **Time:** within noise; the name pass is linear in the string regions the reader already holds.
+- **Measured at T023:** sizes +0.45%, +1.35% and +1.53%. The size prediction failed because it priced the CycloneDX properties only; SPDX carries one annotation envelope per derivation field per component (`measurements/sdk-after.md`).
 
 Measured base: CycloneDX 20,049,898 B, SPDX 2.3 16,169,900 B, SPDX 3 23,145,545 B.
 

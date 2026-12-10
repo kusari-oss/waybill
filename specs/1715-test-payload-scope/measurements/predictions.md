@@ -53,3 +53,18 @@ No committed baseline holds a file component wholly under an FR-006 name in a re
 Tests that assert C226 in code (`installed_test_scope`, `catch_discovery_scope*`) see no new rule apply, so their C226 is unchanged.
 
 **Corpus:** 0 (research R10).
+
+## Results
+
+| Prediction | Held | Where |
+|---|---|---|
+| SC-001, SC-002: 304 `named-by-test`, 328 events, the predicted files, arms and namers | yes | `sdk-after.md` |
+| FR-007: 30 `not-named` | yes | `sdk-after.md` |
+| SC-004: 68 `installed-example-directory` | **no**: 67; `roctx` held by `lib/librocprof-sys.so` | `sdk-after.md` |
+| `named-by-example`: 0 | yes | `sdk-after.md` |
+| SC-005: `kept-runtime` empty | **no**: 1, `roctx` | `sdk-after.md` |
+| SC-008 sizes: +0.2% or less | **no**: +0.45% / +1.35% / +1.53% | `sdk-after.md` |
+| SC-008 time: within noise | wall: yes. user: **no**, +0.54 s median (0.8%), ranges apart | `sdk-after.md` |
+| This spec's trees, each as listed | yes, all nine | `goldens.md` |
+| Committed baselines outside this spec: 0 changes | yes: 11,001 tests passed | `goldens.md` |
+| Corpus: 0 | in the PR description | |

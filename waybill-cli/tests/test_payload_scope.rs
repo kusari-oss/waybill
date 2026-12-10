@@ -471,7 +471,7 @@ fn scope_at(cdx: &Value, rel: &str) -> Option<(String, String)> {
     let c = at(cdx, rel);
     let p = props(c);
     if c["scope"] != "excluded" {
-        assert!(p.get("waybill:lifecycle-scope").is_none(), "{rel}: C42 without scope");
+        assert!(!p.contains_key("waybill:lifecycle-scope"), "{rel}: C42 without scope");
         return None;
     }
     Some((p["waybill:lifecycle-scope"].clone(), p.get("waybill:lifecycle-scope-derivation").cloned().unwrap_or_default()))
