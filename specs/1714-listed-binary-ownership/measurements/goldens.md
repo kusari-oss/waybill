@@ -115,3 +115,10 @@ After the update: 10,913 tests run, 10,913 passed, 60 skipped.
 - **Tests changed by design:** two `rocm_versions_graph` tests asserted that edge and now assert containment (`s1705_us2_an_unreached_renamed_library_is_named_without_a_version`, `s1705_us2_a_renamed_library_reaches_its_record_by_upstream_name`).
 - **Scenario 2** (the table wins, `dw` → `libdw` though built in `elfutils/`) is a unit test.
 - **Full suite:** 10,944 tests run, 10,944 passed; no committed baseline changed.
+
+## Corpus (T024)
+
+- **Run:** `public-corpus.yml`, run 48574007975, with `regen_goldens=true`. `scanned commit:` was `48467c8e`, the branch head at dispatch (all four stories, before T025's three fixes).
+- **Prediction:** 0 changed goldens (research R7).
+- **Measured:** 84 `unchanged` lines (28 targets × 3 formats), no `CHANGED` or `CREATED`. The log's 85th match is the workflow's own echoed pattern.
+- **Final run:** T032 repeats this at the PR head, which carries the T025 fixes.

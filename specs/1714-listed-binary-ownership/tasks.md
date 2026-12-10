@@ -174,21 +174,21 @@
 ## Phase 7: Polish & cross-cutting
 
 - [x] T023 Extend `s1714_probe` with `sole_tree` and `sysdeps_dir`. Run it over the SDK's 179 base files, and append the after-table to `measurements/probe.md`.
-- [ ] T024 Corpus regeneration, early: push, then run `gh workflow run public-corpus.yml -f branch=1714-listed-binary-ownership -f regen_goldens=true`.
+- [x] T024 Corpus regeneration, early: push, then run `gh workflow run public-corpus.yml -f branch=1714-listed-binary-ownership -f regen_goldens=true`.
   - Predict 0 changed goldens (research R7).
   - Check that `scanned commit:` equals the branch head.
   - Record the result in `measurements/goldens.md`.
-- [ ] T025 SDK after-run without `--root-name`, against `predictions.md`. Record in `measurements/sdk-after.md`:
+- [x] T025 SDK after-run without `--root-name`, against `predictions.md`. Record in `measurements/sdk-after.md`:
   - SC-001 to SC-005, each held or failed;
   - a normalised diff against T001: components compared by PURL plus container, with nesting walked and `bom-ref` chains masked;
   - sizes (SC-008).
-- [ ] T026 Schema validation of T025's documents and of this spec's fixture documents:
+- [x] T026 Schema validation of T025's documents and of this spec's fixture documents:
   - CycloneDX against the official 1.6 and 1.7 schemas, each with its real `spdx.schema.json` (1.6 directory holding only 1.6's files);
   - SPDX 2.3 against the vendored schema, with `creationInfo` unmasked for baselines;
   - `spdx3-validate` 0.0.5 on the SDK document.
 
   One positive control each.
-- [ ] T027 Timing: base against branch on the SDK, 3 alternating rounds. Record min, median and max of wall, user and sys in `sdk-after.md`.
+- [x] T027 Timing: base against branch on the SDK, 3 alternating rounds. Record min, median and max of wall, user and sys in `sdk-after.md`.
 - [ ] T028 Mutations in `measurements/mutate.py`, each killed by a named test, with results in `measurements/mutations.md`:
   - (a) containment skips submodule listers;
   - (b) a second lister gets no copy;
