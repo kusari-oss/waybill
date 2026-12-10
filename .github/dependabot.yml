@@ -7,10 +7,30 @@ updates:
     commit-message:
       prefix: "ci"
 
-  # Add additional ecosystems as needed:
-  # - package-ecosystem: "npm"
-  #   directory: "/"
-  #   schedule:
-  #     interval: "weekly"
-  #   commit-message:
-  #     prefix: "deps"
+  # Rust crates of the workspace (`Cargo.lock` at the root: waybill-cli,
+  # waybill-common, xtask). `waybill-ebpf` is excluded from the workspace,
+  # has its own lockfile and a pinned nightly, and is not covered here.
+  #
+  # A new release is not proposed until it is 7 days old. The cooldown
+  # applies to version updates only: security updates are opened as soon
+  # as an advisory exists (GitHub's Dependabot options reference,
+  # `cooldown`), provided Dependabot security updates are enabled in the
+  # repository settings.
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Dependabot reads every version as major.minor.patch, so a 0.x
+      # crate's 0.10 -> 0.13 counts as "minor" even though Cargo treats
+      # it as breaking. Only patch updates, which are compatible for
+      # 0.x and 1.x alike, are grouped into one PR; minor and major
+      # updates each get their own PR, so one breaking bump cannot hold
+      # back the rest.
+      cargo-patch:
+        update-types:
+          - "patch"
