@@ -30,13 +30,13 @@
 
 - **Identity:** `pkg:generic/<name>`, `name` after spec 1687's `BUNDLED_ALIASES`; the same identity `entry::bundled_tree_to_entry` gives.
 - **Version:** versionless; `waybill:version-absence` `not-declared`.
-- **`waybill:source-mechanism`:** `vendored-tree-build` (new value, internal provenance; C55's open enum).
+- **`waybill:source-mechanism`:** `vendored-tree-build` (new value of C55's open enum, emitted).
 - **Source paths:** the builds' paths.
 - **C227:** lists the builds it contains.
 - **`parent_purl`:**
   - the next outer tree component;
   - for the outermost, the vendoring project's record when one is found;
-  - otherwise `None`, and C45 is `unrecorded-vendoring-project` when it is unreachable.
+  - otherwise `None`, and C45 is `unrecorded-vendoring-project` when it is unreachable. `orphan_reason.rs` recognises such a component from what it already emits, `waybill:source-mechanism` `vendored-tree-build` with no container. No internal key is added, so nothing needs filtering from the output.
 - **One component per tree name per vendoring project.** Several builds share it.
 
 ### C45 `waybill:orphan-reason` new values
@@ -48,8 +48,7 @@
 
 ### Sysdeps upstream (`therock::join::name_sysdeps`)
 
-- **Upstream name:** from the binary's finding, the unique `third-party/sysdeps/linux/<name>/` directory among its compiled paths. A new finding field `sysdeps_dir: Option<String>`, set when exactly one such directory appears.
-- **Table fallback:** used when `sysdeps_dir` is `None`.
+- **Upstream name:** the table first (`SYSDEPS_NAMES`, unchanged). For a stem without a row, the binary's finding gives the unique `third-party/sysdeps/linux/<name>/` directory among its compiled paths: a new finding field `sysdeps_dir: Option<String>`, set when exactly one such directory appears.
 - **The stem** is read from whichever source path is a `librocm_sysdeps_*` file, not only the first (FR-012, if measurement shows rows dropped).
 
 ## State and order

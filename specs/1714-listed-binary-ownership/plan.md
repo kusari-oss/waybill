@@ -74,10 +74,10 @@ specs/1714-listed-binary-ownership/
 
 ```text
 waybill-cli/src/scan_fs/binary/embedded_paths.rs   # sole_tree, sysdeps_dir on EmbeddedPathFinding (R5, R6)
-waybill-cli/src/scan_fs/binary/mod.rs              # drop a sole-tree build's own-chain nested children (R5); s1714 probe (R9)
+waybill-cli/src/scan_fs/binary/probe_1714.rs      # s1714 probe (R9); registered in binary/mod.rs under cfg(test)
 waybill-cli/src/scan_fs/package_db/installed_lib/pkgconfig.rs  # ${pcfiledir}, Libs: -L/-l (R4)
 waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs    # Live.link_names; match by -l, any role (R4)
-waybill-cli/src/scan_fs/package_db/installed_lib/vendored.rs   # new: vendored-tree components and containment (R5)
+waybill-cli/src/scan_fs/package_db/installed_lib/vendored.rs   # new: vendored-tree components, containment, and dropping a qualifying build's own-chain nested children (R5)
 waybill-cli/src/scan_fs/package_db/installed_lib/contain.rs    # new: C227 listings -> parent_purl (R1)
 waybill-cli/src/scan_fs/package_db/therock/join.rs # sysdeps name from the build path; stem from any path (R6)
 waybill-cli/src/scan_fs/mod.rs                     # call the two passes after owned::attach (R8)

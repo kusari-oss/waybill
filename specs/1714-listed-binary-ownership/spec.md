@@ -59,7 +59,7 @@ An installed tree's `.pc` file says which library it describes: `Libs: -L${libdi
 
 **Why this priority**: It is the record's own statement, and exact. On the SDK it reaches up to 11 files no other rule reaches, the renamed libnl, libcap and libpsx libraries among them.
 
-**Independent Test**: A synthetic prefix with `lib/pkgconfig/waybill-fixture-net.pc` stating `Libs: -L${libdir} -lwaybill-fixture-nl-3`, `libdir` reached through two variables, and `lib/libwaybill-fixture-nl-3.so` a link to a renamed library. The file component is attributed to the record and gets spec 1705's file → package edge.
+**Independent Test**: A synthetic prefix with `lib/pkgconfig/waybill-fixture-nl-3.0.pc` stating `Libs: -L${libdir} -lwaybill-fixture-nl-3`, `libdir` reached through two variables, and `lib/libwaybill-fixture-nl-3.so` a link to a renamed library. The file component is attributed to the record and gets spec 1705's file → package edge.
 
 **Acceptance Scenarios**:
 
@@ -90,18 +90,18 @@ When all of a shipped library's compiled-source paths lie in one vendored tree o
 
 ---
 
-### User Story 4 - TheRock's sysdeps libraries are named from their own build paths (Priority: P3)
+### User Story 4 - TheRock's sysdeps libraries the table lacks are named from their own build paths (Priority: P3)
 
-A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the path of the directory it was built from, `…/third-party/sysdeps/linux/libnl/`. The upstream's name is taken from there, not from a table keyed on the file name, so libraries the table lacks are named too.
+A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the path of the directory it was built from, `…/third-party/sysdeps/linux/libnl/`. Spec 1705's table names the upstream for the stems it has, as today. Its rows were measured against the names the tree's own records use: `dw` → `libdw`, although libdw is built in `…/linux/elfutils/`. For a stem the table lacks, the name is taken from the build directory, so those libraries are named too.
 
-**Why this priority**: It replaces a hand-written table with the tree's own evidence, and covers the 11 files spec 1705 left without a row. Some of them US2 may already reach.
+**Why this priority**: It covers the 11 files spec 1705 left without a row, using the tree's own evidence, and changes nothing the table already names. Some of them US2 may already reach.
 
 **Independent Test**: A synthetic TheRock tree (manifest at the scan root) with `lib/rocm_sysdeps/lib/librocm_sysdeps_waybill_fixture.so` holding source paths under `…/third-party/sysdeps/linux/waybill-fixture-up/`. It depends on a component named `waybill-fixture-up`, as spec 1705 does for a table row.
 
 **Acceptance Scenarios**:
 
-1. **Given** a renamed sysdeps library with such paths, and no record listing it, **When** the tree is scanned, **Then** its upstream is named from the path, per spec 1705's rule (records of that name in one version, else a versionless component).
-2. **Given** a renamed library without such paths, **When** the tree is scanned, **Then** spec 1705's table applies as today.
+1. **Given** a renamed sysdeps library whose stem has no table row, with such paths, and no record listing it, **When** the tree is scanned, **Then** its upstream is named from the path, per spec 1705's rule (records of that name in one version, else a versionless component).
+2. **Given** a renamed library whose stem has a table row, **When** the tree is scanned, **Then** spec 1705's table applies as today, whatever its build path says (`librocm_sysdeps_dw` stays `libdw`, not `elfutils`).
 3. **Given** a component whose first source path is a link (`libdrm.so`) and whose other path is the renamed file, **When** the tree is scanned, **Then** the renamed file's stem is used. This applies if measurement shows today's read drops rows (FR-012).
 
 ### Edge Cases
@@ -139,9 +139,9 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 - **FR-009**: Vendored-tree attribution MUST NOT use the directory the file is installed in or its file name.
 - **FR-009a**: A vendored-tree build MUST NOT also contain a nested component for a tree on its own chain, because that would form a containment cycle. Spec 1534 nests such children today: `dyninst` inside each Dyninst library, and `gotcha` and `timemory` inside `libgotcha.so` (research R5). Nested trees form a chain: `gotcha` is contained in a `timemory` tree component, which is contained in `rocprofiler-systems`.
 - **FR-010**: FR-007 MUST apply to every vendored marker spec 1687 knows (`external`, `third_party`, `third-party`, `3rdparty`, `_deps`), under the same condition that every compiled-source path lies in one innermost tree.
-- **FR-011**: For a renamed TheRock sysdeps library no record lists, the upstream name MUST come from the `third-party/sysdeps/linux/<name>/` directory in its own compiled-source paths, when those paths name exactly one such directory. Spec 1705's table applies only to files without such paths. The rest of spec 1705's rule is unchanged (records of that name in one version, else a versionless component).
+- **FR-011**: For a renamed TheRock sysdeps library no record lists, spec 1705's table MUST name the upstream when it has a row for the stem. Only for a stem without a row MUST the upstream name come from the `third-party/sysdeps/linux/<name>/` directory in the file's own compiled-source paths, when those paths name exactly one such directory. The table's rows match the tree's record names, which the build directory does not always (`dw` → `libdw`, built in `elfutils/`). The rest of spec 1705's rule is unchanged (records of that name in one version, else a versionless component).
 - **FR-012**: The sysdeps stem MUST be read from the component's renamed file (any source path matching `librocm_sysdeps_*`), not only its first source path. This applies if measurement shows today's read drops a row; otherwise it is recorded as checked and left.
-- **FR-013**: Binaries with none of this evidence MUST keep `unowned-binary`. No rule may attribute by name or directory alone.
+- **FR-013**: Binaries with none of this evidence MUST keep `unowned-binary`. No rule may attribute by install location or file name alone.
 - **FR-014**: Output MUST be byte-identical for a tree with none of these inputs.
 - **FR-015**: Every count in the success criteria MUST be predicted before the measuring run, with its method, and the probe that measures the reader's findings MUST be committed with the spec.
 - **FR-016**: No new Cargo dependency.
@@ -159,12 +159,12 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 ### Measurable Outcomes
 
-- **SC-001 (SDK, US1)**: 0 binaries that a component lists carry `unowned-binary`, from 1,432. Each is contained in its lister in all three formats. The `unowned-binary` total drops by exactly that number. How many become reachable, and how many become orphans contained in an orphan, is predicted per lister before the run.
+- **SC-001 (SDK, US1)**: 0 binaries that a component lists carry `unowned-binary`, from 1,432. Each is contained in its lister in all three formats. How many become reachable, and how many become orphans contained in an orphan, is predicted per lister before the run. The `unowned-binary` total drops by those 1,432, plus the nested components (645 carry it today) whose container becomes reachable or is itself an orphan, predicted per container.
 - **SC-002 (SDK, US2)**: The files that the tree's `.pc` link names reach are attributed to their records, at most 11, the exact list predicted with the real resolver before the run. Each gets an edge when its record states one version.
 - **SC-003 (SDK, US3)**: The 11 vendored-tree builds (10 Dyninst libraries and `libgotcha.so`) are contained in a `dyninst` or `gotcha` tree component. `rocprofiler-systems`'s record contains the `dyninst` component. For `gotcha` (`…/external/timemory/external/gotcha/`), the chain is `gotcha` ⊂ `timemory` ⊂ `rocprofiler-systems` (FR-009a, research R5). libpfm, TBB and libunwind, which carry no paths, are not attributed.
 - **SC-004 (SDK, US4)**: The sysdeps libraries named from their build paths are predicted by name before the run. `sysdeps_named` is reported against today's 2. No library named by the table today changes its name.
 - **SC-005 (SDK)**: Unowned runtime host binaries go from 179 to a predicted N, per group in `measurements/base.md`. `lib/llvm`'s 37, the payload groups and the no-evidence list are unchanged.
-- **SC-006 (no regression)**: No other component changes on the SDK, checked with a normalised diff that accounts for CycloneDX nesting (a nested component compared by `bom-ref`). The corpus goldens change only where a target has listed binaries today, or a build that lies wholly in one vendored tree, predicted per target before the run. All other committed baselines are byte-identical, unless a change is predicted with its cause.
+- **SC-006 (no regression)**: No other component changes on the SDK beyond this spec's predicted changes: containment, the new and removed tree components and nested children, the reachability and orphan reasons that follow from them, and the attributions of US2 and US4. This is checked with a normalised diff that accounts for CycloneDX nesting (a nested component compared by `bom-ref`). The corpus goldens change only where a target has listed binaries today, or a build that lies wholly in one vendored tree, predicted per target before the run. All other committed baselines are byte-identical, unless a change is predicted with its cause.
 - **SC-007 (validity)**: The SDK documents and this spec's fixture documents validate against the CycloneDX 1.6 and 1.7 schemas and the SPDX 2.3 schema, and pass `spdx3-validate`, each with a positive control.
 - **SC-008 (size)**: Document growth on the SDK is measured and stated per format.
 

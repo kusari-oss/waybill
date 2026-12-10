@@ -21,7 +21,7 @@ For each distinct chain, as a prefix tree across all qualifying builds:
 
 ## What is removed
 
-B's nested bundled-tree children (spec 1534) whose name is on its own chain. On the SDK:
+For a qualifying B only, removed in the same pass that contains it, its nested bundled-tree children (spec 1534) whose name is on its own chain. A binary with `sole_tree` that does not qualify keeps its children. Predicted on the SDK (T004 confirms which of these binaries qualify):
 - `dyninst` under 8 Dyninst libraries;
 - `gotcha` and `timemory` under `libgotcha.so.2.4.2`;
 - `gotcha` under `libgotcha.so.3.0.0`.

@@ -4,8 +4,8 @@ Applies only with a TheRock manifest at the scan root, to a renamed system libra
 
 ## Upstream name
 
-1. **From the build path:** when the binary's finding has `sysdeps_dir = Some(name)`, exactly one `third-party/sysdeps/linux/<name>/` directory among its compiled paths, the upstream is `<name>`.
-2. **Otherwise from the table:** `SYSDEPS_NAMES[<stem>]`, where `<stem>` is read from whichever of the component's paths is a `librocm_sysdeps_*` file. Under FR-012 that is not only the first path.
+1. **From the table:** `SYSDEPS_NAMES[<stem>]`, when it has a row, where `<stem>` is read from whichever of the component's paths is a `librocm_sysdeps_*` file. Under FR-012 that is not only the first path. The rows match the tree's own record names, which a build directory does not always: `dw` → `libdw`, built in `elfutils/`.
+2. **Otherwise from the build path:** when the binary's finding has `sysdeps_dir = Some(name)`, exactly one `third-party/sysdeps/linux/<name>/` directory among its compiled paths, the upstream is `<name>`.
 3. **Otherwise nothing.** The file is unchanged.
 
 ## Then, unchanged from spec 1705
