@@ -561,7 +561,10 @@ Auto-generated from all feature plans. Last updated: 2026-11-30
   first via `cargo run -p xtask -- ebpf`, then test with
   `cargo test --workspace --no-fail-fast --features ebpf-tracing`. Local pre-PR
   opt-in: `WAYBILL_PREPR_EBPF=1 ./scripts/pre-pr.sh`. CI runs the
-  feature-on path in the dedicated `lint-and-test-ebpf` job. See
+  feature-on path in the dedicated `lint-and-test-ebpf` job, which since
+  2026-12-10 runs only when dispatched (`gh workflow run ci.yml --ref
+  <branch>`): a known issue, #1322 (its container harness's #1185 control
+  fails, and it filed 19 of 20 "main is red" issues in a month). See
   `specs/020-ebpf-feature-gate/contracts/feature-flag.md` for the full
   contract.
 
