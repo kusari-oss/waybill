@@ -189,7 +189,7 @@
 
   One positive control each.
 - [x] T027 Timing: base against branch on the SDK, 3 alternating rounds. Record min, median and max of wall, user and sys in `sdk-after.md`.
-- [ ] T028 Mutations in `measurements/mutate.py`, each killed by a named test, with results in `measurements/mutations.md`:
+- [x] T028 Mutations in `measurements/mutate.py`, each killed by a named test, with results in `measurements/mutations.md`:
   - (a) containment skips submodule listers;
   - (b) a second lister gets no copy;
   - (c) the already-contained check is removed;
@@ -213,7 +213,7 @@
   - (u) `.C` is not a compiled suffix;
   - (v) a `Libs:` line naming two in-tree libraries attributes both;
   - (w) `-l` overrides an attribution by record name.
-- [ ] T029 [P] Documentation:
+- [x] T029 [P] Documentation:
   - `docs/reference/sbom-format-mapping.md`: C45 values (T011, `unrecorded-vendoring-project` revised for T018); a note on C227 and containment;
   - `CHANGELOG.md` `[Unreleased]`;
   - a hand-written `CLAUDE.md` Recent Changes entry. Do **not** run `update-agent-context.sh`: it truncates the hand-written history.

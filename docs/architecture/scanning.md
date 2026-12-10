@@ -124,8 +124,11 @@ found (pkg-config and CMake version records) to the binaries, in this order:
      binaries no record lists are attributed to it (C225
      `embedded-paths.submodule`).
    - **Renamed libraries:** a renamed `librocm_sysdeps_<x>` no record lists
-     is owned by a versionless upstream component named from TheRock's own
-     records (`SYSDEPS_NAMES`, 23 rows measured in the pinned SDK).
+     is owned by its upstream, named from TheRock's own records
+     (`SYSDEPS_NAMES`, 23 rows measured in the pinned SDK), or, for a stem
+     with no row, from the file's own `third-party/sysdeps/linux/<name>/`
+     build directory (spec 1714). The upstream is the records of that name
+     in one version, else a versionless component.
 4. **Containment** (`installed_lib::contain::contain_listed`, spec 1714), after
    pip ownership (`binary::owned::attach`, spec 1536). Each binary its owners
    name is contained in them (`parent_purl`): the components that list it in
@@ -133,6 +136,11 @@ found (pkg-config and CMake version records) to the binaries, in this order:
    `CONTAINS`/`contains`, and reachability follows (spec 1541), so an owned
    binary is not `unowned-binary`. With several owners it is copied under
    each (spec 1536's rule). A binary already contained keeps its container.
+   Before this, `installed_lib::vendored::vendored_owners` adds an owner for
+   a library nothing else owns whose compiled-source paths all lie in one
+   vendored tree: the installed record named like the project that vendors
+   it, or, with none, an internal marker that gives the library C45
+   `unrecorded-vendoring-project`.
 
 The scope passes then run in `scan_cmd`: the CI and test-scope passes, then
 `scope_propagation::inherit_nested_scope` (#1893). A component nested in a

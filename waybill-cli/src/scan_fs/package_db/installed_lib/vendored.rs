@@ -250,6 +250,16 @@ mod tests {
         assert_eq!(entries[0].extra_annotations.get(VENDORING_PROJECT_KEY), Some(&serde_json::json!("waybill-fixture-proj")));
     }
 
+    /// The project is matched by whole name, as spec 1534 matches a path
+    /// segment: a record whose name is part of the project's is not it.
+    #[test]
+    fn a_record_named_by_a_substring_does_not_match() {
+        let mut entries = vec![build("libdyn.so"), record("waybill-fixture-pro", "1.0", "pkg-config")];
+        let (owners, cov) = run(&mut entries, &["waybill-fixture-proj", "dyn"]);
+        assert!(owners.is_empty());
+        assert_eq!(cov.no_record, 1);
+    }
+
     #[test]
     fn a_stoplisted_name_never_matches() {
         let mut entries = vec![build("libdyn.so"), record("amd", "1.0", "pkg-config")];
