@@ -1,0 +1,90 @@
+# Predictions (T004, before any production change)
+
+**What these rest on:**
+- T001's base document (`base.md`);
+- `predict_reachability.py`, which models containment on that document and is seeded with waybill's own reachable set;
+- `pkgconfig_predict.py`, the pkg-config contract with FR-004a;
+- the reader probe (`probe.md`).
+
+A prediction may model; the SDK after-run (T025) measures with the binary.
+
+## Corrections T004 made first
+
+- **1,432 was three things.** The "listed yet `unowned-binary`" count holds 794 binary files that a C227 lister lists, 630 bundled-tree identities nested inside them (they record the container's path as their source), and 8 linkage stand-ins. The spec counts the 794 as binaries.
+- **Record attributions have the same defect.** 964 binary files that a record lists, with spec 1705's file → record edge, carry `unowned-binary`; 6 files are in both groups. Clarification Q4: these become contained too, and the edge goes (FR-018).
+- **`.C` was invisible.** Dyninst's `.C` sources are not compiled sources to the reader (R11). Without FR-010a, US3 would reach none of the ten Dyninst libraries.
+- **`-l` can name a dependency.** `mpfr.pc` names `-lgmp` (FR-004a). Without the constraints, `libgmp` would lose its owner.
+
+## SC-001 (US1, with FR-018)
+
+`predict_reachability.py` on T001's document. The 31 C227 listers are all reachable.
+
+| | Predicted |
+|---|---:|
+| C227-listed binary files that become reachable | 794 |
+| Record-attributed binary files that become reachable | 964 |
+| Nested components that become reachable | 578 |
+| Others reachable by an edge | 6 |
+| Nested components that become `contained-in-orphan` | 67 |
+| `unowned-binary`, after US1 | 884 (from 3,293) |
+| File → record `dependsOn` edges | 0 (none remain) |
+| Shipped packages changing scope | 0 (spec 1713 FR-019 reads containment, T009b) |
+
+Per lister, the largest: `rocthrust` 333, `rocm-systems` 84, `rocprim` 71, `rocrand` 54, `hipcub` 47, `llvm-project` 44, `hipblaslt` 43, `rocm-libraries` 34. The binary with two listers (`share/amd_smi/tests/amdsmitst`) appears under both `amd_smi` and `rocm_smi`.
+
+## SC-002 (US2)
+
+`pkgconfig_predict.py`: **10 new attributions**:
+- `libnl-3.0`, `-genl-3.0`, `-idiag-3.0`, `-nf-3.0`, `-route-3.0`, `-xfrm-3.0` (3.12.0), each its `lib<x>.so` link to the renamed file;
+- `libcap` (2.69): `libcap.so` and `libcap.a`;
+- `libpsx` (2.69): `libpsx.so` and `libpsx.a`.
+
+Each record states one version, so each record contains its files. The other 119 `-l` pairs reach files a record already lists by name or target (unchanged). `mpfr`'s `-lgmp` and `utf8_range`'s two names attribute nothing (FR-004a).
+
+## SC-003 (US3)
+
+- **11 builds qualify:**
+  - ten Dyninst libraries (`libcommon`, `libdynDwarf`, `libdynElf`, `libdyninstAPI`, `libinstructionAPI`, `libparseAPI`, `libpatchAPI`, `libpcontrol`, `libstackwalk`, `libsymtabAPI`), chain `[rocprofiler-systems, dyninst]`;
+  - `lib/rocprofiler-systems/libgotcha.so.2.4.2`, chain `[rocprofiler-systems, timemory, gotcha]`.
+- **Not a qualifying build:** `lib/rocprofiler-sdk/libgotcha.so.3.0.0`. A record attributes it, so it gets record containment and keeps its nested `gotcha`.
+- **New tree components (3):** `pkg:generic/dyninst`, `pkg:generic/timemory` and `pkg:generic/gotcha`, versionless. `rocprofiler-systems@1.7.0` contains `dyninst` and `timemory`, and `timemory` contains `gotcha`.
+- **Nested children removed (10):** `dyninst` under the 8 Dyninst libraries that nest it today, and `gotcha` and `timemory` under `libgotcha.so.2.4.2`. With FR-010a, `libdynElf` and `libpatchAPI` gain paths, and so would gain a nested `dyninst` that US3 then removes, so they end with none.
+- **Not attributed:** libpfm, TBB, libunwind and `librocprof-sys-dl` (no paths, or none in one tree).
+
+## SC-004 (US4)
+
+- **Candidates:** renamed sysdeps libraries that no record lists after US2, and whose stem has no table row: `asm`, `bz2`, `gallium_drv_video`.
+- **Named:** only `librocm_sysdeps_asm.so.1` has `third-party/sysdeps/linux/<name>/` paths (`elfutils`). No record is named `elfutils`, so it becomes a versionless `pkg:generic/elfutils` that contains the file.
+- **Its reachability:** nothing depends on `elfutils`, so it is predicted unreachable (its reason is to be read at T025, prediction: `unowned-binary`, the fallback for an unreachable binary-derived identity). `libasm` is then `contained-in-orphan`.
+- **Counts:** `sysdeps_named` 2 → 3. No table-named library changes its name (R6, F1).
+
+## SC-005: 179 → 157 unowned runtime host binaries
+
+| Group (`base.md`) | Base | After | Why |
+|---|---:|---:|---|
+| `lib/rocprofiler-systems` | 20 | 9 | 11 vendored-tree builds (the 10 Dyninst libraries, and the gotcha build counted in that group by its first path) |
+| `lib/rocm_sysdeps` | 23 | 12 | 10 by `-l`, 1 by sysdeps path (`libasm`) |
+| everything else | 136 | 136 | `lib/llvm` 37, payload, no evidence: unchanged |
+| **Total** | **179** | **157** | |
+
+## SC-006: what changes outside the SDK
+
+- **Corpus: 0 goldens** (research R7). No target has C227 listings, record-attributed binary files, nested components, `.C` paths or TheRock sysdeps.
+- **Committed baselines that change,** by containment replacing spec 1705's edge, or by C227 containment:
+  - `binary_hashes_version_files` (14 scans);
+  - `llvm_runtime_ownership` (8);
+  - `rocm_versions_graph` (5);
+  - `binary_tier_cataloger` (1);
+  - `installed_record_scope/ctl-golden` (1);
+  - `shipped_binaries_complete` (1).
+
+  Each in three formats. Plus the C227 suites (`llvm_runtime_ownership`, `rocm_versions_graph`, already listed).
+- **Committed tests that assert spec 1705's edge** change to containment, by design. The full suite after T013 lists them.
+- **`.C` (FR-010a):** no committed fixture has such paths (predicted; checked at T020).
+- **Anything else is unpredicted** and is investigated before regenerating.
+
+## SC-008: sizes (rough expectation, not measured)
+
+- **CycloneDX:** about 1,760 binary files move under their owners, and their `bom-ref`s and every dependency reference to them grow by `#<owner PURL>`. Expect +1% to +3%.
+- **SPDX 2.3:** about 1,760 `CONTAINS` relationships added, about 970 `DEPENDS_ON` removed. Expect under +1%.
+- **SPDX 3:** about 1,760 `contains` relationship elements added, the `dependsOn` ones removed. Expect +1% to +2%.

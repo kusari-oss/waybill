@@ -2,7 +2,11 @@
 
 ## Input
 
-A binary file component (`?file-sha256=` PURL) whose root-relative path, or one of its alias paths, appears in the C227 `waybill:embedded-path-binaries` list of some component L: an installed record (spec 1534), a TheRock submodule (spec 1705) or a vendored-tree component (US3).
+A binary file component (`?file-sha256=` PURL) owned in either of two ways:
+- **Listed:** its root-relative path, or one of its alias paths, appears in the C227 `waybill:embedded-path-binaries` list of some component L. L is an installed record (spec 1534), a TheRock submodule (spec 1705) or a vendored-tree component (US3).
+- **Attributed by records:** records attribute it through exported targets, the record name or `-l` names. Spec 1705's selection chooses its owners L: versioned records stating one version, else exactly one versionless record (FR-018).
+
+The contained file's container is L, one copy per distinct L.
 
 ## Output, per format
 
@@ -23,6 +27,6 @@ A binary file component (`?file-sha256=` PURL) whose root-relative path, or one 
 
 ## Unchanged
 
-- A binary linked to a package by an edge (spec 1705), and not listed, stays at the top level.
+- Spec 1705's file → package `dependsOn` edge is no longer emitted (FR-018). A file whose attributing records disagree on version is neither contained nor given an edge, and C225 `file-package-containment.ambiguous` counts it.
 - A binary that already has a container keeps it: a pip-owned binary (spec 1536), or a vendored-tree build (US3). The pass skips it even if some C227 also lists it.
 - A binary listed by nothing keeps `unowned-binary`.

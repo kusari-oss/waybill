@@ -4,7 +4,7 @@
 
 A binary file component B qualifies when all of these hold:
 - **Its reader finding has a chain:** `sole_tree` is `Some(chain)`. Every compiled, non-toolchain source path in its read-only data lies under a vendored marker (`external`, `third_party`, `third-party`, `3rdparty`, `_deps/<x>-src`), and all paths share one chain `[project, tree₁, …, treeₙ]`.
-- **Nothing else owns it:** B is not listed in any C227, not linked by an edge to a versioned package, and not contained (`parent_purl` is `None`).
+- **Nothing else owns it:** B is not listed in any C227, has no owner under FR-018's record selection, and is not contained (`parent_purl` is `None`).
 
 ## What is created
 

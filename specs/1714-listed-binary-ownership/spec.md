@@ -11,7 +11,9 @@ A binary that a package ships is reported in one of two ways today:
 - **An edge:** a file → package edge, from an exported target, a record's name, or spec 1705's file → package rule.
 - **A listing:** the package, or a TheRock submodule, lists the file in C227 `waybill:embedded-path-binaries`. That comes from the binary's compiled-source paths (specs 1534 and 1705).
 
-A listing is not a graph edge, so a listed binary is unreachable from the document's root, and the orphan classifier calls it `unowned-binary`. On the ROCm SDK (gfx1150 `7.14.0a20260612`) that is **1,432 binaries whose document lists their owner and then calls them unowned**, such as `bin/rocminfo`, which `rocm-systems` lists. The SDK has 3,293 `unowned-binary` reasons in all.
+A listing is not a graph edge, so a listed binary is unreachable from the document's root, and the orphan classifier calls it `unowned-binary`. On the ROCm SDK (gfx1150 `7.14.0a20260612`) that is **794 binaries whose document lists their owner and then calls them unowned**, such as `bin/rocminfo`, which `rocm-systems` lists. Another 638 components inherit the same state from them: 630 bundled-tree identities nested inside them, and 8 linkage stand-ins they reach. The first count, 1,432, counted those too (T004). The SDK has 3,293 `unowned-binary` reasons in all.
+
+A record's own listing (spec 1705's file → package edge) has the same effect. That edge points from the file to its package, so **964 more binary files that a record lists are unreachable and called `unowned-binary`**; 6 files are in both groups (T004).
 
 With listings counted, **179** runtime host binaries have no owner at all, not the "about 499" in #1914, which counted only edges. Waybill's own reader, run over each of them, finds three kinds of evidence that is in the tree but unused:
 - **pkg-config link names.** `libnl-3.0.pc` and five other libnl records, `libcap.pc` and `libpsx.pc` state `Libs: -L${libdir} -l<x>`. Records match files only by the record's name, so none of these files is listed. Upper bound 11 files.
@@ -32,6 +34,7 @@ These stay as they are. A name match alone is not evidence: measured, it maps `r
 - Q: How does a listed binary appear (FR-002)? → A: As a native "contains" relationship from its lister to the file: SPDX 2.3 `CONTAINS`, SPDX 3 `contains`, and in CycloneDX the file nested under its lister. The binary is then reachable through its lister and is not an orphan.
 - Q: What is a vendored-tree build attributed to (FR-008)? → A: Both: the file to a component for the tree (the identity spec 1534 gives a bundled tree), and the tree component to the project that vendors it.
 - Q: Which vendored trees does the rule cover (FR-010)? → A: Every vendored marker spec 1687 knows (`external`, `third_party`, `third-party`, `3rdparty`, `_deps`), with the strict condition that every compiled-source path lies in one tree.
+- Q (implementation, T004): 964 binary files that a record lists directly (exported targets, record names) are tied to it by spec 1705's file → package `dependsOn` edge, so they stay unreachable and carry `unowned-binary` too. How are they treated? → A: Contained in the record, like a C227 listing, under spec 1705's existing selection (versioned records stating one version, else one versionless package). Spec 1705's file → package edge is removed: it stood in for containment and states a dependency that does not exist (FR-018).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -50,6 +53,8 @@ A consumer reading an SBOM's orphan reasons to find what nobody owns finds only 
 3. **Given** a binary listed by nothing and linked by no edge, **When** the tree is scanned, **Then** it keeps `unowned-binary` (unchanged).
 4. **Given** a listed binary under a test-data directory, **When** the tree is scanned, **Then** it is treated as scenario 1. Test-data scope is #1913's.
 5. **Given** a listed binary whose lister is itself unreachable from the root, **When** the tree is scanned, **Then** the binary is still contained in its lister. It is an orphan only because its lister is, and its reason says so (FR-017), never `unowned-binary`.
+6. **Given** a library a CMake record names through its exported target, **When** the tree is scanned, **Then** the record contains it in all three formats, there is no file → package `dependsOn` edge, and the library carries no orphan reason (FR-018).
+7. **Given** a library two records of different versions name, **When** the tree is scanned, **Then** no record contains it, as spec 1705 left it without an edge, and C225's `file-package-containment.ambiguous` counts it.
 
 ---
 
@@ -63,11 +68,11 @@ An installed tree's `.pc` file says which library it describes: `Libs: -L${libdi
 
 **Acceptance Scenarios**:
 
-1. **Given** a `.pc` file whose `Libs` names `-l<x>`, with `lib<x>.so` in the `-L` directory, **When** the tree is scanned, **Then** the file is attributed to the record, and spec 1705's file → package edge follows when the record states one version.
+1. **Given** a `.pc` file whose `Libs` names `-l<x>`, with `lib<x>.so` in the `-L` directory, **When** the tree is scanned, **Then** the file is attributed to the record, and the record contains it (FR-018) when the record states one version.
 2. **Given** `libdir` defined through `exec_prefix` and `prefix`, or relative to `${pcfiledir}`, **When** the tree is scanned, **Then** the variables resolve as pkg-config resolves them.
 3. **Given** `-l<x>` where `lib<x>.a` exists and no `.so`, **When** the tree is scanned, **Then** the static library is attributed.
 4. **Given** `-l<x>` whose file is not in the tree, or a `Libs.private` entry, or a `-l` naming a system library outside the tree, **When** the tree is scanned, **Then** nothing is attributed (no new component, no edge).
-5. **Given** two records naming the same file, **When** the tree is scanned, **Then** both attribute it, and the edge rule's existing "one version" condition decides the edge.
+5. **Given** two records naming the same file, **When** the tree is scanned, **Then** both attribute it, and FR-018's "one version" condition decides the containment.
 
 ---
 
@@ -92,7 +97,7 @@ When all of a shipped library's compiled-source paths lie in one vendored tree o
 
 ### User Story 4 - TheRock's sysdeps libraries the table lacks are named from their own build paths (Priority: P3)
 
-A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the path of the directory it was built from, `…/third-party/sysdeps/linux/libnl/`. Spec 1705's table names the upstream for the stems it has, as today. Its rows were measured against the names the tree's own records use: `dw` → `libdw`, although libdw is built in `…/linux/elfutils/`. For a stem the table lacks, the name is taken from the build directory, so those libraries are named too.
+A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the path of the directory it was built from, `…/third-party/sysdeps/linux/libnl/`. Spec 1705's table names the upstream for the stems it has, as today. Its rows were measured against the names the tree's own records use: `dw` → `libdw`, although libdw is built in `…/linux/elfutils/`. For a stem the table lacks, the name is taken from the build directory, so those libraries are named too. The upstream then contains the file, as FR-018 makes a record contain the files it attributes, instead of the file depending on it.
 
 **Why this priority**: It covers the 11 files spec 1705 left without a row, using the tree's own evidence, and changes nothing the table already names. Some of them US2 may already reach.
 
@@ -120,14 +125,15 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 ### Functional Requirements
 
-- **FR-001**: A binary file component that any component lists in C227 MUST NOT carry `waybill:orphan-reason` `unowned-binary`, in any format.
+- **FR-001**: A binary file component that any component lists in C227, or that a record attributes under spec 1705's selection (FR-018), MUST NOT carry `waybill:orphan-reason` `unowned-binary`, in any format.
 - **FR-002**: A listed binary MUST be contained in its lister: SPDX 2.3 `CONTAINS` from the lister, SPDX 3 `contains`, and in CycloneDX the file component nested under the lister. Reachability, and so orphan classification, MUST follow containment as it follows a dependency, so a binary contained in a reachable component is not an orphan.
   - A binary with several listers (1 of 805 on the SDK) is contained in each: one SPDX package that each lister `CONTAINS`, and in CycloneDX a copy nested under each lister. This is spec 1536's precedent (research R1).
   - C227 stays: it records the evidence, and containment states the fact.
 - **FR-003**: Before any `waybill:*` row is added for FR-002, the CycloneDX 1.6/1.7 and SPDX 2.3/3.0.1 constructs for "a package ships this file" MUST be audited and recorded (Principle V).
 - **FR-004**: A pkg-config record MUST attribute each file its `Libs:` `-l<x>` names: `lib<x>.so`, `lib<x>.so.*` or `lib<x>.a`. The file must be found in a directory the same line's `-L` gives. `-L` and the file's variables are resolved as pkg-config resolves them, including `${pcfiledir}` and variables defined through other variables.
+- **FR-004a** (measured at T004): A `Libs:` line MUST attribute only when it names exactly one library whose file is in the tree. A file that a record already attributes by its name or an exported target MUST NOT be attributed again by another record's `-l`. A `Libs:` line can name the libraries the package links against: `mpfr.pc` has `-lmpfr -lgmp`, and `gmp.pc` owns `libgmp`. Of the SDK's 143 `Libs:` lines, 139 name one library and 4 name two; of those four, `mpfr` and `utf8_range` name two in-tree libraries.
 - **FR-005**: `Libs.private`, `Requires` and `-l` names whose file is not in the scanned tree MUST attribute nothing, and MUST create no component and no edge.
-- **FR-006**: A file attributed under FR-004 MUST be attributed as a file named by the record's name or an exported target is today, so spec 1705's file → package edge rule applies unchanged. FR-004's match applies whatever the file's binary role: on the SDK, `libcap.so` is an executable shared object, typed application, and `libcap.a` is a static library, both skipped by today's shared-library-only record-name match (research R4). Record-name matching keeps its role filter.
+- **FR-006**: A file attributed under FR-004 MUST be attributed as a file named by the record's name or an exported target is today, so FR-018's containment applies unchanged. FR-004's match applies whatever the file's binary role: on the SDK, `libcap.so` is an executable shared object, typed application, and `libcap.a` is a static library, both skipped by today's shared-library-only record-name match (research R4). Record-name matching keeps its role filter.
 - **FR-007**: A shipped binary MUST be treated as a build of a vendored tree when all of the following hold:
   - every compiled-source path in its read-only data lies in one vendored tree, the innermost per spec 1687;
   - it has at least one such path;
@@ -138,6 +144,7 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
   - A tree's version is read only where the tree states it; otherwise it is versionless with `waybill:version-absence`.
 - **FR-009**: Vendored-tree attribution MUST NOT use the directory the file is installed in or its file name.
 - **FR-009a**: A vendored-tree build MUST NOT also contain a nested component for a tree on its own chain, because that would form a containment cycle. Spec 1534 nests such children today: `dyninst` inside each Dyninst library, and `gotcha` and `timemory` inside `libgotcha.so` (research R5). Nested trees form a chain: `gotcha` is contained in a `timemory` tree component, which is contained in `rocprofiler-systems`.
+- **FR-010a** (measured at T004): The reader's compiled-source suffixes MUST include C++'s `.C`, `.cp` and `.CPP`, case-sensitive, beside the lower-case ones it has. Apple clang 21 compiles all three as C++ (`-x c++`). Dyninst names its sources `.C`, so without this its ten libraries show no compiled path, and US3 reaches none of them. On the SDK, those ten are the only binaries with such paths in the region the reader reads (probe, `measurements/base.md`).
 - **FR-010**: FR-007 MUST apply to every vendored marker spec 1687 knows (`external`, `third_party`, `third-party`, `3rdparty`, `_deps`), under the same condition that every compiled-source path lies in one innermost tree.
 - **FR-011**: For a renamed TheRock sysdeps library no record lists, spec 1705's table MUST name the upstream when it has a row for the stem. Only for a stem without a row MUST the upstream name come from the `third-party/sysdeps/linux/<name>/` directory in the file's own compiled-source paths, when those paths name exactly one such directory. The table's rows match the tree's record names, which the build directory does not always (`dw` → `libdw`, built in `elfutils/`). The rest of spec 1705's rule is unchanged (records of that name in one version, else a versionless component).
 - **FR-012**: The sysdeps stem MUST be read from the component's renamed file (any source path matching `librocm_sysdeps_*`), not only its first source path. This applies if measurement shows today's read drops a row; otherwise it is recorded as checked and left.
@@ -145,6 +152,7 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 - **FR-014**: Output MUST be byte-identical for a tree with none of these inputs.
 - **FR-015**: Every count in the success criteria MUST be predicted before the measuring run, with its method, and the probe that measures the reader's findings MUST be committed with the spec.
 - **FR-016**: No new Cargo dependency.
+- **FR-018**: A binary file that installed records attribute (exported targets, record names, and US2's `-l` names) MUST be contained in its owning record under spec 1705's selection: versioned owners stating one version, else exactly one versionless owner; several owners, one copy each (FR-002). Spec 1705's file → package `dependsOn` edge MUST NOT be emitted any more. C225's `file-package-edges` count becomes `file-package-containment` (`{added, ambiguous}`), with the same meaning for `ambiguous`. A file with ambiguous owners is unchanged: no containment, and `unowned-binary` if unreachable. Every rule that read those edges MUST read containment instead; one is spec 1713's shipped-package exemption (FR-019 there).
 - **FR-017**: A component unreachable only because the component containing it is unreachable MUST NOT carry `unowned-binary`. Its reason MUST name that it is contained in an orphan. A tree component whose vendoring project has no installed record MUST carry a reason saying so. Both are new values of C45 `waybill:orphan-reason`, and invariant I7 holds (research R3).
 
 ### Key Entities
@@ -159,8 +167,8 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 
 ### Measurable Outcomes
 
-- **SC-001 (SDK, US1)**: 0 binaries that a component lists carry `unowned-binary`, from 1,432. Each is contained in its lister in all three formats. How many become reachable, and how many become orphans contained in an orphan, is predicted per lister before the run. The `unowned-binary` total drops by those 1,432, plus the nested components (645 carry it today) whose container becomes reachable or is itself an orphan, predicted per container.
-- **SC-002 (SDK, US2)**: The files that the tree's `.pc` link names reach are attributed to their records, at most 11, the exact list predicted with the real resolver before the run. Each gets an edge when its record states one version.
+- **SC-001 (SDK, US1)**: 0 binaries that a component lists in C227 carry `unowned-binary`, from 794. 0 binaries a record attributes under FR-018 carry it, from 964 (6 are in both groups). Each is contained in its lister in all three formats. How many become reachable, and how many become orphans contained in an orphan, is predicted per lister before the run. The `unowned-binary` total drops by those binaries, plus the nested components (645 carry it today) and edge targets whose reachability follows, predicted per container (`measurements/predictions.md`). 0 file → package `dependsOn` edges remain; 0 shipped packages change scope (spec 1713's FR-019 reads containment).
+- **SC-002 (SDK, US2)**: The files that the tree's `.pc` link names newly reach are attributed to their records: predicted 10 (the six libnl libraries, `libcap` and `libpsx` as `.so` and `.a`; `measurements/predictions.md`), from an upper bound of 11. Each is contained in its record when the record states one version (FR-018).
 - **SC-003 (SDK, US3)**: The 11 vendored-tree builds (10 Dyninst libraries and `libgotcha.so`) are contained in a `dyninst` or `gotcha` tree component. `rocprofiler-systems`'s record contains the `dyninst` component. For `gotcha` (`…/external/timemory/external/gotcha/`), the chain is `gotcha` ⊂ `timemory` ⊂ `rocprofiler-systems` (FR-009a, research R5). libpfm, TBB and libunwind, which carry no paths, are not attributed.
 - **SC-004 (SDK, US4)**: The sysdeps libraries named from their build paths are predicted by name before the run. `sysdeps_named` is reported against today's 2. No library named by the table today changes its name.
 - **SC-005 (SDK)**: Unowned runtime host binaries go from 179 to a predicted N, per group in `measurements/base.md`. `lib/llvm`'s 37, the payload groups and the no-evidence list are unchanged.

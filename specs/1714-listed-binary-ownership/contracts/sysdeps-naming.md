@@ -10,8 +10,8 @@ Applies only with a TheRock manifest at the scan root, to a renamed system libra
 
 ## Then, unchanged from spec 1705
 
-- **Records of the upstream name in one version:** the file depends on them.
-- **Otherwise:** a versionless `pkg:generic/<name>` component, C55 `therock-sysdeps`, and the file depends on it.
+- **Records of the upstream name in one version:** they contain the file (FR-018; spec 1705 gave the file a `dependsOn` edge to them).
+- **Otherwise:** a versionless `pkg:generic/<name>` component, C55 `therock-sysdeps`, contains the file.
 
 ## Measured basis
 

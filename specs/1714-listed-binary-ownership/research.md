@@ -52,7 +52,10 @@ All measurements are on the SDK scan described in `measurements/base.md` (produc
 - Record-name matching keeps its role filter.
 - Several records naming one file: each lists it, and spec 1705's one-version rule decides the edge, as for record-name matches (FR-006).
 
-**Prediction method (task):** run the reader over the SDK's `.pc` files and list each record's resolved `(dir, -l)` pairs, then the files they reach. The 11 is an upper bound by file name.
+**Two constraints, measured at T004 (FR-004a).**
+- A `Libs:` line can name libraries the package links against, not only its own: `mpfr.pc` has `Libs: -L${libdir} -lmpfr -lgmp`, and `gmp.pc` owns `libgmp`. Of the SDK's 143 `Libs:` lines, 139 name one library and 4 name two: `mpfr` (with gmp), `utf8_range` (`-lutf8_validity -lutf8_range`), `libpsx` (with `-lpthread`, not in the tree) and `absl_base` (with `-lrt`, not in the tree).
+- So a line attributes only when it names exactly one library whose file is in the tree, and `-l` never overrides an attribution by record name or exported target.
+- **Predicted, `pkgconfig_predict.py`:** 10 new attributions. They are the six libnl libraries, plus `libcap` and `libpsx` as `.so` and `.a`. Without constraint (b), `mpfr` would make `libgmp` ambiguous between versions 4.2.2 and 6.3.0, and `libgmp` would lose its owner.
 
 ## R5. Vendored-tree builds: the reader's data, and a containment cycle
 
@@ -94,6 +97,26 @@ In `scan_fs/mod.rs` after installed-library resolution:
 9. licence attach.
 
 The `-l` matching (R4) is inside `resolve` (step 1), so spec 1705's edges (step 3) see it.
+
+## R11. C++'s upper-case suffixes (T004)
+
+- **Measured.** The reader's `COMPILED` list (`embedded_paths.rs:54`) is lower-case only: `c`, `cc`, `cpp`, `cxx`, `c++`, `hip`, `cu`. Dyninst's sources are `.C`. In the reader's own region, `libdynElf` and `libpatchAPI` have no path at all, and the other eight Dyninst libraries only headers and other files (probe).
+- **Apple clang 21** treats `.C`, `.cp` and `.CPP` as C++ (`clang -### -c x.<ext>` gives `-x c++` for each).
+- **On the SDK** the probe's `upper_cxx_paths` column finds such paths in exactly the ten Dyninst libraries, and in no other of the 2,692 binary files.
+- **Decision (FR-010a).** Add `C`, `cp` and `CPP`, case-sensitive.
+
+## R10. Record attributions become containment (clarification, T004)
+
+- **Measured (T004).** 964 binary files that a record lists are tied to it only by spec 1705's file → package `dependsOn` edge (`installed_lib::resolve::add_file_package_edges`, `scan_fs/mod.rs:892`), and carry `unowned-binary`: 752 static libraries, 148 ELF, 64 LLVM bitcode. 6 more are also in C227.
+- **Decision (clarification).** The same rule chooses a file's owners: versioned owners stating one version, else one versionless owner; `ambiguous` otherwise. What it produces changes: containment of the file in each owner instead of `dependsOn` edges.
+- **Placement.** The selection keeps running where it runs today, after reconciliation, so a rewritten record PURL is found by its record file. It returns the decisions instead of adding edges: file PURL plus source path → owner PURLs. `contain_listed` applies them with the C227 listings after `owned::attach` (R8), skipping already-contained files. Nothing between those steps reads the edges:
+  - `therock::join` and `join_bundled` read records' listed paths;
+  - `owned::attach` needs `parent_purl` unset, which it still is.
+- **C225.** `file-package-edges` becomes `file-package-containment`, same fields, documented.
+- **Readers of the old edges.**
+  - **Spec 1713's `scope_propagation::shipped_packages`** follows edges from runtime file components to find shipped packages. It now also takes each runtime file component's containers: a component with `parent_purl` gives its container. Without this, `amd_smi` and the five ROCm libraries 1713 fixed would return to development/test scope.
+  - **`cmake_link_attach::depended_on`** (specs 1543 and 1614) left edges from a component's own files out of its "anything points into the record" checks. With no such edges there is nothing to leave out, and containment adds no edge into the record. Its unit tests are to be re-checked.
+  - **Spec 1709 and 1710's tests** assert these edges. Their assertions change to containment, by design.
 
 ## R9. Probe
 

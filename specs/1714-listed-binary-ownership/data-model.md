@@ -5,6 +5,8 @@
 - **`ResolvedComponent.parent_purl` / `PackageDbEntry.parent_purl`**: containment. Set on a listed binary to its lister (FR-002), and on a vendored-tree build to its innermost tree component, and so on outwards (FR-008, FR-009a). Emitted as CycloneDX nesting and SPDX `CONTAINS`/`contains`; reachability follows it (spec 1541).
 - **C227 `waybill:embedded-path-binaries`**: a lister's evidence, `[{"path": "<root-relative>"}]`. Unchanged. Vendored-tree components carry it for the builds they contain.
 
+- **Spec 1705's file → package selection** (`add_file_package_edges`): kept, but its output changes. It returns `FilePackageOwners` (file PURL and source path → owner PURLs) for containment, and adds no `dependsOn` edge (R10). C225's `file-package-edges` becomes `file-package-containment`.
+
 ## New and extended
 
 ### `EmbeddedPathFinding.sole_tree: Option<Vec<String>>` (binary tier)

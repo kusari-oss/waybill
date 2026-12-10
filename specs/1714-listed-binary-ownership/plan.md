@@ -6,7 +6,7 @@
 ## Summary
 
 Four changes:
-- **Listed binaries are contained (US1).** A binary that a package or TheRock submodule lists in C227 becomes contained in its lister: `parent_purl`, emitted as CycloneDX nesting and SPDX `CONTAINS`/`contains`. Reachability already follows containment (spec 1541, research R1), so the 1,432 contradictory `unowned-binary` reasons disappear. C45 gains `contained-in-orphan` for a contained component whose container is itself unreachable (R3).
+- **Listed binaries are contained (US1).** A binary that a package or TheRock submodule lists in C227 becomes contained in its lister: `parent_purl`, emitted as CycloneDX nesting and SPDX `CONTAINS`/`contains`. So does a binary a record attributes: spec 1705's file → package edge becomes containment, under the same selection (clarification Q4, R10). Reachability already follows containment (spec 1541, research R1), so the 1,432 contradictory `unowned-binary` reasons disappear. C45 gains `contained-in-orphan` for a contained component whose container is itself unreachable (R3).
 - **pkg-config `-l` names (US2).** The pkg-config reader learns `${pcfiledir}` and `Libs:`. Record matching adds the `-l` names, whatever the file's binary role (R4).
 - **Vendored-tree builds (US3).** The binary reader records when all of a file's compiled paths lie in one vendored-tree chain. A file like that is contained in a tree component, which is contained in the vendoring project's record. The cyclic nested bundled child is dropped (R5).
 - **Sysdeps names (US4).** TheRock's sysdeps libraries are named from their `third-party/sysdeps/linux/<name>/` build directory; the table stays as a fallback (R6).
@@ -76,7 +76,8 @@ specs/1714-listed-binary-ownership/
 waybill-cli/src/scan_fs/binary/embedded_paths.rs   # sole_tree, sysdeps_dir on EmbeddedPathFinding (R5, R6)
 waybill-cli/src/scan_fs/binary/probe_1714.rs      # s1714 probe (R9); registered in binary/mod.rs under cfg(test)
 waybill-cli/src/scan_fs/package_db/installed_lib/pkgconfig.rs  # ${pcfiledir}, Libs: -L/-l (R4)
-waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs    # Live.link_names; match by -l, any role (R4)
+waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs    # Live.link_names; match by -l, any role (R4); add_file_package_edges -> file_package_owners (R10)
+waybill-cli/src/resolve/scope_propagation.rs       # shipped_packages also takes containers (R10)
 waybill-cli/src/scan_fs/package_db/installed_lib/vendored.rs   # new: vendored-tree components, containment, and dropping a qualifying build's own-chain nested children (R5)
 waybill-cli/src/scan_fs/package_db/installed_lib/contain.rs    # new: C227 listings -> parent_purl (R1)
 waybill-cli/src/scan_fs/package_db/therock/join.rs # sysdeps name from the build path; stem from any path (R6)

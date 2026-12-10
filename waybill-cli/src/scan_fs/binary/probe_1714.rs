@@ -36,17 +36,27 @@ mod tests {
         let submodules = list("S1714_SUBMODULES");
         let names = list("S1714_NAMES");
         let lookup = Lookup { names: &names, submodules: &submodules };
-        let mut out = String::from("file\tscanned\thas_paths\ttoolchain_only\theader_only\tsubmodule\tpackages\n");
+        let mut out =
+            String::from("file\tscanned\thas_paths\ttoolchain_only\theader_only\tsubmodule\tpackages\tupper_cxx_paths\n");
         for f in files.lines().filter(|l| !l.is_empty()) {
             let bytes = std::fs::read(f).unwrap();
             let Some(scan) = scan_binary(std::path::Path::new(f), &bytes) else {
-                writeln!(out, "{f}\tno\t\t\t\t\t").unwrap();
+                writeln!(out, "{f}\tno\t\t\t\t\t\t").unwrap();
                 continue;
             };
             let found = extract_with(&scan.string_region, lookup);
+            // Spec 1714 R11: absolute paths in the reader's region ending in a
+            // C++ suffix the reader did not know (`.C`, `.cp`, `.CPP`).
+            let upper_cxx = scan
+                .string_region
+                .split(|b| *b == 0)
+                .filter_map(|s| std::str::from_utf8(s).ok())
+                .filter(|s| s.starts_with('/'))
+                .filter(|s| matches!(s.rsplit_once('.').map(|(_, e)| e), Some("C" | "cp" | "CPP")))
+                .count();
             writeln!(
                 out,
-                "{f}\tyes\t{}\t{}\t{}\t{}\t{}",
+                "{f}\tyes\t{}\t{}\t{}\t{}\t{}\t{upper_cxx}",
                 found.has_paths,
                 found.toolchain_only,
                 found.header_only,

@@ -33,8 +33,8 @@
   - In a scratch worktree at `b677be48`, change only `therock/join.rs::name_sysdeps` to read the stem from any `librocm_sysdeps_*` source path.
   - Build it, scan the SDK, and compare with T001: `sysdeps_named`, the C55 `therock-sysdeps` components, and the edges from renamed files.
   - Record in `base.md` how many rows the first-path read drops today. FR-012 is implemented in T021 only if that number is above 0.
-- [ ] T004 Write `specs/1714-listed-binary-ownership/measurements/predictions.md` before any production change:
-  - **SC-001:** per lister, the listed binaries that become reachable, and those that become `contained-in-orphan` because the lister is unreachable. A jq simulation of containment on T001's document; it is a prediction, labelled as such.
+- [x] T004 Write `specs/1714-listed-binary-ownership/measurements/predictions.md` before any production change:
+  - **SC-001:** per lister, the listed and record-attributed binaries that become reachable, and those that become `contained-in-orphan` because the lister is unreachable. Use `measurements/predict_reachability.py`, which models containment on T001's document seeded with waybill's own reachable set; it is a prediction, labelled as such. Also list every committed suite whose fixtures carry a file → package edge from spec 1705 (they change).
   - **SC-002:** the exact pkg-config list. `pkgconfig_predict.py` applies `contracts/pkgconfig-link-names.md` to the SDK's `.pc` files and its file components.
   - **SC-003:** the 11 vendored-tree builds, their chains, and the nested children to be dropped (11, research R5). Chain data from `base.md`'s path counts.
   - **SC-004:** per renamed sysdeps file, its upstream from its build path, with T003's FR-012 result.
@@ -84,13 +84,17 @@
 **Goal**: 0 listed binaries carry `unowned-binary`. Each is contained in its lister in three formats.
 **Independent test**: the `listed_*` trees against `contracts/containment.md`.
 
-- [ ] T008 [US1] Create `waybill-cli/src/scan_fs/package_db/installed_lib/contain.rs` with `pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, root: &Path) -> ContainCoverage`:
-  - Read every entry's C227 list.
-  - Map each root-relative path to the binary file entries whose `source_path` or `extra_source_paths` equal it.
-  - Set `parent_purl` to the lister's PURL. A binary with several listers gets a cloned entry per extra lister (spec 1536).
+- [ ] T008 [US1] In `waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs`, change `add_file_package_edges` into `file_package_owners(entries, attributions) -> (FilePackageOwners, FilePackageContainment)`, with the same selection and a different output (research R10, FR-018):
+  - It returns, for each owned file (keyed by PURL and source path), its owner PURLs, and adds **no** `depends`.
+  - `FilePackageEdges` becomes `FilePackageContainment { added, ambiguous }`.
+  - C225's key `file-package-edges` becomes `file-package-containment`; update its writer and the mapping document's C225 row.
+- [ ] T008b [US1] Create `waybill-cli/src/scan_fs/package_db/installed_lib/contain.rs` with `pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, owners: &FilePackageOwners, root: &Path) -> ContainCoverage`:
+  - Take each binary file entry's owners: the records `owners` gives it (FR-018) and every C227 lister whose list holds its `source_path` or an `extra_source_paths` entry. The union is keyed by owner PURL, so a record that is also a C227 lister counts once.
+  - Set `parent_purl` to the first owner, and clone the entry for each further owner (spec 1536).
   - Skip entries whose `parent_purl` is already set.
-  - Return counts: contained, multi-listed, skipped as already contained.
-- [ ] T009 [US1] In `waybill-cli/src/scan_fs/mod.rs`, call `contain_listed` after `binary::owned::attach` and before the licence attach (research R8). Log one INFO line with the counts.
+  - Return counts: contained by record, contained by C227 lister, contained by both, several owners, skipped as already contained.
+- [ ] T009 [US1] In `waybill-cli/src/scan_fs/mod.rs`, keep `file_package_owners` where `add_file_package_edges` ran (`:892`), carry its owners map, and call `contain_listed` after `binary::owned::attach` and before the licence attach (research R8). Log one INFO line with the counts.
+- [ ] T009b [US1] In `waybill-cli/src/resolve/scope_propagation.rs::shipped_packages` (spec 1713 FR-019), also take each runtime file component's container (`parent_purl`) as a shipped package, beside the targets of its edges. Extend `s1713_a_package_with_a_shipped_file_is_not_development` with a contained file and no edge. Re-check `cmake_link_attach::depended_on`'s unit tests (research R10).
 - [ ] T010 [US1] In `waybill-cli/src/generate/orphan_reason.rs`, add `OrphanReasonCode::ContainedInOrphan` (`contained-in-orphan`) and `UnrecordedVendoringProject` (`unrecorded-vendoring-project`).
   - `ContainedInOrphan` applies to a component with `parent_purl` whose container's node is unreachable. It is decided before the binary-derived fallback; `test-data-binary` keeps precedence for files under test data (research R3).
   - `UnrecordedVendoringProject` applies to an unreachable component with `waybill:source-mechanism` `vendored-tree-build` and no container. It uses that emitted value, with no internal key.
@@ -110,7 +114,10 @@
   - **graph parity:** the root's outgoing dependency edges have the same count in the three formats, resolving SPDXIDs and IRIs to names first. That is the topology check; `sbom parity-check` compares annotations only. Each nested binary's outgoing `dependsOn`/`DEPENDS_ON` count also matches across formats;
   - `sbom parity-check` on the three documents reports no new annotation gap against the tree's baseline;
   - `unowned-binary` unchanged on the unlisted binary.
-- [ ] T013 [US1] Run the full `cargo nextest run --workspace --no-fail-fast`, and list every failing suite against T004.
+- [ ] T013 [US1] Run the full `cargo nextest run --workspace --no-fail-fast`, and list every failing suite against T004. Expected:
+  - the suites with C227 listings;
+  - those whose records attribute binaries through spec 1705's edge (`rocm_versions_graph`, `llvm_runtime_ownership`, `shipped_binaries_complete`, `pkgconfig_cmake_versions`, `binary_hashes_version_files` and others: T004 lists them);
+  - tests that assert a file → package edge, which change to containment by design.
   - Regenerate the predicted ones (`llvm_runtime_ownership`, `rocm_versions_graph`) with their update variables.
   - Write `measurements/check_containment_diff.py` and check each regenerated file with it: every change must be a component moving under its lister, its `bom-ref` gaining `#<lister>`, a `CONTAINS`/`contains` relationship added, or an orphan reason removed or changed to `contained-in-orphan`.
   - An unpredicted suite is investigated before regenerating.
@@ -123,12 +130,14 @@
 - [ ] T014 [P] [US2] In `waybill-cli/src/scan_fs/package_db/installed_lib/pkgconfig.rs`:
   - define `pcfiledir` as the `.pc` file's directory before expanding;
   - parse `Libs:` into `libs: Vec<LinkName { dirs, name }>` (`-L` and `-l`, attached or separated, quote-aware, as the reader splits other fields);
-  - ignore `Libs.private`.
+  - ignore `Libs.private`;
+  - keep a `Libs:` line's link names only when it names exactly one library (FR-004a); the in-tree check is T015's.
 
   Unit tests: two-variable `libdir`, `${pcfiledir}/../..`, a separated `-L dir`, an undefined variable (it attributes nothing), and `Libs.private` ignored.
 - [ ] T015 [US2] In `waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs`, add `link_names: Vec<(PathBuf, String)>` to `Live`, resolved against the scan root, with directories outside the root dropped.
   - In `match_binaries`, add a second match: a candidate path (source or alias) equal to `<dir>/lib<name>.so`, `lib<name>.so.<digits…>` or `lib<name>.a`, **whatever `binary_role`**.
   - Record-name matching keeps its shared-library filter.
+  - FR-004a: a line naming more than one library with a file in the tree attributes nothing. A file a record already attributes by name or exported target is not attributed again by `-l`. Unit tests for both: the `mpfr`/`gmp` shape, and a line whose second `-l` has no file in the tree.
   - Unit tests: an executable `.so`, a `.a`, a link alias, and two records naming one file.
 - [ ] T016 [US2] Assertions for US2's scenarios 1–5, and the edge cases: `-L` outside the root, undefined variable, a file reached both by `-l` and by record name (listed once). Run the full nextest; regenerate the predicted suites with a normalised check; investigate any unpredicted suite.
 
@@ -140,9 +149,10 @@
 - [ ] T017 [P] [US3] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `sole_tree: Option<Vec<String>>` to `EmbeddedPathFinding` (data-model).
   - For each compiled, non-toolchain path, compute its chain: the segment before the outermost marker, then each tree.
   - Set `sole_tree` when every such path has a chain and all chains are equal. Header paths are ignored.
-  - Unit tests: the Dyninst-shaped chain, a nested chain, `_deps/<x>-src`, one path outside the tree (`None`), two different trees (`None`), header-only paths from another tree (ignored), toolchain paths (ignored).
+  - FR-010a: add `C`, `cp` and `CPP` to `COMPILED`, case-sensitive, with a unit test per suffix and one that `.c` is still C.
+  - Unit tests: the Dyninst-shaped chain (with `.C` sources), a nested chain, `_deps/<x>-src`, one path outside the tree (`None`), two different trees (`None`), header-only paths from another tree (ignored), toolchain paths (ignored).
 - [ ] T018 [US3] Create `waybill-cli/src/scan_fs/package_db/installed_lib/vendored.rs` with `pub(crate) fn contain_vendored(entries, findings, names, root) -> VendoredCoverage`:
-  - **Which builds:** take uncontained, unlisted, edge-less binary file entries whose finding has `sole_tree`.
+  - **Which builds:** take binary file entries whose finding has `sole_tree` and that are uncontained, unlisted in any C227, and without an owner in `FilePackageOwners`.
   - **Tree components:** create one per (vendoring project, tree path prefix):
     - `pkg:generic/<alias(tree)>`, versionless, `waybill:version-absence` `not-declared`;
     - `waybill:source-mechanism` `vendored-tree-build`;
@@ -162,6 +172,7 @@
 - [ ] T021 [US4] In `waybill-cli/src/scan_fs/binary/embedded_paths.rs`, add `sysdeps_dir: Option<String>`: the unique `third-party/sysdeps/linux/<name>` directory among the compiled paths (unit tests: one, two, none).
   - In `waybill-cli/src/scan_fs/package_db/therock/join.rs::name_sysdeps`, use `SYSDEPS_NAMES` first, and the finding's `sysdeps_dir` only for a stem without a row (FR-011; `dw` stays `libdw` though built in `elfutils/`). Unit test: a row's stem with a conflicting `sysdeps_dir` keeps the table's name.
   - FR-012: T003 measured no dropped row (identical documents), so the stem read is left as it is.
+  - The upstream contains the renamed file (records of the upstream name in one version, else the versionless component) instead of the file depending on it, as FR-018 does for spec 1705's other edge. Route it through `contain_listed`'s owners map.
   - `join` already receives `findings`.
 - [ ] T022 [US4] Assertions for US4's scenarios 1–3. Run the full nextest; regenerate the predicted suites (`tests/rocm_versions_graph.rs`) with a normalised check.
 
@@ -200,7 +211,13 @@
   - (n) `sysdeps_dir` is consulted before the table;
   - (o) not applicable: FR-012 was measured unnecessary (T003);
   - (p) own-chain nested children are removed from a binary with `sole_tree` that does not qualify (listed or with an edge);
-  - (q) `unrecorded-vendoring-project` is given to a tree component that has a container.
+  - (q) `unrecorded-vendoring-project` is given to a tree component that has a container;
+  - (r) a record-attributed file keeps spec 1705's `dependsOn` edge;
+  - (s) `shipped_packages` ignores containment;
+  - (t) a file whose attributing records disagree on version is contained anyway;
+  - (u) `.C` is not a compiled suffix;
+  - (v) a `Libs:` line naming two in-tree libraries attributes both;
+  - (w) `-l` overrides an attribution by record name.
 - [ ] T029 [P] Documentation:
   - `docs/reference/sbom-format-mapping.md`: C45 values (T011); C55's `vendored-tree-build`; a note on C227 and containment;
   - `CHANGELOG.md` `[Unreleased]`;
@@ -215,7 +232,7 @@
 
 - **Phase 1:** T001 and T002 block the predictions (T004). T003 decides whether FR-012 is implemented (T021).
 - **Phase 2:** T005–T007 block every story; baselines must be saved before production code changes.
-- **US1** (T008–T013): T008 → T009 → T010 → T011, T012 → T013.
+- **US1** (T008–T013): T008 → T008b → T009 → T009b → T010 → T011, T012 → T013.
 - **US2** (T014–T016) is independent of US1; T014 → T015 → T016.
 - **US3** (T017–T020) needs T010's `UnrecordedVendoringProject` and T008's pass, because it runs before `contain_listed` and shares its coverage log. T017 → T018 → T019 → T020. T017 can start in parallel with US1.
 - **US4** (T021–T022) is independent of US1–US3, apart from the shared `embedded_paths.rs` (sequence T021 after T017).
