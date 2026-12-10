@@ -9,6 +9,11 @@
 //! tree identity spec 1534 gives it (`pkg:generic/dyninst` inside each Dyninst
 //! library).
 //!
+//! Only libraries qualify (clarification, T025). A program whose only
+//! embedded compiled paths are one tree's links that tree's library: on the
+//! ROCm SDK, 48 test programs carry only googletest's paths and are not
+//! googletest builds. Every true case measured is a shared or static library.
+//!
 //! No component is made for the tree (clarification, T018): it would carry
 //! the PURL of spec 1534's nested copies of the same tree, and CycloneDX
 //! nesting and SPDX both key containers by PURL. On the ROCm SDK `timemory` is
@@ -23,6 +28,7 @@ use super::resolve::FilePackageOwners;
 use super::RecordKind;
 use crate::scan_fs::binary::embedded_paths::{EmbeddedPathFinding, STOPLIST};
 use crate::scan_fs::package_db::PackageDbEntry;
+use waybill_common::resolution::BinaryRole;
 
 /// Internal: on a vendored-tree build whose project has no installed record,
 /// the project's directory name. `orphan_reason.rs` gives such a build, when
@@ -41,6 +47,8 @@ pub(crate) struct VendoredCoverage {
     pub(crate) ambiguous: usize,
     /// Binaries with a `sole_tree` that something else already owns.
     pub(crate) already_owned: usize,
+    /// Binaries with a `sole_tree` that are not libraries (programs).
+    pub(crate) not_a_library: usize,
 }
 
 /// Each installed versioned record, by lowercase name: its PURLs.
@@ -57,8 +65,8 @@ fn records_by_name(entries: &[PackageDbEntry]) -> BTreeMap<String, BTreeSet<Stri
 
 /// Spec 1714 FR-007, FR-008: add each qualifying build's project record to
 /// `owners`, or mark the build when the project has no record. A build
-/// qualifies when its finding has a `sole_tree` and it is a binary file that
-/// is uncontained, listed in no C227 and has no owner yet.
+/// qualifies when its finding has a `sole_tree` and it is a shared or static
+/// library file that is uncontained, listed in no C227 and has no owner yet.
 pub(crate) fn vendored_owners(
     entries: &mut [PackageDbEntry],
     findings: &BTreeMap<String, EmbeddedPathFinding>,
@@ -78,6 +86,10 @@ pub(crate) fn vendored_owners(
         let is_listed = std::iter::once(&e.source_path).chain(&e.extra_source_paths).any(|p| listed.contains_key(&rel(p, root)));
         if e.parent_purl.is_some() || is_listed || owners.contains_key(&key) {
             cov.already_owned += 1;
+            continue;
+        }
+        if !matches!(e.binary_role, Some(BinaryRole::SharedLibrary | BinaryRole::StaticLibrary)) {
+            cov.not_a_library += 1;
             continue;
         }
         let candidates = if STOPLIST.contains(&project.as_str()) { None } else { records.get(project) };
@@ -145,6 +157,7 @@ mod tests {
     fn build(file: &str) -> PackageDbEntry {
         let mut e = entry(file, &format!("pkg:generic/{file}?file-sha256=01"), &format!("/r/lib/{file}"));
         e.binary_class = Some("elf".into());
+        e.binary_role = Some(BinaryRole::SharedLibrary);
         e
     }
 
@@ -198,6 +211,22 @@ mod tests {
         owners.insert(key.clone(), vec!["pkg:generic/other@2".into()]);
         vendored_owners(&mut attributed, &findings("libdyn.so", &["waybill-fixture-proj", "dyn"]), &mut owners, Path::new(ROOT));
         assert_eq!(owners.get(&key), Some(&vec!["pkg:generic/other@2".to_string()]), "the record's attribution stays");
+    }
+
+    /// Clarification (T025): a program is not a build of the one tree whose
+    /// paths it carries; a static library is.
+    #[test]
+    fn only_libraries_qualify() {
+        let mut program = vec![build("libdyn.so"), record("waybill-fixture-proj", "1.7.0", "pkg-config")];
+        program[0].binary_role = Some(BinaryRole::Application);
+        let (owners, cov) = run(&mut program, &["waybill-fixture-proj", "dyn"]);
+        assert!(owners.is_empty());
+        assert_eq!((cov.not_a_library, cov.no_record), (1, 0));
+        assert!(!program[0].extra_annotations.contains_key(VENDORING_PROJECT_KEY), "no reason either");
+        let mut archive = vec![build("libdyn.so"), record("waybill-fixture-proj", "1.7.0", "pkg-config")];
+        archive[0].binary_role = Some(BinaryRole::StaticLibrary);
+        let (owners, _) = run(&mut archive, &["waybill-fixture-proj", "dyn"]);
+        assert_eq!(owners.len(), 1);
     }
 
     #[test]

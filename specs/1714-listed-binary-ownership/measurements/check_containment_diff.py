@@ -9,7 +9,8 @@ the same fact. Every fact that appears or disappears must be one of:
               (CycloneDX nesting; SPDX `CONTAINS` / `contains` added);
 - edge-gone:  the file -> owner `dependsOn` edge is removed (FR-018), and in
               SPDX 3 replaced by `dependsOn NoAssertionElement` when it was
-              the file's only edge;
+              the file's only edge (SPDX 2.3 writes it inverted for a
+              non-runtime owner: `<owner> TEST_DEPENDENCY_OF <file>`);
 - reason:     `waybill:orphan-reason` removed, or changed to
               `contained-in-orphan`, on a contained component;
 - root-retarget: a root with no edges of its own attaches every graph top;
@@ -222,7 +223,9 @@ def spdx3_facts(doc):
 
 
 def facts_of(path):
-    doc = json.load(open(path))
+    # SPDX 3 IRIs carry the per-scan document id; two scans of one tree
+    # differ only there.
+    doc = json.loads(re.sub(r"/doc-[A-Z0-9]{8,}/", "/doc-N/", open(path).read()))
     if "bomFormat" in doc:
         f = cdx_facts(doc)
         for k in list(f):
@@ -299,6 +302,10 @@ def classify(base, new):
         elif k[0] == "rel" and k[1] == "depends" and added and k[3] == "NoAssertionElement" and k[2] in lost_edge:
             ok("edge-gone")
         elif k[0] == "relextra" and k[1] == "depends" and k[2] in lost_edge:
+            ok("edge-gone")
+        elif k[0] == "rel" and k[1].endswith("_DEPENDENCY_OF") and not added and k[2] in owners.get(k[3], ()):
+            # SPDX 2.3 writes a file's edge to a non-runtime-scoped owner
+            # inverted: `<owner> TEST_DEPENDENCY_OF <file>`.
             ok("edge-gone")
         elif root_edge(k) and ((not added and root_edge(k)[1] in contained) or (added and root_edge(k)[1] in all_owners)):
             ok("root-retarget")

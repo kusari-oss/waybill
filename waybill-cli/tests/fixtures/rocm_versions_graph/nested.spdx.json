@@ -237,7 +237,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/bin/waybill-fixture-p-test\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/sdk/lib/libwaybill-fixture-p.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/libwaybill-fixture-p.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
       "downloadLocation": "NOASSERTION",

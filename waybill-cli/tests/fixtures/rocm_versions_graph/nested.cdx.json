@@ -23,10 +23,6 @@
               {
                 "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                 "location": "opt/sdk/bin/waybill-fixture-p-test"
-              },
-              {
-                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                "location": "opt/sdk/lib/libwaybill-fixture-p.so.1"
               }
             ]
           },
@@ -144,10 +140,6 @@
                   }
                 ],
                 "occurrences": [
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "opt/sdk/bin/waybill-fixture-p-test"
-                  },
                   {
                     "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                     "location": "opt/sdk/lib/libwaybill-fixture-p.so.1"

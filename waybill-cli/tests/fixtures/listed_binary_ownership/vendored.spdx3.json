@@ -1143,7 +1143,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-FOV3RKWB2NHL6TP7",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-api.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-common.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13\",\"sha256\":\"<masked-sha256>\"}]}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TLIEUIBAJ6GC2LNF",
       "type": "Annotation"
     },

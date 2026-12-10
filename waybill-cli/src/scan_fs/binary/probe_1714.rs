@@ -37,11 +37,11 @@ mod tests {
         let names = list("S1714_NAMES");
         let lookup = Lookup { names: &names, submodules: &submodules };
         let mut out =
-            String::from("file\tscanned\thas_paths\ttoolchain_only\theader_only\tsubmodule\tpackages\tupper_cxx_paths\n");
+            String::from("file\tscanned\thas_paths\ttoolchain_only\theader_only\tsubmodule\tpackages\tupper_cxx_paths\tsole_tree\tsysdeps_dir\n");
         for f in files.lines().filter(|l| !l.is_empty()) {
             let bytes = std::fs::read(f).unwrap();
             let Some(scan) = scan_binary(std::path::Path::new(f), &bytes) else {
-                writeln!(out, "{f}\tno\t\t\t\t\t\t").unwrap();
+                writeln!(out, "{f}\tno\t\t\t\t\t\t\t\t").unwrap();
                 continue;
             };
             let found = extract_with(&scan.string_region, lookup);
@@ -56,12 +56,14 @@ mod tests {
                 .count();
             writeln!(
                 out,
-                "{f}\tyes\t{}\t{}\t{}\t{}\t{}\t{upper_cxx}",
+                "{f}\tyes\t{}\t{}\t{}\t{}\t{}\t{upper_cxx}\t{}\t{}",
                 found.has_paths,
                 found.toolchain_only,
                 found.header_only,
                 found.submodule.as_deref().unwrap_or(""),
                 found.packages.iter().cloned().collect::<Vec<_>>().join(","),
+                found.sole_tree.as_deref().map(|c| c.join(">")).unwrap_or_default(),
+                found.sysdeps_dir.as_deref().unwrap_or(""),
             )
             .unwrap();
         }

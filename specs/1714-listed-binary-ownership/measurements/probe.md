@@ -36,3 +36,31 @@
 | `lib/rocfft` | 1 | toolchain-only 1 |
 
 No file of the 179 has a submodule finding: each one the reader places under a submodule is already listed by it, which is why it is not among the unowned.
+
+## After run (T023)
+
+The probe now also prints `sole_tree` (the chain, `>`-joined) and `sysdeps_dir`. It was run over the same 179 files with the same 10 submodule paths from the SDK's manifest, at commit `48467c8e` (all four stories).
+
+**`sole_tree`, 16 files:**
+
+| Chain | Files | Predicted at T004 |
+|---|---:|---|
+| `rocprofiler-systems>dyninst` | 10 (the Dyninst libraries) | yes |
+| `rocprofiler-systems>timemory>gotcha` | 1 (`libgotcha.so.2.4.2`) | yes |
+| `rocprofiler-sdk>gotcha` | 1 (`libgotcha.so.3.0.0`) | **no**: T004 said a record attributes it |
+| `build>fftw3` | 2 (`libfftw3_threads`, `libfftw3f_threads`) | **no** |
+| `build>googletest` | 2 (`share/rdc/rdctst_tests/libgtest`, `libgtest_main`) | **no** |
+
+**Why T004 missed five:**
+- T004 looked only at the eleven `external/` builds the spec's input named. FR-010 covers every marker, and `_deps` and `third_party` reach four more.
+- Its claim that a record attributes `libgotcha.so.3.0.0` was wrong. In T001's document the file has no `dependsOn` edge and carries `unowned-binary`, and it is among the 179.
+
+**Predictions for T025, made now and from waybill's own base reachable set** (`base-unreachable.txt`; `rocprofiler-systems@1.7.0` is unreachable, `rocprofiler-sdk@1.3.1` reachable):
+- **The 11 rocprofiler-systems builds** are contained in `rocprofiler-systems@1.7.0`, and are `contained-in-orphan`.
+- **`libgotcha.so.3.0.0`** is contained in `rocprofiler-sdk@1.3.1`, and is reachable with no orphan reason.
+- **The four `build>…` files** have project `build`, which names no record. They stay top-level with `unrecorded-vendoring-project`, where they had `unowned-binary`. That is a closer reason, though "build" is the build directory, not a project: for `_deps/<x>-src` the directory before `_deps` names the build, as CMake lays it out.
+
+**`sysdeps_dir`, 8 files:**
+- `libnl` ×6: attributed to their records by US2's `-l` first, so `name_sysdeps` skips them.
+- `elfutils` ×1: `libasm.so`, as predicted (SC-004).
+- `expat` ×1: `lib/rocm_sysdeps/bin/xmlwf`. It is not a `librocm_sysdeps_*` file, so it is not named (contract).

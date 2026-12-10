@@ -30,6 +30,10 @@
 
 **The same split within one scan.** It can also happen inside one scan: a listed file and a byte-identical unlisted copy in another directory share a PURL, and only the listed one is contained. That is why the union is in the pass itself and not only after the merge.
 
+**Only binary file PURLs (`?file-sha256=`)** (narrowed at T025):
+- **Why:** the first version unioned every PURL with several components. On the ROCm SDK that gave each of `googletest`'s 445 nested copies (one per binary bundling it) all 445 locations, and the CycloneDX `components` array grew from 14.4 to 45.0 MB.
+- **Bundled trees:** each SPDX package keeps one location, as before this spec. D2 still passes, because it compares the set of locations in the whole document, and each such location is its container binary's own (`sbom parity-check` on the `vendored` tree: D2 10/10/10).
+
 **The harness had no parity check.** `tests/listed_binary_ownership.rs` never ran `sbom parity-check`, though T012 names it. Its `scan` now asserts parity on every tree; all eight pass.
 
 ## Regenerated baselines: 96 files, all explained
@@ -46,7 +50,7 @@
 |---|---:|---|
 | `binary_hashes_version_files` | 42 | moved 60, edge-gone 90, root-retarget 90, c225 84 |
 | `llvm_runtime_ownership` | 30 | moved 56, edge-gone 72, root-retarget 60, c225 54, reason 3, completeness 6 |
-| `rocm_versions_graph` | 15 | moved 39, edge-gone 51, root-retarget 42, c225 30, copy 6, union 2 |
+| `rocm_versions_graph` | 15 | moved 39, edge-gone 51, root-retarget 42, c225 30, copy 6 (and union 2, withdrawn at T025) |
 | `binary_tier_cataloger` | 3 | moved 4, edge-gone 6, root-retarget 6, c225 6 |
 | `installed_record_scope/ctl-golden` | 3 | moved 4, edge-gone 6, root-retarget 3, c225 6 |
 | `shipped_binaries_complete` | 3 | moved 4, edge-gone 6, root-retarget 6, c225 6 |
@@ -60,7 +64,7 @@
   So the root's edge to the file is replaced by an edge to its owner. In SPDX 2.3 this shows as an inverted `TEST_DEPENDENCY_OF` for a test-scoped owner (`test_package_versionless`). In `exported`, the root gains `core` and `core-lang` and loses nothing, because `impl` was reached through `tool`.
 - **copy:** `cpe-coverage.unaddressable` grows by the number of copies under a second owner. `exported`'s `impl` has two owners, so +1 in each format. This is how spec 1536's copies are already counted, not something this spec introduces.
 - **completeness** and **reason:** in `search_pairs_versionless`, the one orphan (`libwaybill-fixture-v.so.1`) is now contained in a reachable record. Its orphan reason goes, and the orphan clause leaves the completeness reason.
-- **union:** `rocm_versions_graph/nested` holds one bundled `gtest` inside two binaries (spec 1534). CycloneDX listed both locations across its two copies; SPDX's single package listed one. Both SPDX formats now list both. This was a pre-existing SPDX omission, which the extended union fixes. CycloneDX's facts are unchanged.
+- **union (withdrawn at T025):** `rocm_versions_graph/nested` holds one bundled `gtest` inside two binaries (spec 1534). The first version of the union gave its single SPDX package both locations. Once the union was narrowed to binary files, this baseline returned to its base occurrences.
 
 **Scan counts against T004:**
 - `llvm_runtime_ownership` changed 10 scans. T004 said 8 for spec 1705's edge, "plus the C227 suites".

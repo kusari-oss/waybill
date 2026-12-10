@@ -12,6 +12,7 @@ each of them.
 A binary file component B qualifies when all of these hold:
 - **Its reader finding has a chain:** `sole_tree` is `Some(chain)`. Every compiled, non-toolchain source path in its read-only data lies under a vendored marker (`external`, `third_party`, `third-party`, `3rdparty`, `_deps/<x>-src`, and spec 1687's others), and all paths share one chain `[project, tree₁, …, treeₙ]`. A path through an excluded tree (`sysdeps`) has no chain.
 - **Nothing else owns it:** B is not listed in any C227, has no owner under FR-018's record selection, and is not contained (`parent_purl` is `None`, so pip ownership wins).
+- **It is a library** (clarification, T025): `binary_role` is a shared or static library. On the SDK, 48 test programs that link googletest statically carry only googletest's paths; they are not googletest builds.
 
 ## What happens
 

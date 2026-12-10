@@ -173,7 +173,7 @@
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T023 Extend `s1714_probe` with `sole_tree` and `sysdeps_dir`. Run it over the SDK's 179 base files, and append the after-table to `measurements/probe.md`.
+- [x] T023 Extend `s1714_probe` with `sole_tree` and `sysdeps_dir`. Run it over the SDK's 179 base files, and append the after-table to `measurements/probe.md`.
 - [ ] T024 Corpus regeneration, early: push, then run `gh workflow run public-corpus.yml -f branch=1714-listed-binary-ownership -f regen_goldens=true`.
   - Predict 0 changed goldens (research R7).
   - Check that `scanned commit:` equals the branch head.

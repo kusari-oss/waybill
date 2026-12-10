@@ -43,8 +43,10 @@ pub(super) fn is_binary_file(e: &PackageDbEntry) -> bool {
 }
 
 /// C227: root-relative path -> the components listing it. An item marked
-/// `bundled` names a tree joined into its record (`join_bundled`), and its
-/// path is that tree's container, which the record lists separately.
+/// `bundled` (`join_bundled`, spec 1705) is a listing too: the record lists
+/// that container file, and its own tree is compiled into it. On the ROCm SDK
+/// it is the only listing `re2@9.0.0` has of `libre2.a`, which `grpc` and
+/// `re2` both export at different versions, so FR-018 finds no owner.
 pub(super) fn listers(entries: &[PackageDbEntry]) -> BTreeMap<String, BTreeSet<String>> {
     let mut listers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for e in entries {
@@ -52,9 +54,6 @@ pub(super) fn listers(entries: &[PackageDbEntry]) -> BTreeMap<String, BTreeSet<S
             continue;
         };
         for item in items {
-            if item.get("bundled").and_then(|b| b.as_bool()) == Some(true) {
-                continue;
-            }
             if let Some(path) = item.get("path").and_then(|p| p.as_str()) {
                 listers.entry(path.to_string()).or_default().insert(e.purl.as_str().to_string());
             }
@@ -221,7 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn an_already_contained_binary_and_a_bundled_item_are_left() {
+    fn an_already_contained_binary_is_left_and_a_bundled_item_contains() {
         let a = "pkg:generic/a?file-sha256=01";
         let b = "pkg:generic/b?file-sha256=02";
         let mut owned = file("/r/lib/liba.so", a);
@@ -236,8 +235,8 @@ mod tests {
         ];
         let cov = contain_listed(&mut entries, &FilePackageOwners::new(), Path::new(ROOT));
         assert_eq!(parents(&entries, a), [Some("pkg:pypi/wheel@1".to_string())], "pip ownership wins");
-        assert_eq!(parents(&entries, b), [None], "a bundled item names a joined tree, not this binary");
-        assert_eq!(cov.already_contained, 1);
+        assert_eq!(parents(&entries, b), [Some("pkg:generic/pkg@1".to_string())], "a bundled item lists its container");
+        assert_eq!((cov.already_contained, cov.by_listing), (1, 1));
     }
 
     #[test]

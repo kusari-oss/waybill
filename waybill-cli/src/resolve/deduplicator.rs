@@ -799,8 +799,14 @@ pub fn canonicalize_source_files_by_purl(
     // elsewhere that nothing owns share a PURL but not a container, and
     // SPDX emits one package for both. Only PURLs with several entries are
     // touched, so a single entry's list keeps its order.
+    //
+    // Only binary files (`?file-sha256=`), the copies this spec creates. A
+    // bundled tree nested in many binaries has one copy per binary, each
+    // with that binary's location: on the ROCm SDK `googletest` has 445,
+    // and giving each all 445 locations added 30 MB to the CycloneDX
+    // document (measured). Their SPDX package keeps one location, as before.
     let mut occurrences_by_purl: HashMap<String, (usize, BTreeMap<String, FileOccurrence>)> = HashMap::new();
-    for c in components.iter() {
+    for c in components.iter().filter(|c| c.purl.as_str().contains("?file-sha256=")) {
         let (n, by_location) = occurrences_by_purl.entry(c.purl.as_str().to_string()).or_default();
         *n += 1;
         for o in &c.occurrences {
@@ -1755,8 +1761,9 @@ mod tests {
     }
 
     /// Spec 1714: occurrences are unioned by location across same-PURL
-    /// entries (a contained copy and an uncontained byte-identical copy),
-    /// and a single entry's list is left as it is, order included.
+    /// file entries (a contained copy and an uncontained byte-identical
+    /// copy); a single entry's list, and a bundled tree's, are left as they
+    /// are.
     #[test]
     fn s1714_occurrences_are_unioned_across_same_purl_entries() {
         let occ = |loc: &str| FileOccurrence {
@@ -1780,6 +1787,14 @@ mod tests {
         assert_eq!(locs(&components[0]), union);
         assert_eq!(locs(&components[1]), union);
         assert_eq!(locs(&components[2]), ["c/z2", "c/z1"], "control: a single entry keeps its order");
+        // A bundled tree nested in two binaries keeps one location per copy.
+        let mut a = make_component_with_parent("pkg:generic/waybill-fixture-tree", Some("pkg:generic/x?file-sha256=02"), vec!["x"]);
+        a.occurrences = vec![occ("x")];
+        let mut b = make_component_with_parent("pkg:generic/waybill-fixture-tree", Some("pkg:generic/y?file-sha256=03"), vec!["y"]);
+        b.occurrences = vec![occ("y")];
+        let mut trees = vec![a, b];
+        canonicalize_source_files_by_purl(&mut trees);
+        assert_eq!((locs(&trees[0]), locs(&trees[1])), (vec!["x".to_string()], vec!["y".to_string()]));
         assert_eq!(components[0].parent_purl.as_deref(), Some("pkg:generic/waybill-fixture@1.2.3"));
         assert_eq!(components[1].parent_purl, None, "topology unchanged");
     }

@@ -922,6 +922,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                     no_record = vendored.no_record,
                     ambiguous = vendored.ambiguous,
                     already_owned = vendored.already_owned,
+                    not_a_library = vendored.not_a_library,
                     "vendored-tree builds (spec 1714)"
                 );
             }

@@ -16,7 +16,7 @@ spec 1714 debug line, run on a base build with only that line added). An
 earlier version seeded with "no `waybill:orphan-reason`", which was wrong:
 an orphan matching no classifier rule carries no reason (272 on the SDK).
 
-Usage: python3 -I -B predict_reachability.py <base waybill.cdx.json> <unreachable keys file>
+Usage: python3 -I -B predict_reachability.py <base waybill.cdx.json> <unreachable keys file> [<per-component out.tsv>]
 """
 import collections, json, sys
 
@@ -110,6 +110,13 @@ for k, n in kinds.most_common():
 print(f"  still unreachable: {len(still)}")
 print(f"    nested, so contained-in-orphan: {len(contained_in_orphan)}")
 print(f"    top-level, stay unowned-binary: {len(still) - len(contained_in_orphan)}")
+if len(sys.argv) > 3:
+    # T025: one line per base `unowned-binary` component: its base bom-ref
+    # and the predicted outcome.
+    with open(sys.argv[3], "w") as out:
+        for r in sorted(ub_before):
+            v = "reachable" if r in became_reachable else "contained-in-orphan" if r in contained_in_orphan else "unowned-binary"
+            out.write(f"{r}\t{v}\n")
 print("per lister (binaries listed):")
 for l, bs in sorted(listers.items(), key=lambda x: -len(x[1])):
     print(f"  {len(bs):4d} {comps[l].get('purl', l)[:80]}")

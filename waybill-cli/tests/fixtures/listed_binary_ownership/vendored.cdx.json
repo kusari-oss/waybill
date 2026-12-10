@@ -142,26 +142,6 @@
                   {
                     "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                     "location": "lib/waybill-fixture-proj/libwaybill-fixture-api.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-common.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13"
                   }
                 ]
               },
@@ -277,27 +257,7 @@
                 "occurrences": [
                   {
                     "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-api.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                     "location": "lib/waybill-fixture-proj/libwaybill-fixture-common.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13"
                   }
                 ]
               },
@@ -413,27 +373,7 @@
                 "occurrences": [
                   {
                     "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-api.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-common.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                     "location": "lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13"
                   }
                 ]
               },
@@ -713,27 +653,7 @@
                 "occurrences": [
                   {
                     "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-api.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-common.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                     "location": "lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13"
                   }
                 ]
               },
@@ -849,27 +769,7 @@
                 "occurrences": [
                   {
                     "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-api.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-common.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                     "location": "lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13"
                   }
                 ]
               },
@@ -983,26 +883,6 @@
                   }
                 ],
                 "occurrences": [
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-api.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-common.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-elf.so.13"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-mixed.so.1"
-                  },
-                  {
-                    "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-                    "location": "lib/waybill-fixture-proj/libwaybill-fixture-parse.so.13"
-                  },
                   {
                     "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
                     "location": "lib/waybill-fixture-proj/libwaybill-fixture-walk.so.13"

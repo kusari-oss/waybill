@@ -33,7 +33,7 @@
 - **No component is created.** The vendoring project's record contains the build (`parent_purl`), found from `sole_tree`'s first element: the installed versioned records whose lowercase name equals it (spec 1534's `STOPLIST` excluded), when they state one PURL.
 - **The build keeps spec 1534's nested tree identity** (`pkg:generic/<tree>` children). A tree component of its own would share that PURL, and CycloneDX nesting and SPDX both key containers by PURL.
 - **No project record:** the build carries the internal annotation `waybill:vendoring-project` (the project segment), filtered from output by `is_internal_emission_key`. `orphan_reason.rs` gives an unreachable, uncontained build with it `unrecorded-vendoring-project`.
-- **Which builds:** binary file components (`?file-sha256=`) with `sole_tree`, uncontained after pip ownership, listed in no C227, and with no owner under FR-018's selection.
+- **Which builds:** binary file components (`?file-sha256=`) with `sole_tree`, uncontained after pip ownership, listed in no C227, with no owner under FR-018's selection, and whose `binary_role` is a shared or static library (clarification, T025).
 
 ### C45 `waybill:orphan-reason` new values
 

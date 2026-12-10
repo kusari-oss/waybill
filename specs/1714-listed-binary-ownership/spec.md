@@ -36,6 +36,7 @@ These stay as they are. A name match alone is not evidence: measured, it maps `r
 - Q: Which vendored trees does the rule cover (FR-010)? → A: Every vendored marker spec 1687 knows (`external`, `third_party`, `third-party`, `3rdparty`, `_deps`), with the strict condition that every compiled-source path lies in one tree.
 - Q (implementation, T004): 964 binary files that a record lists directly (exported targets, record names) are tied to it by spec 1705's file → package `dependsOn` edge, so they stay unreachable and carry `unowned-binary` too. How are they treated? → A: Contained in the record, like a C227 listing, under spec 1705's existing selection (versioned records stating one version, else one versionless package). Spec 1705's file → package edge is removed: it stood in for containment and states a dependency that does not exist (FR-018).
 - Q (implementation, T018): Q2's chain (file ⊂ tree component ⊂ project) gives the tree component the PURL spec 1534 already gives the same tree nested inside other binaries, and CycloneDX nesting and SPDX both key containers by PURL. On the SDK, `timemory` is nested in 10 other rocprofiler-systems binaries and `gotcha` in `libgotcha.so.3.0.0`. So `libgotcha.so.2.4.2` would be emitted under every `timemory` copy, and SPDX would imply those binaries contain it. How is a vendored-tree build represented? → A: The vendoring project's record contains the build directly, and the build keeps spec 1534's nested tree identity. No tree component is created and no nested child is removed. This replaces Q2's answer (option B of the question).
+- Q (implementation, T025): on the SDK, 48 test programs that link googletest statically carry only googletest's compiled paths (their own sources leave none), so FR-007 called them googletest builds. Every true case measured is a library (10 Dyninst libraries, 2 `libgotcha`, 2 `libfftw3*_threads`, `rdctst`'s `libgtest` and `libgtest_main`, `libre2.a`). How should FR-007 treat programs? → A: Only shared and static libraries qualify. A program whose only embedded paths are a library's is taken to link that library, and keeps its reason.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -138,7 +139,8 @@ A renamed TheRock system library (`librocm_sysdeps_nl_3.so.200`) carries the pat
 - **FR-007**: A shipped binary MUST be treated as a build of a vendored tree when all of the following hold:
   - every compiled-source path in its read-only data lies in one vendored tree, the innermost per spec 1687;
   - it has at least one such path;
-  - it is not listed and not linked by an edge.
+  - it is not listed and not linked by an edge;
+  - it is a shared or static library (clarification, T025): a program carrying only one tree's paths links that tree's library.
 - **FR-008**: A vendored-tree build MUST be contained in the vendoring project's installed record when one is found. It keeps the nested component spec 1534 gives the tree it was built from (`pkg:generic/<tree>`, after spec 1687's aliases).
   - The vendoring project is identified as spec 1534 identifies a package from a source path: the path segment before the outermost vendored marker, matched against installed versioned records' names as spec 1534 matches them. More than one record of that name, stating different PURLs, contains nothing.
   - No tree component is created (clarification, T018). A tree component would share its PURL with spec 1534's nested copies of the same tree, and both formats key containers by PURL.
