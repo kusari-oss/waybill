@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"embedded-paths\\\":{\\\"attributed\\\":0,\\\"header-only\\\":0,\\\"no-versioned-match\\\":1,\\\"read\\\":1,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":1},\\\"file-package-edges\\\":{\\\"added\\\":1,\\\"ambiguous\\\":0},\\\"pkg-config\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"embedded-paths\\\":{\\\"attributed\\\":0,\\\"header-only\\\":0,\\\"no-versioned-match\\\":1,\\\"read\\\":1,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":1},\\\"file-package-containment\\\":{\\\"added\\\":1,\\\"ambiguous\\\":0},\\\"pkg-config\\\":{\\\"emitted\\\":1,\\\"read\\\":1},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -237,7 +237,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/lib/libwaybill-fixture-p.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/sdk/bin/waybill-fixture-p-test\",\"sha256\":\"<masked-sha256>\"},{\"location\":\"opt/sdk/lib/libwaybill-fixture-p.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
         }
       ],
       "downloadLocation": "NOASSERTION",
@@ -405,18 +405,13 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-A6UYIFRWEIRBPASI",
+      "relatedSpdxElement": "SPDXRef-Package-SJGRPQWPFIUZJDNI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-ZHHOBOEUMCZXF6T7",
       "relationshipType": "CONTAINS",
-      "spdxElementId": "SPDXRef-Package-A6UYIFRWEIRBPASI"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-SJGRPQWPFIUZJDNI",
-      "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-A6UYIFRWEIRBPASI"
     },
     {
@@ -428,6 +423,11 @@
       "relatedSpdxElement": "SPDXRef-DocumentRoot-<masked>",
       "relationshipType": "TEST_DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Package-BVSAL56DZBNV5K3H"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-A6UYIFRWEIRBPASI",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-SJGRPQWPFIUZJDNI"
     }
   ],
   "spdxVersion": "SPDX-2.3"

@@ -84,27 +84,27 @@
 **Goal**: 0 listed binaries carry `unowned-binary`. Each is contained in its lister in three formats.
 **Independent test**: the `listed_*` trees against `contracts/containment.md`.
 
-- [ ] T008 [US1] In `waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs`, change `add_file_package_edges` into `file_package_owners(entries, attributions) -> (FilePackageOwners, FilePackageContainment)`, with the same selection and a different output (research R10, FR-018):
+- [x] T008 [US1] In `waybill-cli/src/scan_fs/package_db/installed_lib/resolve.rs`, change `add_file_package_edges` into `file_package_owners(entries, attributions) -> (FilePackageOwners, FilePackageContainment)`, with the same selection and a different output (research R10, FR-018):
   - It returns, for each owned file (keyed by PURL and source path), its owner PURLs, and adds **no** `depends`.
   - `FilePackageEdges` becomes `FilePackageContainment { added, ambiguous }`.
   - C225's key `file-package-edges` becomes `file-package-containment`; update its writer and the mapping document's C225 row.
-- [ ] T008b [US1] Create `waybill-cli/src/scan_fs/package_db/installed_lib/contain.rs` with `pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, owners: &FilePackageOwners, root: &Path) -> ContainCoverage`:
+- [x] T008b [US1] Create `waybill-cli/src/scan_fs/package_db/installed_lib/contain.rs` with `pub(crate) fn contain_listed(entries: &mut Vec<PackageDbEntry>, owners: &FilePackageOwners, root: &Path) -> ContainCoverage`:
   - Take each binary file entry's owners: the records `owners` gives it (FR-018) and every C227 lister whose list holds its `source_path` or an `extra_source_paths` entry. The union is keyed by owner PURL, so a record that is also a C227 lister counts once.
   - Set `parent_purl` to the first owner, and clone the entry for each further owner (spec 1536).
   - Skip entries whose `parent_purl` is already set.
   - Return counts: contained by record, contained by C227 lister, contained by both, several owners, skipped as already contained.
-- [ ] T009 [US1] In `waybill-cli/src/scan_fs/mod.rs`, keep `file_package_owners` where `add_file_package_edges` ran (`:892`), carry its owners map, and call `contain_listed` after `binary::owned::attach` and before the licence attach (research R8). Log one INFO line with the counts.
-- [ ] T009b [US1] In `waybill-cli/src/resolve/scope_propagation.rs::shipped_packages` (spec 1713 FR-019), also take each runtime file component's container (`parent_purl`) as a shipped package, beside the targets of its edges. Extend `s1713_a_package_with_a_shipped_file_is_not_development` with a contained file and no edge. Re-check `cmake_link_attach::depended_on`'s unit tests (research R10).
-- [ ] T010 [US1] In `waybill-cli/src/generate/orphan_reason.rs`, add `OrphanReasonCode::ContainedInOrphan` (`contained-in-orphan`) and `UnrecordedVendoringProject` (`unrecorded-vendoring-project`).
+- [x] T009 [US1] In `waybill-cli/src/scan_fs/mod.rs`, keep `file_package_owners` where `add_file_package_edges` ran (`:892`), carry its owners map, and call `contain_listed` after `binary::owned::attach` and before the licence attach (research R8). Log one INFO line with the counts.
+- [x] T009b [US1] In `waybill-cli/src/resolve/scope_propagation.rs::shipped_packages` (spec 1713 FR-019), also take each runtime file component's container (`parent_purl`) as a shipped package, beside the targets of its edges. Extend `s1713_a_package_with_a_shipped_file_is_not_development` with a contained file and no edge. Re-check `cmake_link_attach::depended_on`'s unit tests (research R10).
+- [x] T010 [US1] In `waybill-cli/src/generate/orphan_reason.rs`, add `OrphanReasonCode::ContainedInOrphan` (`contained-in-orphan`) and `UnrecordedVendoringProject` (`unrecorded-vendoring-project`).
   - `ContainedInOrphan` applies to a component with `parent_purl` whose container's node is unreachable. It is decided before the binary-derived fallback; `test-data-binary` keeps precedence for files under test data (research R3).
   - `UnrecordedVendoringProject` applies to an unreachable component with `waybill:source-mechanism` `vendored-tree-build` and no container. It uses that emitted value, with no internal key.
   - Add both to `as_str`, the counts and the tally.
   - Unit tests: a nested component under an unreachable container; one under a reachable container (no reason); a nested component under test data.
-- [ ] T011 [US1] Documentation and catalog:
+- [x] T011 [US1] Documentation and catalog:
   - `docs/reference/sbom-format-mapping.md` C45: add both values to the enum list.
   - Check `waybill-cli/src/parity/extractors/` for a closed C45 value list and extend it.
   - Note in the mapping document's C227 row that the lister now contains the binary.
-- [ ] T012 [US1] Assertions in `tests/listed_binary_ownership.rs` for US1's scenarios 1–5:
+- [x] T012 [US1] Assertions in `tests/listed_binary_ownership.rs` for US1's scenarios 1–5:
   - CycloneDX: the nested `bom-ref` `<file>#<lister>`, and the file absent from the top level;
   - SPDX 2.3: `CONTAINS`;
   - SPDX 3: `contains`;
@@ -114,7 +114,7 @@
   - **graph parity:** the root's outgoing dependency edges have the same count in the three formats, resolving SPDXIDs and IRIs to names first. That is the topology check; `sbom parity-check` compares annotations only. Each nested binary's outgoing `dependsOn`/`DEPENDS_ON` count also matches across formats;
   - `sbom parity-check` on the three documents reports no new annotation gap against the tree's baseline;
   - `unowned-binary` unchanged on the unlisted binary.
-- [ ] T013 [US1] Run the full `cargo nextest run --workspace --no-fail-fast`, and list every failing suite against T004. Expected:
+- [x] T013 [US1] Run the full `cargo nextest run --workspace --no-fail-fast`, and list every failing suite against T004. Expected:
   - the suites with C227 listings;
   - those whose records attribute binaries through spec 1705's edge (`rocm_versions_graph`, `llvm_runtime_ownership`, `shipped_binaries_complete`, `pkgconfig_cmake_versions`, `binary_hashes_version_files` and others: T004 lists them);
   - tests that assert a file → package edge, which change to containment by design.

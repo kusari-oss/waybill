@@ -17,13 +17,13 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":8,\\\"with_candidates\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":9,\\\"with_candidates\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":4,\\\"read\\\":4},\\\"exported-targets\\\":{\\\"attached\\\":4,\\\"locations\\\":4,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":8,\\\"unresolved-location\\\":0},\\\"file-package-edges\\\":{\\\"added\\\":1,\\\"ambiguous\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":4,\\\"read\\\":4},\\\"exported-targets\\\":{\\\"attached\\\":4,\\\"locations\\\":4,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":8,\\\"unresolved-location\\\":0},\\\"file-package-containment\\\":{\\\"added\\\":1,\\\"ambiguous\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -665,7 +665,17 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-ML2FWDJW5HJQ6FGH",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-QRFT6ZHTWUF6W664",
+      "relationshipType": "DEPENDS_ON",
+      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-S2ZNF62NIV5HUMOY",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
@@ -685,14 +695,14 @@
       "spdxElementId": "SPDXRef-Package-DE3TAP7SSQ7OJEZR"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-ML2FWDJW5HJQ6FGH",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-R5IXNIU6QTNWQ5G3"
+      "relatedSpdxElement": "SPDXRef-Package-R5IXNIU6QTNWQ5G3",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-ML2FWDJW5HJQ6FGH"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-S2ZNF62NIV5HUMOY",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-R5IXNIU6QTNWQ5G3"
+      "relatedSpdxElement": "SPDXRef-Package-R5IXNIU6QTNWQ5G3",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-S2ZNF62NIV5HUMOY"
     }
   ],
   "spdxVersion": "SPDX-2.3"

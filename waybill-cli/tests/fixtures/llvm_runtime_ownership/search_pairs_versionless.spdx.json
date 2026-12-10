@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"exported-targets\\\":{\\\"attached\\\":0,\\\"locations\\\":1,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":2,\\\"unresolved-location\\\":0,\\\"versionless\\\":1},\\\"file-package-edges\\\":{\\\"added\\\":1,\\\"ambiguous\\\":0},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"exported-targets\\\":{\\\"attached\\\":0,\\\"locations\\\":1,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":2,\\\"unresolved-location\\\":0,\\\"versionless\\\":1},\\\"file-package-containment\\\":{\\\"added\\\":1,\\\"ambiguous\\\":0},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -47,7 +47,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"transitive-edges-unresolvable: generic\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -150,12 +150,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"opt/waybill-fixture/lib/libwaybill-fixture-v.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
         }
       ],
       "checksums": [
@@ -320,12 +314,12 @@
     {
       "relatedSpdxElement": "SPDXRef-Package-MZDYZNH553KLK6AP",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-3SZJ6FBC5H7P5DGE"
+      "spdxElementId": "SPDXRef-Package-GZBMICR7WPDE7OMH"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-MZDYZNH553KLK6AP",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-GZBMICR7WPDE7OMH"
+      "relatedSpdxElement": "SPDXRef-Package-3SZJ6FBC5H7P5DGE",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-MZDYZNH553KLK6AP"
     }
   ],
   "spdxVersion": "SPDX-2.3"

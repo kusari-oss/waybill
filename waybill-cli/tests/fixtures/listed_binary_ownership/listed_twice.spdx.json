@@ -17,7 +17,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":5,\\\"with_candidates\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":6,\\\"with_candidates\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -29,7 +29,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"scoped\\\":{\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"test-directory\\\":1}}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:test-scope-coverage\",\"value\":\"{\\\"declarations\\\":{\\\"ctest\\\":0,\\\"exported-targets\\\":0,\\\"owned-by-os-package\\\":0},\\\"installed-tree\\\":\\\"recognised\\\",\\\"locations\\\":{\\\"not-shipped\\\":0,\\\"outside-root\\\":0,\\\"resolved\\\":0,\\\"unresolved\\\":0},\\\"scoped\\\":{\\\"ctest-declaration\\\":0,\\\"ctest-discovery-script\\\":0,\\\"exported-targets-test-package\\\":0,\\\"test-directory\\\":2}}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -47,7 +47,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 3 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 4 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -449,9 +449,19 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Package-ZS44ZJ3D73ZIDRHS",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-2UDKPAJMILDYCVRU"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Package-G7JMMGKXGFU2QPGP",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-ZS44ZJ3D73ZIDRHS",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-WFYLNTQ5WXH6P7F7"
     }
   ],
   "spdxVersion": "SPDX-2.3"

@@ -46,7 +46,7 @@
             },
             {
               "name": "waybill:orphan-reason",
-              "value": "unowned-binary"
+              "value": "contained-in-orphan"
             }
           ],
           "purl": "pkg:generic/waybill-fixture-bt",

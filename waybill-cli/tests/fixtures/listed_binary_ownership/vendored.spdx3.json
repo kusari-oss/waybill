@@ -463,6 +463,16 @@
     },
     {
       "creationInfo": "<masked>",
+      "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-56PGAV62XBBELIMZ",
+      "relationshipType": "contains",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-FXT675DITA57SYKU",
+      "to": [
+        "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WOTRMC4HSFCDOOXF"
+      ],
+      "type": "Relationship"
+    },
+    {
+      "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-6K6ADKODDU5MTIR4",
       "relationshipType": "contains",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/rel-IDXJXTZCAH5TPWTW",
@@ -847,7 +857,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-AZ37EMKZUCENGRTW",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-TLIEUIBAJ6GC2LNF",
       "type": "Annotation"
     },
@@ -1175,7 +1185,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-IKHGU5QERX43MP2G",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-2LFCZTCARNC2YWJN",
       "type": "Annotation"
     },
@@ -1447,7 +1457,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-R24P4K276CO3RH5I",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-J56RAMOIMPONNZL5",
       "type": "Annotation"
     },
@@ -1503,7 +1513,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-TAGSZY43RM2I5EOY",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-WOTRMC4HSFCDOOXF",
       "type": "Annotation"
     },
@@ -1591,7 +1601,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-YB7E4LQXNXYS4IEP",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AQBSYPGVZTUGQQJ2",
       "type": "Annotation"
     },

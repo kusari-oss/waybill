@@ -164,7 +164,9 @@ pub(crate) fn attach(
 /// from a component's own file. Spec 1705 gives a file an edge to the
 /// package that attributes it (FR-010); that says what the file is, not
 /// that anything uses the package, so it does not make a conditionally
-/// linked or searched record unconditional.
+/// linked or searched record unconditional. Spec 1714 (FR-018) replaced
+/// that edge with containment, which adds no edge into the record; the
+/// filter still covers other edges from a file to a component listing it.
 pub(crate) fn depended_on(components: &[ResolvedComponent], relationships: &[Relationship]) -> HashSet<String> {
     let paths_of: std::collections::HashMap<&str, &[String]> =
         components.iter().map(|c| (c.purl.as_str(), c.evidence.source_file_paths.as_slice())).collect();

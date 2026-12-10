@@ -484,6 +484,67 @@ fn edges(run: &Run) -> [EdgeSet; 3] {
     [cdx, spdx, spdx3]
 }
 
+/// Spec 1714: (container name, contained name) in each format: CycloneDX
+/// nesting, SPDX 2.3 `CONTAINS`, SPDX 3 `contains`.
+fn containment(run: &Run) -> [EdgeSet; 3] {
+    use std::collections::{BTreeMap, BTreeSet};
+    fn nest(cs: &Value, parent: Option<&str>, out: &mut BTreeSet<(String, String)>) {
+        for c in cs.as_array().into_iter().flatten() {
+            let name = c["name"].as_str().unwrap_or_default();
+            if let Some(p) = parent {
+                out.insert((p.to_string(), name.to_string()));
+            }
+            nest(&c["components"], Some(name), out);
+        }
+    }
+    let mut cdx = BTreeSet::new();
+    nest(&run.cdx["components"], None, &mut cdx);
+    let spdx_names: BTreeMap<&str, &str> = run.spdx["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["SPDXID"].as_str().unwrap(), p["name"].as_str().unwrap()))
+        .collect();
+    let spdx = run.spdx["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["relationshipType"] == "CONTAINS")
+        .filter_map(|r| {
+            Some((
+                spdx_names.get(r["spdxElementId"].as_str()?)?.to_string(),
+                spdx_names.get(r["relatedSpdxElement"].as_str()?)?.to_string(),
+            ))
+        })
+        .collect();
+    let graph = run.spdx3["@graph"].as_array().unwrap();
+    let names3: BTreeMap<&str, &str> = graph
+        .iter()
+        .filter(|e| e["type"] == "software_Package")
+        .map(|e| (e["spdxId"].as_str().unwrap(), e["name"].as_str().unwrap()))
+        .collect();
+    let mut spdx3 = BTreeSet::new();
+    for e in graph.iter().filter(|e| e["type"] == "Relationship" && e["relationshipType"] == "contains") {
+        let Some(from) = names3.get(e["from"].as_str().unwrap_or_default()) else { continue };
+        for t in e["to"].as_array().into_iter().flatten() {
+            if let Some(to) = t.as_str().and_then(|t| names3.get(t)) {
+                spdx3.insert((from.to_string(), to.to_string()));
+            }
+        }
+    }
+    [cdx, spdx, spdx3]
+}
+
+/// Spec 1714 (FR-018): `owner` contains `file` in all three formats (they
+/// must agree), and the file has no `dependsOn` edge to it.
+fn contains(run: &Run, owner: &str, file: &str) -> bool {
+    let all = containment(run);
+    let found: Vec<bool> = all.iter().map(|c| c.contains(&(owner.to_string(), file.to_string()))).collect();
+    assert!(found.iter().all(|f| *f == found[0]), "{owner} contains {file}: the formats disagree: {found:?}");
+    assert!(!has_edge(run, file, owner), "{file} -> {owner}: spec 1705's edge remains");
+    found[0]
+}
+
 fn has_edge(run: &Run, from: &str, to: &str) -> bool {
     let all = edges(run);
     let found: Vec<bool> = all.iter().map(|e| e.contains(&(from.to_string(), to.to_string()))).collect();
@@ -506,21 +567,21 @@ fn c225(run: &Run) -> Value {
 
 /// US3 (#1894): a binary reaches the versioned packages its linked file
 /// belongs to, through the file, in all three formats; the binary -> file
-/// edge stays.
+/// edge stays. Since spec 1714 the packages contain the file (FR-018).
 #[test]
 fn s1705_us3_a_linked_file_reaches_its_packages() {
     let (_dir, root) = tree(exported_tree);
     let run = scan(&root, &[]);
     let file = "libwaybill-fixture-impl.so.2.4.0";
     assert!(has_edge(&run, "waybill-fixture-tool", file));
-    assert!(has_edge(&run, file, "waybill-fixture-core"));
-    assert!(has_edge(&run, file, "waybill-fixture-core-lang"));
-    // Two packages stating different versions: no edge from the file.
+    assert!(contains(&run, "waybill-fixture-core", file));
+    assert!(contains(&run, "waybill-fixture-core-lang", file));
+    // Two packages stating different versions: neither contains the file.
     for p in ["waybill-fixture-left", "waybill-fixture-right"] {
-        assert!(!has_edge(&run, "libwaybill-fixture-both.so.1", p), "{p}");
+        assert!(!contains(&run, p, "libwaybill-fixture-both.so.1"), "{p}");
     }
     assert!(has_edge(&run, "waybill-fixture-both-tool", "libwaybill-fixture-both.so.1"));
-    assert_eq!(c225(&run)["file-package-edges"], serde_json::json!({"added": 1, "ambiguous": 1}));
+    assert_eq!(c225(&run)["file-package-containment"], serde_json::json!({"added": 1, "ambiguous": 1}));
 }
 
 /// US2 through US3: a renamed library reaches the upstream package that
@@ -529,8 +590,8 @@ fn s1705_us3_a_linked_file_reaches_its_packages() {
 fn s1705_us2_renamed_libraries_reach_their_records() {
     let (_dir, root) = tree(sysdeps_tree);
     let run = scan(&root, &[]);
-    assert!(has_edge(&run, "librocm_sysdeps_waybill-fixture-z.so.1.3.1", "waybill-fixture-z"));
-    assert!(has_edge(&run, "librocm_sysdeps_waybill-fixture-x.so.1", "waybill-fixture-x"));
+    assert!(contains(&run, "waybill-fixture-z", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
+    assert!(contains(&run, "waybill-fixture-x", "librocm_sysdeps_waybill-fixture-x.so.1"));
     assert!(has_edge(&run, "waybill-fixture-app", "librocm_sysdeps_waybill-fixture-z.so.1.3.1"));
 }
 
@@ -759,7 +820,7 @@ fn s1705_us2_a_listed_renamed_library_gets_no_second_name() {
     let z: Vec<&Value> = cdx_component(&run, "pkg:generic/zlib");
     assert_eq!(z.len(), 1, "only the record's component: {z:?}");
     assert_eq!(z[0]["version"], "1.3.2");
-    assert!(has_edge(&run, "librocm_sysdeps_z.so.1.3.2", "zlib"));
+    assert!(contains(&run, "zlib", "librocm_sysdeps_z.so.1.3.2"));
 }
 
 /// US2 (FR-009): a renamed library whose upstream record no name match

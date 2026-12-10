@@ -746,21 +746,23 @@ fn component<'a>(run: &'a Run, purl: &str) -> Option<&'a Value> {
     cdx_components(&run.cdx).into_iter().find(|c| c["purl"] == purl)
 }
 
-/// The library `lib<name>.so.1`'s dependencies, by PURL.
-fn library_depends(run: &Run, name: &str) -> Vec<String> {
-    let lib = cdx_components(&run.cdx)
+/// The containers of every copy of the library `lib<name>.so.1`, by PURL.
+/// Spec 1714 (FR-018): the package that attributes a file contains it; spec
+/// 1705 gave the file a `dependsOn` edge to it instead.
+fn library_owners(run: &Run, name: &str) -> Vec<String> {
+    let mut owners: Vec<String> = cdx_components(&run.cdx)
         .into_iter()
-        .find(|c| c["name"] == format!("lib{name}.so.1"))
-        .and_then(|c| c["bom-ref"].as_str())
-        .unwrap()
-        .to_string();
-    run.cdx["dependencies"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|d| d["ref"] == lib)
-        .map(|d| d["dependsOn"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect())
-        .unwrap_or_default()
+        .filter(|c| c["name"] == format!("lib{name}.so.1"))
+        .filter_map(|c| c["bom-ref"].as_str()?.split_once('#').map(|(_, chain)| chain.split('#').next().unwrap().to_string()))
+        .collect();
+    owners.sort();
+    let lib = format!("lib{name}.so.1");
+    assert!(
+        !run.cdx["dependencies"].as_array().unwrap().iter().any(|d| d["ref"].as_str().is_some_and(|r| r.contains(&lib))
+            && d["dependsOn"].as_array().is_some_and(|t| t.iter().any(|t| owners.iter().any(|o| t == o)))),
+        "no file -> owner edge remains (FR-018)"
+    );
+    owners
 }
 
 fn exported(run: &Run, key: &str) -> u64 {
@@ -779,7 +781,7 @@ fn s1711_us3_the_two_other_spellings_are_read() {
         let c = component(&run, &purl).unwrap_or_else(|| panic!("{purl} in {:?}", purls(&run)));
         assert_eq!(cdx_prop(c, "waybill:source-mechanism"), Some("cmake-package-version"));
         assert!(cdx_prop(c, "waybill:cmake-version-included-by").is_none());
-        assert_eq!(library_depends(&run, name), vec![purl.clone()]);
+        assert_eq!(library_owners(&run, name), vec![purl.clone()]);
         assert_eq!((exported(&run, "attached"), exported(&run, "version-file-present")), (1, 0), "{name}");
         assert_eq!(coverage(&run)["cmake-version"]["emitted"], 1);
     }
@@ -870,7 +872,7 @@ fn s1711_us4_an_included_version_file_is_read_and_marked() {
         assert!(component(&run, &purl).is_some(), "{purl} in {:?}", purls(&run));
         let want = format!("opt/waybill-fixture/lib/cmake/{name}/{name}-config.cmake");
         assert_eq!(c261(&run, name), [Some(want.clone()), Some(want.clone()), Some(want)], "{name}");
-        assert_eq!(library_depends(&run, name), vec![purl]);
+        assert_eq!(library_owners(&run, name), vec![purl]);
         assert_eq!((exported(&run, "attached"), exported(&run, "version-file-present")), (1, 0), "{name}");
     }
 }

@@ -308,10 +308,17 @@ fn shipped_packages(components: &[ResolvedComponent], relationships: &[Relations
     if runtime_files.is_empty() {
         return HashSet::new();
     }
+    // Spec 1714 FR-018: a package that contains a runtime file ships it, as
+    // spec 1705's file -> package edge said before containment replaced it.
+    let containers = components
+        .iter()
+        .filter(|c| runtime_files.contains(c.purl.as_str()))
+        .filter_map(|c| c.parent_purl.clone());
     relationships
         .iter()
         .filter(|r| runtime_files.contains(r.from.as_str()))
         .map(|r| r.to.clone())
+        .chain(containers)
         .collect()
 }
 
@@ -1905,6 +1912,15 @@ mod tests {
         };
         let (scope, _) = run(graph(false, None));
         assert_eq!(scope, Some(LifecycleScope::Development), "control: without the file edge the defect reproduces");
+        // Spec 1714 FR-018: the package contains its file instead of the file
+        // depending on it; the package is still shipped.
+        let (mut comps, rels) = graph(false, None);
+        for c in comps.iter_mut().filter(|c| c.purl.as_str() == S1713_FILE) {
+            c.parent_purl = Some(S1713_LIB.to_string());
+        }
+        let (scope, summary) = run((comps, rels));
+        assert_eq!(scope, None, "a package containing a shipped file is not development");
+        assert_eq!(summary.immune_by_shipped_files, 1, "summary={summary:?}");
         let (scope, summary) = run(graph(true, None));
         assert_eq!(scope, None, "a shipped file depends on it");
         assert_eq!(summary.immune_by_shipped_files, 1, "summary={summary:?}");

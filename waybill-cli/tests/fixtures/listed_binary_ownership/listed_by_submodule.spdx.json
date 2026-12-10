@@ -35,7 +35,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"transitive-edges-unresolvable: generic\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -138,12 +138,6 @@
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/libwaybill-fixture-mono.so.1\",\"sha256\":\"<masked-sha256>\"}]}"
-        },
-        {
-          "annotationDate": "<masked>",
-          "annotationType": "OTHER",
-          "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
         }
       ],
       "checksums": [
@@ -374,6 +368,11 @@
       "relatedSpdxElement": "SPDXRef-Package-JMRXUAXRXSCEVQ37",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-G7JMMGKXGFU2QPGP"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-YL6E7APXRWDBWXDE",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-JMRXUAXRXSCEVQ37"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-G7JMMGKXGFU2QPGP",

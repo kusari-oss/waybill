@@ -508,13 +508,63 @@ fn s1709_us2_every_static_library_is_a_library_with_its_hash() {
     }
 }
 
+/// Spec 1714: (container name, contained name) in each format: CycloneDX
+/// nesting, SPDX 2.3 `CONTAINS`, SPDX 3 `contains`.
+fn containment(run: &Run) -> [std::collections::BTreeSet<(String, String)>; 3] {
+    use std::collections::{BTreeSet, HashMap};
+    fn nest(cs: &Value, parent: Option<&str>, out: &mut BTreeSet<(String, String)>) {
+        for c in cs.as_array().into_iter().flatten() {
+            let name = c["name"].as_str().unwrap_or_default();
+            if let Some(p) = parent {
+                out.insert((p.to_string(), name.to_string()));
+            }
+            nest(&c["components"], Some(name), out);
+        }
+    }
+    let mut cdx = BTreeSet::new();
+    nest(&run.cdx["components"], None, &mut cdx);
+    let names2: HashMap<&str, &str> = run.spdx["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["SPDXID"].as_str()?, p["name"].as_str()?)))
+        .collect();
+    let spdx = run.spdx["relationships"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|r| r["relationshipType"] == "CONTAINS")
+        .filter_map(|r| Some((names2.get(r["spdxElementId"].as_str()?)?.to_string(), names2.get(r["relatedSpdxElement"].as_str()?)?.to_string())))
+        .collect();
+    let graph = run.spdx3["@graph"].as_array().unwrap();
+    let names3: HashMap<&str, &str> = graph
+        .iter()
+        .filter(|e| e["type"] == "software_Package")
+        .filter_map(|e| Some((e["spdxId"].as_str()?, e["name"].as_str()?)))
+        .collect();
+    let mut spdx3 = BTreeSet::new();
+    for e in graph.iter().filter(|e| e["type"] == "Relationship" && e["relationshipType"] == "contains") {
+        let Some(from) = names3.get(e["from"].as_str().unwrap_or_default()) else { continue };
+        for t in e["to"].as_array().into_iter().flatten() {
+            if let Some(to) = t.as_str().and_then(|t| names3.get(t)) {
+                spdx3.insert((from.to_string(), to.to_string()));
+            }
+        }
+    }
+    [cdx, spdx, spdx3]
+}
+
+/// Spec 1709 gave a listed static library spec 1705's edge to its package;
+/// since spec 1714 (FR-018) the package contains it instead.
 #[test]
-fn s1709_us2_a_listed_static_library_depends_on_its_package() {
+fn s1709_us2_a_listed_static_library_is_contained_in_its_package() {
     let (_d, root) = tree(archives_tree);
     let run = scan(&root);
-    let want = ("libwaybill-fixture-listed.a".to_string(), "waybillfixturep".to_string());
-    for (i, e) in edges(&run).iter().enumerate() {
-        assert!(e.contains(&want), "format {i}: {e:?}");
+    let want = ("waybillfixturep".to_string(), "libwaybill-fixture-listed.a".to_string());
+    for (i, (c, e)) in containment(&run).iter().zip(edges(&run).iter()).enumerate() {
+        assert!(c.contains(&want), "format {i}: {c:?}");
+        assert!(!e.contains(&(want.1.clone(), want.0.clone())), "format {i}: the edge is gone");
+        assert!(!c.iter().any(|(_, b)| b == "libwaybill-fixture-unlisted.a"), "format {i}: the unlisted one has no owner");
         assert!(!e.iter().any(|(a, _)| a == "libwaybill-fixture-unlisted.a"), "format {i}: the unlisted one has no edge");
     }
 }

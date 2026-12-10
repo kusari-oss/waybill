@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"file-package-edges\\\":{\\\"added\\\":3,\\\"ambiguous\\\":0},\\\"package-config\\\":{\\\"attached\\\":0,\\\"locations\\\":5,\\\"no-package-version\\\":0,\\\"not-shipped\\\":1,\\\"owned-by-os-package\\\":0,\\\"read\\\":1,\\\"unresolved-location\\\":1,\\\"versionless\\\":3},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"file-package-containment\\\":{\\\"added\\\":3,\\\"ambiguous\\\":0},\\\"package-config\\\":{\\\"attached\\\":0,\\\"locations\\\":5,\\\"no-package-version\\\":0,\\\"not-shipped\\\":1,\\\"owned-by-os-package\\\":0,\\\"read\\\":1,\\\"unresolved-location\\\":1,\\\"versionless\\\":3},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -374,34 +374,24 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-G45VTMPFUO5MXUP2",
+      "relatedSpdxElement": "SPDXRef-Package-I2UXTNVO43ZL4BTT",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-G45VTMPFUO5MXUP2",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-I2UXTNVO43ZL4BTT"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-V4PK6WGZX6XCYMZH",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-I2UXTNVO43ZL4BTT"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-X3IEWOLJNDKF6HX2",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-I2UXTNVO43ZL4BTT",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-G45VTMPFUO5MXUP2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-I2UXTNVO43ZL4BTT",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-V4PK6WGZX6XCYMZH"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-I2UXTNVO43ZL4BTT",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-X3IEWOLJNDKF6HX2"
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-I2UXTNVO43ZL4BTT"
     }
   ],
   "spdxVersion": "SPDX-2.3"

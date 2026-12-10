@@ -93,15 +93,16 @@ a post-pass over the combined relationship list to:
 After the binary scan, `scan_path` joins what the installed-library reader
 found (pkg-config and CMake version records) to the binaries, in this order:
 
-1. **File → package edges** (`installed_lib::resolve::add_file_package_edges`,
-   #1894). A file component depends on every package that attributes it
-   (an exported target, or a record matching the file's name or link name)
-   when they all state one version. `hip` and `hip-lang` both export
-   `libamdhip64` at one version, so the file depends on both. Packages that
-   state different versions contradict each other, so the file gets no edge
-   (C225 `file-package-edges.ambiguous`). It runs after spec 1645's and
-   1685's reconciliations, which can rewrite a record's PURL. Every existing
-   edge stays, so a binary reaches the package through the file.
+1. **File owners** (`installed_lib::resolve::file_package_owners`, #1894,
+   spec 1714). The packages that attribute a file component (an exported
+   target, a record matching the file's name or link name, or a `.pc`
+   file's `-l` name) own it when they all state one version. `hip` and
+   `hip-lang` both export `libamdhip64` at one version, so both own it.
+   Packages that state different versions contradict each other, so the
+   file has no owner (C225 `file-package-containment.ambiguous`). It runs
+   after spec 1645's and 1685's reconciliations, which can rewrite a
+   record's PURL. Until spec 1714 the file got a `dependsOn` edge to each
+   owner; the owners now contain it (step 4).
 2. **Bundled trees** (`join_bundled`, #1820). A bundled tree (spec 1534) beside
    an installed record of the same name joins it only when the record lists
    the binary the tree is compiled into. The tree is then the package's own
@@ -123,8 +124,15 @@ found (pkg-config and CMake version records) to the binaries, in this order:
      binaries no record lists are attributed to it (C225
      `embedded-paths.submodule`).
    - **Renamed libraries:** a renamed `librocm_sysdeps_<x>` no record lists
-     depends on a versionless upstream component named from TheRock's own
+     is owned by a versionless upstream component named from TheRock's own
      records (`SYSDEPS_NAMES`, 23 rows measured in the pinned SDK).
+4. **Containment** (`installed_lib::contain::contain_listed`, spec 1714), after
+   pip ownership (`binary::owned::attach`, spec 1536). Each binary its owners
+   name is contained in them (`parent_purl`): the components that list it in
+   C227, and the owners step 1 chose. CycloneDX nests it, SPDX says
+   `CONTAINS`/`contains`, and reachability follows (spec 1541), so an owned
+   binary is not `unowned-binary`. With several owners it is copied under
+   each (spec 1536's rule). A binary already contained keeps its container.
 
 The scope passes then run in `scan_cmd`: the CI and test-scope passes, then
 `scope_propagation::inherit_nested_scope` (#1893). A component nested in a

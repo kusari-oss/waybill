@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":3,\\\"read\\\":3},\\\"embedded-paths\\\":{\\\"attributed\\\":0,\\\"header-only\\\":0,\\\"no-versioned-match\\\":1,\\\"read\\\":2,\\\"shared\\\":0,\\\"submodule\\\":1,\\\"toolchain-only\\\":0,\\\"with-paths\\\":2},\\\"file-package-edges\\\":{\\\"added\\\":3,\\\"ambiguous\\\":0},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":3,\\\"read\\\":3},\\\"embedded-paths\\\":{\\\"attributed\\\":0,\\\"header-only\\\":0,\\\"no-versioned-match\\\":1,\\\"read\\\":2,\\\"shared\\\":0,\\\"submodule\\\":1,\\\"toolchain-only\\\":0,\\\"with-paths\\\":2},\\\"file-package-containment\\\":{\\\"added\\\":3,\\\"ambiguous\\\":0},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -813,17 +813,12 @@
       "spdxElementId": "SPDXRef-DOCUMENT"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-4X2K4GXFR6TZBUKP",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
-    },
-    {
       "relatedSpdxElement": "SPDXRef-Package-5POR2P665P6NP3PG",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-6SEJCBZNW35IEMT3",
+      "relatedSpdxElement": "SPDXRef-Package-EKVQFTTW463ORADI",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
@@ -833,24 +828,19 @@
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-J7BIMIP3X3R3DZAF",
+      "relatedSpdxElement": "SPDXRef-Package-IJPQHMSW4PJL4DCD",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-W6FXF5WK3WNKMDFB",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-DocumentRoot-<masked>"
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-526C7FDNJZMXP5LE"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-IJPQHMSW4PJL4DCD",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-4X2K4GXFR6TZBUKP"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Package-U4NOSQH2L32QQMKW",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-6SEJCBZNW35IEMT3"
+      "relatedSpdxElement": "SPDXRef-Package-J7BIMIP3X3R3DZAF",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-EKVQFTTW463ORADI"
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-526C7FDNJZMXP5LE",
@@ -863,9 +853,14 @@
       "spdxElementId": "SPDXRef-Package-G7JMMGKXGFU2QPGP"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-EKVQFTTW463ORADI",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-J7BIMIP3X3R3DZAF"
+      "relatedSpdxElement": "SPDXRef-Package-4X2K4GXFR6TZBUKP",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-IJPQHMSW4PJL4DCD"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-6SEJCBZNW35IEMT3",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-U4NOSQH2L32QQMKW"
     }
   ],
   "spdxVersion": "SPDX-2.3"

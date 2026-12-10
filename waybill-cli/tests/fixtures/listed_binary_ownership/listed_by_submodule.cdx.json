@@ -2,72 +2,6 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:generic/libwaybill-fixture-mono.so.1?file-sha256=c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "lib/libwaybill-fixture-mono.so.1"
-          }
-        ]
-      },
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d"
-        },
-        {
-          "alg": "SHA-512",
-          "content": "7eb58c3cf7307fe63c8f4e396c1528575485a01f50d7ed4b129cf4673654de2098dce1962f340ae6a7e7d36aeb97a0aebf25dd0b1233a45dd40a12696c1ed952"
-        }
-      ],
-      "name": "libwaybill-fixture-mono.so.1",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"lib/libwaybill-fixture-mono.so.1\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "analyzed"
-        },
-        {
-          "name": "waybill:binary-class",
-          "value": "elf"
-        },
-        {
-          "name": "waybill:binary-stripped",
-          "value": "false"
-        },
-        {
-          "name": "waybill:linkage-kind",
-          "value": "dynamic"
-        },
-        {
-          "name": "waybill:binary-packed",
-          "value": "none"
-        },
-        {
-          "name": "waybill:orphan-reason",
-          "value": "unowned-binary"
-        }
-      ],
-      "purl": "pkg:generic/libwaybill-fixture-mono.so.1?file-sha256=c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d",
-      "type": "library"
-    },
-    {
       "bom-ref": "pkg:github/rocm/therock@1111111111111111111111111111111111111111",
       "evidence": {
         "identity": [
@@ -118,6 +52,70 @@
     },
     {
       "bom-ref": "pkg:github/waybill-fixture/waybill-fixture-mono@3333333333333333333333333333333333333333",
+      "components": [
+        {
+          "bom-ref": "pkg:generic/libwaybill-fixture-mono.so.1?file-sha256=c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d#pkg:github/waybill-fixture/waybill-fixture-mono@3333333333333333333333333333333333333333",
+          "evidence": {
+            "identity": [
+              {
+                "confidence": 0.85,
+                "field": "purl",
+                "methods": [
+                  {
+                    "confidence": 0.85,
+                    "technique": "manifest-analysis"
+                  }
+                ]
+              }
+            ],
+            "occurrences": [
+              {
+                "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+                "location": "lib/libwaybill-fixture-mono.so.1"
+              }
+            ]
+          },
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d"
+            },
+            {
+              "alg": "SHA-512",
+              "content": "7eb58c3cf7307fe63c8f4e396c1528575485a01f50d7ed4b129cf4673654de2098dce1962f340ae6a7e7d36aeb97a0aebf25dd0b1233a45dd40a12696c1ed952"
+            }
+          ],
+          "name": "libwaybill-fixture-mono.so.1",
+          "properties": [
+            {
+              "name": "waybill:source-files",
+              "value": "[\"lib/libwaybill-fixture-mono.so.1\"]"
+            },
+            {
+              "name": "waybill:sbom-tier",
+              "value": "analyzed"
+            },
+            {
+              "name": "waybill:binary-class",
+              "value": "elf"
+            },
+            {
+              "name": "waybill:binary-stripped",
+              "value": "false"
+            },
+            {
+              "name": "waybill:linkage-kind",
+              "value": "dynamic"
+            },
+            {
+              "name": "waybill:binary-packed",
+              "value": "none"
+            }
+          ],
+          "purl": "pkg:generic/libwaybill-fixture-mono.so.1?file-sha256=c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d",
+          "type": "library"
+        }
+      ],
       "evidence": {
         "identity": [
           {
@@ -216,7 +214,7 @@
   "dependencies": [
     {
       "dependsOn": [],
-      "ref": "pkg:generic/libwaybill-fixture-mono.so.1?file-sha256=c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d"
+      "ref": "pkg:generic/libwaybill-fixture-mono.so.1?file-sha256=c153c4f991fd952d56d4802b118e81841f9d68ba6af1cd46a31f6ac24f6e365d#pkg:github/waybill-fixture/waybill-fixture-mono@3333333333333333333333333333333333333333"
     },
     {
       "dependsOn": [
@@ -350,7 +348,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic"
+        "value": "transitive-edges-unresolvable: generic"
       },
       {
         "name": "waybill:workspaces-detected",

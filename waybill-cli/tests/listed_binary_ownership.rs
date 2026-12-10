@@ -378,6 +378,10 @@ fn scan(root: &Path, extra: &[&str]) -> Run {
         .unwrap();
     let stderr = String::from_utf8_lossy(&o.stderr).to_string();
     let written = files.iter().all(|f| f.is_file());
+    // T012: every tree's three documents agree (`sbom parity-check`).
+    if written {
+        common::parity::assert_parity(out.path());
+    }
     let read = |p: &PathBuf| -> Value {
         if p.is_file() { serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap() } else { Value::Null }
     };
@@ -499,4 +503,206 @@ fn s1714_sysdeps_paths_tree() {
 #[test]
 fn s1714_no_inputs_tree_is_unchanged() {
     compare("no_inputs", no_inputs_tree, &[]);
+}
+
+// ---------------------------------------------------------------------
+// Views
+// ---------------------------------------------------------------------
+
+fn prop<'a>(c: &'a Value, name: &str) -> Option<&'a str> {
+    c["properties"].as_array()?.iter().find(|p| p["name"] == name)?["value"].as_str()
+}
+
+/// Every CycloneDX component with its container's name (`None` at the top).
+fn cdx_all(run: &Run) -> Vec<(Option<String>, &Value)> {
+    fn walk<'a>(cs: &'a Value, parent: Option<String>, out: &mut Vec<(Option<String>, &'a Value)>) {
+        for c in cs.as_array().into_iter().flatten() {
+            out.push((parent.clone(), c));
+            walk(&c["components"], c["name"].as_str().map(str::to_string), out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(&run.cdx["components"], None, &mut out);
+    out
+}
+
+/// The containers of every CycloneDX copy of `name` (`None` = top level).
+fn cdx_containers(run: &Run, name: &str) -> Vec<Option<String>> {
+    let mut v: Vec<Option<String>> = cdx_all(run).into_iter().filter(|(_, c)| c["name"] == name).map(|(p, _)| p).collect();
+    v.sort();
+    v
+}
+
+fn cdx_reason(run: &Run, name: &str) -> Vec<Option<String>> {
+    cdx_all(run).into_iter().filter(|(_, c)| c["name"] == name).map(|(_, c)| prop(c, "waybill:orphan-reason").map(str::to_string)).collect()
+}
+
+/// CycloneDX `dependsOn` edges by name.
+fn cdx_edges(run: &Run) -> Vec<(String, String)> {
+    let by_ref: std::collections::HashMap<String, String> = cdx_all(run)
+        .into_iter()
+        .map(|(_, c)| (c["bom-ref"].as_str().unwrap().to_string(), c["name"].as_str().unwrap().to_string()))
+        .chain(std::iter::once((
+            run.cdx["metadata"]["component"]["bom-ref"].as_str().unwrap().to_string(),
+            run.cdx["metadata"]["component"]["name"].as_str().unwrap().to_string(),
+        )))
+        .collect();
+    let mut out = Vec::new();
+    for d in run.cdx["dependencies"].as_array().into_iter().flatten() {
+        let from = by_ref.get(d["ref"].as_str().unwrap()).cloned().unwrap_or_default();
+        for t in d["dependsOn"].as_array().into_iter().flatten() {
+            out.push((from.clone(), by_ref.get(t.as_str().unwrap()).cloned().unwrap_or_else(|| format!("?{t}"))));
+        }
+    }
+    out.sort();
+    out
+}
+
+/// SPDX 2.3 relationships of `kind`, by package name.
+fn spdx_rel(run: &Run, kind: &str) -> Vec<(String, String)> {
+    let names: std::collections::HashMap<&str, &str> = run.spdx["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["SPDXID"].as_str().unwrap(), p["name"].as_str().unwrap()))
+        .collect();
+    let mut v: Vec<(String, String)> = run.spdx["relationships"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|r| r["relationshipType"] == kind)
+        .filter_map(|r| {
+            Some((
+                names.get(r["spdxElementId"].as_str()?)?.to_string(),
+                names.get(r["relatedSpdxElement"].as_str()?)?.to_string(),
+            ))
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// SPDX 3 relationships of `kind`, by package name.
+fn spdx3_rel(run: &Run, kind: &str) -> Vec<(String, String)> {
+    let graph = run.spdx3["@graph"].as_array().unwrap();
+    let names: std::collections::HashMap<&str, &str> = graph
+        .iter()
+        .filter(|e| e["type"] == "software_Package")
+        .map(|e| (e["spdxId"].as_str().unwrap(), e["name"].as_str().unwrap()))
+        .collect();
+    let mut v = Vec::new();
+    for r in graph.iter().filter(|e| e["type"] == "Relationship" && e["relationshipType"] == kind) {
+        let Some(from) = r["from"].as_str().and_then(|f| names.get(f)) else { continue };
+        for t in r["to"].as_array().into_iter().flatten() {
+            if let Some(to) = t.as_str().and_then(|t| names.get(t)) {
+                v.push((from.to_string(), to.to_string()));
+            }
+        }
+    }
+    v.sort();
+    v
+}
+
+fn pair(a: &str, b: &str) -> (String, String) {
+    (a.to_string(), b.to_string())
+}
+
+fn c225(run: &Run) -> Value {
+    let v = run.cdx["metadata"]["properties"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "waybill:installed-library-coverage")
+        .map(|p| p["value"].as_str().unwrap().to_string())
+        .unwrap_or_else(|| "null".into());
+    serde_json::from_str(&v).unwrap()
+}
+
+/// The root's outgoing dependency edges, by name, in each format (the
+/// cross-format topology check; `sbom parity-check` compares annotations).
+fn root_edges(run: &Run) -> [Vec<String>; 3] {
+    let root = run.cdx["metadata"]["component"]["name"].as_str().unwrap().to_string();
+    let pick = |v: Vec<(String, String)>| -> Vec<String> {
+        let mut t: Vec<String> = v.into_iter().filter(|(f, _)| *f == root).map(|(_, t)| t).collect();
+        t.sort();
+        t
+    };
+    [pick(cdx_edges(run)), pick(spdx_rel(run, "DEPENDS_ON")), pick(spdx3_rel(run, "dependsOn"))]
+}
+
+// ---------------------------------------------------------------------
+// US1 (T012)
+// ---------------------------------------------------------------------
+
+/// Scenarios 1, 3, 5, 6 and 7, and the edges into and out of nested binaries.
+#[test]
+fn s1714_us1_owners_contain_their_binaries() {
+    let (_d, root) = tree(listed_by_record_tree);
+    let run = scan(&root, &[]);
+    let pkg = "waybill-fixture-pkg";
+    let exp = "waybill-fixture-exp";
+    // Scenario 1 (C227) and 6 (exported target, FR-018), in three formats.
+    for (bin, owner) in [("waybill-fixture-pkg-tool", pkg), ("libwaybill-fixture-pkgcore.so.1", pkg), ("libwaybill-fixture-expimpl.so.2", exp)] {
+        assert_eq!(cdx_containers(&run, bin), [Some(owner.to_string())], "{bin}: CycloneDX nests it under {owner}");
+        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(owner, bin)), "{bin}: SPDX 2.3 CONTAINS");
+        assert!(spdx3_rel(&run, "contains").contains(&pair(owner, bin)), "{bin}: SPDX 3 contains");
+        // Its records are unreachable here, as 24 of 31 listers are on the
+        // SDK, so the binary is an orphan only because its owner is.
+        assert_eq!(cdx_reason(&run, bin), [Some("contained-in-orphan".to_string())], "{bin} (FR-017)");
+    }
+    // FR-018: no file -> package edge remains.
+    for edges in [cdx_edges(&run), spdx_rel(&run, "DEPENDS_ON"), spdx3_rel(&run, "dependsOn")] {
+        assert!(!edges.contains(&pair("libwaybill-fixture-expimpl.so.2", exp)), "{edges:?}");
+    }
+    // The program's link edge reaches the now-nested library in every format.
+    let link = pair("waybill-fixture-pkg-tool", "libwaybill-fixture-pkgcore.so.1");
+    assert!(cdx_edges(&run).contains(&link), "CycloneDX resolves the nested bom-ref");
+    assert!(spdx_rel(&run, "DEPENDS_ON").contains(&link));
+    assert!(spdx3_rel(&run, "dependsOn").contains(&link));
+    // Scenario 7: two records of different versions; scenario 3: no evidence.
+    assert_eq!(cdx_containers(&run, "libwaybill-fixture-both.so.1"), [None]);
+    assert_eq!(cdx_reason(&run, "libwaybill-fixture-both.so.1"), [Some("unowned-binary".to_string())]);
+    assert_eq!(cdx_reason(&run, "waybill-fixture-stray"), [Some("unowned-binary".to_string())]);
+    assert_eq!(c225(&run)["file-package-containment"], serde_json::json!({"added": 1, "ambiguous": 1}));
+    assert!(c225(&run).get("file-package-edges").is_none());
+    let [a, b, c] = root_edges(&run);
+    assert!(a == b && b == c, "root edges agree across formats: {a:?} {b:?} {c:?}");
+}
+
+/// Scenario 2: a submodule contains the binary it lists; the submodule is
+/// reachable, so the binary is too.
+#[test]
+fn s1714_us1_a_submodule_contains_its_binary() {
+    let (_d, root) = tree(listed_by_submodule_tree);
+    let run = scan(&root, &[]);
+    let bin = "libwaybill-fixture-mono.so.1";
+    assert_eq!(cdx_containers(&run, bin), [Some("waybill-fixture-mono".to_string())]);
+    assert!(spdx_rel(&run, "CONTAINS").contains(&pair("waybill-fixture-mono", bin)));
+    assert!(spdx3_rel(&run, "contains").contains(&pair("waybill-fixture-mono", bin)));
+    assert_eq!(cdx_reason(&run, bin), [None], "reachable through its submodule");
+}
+
+/// Two listers: a copy under each in CycloneDX, one SPDX package that each
+/// contains. Under `tests/`, it keeps `test-data-binary`.
+#[test]
+fn s1714_us1_two_listers_one_copy_each() {
+    let (_d, root) = tree(listed_twice_tree);
+    let run = scan(&root, &[]);
+    let bin = "waybill-fixture-abtst";
+    assert_eq!(cdx_containers(&run, bin), [Some("waybill-fixture-a".to_string()), Some("waybill-fixture-b".to_string())]);
+    for owner in ["waybill-fixture-a", "waybill-fixture-b"] {
+        assert!(spdx_rel(&run, "CONTAINS").contains(&pair(owner, bin)), "{owner}");
+        assert!(spdx3_rel(&run, "contains").contains(&pair(owner, bin)), "{owner}");
+    }
+    assert_eq!(run.spdx["packages"].as_array().unwrap().iter().filter(|p| p["name"] == bin).count(), 1, "one SPDX package");
+    assert!(cdx_reason(&run, bin).iter().all(|r| r.as_deref() == Some("test-data-binary")), "{:?}", cdx_reason(&run, bin));
+}
+
+/// FR-017: a bundled tree inside an unlisted orphan binary.
+#[test]
+fn s1714_us1_a_tree_in_an_orphan_binary_is_contained_in_orphan() {
+    let (_d, root) = tree(listed_under_orphan_tree);
+    let run = scan(&root, &[]);
+    assert_eq!(cdx_reason(&run, "libwaybill-fixture-holder.so.1"), [Some("unowned-binary".to_string())]);
+    assert_eq!(cdx_reason(&run, "waybill-fixture-bt"), [Some("contained-in-orphan".to_string())]);
 }

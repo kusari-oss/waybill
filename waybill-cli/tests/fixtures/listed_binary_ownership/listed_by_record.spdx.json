@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":4,\\\"read\\\":4},\\\"embedded-paths\\\":{\\\"attributed\\\":2,\\\"header-only\\\":0,\\\"no-versioned-match\\\":0,\\\"read\\\":3,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":2},\\\"exported-targets\\\":{\\\"attached\\\":3,\\\"locations\\\":3,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":6,\\\"unresolved-location\\\":0},\\\"file-package-edges\\\":{\\\"added\\\":1,\\\"ambiguous\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:installed-library-coverage\",\"value\":\"{\\\"cmake-version\\\":{\\\"emitted\\\":4,\\\"read\\\":4},\\\"embedded-paths\\\":{\\\"attributed\\\":2,\\\"header-only\\\":0,\\\"no-versioned-match\\\":0,\\\"read\\\":3,\\\"shared\\\":0,\\\"toolchain-only\\\":0,\\\"with-paths\\\":2},\\\"exported-targets\\\":{\\\"attached\\\":3,\\\"locations\\\":3,\\\"no-package-version\\\":0,\\\"not-shipped\\\":0,\\\"owned-by-os-package\\\":0,\\\"read\\\":6,\\\"unresolved-location\\\":0},\\\"file-package-containment\\\":{\\\"added\\\":1,\\\"ambiguous\\\":1},\\\"pkg-config\\\":{\\\"emitted\\\":0,\\\"read\\\":0},\\\"skipped\\\":{\\\"computed-version\\\":0,\\\"malformed\\\":0,\\\"no-version\\\":0,\\\"owned-by-os-package\\\":0,\\\"unrecognised-location\\\":0,\\\"unresolved-version\\\":0},\\\"unresolved-requires\\\":0,\\\"version-disagreements\\\":0}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -232,7 +232,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -315,7 +315,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -578,7 +578,7 @@
           "annotationDate": "<masked>",
           "annotationType": "OTHER",
           "annotator": "Tool: waybill-<masked>",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}"
         }
       ],
       "checksums": [
@@ -872,6 +872,16 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Package-B4HATQNYL3VUF67U",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-FHYJUWYKMWSJLWQV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-KSTZ76JUOCT5D5KI",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-FHYJUWYKMWSJLWQV"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Package-B4HATQNYL3VUF67U",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Package-KSTZ76JUOCT5D5KI"
     },
@@ -881,9 +891,9 @@
       "spdxElementId": "SPDXRef-Package-SOSMBWGENGYKFSQ6"
     },
     {
-      "relatedSpdxElement": "SPDXRef-Package-XM2ICFEZJLDRRAQJ",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Package-Z52BFLVAYXZBG7VH"
+      "relatedSpdxElement": "SPDXRef-Package-Z52BFLVAYXZBG7VH",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Package-XM2ICFEZJLDRRAQJ"
     }
   ],
   "spdxVersion": "SPDX-2.3"

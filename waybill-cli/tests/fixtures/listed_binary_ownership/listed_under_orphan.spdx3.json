@@ -273,7 +273,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-AE6UH5SV7YAKPNBH",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"unowned-binary\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:orphan-reason\",\"value\":\"contained-in-orphan\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-IG32NLPYD3ZOJN3Z",
       "type": "Annotation"
     },
