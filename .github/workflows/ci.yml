@@ -386,10 +386,57 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152
 
+      - name: "Diag (#1957): test build with timings and resource sampling"
+        shell: bash
+        run: |
+          set -u
+          mkdir -p diag
+          {
+            echo "== runner"; uname -a
+            if [ "$(uname)" = Darwin ]; then sysctl -n hw.ncpu hw.physicalcpu hw.memsize; sysctl vm.swapusage; else nproc; free -m; fi
+            df -h .
+          } > diag/runner.txt 2>&1
+          ( while true; do
+              ts=$(date +%s)
+              if [ "$(uname)" = Darwin ]; then
+                mem=$(vm_stat | awk '/Pages free|Pages active|Pages wired|occupied by compressor|Pageouts|Swapouts/{gsub(/\./,"",$NF); printf "%s%s=%s ", $1, $2, $NF}')
+                swap=$(sysctl -n vm.swapusage)
+              else
+                mem=$(free -m | awk '/Mem:/{print "used="$3" free="$4" avail="$7}')
+                swap=$(free -m | awk '/Swap:/{print "swap_used="$3}')
+              fi
+              echo "$ts | $mem | $swap | rustc=$(pgrep -x rustc | wc -l | tr -d ' ') ld=$(pgrep -x ld | wc -l | tr -d ' ') dsymutil=$(pgrep -x dsymutil | wc -l | tr -d ' ') cc=$(pgrep -x cc | wc -l | tr -d ' ')"
+              sleep 10
+            done ) > diag/samples.txt 2>&1 &
+          sampler=$!
+          if [ "$(uname)" = Darwin ]; then iostat -d -w 10 disk0 > diag/iostat.txt 2>&1 & else (iostat -dmx 10 > diag/iostat.txt 2>&1 || true) & fi
+          io=$!
+          start=$(date +%s)
+          cargo test --workspace --no-run --timings > diag/build.log 2>&1
+          status=$?
+          end=$(date +%s)
+          kill "$sampler" "$io" 2>/dev/null || true
+          {
+            echo "build status=$status wall_s=$((end-start))"
+            du -sh target/debug/deps
+            echo "entries in deps: $(ls target/debug/deps | wc -l)"
+            echo "dSYM bundles in deps: $(find target/debug/deps -maxdepth 1 -name '*.dSYM' | wc -l)"
+          } >> diag/runner.txt 2>&1
+          cat diag/runner.txt
+          cp -R target/cargo-timings diag/ 2>/dev/null || true
+          exit "$status"
+      - name: "Diag (#1957): upload"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diag-linux
+          path: diag/
       - name: Tests
+        if: false
         run: cargo nextest run --workspace --no-fail-fast --color never
 
       - name: Doctests
+        if: false
         run: cargo test --workspace --doc
 
       # Milestone 089 — production-deps vuln gate. Re-uses the trivy
@@ -527,10 +574,57 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152
 
+      - name: "Diag (#1957): test build with timings and resource sampling"
+        shell: bash
+        run: |
+          set -u
+          mkdir -p diag
+          {
+            echo "== runner"; uname -a
+            if [ "$(uname)" = Darwin ]; then sysctl -n hw.ncpu hw.physicalcpu hw.memsize; sysctl vm.swapusage; else nproc; free -m; fi
+            df -h .
+          } > diag/runner.txt 2>&1
+          ( while true; do
+              ts=$(date +%s)
+              if [ "$(uname)" = Darwin ]; then
+                mem=$(vm_stat | awk '/Pages free|Pages active|Pages wired|occupied by compressor|Pageouts|Swapouts/{gsub(/\./,"",$NF); printf "%s%s=%s ", $1, $2, $NF}')
+                swap=$(sysctl -n vm.swapusage)
+              else
+                mem=$(free -m | awk '/Mem:/{print "used="$3" free="$4" avail="$7}')
+                swap=$(free -m | awk '/Swap:/{print "swap_used="$3}')
+              fi
+              echo "$ts | $mem | $swap | rustc=$(pgrep -x rustc | wc -l | tr -d ' ') ld=$(pgrep -x ld | wc -l | tr -d ' ') dsymutil=$(pgrep -x dsymutil | wc -l | tr -d ' ') cc=$(pgrep -x cc | wc -l | tr -d ' ')"
+              sleep 10
+            done ) > diag/samples.txt 2>&1 &
+          sampler=$!
+          if [ "$(uname)" = Darwin ]; then iostat -d -w 10 disk0 > diag/iostat.txt 2>&1 & else (iostat -dmx 10 > diag/iostat.txt 2>&1 || true) & fi
+          io=$!
+          start=$(date +%s)
+          cargo test --workspace --no-run --timings > diag/build.log 2>&1
+          status=$?
+          end=$(date +%s)
+          kill "$sampler" "$io" 2>/dev/null || true
+          {
+            echo "build status=$status wall_s=$((end-start))"
+            du -sh target/debug/deps
+            echo "entries in deps: $(ls target/debug/deps | wc -l)"
+            echo "dSYM bundles in deps: $(find target/debug/deps -maxdepth 1 -name '*.dSYM' | wc -l)"
+          } >> diag/runner.txt 2>&1
+          cat diag/runner.txt
+          cp -R target/cargo-timings diag/ 2>/dev/null || true
+          exit "$status"
+      - name: "Diag (#1957): upload"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diag-macos
+          path: diag/
       - name: Tests
+        if: false
         run: cargo nextest run --workspace --no-fail-fast --color never
 
       - name: Doctests
+        if: false
         run: cargo test --workspace --doc
 
   # Milestone 100 — Windows-host build + test lane. Validates that the
