@@ -29,9 +29,6 @@ use sigstore::crypto::SigningScheme;
 
 
 #[allow(unused_imports)]
-
-
-
 use crate::common;
 use common::bin;
 fn minimal_statement() -> InTotoStatement {

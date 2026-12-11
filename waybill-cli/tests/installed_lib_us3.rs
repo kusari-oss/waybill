@@ -5,7 +5,6 @@
 #![allow(clippy::unwrap_used)]
 
 #[allow(unused_imports)]
-
 use crate::common;
 
 use common::installed_lib::{component, components, elf_shared_lib, prop, scan, source_files, write};

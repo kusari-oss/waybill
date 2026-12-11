@@ -32,7 +32,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[allow(unused_imports)]
-
 use crate::common;
 use common::normalize::{apply_fake_home_env, normalize_cdx_for_golden};
 use common::git_fixture::GitFixture;

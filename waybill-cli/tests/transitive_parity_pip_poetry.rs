@@ -5,7 +5,6 @@
 //! per research §2 (poetry's own pyproject.toml + poetry.lock).
 
 #[allow(unused_imports)]
-
 use crate::transitive_parity_common;
 
 use std::path::PathBuf;

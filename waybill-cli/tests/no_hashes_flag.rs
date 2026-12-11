@@ -15,7 +15,6 @@
 //! be checked independently.
 
 #[allow(unused_imports)]
-
 use crate::common;
 
 use std::process::Command;

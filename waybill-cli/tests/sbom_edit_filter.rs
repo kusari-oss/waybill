@@ -2,7 +2,6 @@
 //! `tests/fixtures/sbom_edit/` scan outputs and one public-corpus golden.
 
 #[allow(unused_imports)]
-
 use crate::common;
 #[allow(unused_imports)]
 use crate::sbom_edit_support;

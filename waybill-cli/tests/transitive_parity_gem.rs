@@ -6,7 +6,6 @@
 //! rubocop on the macOS dev box.
 
 #[allow(unused_imports)]
-
 use crate::transitive_parity_common;
 
 use std::path::PathBuf;

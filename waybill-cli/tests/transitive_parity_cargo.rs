@@ -9,7 +9,6 @@
 //! are missing unless `WAYBILL_REQUIRE_TRANSITIVE_PARITY=1` is set.
 
 #[allow(unused_imports)]
-
 use crate::transitive_parity_common;
 
 use std::path::PathBuf;

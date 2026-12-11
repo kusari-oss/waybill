@@ -35,7 +35,6 @@ use std::path::PathBuf;
 use std::process::Command;
 
 #[allow(unused_imports)]
-
 use crate::common;
 
 use common::normalize::{

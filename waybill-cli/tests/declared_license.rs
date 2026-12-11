@@ -16,7 +16,6 @@
 //! first-class scenario rather than an afterthought.
 
 #[allow(unused_imports)]
-
 use crate::common;
 
 use std::path::Path;

@@ -3,7 +3,6 @@
 //! SC-005).
 
 #[allow(unused_imports)]
-
 use crate::common;
 #[allow(unused_imports)]
 use crate::sbom_edit_support;

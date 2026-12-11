@@ -3,7 +3,6 @@
 //! including C194 (`waybill:derivation`, by projection).
 
 #[allow(unused_imports)]
-
 use crate::common;
 #[allow(unused_imports)]
 use crate::sbom_edit_support;

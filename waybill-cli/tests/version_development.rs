@@ -5,7 +5,6 @@
 #![allow(clippy::unwrap_used)]
 
 #[allow(unused_imports)]
-
 use crate::common;
 
 #[path = "../build_version.rs"]

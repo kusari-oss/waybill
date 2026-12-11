@@ -22,8 +22,6 @@ use waybill::parity::{catalog, extractors};
 
 
 #[allow(unused_imports)]
-
-
 use crate::common;
 use common::normalize::apply_fake_home_env;
 use common::{case_fixture_path, workspace_root, EcosystemCase, CASES};

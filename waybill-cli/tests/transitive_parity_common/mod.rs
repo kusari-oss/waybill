@@ -26,9 +26,7 @@ use std::process::Command;
 // Reuse the same fake-home env helper that all other integration
 // tests use (CDX/SPDX regression, holistic parity, etc.) for
 // cross-test consistency on subprocess env setup.
-#[path = "../common/normalize.rs"]
-mod fake_home_normalize;
-pub use fake_home_normalize::apply_fake_home_env;
+pub use crate::common::normalize::apply_fake_home_env;
 
 /// A directed dependency edge between two PURL-identified components.
 /// Cross-tool comparison key.

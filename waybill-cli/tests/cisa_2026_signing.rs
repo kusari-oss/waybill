@@ -24,7 +24,6 @@ use sigstore::crypto::{Signature as SigstoreSig, SigningScheme};
 use waybill_common::attestation::envelope::{canonical_json_bytes, dsse_pae};
 
 #[allow(unused_imports)]
-
 use crate::common;
 use common::{bin, workspace_root};
 

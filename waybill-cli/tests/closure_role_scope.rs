@@ -49,7 +49,6 @@ use std::process::Command;
 use serde_json::Value;
 
 #[allow(unused_imports)]
-
 use crate::common;
 
 /// The revision the fixture `flake.lock` pins.

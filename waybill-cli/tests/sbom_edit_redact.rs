@@ -3,7 +3,6 @@
 //! ones the fixture README lists.
 
 #[allow(unused_imports)]
-
 use crate::common;
 #[allow(unused_imports)]
 use crate::sbom_edit_support;

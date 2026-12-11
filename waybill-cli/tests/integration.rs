@@ -1,13 +1,8 @@
 // #1953 prototype root: generated, measurement only.
-#[allow(dead_code, unused_imports, unused_macros)]
 mod common;
-#[allow(dead_code, unused_imports, unused_macros)]
 mod corpus_harness_195;
-#[allow(dead_code, unused_imports, unused_macros)]
 mod transitive_parity_common;
-#[allow(dead_code, unused_imports, unused_macros)]
 mod sbom_edit_support;
-#[allow(dead_code, unused_imports, unused_macros)]
 mod cmake_bt_harness;
 mod airgapped_fingerprint_roundtrip;
 mod alpm_arch_baseline;

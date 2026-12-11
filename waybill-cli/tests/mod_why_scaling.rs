@@ -18,7 +18,6 @@ use std::path::PathBuf;
 use std::process::Command;
 
 #[allow(unused_imports)]
-
 use crate::common;
 
 /// Absolute path to the m771 synthetic fixture. Uses `CARGO_MANIFEST_DIR`

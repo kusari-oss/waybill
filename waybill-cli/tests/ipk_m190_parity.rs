@@ -21,7 +21,6 @@ use flate2::Compression;
 use serde_json::Value;
 
 #[allow(unused_imports)]
-
 use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;

@@ -6,7 +6,6 @@
 //! commit its own lockfile.
 
 #[allow(unused_imports)]
-
 use crate::transitive_parity_common;
 
 use std::path::PathBuf;

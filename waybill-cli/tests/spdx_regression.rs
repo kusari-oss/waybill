@@ -25,7 +25,6 @@ use std::path::PathBuf;
 use std::process::Command;
 
 #[allow(unused_imports)]
-
 use crate::common;
 use common::normalize::{apply_fake_home_env, apply_placeholder_version, normalize_spdx23_for_golden};
 use common::{case_fixture_path, workspace_root, EcosystemCase, CASES};

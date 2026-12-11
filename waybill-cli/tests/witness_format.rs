@@ -26,9 +26,6 @@ use sigstore::crypto::SigningScheme;
 
 
 #[allow(unused_imports)]
-
-
-
 use crate::common;
 use common::bin;
 fn sample_witness_statement() -> WitnessStatement {

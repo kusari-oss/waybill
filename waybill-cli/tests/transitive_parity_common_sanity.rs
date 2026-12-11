@@ -7,7 +7,6 @@
 //! fixtures or external tools.
 
 #[allow(unused_imports)]
-
 use crate::transitive_parity_common;
 
 #[cfg(test)]

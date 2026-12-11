@@ -25,7 +25,6 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 #[allow(unused_imports)]
-
 use crate::common;
 use common::synthetic_image::build_benchmark_fixture;
 

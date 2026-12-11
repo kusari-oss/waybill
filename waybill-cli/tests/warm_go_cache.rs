@@ -19,7 +19,6 @@ use std::process::Command;
 use std::time::Instant;
 
 #[allow(unused_imports)]
-
 use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;

@@ -40,7 +40,6 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 #[allow(unused_imports)]
-
 use crate::common;
 use common::bin;
 use common::normalize::{
