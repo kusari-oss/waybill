@@ -32,7 +32,7 @@ Two changes, in this order.
 - **Project type:** CLI (the waybill binary).
 - **Performance goals:** SC-006, within noise on the ROCm SDK. Nothing is removed or added at run time, so no change is predicted.
 - **Constraints:** byte-identical documents outside R7. `scan_cmd::execute` changes only by hoisting the `FlagState` construction and passing it on.
-- **Scale:** 13 passes, 1 point, 1 new place and state, 17 new `Resource` variants, 1 new status, and 2 struct fields (`ScanRequest.flags`, `CatalogContext.flags`) across 3 and 19 construction sites.
+- **Scale:** 13 passes, 1 point, 1 new place and state, 18 new `Resource` variants, 1 new status, and 2 struct fields (`ScanRequest.flags`, `CatalogContext.flags`) across 3 and 19 construction sites.
 
 ## Constitution Check
 

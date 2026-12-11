@@ -139,6 +139,7 @@ This holds only after US1. Without it, `lost-claimer-no-binary-scan-all` would g
   - **Prediction for the splice:** some test of spec 1531's tier-keeping fails.
   - **Prediction for the archives:** no committed tree shows it. If so, a test is built in which a record lists an archive's path, which `contain-listed` would contain if the archive entries joined first.
   - **The archives are measured at two earlier positions:** right after `binary-join` (joined with the binary entries, as the spec 1683 comment describes the alternative), and just before `contain-listed`.
+  - *Measured (T016, `order_deps.md`):* the splice prediction held. The archive prediction **failed for the first position**: this spec's archive tree shows it (C225 counts the archive as a binary read), so no extra tree was built. The second position changes nothing.
 
 ## R9. Test trees
 

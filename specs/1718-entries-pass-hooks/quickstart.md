@@ -6,7 +6,7 @@ All commands run from the repository root, with no `+toolchain`.
 
 ```sh
 cargo nextest run -p waybill --test joined_entry_passes --test cataloger_reachability --color never
-cargo nextest run -p waybill --lib joined_entry_passes catalog:: --color never
+cargo nextest run -p waybill --color never -E 'kind(bin) & test(/joined_entry_passes|catalog::/)'   # unit tests live in the binary's test target
 ```
 
 To regenerate `tests/joined_entry_passes.rs`'s baselines: `WAYBILL_UPDATE_JOINED_ENTRY_PASSES=1`. Do this only at the base commit, or for a change that was predicted.
@@ -14,10 +14,10 @@ To regenerate `tests/joined_entry_passes.rs`'s baselines: `WAYBILL_UPDATE_JOINED
 ## The measurements
 
 ```sh
-python3 -I -B specs/1718-entries-pass-hooks/measurements/swaps.py        # 12 adjacent swaps, one suite each
-python3 -I -B specs/1718-entries-pass-hooks/measurements/order_deps.py   # splice → append; archives before contain-listed
-python3 -I -B specs/1718-entries-pass-hooks/measurements/mutate.py       # SC-005
-bash specs/1718-entries-pass-hooks/measurements/timing.sh <scratch> <release-dir> <out>  # SC-006, alternating rounds
+python3 -I -B specs/1718-entries-pass-hooks/measurements/swaps.py        # 12 adjacent swaps, whole workspace each (run once; see swaps.md)
+python3 -I -B specs/1718-entries-pass-hooks/measurements/mutate.py o1 o2a o2b   # the two order dependencies (T016)
+python3 -I -B specs/1718-entries-pass-hooks/measurements/mutate.py       # SC-005, on a targeted subset; survivors rerun on the workspace
+bash specs/1718-entries-pass-hooks/measurements/timing.sh <scratch> <release-dir> <out> <sdk-dir>  # SC-006, alternating rounds
 ```
 
 Each script restores what it edits by copy and checks it byte for byte. Never `git checkout` a file under test. Nothing else may build while a suite or a timing round runs.

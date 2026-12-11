@@ -48,7 +48,7 @@ Its fields are unchanged. It is built once, in `scan_cmd::execute`, and travels 
 | `archives` | `Archives` | `ArchiveFindings`, its components taken | no; `binary-join` |
 | `archive_entries` | `ArchiveEntries` | `Vec<PackageDbEntry>` | no; `binary-join` |
 | `installed_tree` | `InstalledTree` | as `test_scope::Inputs.installed_tree` | no; `binary-join` |
-| `binary_test_inputs_skipped` | (part of `InstalledTree`'s write) | as today | no; `binary-join` |
+| `binary_test_inputs_skipped` | `BinaryTestInputsSkipped` | as today; also a `ScanResult` field the archive descent reads | no; `binary-join` |
 | `installed_lib_coverage` | `InstalledLibCoverage` | `Option<…Coverage>` | no; `installed-lib-resolve` |
 | `file_attributions` | `FileAttributions` | as `resolved.file_attributions` | no; `installed-lib-resolve` |
 | `test_declarations` | `TestDeclarations` | as `resolved.tests` | no; `installed-lib-resolve` |
@@ -61,7 +61,7 @@ Its fields are unchanged. It is built once, in `scan_cmd::execute`, and travels 
 - An empty `Present` behaves exactly as `NotProduced` would, so `read_all`'s types do not change. This differs from spec 1717, which made `pants_go`'s value an `Option` because `enrich` had to tell the two apart to stop its walk.
 - On `Unavailable` the pass uses the empty value (R4).
 
-**New `Resource` variants:** `BinaryTier`, `InstalledLibRecords`, `LicenceFiles`, `OsClaims`, `LicenceCoverage`, `BinaryStart`, `EmbeddedFindings`, `OwnedBinaries`, `Archives`, `ArchiveEntries`, `InstalledTree`, `InstalledLibCoverage`, `FileAttributions`, `TestDeclarations`, `FileOwners`, `TherockSysdepsOwners`, `PythonOwnedCoverage`. `Entries`, `Root` and `ScanMode` are shared with the other places.
+**New `Resource` variants (18; the plan said 17 before `BinaryTestInputsSkipped` was given its own, analyze finding L1):** `BinaryTier`, `InstalledLibRecords`, `LicenceFiles`, `OsClaims`, `LicenceCoverage`, `BinaryStart`, `EmbeddedFindings`, `OwnedBinaries`, `Archives`, `ArchiveEntries`, `InstalledTree`, `BinaryTestInputsSkipped`, `InstalledLibCoverage`, `FileAttributions`, `TestDeclarations`, `FileOwners`, `TherockSysdepsOwners`, `PythonOwnedCoverage`. `Entries`, `Root` and `ScanMode` are shared with the other places.
 
 ## `FixedPoint::BinaryJoin`
 

@@ -114,7 +114,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - forced by data (admission refuses the swap, so every scan panics);
   - changes no document;
   - a dependency, pinned by a test in `joined_entry_passes.rs` that runs the base order and, as its control, the swapped order on a built state.
-- [x] T016 [US2] Write `specs/1718-entries-pass-hooks/measurements/order_deps.py` and `order_deps.md` (FR-008):
+- [x] T016 [US2] Write `specs/1718-entries-pass-hooks/measurements/order_deps.py` and `order_deps.md` (FR-008). *(As built: the three cases are ids `o1`, `o2a`, `o2b` of `mutate.py`, run on the targeted subset; `order_deps.md` records them.)*
   - **(a) splice → append:** records go after the binary entries;
   - **(b1) archives with the binary entries:** `archive-entries` moved to right after `binary-join`;
   - **(b2) archives before containment:** `archive-entries` moved to just before `contain-listed`;
@@ -140,9 +140,9 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   Each survivor is explained as equivalent, recorded as unexercised with its reason, or gets a tree in `tests/joined_entry_passes.rs` and a test.
 - [x] T018 [P] In `docs/reference/sbom-format-mapping.md`'s C255 row, add one sentence naming the three entries-stage passes that can record an input, and saying that a cataloger an operator flag keeps out records nothing.
 - [ ] T019 Dispatch `public-corpus.yml` on the branch and confirm the regenerated corpus files are identical (0 predicted). The result goes in the PR description, not in a commit.
-- [ ] T020 SDK timing (SC-006). Write `specs/1718-entries-pass-hooks/measurements/timing.sh`: bash, with arrays; 3 rounds; the order alternating; each line naming the binary that ran. Time `waybill-base-1718` against `waybill-after-1718` with nothing building, and write the result to `measurements/sdk-after.md`. Predicted: within noise.
-- [ ] T021 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
-- [ ] T022 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line.
+- [x] T020 SDK timing (SC-006). Write `specs/1718-entries-pass-hooks/measurements/timing.sh`: bash, with arrays; 3 rounds; the order alternating; each line naming the binary that ran. Time `waybill-base-1718` against `waybill-after-1718` with nothing building, and write the result to `measurements/sdk-after.md`. Predicted: within noise.
+- [x] T021 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
+- [x] T022 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line.
 - [ ] T023 Open the PR (`Refs #1483`): predictions against results, the swap and order-dependency findings, mutations, timing, the corpus result, and the attribution line. After the land: sync main, delete the branch, and comment on #1483 (part 2b done; part 3 next).
 
 ## Dependencies
