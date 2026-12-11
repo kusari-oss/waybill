@@ -23,7 +23,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"}]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"ipk_file\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"pass:binary-join\\\",\\\"input\\\":\\\"binary\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"pass:licence-attach\\\",\\\"input\\\":\\\"licence_files\\\",\\\"reason\\\":\\\"input-deselected\\\"}]\"}"
     },
     {
       "annotationDate": "<masked>",

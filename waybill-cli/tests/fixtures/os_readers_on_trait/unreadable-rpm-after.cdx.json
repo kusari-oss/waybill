@@ -56,7 +56,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"binary\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"go_binary\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"licence_files\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"maven\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"rpm\",\"file\":\"var/lib/rpm/rpmdb.sqlite\",\"reason\":\"unreadable-input\"}]"
+        "value": "[{\"cataloger\":\"binary\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"go_binary\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"licence_files\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"maven\",\"input\":\"rpm\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"pass:binary-join\",\"input\":\"binary\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"pass:licence-attach\",\"input\":\"licence_files\",\"reason\":\"input-unavailable\"},{\"cataloger\":\"rpm\",\"file\":\"var/lib/rpm/rpmdb.sqlite\",\"reason\":\"unreadable-input\"}]"
       },
       {
         "name": "waybill:trace-integrity-ring-buffer-overflows",
@@ -80,7 +80,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "cataloger-failed: rpm; cataloger-input-unavailable: binary, go_binary, licence_files, maven"
+        "value": "cataloger-failed: rpm; cataloger-input-unavailable: binary, go_binary, licence_files, maven, pass:binary-join, pass:licence-attach"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

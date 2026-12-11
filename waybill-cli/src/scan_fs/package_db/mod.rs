@@ -425,13 +425,6 @@ pub struct DbScanResult {
     /// Empty unless the cataloger list holds the binary tier (a scan's
     /// does; `read_all`'s default list does not) and it ran.
     pub(crate) binary_tier: crate::scan_fs::binary::TierResult,
-    /// Milestone 665: the active `--no-binary-scan` mode for this scan,
-    /// echoed back from the CLI layer so the emitter can add a
-    /// document-scope `waybill:binary-scan-suppressed=<mode>` annotation
-    /// in every output format. `None` when the flag was absent — the
-    /// annotation is elided per FR-003 (byte-identity default path).
-    #[allow(dead_code)] // consumed by T024 (emitter wire-up in scan_fs/mod.rs + generate/*)
-    pub no_binary_scan_mode: Option<crate::cli::scan_cmd::BinaryScanMode>,
 }
 
 /// Non-fatal scan-time diagnostics accumulated during `read_all`. Drives
@@ -1735,7 +1728,7 @@ fn read_all_with(
         include_declared_deps: _,
         scan_target_name: _,
         exclude_set,
-        no_binary_scan,
+        flags: _,
         gradle: _,
         offline: _,
         include_vendored: _,
@@ -1840,7 +1833,6 @@ fn read_all_with(
         rootfs,
         exclude_set,
         &mut diagnostics,
-        no_binary_scan,
     )?;
 
     // Spec 1696: the entries of the five OS-package readers that ran
@@ -2323,10 +2315,6 @@ fn read_all_with(
         licence_files,
         homebrew_licences,
         binary_tier,
-        // Milestone 665: echo the operator's binary-scan suppression
-        // mode back to the caller so the emitter can attach the
-        // document-scope annotation. `None` when the flag was absent.
-        no_binary_scan_mode: no_binary_scan,
     })
 }
 
@@ -2406,8 +2394,6 @@ struct SharedPilotOutput {
 fn build_pilot_registry(
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
     catalogers: &[&dyn crate::scan_fs::catalog::Cataloger],
-    skip_go_binary: bool,
-    skip_binary_tier: bool,
 ) -> Result<
     (
         crate::scan_fs::walk_registry::ReaderRegistry,
@@ -2568,12 +2554,12 @@ fn build_pilot_registry(
     if let Some(r) = pinned(ReaderId::YOCTO_LAYERS).and_then(|reg| register("yocto_layers", reg)) {
         builder = builder.register(r);
     }
-    // Milestone 665 T009 (contract C1): skip go_binary registration
-    // when the operator set `--no-binary-scan=go` (CLI or env). An
-    // unregistered cataloger is not run, so one gate at the
-    // registration site suffices to eliminate the ~2.4s BuildInfo
-    // probing cost.
-    if !skip_go_binary {
+    // Milestone 665 T009 (contract C1): go_binary is not registered under
+    // `--no-binary-scan=go` or `=all`. An unregistered cataloger is not
+    // run, so one gate at the registration site removes the ~2.4s
+    // BuildInfo probing cost. Spec 1718: the flag's meaning is
+    // `FlagState::keeps_out`, the one definition.
+    if ctx.flags.keeps_out(ReaderId::GO_BINARY).is_none() {
         if let Some(r) = pinned(ReaderId::GO_BINARY).and_then(|reg| register("go_binary", reg)) {
             builder = builder.register(r);
         }
@@ -2596,7 +2582,10 @@ fn build_pilot_registry(
         if PINNED_CATALOGERS.contains(&id) {
             continue;
         }
-        if skip_binary_tier && id == ReaderId::BINARY_TIER {
+        // Spec 1699, 1718: a cataloger a flag keeps out (the binary tier
+        // under `--no-binary-scan=all`) is not registered; the dispatcher
+        // gives it `KeptOut`.
+        if ctx.flags.kept_out_by(*cataloger).is_some() {
             continue;
         }
         if ctx.deselected.contains(&id) {
@@ -2681,29 +2670,10 @@ fn run_shared_walker_pilot(
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
     diagnostics: &mut ScanDiagnostics,
-    no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
 ) -> Result<SharedPilotOutput, crate::scan_fs::catalog::CatalogError> {
-    // Milestone 665 T009: registration-gate flags derived from
-    // `--no-binary-scan=<MODE>`. Per contract C1, the go_binary reader
-    // is skipped when mode = Go; `finalize()` downstream is a no-op on
-    // an empty candidate-path list, so the gate at the pilot's
-    // registration site suffices. Issue #775: `mode = All` implies
-    // `mode = Go` (the go_binary reader is a proper subset of the
-    // binary-scan tier that `All` suppresses); gate skips go_binary
-    // for both Go AND All.
-    let skip_go_binary = matches!(
-        no_binary_scan,
-        Some(crate::cli::scan_cmd::BinaryScanMode::Go)
-            | Some(crate::cli::scan_cmd::BinaryScanMode::All),
-    );
     use crate::scan_fs::walk_registry::{
         ReaderId, SharedWalker,
     };
-    // Spec 1699: `--no-binary-scan=all` switches the binary tier off. Like
-    // go_binary under either mode, it is then not registered: it does not
-    // run, returns nothing, and is not recorded as having run without an
-    // input.
-    let skip_binary_tier = matches!(no_binary_scan, Some(crate::cli::scan_cmd::BinaryScanMode::All));
 
     // Spec 1693: a cataloger whose producer is not listed before it is not
     // run, and is recorded.
@@ -2712,12 +2682,7 @@ fn run_shared_walker_pilot(
         catalogers.iter().map(|c| c.id()).filter(|id| admitted.iter().all(|a| a.id() != *id)).collect();
     let catalogers: &[&dyn crate::scan_fs::catalog::Cataloger] = &admitted;
 
-    let registry = build_pilot_registry(
-        ctx,
-        catalogers,
-        skip_go_binary,
-        skip_binary_tier,
-    );
+    let registry = build_pilot_registry(ctx, catalogers);
     let (registry, registration_failures) = match registry {
         Ok(r) => r,
         Err(err) => {
@@ -2982,7 +2947,7 @@ mod tests {
             include_declared_deps: true,
             scan_target_name: None,
             exclude_set: &Default::default(),
-            no_binary_scan: None,
+            flags: crate::scan_fs::catalog::selection::FlagState::DEFAULT,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
             include_vendored: false,
@@ -3046,7 +3011,7 @@ Architecture: arm64
             include_declared_deps: true,
             scan_target_name: None,
             exclude_set: &Default::default(),
-            no_binary_scan: None,
+            flags: crate::scan_fs::catalog::selection::FlagState::DEFAULT,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
             include_vendored: false,
@@ -3145,7 +3110,7 @@ o:waybill-fixture-ssl
             include_declared_deps: true,
             scan_target_name: None,
             exclude_set: &Default::default(),
-            no_binary_scan: None,
+            flags: crate::scan_fs::catalog::selection::FlagState::DEFAULT,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
             include_vendored: false,
@@ -3224,7 +3189,7 @@ A:x86_64
             include_declared_deps: true,
             scan_target_name: None,
             exclude_set: &Default::default(),
-            no_binary_scan: None,
+            flags: crate::scan_fs::catalog::selection::FlagState::DEFAULT,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
             include_vendored: false,
@@ -4287,7 +4252,7 @@ mod catalog_tests {
             include_declared_deps: false,
             scan_target_name: None,
             exclude_set,
-            no_binary_scan: None,
+            flags: crate::scan_fs::catalog::selection::FlagState::DEFAULT,
             gradle: &gradle::OPTIONS_OFF,
             offline: false,
             include_vendored: false,
@@ -4403,7 +4368,7 @@ mod catalog_tests {
         // `--no-binary-scan=all`: the tier is not registered and returns
         // nothing.
         let all = crate::scan_fs::catalog::CatalogContext {
-            no_binary_scan: Some(crate::cli::scan_cmd::BinaryScanMode::All),
+            flags: crate::scan_fs::catalog::selection::FlagState::new(Some(crate::cli::scan_cmd::BinaryScanMode::All), false, false, false),
             ..ctx
         };
         let r = read_all_with(&all, &with_synthetic(&tier), &facts).unwrap();
@@ -4543,7 +4508,7 @@ mod catalog_tests {
         assert_eq!(got.len(), 3, "{got:?}");
 
         // The scan does not run go_binary: nothing is recorded for it.
-        let no_go = CatalogContext { no_binary_scan: Some(crate::cli::scan_cmd::BinaryScanMode::Go), ..ctx };
+        let no_go = CatalogContext { flags: crate::scan_fs::catalog::selection::FlagState::new(Some(crate::cli::scan_cmd::BinaryScanMode::Go), false, false, false), ..ctx };
         let got = records(&read_all_with(&no_go, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap());
         assert!(!got.iter().any(|(c, ..)| *c == "go_binary"), "{got:?}");
         assert!(got.contains(&("maven", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
@@ -4766,12 +4731,7 @@ mod catalog_tests {
         let dir = tempfile::tempdir().unwrap();
         let exclude = exclude_path::ExclusionSet::default();
         let ctx = ctx(dir.path(), &exclude, false);
-        let registry = build_pilot_registry(
-            &ctx,
-            BUILTIN_CATALOGERS,
-            false,
-            false,
-        )
+        let registry = build_pilot_registry(&ctx, BUILTIN_CATALOGERS)
         .unwrap()
         .0;
         let ids = registry.reader_ids();
@@ -4781,13 +4741,7 @@ mod catalog_tests {
         // Control: a second cataloger with a built-in's identifier does not build.
         let twin = Synthetic::new(ReaderId::GEM, Behaviour::Entries);
         let list = with_synthetic(&twin);
-        assert!(build_pilot_registry(
-            &ctx,
-            &list,
-            false,
-            false,
-        )
-        .is_err());
+        assert!(build_pilot_registry(&ctx, &list).is_err());
     }
 
     /// The context's `include_dev` reaches a migrated reader (dart's

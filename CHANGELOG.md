@@ -20,6 +20,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **The passes:** the 14 steps that edit components several catalogers produced, from the Go module-cache filter to the root anchors, are declared passes in their old order. A pass declares the catalogers whose output it reads, and C255 records a missing one by the rule catalogers follow, now one function shared by both.
   - **Order:** of the 13 adjacent pairs, only de-duplication before design/source reconciliation changes a document. A test pins it.
   - **Documents** are byte-identical on every committed baseline and the 84 corpus goldens, apart from the fix above. On the ROCm SDK, wall and user time are within noise (three alternating rounds).
+- **The outer function's entries stage runs through the pass interface too (#1483 item 5, part 2b; spec 1718).**
+  - **The passes:** the 13 steps from the binary tier's join to the conversion are declared passes in their old order: installed-library resolution, identity reconciliation, TheRock's join, ownership, containment, licences, the archives' entries. They run at a new place that holds the `BinaryJoin` fixed point.
+  - **Recording:** each cataloger's output enters the stage at one pass, which alone declares it: `pass:binary-join` (`binary`), `pass:installed-lib-resolve` (`installed-lib`), `pass:licence-attach` (`licence_files`). So a scan that loses or deselects a reader of claimed paths (dpkg, apk, alpm, opkg, rpm, ipk) now also records `pass:binary-join` and `pass:licence-attach` in C255. On a lost reader, their names are added to the `cataloger-input-unavailable` reason. The verdict is unchanged in every case.
+  - **A cataloger an operator flag keeps out is not a loss.** `go_binary` under `--no-binary-scan`, and the binary tier under `--no-binary-scan=all`, read as "not produced", and nothing reading them is recorded. The flag's meaning has one definition (`FlagState::kept_out_by`), replacing three separate checks.
+  - **Documents:** byte-identical on every committed baseline and the corpus goldens, except C255 and C105 on the 14 committed scans that lose or deselect such a reader. Those include the rpm format golden. On the ROCm SDK, wall and user time are within noise (three alternating rounds).
 
 ## [0.21.0] - 2026-12-10
 

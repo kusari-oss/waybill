@@ -569,6 +569,17 @@ fn s1703_deselecting_a_producer_records_its_consumers_without_alarm() {
             .map(|c| ((*c).to_string(), "input-deselected".to_string(), producer.to_string()))
             .collect();
         want.push((producer.to_string(), "deselected".to_string(), String::new()));
+        // Spec 1718: the entries-stage pass where each affected cataloger's
+        // output joins records it once (`binary`, `licence_files`), as does
+        // the one reading a deselected `installed-lib` itself.
+        for (cataloger, pass) in [("binary", "pass:binary-join"), ("licence_files", "pass:licence-attach")] {
+            if consumers.contains(&cataloger) {
+                want.push((pass.to_string(), "input-deselected".to_string(), cataloger.to_string()));
+            }
+        }
+        if producer == "installed-lib" {
+            want.push(("pass:installed-lib-resolve".to_string(), "input-deselected".to_string(), producer.to_string()));
+        }
         want.sort();
         assert_eq!(failures(&run), want, "{producer}");
         assert_eq!(completeness(&run), "partial", "{producer}: {}", reasons(&run));

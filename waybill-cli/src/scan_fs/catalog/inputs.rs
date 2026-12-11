@@ -83,6 +83,10 @@ pub(crate) enum CatalogerStatus {
     Deselected,
     /// Finalized, but without a deselected cataloger's output.
     DeselectedDegraded,
+    /// Not run because an operator flag keeps it out (spec 1718,
+    /// `FlagState::kept_out_by`). The operator asked for its absence, as
+    /// when nothing is dispatched: its consumers read "not produced".
+    KeptOut,
 }
 
 /// Whether a consumer can read a producer's output.
@@ -124,6 +128,7 @@ pub(crate) fn input_state(status: Option<CatalogerStatus>) -> (Availability, Inp
         Some(CatalogerStatus::DeselectedDegraded) => (Availability::Readable, InputRecord::Deselected),
         Some(CatalogerStatus::Lost) => (Availability::Unavailable, InputRecord::Unavailable),
         Some(CatalogerStatus::Deselected) => (Availability::Unavailable, InputRecord::Deselected),
+        Some(CatalogerStatus::KeptOut) => (Availability::Readable, InputRecord::Nothing),
     }
 }
 
@@ -252,6 +257,8 @@ mod tests {
             (Some(DeselectedDegraded), Readable, InputRecord::Deselected),
             (Some(Lost), Unavailable, InputRecord::Unavailable),
             (Some(Deselected), Unavailable, InputRecord::Deselected),
+            // Spec 1718: kept out by a flag, as if nothing were dispatched.
+            (Some(KeptOut), Readable, InputRecord::Nothing),
         ];
         for (status, availability, record) in table {
             assert_eq!(input_state(status), (availability, record), "{status:?}");
