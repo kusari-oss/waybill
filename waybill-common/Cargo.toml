@@ -15,7 +15,7 @@ chrono = { workspace = true, optional = true }
 packageurl = { version = "0.3", optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
-spdx = { version = "0.10", optional = true }
+spdx = { version = "0.13", optional = true }
 thiserror = { workspace = true, optional = true }
 # Feature 006 — base64 used by DSSE envelope serialization. Mirrors
 # waybill-cli/Cargo.toml:21; std gates the std-feature flag.

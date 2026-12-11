@@ -109,7 +109,7 @@ uuid = { version = "1", features = ["v4"] }
 # direct dep per Constitution Principle VI "no new runtime crates"
 # (already in the lockfile). Pinned to the same version waybill-common
 # uses to avoid lockfile fork.
-spdx = "0.10"
+spdx = "0.13"
 
 base64 = "0.22"
 # Milestone 010 — RFC 4648 base32 encoding for deterministic SPDX IDs
