@@ -344,6 +344,12 @@ pub struct DbScanResult {
     pub catalog_facts: Vec<(&'static str, &'static str, serde_json::Value)>,
     /// Spec 1692: catalogers whose results are not in the document.
     pub cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
+    /// Spec 1717: what became of each cataloger, for the passes after the
+    /// dispatch that read a cataloger's output.
+    pub cataloger_statuses: std::collections::BTreeMap<
+        crate::scan_fs::catalog::CatalogerId,
+        crate::scan_fs::catalog::inputs::CatalogerStatus,
+    >,
     pub entries: Vec<PackageDbEntry>,
     /// Absolute rootfs-joined paths claimed by at least one package-db
     /// reader. Each claim is inserted in raw form + parent-canonical
@@ -404,7 +410,7 @@ pub struct DbScanResult {
     /// walk. Empty when the pilot did not run (feature-off / early
     /// return path) — `enrich` falls back to
     /// `pants_common::discover_build_files` in that case.
-    pub pants_go_build_files: Vec<std::path::PathBuf>,
+    pub pants_go_build_files: Option<Vec<std::path::PathBuf>>,
     /// Spec 1531 (#1531): parsed `.pc` and CMake version-file records.
     /// Not entries yet: `scan_fs::scan_path` turns them into entries after
     /// the binary scan, when OS ownership and binaries are both known
@@ -1925,7 +1931,9 @@ fn read_all_with(
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PANTS_GO));
     // Spec 1694: the BUILD paths for `pants_go::enrich`, taken before the
     // catalog's remainder is closed.
-    let pants_go_build_files = shared_pilot.catalog.resolve(&pants_go::BUILD_FILES).unwrap_or_default();
+    // Spec 1717: `None` when `pants_go` did not return the fact (it did not
+    // run, or was lost); its status says which.
+    let pants_go_build_files = shared_pilot.catalog.resolve(&pants_go::BUILD_FILES);
 
     // Spec 1536 (#1567): `RECORD` claims name an owner rather than joining
     // `claimed`, so the binary scan still analyses what a wheel vendors.
@@ -2258,6 +2266,7 @@ fn read_all_with(
     // Spec 1689: catalogers with no pinned position land here, after
     // every existing reader and before the cross-reader passes.
     let cataloger_failures = shared_pilot.catalog.take_failures();
+    let cataloger_statuses = shared_pilot.catalog.take_statuses();
     let catalog_rest = shared_pilot.catalog.finish();
     out.extend(catalog_rest.entries);
 
@@ -2296,6 +2305,7 @@ fn read_all_with(
         catalog_relationships: catalog_rest.relationships,
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
         cataloger_failures,
+        cataloger_statuses,
         claimed_paths: claimed,
         #[cfg(unix)]
         claimed_inodes,

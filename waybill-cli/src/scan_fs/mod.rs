@@ -29,6 +29,7 @@ pub(crate) mod declared_attach;
 pub(crate) mod cmake_fetch_attach;
 pub(crate) mod cmake_link_attach;
 pub(crate) mod cmake_search_pair;
+pub(crate) mod component_passes;
 pub(crate) mod file_tier;
 pub mod root_access;
 pub(crate) mod library_identity;
@@ -56,8 +57,7 @@ use waybill_common::resolution::{
 };
 use waybill_common::types::hash::ContentHash;
 
-use crate::generate::cpe::synthesize_cpes;
-use crate::resolve::deduplicator::{canonicalize_source_files_by_purl, deduplicate};
+use crate::resolve::deduplicator::deduplicate;
 use crate::resolve::path_resolver::resolve_path_with_context;
 
 /// Confidence assigned to components discovered by a filesystem walk.
@@ -691,10 +691,15 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         Vec::new();
     // Spec 1692: catalogers whose results are not in the document.
     let mut cataloger_failures: Vec<catalog::failures::CatalogFailure> = Vec::new();
+    // Spec 1717: what became of each cataloger, for the component passes.
+    // Empty when nothing was dispatched (`--no-package-db`). Kept to this
+    // call: an opened archive member's scan runs its own passes on its own.
+    let mut cataloger_statuses: std::collections::BTreeMap<catalog::CatalogerId, catalog::inputs::CatalogerStatus> =
+        std::collections::BTreeMap::new();
     // Milestone 664 US2 T047: BUILD file list from the shared-walker
     // pilot, hoisted here so `pants_go::enrich` (called outside the
     // `if read_package_db` block below) can pick it up.
-    let mut pants_go_build_files: Vec<std::path::PathBuf> = Vec::new();
+    let mut pants_go_build_files: Option<Vec<std::path::PathBuf>> = None;
     let mut binary_test_inputs_skipped: Vec<std::path::PathBuf> = Vec::new();
     let mut archives = archive::ArchiveFindings::default();
     if read_package_db {
@@ -800,10 +805,11 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         scan_target_coord = scan_result.scan_target_coord.clone();
         divergence_records = scan_result.diagnostics.divergence_records.clone();
         cataloger_failures = scan_result.cataloger_failures.clone();
+        cataloger_statuses = std::mem::take(&mut scan_result.cataloger_statuses);
         // Milestone 664 US2 T047: capture the pilot-collected BUILD
         // file list before `scan_result.entries` is moved. Threaded to
         // `pants_go::enrich` below to skip the m226 double-walk.
-        pants_go_build_files = std::mem::take(&mut scan_result.pants_go_build_files);
+        pants_go_build_files = scan_result.pants_go_build_files.take();
         let mut db_entries = scan_result.entries;
         // Spec 1531 (#1531): resolved after the binary scan, below.
         let os_claimed_paths = scan_result.os_claimed_paths;
@@ -1752,196 +1758,39 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         }
     }
 
-    // Feature 008 US2 (G6): cache-ZIP-sourced Go components bypass
-    // G3/G4/G5 because those filters live in `package_db::read_all`
-    // and only touch `DbScanResult.entries`. The generic artifact
-    // walker above (lines 126-190) emits every file at
-    // `/go/pkg/mod/cache/download/<mod>/@v/<ver>.zip` as a
-    // `pkg:golang/<mod>@<ver>` analyzed-tier component via
-    // `path_resolver::resolve_go_path`. On polyglot-style images
-    // where `go mod tidy` populated the cache with test-scope
-    // transitives (testify / go-spew / go-difflib / yaml.v3), those
-    // transitives leak to `components[]` even though they aren't
-    // linked into the binary.
-    //
-    // When a Go binary's BuildInfo is ALSO on the same rootfs, it's
-    // authoritative for "what ships" (same rationale as G3). Drop
-    // cache-ZIP Go entries whose coord isn't confirmed by a non-cache
-    // analyzed-tier entry. Pure-scratch scans (cache present, no
-    // binary) retain all cache-ZIP entries — they're the only
-    // available signal there.
-    apply_go_cache_zip_filter(&mut components);
-
-    // Milestone 052/part-2: rewrite DependsOn relationship edges to
-    // the typed `RelationshipType::{DevDependsOn,BuildDependsOn,
-    // TestDependsOn}` variants based on the target component's
-    // `lifecycle_scope`. Each typed variant maps natively to SPDX 2.3
-    // `DEV/BUILD/TEST_DEPENDENCY_OF` (via `spdx/relationships.rs`'s
-    // existing mapper) and to SPDX 3 `lifecycleScope` parameter (via
-    // `spdx/v3_relationships.rs`'s emission). Runs after all other
-    // resolution + filtering steps so the target component's scope
-    // is final by the time edges are typed.
-    // Milestone 925 FR-007 — attach flake inputs to the project that builds
-    // with them. Must run BEFORE the scope rewrite below: it emits `DependsOn`
-    // edges which that pass then types as `BuildDependsOn` from the inputs'
-    // `LifecycleScope::Build`.
-    package_db::nix::attach_inputs_to_projects(&components, &mut relationships);
-
-    // Spec 1537 (#1566, #1538), research R3: a package a pip requirements
-    // file declares gets an edge from the project that declares it. It
-    // emits plain `DependsOn`; the scope rewrite below types it from the
-    // package's scope, so a `requirements-dev.txt` edge comes out optional
-    // (FR-010). `scan_cmd` re-runs that rewrite after scope propagation and
-    // types any edge still plain, so this order is conventional, not
-    // load-bearing (mutation M10, measurements/mutations.md). Packages
-    // declared at the scan root are anchored to the root at the end of this
-    // function, once dedup and reconciliation have settled their PURLs.
-    // Spec 1614 (research R7.2, R7.3, R9, R10): a CMake package search for
-    // an installed record, a git submodule or something the tree builds is
-    // not a second component. Before dedup, so each search is still one
-    // entry per call site.
-    let (search_pairings, search_rewrites) =
-        cmake_search_pair::pair(&mut components, &git_submodule_dirs, cmake_find_coverage.as_mut());
-    // Spec 1618 (research R10): the vendored signal only submodules give,
-    // and the verdict.
-    package_db::cmake::projects::mark_vendored(&mut components, &git_submodule_dirs, root);
-    {
-        let targeted_before = cmake_link_attach::depended_on(&components, &relationships);
-        let index = declared_attach::OwnerIndex::build(&components, &git_submodule_dirs, root, scan_mode);
-        let declared = declared_attach::attach(&components, &relationships, &index, root);
-        relationships.extend(declared.edges);
-        // Spec 1538 (research R6): a CMake fetch is a dependency of the
-        // project whose tree declares it, by the same owner rule.
-        let fetches = cmake_fetch_attach::attach(&components, &relationships, &index, root);
-        relationships.extend(fetches.edges);
-        // Spec 1653 US3 (FR-009): what a build's own units compiled against,
-        // from the same owner. Deduplicated against the edges above. Spec
-        // 1673 US1: targets the reader captured before pairing are rewritten
-        // to the components that absorbed them; one nothing absorbed is
-        // dropped and counted, never emitted dangling.
-        let compiled = cmake_fetch_attach::attach_compile(
-            &components,
-            &relationships,
-            &cmake_compile_edges,
-            &search_rewrites,
-            &index,
-            root,
-        );
-        relationships.extend(compiled.edges);
-        // C246 `compile-edges` is the edges compile evidence supports, known
-        // only once owners are resolved here (#1717 review): the reader's
-        // count was taken before self-edges and owner-less files were dropped.
-        if let Some(cov) = cmake_build_tree_coverage.as_mut() {
-            if let Ok(mut v) = serde_json::from_str::<serde_json::Value>(cov) {
-                v["compile-edges"] = serde_json::json!(compiled.supported);
-                v["compile-edges-dropped"] = serde_json::json!(compiled.dropped);
-                *cov = v.to_string();
-            }
-        }
-        // Spec 1543 (#1602): a vendored library linked by link directory
-        // is a dependency of the project that links it, the same way. Its
-        // scope is set here, before the rewrite below types the edge.
-        let links = cmake_link_attach::attach(&components, &relationships, &cmake_links, &index, root);
-        relationships.extend(links.attached.edges);
-        // Spec 1614: a paired search is a dependency of its project, and an
-        // installed record's scope combines its links and its searches.
-        let paired = cmake_search_pair::attach(&relationships, &search_pairings, &index, root);
-        relationships.extend(paired.edges);
-        // Spec 1618 (#1616) FR-006: every in-tree project is reached, through
-        // a search, what encloses it, or the root.
-        let enclosed = cmake_search_pair::enclose_projects(&components, &relationships, &paired.root_anchors, &index, root);
-        relationships.extend(enclosed.edges);
-        let scopes = cmake_search_pair::record_scopes(
-            &components,
-            &search_pairings,
-            &links.linked,
-            &links.conditional,
-            &targeted_before,
-        );
-        let mut link_conditional = links.conditional;
-        link_conditional.retain(|purl, _| !scopes.required.contains(purl));
-        cmake_link_attach::apply_scope(&mut components, &link_conditional);
-        cmake_search_pair::apply_scope(&mut components, &scopes);
-    }
-
-    apply_lifecycle_scope_to_edges(&components, &mut relationships);
-
-    let components = deduplicate(components);
-    // Milestone 191 (#560): design-tier / source-tier reconciliation.
-    // Runs immediately after dedup so downstream steps (graph-completeness,
-    // emission) see the collapsed component set. Rewrites any Relationship
-    // edges pointing at removed design-tier PURLs to target the surviving
-    // source-tier PURLs (FR-005). Silent no-op for scans with zero
-    // design-tier components (byte-identity guarantee for pre-m191 shapes).
-    let mut components =
-        crate::resolve::reconciler::reconcile_design_source_tiers(components, &mut relationships);
-
-    // Milestone 226: Pants Go enrichment. Walks BUILD files under
-    // scan root, extracts `go_binary` / `go_package` /
-    // `go_third_party_package` / `go_mod` declarations, and injects
-    // `waybill:pants-target` (C145 — broadened by m226 doc update)
-    // onto matching `pkg:golang/*` components. Placement rationale:
-    // AFTER m191 reconciler so the component set is stable (a design-
-    // tier duplicate m191 removed cannot orphan a would-be annotation);
-    // BEFORE m148 canonicalization is safe because m148 only mutates
-    // `evidence.source_file_paths`, not `extra_annotations` (verified
-    // per `resolve/deduplicator.rs::canonicalize_source_files_by_purl`).
-    // Zero fabrication (FR-012 / Principle IX) — enrichment only.
-    // Milestone 664 US2 T047: pass the shared-walker pilot's BUILD
-    // list to `enrich` so it doesn't re-walk the scan tree. Falls back
-    // to `pants_common::discover_build_files` when the list is empty
-    // (pilot didn't run OR truly no BUILD files present).
-    let precomputed_pants_go_builds = if pants_go_build_files.is_empty() {
-        None
-    } else {
-        Some(pants_go_build_files)
+    // Spec 1717 (#1483 item 5, part 2a): the components stage runs as
+    // declared passes (`component_passes`), in the order they were called.
+    let mut state = component_passes::ComponentPassState {
+        components,
+        relationships,
+        root: root.to_path_buf(),
+        scan_mode,
+        submodule_dirs: git_submodule_dirs,
+        cmake_links,
+        cmake_compile_edges,
+        cmake_find_coverage,
+        cmake_build_tree_coverage,
+        search_pairings: Vec::new(),
+        search_rewrites: Default::default(),
+        pants_go_build_files,
+        scan_target_coord,
+        root_anchors: Vec::new(),
+        non_runtime_root_anchors: Vec::new(),
+        statuses: cataloger_statuses,
     };
-    crate::scan_fs::package_db::pants_go::enrich(
-        root,
-        exclude_set,
-        &mut components,
-        precomputed_pants_go_builds,
-    );
-
-    // Milestone 148: cross-PURL canonicalization. Some ecosystems (Maven
-    // nested-coord case at scan_fs/package_db/maven.rs:3429-3457, Cargo
-    // workspace vendoring, Go vendored modules) intentionally retain
-    // multiple ResolvedComponent instances sharing the same Purl::as_str()
-    // value but differing in parent_purl — the CDX nested-components
-    // topology depends on this. Pre-148 each surviving entry carried its
-    // own single-path source_file_paths Vec, and per-emitter iteration-
-    // order differences produced cross-format divergence on the
-    // waybill:source-files annotation (51 polyglot-builder-image audit
-    // findings, 2026-06-28). The canonicalize pass writes the alphabetically-
-    // sorted union of all observed paths onto every same-PURL entry so
-    // every emitter sees the same Vec content and emits the same
-    // waybill:source-files value regardless of which entry the harness
-    // picks first. Idempotent; preserves all other fields including
-    // parent_purl topology. See specs/148-source-files-union/ for details.
-    canonicalize_source_files_by_purl(&mut components);
-    // Post-dedup CPE synthesis — runs on the merged set so a component
-    // that exists in both the filename pass and the dpkg pass gets one
-    // set of CPEs (attached to the single winning entry) instead of two.
-    for c in components.iter_mut() {
-        c.cpes = synthesize_cpes(c);
-    }
-
-    // Milestone 127 FR-012 — Maven dedup. When a Maven `pom.xml` reader
-    // emitted a main-module whose PURL matches the JAR walker's
-    // `scan_target_coord`, suppress the `scan_target_coord` synthesis
-    // before it reaches the metadata.component ladder. Keeps the FR-007
-    // warning surface clean for pure-Java repos.
-    let scan_target_coord =
-        maybe_suppress_scan_target_coord(&components, scan_target_coord);
-
-    // Milestone 127 FR-001 — tag every main-module-tagged component with
-    // `waybill:is-workspace-root: <bool>`. The signal feeds the
-    // `generate/root_selector.rs` ladder (FR-002, FR-003) at SBOM
-    // emission time. The key is internal-only — filtered out by
-    // `is_internal_emission_key` at every per-format
-    // `extra_annotations` iteration site so it never reaches
-    // serialized SBOM output.
-    tag_main_modules_with_workspace_root(&mut components, root);
+    let order = catalog::passes::admit(&component_passes::list())
+        .unwrap_or_else(|e| panic!("the built-in component passes are refused (a test guards this): {e}"));
+    catalog::passes::run_passes(&order, &mut state, &mut cataloger_failures);
+    let component_passes::ComponentPassState {
+        components,
+        relationships,
+        cmake_find_coverage,
+        cmake_build_tree_coverage,
+        scan_target_coord,
+        root_anchors: declared_root_anchors,
+        non_runtime_root_anchors: non_runtime_declared_anchors,
+        ..
+    } = state;
 
     // Milestone 218 (waybill#633): finalize the cross-ecosystem
     // report + emit the FR-013 INFO summary. Emission gated on the
@@ -1968,24 +1817,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             unresolved_declared_dep_count,
         );
     }
-    // Spec 1537 (research R4): requirements declared at the scan root, or
-    // with no owning project below it, are direct dependencies of whatever
-    // root each format chooses. Computed from the final components so a
-    // PURL the reconciler rewrote is not anchored under its old name.
-    let (declared_root_anchors, non_runtime_declared_anchors): (Vec<String>, Vec<String>) = {
-        let index = declared_attach::OwnerIndex::build(&components, &git_submodule_dirs, root, scan_mode);
-        let declared = declared_attach::attach(&components, &relationships, &index, root);
-        let non_runtime: Vec<String> =
-            declared.root_anchors.difference(&declared.runtime_root_anchors).cloned().collect();
-        let mut anchors = declared.root_anchors;
-        anchors.extend(cmake_fetch_attach::attach(&components, &relationships, &index, root).root_anchors);
-        anchors.extend(cmake_link_attach::attach(&components, &relationships, &cmake_links, &index, root).attached.root_anchors);
-        let searched = cmake_search_pair::attach(&relationships, &search_pairings, &index, root).root_anchors;
-        anchors.extend(cmake_search_pair::enclose_projects(&components, &relationships, &searched, &index, root).root_anchors);
-        anchors.extend(searched);
-        anchors.extend(workspace_root_anchors(&components, &relationships));
-        (anchors.into_iter().collect(), non_runtime)
-    };
     // Spec 1701: the catalogers that run on every scan, whether or not the
     // package readers ran (the Nix closure read). Here, after the readers,
     // so the closure's log lines follow theirs.

@@ -1,0 +1,2 @@
+waybill::cli::scan_cmd: root-component selected via heuristic; operator override recommended for deterministic identity selected=pkg:npm/waybill-fixture-app@1.0.0 losers=["pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown"] heuristic="repo-root-main-module" confidence=0.95 hint="pass --root-name and --root-purl-type to override"
+waybill::scan_fs::package_db: go-mod-why analysis skipped (no-toolchain): 'go' not found on PATH; build-inclusion falls back to unknown markers

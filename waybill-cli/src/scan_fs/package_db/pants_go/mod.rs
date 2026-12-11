@@ -27,7 +27,6 @@ use waybill_common::resolution::{LifecycleScope, ResolvedComponent};
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
 use super::exclude_path::ExclusionSet;
-use super::pants_common;
 use super::PackageDbEntry;
 
 // Milestone 664 US2 T047: shared-walker enrichment-only registration.
@@ -328,35 +327,33 @@ fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
 /// `scan_fs/mod.rs` at line ~1001 (post-m191, pre-m148). Runs on
 /// the already-reconciled component set.
 ///
-/// Milestone 664 US2 T047: the `precomputed_build_files` parameter
-/// carries BUILD paths already collected during the shared-walker
-/// pilot's descent. When `Some`, the enrichment reuses that set (no
-/// double-walk). When `None`, falls back to
-/// `pants_common::discover_build_files` for legacy call sites (tests,
-/// direct API consumers). This eliminates the previous
-/// pilot-plus-enrich double walk of the scan tree for Pants Go repos.
+/// Spec 1717 (#1889): the BUILD files are the `pants_go` cataloger's, read
+/// as an input. It never walks the tree for them: when `pants_go` was
+/// deselected, lost or did not run, the input is not there and nothing is
+/// annotated, so a scan never carries output of a cataloger it did not run.
 ///
 /// **Zero fabrication** (FR-012 / Principle IX): NEVER pushes new
 /// components; only mutates `extra_annotations` in place.
-pub fn enrich(
+pub(crate) fn enrich(
     scan_root: &Path,
-    exclude_set: &ExclusionSet,
     components: &mut [ResolvedComponent],
-    precomputed_build_files: Option<Vec<PathBuf>>,
+    build_files: &crate::scan_fs::catalog::inputs::Input<'_, Vec<PathBuf>>,
 ) {
-    let build_files = match precomputed_build_files {
-        Some(mut paths) => {
-            // Match legacy safe_walk-driven order: sorted ascending.
-            // pants_common::discover_build_files does not sort, but
-            // downstream (ownership_index::build_index + enrichment
-            // annotation) is order-invariant per m226 R3. Sort here
-            // defensively so the WARN emission order is stable across
-            // pilot vs legacy paths.
-            paths.sort();
-            paths
-        }
-        None => pants_common::discover_build_files(scan_root, exclude_set),
+    use crate::scan_fs::catalog::inputs::Input;
+    let mut build_files = match build_files {
+        Input::Present(files) => (*files).clone(),
+        Input::NotProduced | Input::Unavailable => return,
     };
+    // Sorted so the WARN emission order is stable (m226 R3: the ownership
+    // index and the annotation are order-invariant).
+    build_files.sort();
+    // Spec 1717 (FR-007, SC-004): where the BUILD files came from.
+    tracing::debug!(
+        target: "waybill::pants_go::enrich",
+        source = "cataloger",
+        found = build_files.len(),
+        "pants_go enrichment input",
+    );
     let pants_toml_present = scan_root.join("pants.toml").is_file();
     if build_files.is_empty() && !pants_toml_present {
         return;

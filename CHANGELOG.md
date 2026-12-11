@@ -7,6 +7,20 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Fixed
+
+- **A deselected `pants_go` no longer has its output re-created (#1889, spec 1717).**
+  - **Before:** with `--catalogers=-pants_go`, the Pants Go enrichment walked the tree itself for the BUILD files the deselected cataloger would have found, and added its `waybill:pants-target` annotations anyway (13 on `tests/fixtures/pants_go`), while C255 said `pants_go` was deselected.
+  - **Now:** it reads that cataloger's BUILD files as an input and never walks the tree. When `pants_go` is deselected or lost, nothing is annotated. C255 records the pass, `{"cataloger":"pass:pants-go-enrich","input":"pants_go","reason":"input-deselected"}` or `input-unavailable`, and the completeness verdict is unchanged.
+  - **The same walk is gone from other scans.** It ran on every scan where `pants_go` found no BUILD file, 14 of the 39 runs measured, taking 351 ms on the ROCm SDK. Under `--no-package-db`, no BUILD file is parsed any more.
+
+### Changed
+
+- **The scan's outer function runs its component passes through the pass interface (#1483 item 5, part 2a; spec 1717).**
+  - **The passes:** the 14 steps that edit components several catalogers produced, from the Go module-cache filter to the root anchors, are declared passes in their old order. A pass declares the catalogers whose output it reads, and C255 records a missing one by the rule catalogers follow, now one function shared by both.
+  - **Order:** of the 13 adjacent pairs, only de-duplication before design/source reconciliation changes a document. A test pins it.
+  - **Documents** are byte-identical on every committed baseline and the 84 corpus goldens, apart from the fix above. On the ROCm SDK, wall and user time are within noise (three alternating rounds).
+
 ## [0.21.0] - 2026-12-10
 
 A minor release. It adds the subcommand `waybill catalogers list`, the flags `--catalogers`, `--fail-on-lost-reader`, `--profile bsi-tr-03183` and `--cyclonedx-version`, and rows C255 to C264.

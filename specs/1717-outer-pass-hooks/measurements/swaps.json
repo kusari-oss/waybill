@@ -1,0 +1,106 @@
+{
+ "1-2 GO_CACHE_ZIP_FILTER / NIX_FLAKE_INPUTS": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 185.117s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "10-11 SOURCE_FILES_UNION / CPE_SYNTHESIS": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 194.371s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "11-12 CPE_SYNTHESIS / SCAN_TARGET_COORD": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 193.645s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "12-13 SCAN_TARGET_COORD / WORKSPACE_ROOT_TAG": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 196.627s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "13-14 WORKSPACE_ROOT_TAG / ROOT_ANCHORS": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 194.039s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "2-3 NIX_FLAKE_INPUTS / CMAKE_SEARCH_PAIR": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 180.129s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "3-4 CMAKE_SEARCH_PAIR / CMAKE_MARK_VENDORED": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 181.371s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "4-5 CMAKE_MARK_VENDORED / OWNER_EDGES": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 217.940s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "5-6 OWNER_EDGES / LIFECYCLE_SCOPE_EDGES": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 184.061s] 11054 tests run: 11053 passed (1 slow), 1 failed, 61 skipped"
+ },
+ "6-7 LIFECYCLE_SCOPE_EDGES / DEDUPLICATE": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 182.432s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "7-8 DEDUPLICATE / DESIGN_SOURCE_RECONCILE": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 179.744s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "8-9 DESIGN_SOURCE_RECONCILE / PANTS_GO_ENRICH": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 180.013s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ },
+ "9-10 PANTS_GO_ENRICH / SOURCE_FILES_UNION": {
+  "compiled": true,
+  "failed": [
+   "waybill::bin/waybill scan_fs::component_passes::tests::s1717_the_built_in_list_is_admitted_in_its_order"
+  ],
+  "n_failed": 1,
+  "summary": "Summary [ 191.296s] 11054 tests run: 11053 passed, 1 failed, 61 skipped"
+ }
+}

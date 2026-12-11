@@ -67,6 +67,66 @@ impl<'a> Inputs<'a> {
     }
 }
 
+/// What became of a cataloger by the end of its dispatch (spec 1717). The
+/// dispatcher keeps one per cataloger it was given; it is what a consumer's
+/// input, a cataloger's or a pass's, is decided from ([`input_state`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CatalogerStatus {
+    /// Finalized, and nothing it read was missing.
+    Ran,
+    /// Finalized, but without one of its inputs, or on a value produced so.
+    Degraded,
+    /// Its results are not in the document: refused, not registered, failed,
+    /// or it returned something it did not declare.
+    Lost,
+    /// The operator deselected it (spec 1703).
+    Deselected,
+    /// Finalized, but without a deselected cataloger's output.
+    DeselectedDegraded,
+}
+
+/// Whether a consumer can read a producer's output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Availability {
+    /// Present if the producer returned the fact, else not produced.
+    Readable,
+    Unavailable,
+}
+
+/// What the consumer's run is recorded with, in C255.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum InputRecord {
+    Nothing,
+    /// `input-unavailable`: the producer was lost, or degraded.
+    Unavailable,
+    /// `input-deselected`: the operator's choice, not a loss.
+    Deselected,
+}
+
+impl InputRecord {
+    pub(crate) fn reason(self) -> Option<Reason> {
+        match self {
+            InputRecord::Nothing => None,
+            InputRecord::Unavailable => Some(Reason::InputUnavailable),
+            InputRecord::Deselected => Some(Reason::InputDeselected),
+        }
+    }
+}
+
+/// The one input rule (spec 1717, `measurements/input-rule.md`): how a
+/// consumer finds a producer of `status`, and what it is recorded with. No
+/// status means nothing was dispatched (`--no-package-db`): not produced,
+/// and nothing recorded.
+pub(crate) fn input_state(status: Option<CatalogerStatus>) -> (Availability, InputRecord) {
+    match status {
+        None | Some(CatalogerStatus::Ran) => (Availability::Readable, InputRecord::Nothing),
+        Some(CatalogerStatus::Degraded) => (Availability::Readable, InputRecord::Unavailable),
+        Some(CatalogerStatus::DeselectedDegraded) => (Availability::Readable, InputRecord::Deselected),
+        Some(CatalogerStatus::Lost) => (Availability::Unavailable, InputRecord::Unavailable),
+        Some(CatalogerStatus::Deselected) => (Availability::Unavailable, InputRecord::Deselected),
+    }
+}
+
 /// [`admit_in`] for the tree phase: every list the scan's outer function
 /// runs.
 pub(crate) fn admit<'c>(catalogers: &[&'c dyn Cataloger]) -> (Vec<&'c dyn Cataloger>, Vec<CatalogFailure>) {
@@ -176,6 +236,29 @@ mod tests {
         let (admitted, failures) = admit(&[&b, &a]);
         assert_eq!(ids(&admitted), [ID_B, ID_A]);
         assert!(failures.is_empty());
+    }
+
+    /// Spec 1717: the table in `data-model.md` and `input-rule.md`, row by
+    /// row. The dispatcher's behaviour for each row is pinned by
+    /// `dispatch::tests::inputs`.
+    #[test]
+    fn s1717_the_input_rule_table() {
+        use Availability::{Readable, Unavailable};
+        use CatalogerStatus::*;
+        let table = [
+            (None, Readable, InputRecord::Nothing),
+            (Some(Ran), Readable, InputRecord::Nothing),
+            (Some(Degraded), Readable, InputRecord::Unavailable),
+            (Some(DeselectedDegraded), Readable, InputRecord::Deselected),
+            (Some(Lost), Unavailable, InputRecord::Unavailable),
+            (Some(Deselected), Unavailable, InputRecord::Deselected),
+        ];
+        for (status, availability, record) in table {
+            assert_eq!(input_state(status), (availability, record), "{status:?}");
+        }
+        assert_eq!(InputRecord::Unavailable.reason(), Some(Reason::InputUnavailable));
+        assert_eq!(InputRecord::Deselected.reason(), Some(Reason::InputDeselected));
+        assert_eq!(InputRecord::Nothing.reason(), None);
     }
 
     #[test]
