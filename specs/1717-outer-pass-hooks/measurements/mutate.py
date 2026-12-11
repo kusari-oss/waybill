@@ -67,6 +67,16 @@ MUTATIONS = [
     s.relationships.extend(declared.edges);
     let targeted_before = cmake_link_attach::depended_on(&s.components, &s.relationships);'''),
     ]),
+    ("i2", "owner-edges takes its snapshot after the link edges (edges into CMake records)", [
+        (CP, """    let targeted_before = cmake_link_attach::depended_on(&s.components, &s.relationships);
+    let index = declared_attach::OwnerIndex::build(&s.components, &s.submodule_dirs, root, s.scan_mode);""",
+         """    let index = declared_attach::OwnerIndex::build(&s.components, &s.submodule_dirs, root, s.scan_mode);"""),
+        (CP, """    s.relationships.extend(links.attached.edges);
+    // Spec 1614: a paired search is a dependency of its project.""",
+         """    s.relationships.extend(links.attached.edges);
+    let targeted_before = cmake_link_attach::depended_on(&s.components, &s.relationships);
+    // Spec 1614: a paired search is a dependency of its project."""),
+    ]),
 ]
 
 

@@ -46,12 +46,12 @@ T003's unit tests pin this table to the dispatcher's behaviour at the base commi
 | `cmake_find_coverage` | `CmakeFindCoverage` | `Option<…>` | yes |
 | `cmake_build_tree_coverage` | `CmakeBuildTreeCoverage` | `Option<String>` | yes |
 | `search_pairings`, `search_rewrites` | `SearchPairing` | owned | written by `cmake-search-pair` |
-| `pants_go_build_files` | `PantsGoBuildFiles` | `Input<Vec<PathBuf>>` | yes |
+| `pants_go_build_files` | `PantsGoBuildFiles` | `Option<Vec<PathBuf>>`; the pass builds the `Input` from it and the status (as implemented) | yes |
 | `scan_target_coord` | `ScanTargetCoord` | `Option<String>` | yes |
 | `root_anchors` | `RootAnchors` | `(Vec<String>, Vec<String>)` | written by `root-anchors` |
 | `failures` | (not a resource) | `Vec<CatalogFailure>` | pass entries appended |
 
-**`save`/`restore`** are implemented, as in part 1, though no pass here may fail (FR-009): each written resource is cloned before a `may_fail` pass.
+**`save`/`restore`** are no-ops (`Saved = ()`): no component pass may fail (FR-009, `measurements/steps.md`), so `run_passes` never calls them. A unit test asserts that no pass in the list declares `may_fail`. *(Amended at T022; the plan had said each written resource would be cloned.)*
 
 ## `Input<T>` (spec 1693's, reused)
 

@@ -53,3 +53,16 @@ Each is marked held or failed after its run (T011, T015 to T017, T020, T021).
 - **Real, with no committed tree exercising it:** 7–8, now pinned by a unit test with a control.
 
 Details in `swaps.md`.
+
+## Results: documents, US2, corpus (T011, T015–T017, T020)
+
+| Prediction | Result |
+|---|---|
+| Every committed baseline outside `tests/component_passes.rs` byte-identical | **held** (full suite 11,059 passed after US2) |
+| `pants_go.default` unchanged, 13 annotations | **held** |
+| `pants_go.deselected`: 13 annotations removed, one C255 entry, no reason-code change | **held:** exactly those changes in all three formats; C105 still `…; cataloger-deselected: pants_go` |
+| `pants_go.no-package-db` byte-identical | **documents held; warnings changed (not predicted).** One WARN is gone: `pants-go reader: target parse error` for `malformed_build_partial`. It came from the removed walk parsing BUILD files when no cataloger ran. `pants_go.deselected` lost the same WARN. |
+| the other flag variants and `no_build_files` | **held** |
+| the lost case | **held** (unit test, with the reason code and an unchanged verdict) |
+| SC-004: 0 fallback walks, from 14 | **held** (`fallback-walk.md`) |
+| corpus 0 changes | **held:** run 48707570326 scanned `9ada5baf`; 88 of 88 regenerated files identical |

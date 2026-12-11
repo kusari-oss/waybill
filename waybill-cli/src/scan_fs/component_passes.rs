@@ -524,7 +524,9 @@ mod tests {
         use CatalogerStatus::*;
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pants_go/minimal_3rdparty_go");
         let build = vec![root.join("3rdparty/go/BUILD")];
-        let cases: [(Option<CatalogerStatus>, Option<Vec<PathBuf>>, bool, Option<Reason>); 6] = [
+        /// (status, BUILD files, annotated, recorded reason).
+        type Case = (Option<CatalogerStatus>, Option<Vec<PathBuf>>, bool, Option<Reason>);
+        let cases: [Case; 6] = [
             (Some(Ran), Some(build.clone()), true, None),
             (Some(Ran), Some(Vec::new()), false, None),
             (None, None, false, None),

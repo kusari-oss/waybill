@@ -165,7 +165,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 5: Polish & cross-cutting
 
-- [ ] T019 Write `measurements/mutate.py` (after spec 1716's script: exact-string edits, nextest's failed count, restore by `cp` and check with `cmp`) and run it. Record the results in `measurements/mutations.md`. Each mutation must be killed by a named test:
+- [x] T019 Write `measurements/mutate.py` (after spec 1716's script: exact-string edits, nextest's failed count, restore by `cp` and check with `cmp`) and run it. Record the results in `measurements/mutations.md`. Each mutation must be killed by a named test:
   - (a) swap one pair T012 found dependent;
   - (b) `run_passes` does not record input entries;
   - (c) `input_state` gives `Present` for `Deselected`;
@@ -175,10 +175,10 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - (g) `enrich` walks the tree again when its input is not `Present`;
   - (h) `source-files-union` removed from the list;
   - (i) `owner-edges` loses its snapshot (computed after the first edges).
-- [ ] T020 Push, then dispatch `public-corpus.yml` on the branch with `regen_goldens=true`. Download the regenerated goldens, compare every file with the committed ones, and confirm the run scanned the branch's head SHA. Prediction: 0 changes.
-- [ ] T021 SDK timing (SC-006): `waybill-base-1717` against `waybill-after-1717`, 3 rounds, interleaved, **alternating which runs first each round**. Record min, median and max of wall, user and sys in `measurements/sdk-after.md`, against T005's prediction.
-- [ ] T022 Write the `CHANGELOG.md` `[Unreleased]` entry and the hand-written `CLAUDE.md` "Recent Changes" entry. Do not run `update-agent-context.sh`. Re-read `spec.md` and amend any statement the run made false, with a note.
-- [ ] T023 Run the gate (`scripts/gate.sh` with both `--expect` patterns). Show the `Summary` and doctest lines.
+- [x] T020 Push, then dispatch `public-corpus.yml` on the branch with `regen_goldens=true`. Download the regenerated goldens, compare every file with the committed ones, and confirm the run scanned the branch's head SHA. Prediction: 0 changes.
+- [x] T021 SDK timing (SC-006): `waybill-base-1717` against `waybill-after-1717`, 3 rounds, interleaved, **alternating which runs first each round**. Record min, median and max of wall, user and sys in `measurements/sdk-after.md`, against T005's prediction.
+- [x] T022 Write the `CHANGELOG.md` `[Unreleased]` entry and the hand-written `CLAUDE.md` "Recent Changes" entry. Do not run `update-agent-context.sh`. Re-read `spec.md` and amend any statement the run made false, with a note.
+- [x] T023 Run the gate (`scripts/gate.sh` with both `--expect` patterns). Show the `Summary` and doctest lines.
 - [ ] T024 Open the PR (`Refs #1483`, `Fixes #1889`) with:
   - predictions against results, and the corpus result;
   - the swap table's summary;
