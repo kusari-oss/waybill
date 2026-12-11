@@ -81,6 +81,8 @@ jobs:
   lint-and-test:
     name: Lint + test (linux-x86_64)
     runs-on: ubuntu-latest
+    # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 20 min.
+    timeout-minutes: 45
     steps:
       # Record WHICH runner image ran, so a failure that appears with no
       # code change is diffable instead of mysterious.
@@ -434,6 +436,8 @@ jobs:
   lint-and-test-macos:
     name: Lint + test (macos-latest)
     runs-on: macos-latest
+    # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 38 min.
+    timeout-minutes: 75
     steps:
       # Record WHICH runner image ran, so a failure that appears with no
       # code change is diffable instead of mysterious.
@@ -539,6 +543,8 @@ jobs:
   lint-and-test-windows:
     name: Lint + test (windows-latest)
     runs-on: windows-latest
+    # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 26 min.
+    timeout-minutes: 60
     steps:
       # Record WHICH runner image ran, so a failure that appears with no
       # code change is diffable instead of mysterious.
@@ -715,6 +721,8 @@ jobs:
     #     aborting ahead of since 2026-10-31. That would be the older
     #     defect becoming visible again, not a new regression.
     runs-on: ubuntu-22.04
+    # #1950: a backstop for a step that hangs, not a target; the one recent run took 28 min; this lane builds the eBPF artifact in a container first.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -840,6 +848,8 @@ jobs:
   lint-and-test-keyless-sbom:
     name: Lint + test keyless SBOM signing (regression guard)
     runs-on: ubuntu-latest
+    # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 2 min.
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
