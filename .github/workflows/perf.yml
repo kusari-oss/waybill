@@ -78,19 +78,28 @@ jobs:
           fi
           echo "rustup-init absent from \$HOME/.cargo/bin (good)."
 
+      # Compile outside the retries (#1650). The timeout below is for the
+      # measurement. With `cargo test --workspace` inside it, each attempt
+      # also compiled and launched every test binary in the workspace (about
+      # 440 on macOS), and from 2026-12-01 that alone often outlasted all
+      # three attempts: 8 scheduled macOS failures, each three timeouts and
+      # none a failed assertion.
+      - name: Build the perf test binaries
+        run: cargo test -p waybill --test triple_format_perf --test dual_format_perf --no-run
+
       - name: Run triple_format_perf (with retry)
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         with:
           max_attempts: 3
           timeout_minutes: 5
-          command: cargo test --workspace -- --ignored --test-threads=1 triple_format_is_at_least_25_percent_faster_than_three_sequential_scans
+          command: cargo test -p waybill --test triple_format_perf -- --ignored --exact --test-threads=1 triple_format_is_at_least_25_percent_faster_than_three_sequential_scans
 
       - name: Run dual_format_perf (with retry)
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         with:
           max_attempts: 3
           timeout_minutes: 5
-          command: cargo test --workspace -- --ignored --test-threads=1 dual_format_is_at_least_30_percent_faster_than_two_sequential_scans
+          command: cargo test -p waybill --test dual_format_perf -- --ignored --exact --test-threads=1 dual_format_is_at_least_30_percent_faster_than_two_sequential_scans
 
   # Issue #859 sweep. Green for all 21 scheduled runs on record, so this
   # escalation is latent rather than overdue — which is the point of doing
