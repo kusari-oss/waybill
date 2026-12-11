@@ -668,11 +668,19 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152
 
+      # #1952: not on pull requests. A PR waits for `ci-ok`, which needs this
+      # job, and this step can never fail it (`continue-on-error`): in #1959's
+      # run it was 1,210 s of a 26-minute Windows lane, the slowest lane once
+      # #1957 was fixed. It still runs, informationally, on every push to main
+      # and on a manual dispatch. Clippy and the blocking smoke test above run
+      # on every PR.
       - name: Tests (non-blocking, see issue #210)
+        if: github.event_name != 'pull_request'
         continue-on-error: true
         run: cargo nextest run --workspace --no-fail-fast --color never
 
       - name: Doctests (non-blocking, see issue #210)
+        if: github.event_name != 'pull_request'
         continue-on-error: true
         run: cargo test --workspace --doc
 
