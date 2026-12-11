@@ -95,3 +95,43 @@ Within noise: nothing is added to or removed from the work a scan does.
 | the three `contains(…maven)` assertions hold | **held** |
 | `a_tier_that_did_not_run_is_not_recorded` holds | **held** |
 | no other test fails | **failed, in one test:** spec 1704's `passes::tests::every_fixed_point_belongs_to_one_place` listed the places by hand and did not have the new `JoinedEntries`. Its list is now forced by an exhaustive match, and it asserts `BinaryJoin`'s new place. |
+
+## Swaps (T015), predicted before running
+
+Pairs are numbered by position in `JOINED_ENTRY_PASSES`, the point excluded (1 = `binary-join`). "Forced" means admission refuses the swapped list, because the later pass reads a resource only the earlier one writes, so every scan panics.
+
+| Pair | Prediction | Why |
+|---|---|---|
+| 1–2 `binary-join` / `installed-lib-resolve` | forced | resolve reads `BinaryStart`, written only by `binary-join` |
+| 2–3 `installed-lib-resolve` / `library-identity` | changes | reconciliation before the records are spliced in has no record to merge a curated match into (spec 1645's tests) |
+| 3–4 `library-identity` / `library-fingerprints` | no change | they merge different evidence into records; neither reads the other's result |
+| 4–5 `library-fingerprints` / `file-package-owners` | no change on committed trees | owners are keyed by PURL, and a fingerprint rename on an attributed file is in no committed tree (uncertain) |
+| 5–6 `file-package-owners` / `therock-join` | changes | the join merges a submodule into a record, changing the PURL the owners map holds (spec 1705, 1714 trees) |
+| 6–7 `therock-join` / `join-bundled` | no change | different evidence (manifest submodules against bundled trees) |
+| 7–8 `join-bundled` / `owned-binaries` | no change | `RECORD`-owned binaries and bundled trees are disjoint in every committed tree |
+| 8–9 `owned-binaries` / `vendored-owners` | no change on committed trees | vendored owners skip a binary something owns, but no committed tree has a `RECORD`-owned vendored-tree library (uncertain) |
+| 9–10 `vendored-owners` / `therock-sysdeps-owners` | no change | both add owners, to different binaries; `or_insert` keeps the first |
+| 10–11 `therock-sysdeps-owners` / `contain-listed` | changes | containment would run before the sysdeps owners are merged, so spec 1714 US4's sysdeps libraries lose their container |
+| 11–12 `contain-listed` / `licence-attach` | no change | licences attach to records by directory name; containment adds binary copies, never records |
+| 12–13 `licence-attach` / `archive-entries` | no change | no archive is named after a `share/doc` directory |
+
+**Predicted: 1 forced, 3 that change a document, 8 that change nothing.**
+
+**Swap results** (`swaps.md`): 11 of 12 predictions held. 5–6 (`file-package-owners` / `therock-join`) was predicted to change documents; it changes nothing, and the code shows why.
+
+## Order dependencies and mutations (T016, T017), predicted before running
+
+Run against the targeted subset (`mutate.py`'s `SUBSET`, 29.5 s against about 190 s for the whole workspace, measured); a survivor is rerun against the whole workspace.
+
+| ID | Mutation | Predicted |
+|---|---|---|
+| o1 | records appended after the binary entries | killed: a test of spec 1531's tier-keeping, or the installed-library baselines (R8) |
+| o2a, o2b | archives joined earlier | **survive**: no committed tree has a record listing an archive (R8), so a test is built |
+| k1–k4 | the kept-out rule broken | killed: the dispatcher tests (k1, k2), the `--no-binary-scan` baselines (k3, k4) |
+| d1–d4 | declarations removed or added | killed: `s1718_three_passes_declare_inputs…` (all), and the recording test and deselection baselines (d1–d3) |
+| p1 | the point anchor removed | killed: `s1718_three_passes_declare_inputs…` |
+| s1 | C228 from no findings | killed: bundled-tree baselines (`listed_binary_ownership`, `rocm_versions_graph`) |
+| s2 | default installed tree | killed: test-scope results on installed trees (possibly outside the subset, so possibly only in the full rerun) |
+| n-* (13) | each pass made a no-op | all killed, each by the suite `steps.md` names for it |
+
+**Order and mutation results** (`order_deps.md`, `mutations.md`): 27 of 27 killed. One prediction failed: o2a was predicted to survive, but this spec's archive tree catches it (C225 counts the archive as a binary read). o2b survived as predicted. Every `n-*` mutation was killed by the suites `steps.md` named.

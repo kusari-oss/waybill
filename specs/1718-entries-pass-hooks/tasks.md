@@ -110,11 +110,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `SPEC_1718_PASS_CALLS`: the 13 helpers' call needles (`installed_lib::resolve::resolve(`, `library_identity::reconcile(`, `reconcile_fingerprints(`, `file_package_owners(`, `therock::join::join(`, `join_bundled(`, `owned::attach(`, `vendored_owners(`, `contain_listed(`, `licence_files::attach::attach(`, `db_entries.extend(binary_tier.entries)`, `db_entries.splice(binary_start`, `db_entries.extend(archive_entries)`);
   - `s1718_scan_path_with_calls_no_entries_stage_pass_by_name`;
   - `s1718_the_entries_stage_search_finds_every_call_there_was`, with the base's lines copied in as a constant.
-- [ ] T015 [US2] Write `specs/1718-entries-pass-hooks/measurements/swaps.py` (from spec 1717's, for `JOINED_ENTRY_PASSES`: 12 adjacent pairs, one full suite each, restored by copy and checked with `cmp`). Write the results to `swaps.json` and `swaps.md`, each pair classified as:
+- [x] T015 [US2] Write `specs/1718-entries-pass-hooks/measurements/swaps.py` (from spec 1717's, for `JOINED_ENTRY_PASSES`: 12 adjacent pairs, one full suite each, restored by copy and checked with `cmp`). Write the results to `swaps.json` and `swaps.md`, each pair classified as:
   - forced by data (admission refuses the swap, so every scan panics);
   - changes no document;
   - a dependency, pinned by a test in `joined_entry_passes.rs` that runs the base order and, as its control, the swapped order on a built state.
-- [ ] T016 [US2] Write `specs/1718-entries-pass-hooks/measurements/order_deps.py` and `order_deps.md` (FR-008):
+- [x] T016 [US2] Write `specs/1718-entries-pass-hooks/measurements/order_deps.py` and `order_deps.md` (FR-008):
   - **(a) splice → append:** records go after the binary entries;
   - **(b1) archives with the binary entries:** `archive-entries` moved to right after `binary-join`;
   - **(b2) archives before containment:** `archive-entries` moved to just before `contain-listed`;
@@ -124,7 +124,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 5: Polish & cross-cutting
 
-- [ ] T017 Write `specs/1718-entries-pass-hooks/measurements/mutate.py` and `mutations.md` (SC-005), running the full suite once per mutation:
+- [x] T017 Write `specs/1718-entries-pass-hooks/measurements/mutate.py` and `mutations.md` (SC-005), running the full suite once per mutation:
   - `KeptOut` mapped to `Lost`;
   - `finalize_all` checking `kept_out_by` after `Lost`'s fallthrough (kept-out never reached);
   - the registry gate removed for the binary tier;
@@ -138,7 +138,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - **each of the 13 passes removed from the list, one at a time** (C1). This shows a committed tree exercises each one; spec 1717's removal of `source-files-union` found it redundant this way.
 
   Each survivor is explained as equivalent, recorded as unexercised with its reason, or gets a tree in `tests/joined_entry_passes.rs` and a test.
-- [ ] T018 [P] In `docs/reference/sbom-format-mapping.md`'s C255 row, add one sentence naming the three entries-stage passes that can record an input, and saying that a cataloger an operator flag keeps out records nothing.
+- [x] T018 [P] In `docs/reference/sbom-format-mapping.md`'s C255 row, add one sentence naming the three entries-stage passes that can record an input, and saying that a cataloger an operator flag keeps out records nothing.
 - [ ] T019 Dispatch `public-corpus.yml` on the branch and confirm the regenerated corpus files are identical (0 predicted). The result goes in the PR description, not in a commit.
 - [ ] T020 SDK timing (SC-006). Write `specs/1718-entries-pass-hooks/measurements/timing.sh`: bash, with arrays; 3 rounds; the order alternating; each line naming the binary that ran. Time `waybill-base-1718` against `waybill-after-1718` with nothing building, and write the result to `measurements/sdk-after.md`. Predicted: within noise.
 - [ ] T021 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
