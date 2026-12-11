@@ -220,6 +220,9 @@ pub(crate) fn finalize_all(
                     ecosystems: super::ecosystem_tags(*cataloger),
                 });
                 statuses.insert(id, CatalogerStatus::Deselected);
+            } else if ctx.flags.kept_out_by(*cataloger).is_some() {
+                // Spec 1718 (FR-001): not run at the operator's request.
+                statuses.insert(id, CatalogerStatus::KeptOut);
             } else {
                 statuses.insert(id, CatalogerStatus::Lost);
             }
@@ -542,7 +545,7 @@ mod tests {
             include_declared_deps: false,
             scan_target_name: None,
             exclude_set,
-            no_binary_scan: None,
+            flags: crate::scan_fs::catalog::selection::FlagState::DEFAULT,
             gradle: &crate::scan_fs::package_db::gradle::OPTIONS_OFF,
             offline: false,
             include_vendored: false,
@@ -988,6 +991,8 @@ mod tests {
 
     /// Spec 1693: inputs between catalogers.
     mod inputs {
+        use crate::scan_fs::catalog::inputs::CatalogerStatus;
+        use crate::scan_fs::catalog::selection::FlagState;
         use super::*;
         use crate::scan_fs::catalog::inputs::admit;
         use crate::scan_fs::catalog::testing::{reads, FIRST_FACT, ID_C, INPUT_FACT};
@@ -1201,12 +1206,23 @@ mod tests {
             unregistered: &[CatalogerId],
             deselected: &[CatalogerId],
         ) -> CatalogOutputs {
+            run_unregistered_with(root, list, unregistered, deselected, FlagState::DEFAULT)
+        }
+
+        /// Spec 1718: as `run_unregistered`, with the scan's flags.
+        fn run_unregistered_with(
+            root: &Path,
+            list: &[&dyn Cataloger],
+            unregistered: &[CatalogerId],
+            deselected: &[CatalogerId],
+            flags: FlagState,
+        ) -> CatalogOutputs {
             let (admitted, rejections) = admit(list);
             let rejected: Vec<CatalogerId> =
                 list.iter().map(|c| c.id()).filter(|id| admitted.iter().all(|a| a.id() != *id)).collect();
             let exclude = ExclusionSet::default();
             let chosen: std::collections::BTreeSet<CatalogerId> = deselected.iter().copied().collect();
-            let ctx = CatalogContext { deselected: &chosen, ..ctx(root, &exclude) };
+            let ctx = CatalogContext { deselected: &chosen, flags, ..ctx(root, &exclude) };
             let mut builder = ReaderRegistryBuilder::new();
             for c in admitted.iter().filter(|c| !unregistered.contains(&c.id()) && !chosen.contains(&c.id())) {
                 builder = builder.register(c.registration(&ctx).unwrap());
@@ -1271,6 +1287,52 @@ mod tests {
             let mut out = run_unregistered(dir.path(), &[&a, &b], &[ID_A], &[]);
             assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"]);
             assert_eq!(records(&mut out), [(ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str()))]);
+        }
+
+        /// The flag-and-cataloger pairs a flag keeps out of the dispatch.
+        fn kept_out_cases() -> [(crate::cli::scan_cmd::BinaryScanMode, CatalogerId); 3] {
+            use crate::cli::scan_cmd::BinaryScanMode::{All, Go};
+            use crate::scan_fs::walk_registry::ReaderId;
+            [(Go, ReaderId::GO_BINARY), (All, ReaderId::GO_BINARY), (All, ReaderId::BINARY_TIER)]
+        }
+
+        /// Spec 1718 (FR-001, SC-003): a producer an operator flag keeps out
+        /// is not produced to its consumer, and nothing is recorded.
+        #[test]
+        fn s1718_a_kept_out_producer_is_not_produced_to_its_consumer() {
+            for (mode, id) in kept_out_cases() {
+                let dir = tree(&[]);
+                let (a, b) = (producer(id, "v"), consumer(ID_B, id));
+                let flags = FlagState::new(Some(mode), false, false, false);
+                assert!(flags.kept_out_by(&a).is_some(), "control: {mode:?} keeps {id:?} out");
+                let mut out = run_unregistered_with(dir.path(), &[&a, &b], &[id], &[], flags);
+                assert_eq!(names(&out.take_entries(ID_B)), ["saw-not-produced"], "{mode:?} {id:?}");
+                assert!(records(&mut out).is_empty(), "{mode:?} {id:?}");
+                assert_eq!(out.take_statuses().get(&id), Some(&CatalogerStatus::KeptOut), "{mode:?} {id:?}");
+            }
+        }
+
+        /// Spec 1718: the control. The same producer deselected still reads
+        /// as unavailable and is recorded, with or without the flag that
+        /// would keep it out: the operator's choice is checked first.
+        #[test]
+        fn s1718_a_deselected_producer_still_reads_unavailable() {
+            for (mode, id) in kept_out_cases() {
+                for flags in [FlagState::DEFAULT, FlagState::new(Some(mode), false, false, false)] {
+                    let dir = tree(&[]);
+                    let (a, b) = (producer(id, "v"), consumer(ID_B, id));
+                    let mut out = run_unregistered_with(dir.path(), &[&a, &b], &[], &[id], flags);
+                    assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"], "{mode:?} {id:?}");
+                    assert_eq!(
+                        records(&mut out),
+                        [
+                            (id.as_str(), Reason::Deselected, None),
+                            (ID_B.as_str(), Reason::InputDeselected, Some(id.as_str())),
+                        ],
+                        "{mode:?} {id:?}"
+                    );
+                }
+            }
         }
     }
 

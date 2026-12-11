@@ -158,7 +158,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-A7P6QUN7D5YUFXD6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"opkg\\\",\\\"reason\\\":\\\"deselected\\\"}]\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"opkg\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"opkg\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"pass:binary-join\\\",\\\"input\\\":\\\"binary\\\",\\\"reason\\\":\\\"input-deselected\\\"},{\\\"cataloger\\\":\\\"pass:licence-attach\\\",\\\"input\\\":\\\"licence_files\\\",\\\"reason\\\":\\\"input-deselected\\\"}]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

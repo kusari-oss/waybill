@@ -1,0 +1,2 @@
+waybill::scan_fs: owned binaries contained in their owners (spec 1714) by_record=2 by_listing=0 by_both=0 several_owners=0 already_contained=0
+waybill::scan_fs: vendored-tree builds (spec 1714) owned=1 no_record=0 ambiguous=0 already_owned=0 not_a_library=0

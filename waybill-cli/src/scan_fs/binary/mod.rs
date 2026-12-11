@@ -391,7 +391,6 @@ impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
             &ctx.claims.inodes,
             record_owners,
             ctx.exclude_set,
-            ctx.no_binary_scan,
             skip_test_inputs.then_some(TestInputs { skipped: &mut skipped, installed_prefixes: &installed_prefixes }),
             Some(embedded_paths::EmbeddedPathsCtx {
                 lookup: embedded_paths::Lookup { names: &embedded_names, submodules: submodule_paths },
@@ -494,32 +493,9 @@ pub fn read(
     #[cfg(unix)] claimed_inodes: &std::collections::HashSet<(u64, u64)>,
     record_owners: &crate::scan_fs::package_db::pip::RecordOwners,
     exclude_set: &crate::scan_fs::package_db::exclude_path::ExclusionSet,
-    no_binary_scan_mode: Option<crate::cli::scan_cmd::BinaryScanMode>,
     test_inputs: Option<discover::TestInputs<'_>>,
     mut embedded: Option<embedded_paths::EmbeddedPathsCtx<'_>>,
 ) -> (Vec<PackageDbEntry>, Vec<owned::OwnedBinary>, crate::scan_fs::archive::ArchiveFindings) {
-    // Issue #775 — `--no-binary-scan=all` skips the entire binary-scanning
-    // tier. On a large source tree (mongo: 886 MB, 55k files), the
-    // per-file magic-byte probe + `object::read::File::parse` cost adds
-    // up to 5-10 seconds even when only a handful of files are actually
-    // binaries. Operators who don't need `pkg:golang/*` BuildInfo
-    // attribution, ELF/Mach-O/PE role tagging, or embedded-linkage
-    // provenance opt out via this mode. The document-scope
-    // `waybill:binary-scan-suppressed=all` annotation (emitted by the
-    // caller in scan_cmd) tells downstream consumers the tier was
-    // suppressed. `--no-binary-scan=go` continues to skip only the
-    // go_binary BuildInfo probing branch (unchanged m665 semantics).
-    if matches!(
-        no_binary_scan_mode,
-        Some(crate::cli::scan_cmd::BinaryScanMode::All)
-    ) {
-        tracing::info!(
-            rootfs = %rootfs.display(),
-            "binary-scan tier skipped via --no-binary-scan=all (issue #775)"
-        );
-        return (Vec::new(), Vec::new(), Default::default());
-    }
-
     let mut out = Vec::new();
     let mut owned_out: Vec<owned::OwnedBinary> = Vec::new();
     let mut linkage_agg = linkage::LinkageAggregator::new();
@@ -2166,7 +2142,6 @@ mod tests {
             &Default::default(),
             &Default::default(), // record owners (spec 1536)
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
-            None, // no_binary_scan_mode
             None, // test_inputs
             None, // embedded paths (spec 1534)
         )
@@ -2186,7 +2161,6 @@ mod tests {
             &Default::default(),
             &Default::default(), // record owners (spec 1536)
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
-            None, // no_binary_scan_mode
             None, // test_inputs
             None, // embedded paths (spec 1534)
         )
@@ -2224,7 +2198,6 @@ mod tests {
             &Default::default(),
             &Default::default(), // record owners (spec 1536)
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
-            None, // no_binary_scan_mode
             None, // test_inputs
             None, // embedded paths (spec 1534)
         )
@@ -2249,7 +2222,6 @@ mod tests {
             &Default::default(),
             &Default::default(), // record owners (spec 1536)
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
-            None, // no_binary_scan_mode
             None, // test_inputs
             None, // embedded paths (spec 1534)
         )
@@ -2278,7 +2250,6 @@ mod tests {
             &Default::default(),
             &Default::default(), // record owners (spec 1536)
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
-            None, // no_binary_scan_mode
             None, // test_inputs
             None, // embedded paths (spec 1534)
         )

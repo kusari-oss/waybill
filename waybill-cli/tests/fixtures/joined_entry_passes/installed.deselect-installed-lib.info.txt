@@ -1,0 +1,2 @@
+waybill::scan_fs: binary scan: skipped binaries under test-input directories (test, tests, unittests, Inputs); --include-test-binaries reads them (#1524) skipped=1
+waybill::scan_fs: vendored-tree builds (spec 1714) owned=0 no_record=1 ambiguous=0 already_owned=0 not_a_library=0
