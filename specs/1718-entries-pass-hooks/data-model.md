@@ -21,7 +21,12 @@ Its fields are unchanged. It is built once, in `scan_cmd::execute`, and travels 
 - `scan_path_with`'s parameters;
 - `CatalogContext.flags`.
 
-`kept_out_by` is the only definition of "kept out". The pilot's `skip_go_binary` and `skip_binary_tier` are removed.
+`kept_out_by` is the only definition of "kept out". Removed:
+- the pilot's `skip_go_binary` and `skip_binary_tier`;
+- `CatalogContext.no_binary_scan`, replaced by `flags`;
+- `binary::read`'s mode parameter and its unreachable `all` early return (research R3).
+
+`ScanRequest.no_binary_scan` stays, for C153 only.
 
 ## `Place::JoinedEntries` and `JoinedEntryState` (scan_fs/joined_entry_passes.rs)
 

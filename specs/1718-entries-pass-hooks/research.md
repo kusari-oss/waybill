@@ -53,12 +53,19 @@ Each item: what was read or measured at `5d6bb9b0`, the decision, and the altern
 
 **So only the walked pilot is wrong, for `go_binary` and the binary tier.**
 
+**There are two more encodings of the same flag** (found by `/speckit-analyze`):
+- `CatalogContext.no_binary_scan` (`catalog/mod.rs:59`). Its one reader is the binary tier's finalize (`binary/mod.rs:394`), which passes it to `binary::read`.
+- `binary::read`'s own `--no-binary-scan=all` early return, with its INFO line (`binary/mod.rs:512`). `read`'s one production caller is that finalize, which never runs under `all`, because the tier is not registered (spec 1699). So the return cannot run from a scan.
+
+T001 confirms both with a full list of callers and readers.
+
 **Decision:**
-- `FlagState` (already `Copy`) is built once in `scan_cmd` (the selection block's construction, hoisted) and carried by `ScanRequest.flags` and `CatalogContext.flags`.
+- `FlagState` (already `Copy`) is built once in `scan_cmd` (the selection block's construction, hoisted) and carried by `ScanRequest.flags` and `CatalogContext.flags`. **`CatalogContext.flags` replaces `CatalogContext.no_binary_scan`**, so the context never carries the flag twice.
+- `binary::read` loses its mode parameter and its unreachable early return. If T001 finds another caller, the return stays and reads `kept_out_by` instead.
 - `build_pilot_registry` skips a cataloger when `ctx.flags.kept_out_by(c).is_some()`. `skip_go_binary` and `skip_binary_tier` are removed.
 - `finalize_all`'s unregistered branch gives `Deselected` (unchanged), then `KeptOut` when `kept_out_by` says so, else `Lost`.
 - New `CatalogerStatus::KeptOut` maps to `(Readable, Nothing)`: the consumer finds no fact and reads `NotProduced`, and nothing is recorded.
-- `ScanRequest::for_member` keeps the flags (`..*self`). The other construction sites (`report/mod.rs`, tests) use `FlagState::DEFAULT`. `no_binary_scan` stays, because C153 reads it.
+- `ScanRequest::for_member` keeps the flags (`..*self`). The other construction sites (`report/mod.rs`, tests) use `FlagState::DEFAULT`. `ScanRequest.no_binary_scan` stays, because C153 reads it through `ScanResult.no_binary_scan_mode`; it is a document field, not a gate.
 
 **Alternatives:**
 - Not inserting a status at all, so `None` maps to `NotProduced`. Rejected: `None` already means "nothing was dispatched". An explicit variant keeps the cases apart (Principle IV).
@@ -131,6 +138,7 @@ This holds only after US1. Without it, `lost-claimer-no-binary-scan-all` would g
 - The two entry-order dependencies (FR-008) are measured the same way: the splice replaced by an append, and `archive-entries` moved before `contain-listed`, one suite each.
   - **Prediction for the splice:** some test of spec 1531's tier-keeping fails.
   - **Prediction for the archives:** no committed tree shows it. If so, a test is built in which a record lists an archive's path, which `contain-listed` would contain if the archive entries joined first.
+  - **The archives are measured at two earlier positions:** right after `binary-join` (joined with the binary entries, as the spec 1683 comment describes the alternative), and just before `contain-listed`.
 
 ## R9. Test trees
 

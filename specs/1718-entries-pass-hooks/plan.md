@@ -8,7 +8,7 @@
 Two changes, in this order.
 
 1. **A cataloger an operator flag keeps out reads as "not produced"** (US1).
-   - `FlagState` is built once, in `scan_cmd`, and carried by `ScanRequest` and `CatalogContext`. The pilot's two `skip_*` booleans give way to `kept_out_by`.
+   - `FlagState` is built once, in `scan_cmd`, and carried by `ScanRequest` and `CatalogContext`, where it replaces `no_binary_scan`. The pilot's two `skip_*` booleans and `binary::read`'s unreachable `all` return give way to `kept_out_by`.
    - A new `CatalogerStatus::KeptOut` makes a consumer read `NotProduced` and record nothing.
    - Only the walked pilot was wrong (`go_binary`, the binary tier). The closure and file-tier catalogers run and return nothing when not asked for (research R3).
 2. **The entries stage is 13 declared passes** (US2), in base order, at a new `Place::JoinedEntries` that holds `FixedPoint::BinaryJoin` (R1, R2).
@@ -75,8 +75,9 @@ waybill-cli/src/
     ├── mod.rs                   # ScanRequest.flags; scan_path_with builds the
     │                            # state, runs the list, computes the summaries
     ├── joined_entry_passes.rs   # new: JoinedEntryState, 13 passes (thin wrappers), list
+    ├── binary/mod.rs            # read() loses its mode parameter and `all` return
     ├── catalog/
-    │   ├── mod.rs               # CatalogContext.flags
+    │   ├── mod.rs               # CatalogContext.flags replaces no_binary_scan
     │   ├── inputs.rs            # CatalogerStatus::KeptOut
     │   ├── dispatch.rs          # finalize_all: Deselected → KeptOut → Lost
     │   └── passes.rs            # Place::JoinedEntries; BinaryJoin's place; resources
@@ -103,7 +104,7 @@ waybill-cli/tests/
 5. **The interface.** `Place::JoinedEntries`, `BinaryJoin`'s place, and the new resources. Update the part 1 tests that name `BinaryJoin`'s place.
 6. **The move (US2).** `JoinedEntryState`, the 13 wrappers, the list with the point, and `scan_path_with` running it and computing the summaries. **The full suite must be byte-identical except R7's predicted changes**, which are then regenerated and diffed against the predictions.
 7. **Order (FR-008, FR-009).** `swaps.py` (12 pairs) and `order_deps.py` (two dependencies), one suite each. Pin each real dependency with a test that has a reversed control. If the archive-order dependency shows in no committed tree, build the tree R8 describes.
-8. **Reachability, mutations and docs.** The reachability test with its base control; `mutate.py` (kept-out status, each declaration, the point anchor, the summaries' positions, the two order dependencies); and a sentence in the C255 mapping row naming the three declaring passes.
+8. **Reachability, mutations and docs.** The reachability test with its base control; `mutate.py` (kept-out status, each declaration, the point anchor, the summaries' positions, the two order dependencies, and each of the 13 passes removed from the list); and a sentence in the C255 mapping row naming the three declaring passes.
 9. **Corpus, timing and the gate.** Dispatch the corpus; SDK timing in alternating rounds, run by a bash script that records each run's binary; the CHANGELOG entry and CLAUDE.md "Recent Changes" (hand-written); the gate. Then the PR.
 
 ## Complexity Tracking

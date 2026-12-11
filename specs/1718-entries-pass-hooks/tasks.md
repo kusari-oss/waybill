@@ -25,12 +25,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - **Every step,** with its lines, what it reads, what it writes, and which of research R1's 13 passes or 5 summaries it becomes. Record any correction to R1.
   - **For each summary that moves (R6),** the passes between its old and new positions, and a line from each showing that pass does not write what the summary reads: it takes `&` of it, or never names it.
   - **Can any step fail?** Each helper's return type, confirming R5.
+  - **Every encoding of `--no-binary-scan`** (research R3). List every reader of `no_binary_scan` and of `BinaryScanMode`, and every caller of `binary::read`, saving each search's full output to a file and reading the count, never `head`. Confirm or correct that `binary/mod.rs:512` cannot run from a scan.
+  - **Which committed suite exercises each pass.** For TheRock, Python-owned binaries and claims-producer deselections, name the suite and tree (FR-012). T017's removal mutations then check the claim.
 - [ ] T002 Write `waybill-cli/tests/joined_entry_passes.rs` with baselines in `waybill-cli/tests/fixtures/joined_entry_passes/`, written when `WAYBILL_UPDATE_JOINED_ENTRY_PASSES` is set. Save them now, at the base:
-  - **tree `installed`**, using `tests/common/installed_lib.rs` and `tests/common/archives.rs::elf()`. It holds: a pkg-config or CMake installed-library record named `waybill-fixture-libalpha` that lists `lib/libwaybill-fixture-alpha.so.1`; that file as an ELF; a second ELF no record lists; and `share/doc/waybill-fixture-libalpha/LICENSE`;
+  - **tree `installed`**, using `tests/common/installed_lib.rs` and `tests/common/archives.rs::elf()`. It holds:
+    - a pkg-config or CMake installed-library record named `waybill-fixture-libalpha` that lists `lib/libwaybill-fixture-alpha.so.1`, and that file as an ELF;
+    - a second ELF no record lists;
+    - `share/doc/waybill-fixture-libalpha/LICENSE`;
+    - an ELF under a test-input directory (`tests/`);
+    - a library built from one vendored tree, made the way `tests/listed_binary_ownership.rs`'s US3 tree makes it (copy its builder);
   - **tree `archive`**, using `tests/common/archives.rs`: the `installed` tree plus a `.tar` holding an ELF;
   - **variants of both trees:** default, `--no-binary-scan=all`, `--no-binary-scan=go`, `--no-package-db`, `--catalogers=-binary` and `--catalogers=-licence_files`; plus `--catalogers=-installed-lib` on `installed`.
 
-  Each baseline is the three formats plus `.status.txt` and `.warnings.txt`, masked as `tests/component_passes.rs` masks them. Assert at the base, against the documents, that each tree exercises its passes:
+  Each baseline is the three formats plus `.status.txt` and `.warnings.txt`, masked as `tests/component_passes.rs` masks them, plus an `.info.txt` (FR-011). That file holds the stderr lines carrying the stage's three INFO messages: "skipped binaries under test-input directories", "vendored-tree builds (spec 1714)" and "owned binaries contained in their owners (spec 1714)", masked the same way. In the default variant of `installed`, assert that all three fire. Assert at the base, against the documents, that each tree exercises its passes:
   - `installed`: C225 is present and the record's component lists its library;
   - `archive`: C252 or an archive file component is present;
   - default: a licence (C263) is present.
@@ -50,7 +57,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 - [ ] T005 Carry `FlagState` (research R3, data-model):
   - **Constructor.** Add `FlagState::new(no_binary_scan, no_package_db, file_tier_off, closure_requested)` in `waybill-cli/src/scan_fs/catalog/selection.rs`. Use it in `waybill-cli/src/cli/scan_cmd.rs`, hoisted out of the selection block so that one value serves the selection and the scan.
-  - **Fields.** Add `flags` to `ScanRequest` (`waybill-cli/src/scan_fs/mod.rs:327`; `for_member` keeps it), as a `scan_path_with` parameter, and to `CatalogContext` (`waybill-cli/src/scan_fs/catalog/mod.rs`). Make the field `pub(crate)` if `FlagState`'s visibility requires it.
+  - **Fields.** Add `flags` to `ScanRequest` (`waybill-cli/src/scan_fs/mod.rs:327`; `for_member` keeps it) and as a `scan_path_with` parameter. In `CatalogContext` (`waybill-cli/src/scan_fs/catalog/mod.rs`), `flags` **replaces** `no_binary_scan`. Its reader (`binary/mod.rs:394`) and the test contexts at `package_db/mod.rs:4406` and `:4546` move to `flags`. Make the fields `pub(crate)` if `FlagState`'s visibility requires it.
   - **Other sites.** `scan_path` (test-only) builds its value with `FlagState::new` from its own arguments. `waybill-cli/src/report/mod.rs` and the test contexts use `FlagState::DEFAULT`.
   - **No behaviour change yet.** Run the full suite: 0 differences.
 
@@ -68,7 +75,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 - [ ] T007 [US1] Implement:
   - `CatalogerStatus::KeptOut`, mapped to `(Readable, Nothing)` in `input_state` (`waybill-cli/src/scan_fs/catalog/inputs.rs`);
   - in `finalize_all`'s unregistered branch (`waybill-cli/src/scan_fs/catalog/dispatch.rs:213`), the order `Deselected`, then `KeptOut` when `ctx.flags.kept_out_by(c)` is `Some`, then `Lost`;
-  - in `build_pilot_registry` (`waybill-cli/src/scan_fs/package_db/mod.rs:2406`), skip a cataloger when `ctx.flags.kept_out_by(c).is_some()`. Remove `skip_go_binary`, `skip_binary_tier` and their parameters (lines 2694–2719).
+  - in `build_pilot_registry` (`waybill-cli/src/scan_fs/package_db/mod.rs:2406`), skip a cataloger when `ctx.flags.kept_out_by(c).is_some()`. Remove `skip_go_binary`, `skip_binary_tier` and their parameters (lines 2694–2719);
+  - in `waybill-cli/src/scan_fs/binary/mod.rs`, remove `read`'s mode parameter and its `all` early return (line 512), if T001 confirmed it cannot run from a scan. Otherwise the return reads `kept_out_by` instead.
 - [ ] T008 [US1] Run the full suite. Expect T006's tests to pass and every other test to pass unchanged. Mark the US1 prediction held or failed in `predictions.md`. Commit.
 
 ## Phase 4: User Story 2, the entries stage's passes are declared, not called (P1)
@@ -108,10 +116,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - a dependency, pinned by a test in `joined_entry_passes.rs` that runs the base order and, as its control, the swapped order on a built state.
 - [ ] T016 [US2] Write `specs/1718-entries-pass-hooks/measurements/order_deps.py` and `order_deps.md` (FR-008):
   - **(a) splice → append:** records go after the binary entries;
-  - **(b) archives earlier:** `archive-entries` moved to just before `contain-listed`;
+  - **(b1) archives with the binary entries:** `archive-entries` moved to right after `binary-join`;
+  - **(b2) archives before containment:** `archive-entries` moved to just before `contain-listed`;
   - one full suite each.
 
-  For each, a test in `joined_entry_passes.rs` that fails on the change and passes on the base order, with the changed order as its control. **If (b) fails nothing,** build R8's tree, a record listing an archive file's path, and show `contain-listed` would contain the archive if the archives joined earlier. If even that shows nothing, record in `order_deps.md` that the order is not a document dependency, and amend the spec's Edge Cases.
+  For each, a test in `joined_entry_passes.rs` that fails on the change and passes on the base order, with the changed order as its control. **If neither (b1) nor (b2) fails anything,** build R8's tree, a record listing an archive file's path, and show `contain-listed` would contain the archive if the archives joined earlier. If even that shows nothing, record in `order_deps.md` that the order is not a document dependency, and amend the spec's Edge Cases.
 
 ## Phase 5: Polish & cross-cutting
 
@@ -125,9 +134,10 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - C228 computed before `binary-join` (from empty findings);
   - `test_scope_inputs` built with the default `installed_tree`;
   - the splice replaced by an append;
-  - archives moved before `contain-listed`.
+  - archives moved before `contain-listed`;
+  - **each of the 13 passes removed from the list, one at a time** (C1). This shows a committed tree exercises each one; spec 1717's removal of `source-files-union` found it redundant this way.
 
-  Each survivor is explained as equivalent, or gets a test.
+  Each survivor is explained as equivalent, recorded as unexercised with its reason, or gets a tree in `tests/joined_entry_passes.rs` and a test.
 - [ ] T018 [P] In `docs/reference/sbom-format-mapping.md`'s C255 row, add one sentence naming the three entries-stage passes that can record an input, and saying that a cataloger an operator flag keeps out records nothing.
 - [ ] T019 Dispatch `public-corpus.yml` on the branch and confirm the regenerated corpus files are identical (0 predicted). The result goes in the PR description, not in a commit.
 - [ ] T020 SDK timing (SC-006). Write `specs/1718-entries-pass-hooks/measurements/timing.sh`: bash, with arrays; 3 rounds; the order alternating; each line naming the binary that ran. Time `waybill-base-1718` against `waybill-after-1718` with nothing building, and write the result to `measurements/sdk-after.md`. Predicted: within noise.
