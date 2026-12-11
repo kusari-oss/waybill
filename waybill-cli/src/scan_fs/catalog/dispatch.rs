@@ -1,12 +1,12 @@
 //! Running catalogers: registration, finalize, stamping, the error policy.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use waybill_common::resolution::{Relationship, ResolvedComponent};
 
 use super::facts::{FactDecl, Rule};
 use super::failures::{relative_file, CatalogFailure};
-use super::inputs::{Inputs, State};
+use super::inputs::{input_state, Availability, CatalogerStatus, InputRecord, Inputs, State};
 use super::{
     CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ClaimKind, ClaimUnions, ErrorKind, PathClaims,
     Reason,
@@ -34,6 +34,8 @@ pub(crate) struct CatalogOutputs {
     failures: Vec<CatalogFailure>,
     /// Spec 1696: the claims of every cataloger whose output was kept.
     claims: ClaimUnions,
+    /// Spec 1717: what became of each cataloger given to `finalize_all`.
+    statuses: BTreeMap<CatalogerId, CatalogerStatus>,
 }
 
 /// What is left once the pinned entries have been taken.
@@ -107,6 +109,12 @@ impl CatalogOutputs {
 
     /// Spec 1692: the catalogers whose results are not in the document.
     /// Removes them.
+    /// Spec 1717: each cataloger's status, for the passes that read their
+    /// output after the dispatch.
+    pub(crate) fn take_statuses(&mut self) -> BTreeMap<CatalogerId, CatalogerStatus> {
+        std::mem::take(&mut self.statuses)
+    }
+
     pub(crate) fn take_failures(&mut self) -> Vec<CatalogFailure> {
         std::mem::take(&mut self.failures)
     }
@@ -193,15 +201,11 @@ pub(crate) fn finalize_all(
 ) -> Result<CatalogOutputs, CatalogError> {
     let mut outputs: Vec<(CatalogerId, CatalogOutput)> = Vec::new();
     let mut failures = Vec::new();
-    // Catalogers whose results are not in the document.
-    let mut lost: HashSet<CatalogerId> = rejected.iter().copied().collect();
-    // Catalogers that ran without an input, or on a value produced so.
-    let mut degraded: HashSet<CatalogerId> = HashSet::new();
-    // Spec 1703: the same two, for the operator's choice. A cataloger the
-    // operator deselected, and one that ran without (or on a value produced
-    // without) a deselected input. A loss above outranks a choice.
-    let mut chosen: HashSet<CatalogerId> = HashSet::new();
-    let mut chosen_degraded: HashSet<CatalogerId> = HashSet::new();
+    // Spec 1717: what became of each cataloger so far. A consumer's input
+    // is decided from its producer's status by the one rule
+    // (`inputs::input_state`); a loss outranks the operator's choice.
+    let mut statuses: BTreeMap<CatalogerId, CatalogerStatus> =
+        rejected.iter().map(|id| (*id, CatalogerStatus::Lost)).collect();
     // Spec 1696: the claims of every cataloger kept so far.
     let mut claims = ClaimUnions::default();
     for (position, cataloger) in catalogers.iter().enumerate() {
@@ -215,9 +219,9 @@ pub(crate) fn finalize_all(
                     input: None,
                     ecosystems: super::ecosystem_tags(*cataloger),
                 });
-                chosen.insert(id);
+                statuses.insert(id, CatalogerStatus::Deselected);
             } else {
-                lost.insert(id);
+                statuses.insert(id, CatalogerStatus::Lost);
             }
             continue;
         };
@@ -233,38 +237,22 @@ pub(crate) fn finalize_all(
         let result = {
             let mut items = Vec::with_capacity(cataloger.inputs().len());
             for input in cataloger.inputs() {
-                let produced_without = lost.contains(&input.producer) || degraded.contains(&input.producer);
-                if produced_without && !without.contains(&input.producer) {
-                    without.push(input.producer);
-                }
-                let by_choice = chosen.contains(&input.producer) || chosen_degraded.contains(&input.producer);
-                if !produced_without && by_choice && !without_chosen.contains(&input.producer) {
-                    without_chosen.push(input.producer);
-                }
-                let state = if lost.contains(&input.producer) || chosen.contains(&input.producer) {
-                    State::Unavailable
-                } else {
-                    peek(&outputs, input.producer, input.fact).map_or(State::NotProduced, State::Present)
+                let (availability, record) = input_state(statuses.get(&input.producer).copied());
+                note(record, input.producer, &mut without, &mut without_chosen);
+                let state = match availability {
+                    Availability::Unavailable => State::Unavailable,
+                    Availability::Readable => {
+                        peek(&outputs, input.producer, input.fact).map_or(State::NotProduced, State::Present)
+                    }
                 };
                 items.push((input.fact, state));
             }
             // Spec 1696: a claims reader ran without the claims of every
             // claiming cataloger before it whose results are missing.
             if cataloger.reads_claims() {
-                for producer in &catalogers[..position] {
-                    let producer_id = producer.id();
-                    let without_it = lost.contains(&producer_id) || degraded.contains(&producer_id);
-                    if producer.claims() != ClaimKind::None && without_it && !without.contains(&producer_id) {
-                        without.push(producer_id);
-                    }
-                    let by_choice = chosen.contains(&producer_id) || chosen_degraded.contains(&producer_id);
-                    if producer.claims() != ClaimKind::None
-                        && !without_it
-                        && by_choice
-                        && !without_chosen.contains(&producer_id)
-                    {
-                        without_chosen.push(producer_id);
-                    }
+                for producer in catalogers[..position].iter().filter(|p| p.claims() != ClaimKind::None) {
+                    let (_, record) = input_state(statuses.get(&producer.id()).copied());
+                    note(record, producer.id(), &mut without, &mut without_chosen);
                 }
             }
             let inputs = Inputs { items: &items };
@@ -292,7 +280,7 @@ pub(crate) fn finalize_all(
                         "cataloger returned an undeclared fact; its results are not in the document",
                     );
                     failures.push(failure(Reason::UndeclaredFact, None, None));
-                    lost.insert(id);
+                    statuses.insert(id, CatalogerStatus::Lost);
                     continue;
                 }
                 // Spec 1696: so do claims of a kind it did not declare. A
@@ -304,17 +292,20 @@ pub(crate) fn finalize_all(
                         "cataloger returned path claims it did not declare; its results are not in the document",
                     );
                     failures.push(failure(Reason::UndeclaredFact, None, None));
-                    lost.insert(id);
+                    statuses.insert(id, CatalogerStatus::Lost);
                     continue;
                 }
                 claims.all.extend_from(&output.os_claims);
                 claims.os.extend(std::mem::take(&mut output.os_claims));
                 claims.all.extend(std::mem::take(&mut output.claims));
-                if !without.is_empty() {
-                    degraded.insert(id);
+                let status = if !without.is_empty() {
+                    CatalogerStatus::Degraded
                 } else if !without_chosen.is_empty() {
-                    chosen_degraded.insert(id);
-                }
+                    CatalogerStatus::DeselectedDegraded
+                } else {
+                    CatalogerStatus::Ran
+                };
+                statuses.insert(id, status);
                 // Spec 1698: files the cataloger could not read while
                 // returning the rest. Its output is kept and it is not
                 // lost: what it produced is there for its consumers.
@@ -338,11 +329,28 @@ pub(crate) fn finalize_all(
                 );
                 let file = error.file().and_then(|path| relative_file(ctx.root, path));
                 failures.push(failure(error.reason(), file, None));
-                lost.insert(id);
+                statuses.insert(id, CatalogerStatus::Lost);
             }
         }
     }
-    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims })
+    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims, statuses })
+}
+
+/// Spec 1717: adds `producer` to the list its record calls for, once.
+fn note(
+    record: InputRecord,
+    producer: CatalogerId,
+    without: &mut Vec<CatalogerId>,
+    without_chosen: &mut Vec<CatalogerId>,
+) {
+    let list = match record {
+        InputRecord::Nothing => return,
+        InputRecord::Unavailable => without,
+        InputRecord::Deselected => without_chosen,
+    };
+    if !list.contains(&producer) {
+        list.push(producer);
+    }
 }
 
 /// Spec 1703 (T014): what each kept output held, recorded on the calling

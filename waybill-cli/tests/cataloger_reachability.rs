@@ -825,3 +825,67 @@ fn s1704_the_pass_search_finds_every_call_there_was() {
     let text = "fn read_all_with(x) {\n    a();\n}\nfn later() {\n    apply_go_linked_filter(&mut out);\n}\n";
     assert!(pass_calls(function_body(text, "read_all_with")).is_empty(), "the body ran past the function");
 }
+
+/// Spec 1717 (part 2a): what each of the outer function's 14 component
+/// passes was called by, at the base commit `e361764e` (`scan_fs/mod.rs`).
+const SPEC_1717_PASS_CALLS: &[&str] = &[
+    "apply_go_cache_zip_filter(",
+    "attach_inputs_to_projects(",
+    "cmake_search_pair::pair(",
+    "mark_vendored(",
+    "cmake_link_attach::depended_on(",
+    "apply_lifecycle_scope_to_edges(",
+    "deduplicate(",
+    "reconcile_design_source_tiers(",
+    "pants_go::enrich(",
+    "canonicalize_source_files_by_purl(",
+    "synthesize_cpes(",
+    "maybe_suppress_scan_target_coord(",
+    "tag_main_modules_with_workspace_root(",
+    "workspace_root_anchors(",
+];
+
+fn component_pass_calls(body: &str) -> Vec<String> {
+    body.lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .filter(|l| SPEC_1717_PASS_CALLS.iter().any(|needle| l.contains(needle)))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+/// Spec 1717 (SC-001): the outer function calls none of its components
+/// stage's passes by name; they run through `run_passes`.
+#[test]
+fn s1717_scan_path_with_calls_no_component_pass_by_name() {
+    let text = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    let calls = component_pass_calls(function_body(&text, "scan_path_with"));
+    assert!(calls.is_empty(), "scan_path_with calls a component pass by name:\n{}", calls.join("\n"));
+}
+
+/// Control: the search finds each of the 14 calls `scan_path_with` made at
+/// the base commit (the lines below are copied from it, one per pass).
+#[test]
+fn s1717_the_component_pass_search_finds_every_call_there_was() {
+    let base = [
+        "    apply_go_cache_zip_filter(&mut components);",
+        "    package_db::nix::attach_inputs_to_projects(&components, &mut relationships);",
+        "        cmake_search_pair::pair(&mut components, &git_submodule_dirs, cmake_find_coverage.as_mut());",
+        "    package_db::cmake::projects::mark_vendored(&mut components, &git_submodule_dirs, root);",
+        "        let targeted_before = cmake_link_attach::depended_on(&components, &relationships);",
+        "    apply_lifecycle_scope_to_edges(&components, &mut relationships);",
+        "    let components = deduplicate(components);",
+        "        crate::resolve::reconciler::reconcile_design_source_tiers(components, &mut relationships);",
+        "    crate::scan_fs::package_db::pants_go::enrich(",
+        "    canonicalize_source_files_by_purl(&mut components);",
+        "        c.cpes = synthesize_cpes(c);",
+        "        maybe_suppress_scan_target_coord(&components, scan_target_coord);",
+        "    tag_main_modules_with_workspace_root(&mut components, root);",
+        "        anchors.extend(workspace_root_anchors(&components, &relationships));",
+    ];
+    assert_eq!(base.len(), SPEC_1717_PASS_CALLS.len());
+    for (line, needle) in base.iter().zip(SPEC_1717_PASS_CALLS) {
+        assert!(line.contains(needle), "the needle {needle} does not match its base line");
+        assert_eq!(component_pass_calls(line).len(), 1, "not found: {line}");
+    }
+    assert!(component_pass_calls("    // apply_go_cache_zip_filter(&mut components) used to be here").is_empty());
+}

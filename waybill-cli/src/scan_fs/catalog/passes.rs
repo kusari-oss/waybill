@@ -13,7 +13,8 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use super::failures::CatalogFailure;
-use super::Reason;
+use super::inputs::{input_state, CatalogerStatus};
+use super::{CatalogerId, Reason};
 
 /// A pass's identifier, written `pass:<name>` so it never equals a
 /// cataloger's identifier in C255's `cataloger` field.
@@ -96,6 +97,27 @@ pub(crate) enum Resource {
     CmakeFetches,
     /// `go mod why`'s outcome, which Part B reads.
     GoModWhy,
+    /// Spec 1717, the outer function's components stage: its components.
+    Components,
+    /// Their relationships.
+    Relationships,
+    /// The git submodules' directories, by PURL.
+    SubmoduleDirs,
+    /// The CMake reader's link declarations and compile edges.
+    CmakeLinks,
+    /// C247's package-search coverage.
+    CmakeFindCoverage,
+    /// C246's build-tree coverage.
+    CmakeBuildTreeCoverage,
+    /// The package searches paired with what absorbed them, and the
+    /// rewrites that follow.
+    SearchPairing,
+    /// The BUILD files `pants_go` found.
+    PantsGoBuildFiles,
+    /// The JAR walker's scan-target coordinate.
+    ScanTargetCoord,
+    /// The root anchors and the non-runtime ones.
+    RootAnchors,
 }
 
 /// Something a pass is ordered after.
@@ -121,6 +143,14 @@ pub(crate) trait PassState {
     type Saved;
     fn save(&self, writes: &[Resource]) -> Self::Saved;
     fn restore(&mut self, saved: Self::Saved);
+    /// Spec 1717: the catalogers whose output this state carries for its
+    /// passes. A pass may declare only these as inputs.
+    const INPUTS: &'static [CatalogerId] = &[];
+    /// Spec 1717: what became of `producer` in this scan's dispatch; `None`
+    /// when nothing was dispatched (`--no-package-db`).
+    fn status(&self, _producer: CatalogerId) -> Option<CatalogerStatus> {
+        None
+    }
 }
 
 /// A cross-reader pass.
@@ -141,6 +171,12 @@ pub(crate) trait Pass<S: PassState>: Send + Sync {
     /// saved before it runs.
     fn may_fail(&self) -> bool {
         false
+    }
+    /// Spec 1717 (FR-005): the catalogers whose output it reads. A missing
+    /// one is recorded in C255 before it runs, by the rule catalogers follow
+    /// (`inputs::input_state`); the pass then finds it unavailable.
+    fn inputs(&self) -> &'static [CatalogerId] {
+        &[]
     }
     fn run(&self, state: &mut S) -> Result<(), PassError>;
 }
@@ -179,6 +215,8 @@ pub(crate) enum AdmissionError {
     ForeignPoint { pass: &'static str, point: FixedPoint },
     /// Two passes with one identifier.
     Duplicate(&'static str),
+    /// Spec 1717: a pass reads a cataloger's output its place does not carry.
+    UnknownInput { pass: &'static str, producer: &'static str },
 }
 
 impl fmt::Display for AdmissionError {
@@ -193,6 +231,9 @@ impl fmt::Display for AdmissionError {
                 write!(f, "{pass} names fixed point {point:?}, which is not in this place")
             }
             AdmissionError::Duplicate(id) => write!(f, "two passes are named {id}"),
+            AdmissionError::UnknownInput { pass, producer } => {
+                write!(f, "{pass} reads {producer}'s output, which this place does not carry")
+            }
         }
     }
 }
@@ -227,6 +268,9 @@ pub(crate) fn admit<S: PassState + 'static>(list: &[Step<S>]) -> Result<Vec<Step
         let id = pass.id().as_str();
         if !seen.insert(id) {
             return Err(AdmissionError::Duplicate(id));
+        }
+        if let Some(producer) = pass.inputs().iter().find(|p| !S::INPUTS.contains(p)) {
+            return Err(AdmissionError::UnknownInput { pass: id, producer: producer.as_str() });
         }
         for (i, earlier) in list[..j].iter().enumerate() {
             if let Step::Pass(e) = earlier {
@@ -308,6 +352,20 @@ pub(crate) fn run_passes<S: PassState + 'static>(
 ) {
     for step in order {
         let Step::Pass(pass) = step else { continue };
+        // Spec 1717 (FR-006): a pass that runs without a cataloger's output
+        // is recorded as a cataloger consumer is.
+        for producer in pass.inputs() {
+            let (_, record) = input_state(state.status(*producer));
+            if let Some(reason) = record.reason() {
+                failures.push(CatalogFailure {
+                    cataloger: pass.id().as_str(),
+                    reason,
+                    file: None,
+                    input: Some(producer.as_str()),
+                    ecosystems: Vec::new(),
+                });
+            }
+        }
         let saved = pass.may_fail().then(|| state.save(pass.writes()));
         if let Err(error) = pass.run(state) {
             debug_assert!(pass.may_fail(), "{} failed without declaring may_fail: {}", pass.id().as_str(), error.message);
@@ -416,6 +474,93 @@ mod tests {
 
     fn ids(order: &[Step<Log>]) -> Vec<String> {
         order.iter().map(label).collect()
+    }
+
+    // ---- Spec 1717: cataloger inputs of a pass ----
+
+    use crate::scan_fs::catalog::testing::{ID_A, ID_B};
+
+    /// A test place carrying `ID_A`'s output, with `ID_A`'s status.
+    #[derive(Default)]
+    struct Fed {
+        status: Option<CatalogerStatus>,
+        trail: Vec<&'static str>,
+    }
+
+    impl PassState for Fed {
+        const PLACE: Place = Place::Command;
+        const START: &'static [Resource] = &[Resource::Entries];
+        const INPUTS: &'static [CatalogerId] = &[ID_A];
+        type Saved = ();
+        fn save(&self, _writes: &[Resource]) -> Self::Saved {}
+        fn restore(&mut self, _saved: Self::Saved) {}
+        fn status(&self, producer: CatalogerId) -> Option<CatalogerStatus> {
+            (producer == ID_A).then_some(self.status).flatten()
+        }
+    }
+
+    struct Reader {
+        id: &'static str,
+        inputs: &'static [CatalogerId],
+    }
+
+    impl Pass<Fed> for Reader {
+        fn id(&self) -> PassId {
+            PassId::new(self.id)
+        }
+        fn reads(&self) -> &'static [Resource] {
+            E
+        }
+        fn writes(&self) -> &'static [Resource] {
+            E
+        }
+        fn inputs(&self) -> &'static [CatalogerId] {
+            self.inputs
+        }
+        fn run(&self, s: &mut Fed) -> Result<(), PassError> {
+            s.trail.push(self.id);
+            Ok(())
+        }
+    }
+
+    static READS_A: Reader = Reader { id: "pass:reads-a", inputs: &[ID_A] };
+    static READS_B: Reader = Reader { id: "pass:reads-b", inputs: &[ID_B] };
+
+    #[test]
+    fn s1717_a_pass_reading_output_its_place_does_not_carry_is_refused() {
+        let list: [Step<Fed>; 2] = [Step::Pass(&READS_A), Step::Pass(&READS_B)];
+        assert_eq!(
+            admit(&list).unwrap_err(),
+            AdmissionError::UnknownInput { pass: "pass:reads-b", producer: ID_B.as_str() }
+        );
+        assert!(admit(&[Step::Pass(&READS_A)]).is_ok(), "control: a carried input is admitted");
+    }
+
+    /// The pass runs whatever the status; the record follows the rule
+    /// catalogers follow (`inputs::input_state`).
+    #[test]
+    fn s1717_a_missing_input_is_recorded_and_the_pass_still_runs() {
+        use CatalogerStatus::*;
+        let cases = [
+            (None, None),
+            (Some(Ran), None),
+            (Some(Degraded), Some(Reason::InputUnavailable)),
+            (Some(Lost), Some(Reason::InputUnavailable)),
+            (Some(Deselected), Some(Reason::InputDeselected)),
+            (Some(DeselectedDegraded), Some(Reason::InputDeselected)),
+        ];
+        for (status, want) in cases {
+            let mut state = Fed { status, ..Fed::default() };
+            let mut failures = Vec::new();
+            let order = admit(&[Step::Pass(&READS_A)]).unwrap();
+            run_passes(&order, &mut state, &mut failures);
+            assert_eq!(state.trail, ["pass:reads-a"], "{status:?}: the pass ran");
+            let got: Vec<_> = failures.iter().map(|f| (f.cataloger, f.reason, f.input, f.ecosystems.len())).collect();
+            match want {
+                None => assert!(got.is_empty(), "{status:?}: {got:?}"),
+                Some(reason) => assert_eq!(got, [("pass:reads-a", reason, Some(ID_A.as_str()), 0)], "{status:?}"),
+            }
+        }
     }
 
     #[test]

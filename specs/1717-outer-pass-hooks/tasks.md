@@ -71,17 +71,17 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 2: Foundational (blocks both stories)
 
-- [ ] T006 In `waybill-cli/src/scan_fs/catalog/inputs.rs`, add `CatalogerStatus` (`Ran`, `Degraded`, `Lost`, `Deselected`, `DeselectedDegraded`) and `input_state(status: Option<CatalogerStatus>, fact_present: bool) -> (InputState, Option<Reason>)`, the table in data-model.md.
+- [x] T006 In `waybill-cli/src/scan_fs/catalog/inputs.rs`, add `CatalogerStatus` (`Ran`, `Degraded`, `Lost`, `Deselected`, `DeselectedDegraded`) and `input_state(status: Option<CatalogerStatus>, fact_present: bool) -> (InputState, Option<Reason>)`, the table in data-model.md.
   - `finalize_all` (`catalog/dispatch.rs`) computes each consumer's state and reasons through it, replacing its inline logic.
   - It records each cataloger's final status in `CatalogOutputs` (`fn statuses(&self) -> &BTreeMap<CatalogerId, CatalogerStatus>`).
 
   T003's tests must pass unchanged.
-- [ ] T007 Carry the statuses out:
+- [x] T007 Carry the statuses out:
   - `package_db::read_all_with` → `DbScanResult.cataloger_statuses` → `scan_fs::scan_path_with`;
   - the statuses stay per call. Each opened archive member's scan runs its own pass list with its own statuses, so `archive/merge.rs` does not merge them; a test asserts `ScanResult` does not carry them.
 
   No document change: run the full suite with nothing else building, and expect 0 failures.
-- [ ] T008 In `waybill-cli/src/scan_fs/catalog/passes.rs`:
+- [x] T008 In `waybill-cli/src/scan_fs/catalog/passes.rs`:
   - add `Pass::inputs(&self) -> &'static [CatalogerId]`, defaulting to `&[]`;
   - add `PassState::INPUTS: &'static [CatalogerId]` (the producers a state carries) and `fn status(&self, producer) -> Option<CatalogerStatus>`;
   - `admit` refuses a pass whose inputs the state does not carry (`AdmissionError::UnknownInput`);
@@ -101,7 +101,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 **Goal:** the 14 steps run as passes in `Place::Components`, and documents are unchanged.
 **Independent test:** the full suite and T004's baselines are byte-identical, and the reachability search finds none of the 14 entry points called from `scan_path_with`.
 
-- [ ] T009 [US1] Create `waybill-cli/src/scan_fs/component_passes.rs`:
+- [x] T009 [US1] Create `waybill-cli/src/scan_fs/component_passes.rs`:
   - `ComponentPassState` (data-model.md), implementing `PassState` with `PLACE = Place::Components`, its `START` resources, `INPUTS = &[ReaderId::PANTS_GO]`, and `save`/`restore`;
   - `COMPONENT_PASSES`: the 14 steps of contract C1, in order, as thin wrappers over the existing functions;
   - `owner-edges` keeps the block's internal order exactly (research R2);
@@ -113,13 +113,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - a list where a pass reads `SearchPairing` before `cmake-search-pair` writes it is refused (US1 scenario 3).
 
   At this task `pants-go-enrich` still calls `enrich` as the base commit did (US2 changes it).
-- [ ] T010 [US1] In `waybill-cli/src/scan_fs/mod.rs::scan_path_with`, right after the conversion (the base's line 1753):
+- [x] T010 [US1] In `waybill-cli/src/scan_fs/mod.rs::scan_path_with`, right after the conversion (the base's line 1753):
   - build the state from the locals;
   - `admit(&component_passes::list())`, then `run_passes`;
   - move the fields back: components, relationships, the scan-target coordinate, the root anchors, the two coverages, and the failures appended to `cataloger_failures`.
 
   Delete the 14 direct calls. On an admission failure, panic, as part 1 does (contract C2); T009's test admits the built-in list.
-- [ ] T011 [US1] Run the full suite with nothing building. Expect 0 failures: every committed baseline, the format goldens and T004's baselines unchanged. Any difference is a bug in T009–T010, not a baseline to refresh.
+- [x] T011 [US1] Run the full suite with nothing building. Expect 0 failures: every committed baseline, the format goldens and T004's baselines unchanged. Any difference is a bug in T009–T010, not a baseline to refresh.
 - [ ] T012 [US1] Swaps (FR-004, SC-005), recorded in `measurements/swaps.md`. For each of the 13 adjacent pairs in `COMPONENT_PASSES`:
   - write the prediction (changes a document or not, and why);
   - swap the two entries;

@@ -344,6 +344,12 @@ pub struct DbScanResult {
     pub catalog_facts: Vec<(&'static str, &'static str, serde_json::Value)>,
     /// Spec 1692: catalogers whose results are not in the document.
     pub cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
+    /// Spec 1717: what became of each cataloger, for the passes after the
+    /// dispatch that read a cataloger's output.
+    pub cataloger_statuses: std::collections::BTreeMap<
+        crate::scan_fs::catalog::CatalogerId,
+        crate::scan_fs::catalog::inputs::CatalogerStatus,
+    >,
     pub entries: Vec<PackageDbEntry>,
     /// Absolute rootfs-joined paths claimed by at least one package-db
     /// reader. Each claim is inserted in raw form + parent-canonical
@@ -2258,6 +2264,7 @@ fn read_all_with(
     // Spec 1689: catalogers with no pinned position land here, after
     // every existing reader and before the cross-reader passes.
     let cataloger_failures = shared_pilot.catalog.take_failures();
+    let cataloger_statuses = shared_pilot.catalog.take_statuses();
     let catalog_rest = shared_pilot.catalog.finish();
     out.extend(catalog_rest.entries);
 
@@ -2296,6 +2303,7 @@ fn read_all_with(
         catalog_relationships: catalog_rest.relationships,
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
         cataloger_failures,
+        cataloger_statuses,
         claimed_paths: claimed,
         #[cfg(unix)]
         claimed_inodes,

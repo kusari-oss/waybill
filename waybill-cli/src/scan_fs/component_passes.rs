@@ -1,0 +1,413 @@
+//! Spec 1717 (#1483 item 5, part 2a): the scan's outer function's components
+//! stage, as declared passes.
+//!
+//! Contract: `specs/1717-outer-pass-hooks/contracts/component-passes.md`.
+//!
+//! The stage runs after the conversion from entries to components, over
+//! [`ComponentPassState`], at [`Place::Components`]. Each pass wraps the
+//! function the outer function called, in the base commit's order
+//! (`measurements/steps.md`, research R1). Every pass reads or writes the
+//! components or their relationships, so the list is the data flow and
+//! admission keeps its order (research R7).
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use waybill_common::resolution::{Relationship, ResolvedComponent};
+
+use super::catalog::inputs::CatalogerStatus;
+use super::catalog::passes::{Pass, PassError, PassId, PassState, Place, Resource, Step};
+use super::catalog::CatalogerId;
+use super::package_db;
+use super::walk_registry::ReaderId;
+use super::{cmake_fetch_attach, cmake_link_attach, cmake_search_pair, declared_attach, ScanMode};
+
+/// What the components stage reads and writes. The outer function moves its
+/// locals in before the list runs and takes them back after.
+pub(crate) struct ComponentPassState {
+    pub(crate) components: Vec<ResolvedComponent>,
+    pub(crate) relationships: Vec<Relationship>,
+    pub(crate) root: PathBuf,
+    pub(crate) scan_mode: ScanMode,
+    pub(crate) submodule_dirs: package_db::git_submodule::SubmoduleDirs,
+    pub(crate) cmake_links: Vec<package_db::cmake::links::LinkDeclaration>,
+    pub(crate) cmake_compile_edges: Vec<(PathBuf, String)>,
+    pub(crate) cmake_find_coverage: Option<package_db::cmake::searches::FindCoverage>,
+    pub(crate) cmake_build_tree_coverage: Option<String>,
+    pub(crate) search_pairings: Vec<cmake_search_pair::Pairing>,
+    pub(crate) search_rewrites: cmake_search_pair::SearchRewrites,
+    pub(crate) pants_go_build_files: Vec<PathBuf>,
+    pub(crate) scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
+    pub(crate) root_anchors: Vec<String>,
+    pub(crate) non_runtime_root_anchors: Vec<String>,
+    /// What became of each cataloger in this scan's dispatch (empty when
+    /// nothing was dispatched).
+    pub(crate) statuses: BTreeMap<CatalogerId, CatalogerStatus>,
+}
+
+impl PassState for ComponentPassState {
+    const PLACE: Place = Place::Components;
+    const START: &'static [Resource] = &[
+        Resource::Components,
+        Resource::Relationships,
+        Resource::Root,
+        Resource::ScanMode,
+        Resource::SubmoduleDirs,
+        Resource::CmakeLinks,
+        Resource::CmakeFindCoverage,
+        Resource::CmakeBuildTreeCoverage,
+        Resource::PantsGoBuildFiles,
+        Resource::ScanTargetCoord,
+    ];
+    const INPUTS: &'static [CatalogerId] = &[ReaderId::PANTS_GO];
+    /// No component pass may fail (FR-009, `measurements/steps.md`): none
+    /// returns an error, so nothing is ever saved or restored.
+    type Saved = ();
+    fn save(&self, _writes: &[Resource]) -> Self::Saved {}
+    fn restore(&mut self, _saved: Self::Saved) {}
+    fn status(&self, producer: CatalogerId) -> Option<CatalogerStatus> {
+        self.statuses.get(&producer).copied()
+    }
+}
+
+/// A pass whose declarations are constants and whose body is a function.
+struct Simple {
+    id: &'static str,
+    reads: &'static [Resource],
+    writes: &'static [Resource],
+    run: fn(&mut ComponentPassState),
+}
+
+impl Pass<ComponentPassState> for Simple {
+    fn id(&self) -> PassId {
+        PassId::new(self.id)
+    }
+    fn reads(&self) -> &'static [Resource] {
+        self.reads
+    }
+    fn writes(&self) -> &'static [Resource] {
+        self.writes
+    }
+    fn run(&self, state: &mut ComponentPassState) -> Result<(), PassError> {
+        (self.run)(state);
+        Ok(())
+    }
+}
+
+use Resource::{
+    CmakeBuildTreeCoverage, CmakeFindCoverage, CmakeLinks, Components, PantsGoBuildFiles, Relationships, Root,
+    RootAnchors, ScanTargetCoord, SearchPairing, SubmoduleDirs,
+};
+
+/// Feature 008 US2 (G6): cache-ZIP Go components the BuildInfo does not
+/// confirm are dropped.
+static GO_CACHE_ZIP_FILTER: Simple = Simple {
+    id: "pass:go-cache-zip-filter",
+    reads: &[Components],
+    writes: &[Components],
+    run: |s| super::apply_go_cache_zip_filter(&mut s.components),
+};
+
+/// Milestone 925 FR-007: flake inputs attach to the project that builds
+/// with them, before the scope rewrite types those edges.
+static NIX_FLAKE_INPUTS: Simple = Simple {
+    id: "pass:nix-flake-inputs",
+    reads: &[Components, Relationships],
+    writes: &[Relationships],
+    run: |s| package_db::nix::attach_inputs_to_projects(&s.components, &mut s.relationships),
+};
+
+/// Spec 1614: a CMake package search for something already present is not
+/// a second component. Before dedup, one entry per call site.
+static CMAKE_SEARCH_PAIR: Simple = Simple {
+    id: "pass:cmake-search-pair",
+    reads: &[Components, SubmoduleDirs, CmakeFindCoverage],
+    writes: &[Components, SearchPairing, CmakeFindCoverage],
+    run: |s| {
+        let (pairings, rewrites) =
+            cmake_search_pair::pair(&mut s.components, &s.submodule_dirs, s.cmake_find_coverage.as_mut());
+        s.search_pairings = pairings;
+        s.search_rewrites = rewrites;
+    },
+};
+
+/// Spec 1618 (research R10): the vendored signal only submodules give.
+static CMAKE_MARK_VENDORED: Simple = Simple {
+    id: "pass:cmake-mark-vendored",
+    reads: &[Components, SubmoduleDirs, Root],
+    writes: &[Components],
+    run: |s| package_db::cmake::projects::mark_vendored(&mut s.components, &s.submodule_dirs, &s.root),
+};
+
+/// The owner-edge block (research R2): declared, fetch, compile, link and
+/// search-pair edges, project enclosure, and the scopes they decide. One
+/// pass: its steps share one owner index and a snapshot taken before the
+/// first edge, so their order is data flow inside it.
+static OWNER_EDGES: Simple = Simple {
+    id: "pass:owner-edges",
+    reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode, CmakeLinks, SearchPairing, CmakeBuildTreeCoverage],
+    writes: &[Components, Relationships, CmakeBuildTreeCoverage],
+    run: owner_edges,
+};
+
+fn owner_edges(s: &mut ComponentPassState) {
+    let root = s.root.as_path();
+    let targeted_before = cmake_link_attach::depended_on(&s.components, &s.relationships);
+    let index = declared_attach::OwnerIndex::build(&s.components, &s.submodule_dirs, root, s.scan_mode);
+    let declared = declared_attach::attach(&s.components, &s.relationships, &index, root);
+    s.relationships.extend(declared.edges);
+    // Spec 1538 (research R6): a CMake fetch is a dependency of the project
+    // whose tree declares it, by the same owner rule.
+    let fetches = cmake_fetch_attach::attach(&s.components, &s.relationships, &index, root);
+    s.relationships.extend(fetches.edges);
+    // Spec 1653 US3 (FR-009), spec 1673 US1: what a build's own units
+    // compiled against, deduplicated against the edges above.
+    let compiled = cmake_fetch_attach::attach_compile(
+        &s.components,
+        &s.relationships,
+        &s.cmake_compile_edges,
+        &s.search_rewrites,
+        &index,
+        root,
+    );
+    s.relationships.extend(compiled.edges);
+    // C246 `compile-edges` is the edges compile evidence supports, known
+    // only once owners are resolved here (#1717 review).
+    if let Some(cov) = s.cmake_build_tree_coverage.as_mut() {
+        if let Ok(mut v) = serde_json::from_str::<serde_json::Value>(cov) {
+            v["compile-edges"] = serde_json::json!(compiled.supported);
+            v["compile-edges-dropped"] = serde_json::json!(compiled.dropped);
+            *cov = v.to_string();
+        }
+    }
+    // Spec 1543 (#1602): a vendored library linked by link directory is a
+    // dependency of the project that links it.
+    let links = cmake_link_attach::attach(&s.components, &s.relationships, &s.cmake_links, &index, root);
+    s.relationships.extend(links.attached.edges);
+    // Spec 1614: a paired search is a dependency of its project.
+    let paired = cmake_search_pair::attach(&s.relationships, &s.search_pairings, &index, root);
+    s.relationships.extend(paired.edges);
+    // Spec 1618 (#1616) FR-006: every in-tree project is reached.
+    let enclosed = cmake_search_pair::enclose_projects(&s.components, &s.relationships, &paired.root_anchors, &index, root);
+    s.relationships.extend(enclosed.edges);
+    let scopes =
+        cmake_search_pair::record_scopes(&s.components, &s.search_pairings, &links.linked, &links.conditional, &targeted_before);
+    let mut link_conditional = links.conditional;
+    link_conditional.retain(|purl, _| !scopes.required.contains(purl));
+    cmake_link_attach::apply_scope(&mut s.components, &link_conditional);
+    cmake_search_pair::apply_scope(&mut s.components, &scopes);
+}
+
+/// Milestone 052: `DependsOn` edges typed by the target's scope.
+static LIFECYCLE_SCOPE_EDGES: Simple = Simple {
+    id: "pass:lifecycle-scope-edges",
+    reads: &[Components, Relationships],
+    writes: &[Relationships],
+    run: |s| super::apply_lifecycle_scope_to_edges(&s.components, &mut s.relationships),
+};
+
+static DEDUPLICATE: Simple = Simple {
+    id: "pass:deduplicate",
+    reads: &[Components],
+    writes: &[Components],
+    run: |s| s.components = super::deduplicate(std::mem::take(&mut s.components)),
+};
+
+/// Milestone 191: design-tier and source-tier reconciliation, right after
+/// dedup.
+static DESIGN_SOURCE_RECONCILE: Simple = Simple {
+    id: "pass:design-source-reconcile",
+    reads: &[Components, Relationships],
+    writes: &[Components, Relationships],
+    run: |s| {
+        s.components = crate::resolve::reconciler::reconcile_design_source_tiers(
+            std::mem::take(&mut s.components),
+            &mut s.relationships,
+        );
+    },
+};
+
+/// Milestone 226: Pants Go targets annotate the Go components they build.
+/// It reads `pants_go`'s BUILD files (spec 1717 FR-005).
+struct PantsGoEnrich;
+
+static PANTS_GO_ENRICH: PantsGoEnrich = PantsGoEnrich;
+
+impl Pass<ComponentPassState> for PantsGoEnrich {
+    fn id(&self) -> PassId {
+        PassId::new("pass:pants-go-enrich")
+    }
+    fn reads(&self) -> &'static [Resource] {
+        &[Components, Root, PantsGoBuildFiles]
+    }
+    fn writes(&self) -> &'static [Resource] {
+        &[Components]
+    }
+    fn run(&self, s: &mut ComponentPassState) -> Result<(), PassError> {
+        package_db::pants_go::enrich(
+            &s.root,
+            &package_db::exclude_path::ExclusionSet::default(),
+            &mut s.components,
+            Some(s.pants_go_build_files.clone()),
+        );
+        Ok(())
+    }
+}
+
+/// Milestone 148: one sorted `source-files` union per PURL.
+static SOURCE_FILES_UNION: Simple = Simple {
+    id: "pass:source-files-union",
+    reads: &[Components],
+    writes: &[Components],
+    run: |s| crate::resolve::deduplicator::canonicalize_source_files_by_purl(&mut s.components),
+};
+
+/// CPEs on the merged set.
+static CPE_SYNTHESIS: Simple = Simple {
+    id: "pass:cpe-synthesis",
+    reads: &[Components],
+    writes: &[Components],
+    run: |s| {
+        for c in s.components.iter_mut() {
+            c.cpes = crate::generate::cpe::synthesize_cpes(c);
+        }
+    },
+};
+
+/// Milestone 127 FR-012: a Maven main module matching the JAR walker's
+/// coordinate suppresses it.
+static SCAN_TARGET_COORD: Simple = Simple {
+    id: "pass:scan-target-coord",
+    reads: &[Components, ScanTargetCoord],
+    writes: &[ScanTargetCoord],
+    run: |s| s.scan_target_coord = super::maybe_suppress_scan_target_coord(&s.components, s.scan_target_coord.take()),
+};
+
+/// Milestone 127 FR-001: main modules tagged with whether they are a
+/// workspace root.
+static WORKSPACE_ROOT_TAG: Simple = Simple {
+    id: "pass:workspace-root-tag",
+    reads: &[Components, Root],
+    writes: &[Components],
+    run: |s| super::tag_main_modules_with_workspace_root(&mut s.components, &s.root),
+};
+
+/// The root anchors: what each attachment rule would anchor to the
+/// document's root. Its edges are recomputed and discarded.
+static ROOT_ANCHORS: Simple = Simple {
+    id: "pass:root-anchors",
+    reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode, CmakeLinks, SearchPairing],
+    writes: &[RootAnchors],
+    run: root_anchors,
+};
+
+fn root_anchors(s: &mut ComponentPassState) {
+    let root = s.root.as_path();
+    let index = declared_attach::OwnerIndex::build(&s.components, &s.submodule_dirs, root, s.scan_mode);
+    let declared = declared_attach::attach(&s.components, &s.relationships, &index, root);
+    let non_runtime: Vec<String> = declared.root_anchors.difference(&declared.runtime_root_anchors).cloned().collect();
+    let mut anchors = declared.root_anchors;
+    anchors.extend(cmake_fetch_attach::attach(&s.components, &s.relationships, &index, root).root_anchors);
+    anchors.extend(cmake_link_attach::attach(&s.components, &s.relationships, &s.cmake_links, &index, root).attached.root_anchors);
+    let searched = cmake_search_pair::attach(&s.relationships, &s.search_pairings, &index, root).root_anchors;
+    anchors.extend(cmake_search_pair::enclose_projects(&s.components, &s.relationships, &searched, &index, root).root_anchors);
+    anchors.extend(searched);
+    anchors.extend(super::workspace_root_anchors(&s.components, &s.relationships));
+    s.root_anchors = anchors.into_iter().collect();
+    s.non_runtime_root_anchors = non_runtime;
+}
+
+/// The components stage, in the base commit's order (contract C1).
+pub(crate) static COMPONENT_PASSES: &[Step<ComponentPassState>] = &[
+    Step::Pass(&GO_CACHE_ZIP_FILTER),
+    Step::Pass(&NIX_FLAKE_INPUTS),
+    Step::Pass(&CMAKE_SEARCH_PAIR),
+    Step::Pass(&CMAKE_MARK_VENDORED),
+    Step::Pass(&OWNER_EDGES),
+    Step::Pass(&LIFECYCLE_SCOPE_EDGES),
+    Step::Pass(&DEDUPLICATE),
+    Step::Pass(&DESIGN_SOURCE_RECONCILE),
+    Step::Pass(&PANTS_GO_ENRICH),
+    Step::Pass(&SOURCE_FILES_UNION),
+    Step::Pass(&CPE_SYNTHESIS),
+    Step::Pass(&SCAN_TARGET_COORD),
+    Step::Pass(&WORKSPACE_ROOT_TAG),
+    Step::Pass(&ROOT_ANCHORS),
+];
+
+#[cfg(test)]
+thread_local! {
+    /// Passes a test appends to the list, for this thread only.
+    pub(crate) static TEST_PASSES: std::cell::RefCell<Vec<Step<ComponentPassState>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The list a scan runs: the built-in passes, then a test thread's.
+pub(crate) fn list() -> Vec<Step<ComponentPassState>> {
+    #[allow(unused_mut)]
+    let mut steps: Vec<Step<ComponentPassState>> = COMPONENT_PASSES.to_vec();
+    #[cfg(test)]
+    TEST_PASSES.with(|extra| steps.extend(extra.borrow().iter().copied()));
+    steps
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+    use crate::scan_fs::catalog::passes::{admit, AdmissionError};
+
+    /// Guards the panic in the outer function: the built-in list is
+    /// admitted, in its own order.
+    #[test]
+    fn s1717_the_built_in_list_is_admitted_in_its_order() {
+        let order = admit(&list()).unwrap();
+        let ids: Vec<&str> = order
+            .iter()
+            .map(|s| match s {
+                Step::Pass(p) => p.id().as_str(),
+                Step::Point(_) => "point",
+            })
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                "pass:go-cache-zip-filter",
+                "pass:nix-flake-inputs",
+                "pass:cmake-search-pair",
+                "pass:cmake-mark-vendored",
+                "pass:owner-edges",
+                "pass:lifecycle-scope-edges",
+                "pass:deduplicate",
+                "pass:design-source-reconcile",
+                "pass:pants-go-enrich",
+                "pass:source-files-union",
+                "pass:cpe-synthesis",
+                "pass:scan-target-coord",
+                "pass:workspace-root-tag",
+                "pass:root-anchors",
+            ]
+        );
+    }
+
+    /// US1 scenario 3: a pass reading the search pairings before the pass
+    /// that writes them is refused.
+    #[test]
+    fn s1717_a_read_before_its_writer_is_refused() {
+        let list: [Step<ComponentPassState>; 2] = [Step::Pass(&OWNER_EDGES), Step::Pass(&CMAKE_SEARCH_PAIR)];
+        assert_eq!(
+            admit(&list).unwrap_err(),
+            AdmissionError::Unprovided { pass: "pass:owner-edges", resource: Resource::SearchPairing }
+        );
+    }
+
+    /// FR-009: no component pass declares that it may fail.
+    #[test]
+    fn s1717_no_component_pass_may_fail() {
+        for step in COMPONENT_PASSES {
+            if let Step::Pass(p) = step {
+                assert!(!p.may_fail(), "{}", p.id().as_str());
+            }
+        }
+    }
+}
