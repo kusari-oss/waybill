@@ -64,6 +64,10 @@ The three `contains("cataloger-input-unavailable: binary, go_binary, licence_fil
 
 **No other test is predicted to fail.**
 
+**Amended before the T012 results were read** (found by reading the two lost-reader suites while the run was in flight; it was not part of the original prediction):
+- `os_readers_on_trait.rs`'s `lost()` helper (line 803) and its explicit lists (lines 887–991) assert C255 exactly, so the tests using them are expected to fail too. Each gains BJ and LA (`input-unavailable`); `unreadable-dpkg-no-go` lacks `go_binary`, as before.
+- `binary_tier_cataloger.rs::a_tier_that_did_not_run_is_not_recorded` is expected to **hold**: it forbids entries whose cataloger is `binary` or `go_binary`, and the new entry's cataloger is `pass:licence-attach`.
+
 ## Corpus (T019)
 
 0 changes: no corpus target deselects or loses a producer.
@@ -71,3 +75,23 @@ The three `contains("cataloger-input-unavailable: binary, go_binary, licence_fil
 ## SDK timing (T020)
 
 Within noise: nothing is added to or removed from the work a scan does.
+
+## Results: US2 (T012–T013)
+
+**T012's suite:** 11,078 run, 11,060 passed, 18 failed. Every failure is in the original prediction (12) or the amendment (6):
+- **Original prediction:** the three rpm format goldens; `s1703_deselecting…`; `s1704_dedup_without_the_{opkg,ipk}_reader`; `tree_lost_claimer{,_no_binary,_no_binary_scan_all}`; and this spec's three suites.
+- **The amendment:** six `os_readers_on_trait` tests (`an_unreadable_dpkg…`, `…_apk_opkg_or_rpm…`, `an_unlistable_pacman…`, `a_berkeley_db…`, `the_readers_of_claims…` through `lost()` or the explicit list, and `…withdraws_an_inferred_root` through its baseline only; its root assertions held).
+
+**T013, after regenerating with each suite's variable** (`check_diff.py`): **57 files changed, and 0 differ outside C255 and C105.** That is the 14 committed scans (42 files) and this spec's 5 deselection scans (15 files), each with exactly the predicted entries:
+
+| Prediction | Result |
+|---|---|
+| BJ, LA `input-unavailable` on 12 lost-reader scans; C105 gains both names after `maven` | **held** |
+| `lost-claimer-no-binary-scan-all`: LA only | **held** (US1's `KeptOut` records nothing) |
+| BJ, LA `input-deselected` on `dedup-deselect-{opkg,ipk_file}`; C105 unchanged | **held** |
+| `-binary`: BJ; `-licence_files`: LA; `-installed-lib`: BJ and IR | **held** |
+| the other 10 scans of this spec, `.info.txt` and `.warnings.txt` included | **held** (unchanged) |
+| `s1703…`: 8 of 9 producers change | **held** (`-git-submodule` unchanged) |
+| the three `contains(…maven)` assertions hold | **held** |
+| `a_tier_that_did_not_run_is_not_recorded` holds | **held** |
+| no other test fails | **failed, in one test:** spec 1704's `passes::tests::every_fixed_point_belongs_to_one_place` listed the places by hand and did not have the new `JoinedEntries`. Its list is now forced by an exhaustive match, and it asserts `BinaryJoin`'s new place. |

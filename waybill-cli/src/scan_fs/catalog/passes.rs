@@ -37,6 +37,9 @@ impl PassId {
 pub(crate) enum Place {
     /// `package_db::read_all_with`, over the entry list.
     Entries,
+    /// `scan_fs::scan_path_with`'s entries stage, from the binary tier's
+    /// join to the conversion (spec 1718, `scan_fs::joined_entry_passes`).
+    JoinedEntries,
     /// `scan_fs::scan_path_with`, over components (part 2).
     Components,
     /// `scan_cmd::execute` (part 3).
@@ -68,7 +71,7 @@ pub(crate) const FIXED_POINTS: [FixedPoint; 3] =
 impl FixedPoint {
     pub(crate) fn place(self) -> Place {
         match self {
-            FixedPoint::BinaryJoin => Place::Components,
+            FixedPoint::BinaryJoin => Place::JoinedEntries,
             FixedPoint::ClosureJoin | FixedPoint::ResolvedPhase => Place::Command,
         }
     }
@@ -118,6 +121,28 @@ pub(crate) enum Resource {
     ScanTargetCoord,
     /// The root anchors and the non-runtime ones.
     RootAnchors,
+    // Spec 1718: the joined-entries stage (data-model.md).
+    /// The binary tier's output, before it joins.
+    BinaryTier,
+    InstalledLibRecords,
+    LicenceFiles,
+    /// The OS package databases' path claims.
+    OsClaims,
+    LicenceCoverage,
+    /// Where the binary tier's entries start in the entry list.
+    BinaryStart,
+    EmbeddedFindings,
+    OwnedBinaries,
+    Archives,
+    ArchiveEntries,
+    InstalledTree,
+    BinaryTestInputsSkipped,
+    InstalledLibCoverage,
+    FileAttributions,
+    TestDeclarations,
+    FileOwners,
+    TherockSysdepsOwners,
+    PythonOwnedCoverage,
 }
 
 /// Something a pass is ordered after.
@@ -668,10 +693,16 @@ mod tests {
 
     #[test]
     fn every_fixed_point_belongs_to_one_place() {
+        // Every place, by an exhaustive match, so a new place cannot be
+        // left out of the list (spec 1718 added `JoinedEntries`).
+        let every = |p: Place| match p {
+            Place::Entries | Place::JoinedEntries | Place::Components | Place::Command => p,
+        };
+        let places = [Place::Entries, Place::JoinedEntries, Place::Components, Place::Command].map(every);
         for point in FIXED_POINTS {
-            let places = [Place::Entries, Place::Components, Place::Command];
             assert_eq!(places.iter().filter(|p| **p == point.place()).count(), 1);
         }
+        assert_eq!(FixedPoint::BinaryJoin.place(), Place::JoinedEntries);
     }
 
     #[test]

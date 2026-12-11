@@ -890,6 +890,72 @@ fn s1717_the_component_pass_search_finds_every_call_there_was() {
     assert!(component_pass_calls("    // apply_go_cache_zip_filter(&mut components) used to be here").is_empty());
 }
 
+/// Spec 1718 (FR-003, SC-001): what the entries stage called by name, one
+/// needle per call; 15 calls for the 13 passes (`binary-join` made three).
+const SPEC_1718_PASS_CALLS: &[&str] = &[
+    "db_entries.extend(binary_tier.entries)",
+    "binary::installed_tree(",
+    "installed_lib::resolve::resolve(",
+    "db_entries.splice(binary_start",
+    "library_identity::reconcile(",
+    "reconcile_fingerprints(",
+    "file_package_owners(",
+    "therock::join::join(",
+    "join_bundled(",
+    "owned::attach(",
+    "vendored_owners(",
+    "sysdeps_owners",
+    "contain_listed(",
+    "licence_files::attach::attach(",
+    "db_entries.extend(archive_entries)",
+];
+
+fn entries_stage_calls(body: &str) -> Vec<String> {
+    body.lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .filter(|l| SPEC_1718_PASS_CALLS.iter().any(|needle| l.contains(needle)))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+/// Spec 1718 (SC-001): the outer function calls none of its entries
+/// stage's passes by name; they run through `run_passes`.
+#[test]
+fn s1718_scan_path_with_calls_no_entries_stage_pass_by_name() {
+    let text = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
+    let calls = entries_stage_calls(function_body(&text, "scan_path_with"));
+    assert!(calls.is_empty(), "scan_path_with calls an entries-stage pass by name:\n{}", calls.join("\n"));
+}
+
+/// Control: the search finds each of the 15 calls `scan_path_with` made at
+/// the base commit (`5d6bb9b0`; the lines below are copied from it).
+#[test]
+fn s1718_the_entries_stage_search_finds_every_call_there_was() {
+    let base = [
+        "        db_entries.extend(binary_tier.entries);",
+        "            None => binary::installed_tree(",
+        "            let resolved = package_db::installed_lib::resolve::resolve(",
+        "            db_entries.splice(binary_start..binary_start, resolved.entries);",
+        "            library_identity::reconcile(&mut db_entries, false);",
+        "            library_identity::reconcile_fingerprints(&mut db_entries);",
+        "                package_db::installed_lib::resolve::file_package_owners(&db_entries, &resolved.file_attributions);",
+        "            let therock = package_db::therock::join::join(&mut db_entries, &embedded_findings, root);",
+        "            package_db::installed_lib::resolve::join_bundled(&mut db_entries, root);",
+        "                binary::owned::attach(&mut db_entries, &owned_binaries).map(|c| c.wire());",
+        "            let vendored = package_db::installed_lib::vendored::vendored_owners(",
+        "            for (key, owners) in therock.map(|o| o.sysdeps_owners).unwrap_or_default() {",
+        "                package_db::installed_lib::contain::contain_listed(&mut db_entries, &file_owners, root);",
+        "            licence_coverage.merge(package_db::licence_files::attach::attach(&mut db_entries, licence_files, root));",
+        "        db_entries.extend(archive_entries);",
+    ];
+    assert_eq!(base.len(), SPEC_1718_PASS_CALLS.len());
+    for (line, needle) in base.iter().zip(SPEC_1718_PASS_CALLS) {
+        assert!(line.contains(needle), "the needle {needle} does not match its base line");
+        assert_eq!(entries_stage_calls(line).len(), 1, "not found: {line}");
+    }
+    assert!(entries_stage_calls("        // db_entries.extend(archive_entries) used to be here").is_empty());
+}
+
 /// Spec 1717 (#1889, SC-004): `pants_go` reads its BUILD files from the
 /// cataloger and never walks the tree for them.
 fn discovery_calls(text: &str) -> Vec<String> {

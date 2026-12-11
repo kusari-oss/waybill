@@ -84,29 +84,29 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 **Goal:** 13 passes at `Place::JoinedEntries`; `scan_path_with` names none of them.
 **Independent test:** the full suite is byte-identical except `predictions.md`'s changes; the reachability search finds 0 calls, against a base control.
 
-- [ ] T009 [US2] Interface, in `waybill-cli/src/scan_fs/catalog/passes.rs`:
+- [x] T009 [US2] Interface, in `waybill-cli/src/scan_fs/catalog/passes.rs`:
   - `Place::JoinedEntries`;
   - `FixedPoint::BinaryJoin.place()` returns it;
   - the 17 new `Resource` variants (data-model).
 
   The part 1 tests at `passes.rs:470–665` that name `BinaryJoin` from an entries state must still get `ForeignPoint`. Check that they do, and that no test asserts `BinaryJoin`'s old place.
-- [ ] T010 [US2] Tests first, in the `#[cfg(test)]` module of the new `waybill-cli/src/scan_fs/joined_entry_passes.rs`:
+- [x] T010 [US2] Tests first, in the `#[cfg(test)]` module of the new `waybill-cli/src/scan_fs/joined_entry_passes.rs`:
   - the built-in list is admitted in its order, the point first;
   - no pass is `may_fail`;
   - exactly 3 passes declare inputs (`binary-join`: `binary`; `installed-lib-resolve`: `installed-lib`; `licence-attach`: `licence_files`), and `binary-join` is anchored after `Point(BinaryJoin)`;
   - **the point binds.** A test pass declared `before: [BinaryJoin]` and listed before the point runs before `binary-join`. The same pass listed after `binary-join`, while reading `Entries`, is refused with `Cycle`;
   - **recording.** On a built state, each declaring pass records exactly one C255 entry when its producer is `Deselected` (`input-deselected`), `Lost` (`input-unavailable`) or `DeselectedDegraded`, and none when `KeptOut` or `Ran`. No other pass records anything for the binary tier;
   - **a missing input behaves as an empty one.** For each declaring pass, the state after `Unavailable` equals the state after an empty `Present` value.
-- [ ] T011 [US2] Implement `JoinedEntryState` (`PassState`: `PLACE`, `START`, `INPUTS = [BINARY_TIER, INSTALLED_LIB, LICENCE_FILES]`, `Saved = ()`, `status()`), the 13 thin wrappers in research R1's order, `JOINED_ENTRY_PASSES` and `list()` (with a test thread's `TEST_PASSES`), in `waybill-cli/src/scan_fs/joined_entry_passes.rs`. Declare `pub(crate) mod joined_entry_passes;` in `waybill-cli/src/scan_fs/mod.rs`. The wrappers move the existing calls unchanged, including the INFO lines' text and conditions (FR-011).
-- [ ] T012 [US2] In `waybill-cli/src/scan_fs/mod.rs`:
+- [x] T011 [US2] Implement `JoinedEntryState` (`PassState`: `PLACE`, `START`, `INPUTS = [BINARY_TIER, INSTALLED_LIB, LICENCE_FILES]`, `Saved = ()`, `status()`), the 13 thin wrappers in research R1's order, `JOINED_ENTRY_PASSES` and `list()` (with a test thread's `TEST_PASSES`), in `waybill-cli/src/scan_fs/joined_entry_passes.rs`. Declare `pub(crate) mod joined_entry_passes;` in `waybill-cli/src/scan_fs/mod.rs`. The wrappers move the existing calls unchanged, including the INFO lines' text and conditions (FR-011).
+- [x] T012 [US2] In `waybill-cli/src/scan_fs/mod.rs`:
   - **Replace lines 821–979** with: building the state from `scan_result`'s fields; `admit(&joined_entry_passes::list())` (panic on refusal, as part 2a); `run_passes(&order, &mut state, &mut cataloger_failures)`; taking the fields back; then the summaries (C228, the two `.wire()` forms, `test_scope_inputs`, `inventory_evidence`).
   - `cataloger_statuses` is read through the state and stays available to the components stage.
   - **Run the full suite.** Expect failures in exactly the tests `predictions.md` names. Any other failure is a bug: stop and fix it, never refresh it.
-- [ ] T013 [US2] Regenerate the predicted baselines with each suite's update variable. Grep the variable names with a pattern that allows digits. Then:
+- [x] T013 [US2] Regenerate the predicted baselines with each suite's update variable. Grep the variable names with a pattern that allows digits. Then:
   - **compare** each regenerated file's normalised, sorted diff with `predictions.md`; every hunk must be predicted;
   - **update** `waybill-cli/tests/cataloger_selection.rs::s1703_deselecting_a_producer_records_its_consumers_without_alarm`'s expected entries and its doc comment;
   - **record** held or failed for every prediction. Commit.
-- [ ] T014 [US2] Extend `waybill-cli/tests/cataloger_reachability.rs`:
+- [x] T014 [US2] Extend `waybill-cli/tests/cataloger_reachability.rs`:
   - `SPEC_1718_PASS_CALLS`: the 13 helpers' call needles (`installed_lib::resolve::resolve(`, `library_identity::reconcile(`, `reconcile_fingerprints(`, `file_package_owners(`, `therock::join::join(`, `join_bundled(`, `owned::attach(`, `vendored_owners(`, `contain_listed(`, `licence_files::attach::attach(`, `db_entries.extend(binary_tier.entries)`, `db_entries.splice(binary_start`, `db_entries.extend(archive_entries)`);
   - `s1718_scan_path_with_calls_no_entries_stage_pass_by_name`;
   - `s1718_the_entries_stage_search_finds_every_call_there_was`, with the base's lines copied in as a constant.

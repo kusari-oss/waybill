@@ -41,7 +41,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"reason\\\":\\\"deselected\\\"}]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"pass:binary-join\\\",\\\"input\\\":\\\"binary\\\",\\\"reason\\\":\\\"input-deselected\\\"}]\"}"
     },
     {
       "annotationDate": "<masked>",

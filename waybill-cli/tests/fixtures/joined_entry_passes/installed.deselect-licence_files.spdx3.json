@@ -530,7 +530,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-A7P6QUN7D5YUFXD6",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"licence_files\\\",\\\"reason\\\":\\\"deselected\\\"}]\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"licence_files\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"pass:licence-attach\\\",\\\"input\\\":\\\"licence_files\\\",\\\"reason\\\":\\\"input-deselected\\\"}]\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },

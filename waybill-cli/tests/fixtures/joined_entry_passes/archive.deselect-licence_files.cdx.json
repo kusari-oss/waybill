@@ -793,7 +793,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"licence_files\",\"reason\":\"deselected\"}]"
+        "value": "[{\"cataloger\":\"licence_files\",\"reason\":\"deselected\"},{\"cataloger\":\"pass:licence-attach\",\"input\":\"licence_files\",\"reason\":\"input-deselected\"}]"
       },
       {
         "name": "waybill:catalogers-selected",

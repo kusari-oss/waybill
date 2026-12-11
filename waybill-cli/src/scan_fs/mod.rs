@@ -30,6 +30,7 @@ pub(crate) mod cmake_fetch_attach;
 pub(crate) mod cmake_link_attach;
 pub(crate) mod cmake_search_pair;
 pub(crate) mod component_passes;
+pub(crate) mod joined_entry_passes;
 pub(crate) mod file_tier;
 pub mod root_access;
 pub(crate) mod library_identity;
@@ -814,166 +815,56 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         // file list before `scan_result.entries` is moved. Threaded to
         // `pants_go::enrich` below to skip the m226 double-walk.
         pants_go_build_files = scan_result.pants_go_build_files.take();
-        let mut db_entries = scan_result.entries;
-        // Spec 1531 (#1531): resolved after the binary scan, below.
-        let os_claimed_paths = scan_result.os_claimed_paths;
-        #[cfg(unix)]
-        let os_claimed_inodes = scan_result.os_claimed_inodes;
-        let installed_lib_records = scan_result.installed_lib_records;
-        let licence_files = scan_result.licence_files;
+        // Spec 1718 (#1483 item 5, part 2b): the entries stage, from the
+        // binary tier's join to the conversion, as declared passes
+        // (`joined_entry_passes.rs`). Each cataloger's output enters at one
+        // pass, which alone declares it; a refused built-in list is a
+        // programming error, as in parts 1 and 2a.
         licence_coverage.homebrew = scan_result.homebrew_licences;
-        let binary_start = db_entries.len();
-        // Spec 1699 (#1483 slice 3c-2): the binary tier ran as the last
-        // cataloger, with the claims, `RECORD` owners and installed-library
-        // records the readers before it produced. Its entries come back
-        // apart from theirs and join here, where they always have; its
-        // other results feed the steps below.
-        let binary_tier = scan_result.binary_tier;
-        let installed_tree = match &binary_tier.test_inputs {
-            Some(outcome) => outcome.installed_tree,
-            // The tier did not run (`--no-binary-scan=all`). The
-            // test-scope pass still needs to know what the tree is.
-            None => binary::installed_tree(
-                scan_mode,
-                &installed_lib_records,
-                root,
-                &package_db::installed_lib::resolve::OsClaims {
-                    paths: &os_claimed_paths,
-                    #[cfg(unix)]
-                    inodes: &os_claimed_inodes,
-                },
-            ),
-        };
-        if let Some(outcome) = binary_tier.test_inputs {
-            binary_test_inputs_skipped = outcome.skipped;
-        }
-        let embedded_findings = binary_tier.embedded_findings;
-        let owned_binaries = binary_tier.owned;
-        db_entries.extend(binary_tier.entries);
-        archives = binary_tier.archives;
-        let archive_entries = std::mem::take(&mut archives.components);
+        let mut stage = joined_entry_passes::JoinedEntryState::new(
+            scan_result.entries,
+            scan_result.binary_tier,
+            scan_result.installed_lib_records,
+            scan_result.licence_files,
+            root.to_path_buf(),
+            scan_mode,
+            scan_result.os_claimed_paths,
+            #[cfg(unix)]
+            scan_result.os_claimed_inodes,
+            std::mem::take(&mut licence_coverage),
+            cataloger_statuses.clone(),
+        );
+        let order = catalog::passes::admit(&joined_entry_passes::list())
+            .unwrap_or_else(|e| panic!("the built-in entries-stage passes are refused (a test guards this): {e}"));
+        catalog::passes::run_passes(&order, &mut stage, &mut cataloger_failures);
+        // Spec 1718 (clarification 2): summaries of the finished state.
         // Spec 1534 FR-006: C228, from the findings the binary scan reported.
         {
-            let binaries = embedded_findings.values().filter(|f| !f.bundled.is_empty()).count();
+            let findings = &stage.embedded_findings;
+            let binaries = findings.values().filter(|f| !f.bundled.is_empty()).count();
             // Spec 1687: components after BUNDLED_ALIASES, as emitted.
-            let components: usize = embedded_findings.values().map(|f| f.bundled_components().len()).sum();
-            let excluded: usize = embedded_findings.values().map(|f| f.bundled_excluded.len()).sum();
+            let components: usize = findings.values().map(|f| f.bundled_components().len()).sum();
+            let excluded: usize = findings.values().map(|f| f.bundled_excluded.len()).sum();
             if binaries > 0 || excluded > 0 {
                 bundled_source_trees = Some(
                     serde_json::json!({ "binaries": binaries, "components": components, "excluded": excluded }).to_string(),
                 );
             }
         }
-        if !binary_test_inputs_skipped.is_empty() {
-            tracing::info!(
-                skipped = binary_test_inputs_skipped.len(),
-                "binary scan: skipped binaries under test-input directories \
-                 (test, tests, unittests, Inputs); --include-test-binaries reads them (#1524)"
-            );
-        }
-        // Spec 1531 (#1531, research R2/R4): installed-library entries. They
-        // need the OS-package claims (FR-015) and the binary file components
-        // (FR-010), both known only now. They go in ahead of the binary
-        // entries so that an identical embedded-version match merges into
-        // them, keeping their tier and source mechanism.
-        {
-            let claims = package_db::installed_lib::resolve::OsClaims {
-                paths: &os_claimed_paths,
-                #[cfg(unix)]
-                inodes: &os_claimed_inodes,
-            };
-            let resolved = package_db::installed_lib::resolve::resolve(
-                installed_lib_records,
-                root,
-                &claims,
-                &db_entries[binary_start..],
-                &embedded_findings,
-            );
-            let mut coverage = resolved.coverage;
-            db_entries.splice(binary_start..binary_start, resolved.entries);
-            // Spec 1645 (#1662): a curated match and a record naming one
-            // library differently become one component.
-            library_identity::reconcile(&mut db_entries, false);
-            // Spec 1685 (#1527): a bundled-library fingerprint on a file a
-            // record lists joins the record's component (FR-003, FR-013).
-            library_identity::reconcile_fingerprints(&mut db_entries);
-            // Spec 1705 (#1894), spec 1714 FR-018: the packages that own
-            // each attributed file, after the reconciliations above have
-            // settled its PURL. They contain it (`contain_listed`, below,
-            // after pip ownership); no `dependsOn` edge is added.
-            let (mut file_owners, file_containment) =
-                package_db::installed_lib::resolve::file_package_owners(&db_entries, &resolved.file_attributions);
-            if let Some(c) = coverage.as_mut() {
-                c.file_package_containment = file_containment;
-            }
-            // Spec 1705 (#1541): TheRock's manifest, joined to the binaries
-            // and records above. Nothing happens without the manifest.
-            let therock = package_db::therock::join::join(&mut db_entries, &embedded_findings, root);
-            installed_library_coverage = coverage.map(|c| c.wire());
-            // Spec 1705 (#1820): a bundled tree joins a same-named record
-            // only when the record lists the binary it is compiled into.
-            package_db::installed_lib::resolve::join_bundled(&mut db_entries, root);
-            // Spec 1536 (#1567): each binary only a `RECORD` claims goes under
-            // its package, with its identifications and edges (C230).
-            python_owned_binaries =
-                binary::owned::attach(&mut db_entries, &owned_binaries).map(|c| c.wire());
-            // Spec 1714 (#1914) US3: a binary built wholly from one vendored
-            // tree is owned by the project that vendors it, when nothing above
-            // owns it.
-            let vendored = package_db::installed_lib::vendored::vendored_owners(
-                &mut db_entries,
-                &embedded_findings,
-                &mut file_owners,
-                root,
-            );
-            if vendored != package_db::installed_lib::vendored::VendoredCoverage::default() {
-                tracing::info!(
-                    owned = vendored.owned,
-                    no_record = vendored.no_record,
-                    ambiguous = vendored.ambiguous,
-                    already_owned = vendored.already_owned,
-                    not_a_library = vendored.not_a_library,
-                    "vendored-tree builds (spec 1714)"
-                );
-            }
-            // Spec 1714 (FR-011, FR-018): TheRock's renamed system libraries
-            // are contained in their upstream, not linked to it by an edge.
-            for (key, owners) in therock.map(|o| o.sysdeps_owners).unwrap_or_default() {
-                file_owners.entry(key).or_insert(owners);
-            }
-            // Spec 1714 (#1914) FR-002, FR-018: a binary its owners name is
-            // contained in them: the components listing it (C227) and the
-            // records attributing it. After pip ownership, which keeps its
-            // owner, and after every join above, so the listings are final.
-            let contained =
-                package_db::installed_lib::contain::contain_listed(&mut db_entries, &file_owners, root);
-            if contained != package_db::installed_lib::contain::ContainCoverage::default() {
-                tracing::info!(
-                    by_record = contained.by_record,
-                    by_listing = contained.by_listing,
-                    by_both = contained.by_both,
-                    several_owners = contained.several_owners,
-                    already_contained = contained.already_contained,
-                    "owned binaries contained in their owners (spec 1714)"
-                );
-            }
-            // Spec 1713 (#1900): each `<P>/share/doc/<name>/` directory's
-            // licences, on the one package of that name under `<P>`. After
-            // every join above, so the records are entries and their PURLs
-            // final.
-            licence_coverage.merge(package_db::licence_files::attach::attach(&mut db_entries, licence_files, root));
-            test_scope_inputs = test_scope::Inputs {
-                installed_tree,
-                declarations: resolved.tests,
-                os_claimed_paths,
-                #[cfg(unix)]
-                os_claimed_inodes,
-                include_test_binaries,
-            };
-        }
-        // Spec 1683: the archives' own file components, after every pass
-        // over the binary entries above.
-        db_entries.extend(archive_entries);
+        installed_library_coverage = stage.installed_lib_coverage.map(|c| c.wire());
+        python_owned_binaries = stage.python_owned_coverage.map(|c| c.wire());
+        binary_test_inputs_skipped = stage.binary_test_inputs_skipped;
+        archives = stage.archives;
+        licence_coverage = stage.licence_coverage;
+        test_scope_inputs = test_scope::Inputs {
+            installed_tree: stage.installed_tree,
+            declarations: stage.test_declarations,
+            os_claimed_paths: stage.os_claimed_paths,
+            #[cfg(unix)]
+            os_claimed_inodes: stage.os_claimed_inodes,
+            include_test_binaries,
+        };
+        let db_entries = stage.entries;
 
         // Spec 1677 (#1765, #1766): the ecosystems with whole-inventory
         // evidence. CycloneDX `compositions` marks `assemblies` `complete` only

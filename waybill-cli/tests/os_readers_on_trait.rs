@@ -799,7 +799,8 @@ fn record(cataloger: &str, reason: &str, file: Option<&str>, input: Option<&str>
 
 /// The reader's own record, and one for each reader of claimed paths that
 /// ran without its claims: the two package readers, since spec 1699 the
-/// binary tier, and since spec 1713 the licence-file reader.
+/// binary tier, and since spec 1713 the licence-file reader. Since spec
+/// 1718, the entries-stage passes where the last two's output joins.
 fn lost(cataloger: &str, reason: &str, file: &str) -> Vec<Value> {
     let mut all = vec![
         record(cataloger, reason, Some(file), None),
@@ -807,6 +808,8 @@ fn lost(cataloger: &str, reason: &str, file: &str) -> Vec<Value> {
         record("go_binary", "input-unavailable", None, Some(cataloger)),
         record("licence_files", "input-unavailable", None, Some(cataloger)),
         record("maven", "input-unavailable", None, Some(cataloger)),
+        record("pass:binary-join", "input-unavailable", None, Some("binary")),
+        record("pass:licence-attach", "input-unavailable", None, Some("licence_files")),
     ];
     // C255 is ordered by cataloger.
     all.sort_by(|a, b| a["cataloger"].as_str().cmp(&b["cataloger"].as_str()));
@@ -922,6 +925,10 @@ fn the_readers_of_claims_are_recorded_whatever_the_tree_holds() {
             record("dpkg", "unreadable-input", Some("var/lib/dpkg/status"), None),
             record("licence_files", "input-unavailable", None, Some("dpkg")),
             record("maven", "input-unavailable", None, Some("dpkg")),
+            // Spec 1718: where the binary tier's and the licence files'
+            // output joins the entries.
+            record("pass:binary-join", "input-unavailable", None, Some("binary")),
+            record("pass:licence-attach", "input-unavailable", None, Some("licence_files")),
         ]
     );
 }

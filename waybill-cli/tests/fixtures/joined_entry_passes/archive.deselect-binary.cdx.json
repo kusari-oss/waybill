@@ -526,7 +526,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"binary\",\"reason\":\"deselected\"}]"
+        "value": "[{\"cataloger\":\"binary\",\"reason\":\"deselected\"},{\"cataloger\":\"pass:binary-join\",\"input\":\"binary\",\"reason\":\"input-deselected\"}]"
       },
       {
         "name": "waybill:catalogers-selected",
