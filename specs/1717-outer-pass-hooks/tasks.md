@@ -120,7 +120,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
   Delete the 14 direct calls. On an admission failure, panic, as part 1 does (contract C2); T009's test admits the built-in list.
 - [x] T011 [US1] Run the full suite with nothing building. Expect 0 failures: every committed baseline, the format goldens and T004's baselines unchanged. Any difference is a bug in T009–T010, not a baseline to refresh.
-- [ ] T012 [US1] Swaps (FR-004, SC-005), recorded in `measurements/swaps.md`. For each of the 13 adjacent pairs in `COMPONENT_PASSES`:
+- [x] T012 [US1] Swaps (FR-004, SC-005), recorded in `measurements/swaps.md`. For each of the 13 adjacent pairs in `COMPONENT_PASSES`:
   - write the prediction (changes a document or not, and why);
   - swap the two entries;
   - run the full suite, and record the failing tests by name;

@@ -44,3 +44,12 @@ Each is marked held or failed after its run (T011, T015 to T017, T020, T021).
 | 11–12 `cpe-synthesis` / `scan-target-coord` | no change | different fields |
 | 12–13 `scan-target-coord` / `workspace-root-tag` | no change | the suppression reads PURLs, not tags |
 | 13–14 `workspace-root-tag` / `root-anchors` | **changes** on workspace trees | root anchors read workspace-member tags (`workspace_root_anchors`) |
+
+## Results: swaps (T012)
+
+6 of 13 held. The 7 that predicted a document change all measured no change. Code reading:
+- **Independent:** 3–4, 4–5, 8–9, 13–14.
+- **Erased by the scan command's second edge typing:** 5–6, 6–7.
+- **Real, with no committed tree exercising it:** 7–8, now pinned by a unit test with a control.
+
+Details in `swaps.md`.

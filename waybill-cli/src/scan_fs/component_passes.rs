@@ -401,6 +401,106 @@ mod tests {
         );
     }
 
+    fn component(purl: &str, tier: &str, range: Option<&str>) -> ResolvedComponent {
+        use waybill_common::resolution::{LifecycleScope, ResolutionEvidence, ResolutionTechnique};
+        let mut extra = BTreeMap::new();
+        extra.insert("waybill:source-manifest".to_string(), serde_json::json!("package.json"));
+        ResolvedComponent {
+            purl: waybill_common::types::purl::Purl::new(purl).unwrap(),
+            name: "waybill-fixture-left".to_string(),
+            version: if tier == "source" { "1.0.0".to_string() } else { String::new() },
+            supplier: None,
+            licenses: Vec::new(),
+            concluded_licenses: Vec::new(),
+            cpes: Vec::new(),
+            advisories: Vec::new(),
+            evidence: ResolutionEvidence {
+                technique: ResolutionTechnique::PackageDatabase,
+                confidence: 0.85,
+                deps_dev_match: None,
+                source_connection_ids: Vec::new(),
+                source_file_paths: vec!["package.json".to_string()],
+                also: Vec::new(),
+            },
+            hashes: Vec::new(),
+            occurrences: Vec::new(),
+            lifecycle_scope: Some(LifecycleScope::Runtime),
+            build_inclusion: None,
+            artifact_presence: None,
+            scope_evidence: None,
+            requirement_ranges: range.map(|r| vec![r.to_string()]).unwrap_or_default(),
+            source_type: None,
+            sbom_tier: Some(tier.to_string()),
+            buildinfo_status: None,
+            evidence_kind: None,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            npm_role: None,
+            raw_version: None,
+            parent_purl: None,
+            co_owned_by: None,
+            shade_relocation: None,
+            external_references: Vec::new(),
+            extra_annotations: extra,
+            binary_role: None,
+        }
+    }
+
+    fn state(root: &std::path::Path, components: Vec<ResolvedComponent>) -> ComponentPassState {
+        ComponentPassState {
+            components,
+            relationships: Vec::new(),
+            root: root.to_path_buf(),
+            scan_mode: ScanMode::Path,
+            submodule_dirs: Default::default(),
+            cmake_links: Vec::new(),
+            cmake_compile_edges: Vec::new(),
+            cmake_find_coverage: None,
+            cmake_build_tree_coverage: None,
+            search_pairings: Vec::new(),
+            search_rewrites: Default::default(),
+            pants_go_build_files: Vec::new(),
+            scan_target_coord: None,
+            root_anchors: Vec::new(),
+            non_runtime_root_anchors: Vec::new(),
+            statuses: BTreeMap::new(),
+        }
+    }
+
+    /// The one pair whose order the code makes matter (T012,
+    /// `measurements/swaps.md`): two copies of one design-tier dependency
+    /// and its resolved package. De-duplicated first, the copies are one,
+    /// and its range reaches the survivor once. Reconciled first, each copy
+    /// folds its range in, and the range is listed twice.
+    #[test]
+    fn s1717_deduplicate_runs_before_design_source_reconcile() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = || {
+            vec![
+                component("pkg:npm/waybill-fixture-left", "design", Some("^1.0.0")),
+                component("pkg:npm/waybill-fixture-left", "design", Some("^1.0.0")),
+                component("pkg:npm/waybill-fixture-left@1.0.0", "source", None),
+            ]
+        };
+        let ranges = |s: &ComponentPassState| -> Vec<serde_json::Value> {
+            s.components.iter().filter_map(|c| c.extra_annotations.get("waybill:requirement-ranges").cloned()).collect()
+        };
+        // The built-in list's order.
+        let mut s = state(dir.path(), input());
+        let order = admit(&list()).unwrap();
+        crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut Vec::new());
+        assert_eq!(ranges(&s), [serde_json::json!(["^1.0.0"])]);
+        // Control: the two passes the other way round double the range.
+        let mut s = state(dir.path(), input());
+        let swapped = admit(&[Step::Pass(&DESIGN_SOURCE_RECONCILE), Step::Pass(&DEDUPLICATE)]).unwrap();
+        crate::scan_fs::catalog::passes::run_passes(&swapped, &mut s, &mut Vec::new());
+        assert_eq!(ranges(&s), [serde_json::json!(["^1.0.0", "^1.0.0"])], "control: the order matters on this input");
+    }
+
     /// FR-009: no component pass declares that it may fail.
     #[test]
     fn s1717_no_component_pass_may_fail() {
