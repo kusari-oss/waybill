@@ -410,7 +410,7 @@ pub struct DbScanResult {
     /// walk. Empty when the pilot did not run (feature-off / early
     /// return path) — `enrich` falls back to
     /// `pants_common::discover_build_files` in that case.
-    pub pants_go_build_files: Vec<std::path::PathBuf>,
+    pub pants_go_build_files: Option<Vec<std::path::PathBuf>>,
     /// Spec 1531 (#1531): parsed `.pc` and CMake version-file records.
     /// Not entries yet: `scan_fs::scan_path` turns them into entries after
     /// the binary scan, when OS ownership and binaries are both known
@@ -1931,7 +1931,9 @@ fn read_all_with(
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::PANTS_GO));
     // Spec 1694: the BUILD paths for `pants_go::enrich`, taken before the
     // catalog's remainder is closed.
-    let pants_go_build_files = shared_pilot.catalog.resolve(&pants_go::BUILD_FILES).unwrap_or_default();
+    // Spec 1717: `None` when `pants_go` did not return the fact (it did not
+    // run, or was lost); its status says which.
+    let pants_go_build_files = shared_pilot.catalog.resolve(&pants_go::BUILD_FILES);
 
     // Spec 1536 (#1567): `RECORD` claims name an owner rather than joining
     // `claimed`, so the binary scan still analyses what a wheel vendors.

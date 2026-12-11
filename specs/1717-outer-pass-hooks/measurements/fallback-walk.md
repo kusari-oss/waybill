@@ -96,3 +96,11 @@ The matches under `src/` are unit tests that call `enrich` and the pants readers
 **SC-004's starting figure:** of the 39 runs above, excluding the `ls-tree` rows, the fallback ran on 14 and found nothing on any of them. It runs, in general, on every scan where the cataloger's list is empty, which includes every committed baseline tree without a BUILD file. It cost 351 ms on the SDK and 67 ms on the postgres image.
 
 **Prediction for T021:** removing the walk takes about 0.35 s of wall time off an SDK scan. That is inside the run-to-run spread spec 1716 measured (wall 59–65 s), so SC-006 expects "within noise" rather than a visible gain.
+
+## After (T017), with `waybill-after-1717`
+
+The same probe set, through the same script. Joined with the base by tree: **all 31 runs have the same `found` count and exit status.** The only sources are `cataloger`, and `listed` for the `ls-tree` rows.
+
+- **SC-004 holds: 0 fallback walks, from 14.** The base's 14 fallback scans now read `pants_go`'s own fact, present and empty, as `source=cataloger found=0`; `pants_go` always returns its fact when it runs.
+- **Each Pants sub-fixture** reports `source=cataloger` with the same count as at the base.
+- **The walk is gone from the code.** `cataloger_reachability.rs::s1717_pants_go_does_not_walk_the_tree_for_build_files` asserts it, with the base call line as its control.

@@ -699,7 +699,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // Milestone 664 US2 T047: BUILD file list from the shared-walker
     // pilot, hoisted here so `pants_go::enrich` (called outside the
     // `if read_package_db` block below) can pick it up.
-    let mut pants_go_build_files: Vec<std::path::PathBuf> = Vec::new();
+    let mut pants_go_build_files: Option<Vec<std::path::PathBuf>> = None;
     let mut binary_test_inputs_skipped: Vec<std::path::PathBuf> = Vec::new();
     let mut archives = archive::ArchiveFindings::default();
     if read_package_db {
@@ -809,7 +809,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         // Milestone 664 US2 T047: capture the pilot-collected BUILD
         // file list before `scan_result.entries` is moved. Threaded to
         // `pants_go::enrich` below to skip the m226 double-walk.
-        pants_go_build_files = std::mem::take(&mut scan_result.pants_go_build_files);
+        pants_go_build_files = scan_result.pants_go_build_files.take();
         let mut db_entries = scan_result.entries;
         // Spec 1531 (#1531): resolved after the binary scan, below.
         let os_claimed_paths = scan_result.os_claimed_paths;
@@ -1760,13 +1760,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
 
     // Spec 1717 (#1483 item 5, part 2a): the components stage runs as
     // declared passes (`component_passes`), in the order they were called.
-    // Until `pants_go::enrich` takes its input as one (US2), the walk it fell
-    // back on is done here when the cataloger's list is empty.
-    let pants_go_build_files = if pants_go_build_files.is_empty() {
-        package_db::pants_common::discover_build_files(root, exclude_set)
-    } else {
-        pants_go_build_files
-    };
     let mut state = component_passes::ComponentPassState {
         components,
         relationships,

@@ -127,7 +127,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - restore with `cp` and check with `cmp`.
 
   A pair whose swap fails nothing is order-independent on the committed trees: record it, and add no anchor. **A pair that swaps clean but should not (by reading the code) needs a test tree that shows it:** add it to `tests/component_passes.rs`.
-- [ ] T013 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
+- [x] T013 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
   - each of the 14 entry points (the functions the passes wrap) is not called from `scan_path_with`'s body;
   - `pants_go/mod.rs` does not call `discover_build_files`.
 
@@ -141,25 +141,25 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 **Independent test:** T004's `pants_go` baselines change exactly as T005 predicts; the lost case holds at the pass level; T002's probe reports `source=fallback` 0 times.
 **Depends on:** Phases 2 and 3; `pants-go-enrich` is in the list.
 
-- [ ] T014 [US2] In `waybill-cli/src/scan_fs/package_db/pants_go/mod.rs`, `enrich` takes `&Input<Vec<PathBuf>>`:
+- [x] T014 [US2] In `waybill-cli/src/scan_fs/package_db/pants_go/mod.rs`, `enrich` takes `&Input<Vec<PathBuf>>`:
   - `Present(files)` enriches from `files`;
   - `NotProduced` and `Unavailable` return with no change.
 
   Remove its `discover_build_files` call. Keep T002's DEBUG event with `source=cataloger` only, so SC-004 stays checkable. `pants-go-enrich` declares `inputs() = &[ReaderId::PANTS_GO]`, and the state's `pants_go_build_files` is resolved by `input_state` from the statuses and the fact.
-- [ ] T015 [US2] Regenerate `tests/component_passes.rs`'s baselines (`WAYBILL_UPDATE_COMPONENT_PASSES=1`). Check every difference against T005: only the deselected `pants_go` documents change, and exactly as predicted. Then add assertions in all three formats:
+- [x] T015 [US2] Regenerate `tests/component_passes.rs`'s baselines (`WAYBILL_UPDATE_COMPONENT_PASSES=1`). Check every difference against T005: only the deselected `pants_go` documents change, and exactly as predicted. Then add assertions in all three formats:
   - **default:** 13 annotations;
   - **deselected:** 0, `pants_go`'s `deselected` entry, and the pass's `input-deselected` entry; reason codes as the base commit;
   - **no BUILD files:** byte-identical;
   - **the flag variants:** byte-identical.
-- [ ] T016 [US2] Unit tests in `waybill-cli/src/scan_fs/component_passes.rs`, running `pants-go-enrich` on a built state:
+- [x] T016 [US2] Unit tests in `waybill-cli/src/scan_fs/component_passes.rs`, running `pants-go-enrich` on a built state:
   - `pants_go` `Lost`: no `waybill:pants-target`, one `input-unavailable` entry;
   - `Deselected`: `input-deselected`;
   - `Present(empty)`: no change and no entry;
   - `NotProduced`: no change and no entry.
 
   Also a component-level check of research R5: `apply_cataloger_failures` on the lost case adds `cataloger-input-unavailable` naming `pass:pants-go-enrich`, and the verdict is unchanged.
-- [ ] T017 [US2] Rerun T002's probe set with `waybill-after-1717` (built after T014, copied to a named file). Expect `source=fallback` 0 times; with T013's assertion that `pants_go` no longer calls the walk, this is SC-004. Record the result in `measurements/fallback-walk.md`.
-- [ ] T018 [P] [US2] In `docs/reference/sbom-format-mapping.md`'s C255 row, add one sentence (FR-012, contract C5): a pass reading a missing cataloger output is recorded as `pass:<name>` with `input` and `input-deselected` or `input-unavailable`.
+- [x] T017 [US2] Rerun T002's probe set with `waybill-after-1717` (built after T014, copied to a named file). Expect `source=fallback` 0 times; with T013's assertion that `pants_go` no longer calls the walk, this is SC-004. Record the result in `measurements/fallback-walk.md`.
+- [x] T018 [P] [US2] In `docs/reference/sbom-format-mapping.md`'s C255 row, add one sentence (FR-012, contract C5): a pass reading a missing cataloger output is recorded as `pass:<name>` with `input` and `input-deselected` or `input-unavailable`.
 
 **Checkpoint:** commit T014–T018.
 

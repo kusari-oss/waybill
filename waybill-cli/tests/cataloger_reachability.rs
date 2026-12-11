@@ -889,3 +889,30 @@ fn s1717_the_component_pass_search_finds_every_call_there_was() {
     }
     assert!(component_pass_calls("    // apply_go_cache_zip_filter(&mut components) used to be here").is_empty());
 }
+
+/// Spec 1717 (#1889, SC-004): `pants_go` reads its BUILD files from the
+/// cataloger and never walks the tree for them.
+fn discovery_calls(text: &str) -> Vec<String> {
+    production(text)
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("//") && !l.trim_start().starts_with("///"))
+        .filter(|l| l.contains("discover_build_files("))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+#[test]
+fn s1717_pants_go_does_not_walk_the_tree_for_build_files() {
+    let text = std::fs::read_to_string(src().join("scan_fs/package_db/pants_go/mod.rs")).unwrap();
+    let calls = discovery_calls(&text);
+    assert!(calls.is_empty(), "pants_go walks the tree itself:\n{}", calls.join("\n"));
+}
+
+/// Control: the search finds the call `enrich` made at the base commit
+/// (copied from it).
+#[test]
+fn s1717_the_discovery_search_finds_the_call_there_was() {
+    let base = "        None => pants_common::discover_build_files(scan_root, exclude_set),";
+    assert_eq!(discovery_calls(base).len(), 1);
+    assert!(discovery_calls("/// falls back to `pants_common::discover_build_files(`").is_empty());
+}

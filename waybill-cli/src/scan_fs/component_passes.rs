@@ -15,7 +15,7 @@ use std::path::PathBuf;
 
 use waybill_common::resolution::{Relationship, ResolvedComponent};
 
-use super::catalog::inputs::CatalogerStatus;
+use super::catalog::inputs::{input_state, Availability, CatalogerStatus, Input};
 use super::catalog::passes::{Pass, PassError, PassId, PassState, Place, Resource, Step};
 use super::catalog::CatalogerId;
 use super::package_db;
@@ -36,7 +36,8 @@ pub(crate) struct ComponentPassState {
     pub(crate) cmake_build_tree_coverage: Option<String>,
     pub(crate) search_pairings: Vec<cmake_search_pair::Pairing>,
     pub(crate) search_rewrites: cmake_search_pair::SearchRewrites,
-    pub(crate) pants_go_build_files: Vec<PathBuf>,
+    /// `pants_go`'s BUILD files, `None` when it returned none.
+    pub(crate) pants_go_build_files: Option<Vec<PathBuf>>,
     pub(crate) scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
     pub(crate) root_anchors: Vec<String>,
     pub(crate) non_runtime_root_anchors: Vec<String>,
@@ -243,13 +244,20 @@ impl Pass<ComponentPassState> for PantsGoEnrich {
     fn writes(&self) -> &'static [Resource] {
         &[Components]
     }
+    fn inputs(&self) -> &'static [CatalogerId] {
+        &[ReaderId::PANTS_GO]
+    }
+    /// Spec 1717 (#1889): the input by the rule catalogers follow. A
+    /// deselected or lost `pants_go` is unavailable, and nothing is
+    /// annotated; `run_passes` has already recorded it.
     fn run(&self, s: &mut ComponentPassState) -> Result<(), PassError> {
-        package_db::pants_go::enrich(
-            &s.root,
-            &package_db::exclude_path::ExclusionSet::default(),
-            &mut s.components,
-            Some(s.pants_go_build_files.clone()),
-        );
+        let (availability, _) = input_state(s.status(ReaderId::PANTS_GO));
+        let input = match (availability, s.pants_go_build_files.as_ref()) {
+            (Availability::Unavailable, _) => Input::Unavailable,
+            (Availability::Readable, Some(files)) => Input::Present(files),
+            (Availability::Readable, None) => Input::NotProduced,
+        };
+        package_db::pants_go::enrich(&s.root, &mut s.components, &input);
         Ok(())
     }
 }
@@ -402,13 +410,18 @@ mod tests {
     }
 
     fn component(purl: &str, tier: &str, range: Option<&str>) -> ResolvedComponent {
+        let version = if tier == "source" { "1.0.0" } else { "" };
+        make(purl, "waybill-fixture-left", version, tier, range)
+    }
+
+    fn make(purl: &str, name: &str, version: &str, tier: &str, range: Option<&str>) -> ResolvedComponent {
         use waybill_common::resolution::{LifecycleScope, ResolutionEvidence, ResolutionTechnique};
         let mut extra = BTreeMap::new();
         extra.insert("waybill:source-manifest".to_string(), serde_json::json!("package.json"));
         ResolvedComponent {
             purl: waybill_common::types::purl::Purl::new(purl).unwrap(),
-            name: "waybill-fixture-left".to_string(),
-            version: if tier == "source" { "1.0.0".to_string() } else { String::new() },
+            name: name.to_string(),
+            version: version.to_string(),
             supplier: None,
             licenses: Vec::new(),
             concluded_licenses: Vec::new(),
@@ -463,7 +476,7 @@ mod tests {
             cmake_build_tree_coverage: None,
             search_pairings: Vec::new(),
             search_rewrites: Default::default(),
-            pants_go_build_files: Vec::new(),
+            pants_go_build_files: None,
             scan_target_coord: None,
             root_anchors: Vec::new(),
             non_runtime_root_anchors: Vec::new(),
@@ -499,6 +512,78 @@ mod tests {
         let swapped = admit(&[Step::Pass(&DESIGN_SOURCE_RECONCILE), Step::Pass(&DEDUPLICATE)]).unwrap();
         crate::scan_fs::catalog::passes::run_passes(&swapped, &mut s, &mut Vec::new());
         assert_eq!(ranges(&s), [serde_json::json!(["^1.0.0", "^1.0.0"])], "control: the order matters on this input");
+    }
+
+    /// Spec 1717 US2 (#1889), T016: `pants-go-enrich` annotates only from
+    /// its input, and a missing input is recorded as the rule says. The tree
+    /// is the `minimal_3rdparty_go` fixture, whose `go_mod` target owns the
+    /// component; a present list annotates it (the positive control).
+    #[test]
+    fn s1717_pants_go_enrich_reads_only_its_input() {
+        use crate::scan_fs::catalog::Reason;
+        use CatalogerStatus::*;
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pants_go/minimal_3rdparty_go");
+        let build = vec![root.join("3rdparty/go/BUILD")];
+        let cases: [(Option<CatalogerStatus>, Option<Vec<PathBuf>>, bool, Option<Reason>); 6] = [
+            (Some(Ran), Some(build.clone()), true, None),
+            (Some(Ran), Some(Vec::new()), false, None),
+            (None, None, false, None),
+            (Some(Deselected), None, false, Some(Reason::InputDeselected)),
+            (Some(Lost), None, false, Some(Reason::InputUnavailable)),
+            // A lost producer is unavailable even if a value were present.
+            (Some(Lost), Some(build.clone()), false, Some(Reason::InputUnavailable)),
+        ];
+        let order = admit(&[Step::Pass(&PANTS_GO_ENRICH)]).unwrap();
+        for (status, files, annotated, record) in cases {
+            let mut go =
+                make("pkg:golang/github.com/waybill-fixture/bar@v2.1.3", "github.com/waybill-fixture/bar", "v2.1.3", "source", None);
+            // Matched by its source file lying under the `go_mod` root.
+            go.evidence.source_file_paths = vec!["3rdparty/go/go.sum".to_string()];
+            let mut s = state(&root, vec![go]);
+            s.pants_go_build_files = files.clone();
+            if let Some(st) = status {
+                s.statuses.insert(ReaderId::PANTS_GO, st);
+            }
+            let mut failures = Vec::new();
+            crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut failures);
+            let has = s.components[0].extra_annotations.contains_key("waybill:pants-target");
+            assert_eq!(has, annotated, "{status:?} {files:?}");
+            let got: Vec<_> = failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();
+            match record {
+                None => assert!(got.is_empty(), "{status:?}: {got:?}"),
+                Some(reason) => assert_eq!(got, [("pass:pants-go-enrich", reason, Some(ReaderId::PANTS_GO.as_str()))], "{status:?}"),
+            }
+        }
+    }
+
+    /// Research R5: a lost `pants_go` already makes the verdict `unknown`;
+    /// the pass's `input-unavailable` entry adds its reason code and does not
+    /// move the verdict.
+    #[test]
+    fn s1717_a_lost_pants_go_adds_a_reason_code_and_keeps_the_verdict() {
+        use crate::generate::graph_completeness::{apply_cataloger_failures, join_reason_codes, GraphCompletenessResult};
+        use crate::scan_fs::catalog::failures::CatalogFailure;
+        use crate::scan_fs::catalog::Reason;
+        let lost = CatalogFailure {
+            cataloger: ReaderId::PANTS_GO.as_str(),
+            reason: Reason::RegistrationFailed,
+            file: None,
+            input: None,
+            ecosystems: vec!["generic"],
+        };
+        let pass = CatalogFailure {
+            cataloger: "pass:pants-go-enrich",
+            reason: Reason::InputUnavailable,
+            file: None,
+            input: Some(ReaderId::PANTS_GO.as_str()),
+            ecosystems: Vec::new(),
+        };
+        let without = apply_cataloger_failures(GraphCompletenessResult::trivially_complete(), std::slice::from_ref(&lost));
+        let with = apply_cataloger_failures(GraphCompletenessResult::trivially_complete(), &[lost, pass]);
+        assert_eq!(with.value, without.value, "the verdict does not move");
+        let rendered = join_reason_codes(&with.reason_codes);
+        assert!(rendered.contains("cataloger-input-unavailable: pass:pants-go-enrich"), "{rendered}");
+        assert!(!join_reason_codes(&without.reason_codes).contains("cataloger-input-unavailable"), "control");
     }
 
     /// FR-009: no component pass declares that it may fail.

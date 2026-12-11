@@ -253,19 +253,70 @@ const NO_BINARY_SCAN_ALL: &[&str] = &["--no-binary-scan", "all"];
 // Baselines
 // ---------------------------------------------------------------------
 
+fn docs(run: &Run) -> common::installed_lib::Docs {
+    common::installed_lib::Docs { cdx: run.cdx.clone(), spdx23: run.spdx.clone(), spdx3: run.spdx3.clone(), stderr: run.stderr.clone() }
+}
+
+/// `waybill:pants-target` annotations in the CycloneDX document.
+fn pants_targets(cdx: &Value) -> usize {
+    fn walk(v: &Value, n: &mut usize) {
+        match v {
+            Value::Object(m) => {
+                if m.get("name").and_then(Value::as_str) == Some("waybill:pants-target") {
+                    *n += 1;
+                }
+                m.values().for_each(|x| walk(x, n));
+            }
+            Value::Array(a) => a.iter().for_each(|x| walk(x, n)),
+            _ => {}
+        }
+    }
+    let mut n = 0;
+    walk(cdx, &mut n);
+    n
+}
+
+const C255: &str = "waybill:cataloger-failures";
+
 #[test]
 fn s1717_pants_go_default() {
-    compare("pants_go.default", pants_go, &[]);
+    let run = compare("pants_go.default", pants_go, &[]);
+    assert_eq!(pants_targets(&run.cdx), 13, "positive control: the default scan annotates");
+    let d = docs(&run);
+    assert!(!common::installed_lib::row_all_formats(&d, "C145").is_empty());
+    assert!(common::installed_lib::doc_field_all_formats(&d, C255).is_none());
 }
 
+/// US2 (#1889): a deselected `pants_go`'s output is not re-created, and
+/// the pass that read it is recorded; the completeness reason is unchanged
+/// (`input-deselected` adds no reason code, research R5).
 #[test]
 fn s1717_pants_go_deselected() {
-    compare("pants_go.deselected", pants_go, DESELECT_PANTS_GO);
+    let run = compare("pants_go.deselected", pants_go, DESELECT_PANTS_GO);
+    assert_eq!(pants_targets(&run.cdx), 0);
+    let d = docs(&run);
+    assert!(common::installed_lib::row_all_formats(&d, "C145").is_empty());
+    assert_eq!(
+        common::installed_lib::doc_field_all_formats(&d, C255).unwrap(),
+        serde_json::json!([
+            {"cataloger": "pants_go", "reason": "deselected"},
+            {"cataloger": "pass:pants-go-enrich", "input": "pants_go", "reason": "input-deselected"},
+        ])
+    );
+    let reason = common::installed_lib::row_all_formats(&d, "C105").into_iter().collect::<Vec<_>>().join("\n");
+    assert!(reason.contains("cataloger-deselected: pants_go"), "{reason}");
+    assert!(!reason.contains("pass:"), "an input-deselected pass adds no reason code: {reason}");
 }
 
+/// No cataloger ran, so no pass reads one: nothing is annotated, nothing
+/// recorded, and no BUILD file is parsed (the base commit's walk warned
+/// about a malformed one).
 #[test]
 fn s1717_pants_go_no_package_db() {
-    compare("pants_go.no-package-db", pants_go, NO_PACKAGE_DB);
+    let run = compare("pants_go.no-package-db", pants_go, NO_PACKAGE_DB);
+    assert_eq!(pants_targets(&run.cdx), 0);
+    assert!(common::installed_lib::doc_field_all_formats(&docs(&run), C255).is_none());
+    assert!(!run.stderr.contains("pants-go reader"), "a BUILD file was parsed:\n{}", run.stderr);
 }
 
 #[test]

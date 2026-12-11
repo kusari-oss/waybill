@@ -53,10 +53,6 @@
           "value": "go-sum-fallback"
         },
         {
-          "name": "waybill:pants-target",
-          "value": "multi_go_mod_layout/services/api/3rdparty/go:api"
-        },
-        {
           "name": "waybill:resolver-step",
           "value": "go-sum-fallback"
         },
@@ -124,10 +120,6 @@
           "value": "main-module"
         },
         {
-          "name": "waybill:pants-target",
-          "value": "multi_go_mod_layout/services/api/3rdparty/go:api"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"multi_go_mod_layout/services/api/3rdparty/go\"]"
         }
@@ -193,10 +185,6 @@
         {
           "name": "waybill:orphan-reason",
           "value": "unresolved-indirect-require"
-        },
-        {
-          "name": "waybill:pants-target",
-          "value": "minimal_3rdparty_go/3rdparty/go:mod"
         },
         {
           "name": "waybill:resolver-step",
@@ -268,10 +256,6 @@
         {
           "name": "waybill:orphan-reason",
           "value": "unresolved-indirect-require"
-        },
-        {
-          "name": "waybill:pants-target",
-          "value": "minimal_3rdparty_go/3rdparty/go:mod"
         },
         {
           "name": "waybill:resolver-step",
@@ -359,10 +343,6 @@
           "value": "go-sum-fallback"
         },
         {
-          "name": "waybill:pants-target",
-          "value": "explicit_third_party_targets/3rdparty/go:foo,explicit_third_party_targets/3rdparty/go:mod"
-        },
-        {
           "name": "waybill:resolver-step",
           "value": "go-sum-fallback"
         },
@@ -428,10 +408,6 @@
         {
           "name": "waybill:component-role",
           "value": "main-module"
-        },
-        {
-          "name": "waybill:pants-target",
-          "value": "go_binary_first_party:mod"
         },
         {
           "name": "waybill:produces-binaries",
@@ -507,10 +483,6 @@
           "value": "go-sum-fallback"
         },
         {
-          "name": "waybill:pants-target",
-          "value": "go_binary_first_party:mod"
-        },
-        {
           "name": "waybill:resolver-step",
           "value": "go-sum-fallback"
         },
@@ -576,10 +548,6 @@
         {
           "name": "waybill:go-transitive-source",
           "value": "go-sum-fallback"
-        },
-        {
-          "name": "waybill:pants-target",
-          "value": "go_binary_first_party:mod"
         },
         {
           "name": "waybill:resolver-step",
@@ -659,10 +627,6 @@
           "value": "unresolved-indirect-require"
         },
         {
-          "name": "waybill:pants-target",
-          "value": "malformed_build_partial/3rdparty/go:mod,malformed_build_partial/3rdparty/go:one"
-        },
-        {
           "name": "waybill:resolver-step",
           "value": "go-sum-fallback"
         },
@@ -740,10 +704,6 @@
           "value": "unresolved-indirect-require"
         },
         {
-          "name": "waybill:pants-target",
-          "value": "multi_go_mod_layout/3rdparty/go:root"
-        },
-        {
           "name": "waybill:resolver-step",
           "value": "go-sum-fallback"
         },
@@ -811,10 +771,6 @@
           "value": "main-module"
         },
         {
-          "name": "waybill:pants-target",
-          "value": "explicit_third_party_targets/3rdparty/go:mod"
-        },
-        {
           "name": "waybill:workspace-member",
           "value": "[\"explicit_third_party_targets/3rdparty/go\"]"
         }
@@ -880,10 +836,6 @@
         {
           "name": "waybill:orphan-reason",
           "value": "unresolved-indirect-require"
-        },
-        {
-          "name": "waybill:pants-target",
-          "value": "malformed_build_partial/3rdparty/go:mod,malformed_build_partial/3rdparty/go:two"
         },
         {
           "name": "waybill:resolver-step",
@@ -961,10 +913,6 @@
         {
           "name": "waybill:sbom-tier",
           "value": "source"
-        },
-        {
-          "name": "waybill:pants-target",
-          "value": "multi_go_mod_layout/services/api/3rdparty/go:api"
         },
         {
           "name": "waybill:workspace-member",
@@ -1143,7 +1091,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"pants_go\",\"reason\":\"deselected\"}]"
+        "value": "[{\"cataloger\":\"pants_go\",\"reason\":\"deselected\"},{\"cataloger\":\"pass:pants-go-enrich\",\"input\":\"pants_go\",\"reason\":\"input-deselected\"}]"
       },
       {
         "name": "waybill:catalogers-selected",
