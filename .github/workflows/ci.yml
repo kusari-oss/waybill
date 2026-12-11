@@ -438,6 +438,17 @@ jobs:
     runs-on: macos-latest
     # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 38 min.
     timeout-minutes: 75
+    # #1957: no `dsymutil` on CI. `.cargo/config.toml` packs macOS debug info
+    # (`split-debuginfo=packed`) so that a local `target/` stops growing by
+    # thousands of object files per rebuild (spec 1661). CI builds from scratch
+    # every time, so it only pays the cost: one `dsymutil` per test binary, about
+    # 500 per build. Unpacked is cargo's own macOS default. Measured in two
+    # rounds, each pair run at the same time: the test binaries' build work fell
+    # to 0.44 and 0.47 of packed, and the whole test build to 0.53 and 0.65,
+    # with a dependency rebuild included. Job-level, so that clippy, the tests
+    # and the dependency cache's key all see the same flags.
+    env:
+      RUSTFLAGS: "-C split-debuginfo=unpacked"
     steps:
       # Record WHICH runner image ran, so a failure that appears with no
       # code change is diffable instead of mysterious.
