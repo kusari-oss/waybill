@@ -746,10 +746,14 @@ mod tests {
 
     #[test]
     fn the_committed_baseline_still_deserializes() {
-        // `docs/perf/baseline.json` was captured 2026-09-08 and has no
-        // `rustc_version` key, so this asserts the additive half of
-        // json-schema.md C-2 against the one file that actually has to
-        // keep loading: the baseline `bench.yml` compares every run to.
+        // Two halves of json-schema.md C-2, both against the one file that
+        // has to keep loading: the baseline `bench.yml` compares every run to.
+        //
+        // 1. The committed baseline loads. Refreshed 2026-12-10 (#1660), it
+        //    records its compiler.
+        // 2. A baseline from before #1195, which had no `rustc_version` key,
+        //    still loads, as `None`. Until that refresh the committed file
+        //    was such a baseline; it is now recreated by removing the key.
         //
         // What this does NOT guard, checked by mutation rather than
         // assumed: the `#[serde(default)]` on the new field. serde maps
@@ -768,11 +772,21 @@ mod tests {
             .unwrap_or_else(|e| panic!("committed baseline unreadable at {}: {e}", path.display()));
         let run: BenchRun = serde_json::from_slice(&bytes)
             .unwrap_or_else(|e| panic!("committed baseline failed to deserialize: {e}"));
-        assert_eq!(
-            run.metadata.rustc_version, None,
-            "this baseline predates #1195; if it now records a compiler, \
-             it was refreshed and this test's premise should be rechecked"
+        assert!(
+            run.metadata.rustc_version.is_some(),
+            "the committed baseline was refreshed after #1195 and records its compiler"
         );
+
+        let mut before_1195: serde_json::Value = serde_json::from_slice(&bytes)
+            .unwrap_or_else(|e| panic!("committed baseline is not JSON: {e}"));
+        let removed = before_1195["metadata"]
+            .as_object_mut()
+            .expect("metadata is an object")
+            .remove("rustc_version");
+        assert!(removed.is_some(), "positive control: the key was there to remove");
+        let old: BenchRun = serde_json::from_value(before_1195)
+            .unwrap_or_else(|e| panic!("a baseline from before #1195 failed to deserialize: {e}"));
+        assert_eq!(old.metadata.rustc_version, None);
     }
 
     #[test]
