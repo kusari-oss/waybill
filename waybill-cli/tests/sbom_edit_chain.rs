@@ -2,8 +2,10 @@
 //! links, and `waybill sbom verify-chain` over signed originals (SC-004,
 //! SC-005).
 
-mod common;
-mod sbom_edit_support;
+#[allow(unused_imports)]
+use crate::common;
+#[allow(unused_imports)]
+use crate::sbom_edit_support;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

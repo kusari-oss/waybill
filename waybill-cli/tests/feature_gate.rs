@@ -13,7 +13,8 @@
 //! out.
 
 #[cfg(not(feature = "ebpf-tracing"))]
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 
 #[cfg(not(feature = "ebpf-tracing"))]
 #[test]

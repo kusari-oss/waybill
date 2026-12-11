@@ -21,7 +21,8 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
 

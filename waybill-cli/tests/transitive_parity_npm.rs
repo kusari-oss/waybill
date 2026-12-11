@@ -5,7 +5,8 @@
 //! `npm install --package-lock-only` since express (a library) doesn't
 //! commit its own lockfile.
 
-mod transitive_parity_common;
+#[allow(unused_imports)]
+use crate::transitive_parity_common;
 
 use std::path::PathBuf;
 use transitive_parity_common::*;

@@ -12,7 +12,8 @@
 
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 use common::bin;
 
 /// Build a CDX SBOM JSON byte string with one component carrying a

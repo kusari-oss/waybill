@@ -19,8 +19,15 @@ fn a_panic_backtrace_names_this_file_and_line() {
     if std::env::var(CHILD).as_deref() == Ok("1") {
         panic!("backtrace probe");
     }
+    // The test's name as libtest knows it: the module path without the crate
+    // name, so this file works as its own test binary or as a module of a
+    // shared one (#1953).
+    let name = match module_path!().split_once("::") {
+        Some((_, module)) => format!("{module}::a_panic_backtrace_names_this_file_and_line"),
+        None => "a_panic_backtrace_names_this_file_and_line".to_string(),
+    };
     let out = Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "a_panic_backtrace_names_this_file_and_line", "--nocapture"])
+        .args(["--exact", &name, "--nocapture"])
         .env(CHILD, "1")
         .env("RUST_BACKTRACE", "1")
         .output()
