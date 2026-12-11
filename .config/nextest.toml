@@ -13,3 +13,11 @@
 [profile.default]
 retries = 0
 fail-fast = false
+# #1950: a hung test is killed and named, instead of holding its CI job until
+# GitHub's 6-hour default. One test (normally 0.02 s) hung on macOS CI for
+# 23 minutes with nothing to stop it. Killed after 5 periods of 60 s: the
+# slowest test in 3 green runs on main, on any lane, took 78.8 s
+# (`self_scan_guards`, Linux; 2026-12-11), so 300 s is about 3.8 times that.
+# A test that legitimately needs longer gets its own override here, with
+# the measurement that justifies it.
+slow-timeout = { period = "60s", terminate-after = 5 }
