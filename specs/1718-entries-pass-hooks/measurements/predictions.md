@@ -11,6 +11,8 @@ R is the reason the producer's status gives (`input-unavailable` or `input-desel
 
 **No document and no assertion changes.** A kept-out cataloger had no consumer, so `Lost` and `KeptOut` read the same to everything that exists.
 
+**Result: held.** After T005 (`FlagState` carried; the context field and `binary::read`'s unreachable return removed), 11,070 of 11,070 passed. After T007, 11,072 of 11,072 passed, the two new kept-out tests included. No baseline changed.
+
 ## US2 (T012–T013)
 
 ### Committed baselines (research R7), 14 scans in three formats each: 42 files

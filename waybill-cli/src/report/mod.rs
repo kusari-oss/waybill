@@ -85,7 +85,7 @@ pub(crate) fn build(
         include_declared_deps: false,
         scan_target_name: None,
         exclude_set,
-        no_binary_scan: None,
+        flags: crate::scan_fs::catalog::selection::FlagState::DEFAULT,
         gradle: &gradle_options,
         offline: crate::scan_fs::catalog::context::offline_from_env(),
         include_vendored: crate::scan_fs::catalog::context::include_vendored_from_env(),

@@ -3402,16 +3402,17 @@ pub async fn execute(
     // Spec 1703 (FR-007): a selection is resolved before anything else, so
     // a refused one leaves no document and no other work behind. Taken as a
     // plain string (no clap parser), so a refusal exits 1, not clap's 2.
+    // Spec 1718: one value for the selection and for the scan, which reads
+    // what a flag keeps out from it.
+    let flags = crate::scan_fs::catalog::selection::FlagState::new(
+        args.no_binary_scan,
+        args.no_package_db,
+        scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
+            == Some(scan_fs::file_tier::FileInventoryMode::Off),
+        args.nix_closure,
+    );
     let selection = {
-        use crate::scan_fs::catalog::selection::{FlagState, Selection};
-        let flags = FlagState {
-            go_binary_off: matches!(args.no_binary_scan, Some(BinaryScanMode::Go | BinaryScanMode::All)),
-            binary_tier_off: matches!(args.no_binary_scan, Some(BinaryScanMode::All)),
-            package_db_off: args.no_package_db,
-            file_tier_off: scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
-                == Some(scan_fs::file_tier::FileInventoryMode::Off),
-            closure_requested: args.nix_closure,
-        };
+        use crate::scan_fs::catalog::selection::Selection;
         match args.catalogers.as_deref() {
             Some(value) => Selection::parse(value, &flags).map_err(anyhow::Error::msg)?,
             None => Selection::default_for(&flags),
@@ -4146,6 +4147,7 @@ pub async fn execute(
         rpm_distro: args.rpm_distro.as_deref(),
         exclude_set: &exclude_set,
         no_binary_scan: args.no_binary_scan,
+        flags,
         archive_budget: scan_fs::archive::Budget {
             max_bytes: args.archive_max_bytes,
             max_members: args.archive_max_members,
@@ -5997,6 +5999,7 @@ pub async fn execute(
             };
             let ctx = scan_fs::catalog::CatalogContext {
                 deselected: &deselected,
+                flags,
                 ..scan_fs::catalog::CatalogContext::for_resolved_phase(
                     &root_path,
                     &exclude_set,

@@ -56,7 +56,9 @@ pub struct CatalogContext<'a> {
     pub include_declared_deps: bool,
     pub scan_target_name: Option<&'a str>,
     pub exclude_set: &'a ExclusionSet,
-    pub no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+    /// Spec 1718: the scan's flags. `kept_out_by` is the one definition of
+    /// the catalogers a flag keeps out (FR-001).
+    pub(crate) flags: selection::FlagState,
     /// Spec 1690: the gradle reader's options.
     pub gradle: &'a crate::scan_fs::package_db::gradle::GradleOptions,
     /// Spec 1690: `--offline`.
@@ -133,7 +135,7 @@ impl<'a> CatalogContext<'a> {
             include_declared_deps: false,
             scan_target_name: None,
             exclude_set,
-            no_binary_scan: None,
+            flags: selection::FlagState::DEFAULT,
             gradle: &crate::scan_fs::package_db::gradle::OPTIONS_OFF,
             offline: false,
             include_vendored: false,
@@ -522,7 +524,7 @@ mod s1700_tests {
             include_declared_deps,
             scan_target_name,
             exclude_set,
-            no_binary_scan,
+            flags,
             gradle,
             offline,
             include_vendored,
@@ -546,7 +548,7 @@ mod s1700_tests {
         assert_eq!((got.components.len(), got.accounted.len()), (1, 1));
         assert!(!include_dev && !include_declared_deps && !offline && !include_vendored && !include_test_binaries);
         assert_eq!(scan_mode, crate::scan_fs::ScanMode::Path);
-        assert!(scan_target_name.is_none() && no_binary_scan.is_none() && distro_version.is_none() && os_id.is_none());
+        assert!(scan_target_name.is_none() && flags == selection::FlagState::DEFAULT && distro_version.is_none() && os_id.is_none());
         assert!(inputs.items.is_empty() && claims.is_empty() && os_claims.is_empty());
         assert!(std::ptr::eq(gradle, &crate::scan_fs::package_db::gradle::OPTIONS_OFF));
         assert!(std::ptr::eq(rpm, &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT));

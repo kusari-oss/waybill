@@ -55,7 +55,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 2: Foundational (blocks US1)
 
-- [ ] T005 Carry `FlagState` (research R3, data-model):
+- [x] T005 Carry `FlagState` (research R3, data-model):
   - **Constructor.** Add `FlagState::new(no_binary_scan, no_package_db, file_tier_off, closure_requested)` in `waybill-cli/src/scan_fs/catalog/selection.rs`. Use it in `waybill-cli/src/cli/scan_cmd.rs`, hoisted out of the selection block so that one value serves the selection and the scan.
   - **Fields.** Add `flags` to `ScanRequest` (`waybill-cli/src/scan_fs/mod.rs:327`; `for_member` keeps it) and as a `scan_path_with` parameter. In `CatalogContext` (`waybill-cli/src/scan_fs/catalog/mod.rs`), `flags` **replaces** `no_binary_scan`. Its reader (`binary/mod.rs:394`) and the test contexts at `package_db/mod.rs:4406` and `:4546` move to `flags`. Make the fields `pub(crate)` if `FlagState`'s visibility requires it.
   - **Other sites.** `scan_path` (test-only) builds its value with `FlagState::new` from its own arguments. `waybill-cli/src/report/mod.rs` and the test contexts use `FlagState::DEFAULT`.
@@ -66,18 +66,18 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 **Goal:** a consumer of `go_binary` under `--no-binary-scan=go|all`, or of the binary tier under `=all`, reads `NotProduced` and nothing is recorded.
 **Independent test:** dispatcher unit tests, each with a deselected control. Every committed document is byte-identical.
 
-- [ ] T006 [US1] Tests first, in `waybill-cli/src/scan_fs/catalog/dispatch.rs` (`tests::inputs`) and `waybill-cli/src/scan_fs/catalog/inputs.rs`:
+- [x] T006 [US1] Tests first, in `waybill-cli/src/scan_fs/catalog/dispatch.rs` (`tests::inputs`) and `waybill-cli/src/scan_fs/catalog/inputs.rs`:
   - `s1718_a_kept_out_producer_is_not_produced_to_its_consumer`: `go_binary` with flags `go`, and the binary tier with `all`. The consumer reads `NotProduced`, no C255 entry exists, and the producer has status `KeptOut`;
   - `s1718_a_deselected_producer_still_reads_unavailable`, the control: the same producer deselected reads `Unavailable` and records `input-deselected`;
   - the `input_state` table test gains the `KeptOut` row.
 
   Spec 1717's `s1717_an_unregistered_producer_is_lost_to_its_consumer` stays unchanged: an unregistered producer that is neither deselected nor kept out is still `Lost`.
-- [ ] T007 [US1] Implement:
+- [x] T007 [US1] Implement:
   - `CatalogerStatus::KeptOut`, mapped to `(Readable, Nothing)` in `input_state` (`waybill-cli/src/scan_fs/catalog/inputs.rs`);
   - in `finalize_all`'s unregistered branch (`waybill-cli/src/scan_fs/catalog/dispatch.rs:213`), the order `Deselected`, then `KeptOut` when `ctx.flags.kept_out_by(c)` is `Some`, then `Lost`;
   - in `build_pilot_registry` (`waybill-cli/src/scan_fs/package_db/mod.rs:2406`), skip a cataloger when `ctx.flags.kept_out_by(c).is_some()`. Remove `skip_go_binary`, `skip_binary_tier` and their parameters (lines 2694–2719);
   - in `waybill-cli/src/scan_fs/binary/mod.rs`, remove `read`'s mode parameter and its `all` early return (line 512), if T001 confirmed it cannot run from a scan. Otherwise the return reads `kept_out_by` instead.
-- [ ] T008 [US1] Run the full suite. Expect T006's tests to pass and every other test to pass unchanged. Mark the US1 prediction held or failed in `predictions.md`. Commit.
+- [x] T008 [US1] Run the full suite. Expect T006's tests to pass and every other test to pass unchanged. Mark the US1 prediction held or failed in `predictions.md`. Commit.
 
 ## Phase 4: User Story 2, the entries stage's passes are declared, not called (P1)
 

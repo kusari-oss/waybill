@@ -43,9 +43,32 @@ impl FlagState {
         closure_requested: false,
     };
 
+    /// The state of a scan given these flags. The one place a
+    /// `--no-binary-scan` mode becomes the catalogers it keeps out (spec 1718).
+    pub(crate) fn new(
+        no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
+        package_db_off: bool,
+        file_tier_off: bool,
+        closure_requested: bool,
+    ) -> FlagState {
+        use crate::cli::scan_cmd::BinaryScanMode;
+        FlagState {
+            go_binary_off: matches!(no_binary_scan, Some(BinaryScanMode::Go | BinaryScanMode::All)),
+            binary_tier_off: matches!(no_binary_scan, Some(BinaryScanMode::All)),
+            package_db_off,
+            file_tier_off,
+            closure_requested,
+        }
+    }
+
     /// The flag that keeps `cataloger` out of the default set, if any.
     pub(crate) fn kept_out_by(&self, cataloger: &dyn Cataloger) -> Option<&'static str> {
-        let id = cataloger.id();
+        self.keeps_out(cataloger.id())
+    }
+
+    /// The same, by identifier: for the shared walk's pinned registrations,
+    /// which are made by identifier (spec 1718).
+    pub(crate) fn keeps_out(&self, id: ReaderId) -> Option<&'static str> {
         if id == ReaderId::NIX_CLOSURE {
             return (!self.closure_requested).then_some("the absence of --nix-closure");
         }
