@@ -344,7 +344,7 @@ pub fn enrich(
     components: &mut [ResolvedComponent],
     precomputed_build_files: Option<Vec<PathBuf>>,
 ) {
-    let build_files = match precomputed_build_files {
+    let (build_files, source, elapsed_ms) = match precomputed_build_files {
         Some(mut paths) => {
             // Match legacy safe_walk-driven order: sorted ascending.
             // pants_common::discover_build_files does not sort, but
@@ -353,10 +353,22 @@ pub fn enrich(
             // defensively so the WARN emission order is stable across
             // pilot vs legacy paths.
             paths.sort();
-            paths
+            (paths, "cataloger", 0)
         }
-        None => pants_common::discover_build_files(scan_root, exclude_set),
+        None => {
+            let started = std::time::Instant::now();
+            let files = pants_common::discover_build_files(scan_root, exclude_set);
+            (files, "fallback", started.elapsed().as_millis())
+        }
     };
+    // Spec 1717 (FR-007, SC-004): where the BUILD files came from.
+    tracing::debug!(
+        target: "waybill::pants_go::enrich",
+        source,
+        found = build_files.len(),
+        elapsed_ms = u64::try_from(elapsed_ms).unwrap_or(u64::MAX),
+        "pants_go enrichment input",
+    );
     let pants_toml_present = scan_root.join("pants.toml").is_file();
     if build_files.is_empty() && !pants_toml_present {
         return;

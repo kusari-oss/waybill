@@ -1182,6 +1182,88 @@ mod tests {
             assert_eq!(try_run_admitted(dir.path(), &[&a, &b]).err().unwrap().kind(), ErrorKind::Fatal);
             assert!(b.order.lock().unwrap().is_empty(), "the consumer was not run");
         }
+
+        /// Spec 1717 T003: as `try_run_admitted`, but the catalogers in
+        /// `unregistered` are left out of the registry, as the pilot leaves
+        /// out what a flag keeps out, and those in `deselected` are the
+        /// operator's choice (spec 1703).
+        fn run_unregistered(
+            root: &Path,
+            list: &[&dyn Cataloger],
+            unregistered: &[CatalogerId],
+            deselected: &[CatalogerId],
+        ) -> CatalogOutputs {
+            let (admitted, rejections) = admit(list);
+            let rejected: Vec<CatalogerId> =
+                list.iter().map(|c| c.id()).filter(|id| admitted.iter().all(|a| a.id() != *id)).collect();
+            let exclude = ExclusionSet::default();
+            let chosen: std::collections::BTreeSet<CatalogerId> = deselected.iter().copied().collect();
+            let ctx = CatalogContext { deselected: &chosen, ..ctx(root, &exclude) };
+            let mut builder = ReaderRegistryBuilder::new();
+            for c in admitted.iter().filter(|c| !unregistered.contains(&c.id()) && !chosen.contains(&c.id())) {
+                builder = builder.register(c.registration(&ctx).unwrap());
+            }
+            let registry = builder.build().unwrap();
+            let mut walker = SharedWalker::new(root, &registry, &exclude);
+            walker.run();
+            let mut walked = walker.finish();
+            let facts = crate::scan_fs::catalog::testing::test_facts();
+            let mut out = finalize_all(&admitted, &registry, &ctx, &facts, &rejected, &mut walked).unwrap();
+            out.add_failures(rejections);
+            out
+        }
+
+        /// Spec 1717 T003 (data-model `Deselected`): unavailable, and the
+        /// consumer recorded `input-deselected`.
+        #[test]
+        fn s1717_a_deselected_producer_is_unavailable_to_its_consumer() {
+            let dir = tree(&[]);
+            let (a, b) = (producer(ID_A, "v"), consumer(ID_B, ID_A));
+            let mut out = run_unregistered(dir.path(), &[&a, &b], &[], &[ID_A]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"]);
+            assert_eq!(
+                records(&mut out),
+                [
+                    (ID_A.as_str(), Reason::Deselected, None),
+                    (ID_B.as_str(), Reason::InputDeselected, Some(ID_A.as_str())),
+                ]
+            );
+        }
+
+        /// Spec 1717 T003 (data-model `DeselectedDegraded`): a value made
+        /// without a deselected input is present, and its consumer is
+        /// recorded `input-deselected`.
+        #[test]
+        fn s1717_a_value_produced_without_a_deselected_input_is_present_and_recorded() {
+            let dir = tree(&[]);
+            let a = producer(ID_A, "a");
+            let b = producer(ID_B, "b").reading(reads(ID_A));
+            let c = consumer(ID_C, ID_B);
+            let mut out = run_unregistered(dir.path(), &[&a, &b, &c], &[], &[ID_A]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"]);
+            assert_eq!(names(&out.take_entries(ID_C)), ["saw-present-b"]);
+            assert_eq!(
+                records(&mut out),
+                [
+                    (ID_A.as_str(), Reason::Deselected, None),
+                    (ID_B.as_str(), Reason::InputDeselected, Some(ID_A.as_str())),
+                    (ID_C.as_str(), Reason::InputDeselected, Some(ID_B.as_str())),
+                ]
+            );
+        }
+
+        /// Spec 1717 T003: a producer left unregistered and not deselected,
+        /// which is how a flag keeps one out, is lost to its consumer today,
+        /// with no record of its own. No cataloger reads one a flag keeps
+        /// out (`go_binary`, the binary tier), so no document shows this.
+        #[test]
+        fn s1717_an_unregistered_producer_is_lost_to_its_consumer() {
+            let dir = tree(&[]);
+            let (a, b) = (producer(ID_A, "v"), consumer(ID_B, ID_A));
+            let mut out = run_unregistered(dir.path(), &[&a, &b], &[ID_A], &[]);
+            assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"]);
+            assert_eq!(records(&mut out), [(ID_B.as_str(), Reason::InputUnavailable, Some(ID_A.as_str()))]);
+        }
     }
 
     // ---- Spec 1696: path claims (contracts/claims.md) ----

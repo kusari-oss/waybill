@@ -14,7 +14,9 @@ What became of a cataloger by the end of the dispatch. `finalize_all` computes i
 | `Deselected` | the operator's `--catalogers` removed it | none |
 | `DeselectedDegraded` | ran, but without a deselected cataloger's output | kept |
 
-A cataloger kept out by a flag (`--no-package-db`, `--no-binary-scan`, `--file-inventory=off`, no `--nix-closure`) is not registered and has **no status**. A consumer reads it as "not produced".
+**No status:** under `--no-package-db` nothing is dispatched, so every package cataloger has no status, and a consumer reads it as "not produced".
+
+**Inside the dispatch,** a cataloger the pilot leaves unregistered because of a flag (`go_binary` under `--no-binary-scan`, the binary tier under `--no-binary-scan=all`) is `Lost`. That is how `finalize_all` treats it today, and T006 keeps it; see `measurements/input-rule.md`. No cataloger or pass reads either one.
 
 ## `input_state(status) -> (InputState, Option<Reason>)` (new, factored out of `finalize_all`)
 
@@ -22,7 +24,7 @@ The one rule, used by catalogers and by passes:
 
 | Producer status | Input state | Recorded reason |
 |---|---|---|
-| none (kept out by a flag) | `NotProduced` | none |
+| none (`--no-package-db`: nothing dispatched) | `NotProduced` | none |
 | `Ran` (fact absent) | `NotProduced` | none |
 | `Ran` (fact present) | `Present` | none |
 | `Degraded` | `Present` or `NotProduced` | `input-unavailable` |

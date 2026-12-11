@@ -20,11 +20,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup (measurements on the base commit's production code)
 
-- [ ] T001 Write `specs/1717-outer-pass-hooks/measurements/steps.md` (FR-001):
+- [x] T001 Write `specs/1717-outer-pass-hooks/measurements/steps.md` (FR-001):
   - **Classify every step of `scan_path_with`** (`waybill-cli/src/scan_fs/mod.rs:467` to the end of the function) as pass, join, copy, entry order, conversion or reading, or other. Give each its line, what it reads and what it writes.
   - **Check R1's 14 components-stage steps line by line.** Mark any step R1 missed as new, and record any correction to R1.
   - **List the entries stage's steps** (after `db_entries.extend(binary_tier.entries)`) for part 2b, unmoved.
-- [ ] T002 The probe (FR-007, SC-004). In `waybill-cli/src/scan_fs/package_db/pants_go/mod.rs::enrich`, add one DEBUG event, target `waybill::pants_go::enrich`, with these fields:
+- [x] T002 The probe (FR-007, SC-004). In `waybill-cli/src/scan_fs/package_db/pants_go/mod.rs::enrich`, add one DEBUG event, target `waybill::pants_go::enrich`, with these fields:
   - `source`: `cataloger` when a list was passed, `fallback` when `discover_build_files` ran;
   - `found`: the number of BUILD files;
   - `elapsed_ms`: for the fallback walk.
@@ -45,7 +45,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - **every scan where the fallback found more than 0 files.**
 
   **If any has `found > 0` with `source=fallback`, stop. Report it to the user and amend the spec before T006.**
-- [ ] T003 [P] Pin the dispatcher's input rule before it is factored. In `waybill-cli/src/scan_fs/catalog/dispatch.rs`'s tests, one unit test per row of data-model.md's `input_state` table, built with stand-in catalogers:
+- [x] T003 [P] Pin the dispatcher's input rule before it is factored. In `waybill-cli/src/scan_fs/catalog/dispatch.rs`'s tests, one unit test per row of data-model.md's `input_state` table, built with stand-in catalogers:
   - producer `Ran` with and without its fact;
   - `Degraded`;
   - `Lost` (failing, refused at registration);
@@ -54,13 +54,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - kept out by a flag (not registered).
 
   Each asserts the consumer's `Input` state and the C255 entry. Record the table, as measured, in `measurements/input-rule.md`.
-- [ ] T004 Create `waybill-cli/tests/component_passes.rs` (harness after `tests/framework_library_scope.rs`: fixture directory `tests/fixtures/component_passes`, `WAYBILL_UPDATE_COMPONENT_PASSES`). Its trees and runs:
+- [x] T004 Create `waybill-cli/tests/component_passes.rs` (harness after `tests/framework_library_scope.rs`: fixture directory `tests/fixtures/component_passes`, `WAYBILL_UPDATE_COMPONENT_PASSES`). Its trees and runs:
   - `pants_go`: copied from `tests/fixtures/pants_go`, scanned default, with `--catalogers=-pants_go`, with `--no-package-db` and with `--no-binary-scan=all`;
   - `no_build_files`: a small npm and Go tree with no BUILD file;
   - three trees that exercise the components stage, a CMake one, an npm workspace and a cargo workspace, each scanned default, with `--no-package-db` and with `--no-binary-scan=all`.
 
   Save the baselines **with the base commit's production code** (the T002 event changes no document). Commit them.
-- [ ] T005 Write `measurements/predictions.md` (FR-008, C4):
+- [x] T005 Write `measurements/predictions.md` (FR-008, C4):
   - every baseline byte-identical, except `pants_go --catalogers=-pants_go`: 13 annotations removed, plus one C255 entry `{"cataloger":"pass:pants-go-enrich","input":"pants_go","reason":"input-deselected"}`, and no reason-code change (R5);
   - the lost case: the pass-level result;
   - SC-004: from T002's count to 0;
