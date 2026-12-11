@@ -149,7 +149,7 @@ hmac = "0.12"
 # Any feature change here must be cross-checked with
 # `cargo tree -p waybill -e normal | rg -i 'libz|zlib|c-bindings|libsqlite3'`
 # and the `no_c_dependencies_in_tree` regression test.
-object = { version = "0.36", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
+object = { version = "0.41", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
 quick-xml = { version = "0.31", default-features = false }
 zip = { version = "0.6", default-features = false, features = ["deflate-miniz"] }
 # Spec 1684 (#1808): decode-only zstd for compressed GPU offload bundles and

@@ -11,7 +11,7 @@ clap = { version = "4", features = ["derive"] }
 # check covers every release target and no job needs readelf/otool/
 # dumpbin on PATH. Same version waybill-cli already pins; adds nothing
 # new to the lockfile.
-object = { version = "0.36", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
+object = { version = "0.41", default-features = false, features = ["read", "std", "elf", "macho", "pe", "coff"] }
 sysinfo = "0.32"
 # Milestone 669: JSON schema (baseline.json + run.json) round-trip.
 # Dev-only.
