@@ -629,7 +629,7 @@ jobs:
       # step. NO `continue-on-error:` — failures block the merge.
       # See specs/101-windows-smoke-experimental/.
       - name: Smoke test (blocking — milestone 101)
-        run: cargo test --test scan_windows_smoke
+        run: cargo test --test integration scan_windows_smoke::
 
       # Milestone 100 ships build correctness (clippy `-D warnings`
       # above) + SBOM emission with forward-slash paths + a Windows
@@ -906,7 +906,7 @@ jobs:
       # provide in CI post-scope-down. The unconditional tests
       # (fail-close scenarios + runtime-isolation guard) run here.
       - name: Run keyless regression tests (unit + fail-close)
-        run: cargo test -p waybill --test cisa_2026_signing
+        run: cargo test -p waybill --test integration cisa_2026_signing::
 
   # The one check a branch ruleset requires from this workflow. Requiring
   # the jobs themselves would freeze their names into the ruleset, and a
