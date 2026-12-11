@@ -2,8 +2,8 @@
 //! binary. They used to sit inside `corpus_harness_195/`, which 17 test
 //! files include, so every one of them compiled and ran all 144.
 
-#[path = "corpus_harness_195/mod.rs"]
-mod corpus_harness_195;
+#[allow(unused_imports)]
+use crate::corpus_harness_195;
 
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 #[path = "corpus_harness_self_tests/cache/nixpkgs_pin_tests.rs"]

@@ -13,7 +13,9 @@
 //! deviate from this baseline — that's exactly the kind of drift
 //! the test is designed to catch.
 
-mod transitive_parity_common;
+#[allow(unused_imports)]
+
+use crate::transitive_parity_common;
 
 use std::path::PathBuf;
 use transitive_parity_common::*;

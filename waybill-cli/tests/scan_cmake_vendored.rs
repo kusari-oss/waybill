@@ -7,7 +7,9 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::fixture_path;
 
 fn fixture() -> PathBuf {

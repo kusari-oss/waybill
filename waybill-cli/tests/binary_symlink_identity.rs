@@ -7,9 +7,11 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used)]
 
-mod common;
-#[path = "corpus_harness_195/mod.rs"]
-mod corpus_harness_195;
+#[allow(unused_imports)]
+
+use crate::common;
+#[allow(unused_imports)]
+use crate::corpus_harness_195;
 
 use std::os::unix::fs::symlink;
 use std::path::Path;

@@ -8,7 +8,9 @@
 //! apart from `specVersion` and the per-scan random `serialNumber`.
 #![allow(clippy::unwrap_used)]
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 
 use std::path::Path;
 use std::process::Command;

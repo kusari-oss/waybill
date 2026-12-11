@@ -17,7 +17,9 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::normalize::apply_fake_home_env;
 
 const ROOT_NAME: &str = "widget-svc";

@@ -35,7 +35,8 @@ use std::process::Command;
 // cross-host determinism — the helper reads `WAYBILL_FIXTURES_DIR`
 // set by build.rs (which points at the checked-out
 // `kusari-oss/waybill-test-fixtures` clone).
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 
 fn scan_with(path: &std::path::Path, extra: &[&str]) -> serde_json::Value {
     let bin = env!("CARGO_BIN_EXE_waybill");

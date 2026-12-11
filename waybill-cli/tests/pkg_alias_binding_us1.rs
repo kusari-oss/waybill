@@ -26,7 +26,9 @@ use std::process::Command;
 
 use sha2::Digest as _;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::normalize::{apply_fake_home_env, apply_placeholder_version, normalize_cdx_for_golden};
 use common::{bin, workspace_root};
 

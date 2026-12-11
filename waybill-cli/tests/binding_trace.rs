@@ -23,7 +23,9 @@
 use std::path::Path;
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::bin;
 
 fn write_json(path: &Path, value: &serde_json::Value) {

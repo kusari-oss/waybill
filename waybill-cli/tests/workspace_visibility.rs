@@ -14,7 +14,9 @@
 use std::path::Path;
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::bin;
 
 /// Scan `path`, capturing the emitted CDX SBOM as parsed JSON plus

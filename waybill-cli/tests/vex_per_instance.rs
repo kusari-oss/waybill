@@ -30,7 +30,9 @@
 
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::bin;
 
 const PURL: &str = "pkg:golang/golang.org/x/net@v0.28.0";

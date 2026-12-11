@@ -32,7 +32,9 @@ use waybill::binding::identifiers::component_id::{
 };
 use waybill_common::attestation::statement::ResourceDescriptor;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::bin;
 use common::normalize::apply_fake_home_env;
 

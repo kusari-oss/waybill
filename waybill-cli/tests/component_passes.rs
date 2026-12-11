@@ -12,8 +12,11 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used)]
 
-mod common;
-mod corpus_harness_195;
+#[allow(unused_imports)]
+
+use crate::common;
+#[allow(unused_imports)]
+use crate::corpus_harness_195;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

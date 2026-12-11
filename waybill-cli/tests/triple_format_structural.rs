@@ -34,7 +34,9 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 
 use common::normalize::{
     apply_fake_home_env, normalize_cdx_for_golden, normalize_spdx23_for_golden,

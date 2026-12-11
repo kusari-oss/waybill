@@ -10,7 +10,9 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};

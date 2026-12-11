@@ -10,7 +10,9 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 
 use std::collections::BTreeSet;
 

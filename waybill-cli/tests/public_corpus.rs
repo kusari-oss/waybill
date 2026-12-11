@@ -17,8 +17,8 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
-#[path = "corpus_harness_195/mod.rs"]
-mod corpus_harness_195;
+#[allow(unused_imports)]
+use crate::corpus_harness_195;
 
 use corpus_harness_195::harness::{
     env_gate, scan_target, skip_oci_gate, update_goldens_gate, FailureFormat,

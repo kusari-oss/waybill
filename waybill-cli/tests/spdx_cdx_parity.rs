@@ -28,7 +28,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::{case_fixture_path, EcosystemCase, CASES};
 
 struct Scan {

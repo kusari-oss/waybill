@@ -20,7 +20,9 @@
 use std::path::Path;
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+
+use crate::common;
 use common::bin;
 
 /// Scan `path` under `--offline` with the given compat mode, return

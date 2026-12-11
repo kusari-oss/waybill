@@ -9,8 +9,11 @@
 //! `SymmetricEqual`, so a tier or marker that differs between formats is a
 //! parity gap.
 
-mod common;
-mod sbom_edit_support;
+#[allow(unused_imports)]
+
+use crate::common;
+#[allow(unused_imports)]
+use crate::sbom_edit_support;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

@@ -31,7 +31,9 @@
 //! reverse-direction. A future milestone analogous to milestone-055's
 //! Go proxy fetch would close this gap.
 
-mod transitive_parity_common;
+#[allow(unused_imports)]
+
+use crate::transitive_parity_common;
 
 use std::path::PathBuf;
 use transitive_parity_common::*;
