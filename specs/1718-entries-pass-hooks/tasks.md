@@ -21,13 +21,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup (on the base commit's production code)
 
-- [ ] T001 Write `specs/1718-entries-pass-hooks/measurements/steps.md`, the entries stage of `waybill-cli/src/scan_fs/mod.rs` (lines 821–979 at `5d6bb9b0`):
+- [x] T001 Write `specs/1718-entries-pass-hooks/measurements/steps.md`, the entries stage of `waybill-cli/src/scan_fs/mod.rs` (lines 821–979 at `5d6bb9b0`):
   - **Every step,** with its lines, what it reads, what it writes, and which of research R1's 13 passes or 5 summaries it becomes. Record any correction to R1.
   - **For each summary that moves (R6),** the passes between its old and new positions, and a line from each showing that pass does not write what the summary reads: it takes `&` of it, or never names it.
   - **Can any step fail?** Each helper's return type, confirming R5.
   - **Every encoding of `--no-binary-scan`** (research R3). List every reader of `no_binary_scan` and of `BinaryScanMode`, and every caller of `binary::read`, saving each search's full output to a file and reading the count, never `head`. Confirm or correct that `binary/mod.rs:512` cannot run from a scan.
   - **Which committed suite exercises each pass.** For TheRock, Python-owned binaries and claims-producer deselections, name the suite and tree (FR-012). T017's removal mutations then check the claim.
-- [ ] T002 Write `waybill-cli/tests/joined_entry_passes.rs` with baselines in `waybill-cli/tests/fixtures/joined_entry_passes/`, written when `WAYBILL_UPDATE_JOINED_ENTRY_PASSES` is set. Save them now, at the base:
+- [x] T002 Write `waybill-cli/tests/joined_entry_passes.rs` with baselines in `waybill-cli/tests/fixtures/joined_entry_passes/`, written when `WAYBILL_UPDATE_JOINED_ENTRY_PASSES` is set. Save them now, at the base:
   - **tree `installed`**, using `tests/common/installed_lib.rs` and `tests/common/archives.rs::elf()`. It holds:
     - a pkg-config or CMake installed-library record named `waybill-fixture-libalpha` that lists `lib/libwaybill-fixture-alpha.so.1`, and that file as an ELF;
     - a second ELF no record lists;
@@ -41,8 +41,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `installed`: C225 is present and the record's component lists its library;
   - `archive`: C252 or an archive file component is present;
   - default: a licence (C263) is present.
-- [ ] T003 Build release at the base and copy it to `target/release/waybill-base-1718`, for T020. Nothing may run meanwhile.
-- [ ] T004 Write `specs/1718-entries-pass-hooks/measurements/predictions.md` from research R7, before any code changes:
+- [x] T003 Build release at the base and copy it to `target/release/waybill-base-1718`, for T020. Nothing may run meanwhile.
+- [x] T004 Write `specs/1718-entries-pass-hooks/measurements/predictions.md` from research R7, before any code changes:
   - **each of the 42 committed files** (14 scans) with the exact C255 entries added and, for `input-unavailable` scans, the new C105 reason text;
   - **each `tests/joined_entry_passes.rs` variant:**
     - `-binary`: `pass:binary-join` (`binary`, `input-deselected`);
