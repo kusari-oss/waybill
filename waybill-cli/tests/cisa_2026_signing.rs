@@ -23,7 +23,8 @@ use sigstore::crypto::verification_key::CosignVerificationKey;
 use sigstore::crypto::{Signature as SigstoreSig, SigningScheme};
 use waybill_common::attestation::envelope::{canonical_json_bytes, dsse_pae};
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 use common::{bin, workspace_root};
 
 /// Generate an ephemeral P-256 keypair, write private-key PEM to a

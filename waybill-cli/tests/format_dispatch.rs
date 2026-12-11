@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 use common::normalize::apply_fake_home_env;
 use common::{bin, fixture_path, workspace_root};
 

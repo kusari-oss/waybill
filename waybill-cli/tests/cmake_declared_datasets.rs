@@ -3,7 +3,8 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 
 use common::installed_lib::{components, doc_field_all_formats, prop, row_all_formats, scan, write, Docs};
 use serde_json::Value;

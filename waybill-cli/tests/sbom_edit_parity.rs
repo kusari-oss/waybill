@@ -2,8 +2,10 @@
 //! one scan keeps every universal-parity catalogue row in agreement,
 //! including C194 (`waybill:derivation`, by projection).
 
-mod common;
-mod sbom_edit_support;
+#[allow(unused_imports)]
+use crate::common;
+#[allow(unused_imports)]
+use crate::sbom_edit_support;
 
 use std::collections::BTreeSet;
 

@@ -34,7 +34,8 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 
 /// Path to a bun_lock fixture crate-local at
 /// `waybill-cli/tests/fixtures/bun_lock/<name>/`. `common::local_fixture_path`

@@ -29,7 +29,8 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 use common::normalize::apply_fake_home_env;
 use common::{case_fixture_path, EcosystemCase, CASES};
 

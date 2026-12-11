@@ -37,8 +37,10 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used)]
 
-mod common;
-mod sbom_edit_support;
+#[allow(unused_imports)]
+use crate::common;
+#[allow(unused_imports)]
+use crate::sbom_edit_support;
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};

@@ -7,7 +7,8 @@ use std::process::Command;
 
 
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 use common::bin;
 fn sample_sbom() -> serde_json::Value {
     serde_json::json!({

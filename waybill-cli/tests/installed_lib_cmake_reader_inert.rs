@@ -4,7 +4,8 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 
 use common::installed_lib::{components, prop, scan, write};
 

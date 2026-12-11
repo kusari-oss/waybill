@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "waybill"
 version.workspace = true
 edition.workspace = true
@@ -266,3 +267,27 @@ libc = { version = "0.2", optional = true }
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-{ target }{ archive-suffix }"
 pkg-fmt = "tgz"
+
+[[test]]
+name = "integration_0"
+path = "tests/integration_0.rs"
+
+[[test]]
+name = "integration_1"
+path = "tests/integration_1.rs"
+
+[[test]]
+name = "integration_2"
+path = "tests/integration_2.rs"
+
+[[test]]
+name = "integration_3"
+path = "tests/integration_3.rs"
+
+[[test]]
+name = "integration_4"
+path = "tests/integration_4.rs"
+
+[[test]]
+name = "integration_5"
+path = "tests/integration_5.rs"

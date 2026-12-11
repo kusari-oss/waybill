@@ -3,7 +3,8 @@
 
 #![allow(clippy::unwrap_used)]
 
-mod common;
+#[allow(unused_imports)]
+use crate::common;
 
 use common::installed_lib::{component, coverage, depends_on, prop, row_all_formats, scan, write};
 
