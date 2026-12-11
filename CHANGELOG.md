@@ -7,6 +7,23 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-10
+
+A minor release. It adds the subcommand `waybill catalogers list`, the flags `--catalogers`, `--fail-on-lost-reader`, `--profile bsi-tr-03183` and `--cyclonedx-version`, and rows C255 to C264.
+
+Most of this release is about installed binary trees, measured on the ROCm SDK, and about a scan stating what it could not read. What a consumer will notice:
+
+- **SHA-512 beside SHA-256** on every file waybill hashes. File-level binaries also carry their digest in the hash fields, not only in the PURL.
+- **Binaries are contained in the package that ships them**: CycloneDX nesting, SPDX 2.3 `CONTAINS`, SPDX 3 `contains`. Static libraries are components (C10 `ar`). Copies with the same content in one directory are one component. A needed library found by its `DT_SONAME` is an edge.
+- **Scopes move.** Test and benchmark programs are recognised by the framework code inside them. Test payload a test names, a test framework's library shipped beside its tests, and bundled trees found only inside test binaries are test-scoped. Installed samples and examples are development code. A package whose files ship stays runtime.
+- **ROCm's installed components get versions and sources** from TheRock's manifest (C257, C258), and a TheRock install's root is `pkg:generic/rocm@<version>` when no root is named.
+- **Licences** for installed trees (`share/doc/<name>/`) and Homebrew kegs, as declared licences (C263, C264).
+- **A scan says what it could not read.**
+  - A reader that fails, or meets input waybill does not support, is named in C255 and lowers the graph-completeness verdict. `--fail-on-lost-reader` turns that into exit status 3.
+  - A scan of a directory waybill cannot read is refused (exit 1), where it used to write an empty document marked `complete`.
+  - A lost reader no longer changes which component is the root.
+- **Identity fixes:** a `requirements.txt` wildcard pin (`==3.13.*`) is no longer a version; an ELF package note's OS comes from its `os` key; one version 1 `package-lock.json` no longer hides every npm project.
+
 ### Added
 
 - **A test framework's library shipped for the tests beside it is test payload, so googletest's bundled copies in the ROCm SDK are test-scoped (#1893, #1896; spec 1716).** Measured on the ROCm SDK (gfx1150 7.14.0a20260612):
@@ -9220,7 +9237,7 @@ per-release breakdown.
 
 ---
 
-[Unreleased]: https://github.com/kusari-oss/waybill/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/kusari-oss/waybill/compare/v0.21.0...HEAD
 [0.18.0]: https://github.com/kusari-oss/waybill/releases/tag/v0.18.0
 [0.17.0]: https://github.com/kusari-oss/waybill/releases/tag/v0.17.0
 [0.16.0]: https://github.com/kusari-oss/waybill/releases/tag/v0.16.0
