@@ -32,6 +32,6 @@
 ## Notes
 
 - **Implementation details.** This is an internal restructuring whose users are waybill's maintainers. Naming the functions and the interface being moved is the subject itself, as in specs 1689 to 1704. Languages, crates and code structure beyond the names being moved are not specified.
-- **Open for clarify, deliberately not a marker:** FR-006's default (a pass whose input is unavailable is skipped and recorded in C255 like a cataloger consumer), as the feature description asked.
-- **Decided at plan:** FR-003's representation of the two stages (one place with a boundary, or two places).
+- **FR-006** was settled in clarify (2026-12-10): the pass runs with `Unavailable`, and C255 records it as a cataloger consumer.
+- **Scope** was narrowed in clarify (2026-12-10): the components stage here, the entries stage as part 2b.
 - **Conditional amendment:** FR-007. If the fallback BUILD-file walk finds a file the cataloger's walk does not, the spec is amended before implementation.

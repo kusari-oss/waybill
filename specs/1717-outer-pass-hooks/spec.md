@@ -1,9 +1,9 @@
-# Feature Specification: Cataloger pass hooks, part 2: the scan's outer function
+# Feature Specification: Cataloger pass hooks, part 2a: the outer function's component passes
 
 **Feature Branch**: `1717-outer-pass-hooks`
 **Created**: 2026-12-10
 **Status**: Draft
-**Input**: #1483 item 5, part 2; fixes #1889. Builds on spec 1704 (part 1: the `Pass` interface and the central reader function's eight passes), spec 1693 (inputs between catalogers) and spec 1703 (operator selection).
+**Input**: #1483 item 5, part 2 (2a here, the components stage; 2b, the entries stage, follows); fixes #1889. Builds on spec 1704 (part 1: the `Pass` interface and the central reader function's eight passes), spec 1693 (inputs between catalogers) and spec 1703 (operator selection).
 
 ## Context
 
@@ -27,28 +27,35 @@ Spec 1704 gave cross-reader passes one interface (`scan_fs/catalog/passes.rs`). 
 
   Five of these were added since spec 1704's inventory at `4223f04e`, by the ROCm specs 1705, 1713 and 1714. This is a candidate list, not the classification; FR-001 makes it.
 - **Not passes:** the conversion from entries to components reads files (deep hashing, `copyright`, apk and rpm file lists) and emits edges. Those steps are conversion and reading.
-- **Where the interface puts this function:** it names its place `Place::Components`, and the binary tier's joins `FixedPoint::BinaryJoin`, a point of that place. `Place::Entries` belongs to the central reader function. Representing two stages in one function is new.
+- **Where the interface puts this function:** it names its place `Place::Components`, and the binary tier's joins `FixedPoint::BinaryJoin`, a point of that place. `Place::Entries` belongs to the central reader function. How the entries stage, which runs earlier in the same function, is represented is part 2b's question.
 - **#1889, reproduced on main:** on `waybill-cli/tests/fixtures/pants_go`, both scans carry 13 `waybill:pants-target` annotations:
   - the default scan;
   - `--catalogers=-pants_go`, whose document also records `{"cataloger":"pants_go","reason":"deselected"}` in C255.
 
   The cause: `pants_go::enrich` receives the BUILD files the `pants_go` cataloger found. When that list is empty, it walks the tree itself (`pants_common::discover_build_files`). The list is empty when `pants_go` was deselected, was lost, or did not run (`--no-package-db`), and also when the tree has no BUILD files. In that last case the walk finds nothing, on every scan.
 
+## Clarifications
+
+### Session 2026-12-10
+
+- Q: How does a pass behave when a cataloger whose output it reads was deselected or lost? → A: It runs and receives `Unavailable` for that input, as a cataloger does (spec 1693). It must not recover the input itself. C255 records it as `{"cataloger":"pass:<name>","input":"<producer>","reason":"input-deselected"}`, or `input-unavailable` when the producer was lost.
+- Q: Does this spec move both stages of the outer function, or one? → A: The components stage only (about 11 passes, with `pants_go::enrich`), plus cataloger inputs for passes and #1889. The entries stage after the binary join, whose passes hand intermediate values along a chain, is part 2b.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The users are the people who maintain and extend waybill: today its maintainers, later the authors of out-of-tree catalogers (#453), who need to know where their output is edited. An operator who deselects a cataloger is also a user (US2).
 
-### User Story 1 - The outer function's passes are declared, not called (Priority: P1)
+### User Story 1 - The outer function's component passes are declared, not called (Priority: P1)
 
-A maintainer adding or changing a step that edits what several catalogers produced in the scan's outer function declares it as a pass: what it reads, what it writes, where it runs. They do not find a line in a 1,581-line function. The scan runs these passes in an order derived from the declarations, and the documents are the same as before.
+A maintainer adding or changing a step that edits components several catalogers produced, after the outer function turns entries into components, declares it as a pass: what it reads, what it writes, where it runs. They do not find a line in a 1,581-line function. The scan runs these passes in an order derived from the declarations, and the documents are the same as before. The entries stage keeps its calls until part 2b.
 
 **Why this priority**: it is the feature, and part 3 and later plugin work depend on it.
 
-**Independent Test**: on every committed baseline tree, the format goldens and the corpus targets, scan at the base commit and on this branch; every document is byte-identical, except US2's trees. A search of the outer function at the base commit finds the passes by name (positive control), and on this branch finds none.
+**Independent Test**: on every committed baseline tree, the format goldens and the corpus targets, scan at the base commit and on this branch; every document is byte-identical, except US2's trees. A search of the outer function's components stage at the base commit finds its passes by name (positive control), and on this branch finds none.
 
 **Acceptance Scenarios**:
 
-1. **Given** the outer function's passes on the interface, **When** any committed tree is scanned, **Then** the documents equal the base commit's byte for byte.
+1. **Given** the components stage's passes on the interface, **When** any committed tree is scanned, **Then** the documents equal the base commit's byte for byte.
 2. **Given** two adjacent passes whose order changes a document (measured, FR-004), **When** their declarations are swapped or their dependency removed, **Then** admission refuses the list or a test fails.
 3. **Given** a pass declared to read what no earlier step provides, **When** the list is admitted, **Then** it is refused, as in part 1.
 
@@ -60,12 +67,12 @@ An operator runs `--catalogers=-pants_go`. The document records `pants_go` as de
 
 **Why this priority**: a document that says a cataloger was not run while carrying its output contradicts itself, which breaks spec 1703's promise.
 
-**Independent Test**: `waybill-cli/tests/fixtures/pants_go` scanned three ways: default (13 annotations, unchanged), `--catalogers=-pants_go` (0), and with `pants_go` lost (0, recorded as FR-006 decides).
+**Independent Test**: `waybill-cli/tests/fixtures/pants_go` scanned three ways: default (13 annotations, unchanged), `--catalogers=-pants_go` (0, with the pass's `input-deselected` entry) and with `pants_go` lost (0, with its `input-unavailable` entry).
 
 **Acceptance Scenarios**:
 
-1. **Given** `pants_go` deselected, **When** the tree is scanned, **Then** no component carries `waybill:pants-target`, and C255 records the deselection.
-2. **Given** `pants_go` lost (it fails, or its registration is refused), **When** the tree is scanned, **Then** no component carries `waybill:pants-target`, and C255 records the loss.
+1. **Given** `pants_go` deselected, **When** the tree is scanned, **Then** no component carries `waybill:pants-target`, and C255 holds `pants_go`'s `deselected` entry and the pass's `{"cataloger":"pass:<name>","input":"pants_go","reason":"input-deselected"}`.
+2. **Given** `pants_go` lost (it fails, or its registration is refused), **When** the tree is scanned, **Then** no component carries `waybill:pants-target`, and C255 holds `pants_go`'s failure entry and the pass's `input-unavailable` entry.
 3. **Given** `pants_go` ran and found no BUILD files, **When** the tree is scanned, **Then** no pass walks the tree looking for BUILD files.
 4. **Given** the default scan, **When** the tree is scanned, **Then** the 13 annotations are unchanged.
 
@@ -74,10 +81,10 @@ An operator runs `--catalogers=-pants_go`. The document records `pants_go` as de
 ### Edge Cases
 
 - **`--no-package-db`.** No package cataloger runs. Today `pants_go::enrich` still walks the tree. It must not; with no Go components there is nothing for it to annotate, so the document is predicted unchanged (measured, FR-008).
-- **`--no-binary-scan=all`.** The binary tier is not registered. Passes reading its results (owned binaries, embedded findings, archives) receive nothing, as today; documents unchanged.
+- **`--no-binary-scan=all`.** The binary tier is not registered. The baseline trees scanned this way stay byte-identical (FR-008). FR-001 records which components-stage passes, if any, read the binary tier's results; the passes that do so today (owned binaries, embedded findings, archives) are in the entries stage, part 2b.
 - **A tree whose BUILD files the fallback walk finds but the shared walk does not** (a depth or skip-set difference). Removing the fallback would then drop annotations. FR-007 measures this before the fallback is removed.
 - **Opened archives.** The outer function also runs for each opened archive member. The passes run there too, in the same order.
-- **Entry order.** Installed-library resolution splices its entries at the binary tier's starting index. Entry order is a measured dependency, not an accident.
+- **Entry order** (part 2b). Installed-library resolution splices its entries at the binary tier's starting index. The inventory records it; it moves with the entries stage.
 - **A pass whose input producer ran but produced nothing.** That is not a deselection or a loss; the pass runs with empty input and does nothing.
 
 ## Requirements *(mandatory)*
@@ -88,27 +95,33 @@ An operator runs `--catalogers=-pants_go`. The document records `pants_go` as de
   - classes: pass, join, copy, entry order, conversion or reading, other;
   - each step with its line, what it reads and what it writes;
   - steps the candidate list above missed are marked new.
-- **FR-002**: Every step FR-001 classes as a pass MUST run through the `Pass` interface. `scan_path_with` then calls no pass by name. `tests/cataloger_reachability.rs` checks this, with a control built from the base commit's calls.
-- **FR-003**: The two stages (over entries after the binary tier's join; over components after conversion) MUST be represented so that no pass can be ordered across the binary tier's join or across the conversion. The interface names this function's place `Place::Components` and gives it `FixedPoint::BinaryJoin`. Whether the stages are one place with an ordering boundary or two places is decided at plan time. `Place::Entries` stays the central reader function's.
-- **FR-004**: Before reads, writes and anchors are declared, the effect of order MUST be measured. Within each stage, swap each adjacent pair, scan the baseline trees, and record whether any document changes. A pair that changes a document MUST be ordered by declared data flow or an anchor; a pair that changes nothing MUST NOT be anchored without a stated reason.
+- **FR-002**: Every step FR-001 classes as a pass **in the components stage** MUST run through the `Pass` interface, in `Place::Components`. The outer function then calls none of them by name. `tests/cataloger_reachability.rs` checks this, with a control built from the base commit's calls. The entries stage's passes keep their calls; FR-001's inventory covers them, and part 2b moves them.
+- **FR-003**: The components stage's list MUST run after the conversion from entries to components. No pass in it may be ordered before the conversion or into the entries stage. `FixedPoint::BinaryJoin` stays where it is; the entries stage and its relation to `BinaryJoin` are part 2b. `Place::Entries` stays the central reader function's.
+- **FR-004**: Before reads, writes and anchors are declared, the effect of order MUST be measured. Within the components stage, swap each adjacent pair, scan the baseline trees, and record whether any document changes. A pair that changes a document MUST be ordered by declared data flow or an anchor; a pair that changes nothing MUST NOT be anchored without a stated reason.
 - **FR-005**: A pass MUST declare which catalogers' outputs it reads, as a cataloger does (spec 1693). It receives each as present, not produced, or unavailable.
-- **FR-006**: A pass MUST NOT re-create the output of a cataloger that was deselected or lost. When a declared producer is unavailable, the pass does not do the work that depends on it. **Default, to be confirmed in clarify:** the pass is skipped. C255 records it the way it records a cataloger reading a missing input (spec 1693 `input-unavailable`, spec 1703 `input-deselected`), naming the pass as `pass:<name>` and the producer as `input`.
+- **FR-006**: A pass MUST NOT re-create the output of a cataloger that was deselected or lost. Such a pass still runs, as a cataloger consumer does (spec 1693): it receives `Unavailable` for that input and does none of the work that depends on it; work that depends on its other inputs goes ahead. C255 records one entry per pass and missing producer:
+  - `{"cataloger":"pass:<name>","input":"<producer>","reason":"input-deselected"}` when the operator deselected the producer (spec 1703);
+  - `"reason":"input-unavailable"` when the producer was lost (spec 1693).
+
+  The entry does not move the completeness verdict on its own; the producer's own entry has already set it. A producer kept out by a flag (`--no-package-db`, `--no-binary-scan`) is not deselected: the pass receives "not produced", and nothing is recorded, as spec 1703 treats such catalogers.
 - **FR-007**: `pants_go::enrich` MUST NOT walk the tree to find BUILD files. Before its fallback walk is removed, the fallback MUST be run beside the shared walk on every committed baseline tree and every corpus target, recording any BUILD file the fallback finds that the `pants_go` cataloger did not. If one is found, it is reported, and the spec is amended before implementation; the cataloger's walk is what should find it.
 - **FR-008**: Every document MUST stay byte-identical against the base commit:
   - every committed baseline, the format goldens and the 84 corpus goldens;
   - the `--no-package-db` and `--no-binary-scan=all` scans of the trees that have baselines.
 
-  The exception is US2's trees, whose changes are predicted in writing before the run: the annotations removed, and the C255 entry FR-006 decides.
+  The exception is US2's trees, whose changes are predicted in writing before the run: the annotations removed, and the pass's C255 entry (FR-006).
 - **FR-009**: A pass MAY be declared able to fail only if the inventory shows a way for it to fail; otherwise it is not.
-- **FR-010**: Nothing in the scan command (`scan_cmd::execute`) changes. Its passes, `ClosureJoin` and `ResolvedPhase` are part 3.
+- **FR-010**: Out of scope:
+  - the entries stage of the outer function, after the binary join (part 2b);
+  - the scan command (`scan_cmd::execute`), its passes, `ClosureJoin` and `ResolvedPhase` (part 3).
 - **FR-011**: Zero new Cargo dependencies.
-- **FR-012**: The mapping document's C255 section MUST describe the entries a pass can add, if FR-006's decision adds any.
+- **FR-012**: The mapping document's C255 section MUST describe the entries a pass adds (FR-006): `pass:<name>` with `input` and `input-deselected` or `input-unavailable`.
 
 ### Key Entities
 
 - **Pass**: a step that edits what several catalogers produced, with declared reads, writes, anchors and (new here) cataloger inputs.
-- **Stage**: the part of the outer function a pass runs in. Entries after the binary tier's join, or components after conversion.
-- **Fixed point**: a position no pass crosses. `BinaryJoin`, and the conversion from entries to components.
+- **Stage**: the part of the outer function a pass runs in: entries after the binary tier's join (part 2b), or components after conversion (this spec).
+- **Fixed point**: a position no pass crosses. Here, the conversion from entries to components, which the components stage's list follows.
 - **Cataloger input of a pass**: a cataloger's output the pass reads: present, not produced, or unavailable (deselected or lost).
 - **C255 entry**: `waybill:cataloger-failures`, which already names passes (`pass:<name>`, `pass-failed`) and inputs (`input-unavailable`, `input-deselected`).
 
@@ -116,19 +129,19 @@ An operator runs `--catalogers=-pants_go`. The document records `pants_go` as de
 
 ### Measurable Outcomes
 
-- **SC-001**: `scan_path_with` calls 0 passes by name. The same search at the base commit finds every pass FR-001 lists (positive control).
+- **SC-001**: The outer function calls 0 components-stage passes by name. The same search at the base commit finds every components-stage pass FR-001 lists (positive control).
 - **SC-002**: Every committed baseline, format golden and corpus golden (84) is byte-identical to the base commit, except US2's trees, which change exactly as predicted.
 - **SC-003**: On `tests/fixtures/pants_go`:
   - the default scan carries 13 `waybill:pants-target` annotations, as before;
-  - with `pants_go` deselected or lost, it carries 0, from 13.
+  - with `pants_go` deselected or lost, it carries 0, from 13, and C255 carries exactly one entry for the pass, with the matching reason.
 - **SC-004**: Across the committed baseline trees, the tree walk for BUILD files outside the shared walk runs 0 times, from the number of scans without BUILD files at the base commit (counted at the base commit first).
-- **SC-005**: Every adjacent pair of passes is either measured order-independent or ordered by declaration, and the measurement is committed. Mutating a declared dependency fails a test.
+- **SC-005**: Every adjacent pair of components-stage passes is either measured order-independent or ordered by declaration, and the measurement is committed. Mutating a declared dependency fails a test.
 - **SC-006**: Scan time on a large tree (the ROCm SDK) is within noise of the base commit, wall and user, over interleaved rounds whose order alternates each round. Removing the fallback walk can only reduce it; the size of any reduction is predicted before the run.
 
 ## Assumptions
 
-- **The interface is spec 1704's.** Additions are limited to what this part needs: cataloger inputs for passes (FR-005) and a representation of the two stages (FR-003).
-- **"About 13 passes" was an undercount.** The search found at least 20 candidate steps; FR-001's classification decides the final number.
+- **The interface is spec 1704's.** The only addition is cataloger inputs for passes (FR-005).
+- **"About 13 passes" was an undercount.** The search found at least 20 candidate steps, about 11 of them in the components stage; FR-001's classification decides the final numbers.
 - **Base commit:** `e361764e`. Its production code equals `38180b53`, where the description's figures were measured.
 - **The steps that read files during conversion are not passes.** They are listed in the inventory and not moved here; if any should become a cataloger, that is a later slice.
 - **Synthetic `waybill-fixture-*` trees only.** Test baselines are saved at the base commit before any code changes.
