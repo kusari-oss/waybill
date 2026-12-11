@@ -39,7 +39,7 @@ Spec 1704 gave cross-reader passes one interface (`scan_fs/catalog/passes.rs`). 
 ### Session 2026-12-10
 
 - Q: How does a pass behave when a cataloger whose output it reads was deselected or lost? → A: It runs and receives `Unavailable` for that input, as a cataloger does (spec 1693). It must not recover the input itself. C255 records it as `{"cataloger":"pass:<name>","input":"<producer>","reason":"input-deselected"}`, or `input-unavailable` when the producer was lost.
-- Q: Does this spec move both stages of the outer function, or one? → A: The components stage only (about 11 passes, with `pants_go::enrich`), plus cataloger inputs for passes and #1889. The entries stage after the binary join, whose passes hand intermediate values along a chain, is part 2b.
+- Q: Does this spec move both stages of the outer function, or one? → A: The components stage only (counted as about 11 passes at clarify; research R1 lists 14 steps, with `pants_go::enrich`), plus cataloger inputs for passes and #1889. The entries stage after the binary join, whose passes hand intermediate values along a chain, is part 2b.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -67,7 +67,7 @@ An operator runs `--catalogers=-pants_go`. The document records `pants_go` as de
 
 **Why this priority**: a document that says a cataloger was not run while carrying its output contradicts itself, which breaks spec 1703's promise.
 
-**Independent Test**: `waybill-cli/tests/fixtures/pants_go` scanned three ways: default (13 annotations, unchanged), `--catalogers=-pants_go` (0, with the pass's `input-deselected` entry) and with `pants_go` lost (0, with its `input-unavailable` entry).
+**Independent Test**: `waybill-cli/tests/fixtures/pants_go` scanned two ways: default (13 annotations, unchanged) and `--catalogers=-pants_go` (0, with the pass's `input-deselected` entry). The lost case is checked at the pass level, on a built state (0, with its `input-unavailable` entry), because `pants_go` cannot be lost through its input today (research R6).
 
 **Acceptance Scenarios**:
 
@@ -104,10 +104,10 @@ An operator runs `--catalogers=-pants_go`. The document records `pants_go` as de
   - `"reason":"input-unavailable"` when the producer was lost (spec 1693).
 
   The entry does not move the completeness verdict on its own; the producer's own entry has already set it. A producer kept out by a flag (`--no-package-db`, `--no-binary-scan`) is not deselected: the pass receives "not produced", and nothing is recorded, as spec 1703 treats such catalogers.
-- **FR-007**: `pants_go::enrich` MUST NOT walk the tree to find BUILD files. Before its fallback walk is removed, the fallback MUST be run beside the shared walk on every committed baseline tree and every corpus target, recording any BUILD file the fallback finds that the `pants_go` cataloger did not. If one is found, it is reported, and the spec is amended before implementation; the cataloger's walk is what should find it.
+- **FR-007**: `pants_go::enrich` MUST NOT walk the tree to find BUILD files. Before its fallback walk is removed, the fallback MUST be run beside the shared walk on the probe set: every committed fixture directory that contains a file named `BUILD`; every tree a test builds that writes a file named `BUILD` (found by searching the test sources, with that search committed as the set's control); the corpus targets; and the ROCm SDK. The fallback can only find a file in a tree that contains one, so trees without a `BUILD` file cannot trigger this requirement. Each corpus target is covered by a probe run where its tree is cached locally, and otherwise by listing the files named `BUILD` at its pinned commit; a target with none needs no run. The OCI image target is probed by scanning it. The run records any BUILD file the fallback finds that the `pants_go` cataloger did not. If one is found, it is reported, and the spec is amended before implementation; the cataloger's walk is what should find it.
 - **FR-008**: Every document MUST stay byte-identical against the base commit:
   - every committed baseline, the format goldens and the 84 corpus goldens;
-  - the `--no-package-db` and `--no-binary-scan=all` scans of the trees that have baselines.
+  - the `--no-package-db` and `--no-binary-scan=all` scans of this spec's flag-variant trees: `pants_go`, and one CMake, one npm workspace and one cargo workspace tree, each with baselines saved at the base commit.
 
   The exception is US2's trees, whose changes are predicted in writing before the run: the annotations removed, and the pass's C255 entry (FR-006).
 - **FR-009**: A pass MAY be declared able to fail only if the inventory shows a way for it to fail; otherwise it is not.
@@ -133,15 +133,20 @@ An operator runs `--catalogers=-pants_go`. The document records `pants_go` as de
 - **SC-002**: Every committed baseline, format golden and corpus golden (84) is byte-identical to the base commit, except US2's trees, which change exactly as predicted.
 - **SC-003**: On `tests/fixtures/pants_go`:
   - the default scan carries 13 `waybill:pants-target` annotations, as before;
-  - with `pants_go` deselected or lost, it carries 0, from 13, and C255 carries exactly one entry for the pass, with the matching reason.
-- **SC-004**: Across the committed baseline trees, the tree walk for BUILD files outside the shared walk runs 0 times, from the number of scans without BUILD files at the base commit (counted at the base commit first).
+  - with `pants_go` deselected, it carries 0, from 13, and C255 carries exactly one entry for the pass, `input-deselected`;
+  - with `pants_go` lost, checked at the pass level on a built state (research R6), no component carries the annotation and C255 carries exactly one entry for the pass, `input-unavailable`.
+- **SC-004**: No scan walks the tree for BUILD files outside the shared walk. This holds structurally, because `pants_go`'s module no longer calls the walk (the reachability test). The probe set's runs confirm it: 0 fallback walks, against the number counted at the base commit, which is every scan where the cataloger's list was empty.
 - **SC-005**: Every adjacent pair of components-stage passes is either measured order-independent or ordered by declaration, and the measurement is committed. Mutating a declared dependency fails a test.
 - **SC-006**: Scan time on a large tree (the ROCm SDK) is within noise of the base commit, wall and user, over interleaved rounds whose order alternates each round. Removing the fallback walk can only reduce it; the size of any reduction is predicted before the run.
 
 ## Assumptions
 
-- **The interface is spec 1704's.** The only addition is cataloger inputs for passes (FR-005).
-- **"About 13 passes" was an undercount.** The search found at least 20 candidate steps, about 11 of them in the components stage; FR-001's classification decides the final numbers.
+- **The interface is spec 1704's, with what cataloger inputs for passes need (FR-005):**
+  - a per-cataloger status that `finalize_all` returns;
+  - one input rule, factored out of `finalize_all` so catalogers and passes share it;
+  - the producers a pass state carries, and admission refusing a pass that reads one it does not carry;
+  - new `Resource` variants for the components stage.
+- **"About 13 passes" was an undercount.** The search found at least 20 candidate steps; research R1 lists 14 in the components stage. FR-001's classification decides the final numbers.
 - **Base commit:** `e361764e`. Its production code equals `38180b53`, where the description's figures were measured.
 - **The steps that read files during conversion are not passes.** They are listed in the inventory and not moved here; if any should become a cataloger, that is a later slice.
 - **Synthetic `waybill-fixture-*` trees only.** Test baselines are saved at the base commit before any code changes.

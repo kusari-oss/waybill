@@ -29,9 +29,9 @@ Each is written `pass:<name>` in C255, as part 1's ids are. A test thread may ap
 - the two coverages;
 - the C255 entries, appended to `cataloger_failures`.
 
-It names no step of C1. `tests/cataloger_reachability.rs` checks this by searching the outer function for each step's entry point (the function each pass wraps), with a control built from the base commit's source, where every one is found.
+It names no step of C1. `tests/cataloger_reachability.rs` checks this by searching the outer function for each step's entry point (the function each pass wraps). Its control is the base commit's call lines, copied into the test as a constant (as the file's existing controls are), where every entry point is found. The test reads no git history: CI's checkout is shallow.
 
-An admission failure is a bug in a built-in list. It panics in a test; a release build logs one ERROR and runs the steps in list order, as part 1 does.
+An admission failure is a bug in a built-in list. It panics, as part 1 does (`package_db/mod.rs`, `unwrap_or_else(|e| panic!(…))`). A unit test admits `COMPONENT_PASSES`, so a refused list fails the suite before it can ship.
 
 ## C3. Inputs
 

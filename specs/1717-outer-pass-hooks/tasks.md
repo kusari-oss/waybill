@@ -29,14 +29,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `found`: the number of BUILD files;
   - `elapsed_ms`: for the fallback walk.
 
-  Build release and copy it to `target/release/waybill-base-1717`; the event changes no document. Then run it, with `RUST_LOG=waybill::pants_go::enrich=debug`, on:
-  - every tree that has a committed baseline. Enumerate them from each test file's fixture directories, plus `tests/fixtures/pants_go`;
-  - the 18 corpus targets cached under `~/.cache/waybill/corpus/`;
-  - the ROCm SDK.
+  Build release and copy it to `target/release/waybill-base-1717`; the event changes no document. The fallback can only find a file in a tree that contains one, so the probe set (FR-007) is:
+  - **committed fixture directories** under `waybill-cli/tests/fixtures/` that contain a file named `BUILD` (`find … -name BUILD`);
+  - **trees tests build** that write a file named `BUILD`: search `waybill-cli/tests/*.rs` and the `#[cfg(test)]` modules for the string `"BUILD"`. Commit the search's output as the set's control, and scan each such tree by building it with its test's own helper or a copy of it;
+  - **the 18 corpus targets** cached under `~/.cache/waybill/corpus/`;
+  - **the nine uncached git targets** (`nix-closure-shellcheck`, `-slack-web`, `-openai`, `-slacklinker`, `hpack-hs-opentelemetry` with its variant, `hpack-hs-temporal-sdk`, `hpack-ogmios` with its variant). For each, list the files named `BUILD` at the pinned commit (a blobless fetch, then `git ls-tree -r --name-only <sha>`). A target with none needs no run; one with any is cloned and scanned;
+  - **`image-postgres16`**, scanned as the harness scans it;
+  - **the ROCm SDK.**
+
+  Run each with `RUST_LOG=waybill::pants_go::enrich=debug`.
 
   Write `measurements/fallback-walk.md`:
   - per tree: `source`, `found` and `elapsed_ms`;
-  - the number of scans with `source=fallback`, which is SC-004's starting figure;
+  - the number of scans with `source=fallback`, which is SC-004's starting figure; on trees without a `BUILD` file the fallback still runs, and finds nothing;
   - **every scan where the fallback found more than 0 files.**
 
   **If any has `found > 0` with `source=fallback`, stop. Report it to the user and amend the spec before T006.**
@@ -50,7 +55,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
   Each asserts the consumer's `Input` state and the C255 entry. Record the table, as measured, in `measurements/input-rule.md`.
 - [ ] T004 Create `waybill-cli/tests/component_passes.rs` (harness after `tests/framework_library_scope.rs`: fixture directory `tests/fixtures/component_passes`, `WAYBILL_UPDATE_COMPONENT_PASSES`). Its trees and runs:
-  - `pants_go`: copied from `tests/fixtures/pants_go`, scanned default and with `--catalogers=-pants_go`;
+  - `pants_go`: copied from `tests/fixtures/pants_go`, scanned default, with `--catalogers=-pants_go`, with `--no-package-db` and with `--no-binary-scan=all`;
   - `no_build_files`: a small npm and Go tree with no BUILD file;
   - three trees that exercise the components stage, a CMake one, an npm workspace and a cargo workspace, each scanned default, with `--no-package-db` and with `--no-binary-scan=all`.
 
@@ -73,7 +78,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   T003's tests must pass unchanged.
 - [ ] T007 Carry the statuses out:
   - `package_db::read_all_with` → `DbScanResult.cataloger_statuses` → `scan_fs::scan_path_with`;
-  - archive members merge as the failures do (`archive/merge.rs`, parent-only).
+  - the statuses stay per call. Each opened archive member's scan runs its own pass list with its own statuses, so `archive/merge.rs` does not merge them; a test asserts `ScanResult` does not carry them.
 
   No document change: run the full suite with nothing else building, and expect 0 failures.
 - [ ] T008 In `waybill-cli/src/scan_fs/catalog/passes.rs`:
@@ -100,7 +105,12 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `ComponentPassState` (data-model.md), implementing `PassState` with `PLACE = Place::Components`, its `START` resources, `INPUTS = &[ReaderId::PANTS_GO]`, and `save`/`restore`;
   - `COMPONENT_PASSES`: the 14 steps of contract C1, in order, as thin wrappers over the existing functions;
   - `owner-edges` keeps the block's internal order exactly (research R2);
-  - `list()` appends a test thread's `TEST_PASSES`.
+  - `list()` appends a test thread's `TEST_PASSES`;
+  - all 14 declare `may_fail` false (FR-009), unless T001 found a way for one to fail. If it did, record the reason in `steps.md` and declare that pass able to fail.
+
+  Unit tests:
+  - `admit(&COMPONENT_PASSES)` succeeds. This test guards the panic in T010;
+  - a list where a pass reads `SearchPairing` before `cmake-search-pair` writes it is refused (US1 scenario 3).
 
   At this task `pants-go-enrich` still calls `enrich` as the base commit did (US2 changes it).
 - [ ] T010 [US1] In `waybill-cli/src/scan_fs/mod.rs::scan_path_with`, right after the conversion (the base's line 1753):
@@ -108,7 +118,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `admit(&component_passes::list())`, then `run_passes`;
   - move the fields back: components, relationships, the scan-target coordinate, the root anchors, the two coverages, and the failures appended to `cataloger_failures`.
 
-  Delete the 14 direct calls. On an admission failure: `debug_assert!`, plus one ERROR, and run the list in order (contract C2).
+  Delete the 14 direct calls. On an admission failure, panic, as part 1 does (contract C2); T009's test admits the built-in list.
 - [ ] T011 [US1] Run the full suite with nothing building. Expect 0 failures: every committed baseline, the format goldens and T004's baselines unchanged. Any difference is a bug in T009–T010, not a baseline to refresh.
 - [ ] T012 [US1] Swaps (FR-004, SC-005), recorded in `measurements/swaps.md`. For each of the 13 adjacent pairs in `COMPONENT_PASSES`:
   - write the prediction (changes a document or not, and why);
@@ -121,7 +131,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - each of the 14 entry points (the functions the passes wrap) is not called from `scan_path_with`'s body;
   - `pants_go/mod.rs` does not call `discover_build_files`.
 
-  The control is the base commit's `scan_fs/mod.rs` from `git show e361764e:waybill-cli/src/scan_fs/mod.rs`, where every entry point is found (SC-001).
+  The control is the base commit's 14 call lines, copied from `e361764e`'s `scan_fs/mod.rs` into the test as a constant, as the file's existing controls are (`cataloger_reachability.rs:297`); the search must find every entry point there (SC-001). The test reads no git history, because CI's checkout is shallow. A second control: `pants_go/mod.rs`'s base `discover_build_files` call line, copied likewise.
 
 **Checkpoint:** commit T009–T013.
 
@@ -148,7 +158,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `NotProduced`: no change and no entry.
 
   Also a component-level check of research R5: `apply_cataloger_failures` on the lost case adds `cataloger-input-unavailable` naming `pass:pants-go-enrich`, and the verdict is unchanged.
-- [ ] T017 [US2] Rerun T002's probe set with `waybill-after-1717` (built after T014, copied to a named file). Expect `source=fallback` 0 times (SC-004). Record the result in `measurements/fallback-walk.md`.
+- [ ] T017 [US2] Rerun T002's probe set with `waybill-after-1717` (built after T014, copied to a named file). Expect `source=fallback` 0 times; with T013's assertion that `pants_go` no longer calls the walk, this is SC-004. Record the result in `measurements/fallback-walk.md`.
 - [ ] T018 [P] [US2] In `docs/reference/sbom-format-mapping.md`'s C255 row, add one sentence (FR-012, contract C5): a pass reading a missing cataloger output is recorded as `pass:<name>` with `input` and `input-deselected` or `input-unavailable`.
 
 **Checkpoint:** commit T014–T018.

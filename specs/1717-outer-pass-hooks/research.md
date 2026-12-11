@@ -51,9 +51,9 @@ So a tree whose only BUILD files are under a skipped directory, or deeper than t
 
 The function has one other caller, `pants_shell::read`, a legacy entry marked `#[allow(dead_code)]` that nothing calls (checked by search). After this spec, no code a scan reaches calls it. The fallback runs only when the cataloger's list is empty. `pants_go` always emits its fact (`with_fact(&BUILD_FILES, build_files)`, line 199), so an empty list means "ran, found none".
 
-**Decision:** FR-007's measurement needs a probe. `enrich` logs neither where its list came from nor how many files it found. Task T002 adds a DEBUG event at the fallback (`waybill::pants_go::enrich`: `source`, `found`, `elapsed`) and runs it, on the base commit's production code, on:
-- every committed baseline tree;
-- the 18 corpus targets cached locally, seven of which hold BUILD files;
+**Decision:** FR-007's measurement needs a probe. `enrich` logs neither where its list came from nor how many files it found. Task T002 adds a DEBUG event at the fallback (`waybill::pants_go::enrich`: `source`, `found`, `elapsed`) and runs it, on the base commit's production code. The fallback can only find a file in a tree that contains one, so the probe set is:
+- committed fixture directories, and trees tests build, that contain a file named `BUILD`;
+- the 18 corpus targets cached locally, seven of which hold BUILD files. Of the other ten, nine are git targets (four Nix closures and five hpack targets), checked by listing the files named `BUILD` at the pinned commit; the OCI image target is scanned;
 - the ROCm SDK.
 
 If any run finds a BUILD file through the fallback where the cataloger found none, implementation stops and the spec is amended (FR-007).

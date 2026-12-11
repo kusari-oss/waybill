@@ -36,11 +36,11 @@ Documents stay byte-identical, except the deselected-`pants_go` tree: 13 annotat
 
 | Principle | Status |
 |---|---|
-| III. Fail closed | Pass. Admission refuses an invalid list, as in part 1. A pass declaring an input it has no state field for is refused. A pass reading a missing input does none of the dependent work, never a guessed substitute (#1889's walk). |
+| III. Fail closed | Pass. Admission refuses an invalid list, as in part 1, and a refused built-in list panics, guarded by a unit test. A pass declaring an input the state does not carry is refused. |
 | IV. Type-driven correctness | Pass. `CatalogerStatus` and `input_state` are exhaustive matches; a pass gets `Input<T>` and cannot read a value that is not there. New `Resource` variants for the components stage. |
 | V. Specification compliance | Pass. No new row. C255 gains entries of existing reasons with a `pass:` cataloger; its mapping row gets one sentence (FR-012). |
 | VIII. Completeness, IX. Accuracy | Pass. No component is lost (byte-identical gate). The deselected scan no longer carries output of a cataloger it says did not run. |
-| X. Transparency | Pass. A pass that ran without a cataloger's output is named in C255 with that cataloger. |
+| X. Transparency | Pass. In scan mode, evidence that could not be read is reported, never filled in: a pass reading a missing input does none of the dependent work, never a guessed substitute such as #1889's walk, and it is named in C255 with that cataloger. |
 | Pre-PR verification | The full gate, default features, plus the corpus dispatch. |
 
 **After design:** no violation; no complexity entry needed.
@@ -91,7 +91,7 @@ docs/reference/sbom-format-mapping.md   # C255 sentence (FR-012)
 **Steps 1 to 3 are measurements on the base commit's production code. None changes a document.**
 
 1. **Inventory (FR-001).** `measurements/steps.md`: every step of `scan_path_with`, classified, with lines, reads and writes. It confirms or corrects R1's 14 and lists the entries stage's steps for part 2b.
-2. **The probe (FR-007, SC-004).** A DEBUG event at `enrich`'s fallback (`source`, `found`, `elapsed`). Run it on every committed baseline tree, the 18 locally cached corpus targets and the ROCm SDK. **Stop and amend the spec if the fallback ever finds a file the cataloger did not.**
+2. **The probe (FR-007, SC-004).** A DEBUG event at `enrich`'s fallback (`source`, `found`, `elapsed`). Run it on the probe set (FR-007): fixture directories and test-built trees containing `BUILD`, the 18 cached corpus targets, the OCI image target, and the ROCm SDK. For the nine uncached git targets, list the files named `BUILD` at the pinned commit. **Stop and amend the spec if the fallback ever finds a file the cataloger did not.**
 3. **Pin the input rule.** Unit tests of `finalize_all`'s input states, for the table in data-model.md. Then save `tests/component_passes.rs`'s baselines at the base commit:
    - `pants_go` default and deselected;
    - a tree with no BUILD files;
