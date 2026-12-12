@@ -174,7 +174,7 @@ recursion bypasses the canonicalize-keyed visited-set + depth-bound +
 exclusion-set + skip-debug-log machinery that lives in one place for
 auditability.
 
-The CI step (in `.github/workflows/ci.yml`'s `Lint + test (linux-x86_64)`
+The CI step (in `.github/workflows/ci.yml`'s `Lint (linux-x86_64)`
 job, between `actions/checkout` and `Install stable Rust`) runs:
 
 ```bash
