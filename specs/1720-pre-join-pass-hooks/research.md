@@ -101,7 +101,7 @@ Nothing about the 18 existing pass implementations, `Step`, or the four existing
 - `PassError::into_anyhow(self) -> anyhow::Error` returns `original` unchanged when present, and otherwise `anyhow::Error::new(self)`. The second case is exactly what `?` produces today for spec 1719's message-only errors, so their rendering is unchanged.
 - `#[derive(Clone)]` is dropped (nothing clones a `PassError`, measured). `PartialEq` is implemented by hand over kind and message, because `assert_eq!(run_passes(..), Ok(()))` (`passes.rs:824`) needs it.
 
-**Every scan-ending site in the group uses `fatal_from`** with exactly the error its `?` produces today: the `with_context` chains for `--bind-to-source` and both `--supplement-cdx` steps, and the plain `anyhow!` and `bail!` errors elsewhere. `execute` returns `into_anyhow()`, and `main` prints it as before. The rendered output, `Error: <top>` then `Caused by:` and the chain, is the same, at the same point.
+**Every scan-ending site in the group uses `fatal_from`** with exactly the error its `?` produces today: the `with_context` chains for `--bind-to-source` and both `--supplement-cdx` steps, and the `anyhow!` and `bail!` errors elsewhere. (*Amended at T001:* `--metadata-file`'s `anyhow!(e)` keeps the I/O error as its source, so four sites carry a chain, not three.) `execute` returns `into_anyhow()`, and `main` prints it as before. The rendered output, `Error: <top>` then `Caused by:` and the chain, is the same, at the same point.
 
 | Site | Lines | Today | Pass |
 |---|---|---|---|
@@ -148,9 +148,9 @@ Nothing about the 18 existing pass implementations, `Step`, or the four existing
 |---|---|---|
 | 1 → 2 | data (Components) | the warning's root selection skips the marked |
 | 3 → 4 → 5 → 6 → 7 → 8 → 9 | data (Components, Relationships, GraphAdded) | each reads what the last wrote |
-| 10, 13, 20 after the network passes | `after` anchors to the pass before each | FR-005: a bad input fails after the same requests as today |
+| 10, 13, 14, 20 after the network passes and each other | `after` anchors: 10 after 7, 13 after 11, 14 after 13, 20 after 14 | FR-005: a bad input fails after the same requests as today, and of two bad inputs the same one is reported (*amended at T014*: the first draft anchored only three, each to the pass before it; `measurements/order.md`) |
 | 11, 14 after 7 | data (Components) | — |
-| 21–24 before `ClosureJoin` | `before: [ClosureJoin]` | the join edits components after the Haskell pass (spec 1701) |
+| 21–24 before `ClosureJoin` | `before: [ClosureJoin]` | the join, which cannot declare reads, reads what each writes (spec 1701). *Amended at T014:* `nix-eval-config` had one too and lost it; the join reads nothing it writes |
 | 22 before 23 | data (Components) | spec 1678 FR-002: a Stack-versioned boot library is no longer enrichable |
 | 23 before 24 | data (NixpkgsHaskellSummary) | — |
 

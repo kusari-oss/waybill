@@ -61,7 +61,7 @@
 
 `user_metadata` is an `Option` only because the state exists before pass 13 runs. It is always `Some` after the list (or the scan has ended), and `execute` takes it with `expect` naming the pass.
 
-**New `Resource` variants (28):** Offline, Enrichment, EnrichmentOutcome, GraphAdded, AliasFlags, BindConfig, PkgAliasMap, BindSource, IdentifierInputs, ExtractedImage, Identifiers, MetadataInputs, UserMetadata, SupplementPath, SupplementGuard, ReaderAnchorGuard, ProjectDiscoveryConfig, ProjectDiscovery, HaskellParseSummary, ConcludeLicenses, NixEvalFlags, NixEvalConfig, NixpkgsConfig, Exclusions, ClosureSystem, StackApplied, NixpkgsHaskellSummary, and LayerPaths if pass 16 is better served by the map alone than by the image (settled at T006; otherwise 27).
+**New `Resource` variants (28):** Offline, Enrichment, EnrichmentOutcome, GraphAdded, AliasFlags, BindConfig, PkgAliasMap, BindSource, IdentifierInputs, ExtractedImage, Identifiers, MetadataInputs, UserMetadata, SupplementPath, SupplementGuard, ReaderAnchorGuard, ProjectDiscoveryConfig, ProjectDiscovery, HaskellParseSummary, ConcludeLicenses, NixEvalFlags, NixEvalConfig, NixpkgsConfig, Exclusions, ClosureSystem, StackApplied, NixpkgsHaskellSummary, and no `LayerPaths`: pass 12 needs the whole image, so pass 16 reads it too (settled at T001: 27).
 
 ## Interface changes (`scan_fs/catalog/passes.rs`)
 

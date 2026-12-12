@@ -66,12 +66,12 @@ Constitution 4.2.0.
 
 | Principle | Status |
 |---|---|
-| III. Fail closed | Pass. Every site that ends the scan today still ends it, before any document is written, at the same point and with the same error (R5). The built-in list is admitted with `expect`, as part 3a's is. |
+| X. Transparency (scan mode; III governs trace mode) | Pass. Every site that ends the scan today still ends it, before any document is written, at the same point and with the same error, cause chain included (R5). The built-in list is admitted with a panic on refusal, as part 3a's is. |
 | IV. Type-driven correctness | Pass. Async-ness is a declared property that `admit` checks, not a convention. The original error is carried typed, not as a string. Resources are enum variants. |
 | V. Specification compliance | Pass. No new row; no document change. |
-| VII. Test isolation | Pass. The network tests use local mock servers; nothing reaches deps.dev or ClearlyDefined (R6). |
+| VII. Test isolation | Pass. The new tests need no privilege, and the deps.dev response handling the passes exercise is covered by unit tests against local mock servers (R6). |
 | VIII. Completeness, IX. Accuracy | Pass. Byte-identical documents (SC-002). |
-| X. Transparency | Pass. Every operator-facing message, including each cause chain, is unchanged. |
+| X. Transparency, messages | Pass. Every operator-facing message, including each cause chain, is unchanged. |
 | XI, XII. Enrichment | Pass. The sources, their switches and their offline behaviour are unchanged; each network pass declares its switches (FR-003a). |
 | Pre-PR verification | The full gate with default features, plus the corpus dispatch. |
 

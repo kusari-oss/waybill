@@ -90,7 +90,7 @@ An operator who enriches from deps.dev or ClearlyDefined, or who hands waybill a
 
 **Why this priority**: these are the steps most exposed to the outside: network services and operator files. A change in what they request or how they fail is visible.
 
-**Independent Test**: against the existing mock-server and offline tests, the requests made, the documents and the error output are identical at the base commit and on this branch. For each scan-ending case, the base and branch release binaries print the same stderr (cause chain included), exit with the same status and write nothing.
+**Independent Test**: the network passes run in process against mock servers, and each asks exactly when the base conditions say (SC-004; the binary cannot be pointed at a mock, research R6). Offline and disabled scans are byte-identical at the binary level, as are the documents and the error output. For each scan-ending case, the base and branch release binaries print the same stderr (cause chain included), exit with the same status and write nothing.
 
 **Acceptance Scenarios**:
 
@@ -113,7 +113,7 @@ An operator who enriches from deps.dev or ClearlyDefined, or who hands waybill a
 
 ### Functional Requirements
 
-- **FR-001**: The steps before the closure join that edit the component or relationship lists, or write a value a later step reads, MUST run as declared passes, in their base order, from lists admitted by spec 1704's `admit`. Which place or places hold them is decided at plan. Part 3a's list stays where it is, starting at `FixedPoint::ClosureJoin`.
+- **FR-001**: The steps before the closure join that edit the component or relationship lists, or write a value a later step reads, MUST run as declared passes, in their base order, from lists admitted by spec 1704's `admit`. They run in `PreJoinState` at `Place::Command`, in a list ending at `FixedPoint::ClosureJoin` (plan, research R4). Part 3a's list stays where it is, starting at that point.
 - **FR-002**: The closure join's steps MUST stay inline in `execute`, unchanged, between the pre-join list and part 3a's list; spec 1721 moves them. No pass in this spec declares `nix_closure` as an input: the pre-join passes that read the closure read take it as a starting resource, as spec 1719's did. No C255/C105 change is predicted; any found is investigated before the work goes on.
 - **FR-003**: The four network-bound steps before the join MUST run as async passes at the command place, through an async variant of `run_passes`, with no new crates. The synchronous places (`Entries`, `JoinedEntries`, `Components`) and their passes are unchanged. Each step MUST make the same requests under the same conditions, compared as a set within the step (its requests are concurrent, so they have no order), and the steps MUST run in the same order. Each MUST make none under `--offline` (serving from its caches as today); and MUST make none when its source is not enabled. Before the interface changes, what each step awaits is measured and recorded, so the async variant is shown to be needed. The variant MUST also be able to run spec 1721's two network steps.
 - **FR-003a**: Every network pass MUST stay switchable by the operator exactly as today: `--offline`, `--clearly-defined` / `--no-clearly-defined` (ClearlyDefined off by default since #930), `--no-deps-dev`, `--no-deps-dev-license`, `--no-deps-dev-graph` and `--enrich-sources`. Each pass declares the switches that change what it does, and, for each, whether it **skips** the pass or only **stops its requests**. `--offline` stops requests: deps.dev still serves what its disk cache holds, and ClearlyDefined and the graph pass return at once. Every other listed switch skips the pass. A skipped pass makes no request and records nothing in C255; its existing "skipped" INFO line is unchanged.
@@ -125,7 +125,7 @@ An operator who enriches from deps.dev or ClearlyDefined, or who hands waybill a
 - **FR-009**: Order MUST be established by reading the code, not by an adjacent-swap sweep (agreed 2026-12-11). Each real dependency is recorded as data flow, or as an anchor with its reason.
 - **FR-010**: Whether any step other than FR-005's can fail and continue MUST be determined from the code, and declared `may_fail` only if it can.
 - **FR-011**: Every INFO, WARN and DEBUG line keeps its text, payload and condition. Under `--nix-closure`, the stub `nix`'s call log is identical, in order.
-- **FR-012**: Baselines MUST be saved at the base commit, before any code changes, for what committed suites do not pin byte for byte. That includes the scan-ending cases with cause chains, and a closure scan with `--catalogers=-nix_closure`. The committed suites that already pin each step are named at plan. Synthetic `waybill-fixture-*` trees only; network steps run against the existing mock servers, never the live services.
+- **FR-012**: Baselines MUST be saved at the base commit, before any code changes, for what committed suites do not pin byte for byte. That includes the scan-ending cases with cause chains, and a closure scan with `--catalogers=-nix_closure`. The committed suites that already pin each step are named at plan. Synthetic `waybill-fixture-*` trees only; network steps run against local mock servers in process (research R6), never the live services.
 - **FR-013**: Zero new Cargo dependencies.
 
 ### Key Entities

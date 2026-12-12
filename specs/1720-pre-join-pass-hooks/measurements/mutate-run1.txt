@@ -1,0 +1,293 @@
+subset: kind(bin) | binary(/^(binding_emission|binding_spdx_conformance|catalog_facts_byte_identity|cataloger_reachability|cdx_regression|closure_component_cpes|closure_declared_cpe|closure_edges|closure_resolved_tier|closure_tier_filter|command_passes|conclude_licenses|cyclonedx_1_7|declared_requirements|git_submodule_reader|go_per_mainmod_scope|haskell_compiler_without_closure|haskell_edge_cases|haskell_main_module_tier|haskell_optional_closure_us2|haskell_stack_discrimination|identifiers_credential_strip|identifiers_determinism|identifiers_manual|identifiers_per_tier|identifiers_root_component_override|identifiers_subject_and_component|installed_tree_licences|last_four_readers|lock_package_source|nix_allow_ifd|nix_closure_backport_vex|nix_closure_boot_versions|nix_closure_cataloger|nix_eval_tier|nix_haskell_resolution_m926|operator_cpe|os_readers_on_trait|pkg_alias_binding_us1|post_move_reader_fixes|pre_join_passes|produces_binaries_cargo|project_discovery_haskell|project_discovery_scope|public_corpus|requirements_owner|root_selection_integration|root_when_reader_lost|sbom_edit_chain|sbom_user_metadata|scan_cmake_tree_finds|scan_image|spdx3_regression|spdx_document_name|spdx_regression|stack_snapshot_identity|supplement_cdx_integration|unresolved_reason_universal|workspace_visibility)$/)
+(c1) --bind-to-source's chain dropped: killed; Summary [  44.491s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+(c2) --metadata-file's chain dropped: killed; Summary [  43.471s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+(c3) the supplement load's chain dropped: killed; Summary [  43.058s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+(c4) the supplement merge's chain dropped: killed; Summary [  43.043s] 7043 tests run: 7040 passed, 3 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+      waybill::supplement_cdx_integration t021_dangling_dependson_supplement_exits_nonzero
+(f1) the alias conflict made recoverable: killed; Summary [  42.894s] 7043 tests run: 7040 passed, 3 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_nothing_runs_after_a_fatal_pass
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+(f2) a fatal error no longer stops the list: killed; Summary [  43.944s] 7043 tests run: 7025 passed, 18 failed, 40 skipped
+      waybill::bin/waybill cli::command_passes::tests::s1719_a_fatal_resolved_phase_error_ends_the_list
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_nothing_runs_after_a_fatal_pass
+      waybill::bin/waybill scan_fs::catalog::passes::tests::s1719_a_fatal_error_stops_the_list
+      waybill::bin/waybill scan_fs::catalog::passes::tests::s1720_run_passes_async_stops_on_a_fatal_error
+      waybill::binding_emission bind_to_source_missing_path_aborts_scan
+      waybill::command_passes root_cpe_without_a_named_subject_writes_nothing
+      waybill::nix_closure_cataloger require_root_contents_missing_is_an_error
+      waybill::operator_cpe s1491_us1_root_cpe_needs_a_named_subject
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+      waybill::sbom_user_metadata annotator_without_comment_fails
+      waybill::sbom_user_metadata creator_type_routing_per_format
+      waybill::sbom_user_metadata file_and_flag_conflict_on_singular_fails
+      waybill::sbom_user_metadata metadata_file_unknown_field_fails
+      waybill::supplement_cdx_integration duplicate_purl_in_supplement_exits_nonzero
+      waybill::supplement_cdx_integration malformed_json_supplement_exits_nonzero
+(a1) pkg-alias's after removed: killed; Summary [  43.493s] 7043 tests run: 7042 passed, 1 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_anchor_holds
+(a2) user-metadata's after removed: killed; Summary [  43.402s] 7043 tests run: 7042 passed, 1 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_anchor_holds
+(a3) supplement's after removed: killed; Summary [  43.430s] 7043 tests run: 7042 passed, 1 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_anchor_holds
+(a4) nix-eval-config's after removed: killed; Summary [  43.903s] 7043 tests run: 7042 passed, 1 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_anchor_holds
+(b1) nixpkgs-haskell-edges' before removed: killed; Summary [  43.358s] 7043 tests run: 7042 passed, 1 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_last_haskell_pass_precedes_the_join
+(g1) the supplement's guard dropped inside its pass: killed; Summary [  43.807s] 7043 tests run: 7031 passed, 12 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_guards_live_in_the_state
+      waybill::pre_join_passes s1720_every_operator_input_valid
+      waybill::supplement_cdx_integration m1009_subject_rooted_supplement_components_are_anchored_in_all_three_formats
+      waybill::supplement_cdx_integration t020_spdx23_carries_supplement_cdx_provenance_on_creation_info
+      waybill::supplement_cdx_integration t020_spdx23_carries_supplement_service_as_saas_package
+      waybill::supplement_cdx_integration t020_spdx3_carries_supplement_cdx_provenance_on_document_annotation
+      waybill::supplement_cdx_integration t020_spdx3_carries_supplement_service_as_software_package
+      waybill::supplement_cdx_integration us1_as1_saas_service_appears_in_services_section
+      waybill::supplement_cdx_integration us1_as2_vendored_library_carries_declared_metadata
+      waybill::supplement_cdx_integration us1_as3_empty_supplement_emits_provenance_only
+      waybill::supplement_cdx_integration us2_as1_declared_license_overrides_empty_scanner_value
+      waybill::supplement_cdx_integration us3_as2_metadata_carries_supplement_cdx_provenance
+(g2) the reader anchors' guard dropped inside its pass: killed; Summary [  43.821s] 7043 tests run: 7039 passed, 4 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_guards_live_in_the_state
+      waybill::declared_requirements c16_a_root_anchor_attaches_what_no_project_encloses
+      waybill::declared_requirements c6_requirements_inside_a_submodules_python_project
+      waybill::git_submodule_reader root_with_other_edges_still_depends_on_the_submodule
+(e1) survived the subset; running the whole workspace
+(e1) the extracted image not taken back: SURVIVED; Summary [ 191.999s] 11135 tests run: 11135 passed, 62 skipped
+(n-mark-uncontained) mark-uncontained made a no-op: killed; Summary [  45.096s] 7043 tests run: 7036 passed, 7 failed, 40 skipped
+      waybill::last_four_readers an_unreadable_chart_withdraws_an_inferred_root
+      waybill::os_readers_on_trait an_unreadable_database_withdraws_an_inferred_root
+      waybill::post_move_reader_fixes an_erlang_project_does_not_contain_a_loss_outside_it
+      waybill::root_when_reader_lost a_reproduction_with_a_lost_sibling
+      waybill::root_when_reader_lost b_single_project_with_a_loss_beside_it
+      waybill::root_when_reader_lost g_longest_common_prefix_with_a_loss_outside_the_pick
+      waybill::root_when_reader_lost i_cargo_workspace_member_with_a_loss_beside_it
+(n-root-heuristic-warning) root-heuristic-warning made a no-op: killed; Summary [  45.705s] 7043 tests run: 7029 passed, 14 failed, 40 skipped
+      waybill::last_four_readers an_unreadable_chart_withdraws_an_inferred_root
+      waybill::os_readers_on_trait an_unreadable_database_withdraws_an_inferred_root
+      waybill::root_selection_integration us1_multi_module_emits_heuristic_annotation
+      waybill::root_when_reader_lost a_reproduction_control_with_every_lockfile_readable
+      waybill::root_when_reader_lost a_reproduction_with_a_lost_sibling
+      waybill::root_when_reader_lost b_single_project_with_a_loss_beside_it
+      waybill::root_when_reader_lost g_ecosystem_priority_control
+      waybill::root_when_reader_lost g_ecosystem_priority_with_a_loss_elsewhere
+      waybill::root_when_reader_lost g_longest_common_prefix_control
+      waybill::root_when_reader_lost g_longest_common_prefix_with_a_loss_outside_the_pick
+      waybill::root_when_reader_lost g_repo_root_control
+      waybill::root_when_reader_lost g_repo_root_with_a_loss_elsewhere
+      waybill::root_when_reader_lost i_cargo_workspace_member_with_a_loss_beside_it
+      waybill::scan_image image_subject_records_the_main_modules_it_outranked_issue_1170
+(n-deps-dev-licences) deps-dev-licences made a no-op: killed; Summary [  44.950s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_network_passes_ask_as_the_defaults_say
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+(n-clearly-defined) clearly-defined made a no-op: killed; Summary [  45.221s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_clearly_defined_on_and_a_graph_that_adds_nothing
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+(n-deps-dev-graph) deps-dev-graph made a no-op: killed; Summary [  47.065s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_network_passes_ask_as_the_defaults_say
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+(n-enriched-dedup) enriched-dedup made a no-op: killed; Summary [  49.697s] 7043 tests run: 7040 passed, 3 failed, 40 skipped
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::last_four_readers a_helm_chart_inside_an_archive_is_unchanged
+      waybill::os_readers_on_trait a_database_inside_an_archive_is_unchanged
+(n-deps-dev-licences-post-graph) deps-dev-licences-post-graph made a no-op: killed; Summary [  45.652s] 7043 tests run: 7042 passed, 1 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_network_passes_ask_as_the_defaults_say
+(n-enriched-design-source-reconcile) enriched-design-source-reconcile made a no-op: killed; Summary [  44.838s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+      waybill::pre_join_passes s1720_every_operator_input_valid
+(n-early-tier-filter) early-tier-filter made a no-op: killed; Summary [  46.767s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::command_passes the_filters_act_on_what_the_file_tier_added
+      waybill::pre_join_passes s1720_every_operator_input_valid
+(n-pkg-alias) pkg-alias made a no-op: killed; Summary [  45.369s] 7043 tests run: 7038 passed, 5 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_nothing_runs_after_a_fatal_pass
+      waybill::pkg_alias_binding_us1 aliased_scan_binds_generic_component_to_source_purl
+      waybill::pre_join_passes s1720_an_image_scan_bound_to_its_source
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+(n-bind-to-source) bind-to-source made a no-op: killed; Summary [  49.049s] 7043 tests run: 7034 passed, 9 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::binding_emission bind_to_source_missing_path_aborts_scan
+      waybill::binding_spdx_conformance spdx23_binding_is_descendant_of_and_schema_valid
+      waybill::binding_spdx_conformance spdx3_binding_is_descendant_of_and_conformant
+      waybill::pkg_alias_binding_us1 aliased_scan_binds_generic_component_to_source_purl
+      waybill::pkg_alias_binding_us1 no_alias_scan_is_byte_identical_to_pre_feature_golden
+      waybill::pre_join_passes s1720_an_image_scan_bound_to_its_source
+      waybill::pre_join_passes s1720_every_operator_input_valid
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+(n-identifiers) identifiers made a no-op: killed; Summary [  51.598s] 7043 tests run: 7013 passed, 30 failed, 40 skipped
+      waybill::identifiers_credential_strip keep_credentials_flag_emits_acknowledgment_log
+      waybill::identifiers_credential_strip keep_credentials_flag_preserves_userinfo_source_tier
+      waybill::identifiers_credential_strip manual_repo_emits_verbatim_with_credentials
+      waybill::identifiers_credential_strip manual_repo_overrides_strip_with_credentials_in_value
+      waybill::identifiers_credential_strip source_tier_emits_redacted_info_log
+      waybill::identifiers_credential_strip source_tier_source_label_carries_stripped_suffix
+      waybill::identifiers_credential_strip source_tier_ssh_form_unchanged
+      waybill::identifiers_credential_strip source_tier_strips_credentials_from_https_origin
+      waybill::identifiers_determinism cross_format_consistency_same_identifier_set
+      waybill::identifiers_manual malformed_builtin_value_softfails_to_user_defined
+      waybill::identifiers_manual manual_override_drops_auto_detected_entry
+      waybill::identifiers_manual manual_repo_emits_in_vcs_slot_no_git
+      waybill::identifiers_manual user_defined_identifiers_ride_mikebom_annotation_sorted_lex
+      waybill::identifiers_per_tier image_and_path_tiers_use_same_per_format_carriers
+      waybill::identifiers_per_tier image_scan_accepts_manual_identifier_flags_alongside_auto_detection
+(n-user-metadata) user-metadata made a no-op: killed; Summary [  38.381s] 7043 tests run: 6398 passed, 645 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_an_empty_state_runs_the_whole_list
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::binding_emission bind_to_source_with_path_scan_does_not_emit_bindings
+      waybill::binding_spdx_conformance spdx23_binding_is_descendant_of_and_schema_valid
+      waybill::binding_spdx_conformance spdx3_binding_is_descendant_of_and_conformant
+      waybill::catalog_facts_byte_identity gradle_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_declared_member_is_kept_as_before
+      waybill::catalog_facts_byte_identity haskell_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::catalog_facts_byte_identity malformed_inputs_give_the_document_and_warnings_they_gave_before
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::catalog_facts_byte_identity pants_documents_are_unchanged
+      waybill::cdx_regression cdx_regression_apk
+      waybill::cdx_regression cdx_regression_bazel
+      waybill::cdx_regression cdx_regression_cargo
+(n-supplement) supplement made a no-op: killed; Summary [  61.088s] 7043 tests run: 7010 passed, 33 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_guards_live_in_the_state
+      waybill::closure_declared_cpe an_operator_supplied_cpe_carries_no_closure_provenance
+      waybill::closure_declared_cpe an_operator_supplied_cpe_is_kept
+      waybill::cyclonedx_1_7 s1708_us3_a_1_7_supplement_in_a_1_6_scan
+      waybill::declared_requirements c10_requirements_and_a_supplement_anchor
+      waybill::operator_cpe s1491_us2_a_supplement_cpe_replaces_a_curated_one
+      waybill::operator_cpe s1491_us2_a_supplement_cpe_replaces_a_nixpkgs_declared_one
+      waybill::operator_cpe s1491_us2_a_supplement_cpe_replaces_a_synthesized_guess
+      waybill::operator_cpe s1491_us2_a_version_mismatch_is_emitted_with_a_warning
+      waybill::operator_cpe s1491_us3_map_precedence_on_a_closure
+      waybill::pre_join_passes s1720_every_operator_input_valid
+      waybill::pre_join_passes s1720_the_eight_scan_ending_sites
+      waybill::supplement_cdx_integration cargo_metadata_component_carries_supplement_declared_license
+      waybill::supplement_cdx_integration cargo_metadata_component_carries_supplement_license_in_spdx23
+(n-reader-root-anchors) reader-root-anchors made a no-op: killed; Summary [  51.265s] 7043 tests run: 7036 passed, 7 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_guards_live_in_the_state
+      waybill::declared_requirements c16_a_root_anchor_attaches_what_no_project_encloses
+      waybill::declared_requirements c6_requirements_inside_a_submodules_python_project
+      waybill::git_submodule_reader root_with_other_edges_still_depends_on_the_submodule
+      waybill::requirements_owner a1_a_root_declared_package_is_runtime
+      waybill::requirements_owner a4_a_submodule_anchor_protects_its_dependency
+      waybill::requirements_owner t004_census_events_fire
+(n-layer-digest) layer-digest made a no-op: killed; Summary [  48.724s] 7043 tests run: 7041 passed, 2 failed, 40 skipped
+      waybill::pkg_alias_binding_us1 no_alias_scan_is_byte_identical_to_pre_feature_golden
+      waybill::pre_join_passes s1720_an_image_scan_bound_to_its_source
+(n-workspace-member) workspace-member made a no-op: killed; Summary [  46.028s] 7043 tests run: 6904 passed, 139 failed, 40 skipped
+      waybill::catalog_facts_byte_identity gradle_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_declared_member_is_kept_as_before
+      waybill::catalog_facts_byte_identity haskell_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::catalog_facts_byte_identity malformed_inputs_give_the_document_and_warnings_they_gave_before
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::catalog_facts_byte_identity pants_documents_are_unchanged
+      waybill::cdx_regression cdx_regression_apk
+      waybill::cdx_regression cdx_regression_bazel
+      waybill::cdx_regression cdx_regression_cargo
+      waybill::cdx_regression cdx_regression_cmake
+      waybill::cdx_regression cdx_regression_deb
+      waybill::cdx_regression cdx_regression_gem
+      waybill::cdx_regression cdx_regression_golang
+      waybill::cdx_regression cdx_regression_maven
+(n-project-discovery) project-discovery made a no-op: killed; Summary [  47.030s] 7043 tests run: 7022 passed, 21 failed, 40 skipped
+      waybill::catalog_facts_byte_identity haskell_declared_member_is_kept_as_before
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::go_per_mainmod_scope per_mainmod_root_only_drops_nested_versions
+      waybill::pre_join_passes s1720_every_operator_input_valid
+      waybill::project_discovery_haskell us1_f2_root_only_keeps_chain_drops_independent
+      waybill::project_discovery_haskell us1_f2_strict_keeps_chain
+      waybill::project_discovery_haskell us1_unlisted_manifest_name_is_root_level
+      waybill::project_discovery_haskell us2_f5_stack_yaml_sets_scope
+      waybill::project_discovery_haskell us2_strict_ignores_declarations
+      waybill::project_discovery_haskell us3_f1_positive_control_records_drop
+      waybill::project_discovery_haskell us3_f2_drop_one
+      waybill::project_discovery_haskell us3_symlinked_root_c200_matches
+      waybill::project_discovery_haskell us4_no_root_and_no_declaration_falls_back
+      waybill::project_discovery_scope compose_with_split_directory_yields_single_sbom
+      waybill::project_discovery_scope issue_1045_empty_root_fallback_emits_the_same_packages_as_all
+(n-conclude-licenses) conclude-licenses made a no-op: killed; Summary [  48.488s] 7043 tests run: 7039 passed, 4 failed, 40 skipped
+      waybill::conclude_licenses conclude_flag_promotes_declared_to_concluded_with_provenance_on_pip
+      waybill::installed_tree_licences s1713_doc_text_concluded
+      waybill::installed_tree_licences s1713_us1_concluded_only_by_the_operator
+      waybill::pre_join_passes s1720_every_operator_input_valid
+(n-nix-eval-config) nix-eval-config made a no-op: killed; Summary [  47.202s] 7043 tests run: 7016 passed, 27 failed, 40 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_fatal_pass_ends_with_the_base_error
+      waybill::haskell_compiler_without_closure i1707_c249_names_the_evaluated_compiler
+      waybill::haskell_compiler_without_closure s1678_eval_absent_from_table
+      waybill::haskell_compiler_without_closure s1678_eval_degrades_with_a_reason
+      waybill::haskell_compiler_without_closure s1678_eval_drops_other_series_boot_names
+      waybill::haskell_compiler_without_closure s1678_eval_named_set_is_used
+      waybill::haskell_compiler_without_closure s1678_eval_non_stock_set_establishes_nothing
+      waybill::haskell_compiler_without_closure s1678_eval_versions_boot_libraries
+      waybill::haskell_compiler_without_closure s1678_eval_win32_only_on_windows
+      waybill::haskell_compiler_without_closure s1678_stack_and_eval_disagree
+      waybill::nix_closure_cataloger tree_eval_and_closure
+      waybill::nix_closure_cataloger tree_eval_no_nix
+      waybill::nix_closure_cataloger tree_eval_only
+      waybill::nix_eval_tier a_nix_whose_config_omits_the_setting_is_refused_not_trusted
+      waybill::nix_eval_tier a_scan_builds_no_derivation
+(n-closure-compilers) closure-compilers made a no-op: killed; Summary [  47.412s] 7043 tests run: 7021 passed, 22 failed, 40 skipped
+      waybill::closure_resolved_tier b1_declared_boot_library_is_build
+      waybill::closure_resolved_tier b2_synthesised_boot_library_stays_build
+      waybill::closure_resolved_tier b4_bootstrap_boot_library_stays_build
+      waybill::closure_resolved_tier r1_the_graph_does_not_hang_off_design
+      waybill::closure_resolved_tier s1678_closure_wins_over_eval
+      waybill::closure_resolved_tier s1678_closure_wins_over_stack
+      waybill::command_passes closure_scans_with_and_without_the_security_declarations
+      waybill::nix_closure_boot_versions a_library_both_compilers_ship_identically_is_one_component
+      waybill::nix_closure_boot_versions a_member_built_by_both_compilers_depends_on_both_versions
+      waybill::nix_closure_boot_versions an_unknown_compiler_changes_nothing_and_says_so
+      waybill::nix_closure_boot_versions bootstrap_member_edge_points_at_its_own_compilers_base
+      waybill::nix_closure_boot_versions c219_names_both_compilers_and_the_table_date
+      waybill::nix_closure_boot_versions c219_present_on_a_closure_only_scan
+      waybill::nix_closure_boot_versions closure_only_scan_versions_boot_libraries
+      waybill::nix_closure_boot_versions design_tier_base_takes_the_project_compilers_version
+(n-stack-compiler) stack-compiler made a no-op: killed; Summary [  48.482s] 7043 tests run: 7032 passed, 11 failed, 40 skipped
+      waybill::haskell_compiler_without_closure i1707_c249_names_every_established_release
+      waybill::haskell_compiler_without_closure i1707_c249_names_the_stack_compiler
+      waybill::haskell_compiler_without_closure s1678_stack_alternative_files_are_not_read
+      waybill::haskell_compiler_without_closure s1678_stack_and_eval_disagree
+      waybill::haskell_compiler_without_closure s1678_stack_boot_library_keeps_runtime_scope
+      waybill::haskell_compiler_without_closure s1678_stack_compiler_key_wins
+      waybill::haskell_compiler_without_closure s1678_stack_compiler_only_resolver
+      waybill::haskell_compiler_without_closure s1678_stack_mismatched_cache_entry_is_not_trusted
+      waybill::haskell_compiler_without_closure s1678_stack_offline_empty_cache_gives_reason
+      waybill::haskell_compiler_without_closure s1678_stack_snapshot_versions_boot_libraries
+      waybill::haskell_compiler_without_closure s1678_two_locks_two_compilers
+(n-nixpkgs-haskell) nixpkgs-haskell made a no-op: killed; Summary [  46.448s] 7043 tests run: 6958 passed, 85 failed, 40 skipped
+      waybill::closure_resolved_tier b1_declared_boot_library_is_build
+      waybill::closure_resolved_tier r1_the_graph_does_not_hang_off_design
+      waybill::closure_resolved_tier s1678_closure_wins_over_eval
+      waybill::closure_resolved_tier s1678_closure_wins_over_stack
+      waybill::command_passes closure_scans_with_and_without_the_security_declarations
+      waybill::haskell_compiler_without_closure i1707_c249_names_the_evaluated_compiler
+      waybill::haskell_compiler_without_closure i1707_no_compiler_no_c249
+      waybill::haskell_compiler_without_closure s1678_eval_absent_from_table
+      waybill::haskell_compiler_without_closure s1678_eval_degrades_with_a_reason
+      waybill::haskell_compiler_without_closure s1678_eval_drops_other_series_boot_names
+      waybill::haskell_compiler_without_closure s1678_eval_named_set_is_used
+      waybill::haskell_compiler_without_closure s1678_eval_non_stock_set_establishes_nothing
+      waybill::haskell_compiler_without_closure s1678_eval_versions_boot_libraries
+      waybill::haskell_compiler_without_closure s1678_eval_win32_only_on_windows
+      waybill::haskell_compiler_without_closure s1678_stack_and_eval_disagree
+(n-nixpkgs-haskell-edges) nixpkgs-haskell-edges made a no-op: killed; Summary [  52.808s] 7043 tests run: 7033 passed, 10 failed, 40 skipped
+      waybill::haskell_optional_closure_us2 m1273_us2_fanout_below_a_marked_component_is_not_published_as_runtime
+      waybill::haskell_optional_closure_us2 m1273_us2_reconciliation_is_logged_at_info
+      waybill::nix_closure_boot_versions no_versionless_twin_remains
+      waybill::nix_haskell_resolution_m926 m980_a_resolved_component_is_still_reachable_from_the_root
+      waybill::nix_haskell_resolution_m926 m980_no_dependency_edge_points_at_a_component_that_does_not_exist
+      waybill::nix_haskell_resolution_m926 m985_a_package_reached_twice_is_one_component_with_two_edges
+      waybill::nix_haskell_resolution_m926 m985_an_edge_comes_from_the_actual_parent_not_the_root
+      waybill::nix_haskell_resolution_m926 m985_no_closure_edge_dangles
+      waybill::nix_haskell_resolution_m926 s1764_a_namesake_in_another_ecosystem_does_not_drop_a_closure_member
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+restored tree: Summary [  51.829s] 7043 tests run: 7043 passed, 40 skipped (failed 0)
+37 of 38 mutations killed
