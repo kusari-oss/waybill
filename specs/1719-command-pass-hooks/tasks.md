@@ -112,7 +112,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 5: Polish & cross-cutting
 
-- [ ] T015 Write `specs/1719-command-pass-hooks/measurements/mutate.py` and `mutations.md` (SC-005). Each mutation runs only the targeted subset T001 named for what it touches, not the workspace. The mutations:
+- [x] T015 Write `specs/1719-command-pass-hooks/measurements/mutate.py` and `mutations.md` (SC-005). Each mutation runs only the targeted subset T001 named for what it touches, not the workspace. The mutations:
   - each of the 24 passes made a no-op, one at a time;
   - each fatal pass's error made recoverable (expected: the debug assertion fires, or the scan writes documents);
   - `run_passes` continuing after a fatal error;
@@ -121,11 +121,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - C202 computed before `propagate-scope`.
 
   Each survivor is explained as equivalent (for example, an anchor already implied by data flow), recorded as unexercised with its reason, or gets a test.
-- [ ] T016 [P] Update `docs/architecture/scanning.md`'s account of the pass interface: the `Command` place and its list, the two fixed points, and the fatal outcome against `may_fail`.
-- [ ] T017 Dispatch `public-corpus.yml` on the branch and confirm the regenerated corpus files are identical (0 predicted). The result goes in the PR description, not in a commit.
-- [ ] T018 Timing (SC-006). Write `specs/1719-command-pass-hooks/measurements/timing.sh`: bash, with arrays; 3 rounds; the order alternating; each line naming the binary that ran. Time `waybill-base-1719` against `waybill-after-1719` with nothing building, on the ROCm SDK and on T002's emitted closure tree with its stub `nix` on `PATH`. Write the result to `measurements/sdk-after.md`. Predicted: within noise.
-- [ ] T019 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
-- [ ] T020 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-014: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
+- [x] T016 [P] Update `docs/architecture/scanning.md`'s account of the pass interface: the `Command` place and its list, the two fixed points, and the fatal outcome against `may_fail`.
+- [x] T017 Dispatch `public-corpus.yml` on the branch and confirm the regenerated corpus files are identical (0 predicted). The result goes in the PR description, not in a commit.
+- [x] T018 Timing (SC-006). Write `specs/1719-command-pass-hooks/measurements/timing.sh`: bash, with arrays; 3 rounds; the order alternating; each line naming the binary that ran. Time `waybill-base-1719` against `waybill-after-1719` with nothing building, on the ROCm SDK and on T002's emitted closure tree with its stub `nix` on `PATH`. Write the result to `measurements/sdk-after.md`. Predicted: within noise.
+- [x] T019 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
+- [x] T020 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-014: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
 - [ ] T021 Open the PR (`Refs #1483`): predictions against results, the order check, the scan-ending comparison, mutations, timing, the corpus result, and the attribution line. After the land: sync main, delete the branch, and comment on #1483 (part 3a done; part 3b next).
 
 ## Dependencies
