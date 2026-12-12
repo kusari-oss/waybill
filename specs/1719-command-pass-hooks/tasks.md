@@ -48,11 +48,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 2: Foundational, the fatal pass outcome (blocks US1 and US2)
 
-- [ ] T005 Tests first, in `waybill-cli/src/scan_fs/catalog/passes.rs` (`tests`):
+- [x] T005 Tests first, in `waybill-cli/src/scan_fs/catalog/passes.rs` (`tests`):
   - `s1719_a_fatal_error_stops_the_list`: a pass returning `PassError::fatal("stop")`, then a second pass. `run_passes` returns `Err` with kind `Fatal` and message `stop`. The second pass did not run, nothing was recorded, and the first pass's writes stand;
   - the control is the existing `a_failing_pass_is_undone_and_recorded` (a `may_fail` pass's recoverable error: recorded, restored, the list continues), extended to assert `Ok`. *Amended at T005:* a second test would have duplicated it;
   - the fatal pass in the first test declares no `may_fail`, so the same test shows a fatal error does not trip the debug assertion. *Amended at T005:* this was planned as a third test.
-- [ ] T006 Implement, in `waybill-cli/src/scan_fs/catalog/passes.rs`:
+- [x] T006 Implement, in `waybill-cli/src/scan_fs/catalog/passes.rs`:
   - `PassErrorKind::{Recoverable, Fatal}`, and `PassError { kind, message }` with `recoverable` and `fatal` constructors. Derive `thiserror::Error` with `#[error("{message}")]` and no source.
   - `run_passes` returns `Result<(), PassError>`, and returns a fatal error immediately (data-model).
 
@@ -63,24 +63,24 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - test calls take the `Result` and assert `Ok`.
 
   Run the full suite: 0 differences. Commit.
-- [ ] T007 In `waybill-cli/src/scan_fs/catalog/passes.rs`, add the 30 new `Resource` variants (data-model). Each place's admission tests must still pass.
+- [x] T007 In `waybill-cli/src/scan_fs/catalog/passes.rs`, add the 30 new `Resource` variants (data-model). Each place's admission tests must still pass.
 
 ## Phase 3: User Story 1, the command's post-join passes are declared, not called (P1)
 
 **Goal:** 24 passes and 2 points at `Place::Command`; `execute` calls none of them by name.
 **Independent test:** the full suite and T002's suite are byte-identical (documents, stderr, status, files, sorted INFO lines, `nix` calls). The reachability search finds the base's calls in its control and none on the branch.
 
-- [ ] T008 [US1] Tests first, in the `#[cfg(test)]` module of the new `waybill-cli/src/cli/command_passes.rs`:
+- [x] T008 [US1] Tests first, in the `#[cfg(test)]` module of the new `waybill-cli/src/cli/command_passes.rs`:
   - the built-in list is admitted in its order, `ClosureJoin` first and `ResolvedPhase` immediately before `resolved-phase`;
   - no pass is `may_fail`; no pass declares an input, and `INPUTS` is empty;
   - **the anchors:** `root-contents-verdict` is after `Point(ClosureJoin)`; `resolved-phase` is after `Point(ResolvedPhase)`; `propagate-scope` is `before: [ResolvedPhase]`;
   - **the points bind.** A test pass declared `before: [ResolvedPhase]` and listed before the point runs before `resolved-phase`. The same pass listed after `resolved-phase`, while reading `Components`, is refused with `Cycle`.
-- [ ] T009 [US1] Implement `CommandState` (`PassState`: `PLACE = Command`, `START` as data-model, `INPUTS = []`, `Saved = ()`), its constructor that moves the values in, and a `finish` that moves them back. Then the 24 thin wrappers in research R1's order, `COMMAND_PASSES` and `list()` (with a test thread's `TEST_PASSES`), in `waybill-cli/src/cli/command_passes.rs`. Declare the module in `waybill-cli/src/cli/mod.rs`.
+- [x] T009 [US1] Implement `CommandState` (`PassState`: `PLACE = Command`, `START` as data-model, `INPUTS = []`, `Saved = ()`), its constructor that moves the values in, and a `finish` that moves them back. Then the 24 thin wrappers in research R1's order, `COMMAND_PASSES` and `list()` (with a test thread's `TEST_PASSES`), in `waybill-cli/src/cli/command_passes.rs`. Declare the module in `waybill-cli/src/cli/mod.rs`.
   - The wrappers move the existing calls unchanged, including each INFO and DEBUG line's text, payload and condition (FR-012).
   - `root-contents-verdict` and `root-cpes` map their `Err` to `PassError::fatal` with the same message.
   - `resolved-phase` maps a fatal `CatalogError` to `PassError::fatal(error.to_string())`.
   - **Visibility:** the seven helpers the wrappers call that are private to `waybill-cli/src/cli/scan_cmd.rs` become `pub(super)`, visible within `cli` only, and stay where they are: `apply_tier_filter`, `apply_exclude_scope_filter`, `closure_root_contents_verdict`, `fill_missing_cpes`, `apply_cpe_map`, `apply_root_cpes`, `record_closure_cpe_sources`.
-- [ ] T010 [US1] In `waybill-cli/src/cli/scan_cmd.rs`:
+- [x] T010 [US1] In `waybill-cli/src/cli/scan_cmd.rs`:
   - **Keep** `warn_if_root_heuristic_outranked` inline (research R1).
   - **Replace** lines 5468–6219 with:
     - building `CommandState`, which takes `cataloger_failures` as its `Failures` resource;
@@ -89,11 +89,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
     - `state.finish()`, then appending `recorded` to the returned failure list (C255 renders sorted, so order is irrelevant; nothing is predicted there);
     - then R8's summaries, computed from the returned values, the exit status after the append.
   - **Run the full suite and `tests/command_passes.rs`.** Expect only the compile-level test changes `predictions.md` names. Any other failure is a bug: stop and fix it, never refresh it. Mark each prediction held or failed. Commit.
-- [ ] T011 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
+- [x] T011 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
   - `SPEC_1719_PASS_CALLS`: the call needles of the 24 passes (26 calls, since `scope-seeds` and `role-scope` each wrap two), from the base's lines (`closure_root_contents_verdict(`, `fill_missing_cpes(`, `apply_cpe_map(`, `apply_root_cpes(`, `record_closure_cpe_sources(`, `component_root_seeds(`, `withdraw_compiler_supplied_scope(`, `added_seeds(`, `anchor_seeds(`, `propagate_non_runtime_scope_seeded(`, `apply_lifecycle_scope_to_edges(`, `runtime::evidence(`, `assign_role_scope(`, `withdraw_scope_runtime_evidence_contradicts(`, `closure_resolved_tier::retier(`, `boot_library_edges::apply(`, `bootstrap_boot_scope::apply(`, `type_artifact_absent_edges(`, `declarations::run(`, `run_resolved(`, `ci_scope::apply(`, `test_scope::apply(`, `inherit_nested_scope(`, `apply_tier_filter(`, `apply_exclude_scope_filter(`, `classify_orphans_pre_emit(`);
   - `s1719_execute_calls_no_post_join_pass_by_name`. `execute` keeps exactly the calls of the group before the closure join, which part 3b moves: `apply_tier_filter(` once (its first call); every other needle 0;
   - `s1719_the_post_join_search_finds_every_call_there_was`, with the base's lines copied in as a constant.
-- [ ] T012 [US1] Write `specs/1719-command-pass-hooks/measurements/order.md` (FR-010). Check research R7's table against the code on the branch:
+- [x] T012 [US1] Write `specs/1719-command-pass-hooks/measurements/order.md` (FR-010). Check research R7's table against the code on the branch:
   - each stated constraint is expressed as data flow (both passes share a resource, and the list order holds) or as an anchor;
   - each anchor's doc comment states the constraint and where the code stated it;
   - each pair the code calls order-free is not anchored.

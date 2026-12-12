@@ -617,6 +617,9 @@ fn the_1700_search_finds_the_calls_there_were() {
 /// the resolved phase runs, so a resolved-phase failure cannot withdraw
 /// the root; and decides the exit status after it, so such a failure
 /// counts for `--fail-on-lost-reader`.
+///
+/// Spec 1719 moved the resolved phase into the command's pass list
+/// (`pass:resolved-phase`); the check follows it there.
 #[test]
 fn the_resolved_phase_runs_after_the_marking_and_before_the_status() {
     let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
@@ -625,16 +628,22 @@ fn the_resolved_phase_runs_after_the_marking_and_before_the_status() {
         assert_eq!(hits.len(), 1, "{needle}: {hits:?}");
         hits[0]
     };
+    // Spec 1719: the resolved phase is `pass:resolved-phase`, run by the
+    // command's list; the failure list goes into its state and comes back.
     let mark = at("root_selector::mark_uncontained(");
-    let resolved = at("dispatch::run_resolved(");
+    let into_state = at("        failures: cataloger_failures,\n");
+    let resolved = at("scan_fs::catalog::passes::run_passes(&order, &mut state, &mut recorded)?;");
+    let back = at("        failures: mut cataloger_failures,\n");
     let status = at("let exit_status = lost_reader_status(");
-    assert!(mark < resolved, "the resolved phase runs before the main modules are marked");
-    assert!(resolved < status, "the exit status is decided before the resolved phase");
+    assert!(mark < into_state && into_state < resolved, "the resolved phase runs before the main modules are marked");
+    assert!(resolved < back && back < status, "the exit status is decided before the resolved phase");
     // The phase's failures join the list at both points. No built-in
     // resolved-phase cataloger can fail in a released binary, so this is
     // checked on the source (mutations M19, M20).
-    let taken = at("cataloger_failures.extend(outputs.take_failures());");
-    assert!(resolved < taken && taken < status, "the scan site's resolved-phase failures are not recorded before the status");
+    let passes = std::fs::read_to_string(src().join("cli/command_passes.rs")).unwrap();
+    let phase = passes.split("fn resolved_phase(").nth(1).unwrap().split("\n}\n").next().unwrap();
+    assert!(phase.contains("s.failures.extend(outputs.take_failures());"), "the scan site's resolved-phase failures are not recorded before the status");
+    assert!(passes.contains("    run: |s| resolved_phase(s, scan_fs::catalog::builtin::RESOLVED_CATALOGERS),"), "pass:resolved-phase does not run the built-in resolved phase");
     let outer = std::fs::read_to_string(src().join("scan_fs/mod.rs")).unwrap();
     let member = outer.split("fn scan_member(").nth(1).unwrap().split("\n}\n").next().unwrap();
     assert!(member.contains("result.cataloger_failures.extend(outputs.take_failures());"), "a member's resolved-phase failures are dropped");
@@ -954,6 +963,106 @@ fn s1718_the_entries_stage_search_finds_every_call_there_was() {
         assert_eq!(entries_stage_calls(line).len(), 1, "not found: {line}");
     }
     assert!(entries_stage_calls("        // db_entries.extend(archive_entries) used to be here").is_empty());
+}
+
+/// Spec 1719 (FR-009, SC-001): what `execute` called by name after the
+/// closure join, one needle per call; 28 calls for the 24 passes
+/// (`scope-seeds`, `propagation-seeds`, `role-scope` and
+/// `nixpkgs-declarations` each wrapped two).
+const SPEC_1719_PASS_CALLS: &[&str] = &[
+    "closure_root_contents_verdict(",
+    "fill_missing_cpes(",
+    "apply_cpe_map(",
+    "apply_root_cpes(",
+    "record_closure_cpe_sources(",
+    "root_selector::select_root(",
+    "component_root_seeds(",
+    "withdraw_compiler_supplied_scope(",
+    "scope_propagation::added_seeds(",
+    "scope_propagation::anchor_seeds(",
+    "propagate_non_runtime_scope_seeded(",
+    "apply_lifecycle_scope_to_edges(",
+    "runtime::evidence(",
+    "assign_role_scope(",
+    "withdraw_scope_runtime_evidence_contradicts(",
+    "closure_resolved_tier::retier(",
+    "boot_library_edges::apply(",
+    "bootstrap_boot_scope::apply(",
+    "type_artifact_absent_edges(",
+    "declarations::run(",
+    "declarations::annotate_prose(",
+    "run_resolved(",
+    "ci_scope::apply(",
+    "test_scope::apply(",
+    "inherit_nested_scope(",
+    "apply_tier_filter(",
+    "apply_exclude_scope_filter(",
+    "classify_orphans_pre_emit(",
+];
+
+fn command_pass_calls(body: &str) -> Vec<String> {
+    body.lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .filter(|l| SPEC_1719_PASS_CALLS.iter().any(|needle| l.contains(needle)))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+/// Spec 1719 (SC-001): `execute` calls none of the passes after the closure
+/// join by name; they run through `run_passes`. Part 3b moves the group
+/// before the join, which keeps the first `--tier` call until then.
+#[test]
+fn s1719_execute_calls_no_post_join_pass_by_name() {
+    let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
+    let calls = command_pass_calls(function_body(&text, "execute"));
+    assert_eq!(
+        calls,
+        ["apply_tier_filter(&mut components, &mut relationships, args.tier);"],
+        "execute calls a post-join pass by name (only the first --tier call, before the join, may remain)"
+    );
+}
+
+/// Control: the search finds each of the 28 calls `execute` made after the
+/// closure join at the base commit (`d94b93ab`; the lines below are copied
+/// from it).
+#[test]
+fn s1719_the_post_join_search_finds_every_call_there_was() {
+    let base = [
+        "    if let Err(message) = closure_root_contents_verdict(",
+        "    fill_missing_cpes(&mut components);",
+        "        apply_cpe_map(&mut components, map);",
+        "    let synthetic_subject_cpes = apply_root_cpes(",
+        "    record_closure_cpe_sources(&mut components);",
+        "        let selection = crate::generate::root_selector::select_root(",
+        "            crate::generate::graph_completeness::bfs::component_root_seeds(",
+        "        crate::resolve::scope_propagation::withdraw_compiler_supplied_scope(",
+        "            crate::resolve::scope_propagation::added_seeds(&components, &seeds, &roots)",
+        "            crate::resolve::scope_propagation::anchor_seeds(&components, &anchor_seed_candidates, &roots)",
+        "            crate::resolve::scope_propagation::propagate_non_runtime_scope_seeded(",
+        "        crate::scan_fs::apply_lifecycle_scope_to_edges(&components, &mut relationships);",
+        "            Some(Ok(classified)) => scan_fs::package_db::nix::closure::runtime::evidence(",
+        "        let role_scope_summary = crate::resolve::closure_role_scope::assign_role_scope(",
+        "        crate::resolve::closure_role_scope::withdraw_scope_runtime_evidence_contradicts(",
+        "        let retier = crate::resolve::closure_resolved_tier::retier(&mut components);",
+        "            crate::resolve::boot_library_edges::apply(&mut components, &mut relationships, closure_compilers.as_ref())",
+        "            let marked = crate::resolve::bootstrap_boot_scope::apply(&mut components, closure_compilers.as_ref());",
+        "        crate::scan_fs::type_artifact_absent_edges(&components, &mut relationships);",
+        "                declarations::run(",
+        "                        declarations::annotate_prose(&mut components, &resolutions);",
+        "            scan_fs::catalog::dispatch::run_resolved(scan_fs::catalog::builtin::RESOLVED_CATALOGERS, &ctx)?",
+        "        scan_fs::ci_scope::apply(&mut components, &roots);",
+        "        let coverage = scan_fs::test_scope::apply(&mut components, &relationships, &test_scope_inputs, &roots);",
+        "        crate::resolve::scope_propagation::inherit_nested_scope(&mut components);",
+        "    apply_tier_filter(&mut components, &mut relationships, args.tier);",
+        "    let _ = apply_exclude_scope_filter(&mut components, &mut relationships, &exclude_scope);",
+        "        crate::generate::orphan_reason::classify_orphans_pre_emit(",
+    ];
+    assert_eq!(base.len(), SPEC_1719_PASS_CALLS.len());
+    for (line, needle) in base.iter().zip(SPEC_1719_PASS_CALLS) {
+        assert!(line.contains(needle), "the needle {needle} does not match its base line");
+        assert_eq!(command_pass_calls(line).len(), 1, "not found: {line}");
+    }
+    assert!(command_pass_calls("    // fill_missing_cpes(&mut components) used to be here").is_empty());
 }
 
 /// Spec 1717 (#1889, SC-004): `pants_go` reads its BUILD files from the

@@ -143,6 +143,65 @@ pub(crate) enum Resource {
     FileOwners,
     TherockSysdepsOwners,
     PythonOwnedCoverage,
+    // Spec 1719: the scan command's state after the closure join
+    // (`cli::command_passes::CommandState`). Filled before the list:
+    /// The closure read's result (`ClosureRead::result`).
+    NixClosure,
+    /// What the closure contents pass read of the root.
+    ClosureContents,
+    /// Which GHC built what, from the closure.
+    ClosureCompilers,
+    /// Whether the closure identity pass had the pinned package set.
+    ClosurePackageSetAvailable,
+    /// The import-from-derivation policy the closure's pre-flight verified.
+    ClosureIfd,
+    /// `--nix-closure`, `--nix-closure-require-root-contents`,
+    /// `--no-nixpkgs-security`.
+    ClosureConfig,
+    /// The compiler-supplied packages: the nixpkgs-haskell pass's boot
+    /// libraries and the Stack pass's boot names.
+    BootLibraries,
+    /// The parsed `--cpe-map`.
+    CpeMap,
+    /// The root flags (`--root-name`, `--root-version`, `--root-purl-type`,
+    /// `--no-root-purl`, `--root-purl`, `--root-cpe`).
+    RootConfig,
+    /// The scan target's coordinate, name and kind.
+    ScanTarget,
+    /// The root anchors' seeds, and which are submodules.
+    AnchorSeedCandidates,
+    SubmoduleAnchors,
+    /// What the resolved phase dispatches with: the exclusion set, the
+    /// file-tier options, the deselected catalogers, the flags.
+    ResolvedContext,
+    /// The cataloger failure list (C255).
+    Failures,
+    /// The test scope's inputs from the joined entries (spec 1718).
+    TestScopeInputs,
+    /// `--tier` and `--exclude-scope`.
+    TierConfig,
+    ExcludeScope,
+    // Written by the command's passes:
+    /// `--root-cpe`'s CPEs for a subject that is not a component.
+    SubjectCpes,
+    /// The root selection the propagation seeds from.
+    Selection,
+    Seeds,
+    EcosystemsWithRoot,
+    AddedSeeds,
+    AnchorSeeds,
+    PropagationSummary,
+    RoleScopeSummary,
+    /// C216's record.
+    ClosureScopeMethod,
+    /// The nixpkgs security declarations' summary.
+    SecuritySummary,
+    /// The file tier's counters.
+    FileInventoryStats,
+    /// C226.
+    TestScopeCoverage,
+    /// The root override orphan classification and the emitters use.
+    RootOverride,
 }
 
 /// Something a pass is ordered after.
@@ -157,8 +216,8 @@ pub(crate) enum Anchor {
 /// Whether the scan can go on after a pass's error (spec 1719), the two
 /// kinds a cataloger's error has (spec 1692).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-// No built-in pass returns a recoverable error, and until the command's
-// passes (spec 1719) none returns a fatal one; tests build both.
+// No built-in pass returns a recoverable error; tests build one. Three of
+// the scan command's passes return fatal ones (spec 1719).
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) enum PassErrorKind {
     /// `run_passes` restores the pass's writes, records `pass-failed` and
