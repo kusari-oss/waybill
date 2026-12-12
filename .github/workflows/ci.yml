@@ -538,6 +538,7 @@ jobs:
     # and the dependency cache's key all see the same flags.
     env:
       RUSTFLAGS: "-C split-debuginfo=unpacked"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       # Record WHICH runner image ran, so a failure that appears with no
       # code change is diffable instead of mysterious.
