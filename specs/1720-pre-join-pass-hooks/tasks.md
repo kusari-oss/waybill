@@ -142,7 +142,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - `SPEC_1720_PASS_CALLS`: the call needles of the 24 passes' helpers, from the base's lines (T001). Examples: `mark_uncontained(`, `warn_if_root_heuristic_outranked(`, `enrich_components(`, `cd_enrich_components(`, `enrich_dep_graph(`, `deduplicate(`, `canonicalize_source_files_by_purl(`, `reconcile_design_source_tiers(`, `build_pkg_alias_map(`, `SourceSbomContext::load(`, `attach_bindings_to_components(`, `resolve_identifiers(`, `merge_file_and_flags(`, `supplement::load(`, `supplement::merge(`, `install_reader_root_anchors(`, `tag_components_with_layer_digest(`, `tag_components_with_workspace_member(`, `apply_scope_filter(`, `apply_operator_asserted_conclusions(`, `ClosureCompilers::from_closure(`, `stack_compiler::apply(`, `nhp::enrich(`, `apply_renames(`;
   - `s1720_execute_calls_no_pre_join_pass_by_name`. `execute` keeps only the closure join's calls and the second `warn_if_root_heuristic_outranked(` (spec 1721's); every other needle is 0. Before that, `apply_tier_filter(` drops from 1 to 0 in `scan_cmd.rs`; spec 1719's test expects 1 and is updated with its reason;
   - `s1720_the_pre_join_search_finds_every_call_there_was`, with the base's lines copied in as a constant.
-- [ ] T014 [US1] Write `specs/1720-pre-join-pass-hooks/measurements/order.md` (FR-009). Check research R8's table against the code on the branch:
+- [x] T014 [US1] Write `specs/1720-pre-join-pass-hooks/measurements/order.md` (FR-009). Check research R8's table against the code on the branch:
   - each stated constraint is expressed as data flow (both passes share a resource, and the list order holds) or as an anchor;
   - each anchor's doc comment states the constraint and its source;
   - each pair the code calls order-free is not anchored.
@@ -154,11 +154,12 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 **Goal:** the same requests under the same conditions; the same errors, cause chains included, at the same point; the guards held where the emitters read them.
 **Independent test:** T002's eight sites and control; the unit tests below; T017's comparison of the two binaries.
 
-- [ ] T015 [US2] Unit tests in `waybill-cli/src/cli/pre_join_passes.rs`, each over a state built to fail as T001's invocation does:
+- [x] T015 [US2] Unit tests in `waybill-cli/src/cli/pre_join_passes.rs`, each over a state built to fail as T001's invocation does:
+  - *Amended at T015:* the interleaving check reads the process's own argv, so it cannot be built into a state; `tests/pre_join_passes.rs` is its only check. The other seven sites are compared here;
   - **the five fatal passes:** `pkg-alias`, `bind-to-source`, `user-metadata` (three states), `supplement` (load and merge) and `nix-eval-config`. Each returns kind `Fatal`, and its `into_anyhow()`'s `{:?}` equals the text T002 saved at the base for that site (minus `Error: `);
   - a test pass listed after a failing one does not run;
   - after `supplement` succeeds, the supplement's thread-local is set on the test thread, and dropping the state clears it. The same holds for `reader-root-anchors`.
-- [ ] T016 [US2] Mock-server tests (SC-004) in `waybill-cli/src/cli/pre_join_passes.rs`: `#[tokio::test]`, with `wiremock` servers for deps.dev and ClearlyDefined. The deps.dev source's disk cache is off (`with_disk_cache(false, ..)`). The ClearlyDefined constructor is pointed at its mock with `CdDiskCache::disabled()`; `ClearlyDefinedSource::with_parts` becomes `pub(crate)` for this. No test touches a cache directory. They run the admitted list's four network passes over a two-component npm fixture.
+- [x] T016 [US2] Mock-server tests (SC-004) in `waybill-cli/src/cli/pre_join_passes.rs`: `#[tokio::test]`, with `wiremock` servers for deps.dev and ClearlyDefined. The deps.dev source's disk cache is off (`with_disk_cache(false, ..)`). The ClearlyDefined constructor is pointed at its mock with `CdDiskCache::disabled()`; `ClearlyDefinedSource::with_parts` becomes `pub(crate)` for this. No test touches a cache directory. They run the admitted list's four network passes over a two-component npm fixture.
   - **deps.dev on, ClearlyDefined off:** pass 3 makes its batch request; pass 4 makes none.
   - **ClearlyDefined on:** pass 4 makes its requests.
   - **A graph that adds a component:** pass 7 requests that component. A graph that adds none: pass 7 makes no request.
@@ -166,7 +167,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **Each source disabled by its switch:** no request to it.
 
   Compare requests as a set within a pass (method, path, body), and the passes in order. Write `specs/1720-pre-join-pass-hooks/measurements/moves.md`: for each network pass, its body against its base lines, with every difference listed (field renames only).
-- [ ] T017 [US2] Write `specs/1720-pre-join-pass-hooks/measurements/scan_ending.sh` (spec 1719's, adapted) and `scan_ending.md`. Run `waybill-base-1720` and the branch's release binary on the eight sites and the control. Compare non-log stderr byte for byte, cause chains included, plus the exit status and the files written. Expected: identical.
+- [x] T017 [US2] Write `specs/1720-pre-join-pass-hooks/measurements/scan_ending.sh` (spec 1719's, adapted) and `scan_ending.md`. Run `waybill-base-1720` and the branch's release binary on the eight sites and the control. Compare non-log stderr byte for byte, cause chains included, plus the exit status and the files written. Expected: identical.
 
 ## Phase 5: Polish & cross-cutting
 

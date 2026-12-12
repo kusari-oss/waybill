@@ -949,7 +949,7 @@ static NIX_EVAL_CONFIG: Simple = Simple {
     reads: &[NixEvalFlagsRes, Offline],
     writes: &[NixEvalConfig],
     after: &[Anchor::Pass(PassId::new("pass:supplement"))],
-    before: &[FixedPoint::ClosureJoin],
+    before: &[],
     run: |s| {
         if s.nix_eval_flags.allow_ifd && s.offline {
             // Contract cli-nix-allow-ifd: accepted, but no tier runs offline.
@@ -976,7 +976,8 @@ static NIX_EVAL_CONFIG: Simple = Simple {
 };
 
 /// Milestone 966 (#966): which GHC built what, read from the closure before
-/// the Haskell enrichment so it classifies with the exact compiler.
+/// the Haskell enrichment so it classifies with the exact compiler. Before
+/// the closure join, whose identity pass reads it (`before`).
 static CLOSURE_COMPILERS: Simple = Simple {
     id: "pass:closure-compilers",
     reads: &[NixClosure, ClosureSystem],
@@ -1007,7 +1008,10 @@ static CLOSURE_COMPILERS: Simple = Simple {
 
 /// Spec 1678 (#1790): the Stack source of the project compiler, ahead of the
 /// nixpkgs pass so a Stack-versioned boot library is no longer enrichable
-/// there (FR-002). Not under a closure that resolved (FR-010).
+/// there (FR-002). Not under a closure that resolved (FR-010). Before the
+/// closure join, which reads the components and edges it writes (`before`);
+/// the two never both act in one scan, since the join acts only on a
+/// resolved closure.
 static STACK_COMPILER: Simple = Simple {
     id: "pass:stack-compiler",
     reads: &[Components, Relationships, NixClosure, Root, Exclusions, NixpkgsConfigRes, Offline],
@@ -1047,7 +1051,8 @@ static STACK_COMPILER: Simple = Simple {
 
 /// Milestone 926 (#947): Haskell dependency versions through the nixpkgs
 /// revision pinned in `flake.lock`. Synchronous, but it blocks: HTTP, and
-/// `nix` under `--nix-eval`. It gates itself (SC-009).
+/// `nix` under `--nix-eval`. It gates itself (SC-009). Before the closure
+/// join, which edits the components it versions (spec 1701; `before`).
 static NIXPKGS_HASKELL: Simple = Simple {
     id: "pass:nixpkgs-haskell",
     reads: &[Components, Root, Exclusions, NixpkgsConfigRes, NixEvalConfig, ClosureCompilersRes, Offline],
@@ -1085,6 +1090,7 @@ static NIXPKGS_HASKELL: Simple = Simple {
 /// assigned, applied to the edges. Endpoint renames first (a version
 /// changes a PURL, and edges key on PURLs); then the closure's edges, built
 /// from final identities; then the optional-mark report and the summary.
+/// Before the closure join, which reads the edges it writes (`before`).
 static NIXPKGS_HASKELL_EDGES: Simple = Simple {
     id: "pass:nixpkgs-haskell-edges",
     reads: &[Components, Relationships, NixpkgsHaskellSummary],
@@ -1543,5 +1549,302 @@ mod tests {
         run_passes_async(&order, &mut state, &mut failures).await.unwrap();
         assert!(failures.is_empty());
         assert!(state.user_metadata.is_some(), "pass:user-metadata did not run");
+    }
+
+    // ---- T015 (US2): the fatal passes end the scan as the base did ----
+
+    /// The error the base binary printed for `site`
+    /// (`tests/fixtures/pre_join_passes/<site>.stderr.txt`), without
+    /// `Error: `, with `<inputs>` as `inputs`.
+    fn base_error(site: &str, inputs: &std::path::Path) -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/pre_join_passes")
+            .join(format!("{site}.stderr.txt"));
+        let text = std::fs::read_to_string(path).unwrap();
+        text.replacen("Error: ", "", 1).replace("<inputs>", inputs.to_str().unwrap())
+    }
+
+    /// What `main` prints for the error after `Error: `, empty lines
+    /// dropped as the baseline drops them, and any backtrace cut.
+    fn rendered(error: PassError) -> String {
+        assert_eq!(error.kind(), PassErrorKind::Fatal);
+        let debug = format!("{:?}", error.into_anyhow());
+        let debug = debug.split("\n\nStack backtrace:").next().unwrap();
+        debug.lines().filter(|l| !l.trim().is_empty()).collect::<Vec<_>>().join("\n") + "\n"
+    }
+
+    fn alias(raw: &str) -> waybill::binding::alias::PurlAlias {
+        waybill::binding::alias::parse_pkg_alias(raw).unwrap()
+    }
+
+    /// FR-005: each fatal pass, over a state built as the T002 site's
+    /// invocation builds it, returns the error the base printed, cause chain
+    /// included. The interleaving site reads the process's own argv, so the
+    /// binary test (`tests/pre_join_passes.rs`) is its only check.
+    #[test]
+    fn s1720_each_fatal_pass_ends_with_the_base_error() {
+        let inputs = tempfile::tempdir().unwrap();
+        let dir = inputs.path();
+        std::fs::write(
+            dir.join("dangling.cdx.json"),
+            r#"{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{"bom-ref":"a","type":"library","name":"waybill-fixture-x","version":"1","purl":"pkg:generic/waybill-fixture-x@1"}],"dependencies":[{"ref":"a","dependsOn":["pkg:generic/waybill-fixture-ghost@9"]}]}"#,
+        )
+        .unwrap();
+        let cases: [(&str, &Simple, Box<dyn Fn(&mut PreJoinState)>); 7] = [
+            ("pkg-alias-conflict", &PKG_ALIAS, Box::new(|s: &mut PreJoinState| {
+                s.alias_flags = vec![
+                    alias("pkg:generic/waybill-fixture-a@1=pkg:cargo/waybill-fixture-b@1"),
+                    alias("pkg:generic/waybill-fixture-a@1=pkg:cargo/waybill-fixture-c@1"),
+                ];
+            })),
+            ("bind-to-source-missing", &BIND_TO_SOURCE, Box::new(|s: &mut PreJoinState| {
+                s.bind.source = Some(s.root_path.join("none.cdx.json"));
+            })),
+            ("metadata-file-missing", &USER_METADATA, Box::new(|s: &mut PreJoinState| {
+                s.metadata_inputs.metadata_file = Some(s.root_path.join("none.json"));
+            })),
+            ("metadata-merge-error", &USER_METADATA, Box::new(|s: &mut PreJoinState| {
+                s.metadata_inputs.creator = vec!["Bot: rogue".to_string()];
+            })),
+            ("supplement-missing", &SUPPLEMENT, Box::new(|s: &mut PreJoinState| {
+                s.supplement_path = Some(s.root_path.join("none.cdx.json"));
+            })),
+            ("supplement-merge-error", &SUPPLEMENT, Box::new(|s: &mut PreJoinState| {
+                s.supplement_path = Some(s.root_path.join("dangling.cdx.json"));
+            })),
+            ("nix-eval-system-bad", &NIX_EVAL_CONFIG, Box::new(|s: &mut PreJoinState| {
+                s.nix_eval_flags.eval = true;
+                s.nix_eval_flags.system = Some("bogus".to_string());
+            })),
+        ];
+        for (site, pass, build) in cases {
+            let mut state = empty();
+            // The inputs directory stands where the binary test's was.
+            state.root_path = dir.to_path_buf();
+            build(&mut state);
+            let error = pass.run(&mut state).unwrap_err();
+            assert_eq!(rendered(error), base_error(site, dir), "{site}");
+        }
+    }
+
+    /// FR-005: a pass after a fatal one does not run.
+    #[tokio::test]
+    async fn s1720_nothing_runs_after_a_fatal_pass() {
+        static MARKER: Simple = Simple {
+            id: "pass:test-marker",
+            reads: &[],
+            writes: &[GraphAdded],
+            after: &[],
+            before: &[],
+            run: |s| {
+                s.graph_added = 99;
+                Ok(())
+            },
+        };
+        let mut state = empty();
+        state.alias_flags = vec![
+            alias("pkg:generic/waybill-fixture-a@1=pkg:cargo/waybill-fixture-b@1"),
+            alias("pkg:generic/waybill-fixture-a@1=pkg:cargo/waybill-fixture-c@1"),
+        ];
+        let mut failures = Vec::new();
+        let order = [Step::Pass(&PKG_ALIAS as &dyn Pass<PreJoinState>), Step::Pass(&MARKER)];
+        let error = run_passes_async(&order, &mut state, &mut failures).await.unwrap_err();
+        assert_eq!(error.kind(), PassErrorKind::Fatal);
+        assert_eq!(state.graph_added, 0, "a pass after the fatal one ran");
+        assert!(failures.is_empty());
+        let mut control = empty();
+        run_passes_async(&order, &mut control, &mut failures).await.unwrap();
+        assert_eq!(control.graph_added, 99, "control: the marker runs when nothing fails");
+    }
+
+    /// FR-006: the supplement and reader-anchor passes install their
+    /// thread-local state on this thread and hand the guard to the state;
+    /// dropping the state clears it, as the early return always has.
+    #[test]
+    fn s1720_the_guards_live_in_the_state() {
+        let inputs = tempfile::tempdir().unwrap();
+        let path = inputs.path().join("supplement.cdx.json");
+        std::fs::write(
+            &path,
+            r#"{"bomFormat":"CycloneDX","specVersion":"1.6","services":[{"bom-ref":"waybill-fixture-svc","name":"waybill-fixture-service"}]}"#,
+        )
+        .unwrap();
+        let mut state = empty();
+        state.supplement_path = Some(path);
+        state.declared_root_anchors = vec!["pkg:generic/waybill-fixture-anchor@1".to_string()];
+        assert!(crate::supplement::current_services().is_none(), "control: nothing installed yet");
+        SUPPLEMENT.run(&mut state).unwrap();
+        READER_ROOT_ANCHORS.run(&mut state).unwrap();
+        assert!(state.supplement_guard.is_some() && state.reader_anchor_guard.is_some());
+        assert_eq!(crate::supplement::current_services().map(|s| s.len()), Some(1));
+        assert!(crate::supplement::current_root_anchors().contains(&"pkg:generic/waybill-fixture-anchor@1".to_string()));
+        drop(state);
+        assert!(crate::supplement::current_services().is_none(), "the supplement's state outlived its guard");
+        assert!(crate::supplement::current_root_anchors().is_empty(), "the anchors outlived their guard");
+    }
+
+    // ---- T016 (US2, SC-004): the network passes against mock servers ----
+
+    use wiremock::matchers::{method, path, path_regex};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    thread_local! {
+        /// Where `cd_mock` points ClearlyDefined; a `fn` pointer cannot
+        /// capture it.
+        static CD_URL: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+    }
+
+    /// ClearlyDefined at the test's mock, with no disk cache.
+    fn cd_mock(offline: bool) -> ClearlyDefinedSource {
+        CD_URL.with(|u| {
+            ClearlyDefinedSource::with_parts(
+                crate::enrich::clearly_defined_client::ClearlyDefinedClient::with_base_url(
+                    std::time::Duration::from_secs(5),
+                    &u.borrow(),
+                ),
+                offline,
+                crate::enrich::clearly_defined_disk_cache::CdDiskCache::disabled(),
+            )
+        })
+    }
+
+    const FIXTURE_A: &str = "pkg:maven/org.waybill/fixture-a@1.0.0";
+
+    struct Servers {
+        deps_dev: MockServer,
+        clearly_defined: MockServer,
+    }
+
+    /// deps.dev answers the batch with MIT for anything and the graph with
+    /// `graph_dep` as a dependency of fixture-a (or none); ClearlyDefined
+    /// answers anything.
+    async fn servers(graph_dep: bool) -> Servers {
+        let deps_dev = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v3alpha/versionbatch"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "responses": [
+                    {"request": {"versionKey": {"system": "MAVEN", "name": "org.waybill:fixture-a", "version": "1.0.0"}},
+                     "version": {"licenses": ["MIT"], "links": []}},
+                    {"request": {"versionKey": {"system": "MAVEN", "name": "org.waybill:fixture-b", "version": "2.0.0"}},
+                     "version": {"licenses": ["MIT"], "links": []}},
+                ],
+                "nextPageToken": "",
+            })))
+            .mount(&deps_dev)
+            .await;
+        let mut nodes = vec![serde_json::json!({"versionKey": {"system": "MAVEN", "name": "org.waybill:fixture-a", "version": "1.0.0"}, "relation": "SELF"})];
+        let mut edges = Vec::new();
+        if graph_dep {
+            nodes.push(serde_json::json!({"versionKey": {"system": "MAVEN", "name": "org.waybill:fixture-b", "version": "2.0.0"}, "relation": "DIRECT"}));
+            edges.push(serde_json::json!({"fromNode": 0, "toNode": 1, "requirement": "2.0.0"}));
+        }
+        Mock::given(method("GET"))
+            .and(path_regex(r"^/v3/systems/maven/packages/.+:dependencies$"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"nodes": nodes, "edges": edges})))
+            .mount(&deps_dev)
+            .await;
+        let clearly_defined = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
+            .mount(&clearly_defined)
+            .await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"licensed": {"declared": "MIT"}})))
+            .mount(&clearly_defined)
+            .await;
+        CD_URL.with(|u| *u.borrow_mut() = clearly_defined.uri());
+        Servers { deps_dev, clearly_defined }
+    }
+
+    /// A state over fixture-a, online, with every client at the mocks.
+    fn state_at(servers: &Servers, cfg: EnrichConfig, offline: bool) -> PreJoinState {
+        let client = DepsDevClient::new(std::time::Duration::from_secs(5))
+            .with_base_url(format!("{}/v3", servers.deps_dev.uri()));
+        let mut s = empty();
+        s.offline = offline;
+        s.components = vec![crate::enrich::depsdev_source::tests::make_component(FIXTURE_A)];
+        s.enrichment = EnrichmentInputs {
+            cfg,
+            deps_dev_client: client.clone(),
+            deps_dev_source: DepsDevSource::new(client, offline).with_batch(true),
+            include_declared: true,
+            clearly_defined: cd_mock,
+        };
+        s
+    }
+
+    /// The requests a server received since `seen`, as a sorted set of
+    /// `METHOD path`; and the new count.
+    async fn since(server: &MockServer, seen: usize) -> (Vec<String>, usize) {
+        let all = server.received_requests().await.unwrap_or_default();
+        let mut new: Vec<String> = all[seen..].iter().map(|r| format!("{} {}", r.method, r.url.path())).collect();
+        new.sort();
+        new.dedup();
+        (new, all.len())
+    }
+
+    /// Runs the network passes, with the dedup between graph and post-graph
+    /// as in the list, and returns each pass's requests to each server.
+    async fn run_network(s: &mut PreJoinState, servers: &Servers) -> Vec<(&'static str, Vec<String>, Vec<String>)> {
+        let steps: [&dyn Pass<PreJoinState>; 5] =
+            [&DEPS_DEV_LICENCES, &CLEARLY_DEFINED, &DEPS_DEV_GRAPH, &ENRICHED_DEDUP, &DEPS_DEV_LICENCES_POST_GRAPH];
+        let (mut dd, mut cd) = (0, 0);
+        let mut out = Vec::new();
+        for pass in steps {
+            pass.run_async(s).await.unwrap();
+            let (dd_new, dd_n) = since(&servers.deps_dev, dd).await;
+            let (cd_new, cd_n) = since(&servers.clearly_defined, cd).await;
+            (dd, cd) = (dd_n, cd_n);
+            out.push((pass.id().as_str(), dd_new, cd_new));
+        }
+        out
+    }
+
+    const DEFAULTS: EnrichConfig = EnrichConfig { deps_dev: true, clearly_defined: false, deps_dev_graph: true };
+    const BATCH: &str = "POST /v3alpha/versionbatch";
+    const GRAPH_A: &str = "GET /v3/systems/maven/packages/org.waybill%3Afixture-a/versions/1.0.0:dependencies";
+
+    /// SC-004, the defaults: deps.dev licences and graph ask; ClearlyDefined
+    /// is off (#930); the post-graph pass asks for what the graph added.
+    #[tokio::test]
+    async fn s1720_the_network_passes_ask_as_the_defaults_say() {
+        let servers = servers(true).await;
+        let mut s = state_at(&servers, DEFAULTS, false);
+        let got = run_network(&mut s, &servers).await;
+        let none: Vec<String> = Vec::new();
+        assert_eq!(got[0], ("pass:deps-dev-licences", vec![BATCH.to_string()], none.clone()));
+        assert_eq!(got[1], ("pass:clearly-defined", none.clone(), none.clone()));
+        assert_eq!(got[2].1, vec![GRAPH_A.to_string()], "{got:?}");
+        assert_eq!(s.graph_added, 1, "the graph added fixture-b");
+        assert_eq!(got[4], ("pass:deps-dev-licences-post-graph", vec![BATCH.to_string()], none));
+        assert!(s.components.iter().all(|c| !c.licenses.is_empty()), "control: the mock's licences arrived");
+    }
+
+    /// SC-004: ClearlyDefined asks when enabled; with a graph that adds
+    /// nothing, the post-graph pass asks nothing (#877).
+    #[tokio::test]
+    async fn s1720_clearly_defined_on_and_a_graph_that_adds_nothing() {
+        let servers = servers(false).await;
+        let mut s = state_at(&servers, EnrichConfig { clearly_defined: true, ..DEFAULTS }, false);
+        let got = run_network(&mut s, &servers).await;
+        assert!(!got[1].2.is_empty(), "ClearlyDefined asked nothing: {got:?}");
+        assert_eq!(s.graph_added, 0);
+        assert!(got[4].1.is_empty() && got[4].2.is_empty(), "the post-graph pass asked: {got:?}");
+    }
+
+    /// SC-004: under `--offline`, and with every source switched off,
+    /// neither server is asked anything.
+    #[tokio::test]
+    async fn s1720_offline_or_switched_off_asks_nothing() {
+        for (cfg, offline) in [
+            (EnrichConfig { clearly_defined: true, ..DEFAULTS }, true),
+            (EnrichConfig { deps_dev: false, clearly_defined: false, deps_dev_graph: false }, false),
+        ] {
+            let servers = servers(true).await;
+            let mut s = state_at(&servers, cfg, offline);
+            let got = run_network(&mut s, &servers).await;
+            assert!(got.iter().all(|(_, dd, cd)| dd.is_empty() && cd.is_empty()), "{cfg:?} offline={offline}: {got:?}");
+        }
     }
 }

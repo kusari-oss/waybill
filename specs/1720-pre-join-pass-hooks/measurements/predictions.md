@@ -9,7 +9,7 @@ Each is marked **held** or **failed** when its run happens.
 | P1 | No document changes: no committed baseline, format golden, corpus golden or `tests/pre_join_passes.rs` baseline | T006, T008, T012, T020 | **held** at T012 for every committed baseline (the full gate) and the new suite's 62 baselines; the corpus is checked at T020 |
 | P2 | No C255 or C105 entry appears anywhere. No pass declares an input and none is `may_fail` | T012 | **held** at T012: no baseline changed, so no C255 or C105 entry appeared |
 | P3 | Every `.log.txt` is unchanged; no log line moves relative to another (research R2) | T012 | **held** at T012: every `.log.txt` matched |
-| P4 | The eight sites' non-log stderr (cause chains included), status and files are unchanged | T012, T017 | **held** at T012 for the suite's eight sites; the two-binary comparison is T017's |
+| P4 | The eight sites' non-log stderr (cause chains included), status and files are unchanged | T012, T017 | **held** at T012 for the suite's eight sites, and at T017 between the two release binaries (`scan_ending.md`) |
 | P5 | The stub `nix` call logs are unchanged: 0 calls for `closure-deselected`, 9 for `nix-eval` | T012 | **held** at T012: both call logs matched (0 and 9 calls) |
 
 ## Test changes
