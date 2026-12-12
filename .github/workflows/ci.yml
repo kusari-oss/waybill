@@ -29,7 +29,8 @@ jobs:
   # returns (or the dereferenced commit for annotated tags).
   #
   # CI matrix (post-milestone-020, post-milestone-222):
-  #   - lint-and-test              (Linux, default features, stable only)
+  #   - lint                       (Linux source checks, clippy, prod-deps vuln gate)
+  #   - lint-and-test              (Linux tests, default features, split in 3 parts)
   #   - lint-macos                 (macOS clippy, default features)
   #   - lint-and-test-macos        (macOS tests, default features, split in 3 parts)
   #   - lint-and-test-ebpf         (Linux, --features ebpf-tracing, stable + nightly + bpf-linker;
@@ -79,11 +80,14 @@ jobs:
               - '.github/actions/setup-ebpf-build/**'
               - '.github/workflows/ci.yml'
 
-  lint-and-test:
-    name: Lint + test (linux-x86_64)
+  # #1952: Linux's one-off checks run in their own job, beside the three
+  # test parts below: the four source checks, clippy and the
+  # production-deps vuln gate.
+  lint:
+    name: Lint (linux-x86_64)
     runs-on: ubuntu-latest
-    # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 20 min.
-    timeout-minutes: 45
+    # #1950: a backstop for a step that hangs, not a target.
+    timeout-minutes: 30
     steps:
       # Record WHICH runner image ran, so a failure that appears with no
       # code change is diffable instead of mysterious.
@@ -268,6 +272,194 @@ jobs:
           fi
           echo "rustup-init absent from \$HOME/.cargo/bin (good)."
 
+      # The production-deps vuln gate below runs trivy.
+      - name: Install trivy
+        # Pinned at 0.69.3 per spec/083 research §1 — the audit
+        # comparison-baseline version. The apt repo at
+        # `aquasecurity.github.io/trivy-repo` carries only `latest`
+        # (no version-pinned packages), so `apt-get install
+        # trivy=0.69.3` fails with "Version '0.69.3' for 'trivy'
+        # was not found". Install the version-pinned .deb directly
+        # from GitHub Releases instead — also more reproducible
+        # (the release artifact bytes are immutable; the apt repo
+        # would silently roll forward across releases).
+        run: |
+          set -euo pipefail
+          TRIVY_VERSION=0.69.3
+          ARCH=$(dpkg --print-architecture)
+          case "$ARCH" in
+            amd64) DEB_ARCH="64bit" ;;
+            arm64) DEB_ARCH="ARM64" ;;
+            *) echo "unsupported arch: $ARCH" >&2; exit 1 ;;
+          esac
+          curl -fsSL \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-${DEB_ARCH}.deb" \
+            -o /tmp/trivy.deb
+          sudo dpkg -i /tmp/trivy.deb
+          trivy --version
+
+      # Pin `+stable` explicitly on clippy/test so these never fall through
+      # to nightly even if something earlier changes the default.
+      #
+      # `-D warnings` is on as of milestone 016 (PR #34): the legacy
+      # backlog of dead-code + doc-list warnings was cleared, leaving
+      # a zero-warnings baseline. New lint categories from future
+      # toolchain bumps fail CI loudly; the resolution is to fix the
+      # new category in the same PR (often `cargo clippy --fix` does
+      # most of the work), or add `#[allow(...)]` with a concrete
+      # planned-consumer reference per spec FR-003.
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # Milestone 089 — production-deps vuln gate. Re-uses the trivy
+      # 0.69.3 install above. Excludes test fixtures (intentionally
+      # vulnerable) via path-skip. Fails the lane on any HIGH-severity
+      # advisory under target `Cargo.lock` not listed in milestone 089's
+      # known-acceptances.md. See specs/089-bump-sigstore-vulns/.
+      - name: Production-deps vuln gate
+        run: |
+          trivy --quiet fs \
+            --scanners vuln \
+            --skip-dirs tests/fixtures \
+            --skip-dirs waybill-cli/tests/fixtures \
+            --skip-dirs target \
+            --severity HIGH \
+            --format json \
+            --output /tmp/prod-vulns.json \
+            .
+          # Extract accepted advisory IDs from milestone-089 known-acceptances.md.
+          # Empty file (no residual vulns) is OK.
+          ACC_FILE="specs/089-bump-sigstore-vulns/known-acceptances.md"
+          if [ -f "$ACC_FILE" ]; then
+            grep -oE 'GHSA-[a-z0-9-]+|CVE-[0-9]+-[0-9]+' "$ACC_FILE" | sort -u > /tmp/accepted-ids.txt
+          else
+            : > /tmp/accepted-ids.txt
+          fi
+          # Find HIGH advisories under Cargo.lock NOT on the acceptance list.
+          UNACCEPTED=$(jq -r '
+            [.Results[]?
+             | select(.Target == "Cargo.lock")
+             | .Vulnerabilities[]?
+             | select(.Severity == "HIGH")
+             | .VulnerabilityID
+            ] | unique | .[]
+          ' /tmp/prod-vulns.json | grep -vxF -f /tmp/accepted-ids.txt || true)
+          if [ -n "$UNACCEPTED" ]; then
+            echo "::error::Unaccepted HIGH advisories in production deps:"
+            echo "$UNACCEPTED"
+            echo "::error::Either fix the vulnerable dep, or add a justified entry to $ACC_FILE."
+            exit 1
+          fi
+          echo "✓ no unaccepted HIGH production-deps vulns"
+
+  # #1952: the Linux test run is split three ways, as macOS's is (see
+  # lint-and-test-macos). Each part builds the tests and runs a third of
+  # them, chosen by nextest's stable hash of the test name; the lint job
+  # above runs the one-off checks. `ci-ok` needs the matrix job, so any
+  # failing part fails it.
+  lint-and-test:
+    name: Test (linux-x86_64, part ${{ matrix.part }}/3)
+    runs-on: ubuntu-latest
+    # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 20 min.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      # Record WHICH runner image ran, so a failure that appears with no
+      # code change is diffable instead of mysterious.
+      #
+      # A hosted image version cannot be pinned, only its label chosen (see
+      # the note on the eBPF lane below), so a change to it arrives silently
+      # and looks exactly like a regression. On 2026-11-05 the ubuntu image
+      # replaced `/bin/ls` with rust-coreutils, whose binary carries an ELF
+      # `.note.package` section; a test that copies `/bin/ls` as a fixture
+      # then began failing on every commit, main included, and four
+      # successive explanations were wrong before a control run at a
+      # known-green commit showed the code had not changed. `ImageVersion`
+      # in two logs would have said so immediately.
+      #
+      # `ls --version` is here because that is the specific thing that
+      # changed; keep it even if it looks over-fitted, since host coreutils
+      # flavour is exactly the kind of provenance no other field records.
+      - name: Record runner provenance
+        shell: bash
+        run: |
+          echo "runner.os=${RUNNER_OS:-?} ImageOS=${ImageOS:-?} ImageVersion=${ImageVersion:-?}"
+          uname -a || true
+          echo "coreutils: $(ls --version 2>/dev/null | head -1 || echo '<no --version; BSD or Mach-O ls>')"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't write the auto-provisioned GITHUB_TOKEN into the
+          # checked-out repo's `.git/config`. The CI flow doesn't push
+          # back to GitHub, so the token isn't needed post-checkout;
+          # leaving it out closes a potential leakage path if a
+          # future step ever ends up uploading the working directory
+          # as an artifact. Best-practice per OWASP CI/CD top-10
+          # CICD-SEC-1 + Kusari Inspector hardening guidance.
+          persist-credentials: false
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable (2026-04-25)
+        with:
+          # Must match `channel` in rust-toolchain.toml. Without this the
+          # action installs `stable`, then rustup auto-installs the pinned
+          # toolchain on the first cargo call — two downloads per job.
+          # Measured on PR #944: +2m18s linux, +5m43s macOS, +6m03s windows.
+          toolchain: "1.98.1"
+          components: clippy
+
+      - name: Cache cargo + build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      # dtolnay/rust-toolchain leaves the bootstrap installer
+      # (`rustup-init`) sitting at `~/.cargo/bin/rustup-init` alongside
+      # the real `rustup`/`cargo`/`rustc` binaries. Cargo's `+stable`
+      # toolchain-dispatch sometimes routes to `rustup-init` instead
+      # of `rustup` (the resolution order is non-deterministic — same
+      # directory, same prefix), producing:
+      #
+      #   error: unexpected argument '+stable' found
+      #   Usage: rustup-init[EXE] [OPTIONS]
+      #
+      # …because `rustup-init` is an installer, not a dispatcher.
+      # Removing it forces `cargo +<channel>` to dispatch to the real
+      # `rustup`, which exists, is on PATH, and understands the
+      # `+<channel>` syntax correctly. No-op if not present.
+      #
+      # CRITICAL: this step MUST run AFTER `Swatinem/rust-cache`.
+      # That action caches `$CARGO_HOME/bin` and on cache-hit restores
+      # `rustup-init` — undoing this cleanup if it runs before. Verified
+      # via PR #217 macOS failure logs (2026-05-15).
+      - name: Remove rustup-init + verify cargo works (rustup proxy dispatch race)
+        shell: bash
+        run: |
+          rm -f "$HOME/.cargo/bin/rustup-init" "$HOME/.cargo/bin/rustup-init.exe"
+          # Sanity-check that cargo itself dispatches as cargo — catches
+          # the polluted-cache shape where ~/.cargo/bin/cargo IS the
+          # rustup-init body under a different filename (observed on
+          # the PR #217 macOS realistic-projects lane). The plain
+          # `rm rustup-init` doesn't catch this; only a behavioral check
+          # of the cargo binary does.
+          if ! cargo --version > /dev/null 2>&1; then
+            echo "ERROR: \`cargo --version\` fails — \$HOME/.cargo/bin/cargo is not a working cargo proxy."
+            echo "--- ls -la \$HOME/.cargo/bin/ ---"
+            ls -la "$HOME/.cargo/bin/" || true
+            echo "--- file \$HOME/.cargo/bin/cargo ---"
+            file "$HOME/.cargo/bin/cargo" || true
+            echo "--- cargo --version output ---"
+            cargo --version 2>&1 || true
+            exit 1
+          fi
+          echo "cargo --version OK: $(cargo --version)"
+          if [ -e "$HOME/.cargo/bin/rustup-init" ] || [ -e "$HOME/.cargo/bin/rustup-init.exe" ]; then
+            echo "ERROR: rustup-init still present after rm."
+            ls -la "$HOME/.cargo/bin/" || true
+            exit 1
+          fi
+          echo "rustup-init absent from \$HOME/.cargo/bin (good)."
+
       # Milestone 090 — fixture-repo cache. waybill-cli/build.rs
       # clones https://github.com/kusari-sandbox/mikebom-test-fixtures
       # at the SHA pinned by tests/fixtures.rev into
@@ -366,19 +558,6 @@ jobs:
       - name: Set WAYBILL_REQUIRE_TRANSITIVE_PARITY
         run: echo "WAYBILL_REQUIRE_TRANSITIVE_PARITY=1" >> "$GITHUB_ENV"
 
-      # Pin `+stable` explicitly on clippy/test so these never fall through
-      # to nightly even if something earlier changes the default.
-      #
-      # `-D warnings` is on as of milestone 016 (PR #34): the legacy
-      # backlog of dead-code + doc-list warnings was cleared, leaving
-      # a zero-warnings baseline. New lint categories from future
-      # toolchain bumps fail CI loudly; the resolution is to fix the
-      # new category in the same PR (often `cargo clippy --fix` does
-      # most of the work), or add `#[allow(...)]` with a concrete
-      # planned-consumer reference per spec FR-003.
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
-
       # Spec 1658 (#1718): tests run under cargo-nextest, which runs test
       # binaries in parallel. A prebuilt, checksum-verified binary; the action
       # is SHA-pinned and the tool version pinned.
@@ -388,51 +567,13 @@ jobs:
           tool: cargo-nextest@0.9.152
 
       - name: Tests
-        run: cargo nextest run --workspace --no-fail-fast --color never
+        env:
+          PART: ${{ matrix.part }}
+        run: cargo nextest run --workspace --no-fail-fast --color never --partition "hash:${PART}/3"
 
       - name: Doctests
+        if: matrix.part == 1
         run: cargo test --workspace --doc
-
-      # Milestone 089 — production-deps vuln gate. Re-uses the trivy
-      # 0.69.3 install above. Excludes test fixtures (intentionally
-      # vulnerable) via path-skip. Fails the lane on any HIGH-severity
-      # advisory under target `Cargo.lock` not listed in milestone 089's
-      # known-acceptances.md. See specs/089-bump-sigstore-vulns/.
-      - name: Production-deps vuln gate
-        run: |
-          trivy --quiet fs \
-            --scanners vuln \
-            --skip-dirs tests/fixtures \
-            --skip-dirs waybill-cli/tests/fixtures \
-            --skip-dirs target \
-            --severity HIGH \
-            --format json \
-            --output /tmp/prod-vulns.json \
-            .
-          # Extract accepted advisory IDs from milestone-089 known-acceptances.md.
-          # Empty file (no residual vulns) is OK.
-          ACC_FILE="specs/089-bump-sigstore-vulns/known-acceptances.md"
-          if [ -f "$ACC_FILE" ]; then
-            grep -oE 'GHSA-[a-z0-9-]+|CVE-[0-9]+-[0-9]+' "$ACC_FILE" | sort -u > /tmp/accepted-ids.txt
-          else
-            : > /tmp/accepted-ids.txt
-          fi
-          # Find HIGH advisories under Cargo.lock NOT on the acceptance list.
-          UNACCEPTED=$(jq -r '
-            [.Results[]?
-             | select(.Target == "Cargo.lock")
-             | .Vulnerabilities[]?
-             | select(.Severity == "HIGH")
-             | .VulnerabilityID
-            ] | unique | .[]
-          ' /tmp/prod-vulns.json | grep -vxF -f /tmp/accepted-ids.txt || true)
-          if [ -n "$UNACCEPTED" ]; then
-            echo "::error::Unaccepted HIGH advisories in production deps:"
-            echo "$UNACCEPTED"
-            echo "::error::Either fix the vulnerable dep, or add a justified entry to $ACC_FILE."
-            exit 1
-          fi
-          echo "✓ no unaccepted HIGH production-deps vulns"
 
   # #1952: clippy runs in its own macOS job, beside the three test parts
   # below, instead of before them: on one 3-core runner it added 1.5-3
@@ -1040,6 +1181,7 @@ jobs:
     if: always()
     needs:
       - changes
+      - lint
       - lint-and-test
       - lint-macos
       - lint-and-test-macos
@@ -1084,6 +1226,7 @@ jobs:
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs:
       - changes
+      - lint
       - lint-and-test
       - lint-macos
       - lint-and-test-macos
