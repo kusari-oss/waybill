@@ -30,7 +30,8 @@ jobs:
   #
   # CI matrix (post-milestone-020, post-milestone-222):
   #   - lint-and-test              (Linux, default features, stable only)
-  #   - lint-and-test-macos        (macOS, default features, stable only)
+  #   - lint-macos                 (macOS clippy, default features)
+  #   - lint-and-test-macos        (macOS tests, default features, split in 3 parts)
   #   - lint-and-test-ebpf         (Linux, --features ebpf-tracing, stable + nightly + bpf-linker;
   #                                  dispatch only since 2026-12-10, #1322)
   #   - lint-and-test-keyless-sbom (Linux, Sigstore staging, id-token: write)
@@ -433,9 +434,97 @@ jobs:
           fi
           echo "✓ no unaccepted HIGH production-deps vulns"
 
-  lint-and-test-macos:
-    name: Lint + test (macos-latest)
+  # #1952: clippy runs in its own macOS job, beside the three test parts
+  # below, instead of before them: on one 3-core runner it added 1.5-3
+  # minutes to the lane every PR waits for. Same flags as the test job
+  # (see #1957 there), so both build the same dependencies.
+  lint-macos:
+    name: Clippy (macos-latest)
     runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: "-C split-debuginfo=unpacked"
+    steps:
+      # Record WHICH runner image ran, so a failure that appears with no
+      # code change is diffable instead of mysterious.
+      #
+      # A hosted image version cannot be pinned, only its label chosen (see
+      # the note on the eBPF lane below), so a change to it arrives silently
+      # and looks exactly like a regression. On 2026-11-05 the ubuntu image
+      # replaced `/bin/ls` with rust-coreutils, whose binary carries an ELF
+      # `.note.package` section; a test that copies `/bin/ls` as a fixture
+      # then began failing on every commit, main included, and four
+      # successive explanations were wrong before a control run at a
+      # known-green commit showed the code had not changed. `ImageVersion`
+      # in two logs would have said so immediately.
+      #
+      # `ls --version` is here because that is the specific thing that
+      # changed; keep it even if it looks over-fitted, since host coreutils
+      # flavour is exactly the kind of provenance no other field records.
+      - name: Record runner provenance
+        shell: bash
+        run: |
+          echo "runner.os=${RUNNER_OS:-?} ImageOS=${ImageOS:-?} ImageVersion=${ImageVersion:-?}"
+          uname -a || true
+          echo "coreutils: $(ls --version 2>/dev/null | head -1 || echo '<no --version; BSD or Mach-O ls>')"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # see lint-and-test job for rationale
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable (2026-04-25)
+        with:
+          # Must match `channel` in rust-toolchain.toml. Without this the
+          # action installs `stable`, then rustup auto-installs the pinned
+          # toolchain on the first cargo call — two downloads per job.
+          # Measured on PR #944: +2m18s linux, +5m43s macOS, +6m03s windows.
+          toolchain: "1.98.1"
+          components: clippy
+
+      - name: Cache cargo + build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      # See lint-and-test job for the rationale. MUST run AFTER
+      # Swatinem/rust-cache or its $CARGO_HOME/bin restore re-creates
+      # rustup-init.
+      - name: Remove rustup-init + verify cargo works (rustup proxy dispatch race)
+        shell: bash
+        run: |
+          rm -f "$HOME/.cargo/bin/rustup-init" "$HOME/.cargo/bin/rustup-init.exe"
+          if ! cargo --version > /dev/null 2>&1; then
+            echo "ERROR: \`cargo --version\` fails — \$HOME/.cargo/bin/cargo is not a working cargo proxy."
+            echo "--- ls -la \$HOME/.cargo/bin/ ---"
+            ls -la "$HOME/.cargo/bin/" || true
+            echo "--- file \$HOME/.cargo/bin/cargo ---"
+            file "$HOME/.cargo/bin/cargo" || true
+            echo "--- cargo --version output ---"
+            cargo --version 2>&1 || true
+            exit 1
+          fi
+          echo "cargo --version OK: $(cargo --version)"
+          if [ -e "$HOME/.cargo/bin/rustup-init" ] || [ -e "$HOME/.cargo/bin/rustup-init.exe" ]; then
+            echo "ERROR: rustup-init still present after rm."
+            ls -la "$HOME/.cargo/bin/" || true
+            exit 1
+          fi
+          echo "rustup-init absent from \$HOME/.cargo/bin (good)."
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  # #1952: the macOS test run is split three ways. The run is CPU-bound
+  # (the sum of test times divided by the runner's 3 cores: about 12 of the
+  # lane's 24-28 minutes), and macOS is the lane every PR waits for. Each
+  # part builds the tests and runs a third of them, chosen by nextest's
+  # stable hash of the test name; the org's plan allows 50 concurrent macOS
+  # jobs. `ci-ok` needs the matrix job, so any failing part fails it.
+  lint-and-test-macos:
+    name: Test (macos-latest, part ${{ matrix.part }}/3)
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     # #1950: a backstop for a step that hangs, not a target; slowest of 15 green runs (2026-12-11): 38 min.
     timeout-minutes: 75
     # #1957: no `dsymutil` on CI. `.cargo/config.toml` packs macOS debug info
@@ -524,12 +613,9 @@ jobs:
       # No eBPF / nightly / bpf-linker / sbomqs steps here — those are
       # all Linux-only. Cargo's target-metadata exclusion skips
       # `waybill-ebpf` automatically on non-Linux, and `sbomqs_parity`
-      # tests skip cleanly when sbomqs isn't on $PATH. The macOS job
-      # exists to enforce the maintainer's local-dev experience: zero
-      # warnings on Apple Silicon, all user-space tests pass.
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
-
+      # tests skip cleanly when sbomqs isn't on $PATH. The macOS jobs
+      # exist to enforce the maintainer's local-dev experience: zero
+      # warnings on Apple Silicon (lint-macos), all user-space tests pass.
       # Spec 1658 (#1718): tests run under cargo-nextest, which runs test
       # binaries in parallel. A prebuilt, checksum-verified binary; the action
       # is SHA-pinned and the tool version pinned.
@@ -539,9 +625,12 @@ jobs:
           tool: cargo-nextest@0.9.152
 
       - name: Tests
-        run: cargo nextest run --workspace --no-fail-fast --color never
+        env:
+          PART: ${{ matrix.part }}
+        run: cargo nextest run --workspace --no-fail-fast --color never --partition "hash:${PART}/3"
 
       - name: Doctests
+        if: matrix.part == 1
         run: cargo test --workspace --doc
 
   # Milestone 100 — Windows-host build + test lane. Validates that the
@@ -952,6 +1041,7 @@ jobs:
     needs:
       - changes
       - lint-and-test
+      - lint-macos
       - lint-and-test-macos
       - lint-and-test-windows
       - lint-and-test-keyless-sbom
@@ -995,6 +1085,7 @@ jobs:
     needs:
       - changes
       - lint-and-test
+      - lint-macos
       - lint-and-test-macos
       - lint-and-test-windows
       - lint-and-test-keyless-sbom
