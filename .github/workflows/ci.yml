@@ -562,7 +562,7 @@ jobs:
       # binaries in parallel. A prebuilt, checksum-verified binary; the action
       # is SHA-pinned and the tool version pinned.
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-nextest@0.9.152
 
@@ -761,7 +761,7 @@ jobs:
       # binaries in parallel. A prebuilt, checksum-verified binary; the action
       # is SHA-pinned and the tool version pinned.
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-nextest@0.9.152
 
@@ -894,7 +894,7 @@ jobs:
       # binaries in parallel. A prebuilt, checksum-verified binary; the action
       # is SHA-pinned and the tool version pinned.
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-nextest@0.9.152
 
@@ -1039,7 +1039,7 @@ jobs:
       # but release_gates.rs runs nextest on a scratch crate, so it needs it. A prebuilt, checksum-verified binary; the action
       # is SHA-pinned and the tool version pinned.
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-nextest@0.9.152
 
