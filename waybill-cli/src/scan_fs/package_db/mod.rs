@@ -12,6 +12,20 @@
 
 pub mod alpm;
 mod entry_passes;
+
+/// Spec 1720: the entry list's pass ids, for the test that ids are unique
+/// across every place's list (C255 names a pass by id alone).
+#[cfg(test)]
+pub(crate) fn entry_pass_ids() -> Vec<&'static str> {
+    use crate::scan_fs::catalog::passes::Step;
+    entry_passes::ENTRY_PASSES
+        .iter()
+        .filter_map(|s| match s {
+            Step::Pass(p) => Some(p.id().as_str()),
+            Step::Point(_) => None,
+        })
+        .collect()
+}
 pub mod apk;
 pub mod bazel;
 pub mod brew;

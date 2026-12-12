@@ -1,0 +1,1547 @@
+//! Spec 1720 (#1483 item 5, part 3b-1): the scan command's passes before the
+//! closure join, as declared passes at `Place::Command`.
+//!
+//! The list ends at `FixedPoint::ClosureJoin`; the join itself stays inline
+//! in `execute` until spec 1721, between this list and part 3a's
+//! (`command_passes`). Each pass runs the step `execute` ran by name at the
+//! base commit (`9620aa56`), unchanged, with its log lines' text, payload,
+//! condition and target (`waybill::cli::scan_cmd`).
+//!
+//! - **Four passes are async** (clarification 1): the deps.dev and
+//!   ClearlyDefined enrichments, which await requests they spawn
+//!   (`specs/1720-pre-join-pass-hooks/measurements/awaits.md`). Each declares
+//!   the switches that change what it does (FR-003a).
+//! - **Five can end the scan** (clarification 3), with the error the step
+//!   returned before it was a pass, cause chain included
+//!   (`PassError::fatal_from`): `pkg-alias`, `bind-to-source`,
+//!   `user-metadata`, `supplement`, `nix-eval-config`.
+//! - **Two write thread-local guards** into the state (`supplement`,
+//!   `reader-root-anchors`); `execute` holds them until it returns (FR-006).
+//!
+//! None is `may_fail`, and none declares a cataloger input: the passes that
+//! read the closure read take it as a starting resource, as part 3a's do.
+
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use anyhow::Context;
+use waybill_common::resolution::{Relationship, ResolvedComponent};
+
+use super::command_passes::{ClosureConfig, RootConfig};
+use super::scan_cmd::{
+    apply_tier_filter, attach_bindings_to_components, build_pkg_alias_map, image_auto_identifier,
+    log_unused_pkg_aliases, scan_created_timestamp, warn_if_root_heuristic_outranked, EnrichConfig, TierMode,
+};
+use crate::enrich::clearly_defined_source::{enrich_components as cd_enrich_components, ClearlyDefinedSource};
+use crate::enrich::deps_dev_client::DepsDevClient;
+use crate::enrich::depsdev_source::{enrich_components, DepsDevSource, EnrichmentPass, LinkMappingSkips};
+use crate::generate::project_discovery::{ProjectDiscoveryDrop, ProjectDiscoveryMode};
+use crate::generate::root_selector::ScanTargetKind;
+use crate::scan_fs;
+use crate::scan_fs::catalog::failures::CatalogFailure;
+use crate::scan_fs::catalog::passes::{
+    Anchor, FixedPoint, Pass, PassError, PassFuture, PassId, PassState, Place, Resource, Step,
+};
+use crate::scan_fs::package_db::exclude_path::ExclusionSet;
+use crate::scan_fs::package_db::maven::ScanTargetCoord;
+use crate::scan_fs::package_db::nix::closure::ClassifiedClosure;
+use crate::scan_fs::package_db::nix::eval::reason::DegradationReason;
+
+/// What the enrichment passes are built from: the enabled sources, the
+/// deps.dev client and source (built before the list, as before, and taken
+/// back after it), and how the ClearlyDefined source is built, which pass 4
+/// does only when that source is enabled.
+pub(crate) struct EnrichmentInputs {
+    pub(crate) cfg: EnrichConfig,
+    pub(crate) deps_dev_client: DepsDevClient,
+    pub(crate) deps_dev_source: DepsDevSource,
+    pub(crate) include_declared: bool,
+    /// `ClearlyDefinedSource::new` in production; a test points it at a mock.
+    pub(crate) clearly_defined: fn(bool) -> ClearlyDefinedSource,
+}
+
+/// `--bind-to-source`, and whether `--image` was given (binding annotates
+/// image scans only).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct BindConfig {
+    pub(crate) source: Option<PathBuf>,
+    pub(crate) image_scan: bool,
+}
+
+/// What the identifiers pass reads besides the image and the root.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct IdentifierInputs {
+    pub(crate) image: Option<PathBuf>,
+    pub(crate) registry_digest: Option<String>,
+    pub(crate) keep_credentials: bool,
+    /// `assemble_manual_identifiers`: pure, so computed before the list.
+    pub(crate) manual: Vec<waybill::binding::identifiers::Identifier>,
+}
+
+/// The user-metadata flags.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct MetadataInputs {
+    pub(crate) metadata_file: Option<PathBuf>,
+    pub(crate) creator: Vec<String>,
+    pub(crate) annotator: Vec<String>,
+    pub(crate) annotation_comment: Vec<String>,
+    pub(crate) metadata_comment: Option<String>,
+    pub(crate) scan_target_name: Option<String>,
+}
+
+/// `--nix-allow-ifd`, `--nix-eval`, `--nix-eval-system`,
+/// `--nix-eval-timeout-secs`, and the policy they make.
+#[derive(Clone, Debug)]
+pub(crate) struct NixEvalFlags {
+    pub(crate) allow_ifd: bool,
+    pub(crate) eval: bool,
+    pub(crate) system: Option<String>,
+    pub(crate) timeout_secs: Option<u64>,
+    pub(crate) ifd_policy: scan_fs::package_db::nix::eval::preflight::IfdPolicy,
+}
+
+/// The nixpkgs-haskell flags.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct NixpkgsConfig {
+    pub(crate) timeout_secs: u64,
+    pub(crate) disabled: bool,
+    pub(crate) closure_disabled: bool,
+}
+
+/// The scan command's state before the closure join. `execute` moves its
+/// values in, runs the list, and takes them back (data-model).
+pub(crate) struct PreJoinState {
+    // Filled before the list (START).
+    pub(crate) components: Vec<ResolvedComponent>,
+    pub(crate) relationships: Vec<Relationship>,
+    pub(crate) failures: Vec<CatalogFailure>,
+    pub(crate) root_path: PathBuf,
+    pub(crate) scan_mode: scan_fs::ScanMode,
+    pub(crate) scan_target_coord: Option<ScanTargetCoord>,
+    pub(crate) target_name: String,
+    pub(crate) scan_target_kind: ScanTargetKind,
+    pub(crate) root_config: RootConfig,
+    pub(crate) closure: ClosureConfig,
+    pub(crate) offline: bool,
+    pub(crate) enrichment: EnrichmentInputs,
+    pub(crate) tier: TierMode,
+    pub(crate) alias_flags: Vec<waybill::binding::alias::PurlAlias>,
+    pub(crate) bind: BindConfig,
+    pub(crate) identifier_inputs: IdentifierInputs,
+    /// Owns the image's extracted rootfs; taken back after the list and held
+    /// until `execute` returns (research R4).
+    pub(crate) extracted_image: Option<scan_fs::docker_image::ExtractedImage>,
+    pub(crate) metadata_inputs: MetadataInputs,
+    pub(crate) supplement_path: Option<PathBuf>,
+    pub(crate) declared_root_anchors: Vec<String>,
+    pub(crate) non_runtime_declared_anchors: Vec<String>,
+    pub(crate) project_discovery: ProjectDiscoveryMode,
+    pub(crate) haskell_parse_summary: Option<scan_fs::package_db::haskell::HaskellParseSummary>,
+    pub(crate) conclude_licenses: bool,
+    pub(crate) nix_eval_flags: NixEvalFlags,
+    pub(crate) nixpkgs: NixpkgsConfig,
+    pub(crate) exclude_set: ExclusionSet,
+    pub(crate) nix_closure: Option<Result<ClassifiedClosure, DegradationReason>>,
+    pub(crate) closure_system: Option<String>,
+    // Written by the passes.
+    pub(crate) enrichment_degraded: Option<String>,
+    pub(crate) m776_skips: LinkMappingSkips,
+    pub(crate) graph_added: usize,
+    pub(crate) pkg_alias_map: waybill::binding::alias::AliasMap,
+    pub(crate) bind_source: Option<waybill::binding::SourceSbomContext>,
+    pub(crate) identifiers: Vec<waybill::binding::identifiers::Identifier>,
+    pub(crate) user_metadata: Option<waybill::binding::user_metadata::UserMetadata>,
+    pub(crate) supplement_guard: Option<crate::supplement::InstalledSupplementGuard>,
+    pub(crate) reader_anchor_guard: Option<crate::supplement::ReaderAnchorGuard>,
+    pub(crate) anchor_seed_candidates: Vec<String>,
+    pub(crate) submodule_anchors: BTreeSet<String>,
+    pub(crate) project_discovery_mode: Option<ProjectDiscoveryMode>,
+    pub(crate) project_discovery_dropped: Option<ProjectDiscoveryDrop>,
+    pub(crate) nix_eval_config: Option<scan_fs::package_db::nix::eval::TierConfig>,
+    pub(crate) closure_compilers:
+        Option<scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers>,
+    pub(crate) stack_applied: scan_fs::package_db::haskell::stack_compiler::StackApplied,
+    pub(crate) nixpkgs_haskell_summary: Option<scan_fs::package_db::nix::haskell_packages::EnrichmentSummary>,
+}
+
+use Resource::{
+    AliasFlags, AnchorSeedCandidates, BindConfig as BindConfigRes, BindSource, ClosureCompilers as ClosureCompilersRes,
+    ClosureConfig as ClosureConfigRes, ClosureSystem, Components, ConcludeLicenses, Enrichment, EnrichmentOutcome,
+    Exclusions, ExtractedImage, Failures, GraphAdded, HaskellParseSummary, IdentifierInputs as IdentifierInputsRes,
+    Identifiers, MetadataInputs as MetadataInputsRes, NixClosure, NixEvalConfig, NixEvalFlags as NixEvalFlagsRes,
+    NixpkgsConfig as NixpkgsConfigRes, NixpkgsHaskellSummary, Offline, PkgAliasMap, ProjectDiscovery,
+    ProjectDiscoveryConfig, ReaderAnchorGuard, Relationships, Root, RootAnchors, RootConfig as RootConfigRes,
+    ScanMode, ScanTarget, StackApplied, SubmoduleAnchors, SupplementGuard, SupplementPath, TierConfig,
+    UserMetadata,
+};
+
+impl PassState for PreJoinState {
+    const PLACE: Place = Place::Command;
+    const START: &'static [Resource] = &[
+        Components,
+        Relationships,
+        Failures,
+        Root,
+        ScanMode,
+        ScanTarget,
+        RootConfigRes,
+        ClosureConfigRes,
+        Offline,
+        Enrichment,
+        TierConfig,
+        AliasFlags,
+        BindConfigRes,
+        IdentifierInputsRes,
+        ExtractedImage,
+        MetadataInputsRes,
+        SupplementPath,
+        RootAnchors,
+        ProjectDiscoveryConfig,
+        HaskellParseSummary,
+        ConcludeLicenses,
+        NixEvalFlagsRes,
+        NixpkgsConfigRes,
+        Exclusions,
+        NixClosure,
+        ClosureSystem,
+    ];
+    const ASYNC: bool = true;
+    /// No pass is `may_fail` (research R1, `measurements/steps.md`).
+    type Saved = ();
+    fn save(&self, _writes: &[Resource]) -> Self::Saved {}
+    fn restore(&mut self, _saved: Self::Saved) {}
+}
+
+struct Simple {
+    id: &'static str,
+    reads: &'static [Resource],
+    writes: &'static [Resource],
+    after: &'static [Anchor],
+    before: &'static [FixedPoint],
+    run: fn(&mut PreJoinState) -> Result<(), PassError>,
+}
+
+impl Pass<PreJoinState> for Simple {
+    fn id(&self) -> PassId {
+        PassId::new(self.id)
+    }
+    fn reads(&self) -> &'static [Resource] {
+        self.reads
+    }
+    fn writes(&self) -> &'static [Resource] {
+        self.writes
+    }
+    fn after(&self) -> &'static [Anchor] {
+        self.after
+    }
+    fn before(&self) -> &'static [FixedPoint] {
+        self.before
+    }
+    fn run(&self, state: &mut PreJoinState) -> Result<(), PassError> {
+        (self.run)(state)
+    }
+}
+
+/// What a switch does to a network pass (FR-003a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SwitchEffect {
+    /// The pass makes no request and enriches nothing; its existing
+    /// "skipped" INFO line is unchanged. For an opt-in switch
+    /// (`--clearly-defined`), its absence skips the pass.
+    Skips,
+    /// The pass still runs but requests nothing (`--offline`).
+    StopsRequests,
+}
+
+/// One operator switch a network pass declares (FR-003a). Read by the
+/// declaration test, which checks each flag is an option of `sbom scan`.
+#[derive(Clone, Copy, Debug)]
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) struct Switch {
+    pub(crate) flag: &'static str,
+    pub(crate) effect: SwitchEffect,
+}
+
+/// A pass that awaits a service.
+struct Network {
+    id: &'static str,
+    reads: &'static [Resource],
+    writes: &'static [Resource],
+    #[cfg_attr(not(test), allow(dead_code))]
+    switches: &'static [Switch],
+    run: for<'a> fn(&'a mut PreJoinState) -> PassFuture<'a>,
+}
+
+impl Pass<PreJoinState> for Network {
+    fn id(&self) -> PassId {
+        PassId::new(self.id)
+    }
+    fn reads(&self) -> &'static [Resource] {
+        self.reads
+    }
+    fn writes(&self) -> &'static [Resource] {
+        self.writes
+    }
+    fn is_async(&self) -> bool {
+        true
+    }
+    /// Unreachable: `admit` refuses an async pass in a state that is not
+    /// async, and `run_passes_async` calls `run_async`.
+    fn run(&self, _state: &mut PreJoinState) -> Result<(), PassError> {
+        Err(PassError::fatal(format!("{} is async; it runs only through run_passes_async", self.id)))
+    }
+    fn run_async<'a>(&'a self, state: &'a mut PreJoinState) -> PassFuture<'a> {
+        (self.run)(state)
+    }
+}
+
+const OFFLINE_STOPS_REQUESTS: Switch = Switch { flag: "--offline", effect: SwitchEffect::StopsRequests };
+const ENRICH_SOURCES_SKIPS: Switch = Switch { flag: "--enrich-sources", effect: SwitchEffect::Skips };
+
+// ---------------------------------------------------------------------
+// Before enrichment
+// ---------------------------------------------------------------------
+
+/// Spec 1695 (#1851): the lost-reader records are final here (the archive
+/// merge in `scan_fs::scan` is the last step that adds any) and no root has
+/// been selected yet. Mark the main modules that do not contain what the
+/// scan lost; every later root selection reads the mark.
+static MARK_UNCONTAINED: Simple = Simple {
+    id: "pass:mark-uncontained",
+    reads: &[Components, Failures, Root, ScanMode],
+    writes: &[Components],
+    after: &[],
+    before: &[],
+    run: |s| {
+        crate::generate::root_selector::mark_uncontained(&mut s.components, &s.failures, &s.root_path, s.scan_mode);
+        Ok(())
+    },
+};
+
+/// Milestone 127 FR-007. A closure that may resolve defers it: the subject
+/// of a `--nix-closure` scan is decided once the closure resolves (milestone
+/// 1377), and the warning runs there instead. It reads the root selection,
+/// which skips what `mark-uncontained` marked, over the components before
+/// enrichment changes them; it writes nothing.
+static ROOT_HEURISTIC_WARNING: Simple = Simple {
+    id: "pass:root-heuristic-warning",
+    reads: &[Components, ScanTarget, RootConfigRes, ClosureConfigRes, Offline],
+    writes: &[],
+    after: &[],
+    before: &[],
+    run: |s| {
+        if !s.closure.nix_closure || s.offline {
+            warn_if_root_heuristic_outranked(
+                &s.root_config,
+                &s.components,
+                s.scan_target_coord.as_ref(),
+                &s.target_name,
+                s.scan_target_kind,
+            );
+        }
+        Ok(())
+    },
+};
+
+// ---------------------------------------------------------------------
+// Enrichment (async)
+// ---------------------------------------------------------------------
+
+/// deps.dev enrichment runs after the local scan so it only sees the
+/// deduped component set. Components in unsupported ecosystems
+/// (deb/apk/generic) are skipped silently inside the enrichment; offline
+/// mode serves only the disk cache. Failures are warnings, not errors: the
+/// scan still produces a valid SBOM if deps.dev is unreachable.
+static DEPS_DEV_LICENCES: Network = Network {
+    id: "pass:deps-dev-licences",
+    reads: &[Components, Enrichment, Offline],
+    writes: &[Components, EnrichmentOutcome],
+    switches: &[
+        OFFLINE_STOPS_REQUESTS,
+        Switch { flag: "--no-deps-dev", effect: SwitchEffect::Skips },
+        Switch { flag: "--no-deps-dev-license", effect: SwitchEffect::Skips },
+        ENRICH_SOURCES_SKIPS,
+    ],
+    run: deps_dev_licences,
+};
+
+fn deps_dev_licences(s: &mut PreJoinState) -> PassFuture<'_> {
+    Box::pin(async move {
+        if s.enrichment.cfg.deps_dev {
+            let (enriched, skips, degradation, _stats) =
+                enrich_components(&s.enrichment.deps_dev_source, &mut s.components, EnrichmentPass::Initial).await;
+            // Milestone 839 (FR-017a): carried to the emitters so a
+            // degraded run is distinguishable from a clean one by
+            // inspecting the SBOM, not by comparing component counts
+            // against an expectation nobody holds.
+            s.enrichment_degraded = degradation.annotation_value();
+            s.m776_skips = skips;
+            if enriched > 0 {
+                tracing::info!(target: "waybill::cli::scan_cmd", enriched, "deps.dev added licenses to components");
+            }
+        } else if !s.offline {
+            tracing::info!(target: "waybill::cli::scan_cmd", "deps.dev license enrichment skipped (disabled by flags)");
+        }
+        Ok(())
+    })
+}
+
+/// ClearlyDefined enrichment runs after deps.dev and populates each
+/// component's `concluded_licenses` with CD's curated SPDX expression. Off by
+/// default since #930; a no-op under `--offline`. Its source is built here,
+/// only when enabled, as before.
+static CLEARLY_DEFINED: Network = Network {
+    id: "pass:clearly-defined",
+    reads: &[Components, Enrichment, Offline],
+    writes: &[Components],
+    switches: &[
+        OFFLINE_STOPS_REQUESTS,
+        Switch { flag: "--clearly-defined", effect: SwitchEffect::Skips },
+        Switch { flag: "--no-clearly-defined", effect: SwitchEffect::Skips },
+        ENRICH_SOURCES_SKIPS,
+    ],
+    run: clearly_defined,
+};
+
+fn clearly_defined(s: &mut PreJoinState) -> PassFuture<'_> {
+    Box::pin(async move {
+        if s.enrichment.cfg.clearly_defined {
+            let cd_source = (s.enrichment.clearly_defined)(s.offline);
+            let cd_enriched = cd_enrich_components(&cd_source, &mut s.components).await;
+            if cd_enriched > 0 {
+                tracing::info!(
+                    target: "waybill::cli::scan_cmd",
+                    cd_enriched,
+                    "ClearlyDefined added concluded licenses to components"
+                );
+            }
+        } else if !s.offline {
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                "ClearlyDefined enrichment skipped (off by default; pass --clearly-defined to enable)"
+            );
+        }
+        Ok(())
+    })
+}
+
+/// deps.dev transitive dep-graph enrichment fills in edges the local scan
+/// couldn't produce. Writes how many components it added (#877): the
+/// post-graph licence pass exists for them.
+static DEPS_DEV_GRAPH: Network = Network {
+    id: "pass:deps-dev-graph",
+    reads: &[Components, Relationships, Enrichment, Offline],
+    writes: &[Components, Relationships, GraphAdded],
+    switches: &[
+        OFFLINE_STOPS_REQUESTS,
+        Switch { flag: "--no-deps-dev", effect: SwitchEffect::Skips },
+        Switch { flag: "--no-deps-dev-graph", effect: SwitchEffect::Skips },
+        ENRICH_SOURCES_SKIPS,
+    ],
+    run: deps_dev_graph,
+};
+
+fn deps_dev_graph(s: &mut PreJoinState) -> PassFuture<'_> {
+    Box::pin(async move {
+        let pre_graph_count = s.components.len();
+        if s.enrichment.cfg.deps_dev_graph {
+            let new_dep_graph_edges = crate::enrich::deps_dev_graph::enrich_dep_graph(
+                &s.enrichment.deps_dev_client,
+                &mut s.components,
+                s.offline,
+                s.enrichment.include_declared,
+            )
+            .await;
+            if !new_dep_graph_edges.is_empty() {
+                tracing::info!(
+                    target: "waybill::cli::scan_cmd",
+                    count = new_dep_graph_edges.len(),
+                    "deps.dev added transitive dep-graph edges",
+                );
+                s.relationships.extend(new_dep_graph_edges);
+            }
+        } else if !s.offline {
+            tracing::info!(target: "waybill::cli::scan_cmd", "deps.dev dep-graph enrichment skipped (disabled by flags)");
+        }
+        s.graph_added = s.components.len().saturating_sub(pre_graph_count);
+        Ok(())
+    })
+}
+
+/// Cross-source dedup (Fix A): `enrich_dep_graph` pushed
+/// `declared-not-cached` entries after the scan's own dedup, so pass-2's
+/// fold has them only here. Spec 1714: the archive merge can bring one file
+/// PURL from two sub-scans, so the milestone-148 union runs again too.
+static ENRICHED_DEDUP: Simple = Simple {
+    id: "pass:enriched-dedup",
+    reads: &[Components],
+    writes: &[Components],
+    after: &[],
+    before: &[],
+    run: |s| {
+        let pre_fold_count = s.components.len();
+        s.components = crate::resolve::deduplicator::deduplicate(std::mem::take(&mut s.components));
+        crate::resolve::deduplicator::canonicalize_source_files_by_purl(&mut s.components);
+        let folded = pre_fold_count.saturating_sub(s.components.len());
+        if folded > 0 {
+            tracing::info!(target: "waybill::cli::scan_cmd", folded, "folded declared-not-cached entries into on-disk twins",);
+        }
+        Ok(())
+    },
+};
+
+/// Milestone 842 (#842): licence the components the dep-graph pass added,
+/// sharing the initial pass's source and its in-memory cache. Skipped when
+/// the graph added nothing (#877).
+static DEPS_DEV_LICENCES_POST_GRAPH: Network = Network {
+    id: "pass:deps-dev-licences-post-graph",
+    reads: &[Components, Enrichment, GraphAdded, EnrichmentOutcome],
+    writes: &[Components, EnrichmentOutcome],
+    switches: &[
+        OFFLINE_STOPS_REQUESTS,
+        Switch { flag: "--no-deps-dev", effect: SwitchEffect::Skips },
+        Switch { flag: "--no-deps-dev-license", effect: SwitchEffect::Skips },
+        ENRICH_SOURCES_SKIPS,
+    ],
+    run: deps_dev_licences_post_graph,
+};
+
+fn deps_dev_licences_post_graph(s: &mut PreJoinState) -> PassFuture<'_> {
+    Box::pin(async move {
+        if s.enrichment.cfg.deps_dev && s.graph_added > 0 && !s.components.is_empty() {
+            let (second_pass, second_skips, second_degradation, _stats) =
+                enrich_components(&s.enrichment.deps_dev_source, &mut s.components, EnrichmentPass::PostGraph).await;
+            if second_pass > 0 {
+                tracing::info!(
+                    target: "waybill::cli::scan_cmd",
+                    count = second_pass,
+                    "deps.dev licensed components contributed by the dep-graph pass",
+                );
+            }
+            s.m776_skips.unmapped_label += second_skips.unmapped_label;
+            s.m776_skips.malformed_url += second_skips.malformed_url;
+            // Counters live on the source, so this record is cumulative
+            // across both passes rather than describing only the second.
+            if let Some(v) = second_degradation.annotation_value() {
+                s.enrichment_degraded = Some(v);
+            }
+        }
+        Ok(())
+    })
+}
+
+// ---------------------------------------------------------------------
+// After enrichment
+// ---------------------------------------------------------------------
+
+/// Milestone 191 (#560): second-pass reconciliation, post-dedup and
+/// post-enrichment. Rewrites relationship edges.
+static ENRICHED_DESIGN_SOURCE_RECONCILE: Simple = Simple {
+    id: "pass:enriched-design-source-reconcile",
+    reads: &[Components, Relationships],
+    writes: &[Components, Relationships],
+    after: &[],
+    before: &[],
+    run: |s| {
+        s.components = crate::resolve::reconciler::reconcile_design_source_tiers(
+            std::mem::take(&mut s.components),
+            &mut s.relationships,
+        );
+        Ok(())
+    },
+};
+
+/// Milestone 232 (#660): the first `--tier` call. Part 3a's `tier-filter`
+/// applies it again over what the Nix tiers and the file tier add (#1360).
+static EARLY_TIER_FILTER: Simple = Simple {
+    id: "pass:early-tier-filter",
+    reads: &[Components, Relationships, TierConfig],
+    writes: &[Components, Relationships],
+    after: &[],
+    before: &[],
+    run: |s| {
+        apply_tier_filter(&mut s.components, &mut s.relationships, s.tier);
+        Ok(())
+    },
+};
+
+// ---------------------------------------------------------------------
+// Operator input
+// ---------------------------------------------------------------------
+
+/// Milestone 111: the operator's `--pkg-alias` declarations (flags, then
+/// `WAYBILL_PKG_ALIAS`). A conflict ends the scan, after the enrichment
+/// requests, as before (FR-005).
+static PKG_ALIAS: Simple = Simple {
+    id: "pass:pkg-alias",
+    reads: &[AliasFlags, BindConfigRes],
+    writes: &[PkgAliasMap],
+    after: &[Anchor::Pass(PassId::new("pass:deps-dev-licences-post-graph"))],
+    before: &[],
+    run: |s| {
+        s.pkg_alias_map = build_pkg_alias_map(&s.alias_flags).map_err(PassError::fatal_from)?;
+        // FR-010: warn when `--pkg-alias` was supplied without
+        // `--bind-to-source`. The alias has no effect (binding is the only
+        // consumer); the warning makes the no-op explicit.
+        if !s.pkg_alias_map.is_empty() && s.bind.source.is_none() {
+            tracing::warn!(
+                target: "waybill::cli::scan_cmd",
+                count = s.pkg_alias_map.len(),
+                "--pkg-alias declared but --bind-to-source was not supplied; \
+                 the aliases have no effect on this scan and will not appear \
+                 in the emitted SBOM. Add --bind-to-source <SOURCE_SBOM> to \
+                 enable cross-tier binding (milestone 072)."
+            );
+        }
+        Ok(())
+    },
+};
+
+/// Milestone 072: `--bind-to-source`. Failure to load the source SBOM ends
+/// the scan with its cause chain (FR-011 of milestone 072; FR-005).
+static BIND_TO_SOURCE: Simple = Simple {
+    id: "pass:bind-to-source",
+    reads: &[Components, PkgAliasMap, BindConfigRes],
+    writes: &[Components, BindSource],
+    after: &[],
+    before: &[],
+    run: |s| {
+        let Some(source_sbom_path) = s.bind.source.clone() else { return Ok(()) };
+        let ctx = waybill::binding::SourceSbomContext::load(&source_sbom_path)
+            .with_context(|| format!("failed to load --bind-to-source SBOM at {}", source_sbom_path.display()))
+            .map_err(PassError::fatal_from)?;
+        tracing::info!(
+            target: "waybill::cli::scan_cmd",
+            source_sbom = %source_sbom_path.display(),
+            source_purls = ctx.source_purls.len(),
+            sha256 = %ctx.source_doc_id.sha256,
+            "loaded --bind-to-source SBOM"
+        );
+        // Per the contract: only emit on non-source-tier SBOMs (i.e., this
+        // scan must be `build` or `deployed`). For `--image` scans the tier
+        // is `deployed`; for `--path` it's typically `source` and we should
+        // NOT emit.
+        if s.bind.image_scan {
+            let consumed = attach_bindings_to_components(&mut s.components, &ctx, &s.pkg_alias_map);
+            log_unused_pkg_aliases(&s.pkg_alias_map, &consumed);
+        } else {
+            tracing::warn!(
+                target: "waybill::cli::scan_cmd",
+                "--bind-to-source supplied with --path; binding annotations only \
+                 emit on image-tier (--image) scans per milestone 072. \
+                 Source-tier components stay unmodified."
+            );
+        }
+        s.bind_source = Some(ctx);
+        Ok(())
+    },
+};
+
+/// Milestone 073: identifiers. Auto-detected `repo:` on `--path` scans (a
+/// `git` subprocess, so it stays here), auto-detected `image:` on `--image`
+/// scans, then the manual ones; manual wins on `(scheme, value)`.
+static IDENTIFIERS: Simple = Simple {
+    id: "pass:identifiers",
+    reads: &[IdentifierInputsRes, ExtractedImage, Root],
+    writes: &[Identifiers],
+    after: &[],
+    before: &[],
+    run: |s| {
+        let auto_detected_id: Option<waybill::binding::identifiers::Identifier> =
+            if s.identifier_inputs.image.is_some() {
+                image_auto_identifier(
+                    s.extracted_image.as_ref(),
+                    s.identifier_inputs.image.as_deref(),
+                    s.identifier_inputs.registry_digest.as_deref(),
+                )
+            } else {
+                // Milestone 075 — `keep_credentials` controls userinfo
+                // sanitization (default: strip for security).
+                waybill::binding::identifiers::auto_detect::auto_detect_repo_identifier(
+                    &s.root_path,
+                    s.identifier_inputs.keep_credentials,
+                )
+            };
+        s.identifiers = waybill::binding::identifiers::resolve_identifiers(
+            auto_detected_id.into_iter().collect(),
+            &s.identifier_inputs.manual,
+        );
+        Ok(())
+    },
+};
+
+/// Milestone 080: user-supplied SBOM metadata. The strict-interleaving check
+/// runs on the raw argv first, so the operator gets a pairing diagnostic
+/// rather than a count mismatch. Each failure ends the scan, after a bad
+/// source SBOM would have (FR-005).
+static USER_METADATA: Simple = Simple {
+    id: "pass:user-metadata",
+    reads: &[MetadataInputsRes, RootConfigRes],
+    writes: &[UserMetadata],
+    after: &[Anchor::Pass(PassId::new("pass:bind-to-source"))],
+    before: &[],
+    run: |s| {
+        let argv: Vec<String> = std::env::args().collect();
+        if let Err(diag) = waybill::binding::user_metadata::validate_annotator_pair_interleaving(&argv) {
+            return Err(PassError::fatal_from(anyhow::anyhow!(diag)));
+        }
+        let metadata_file = match s.metadata_inputs.metadata_file.as_deref() {
+            Some(p) => Some(
+                waybill::binding::user_metadata::load_metadata_file(p)
+                    .map_err(|e| PassError::fatal_from(anyhow::anyhow!(e)))?,
+            ),
+            None => None,
+        };
+        let user_metadata = waybill::binding::user_metadata::merge_file_and_flags(
+            metadata_file,
+            s.metadata_inputs.creator.clone(),
+            s.metadata_inputs.annotator.clone(),
+            s.metadata_inputs.annotation_comment.clone(),
+            s.metadata_inputs.metadata_comment.clone(),
+            s.metadata_inputs.scan_target_name.clone(),
+            scan_created_timestamp(),
+        )
+        .map_err(|e| PassError::fatal_from(anyhow::anyhow!(e)))?;
+        // Stderr warning on the multi-Organization edge case for CDX
+        // (research §1: CDX `metadata.manufacturer` is single-valued; 2nd+
+        // Organization creators route to bom.annotations[]).
+        let org_count = user_metadata
+            .creators
+            .iter()
+            .filter(|c| matches!(c.kind, waybill::binding::user_metadata::CreatorKind::Organization))
+            .count();
+        if org_count > 1 {
+            eprintln!(
+                "warning: {} `--creator \"Organization: ...\"` entries supplied; \
+                 CDX 1.6 permits exactly one `metadata.manufacturer` so the \
+                 first Organization creator populates that slot and the rest \
+                 are routed to `bom.annotations[]`.",
+                org_count
+            );
+        }
+        if user_metadata.scan_target_name.is_some() && s.root_config.root_name.is_some() {
+            eprintln!(
+                "warning: --root-name overrides --scan-target-name for CDX \
+                 metadata.component.name; SPDX 2.3 / SPDX 3 honor both \
+                 independently."
+            );
+        }
+        s.user_metadata = Some(user_metadata);
+        Ok(())
+    },
+};
+
+/// Milestone 119 (#326): `--supplement-cdx`, merged into the scanner's
+/// stream so every format builder sees the same combined view. Its
+/// provenance and services go on the supplement module's thread-local; the
+/// guard is written to the state and held by `execute` until emission ends
+/// (FR-006). Load and merge failures end the scan with their cause chains,
+/// after a bad metadata input would have (FR-005).
+static SUPPLEMENT: Simple = Simple {
+    id: "pass:supplement",
+    reads: &[Components, Relationships, SupplementPath],
+    writes: &[Components, Relationships, SupplementGuard],
+    after: &[Anchor::Pass(PassId::new("pass:user-metadata"))],
+    before: &[],
+    run: |s| {
+        let Some(path) = s.supplement_path.clone() else { return Ok(()) };
+        let supp = crate::supplement::load(&path)
+            .with_context(|| format!("loading supplement file `{}` (see --supplement-cdx)", path.display()))
+            .map_err(PassError::fatal_from)?;
+        let outcome = crate::supplement::merge(
+            std::mem::take(&mut s.components),
+            std::mem::take(&mut s.relationships),
+            supp,
+        )
+        .with_context(|| format!("merging supplement file `{}` into scanner output", path.display()))
+        .map_err(PassError::fatal_from)?;
+        s.components = outcome.components;
+        s.relationships = outcome.dependencies;
+        s.supplement_guard =
+            Some(crate::supplement::install(outcome.supplement_provenance, outcome.services, outcome.root_anchors));
+        Ok(())
+    },
+};
+
+/// Spec 1530 (#1515) FR-010, research R5: every top-level git submodule is a
+/// dependency of the document root. "Top-level" = no other submodule
+/// component depends on it. Spec 1537 (#1566) adds the requirements declared
+/// at the scan root; spec 1642 the seed candidates. The anchors go on a
+/// thread-local; the guard is held by `execute` until emission ends.
+static READER_ROOT_ANCHORS: Simple = Simple {
+    id: "pass:reader-root-anchors",
+    reads: &[Components, Relationships, RootAnchors],
+    writes: &[ReaderAnchorGuard, AnchorSeedCandidates, SubmoduleAnchors],
+    after: &[],
+    before: &[],
+    run: |s| {
+        // A submodule merged into another reader's component of the same
+        // PURL (FR-009) keeps that reader's C55, so it is recognised by C57
+        // (`waybill:build-reference`), which only the git-submodule reader
+        // emits.
+        let is_submodule = |c: &ResolvedComponent| {
+            c.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())
+                == Some(crate::scan_fs::package_db::git_submodule::SOURCE_MECHANISM)
+                || c.extra_annotations.contains_key("waybill:build-reference")
+        };
+        let submodules: BTreeSet<&str> =
+            s.components.iter().filter(|c| is_submodule(c)).map(|c| c.purl.as_str()).collect();
+        let nested: BTreeSet<&str> = s
+            .relationships
+            .iter()
+            .filter(|r| {
+                r.relationship_type == waybill_common::resolution::RelationshipType::DependsOn
+                    && submodules.contains(r.from.as_str())
+            })
+            .map(|r| r.to.as_str())
+            .collect();
+        let mut anchors: Vec<String> =
+            submodules.iter().filter(|p| !nested.contains(*p)).map(|p| p.to_string()).collect();
+        let submodule_anchors: BTreeSet<String> = anchors.iter().cloned().collect();
+        anchors.extend(s.declared_root_anchors.iter().cloned());
+        anchors.sort();
+        anchors.dedup();
+        // Spec 1642 (research R5): an anchor may protect what it anchors
+        // from transitive non-runtime scope, unless only non-runtime
+        // requirements files declare it.
+        let non_runtime: BTreeSet<&str> = s.non_runtime_declared_anchors.iter().map(String::as_str).collect();
+        let seed_candidates: Vec<String> =
+            anchors.iter().filter(|a| !non_runtime.contains(a.as_str())).cloned().collect();
+        s.reader_anchor_guard =
+            (!anchors.is_empty()).then(|| crate::supplement::install_reader_root_anchors(anchors));
+        s.anchor_seed_candidates = seed_candidates;
+        s.submodule_anchors = submodule_anchors;
+        Ok(())
+    },
+};
+
+/// Milestone 133 US2.2 (FR-013): `waybill:layer-digest` on every component
+/// whose first source path the OCI layer extractor recorded. A no-op for
+/// non-image scans.
+static LAYER_DIGEST: Simple = Simple {
+    id: "pass:layer-digest",
+    reads: &[Components, ExtractedImage],
+    writes: &[Components],
+    after: &[],
+    before: &[],
+    run: |s| {
+        scan_fs::tag_components_with_layer_digest(
+            &mut s.components,
+            s.extracted_image.as_ref().map(|e| &e.layer_path_map),
+        );
+        Ok(())
+    },
+};
+
+/// Milestone 176 (US1 / FR-001): `waybill:workspace-member` on every
+/// component whose source paths yield a workspace root, from the
+/// canonicalized scan root.
+static WORKSPACE_MEMBER: Simple = Simple {
+    id: "pass:workspace-member",
+    reads: &[Components, Root, ScanMode],
+    writes: &[Components],
+    after: &[],
+    before: &[],
+    run: |s| {
+        let canonical_root = std::fs::canonicalize(&s.root_path).unwrap_or_else(|_| s.root_path.clone());
+        scan_fs::tag_components_with_workspace_member(&mut s.components, &canonical_root, s.scan_mode);
+        Ok(())
+    },
+};
+
+/// Milestone 220: the post-discovery scope filter, after the
+/// workspace-member tags it reads. A zero-op under `All`. Under
+/// `RootOnly`/`Strict` it drops out-of-scope main modules and what only they
+/// reach; with no root-level manifest it WARNs and keeps everything (FR-008).
+/// Spec 1652: C200 records which manifests belong to a dropped package.
+static PROJECT_DISCOVERY: Simple = Simple {
+    id: "pass:project-discovery",
+    reads: &[Components, Relationships, Root, ProjectDiscoveryConfig, HaskellParseSummary],
+    writes: &[Components, Relationships, ProjectDiscovery, HaskellParseSummary],
+    after: &[],
+    before: &[],
+    run: |s| {
+        let mode = s.project_discovery;
+        let dropped_manifest_candidates: Vec<PathBuf> = if mode == ProjectDiscoveryMode::All {
+            Vec::new()
+        } else {
+            let canonical_root = std::fs::canonicalize(&s.root_path).unwrap_or_else(|_| s.root_path.clone());
+            let comps_owned = std::mem::take(&mut s.components);
+            let rels_owned = std::mem::take(&mut s.relationships);
+            let (out_c, out_r, report) = crate::generate::project_discovery::filter::apply_scope_filter(
+                comps_owned,
+                rels_owned,
+                mode,
+                &canonical_root,
+                // Spec 1652 (FR-003): a root `cabal.project` / `stack.yaml`
+                // `packages:` list, as directories.
+                s.haskell_parse_summary.as_ref().map(|h| h.root_declared_member_dirs.as_slice()).unwrap_or(&[]),
+            );
+            if report.root_main_modules == 0 {
+                // FR-008 fallback: `out_c`/`out_r` are the full-scope slices,
+                // returned untouched when nothing is in scope (#1045).
+                tracing::warn!(
+                    target: "waybill::cli::scan_cmd",
+                    mode = %mode,
+                    components = out_c.len(),
+                    "scan: project-discovery=<mode> found zero root-level manifests; falling back to full-scope emission",
+                );
+                s.components = out_c;
+                s.relationships = out_r;
+                Vec::new()
+            } else {
+                tracing::info!(
+                    target: "waybill::cli::scan_cmd",
+                    mode = %report.mode,
+                    root_main_modules = report.root_main_modules,
+                    workspace_members_followed = report.workspace_members_followed,
+                    nested_projects_ignored = report.nested_projects_ignored,
+                    "scan: project-discovery mode complete",
+                );
+                s.components = out_c;
+                s.relationships = out_r;
+                // Spec 1652 (FR-006): each dropped main module's manifest,
+                // relative to the scan root (spec 1667, research R4).
+                s.project_discovery_mode = Some(mode);
+                s.project_discovery_dropped = ProjectDiscoveryDrop::from_report(&report);
+                report.dropped_evidence_paths.iter().map(PathBuf::from).collect()
+            }
+        };
+        if let Some(summary) = s.haskell_parse_summary.as_mut() {
+            summary.amend_scope_dropped(&dropped_manifest_candidates);
+        }
+        Ok(())
+    },
+};
+
+/// Issue #363: operator-asserted license-concluded promotion, after every
+/// external enricher so the empty-concluded check sees what they could not
+/// fill.
+static CONCLUDE_LICENSES: Simple = Simple {
+    id: "pass:conclude-licenses",
+    reads: &[Components, ConcludeLicenses],
+    writes: &[Components],
+    after: &[],
+    before: &[],
+    run: |s| {
+        if s.conclude_licenses {
+            let promoted = scan_fs::apply_operator_asserted_conclusions(&mut s.components);
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                promoted_components = promoted,
+                "operator-asserted license-concluded promotion (per --conclude-licenses): \
+                 you assert the declared licenses have been reviewed."
+            );
+        }
+        Ok(())
+    },
+};
+
+// ---------------------------------------------------------------------
+// The Nix and Haskell passes, which precede the closure join
+// ---------------------------------------------------------------------
+
+/// Milestone 1283 and 1034: the import-from-derivation note under
+/// `--offline`, and the `--nix-eval` configuration. An unparseable
+/// `--nix-eval-system` ends the scan, after a bad supplement would have.
+static NIX_EVAL_CONFIG: Simple = Simple {
+    id: "pass:nix-eval-config",
+    reads: &[NixEvalFlagsRes, Offline],
+    writes: &[NixEvalConfig],
+    after: &[Anchor::Pass(PassId::new("pass:supplement"))],
+    before: &[FixedPoint::ClosureJoin],
+    run: |s| {
+        if s.nix_eval_flags.allow_ifd && s.offline {
+            // Contract cli-nix-allow-ifd: accepted, but no tier runs offline.
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                "--nix-allow-ifd had no effect: --offline admits no Nix tier, so nothing was evaluated"
+            );
+        }
+        s.nix_eval_config = if s.nix_eval_flags.eval {
+            use scan_fs::package_db::nix::eval::TierConfig;
+            let system = match s.nix_eval_flags.system.as_deref() {
+                Some(sys) => Some(
+                    sys.parse()
+                        .map_err(|e| PassError::fatal_from(anyhow::anyhow!("--nix-eval-system: {e}")))?,
+                ),
+                None => None,
+            };
+            Some(TierConfig::from_flags(system, s.nix_eval_flags.timeout_secs, s.nix_eval_flags.ifd_policy))
+        } else {
+            None
+        };
+        Ok(())
+    },
+};
+
+/// Milestone 966 (#966): which GHC built what, read from the closure before
+/// the Haskell enrichment so it classifies with the exact compiler.
+static CLOSURE_COMPILERS: Simple = Simple {
+    id: "pass:closure-compilers",
+    reads: &[NixClosure, ClosureSystem],
+    writes: &[ClosureCompilersRes],
+    after: &[],
+    before: &[FixedPoint::ClosureJoin],
+    run: |s| {
+        s.closure_compilers = match &s.nix_closure {
+            Some(Ok(c)) => {
+                let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
+                    c,
+                    s.closure_system.as_deref().unwrap_or_default(),
+                );
+                tracing::info!(
+                    target: "waybill::cli::scan_cmd",
+                    project = cc.project.as_ref().map(|g| g.label.as_str()).unwrap_or("none"),
+                    compilers = cc.seen.len(),
+                    system = %cc.system,
+                    "nix-closure: GHC compilers identified"
+                );
+                Some(cc)
+            }
+            _ => None,
+        };
+        Ok(())
+    },
+};
+
+/// Spec 1678 (#1790): the Stack source of the project compiler, ahead of the
+/// nixpkgs pass so a Stack-versioned boot library is no longer enrichable
+/// there (FR-002). Not under a closure that resolved (FR-010).
+static STACK_COMPILER: Simple = Simple {
+    id: "pass:stack-compiler",
+    reads: &[Components, Relationships, NixClosure, Root, Exclusions, NixpkgsConfigRes, Offline],
+    writes: &[Components, Relationships, StackApplied],
+    after: &[],
+    before: &[FixedPoint::ClosureJoin],
+    run: |s| {
+        s.stack_applied = if matches!(s.nix_closure, Some(Ok(_))) {
+            scan_fs::package_db::haskell::stack_compiler::StackApplied::default()
+        } else {
+            use scan_fs::package_db::haskell::{stack_compiler, stack_projects};
+            let projects = stack_projects(&s.root_path, &s.exclude_set);
+            let mut renames: Vec<(String, String)> = Vec::new();
+            let applied = stack_compiler::apply(
+                &mut s.components,
+                &s.root_path,
+                &projects,
+                &stack_compiler::HttpSnapshotSource::new(s.nixpkgs.timeout_secs),
+                s.offline,
+                &mut renames,
+            );
+            let rewritten =
+                scan_fs::package_db::nix::haskell_packages::apply_renames(&renames, &mut s.relationships);
+            if rewritten > 0 {
+                tracing::info!(
+                    target: "waybill::cli::scan_cmd",
+                    renamed_components = renames.len(),
+                    rewritten_endpoints = rewritten,
+                    "stack-compiler: rewrote dependency-edge endpoints after version assignment"
+                );
+            }
+            applied
+        };
+        Ok(())
+    },
+};
+
+/// Milestone 926 (#947): Haskell dependency versions through the nixpkgs
+/// revision pinned in `flake.lock`. Synchronous, but it blocks: HTTP, and
+/// `nix` under `--nix-eval`. It gates itself (SC-009).
+static NIXPKGS_HASKELL: Simple = Simple {
+    id: "pass:nixpkgs-haskell",
+    reads: &[Components, Root, Exclusions, NixpkgsConfigRes, NixEvalConfig, ClosureCompilersRes, Offline],
+    writes: &[Components, NixpkgsHaskellSummary],
+    after: &[],
+    before: &[FixedPoint::ClosureJoin],
+    run: |s| {
+        use scan_fs::package_db::nix::haskell_packages as nhp;
+        let source = nhp::fetch::HttpSource::new(s.nixpkgs.timeout_secs);
+        s.nixpkgs_haskell_summary = nhp::enrich(
+            &s.root_path,
+            &mut s.components,
+            nhp::ResolveOptions {
+                offline: s.offline,
+                disabled: s.nixpkgs.disabled,
+                closure_disabled: s.nixpkgs.closure_disabled,
+                // Milestone 1034 (#971 part A). `None` unless the operator
+                // opted in, and `None` starts no `nix` process.
+                nix_eval: s.nix_eval_config.clone(),
+                compilers: s.closure_compilers.clone(),
+                // Spec 1675 (#1763): the repository's overlay pins, read only
+                // when the pass can run at all.
+                overlay_pins: (!s.nixpkgs.disabled && s.root_path.join("flake.lock").is_file()).then(|| {
+                    let files = scan_fs::package_db::haskell::discover_nix_files(&s.root_path, &s.exclude_set);
+                    nhp::overlay_pins::read(&s.root_path, &files)
+                }),
+            },
+            &source,
+        );
+        Ok(())
+    },
+};
+
+/// #980, #962 / milestone 985, milestone 1273: what the nixpkgs-haskell pass
+/// assigned, applied to the edges. Endpoint renames first (a version
+/// changes a PURL, and edges key on PURLs); then the closure's edges, built
+/// from final identities; then the optional-mark report and the summary.
+static NIXPKGS_HASKELL_EDGES: Simple = Simple {
+    id: "pass:nixpkgs-haskell-edges",
+    reads: &[Components, Relationships, NixpkgsHaskellSummary],
+    writes: &[Relationships],
+    after: &[],
+    before: &[FixedPoint::ClosureJoin],
+    run: nixpkgs_haskell_edges,
+};
+
+fn nixpkgs_haskell_edges(state: &mut PreJoinState) -> Result<(), PassError> {
+    let PreJoinState { components, relationships, nixpkgs_haskell_summary, .. } = state;
+    if let Some(s) = &nixpkgs_haskell_summary {
+        let rewritten = scan_fs::package_db::nix::haskell_packages::apply_renames(&s.renames, relationships);
+        if rewritten > 0 {
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                renamed_components = s.renames.len(),
+                rewritten_endpoints = rewritten,
+                "nixpkgs-haskell: rewrote dependency-edge endpoints after version assignment"
+            );
+        }
+    }
+
+    if let Some(s) = &nixpkgs_haskell_summary {
+        if !s.closure_edges.is_empty() {
+            let purl_of: std::collections::HashMap<&str, &str> = components
+                .iter()
+                .filter(|c| c.purl.as_str().starts_with("pkg:hackage/"))
+                .map(|c| (c.name.as_str(), c.purl.as_str()))
+                .collect();
+            // Dedupe against edges that already exist: SPDX would carry one
+            // extra relationship row per duplicate (measured: 225 on the
+            // corpus Haskell target).
+            let mut present: std::collections::HashSet<(String, String)> = relationships
+                .iter()
+                .filter(|r| r.relationship_type == waybill_common::resolution::RelationshipType::DependsOn)
+                .map(|r| (r.from.clone(), r.to.clone()))
+                .collect();
+            let mut added = 0usize;
+            let mut duplicate = 0usize;
+            let mut skipped: Vec<String> = Vec::new();
+            for e in &s.closure_edges {
+                // Invariant I2: an edge only when both endpoints name a
+                // component present in the document.
+                let (Some(from), Some(to)) = (purl_of.get(e.from.as_str()), purl_of.get(e.to.as_str())) else {
+                    skipped.push(format!("{} -> {}", e.from, e.to));
+                    continue;
+                };
+                if !present.insert(((*from).to_string(), (*to).to_string())) {
+                    duplicate += 1;
+                    continue;
+                }
+                relationships.push(waybill_common::resolution::Relationship {
+                    from: (*from).to_string(),
+                    to: (*to).to_string(),
+                    relationship_type: waybill_common::resolution::RelationshipType::DependsOn,
+                    // Principle X: the edge says where it came from.
+                    provenance: waybill_common::resolution::EnrichmentProvenance {
+                        source: "nixpkgs".to_string(),
+                        data_type: "haskell-runtime-closure".to_string(),
+                    },
+                });
+                added += 1;
+            }
+            if !skipped.is_empty() {
+                // The edges are named (#1764).
+                tracing::warn!(
+                    target: "waybill::cli::scan_cmd",
+                    skipped = skipped.len(),
+                    edges = ?skipped,
+                    "nixpkgs-haskell: closure edges skipped because an endpoint \
+                     had no Hackage component; this should be unreachable (invariant I2)"
+                );
+            }
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                closure_edges = added,
+                duplicate,
+                "nixpkgs-haskell: closure dependency edges emitted"
+            );
+        }
+
+        // Milestone 1273 (#1281): the optional-mark report (FR-020), in
+        // three states (FR-008).
+        match s.optional_reconciliation.as_ref() {
+            None => tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                "nixpkgs-haskell: optional-mark reconciliation DID NOT RUN \
+                 (the closure is disabled or the pass degraded); any \
+                 `buildable: False` mark stands unexamined"
+            ),
+            Some(r) if r.withdrawn.is_empty() => tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                reviewed = r.reviewed,
+                declined = r.declined,
+                "nixpkgs-haskell: optional-mark reconciliation ran and \
+                 withdrew nothing; every mark reviewed is reached only by \
+                 the marked set itself"
+            ),
+            Some(r) => tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                reviewed = r.reviewed,
+                withdrawn = r.withdrawn.len(),
+                declined = r.declined,
+                justifications = ?r.withdrawn,
+                "nixpkgs-haskell: optional-mark reconciliation withdrew marks \
+                 a non-seed closure path reaches"
+            ),
+        }
+    }
+
+    if let Some(s) = &nixpkgs_haskell_summary {
+        tracing::info!(
+            target: "waybill::cli::scan_cmd",
+            resolved = s.resolved,
+            unresolved = ?s.unresolved,
+            revision = ?s.revision,
+            degraded = ?s.degraded_reason,
+            "nixpkgs-haskell: version resolution complete"
+        );
+    }
+    Ok(())
+}
+
+/// The built-in list, in the base commit's order (research R1), ending
+/// where the closure join stands.
+pub(crate) static PRE_JOIN_PASSES: &[Step<PreJoinState>] = &[
+    Step::Pass(&MARK_UNCONTAINED),
+    Step::Pass(&ROOT_HEURISTIC_WARNING),
+    Step::Pass(&DEPS_DEV_LICENCES),
+    Step::Pass(&CLEARLY_DEFINED),
+    Step::Pass(&DEPS_DEV_GRAPH),
+    Step::Pass(&ENRICHED_DEDUP),
+    Step::Pass(&DEPS_DEV_LICENCES_POST_GRAPH),
+    Step::Pass(&ENRICHED_DESIGN_SOURCE_RECONCILE),
+    Step::Pass(&EARLY_TIER_FILTER),
+    Step::Pass(&PKG_ALIAS),
+    Step::Pass(&BIND_TO_SOURCE),
+    Step::Pass(&IDENTIFIERS),
+    Step::Pass(&USER_METADATA),
+    Step::Pass(&SUPPLEMENT),
+    Step::Pass(&READER_ROOT_ANCHORS),
+    Step::Pass(&LAYER_DIGEST),
+    Step::Pass(&WORKSPACE_MEMBER),
+    Step::Pass(&PROJECT_DISCOVERY),
+    Step::Pass(&CONCLUDE_LICENSES),
+    Step::Pass(&NIX_EVAL_CONFIG),
+    Step::Pass(&CLOSURE_COMPILERS),
+    Step::Pass(&STACK_COMPILER),
+    Step::Pass(&NIXPKGS_HASKELL),
+    Step::Pass(&NIXPKGS_HASKELL_EDGES),
+    Step::Point(FixedPoint::ClosureJoin),
+];
+
+#[cfg(test)]
+thread_local! {
+    /// Passes a test appends to the built-in list on its own thread.
+    pub(crate) static TEST_PASSES: std::cell::RefCell<Vec<Step<PreJoinState>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The list a scan runs: the built-in passes, then a test thread's.
+pub(crate) fn list() -> Vec<Step<PreJoinState>> {
+    #[allow(unused_mut)]
+    let mut steps: Vec<Step<PreJoinState>> = PRE_JOIN_PASSES.to_vec();
+    #[cfg(test)]
+    TEST_PASSES.with(|extra| steps.extend(extra.borrow().iter().copied()));
+    steps
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+    use crate::scan_fs::catalog::passes::{admit, run_passes_async, AdmissionError, PassErrorKind};
+
+    /// A state with nothing in it: offline, no deps.dev disk cache, every
+    /// source enabled as the defaults enable them.
+    pub(crate) fn empty() -> PreJoinState {
+        let client = DepsDevClient::new(std::time::Duration::from_secs(5));
+        PreJoinState {
+            components: Vec::new(),
+            relationships: Vec::new(),
+            failures: Vec::new(),
+            root_path: PathBuf::from("/waybill-fixture-root"),
+            scan_mode: scan_fs::ScanMode::Path,
+            scan_target_coord: None,
+            target_name: "waybill-fixture-target".to_string(),
+            scan_target_kind: ScanTargetKind::default(),
+            root_config: RootConfig::default(),
+            closure: ClosureConfig::default(),
+            offline: true,
+            enrichment: EnrichmentInputs {
+                cfg: EnrichConfig { deps_dev: true, clearly_defined: false, deps_dev_graph: true },
+                deps_dev_client: client.clone(),
+                deps_dev_source: DepsDevSource::new(client, true),
+                include_declared: false,
+                clearly_defined: ClearlyDefinedSource::new,
+            },
+            tier: TierMode::default(),
+            alias_flags: Vec::new(),
+            bind: BindConfig::default(),
+            identifier_inputs: IdentifierInputs::default(),
+            extracted_image: None,
+            metadata_inputs: MetadataInputs::default(),
+            supplement_path: None,
+            declared_root_anchors: Vec::new(),
+            non_runtime_declared_anchors: Vec::new(),
+            project_discovery: ProjectDiscoveryMode::All,
+            haskell_parse_summary: None,
+            conclude_licenses: false,
+            nix_eval_flags: NixEvalFlags {
+                allow_ifd: false,
+                eval: false,
+                system: None,
+                timeout_secs: None,
+                ifd_policy: scan_fs::package_db::nix::eval::preflight::IfdPolicy::default(),
+            },
+            nixpkgs: NixpkgsConfig::default(),
+            exclude_set: ExclusionSet::default(),
+            nix_closure: None,
+            closure_system: None,
+            enrichment_degraded: None,
+            m776_skips: LinkMappingSkips::default(),
+            graph_added: 0,
+            pkg_alias_map: waybill::binding::alias::AliasMap::new(),
+            bind_source: None,
+            identifiers: Vec::new(),
+            user_metadata: None,
+            supplement_guard: None,
+            reader_anchor_guard: None,
+            anchor_seed_candidates: Vec::new(),
+            submodule_anchors: BTreeSet::new(),
+            project_discovery_mode: None,
+            project_discovery_dropped: None,
+            nix_eval_config: None,
+            closure_compilers: None,
+            stack_applied: Default::default(),
+            nixpkgs_haskell_summary: None,
+        }
+    }
+
+    fn label<S: PassState + 'static>(step: &Step<S>) -> String {
+        match step {
+            Step::Pass(p) => p.id().as_str().to_string(),
+            Step::Point(p) => format!("{p:?}"),
+        }
+    }
+
+    fn ids(order: &[Step<PreJoinState>]) -> Vec<String> {
+        order.iter().map(label).collect()
+    }
+
+    const NETWORK: [&Network; 4] =
+        [&DEPS_DEV_LICENCES, &CLEARLY_DEFINED, &DEPS_DEV_GRAPH, &DEPS_DEV_LICENCES_POST_GRAPH];
+
+    /// T010: the built-in list is admitted in exactly its order, research
+    /// R1's, ending where the closure join stands.
+    #[test]
+    fn s1720_the_list_is_admitted_in_its_order() {
+        let order = admit(&list()).unwrap();
+        assert_eq!(
+            ids(&order),
+            [
+                "pass:mark-uncontained",
+                "pass:root-heuristic-warning",
+                "pass:deps-dev-licences",
+                "pass:clearly-defined",
+                "pass:deps-dev-graph",
+                "pass:enriched-dedup",
+                "pass:deps-dev-licences-post-graph",
+                "pass:enriched-design-source-reconcile",
+                "pass:early-tier-filter",
+                "pass:pkg-alias",
+                "pass:bind-to-source",
+                "pass:identifiers",
+                "pass:user-metadata",
+                "pass:supplement",
+                "pass:reader-root-anchors",
+                "pass:layer-digest",
+                "pass:workspace-member",
+                "pass:project-discovery",
+                "pass:conclude-licenses",
+                "pass:nix-eval-config",
+                "pass:closure-compilers",
+                "pass:stack-compiler",
+                "pass:nixpkgs-haskell",
+                "pass:nixpkgs-haskell-edges",
+                "ClosureJoin",
+            ]
+        );
+    }
+
+    /// T010: no pass may fail and continue (FR-010), and none declares a
+    /// cataloger input (FR-002); the state carries none.
+    #[test]
+    fn s1720_no_pass_may_fail_or_declares_an_input() {
+        assert!(PreJoinState::INPUTS.is_empty());
+        for step in PRE_JOIN_PASSES {
+            if let Step::Pass(p) = step {
+                assert!(!p.may_fail(), "{} is may_fail", p.id().as_str());
+                assert!(p.inputs().is_empty(), "{} declares an input", p.id().as_str());
+            }
+        }
+    }
+
+    /// T010: the async passes are exactly the four network passes.
+    #[test]
+    fn s1720_the_async_passes_are_the_four_network_passes() {
+        let asynchronous: Vec<&str> = PRE_JOIN_PASSES
+            .iter()
+            .filter_map(|s| match s {
+                Step::Pass(p) if p.is_async() => Some(p.id().as_str()),
+                _ => None,
+            })
+            .collect();
+        let network: Vec<&str> = NETWORK.iter().map(|n| n.id).collect();
+        assert_eq!(asynchronous, network);
+    }
+
+    /// T010 (research R8): C255 names a pass by id alone, so ids are unique
+    /// across every place's list.
+    #[test]
+    fn s1720_pass_ids_are_unique_across_every_list() {
+        fn of<S: PassState + 'static>(list: &[Step<S>]) -> Vec<String> {
+            list.iter()
+                .filter_map(|s| match s {
+                    Step::Pass(p) => Some(p.id().as_str().to_string()),
+                    Step::Point(_) => None,
+                })
+                .collect()
+        }
+        let mut all = Vec::new();
+        all.extend(crate::scan_fs::package_db::entry_pass_ids().into_iter().map(String::from));
+        all.extend(of(crate::scan_fs::joined_entry_passes::JOINED_ENTRY_PASSES));
+        all.extend(of(crate::scan_fs::component_passes::COMPONENT_PASSES));
+        all.extend(of(super::super::command_passes::COMMAND_PASSES));
+        all.extend(of(PRE_JOIN_PASSES));
+        let mut seen = std::collections::BTreeSet::new();
+        let repeated: Vec<&String> = all.iter().filter(|id| !seen.insert(id.as_str())).collect();
+        assert!(repeated.is_empty(), "repeated pass ids: {repeated:?}");
+        assert!(all.len() > PRE_JOIN_PASSES.len(), "control: the other lists were read");
+    }
+
+    /// T010 (moved from T007): a network pass's own `run` is never the way it
+    /// runs; called anyway, it ends the scan naming itself.
+    #[test]
+    fn s1720_a_network_pass_never_runs_synchronously() {
+        for n in NETWORK {
+            let error = n.run(&mut empty()).unwrap_err();
+            assert_eq!(error.kind(), PassErrorKind::Fatal);
+            assert!(error.to_string().contains(n.id), "{error}");
+        }
+    }
+
+    /// T010 (FR-003a): every switch a network pass declares is an option of
+    /// `waybill [--offline] sbom scan`, and only `--offline` stops requests
+    /// without skipping the pass.
+    #[test]
+    fn s1720_each_switch_is_an_option_of_sbom_scan() {
+        use clap::CommandFactory;
+        fn longs(cmd: &clap::Command, out: &mut std::collections::BTreeSet<String>) {
+            out.extend(cmd.get_arguments().filter_map(|a| a.get_long()).map(|l| format!("--{l}")));
+            for sub in cmd.get_subcommands() {
+                if matches!(sub.get_name(), "sbom" | "scan") {
+                    longs(sub, out);
+                }
+            }
+        }
+        let mut options = std::collections::BTreeSet::new();
+        longs(&crate::Cli::command(), &mut options);
+        assert!(options.contains("--path"), "control: `sbom scan`'s own options were read");
+        for n in NETWORK {
+            assert!(!n.switches.is_empty(), "{} declares no switch", n.id);
+            for s in n.switches {
+                assert!(options.contains(s.flag), "{}: {} is not an option", n.id, s.flag);
+                let want = if s.flag == "--offline" { SwitchEffect::StopsRequests } else { SwitchEffect::Skips };
+                assert_eq!(s.effect, want, "{}: {}", n.id, s.flag);
+            }
+            assert!(n.switches.iter().any(|s| s.flag == "--offline"), "{} does not declare --offline", n.id);
+        }
+    }
+
+    /// A copy of `pass` with no `after`, leaked so it is `'static`.
+    fn without_after(pass: &Simple) -> &'static Simple {
+        Box::leak(Box::new(Simple {
+            id: pass.id,
+            reads: pass.reads,
+            writes: pass.writes,
+            after: &[],
+            before: pass.before,
+            run: pass.run,
+        }))
+    }
+
+    /// The built-in list with `moved` first.
+    fn moved_first(moved: &'static Simple) -> Vec<Step<PreJoinState>> {
+        let mut steps: Vec<Step<PreJoinState>> =
+            PRE_JOIN_PASSES.iter().copied().filter(|s| label(s) != moved.id).collect();
+        steps.insert(0, Step::Pass(moved));
+        steps
+    }
+
+    /// T010 (U1, research R8): the built-in list is already in order, so an
+    /// anchor is invisible there. Listed first, each anchored pass is placed
+    /// after its anchor, or the list is refused because nothing else can
+    /// hold it; without the anchor it stays first.
+    #[test]
+    fn s1720_each_anchor_holds() {
+        let anchored: [(&'static Simple, &str); 4] = [
+            (&PKG_ALIAS, "pass:deps-dev-licences-post-graph"),
+            (&USER_METADATA, "pass:bind-to-source"),
+            (&SUPPLEMENT, "pass:user-metadata"),
+            (&NIX_EVAL_CONFIG, "pass:supplement"),
+        ];
+        for (pass, target) in anchored {
+            assert_eq!(pass.after, &[Anchor::Pass(PassId::new(target))], "{}", pass.id);
+            match admit(&moved_first(pass)) {
+                Ok(order) => {
+                    let at = |id: &str| ids(&order).iter().position(|x| x == id).unwrap();
+                    assert!(at(pass.id) > at(target), "{} admitted before {target}", pass.id);
+                }
+                Err(e) => assert!(matches!(e, AdmissionError::Cycle(_)), "{}: {e}", pass.id),
+            }
+            let loose = admit(&moved_first(without_after(pass))).unwrap();
+            assert_eq!(label(&loose[0]), pass.id, "control: without its anchor it stays first");
+        }
+    }
+
+    /// T010 (research R8): the last Haskell pass, listed after the closure
+    /// join's point, is admitted before it; without its `before` it stays
+    /// after. The three before it are held there by data flow as well.
+    #[test]
+    fn s1720_the_last_haskell_pass_precedes_the_join() {
+        let at_end = |pass: &'static Simple| -> Vec<String> {
+            let mut steps: Vec<Step<PreJoinState>> =
+                PRE_JOIN_PASSES.iter().copied().filter(|s| label(s) != pass.id).collect();
+            steps.push(Step::Pass(pass));
+            ids(&admit(&steps).unwrap())
+        };
+        let order = at_end(&NIXPKGS_HASKELL_EDGES);
+        assert_eq!(order.last().map(String::as_str), Some("ClosureJoin"));
+        let loose: &'static Simple = Box::leak(Box::new(Simple {
+            before: &[],
+            ..Simple { id: NIXPKGS_HASKELL_EDGES.id, reads: NIXPKGS_HASKELL_EDGES.reads, writes: NIXPKGS_HASKELL_EDGES.writes, after: &[], before: &[], run: NIXPKGS_HASKELL_EDGES.run }
+        }));
+        let order = at_end(loose);
+        assert_eq!(order.last().map(String::as_str), Some(NIXPKGS_HASKELL_EDGES.id), "control: without `before` it stays after the point");
+    }
+
+    #[tokio::test]
+    async fn s1720_an_empty_state_runs_the_whole_list() {
+        let order = admit(&list()).unwrap();
+        let mut state = empty();
+        let mut failures = Vec::new();
+        run_passes_async(&order, &mut state, &mut failures).await.unwrap();
+        assert!(failures.is_empty());
+        assert!(state.user_metadata.is_some(), "pass:user-metadata did not run");
+    }
+}

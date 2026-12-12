@@ -204,6 +204,61 @@ pub(crate) enum Resource {
     TestScopeCoverage,
     /// The root override orphan classification and the emitters use.
     RootOverride,
+    // Spec 1720: the scan command's state before the closure join
+    // (`cli::pre_join_passes::PreJoinState`). Filled before the list:
+    /// `--offline`.
+    Offline,
+    /// The enabled enrichment sources, the deps.dev client and source, and
+    /// how the ClearlyDefined source is built.
+    Enrichment,
+    /// `--pkg-alias`.
+    AliasFlags,
+    /// `--bind-to-source`, and whether `--image` was given.
+    BindConfig,
+    /// What the identifiers pass reads besides the image and the root.
+    IdentifierInputs,
+    /// The extracted image, which owns its rootfs.
+    ExtractedImage,
+    /// The user-metadata flags.
+    MetadataInputs,
+    /// `--supplement-cdx`.
+    SupplementPath,
+    /// `--project-discovery`.
+    ProjectDiscoveryConfig,
+    /// The Haskell reader's parse summary (C200).
+    HaskellParseSummary,
+    /// `--conclude-licenses`.
+    ConcludeLicenses,
+    /// The `--nix-eval` flags and the import-from-derivation policy.
+    NixEvalFlags,
+    /// The nixpkgs-haskell flags.
+    NixpkgsConfig,
+    /// The exclusion set.
+    Exclusions,
+    /// The host's Nix system, from the closure read.
+    ClosureSystem,
+    // Written by its passes:
+    /// The enrichment degradation record and C228-adjacent link skips.
+    EnrichmentOutcome,
+    /// How many components the deps.dev graph added.
+    GraphAdded,
+    PkgAliasMap,
+    /// The loaded `--bind-to-source` SBOM.
+    BindSource,
+    Identifiers,
+    UserMetadata,
+    /// The supplement's thread-local guard.
+    SupplementGuard,
+    /// The reader root anchors' thread-local guard.
+    ReaderAnchorGuard,
+    /// The project-discovery mode applied and what it dropped.
+    ProjectDiscovery,
+    /// The `--nix-eval` tier configuration.
+    NixEvalConfig,
+    /// The Stack pass's outcome.
+    StackApplied,
+    /// The nixpkgs-haskell pass's summary.
+    NixpkgsHaskellSummary,
 }
 
 /// Something a pass is ordered after.
@@ -312,8 +367,6 @@ pub(crate) trait PassState {
 
 /// Spec 1720: what an async pass returns. No `Send` bound: the scan
 /// command's future is awaited directly, never spawned (research R3).
-// Spec 1720: unused outside tests until the pre-join list runs (T012).
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) type PassFuture<'a> = Pin<Box<dyn Future<Output = Result<(), PassError>> + 'a>>;
 
 /// A cross-reader pass.
@@ -350,8 +403,6 @@ pub(crate) trait Pass<S: PassState>: Send + Sync {
     }
     /// Spec 1720: how [`run_passes_async`] runs the pass. The default runs
     /// `run` and returns its result as a ready future.
-    // Spec 1720: unused outside tests until the pre-join list runs (T012).
-    #[cfg_attr(not(test), allow(dead_code))]
     fn run_async<'a>(&'a self, state: &'a mut S) -> PassFuture<'a> {
         Box::pin(std::future::ready(self.run(state)))
     }
@@ -548,8 +599,6 @@ pub(crate) fn run_passes<S: PassState + 'static>(
 /// Spec 1720: [`run_passes`] for a state whose list may hold async passes.
 /// Each pass runs through `run_async`, awaited in the caller's future, in
 /// list order, one at a time; the bookkeeping is `run_passes`' own.
-// Spec 1720: unused outside tests until the pre-join list runs (T012).
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) async fn run_passes_async<S: PassState + 'static>(
     order: &[Step<S>],
     state: &mut S,

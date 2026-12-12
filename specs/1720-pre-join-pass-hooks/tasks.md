@@ -94,7 +94,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - `run_passes_async`, with `run_passes` moved onto the same private helpers: input records, the save, and settling a result.
 
   Run the full suite: 0 differences. Commit.
-- [ ] T009 In `waybill-cli/src/scan_fs/catalog/passes.rs`, add the new `Resource` variants (data-model; 27 or 28 per T001). In `waybill-cli/src/cli/scan_cmd.rs`:
+- [x] T009 In `waybill-cli/src/scan_fs/catalog/passes.rs`, add the new `Resource` variants (data-model; 27 or 28 per T001). In `waybill-cli/src/cli/scan_cmd.rs`:
   - `warn_if_root_heuristic_outranked` takes `&command_passes::RootConfig` instead of `&ScanArgs`;
   - `build_pkg_alias_map` takes the `--pkg-alias` values instead of `&ScanArgs`, and still reads `WAYBILL_PKG_ALIAS` itself.
 
@@ -105,7 +105,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 **Goal:** 24 passes and the `ClosureJoin` point in `PreJoinState`; `execute` calls none of them by name.
 **Independent test:** the full suite and T002's suite are byte-identical (documents, stderr, status, files, sorted log lines, `nix` calls). The reachability search finds the base's calls in its control and none on the branch.
 
-- [ ] T010 [US1] Tests first, in the `#[cfg(test)]` module of the new `waybill-cli/src/cli/pre_join_passes.rs`:
+- [x] T010 [US1] Tests first, in the `#[cfg(test)]` module of the new `waybill-cli/src/cli/pre_join_passes.rs`:
   - the built-in list is admitted in exactly its order and ends with `Point(ClosureJoin)`;
   - no pass is `may_fail`; no pass declares an input; `INPUTS` is empty;
   - the async passes are exactly the four network passes;
@@ -113,7 +113,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - each network pass's own `run` returns a fatal error naming it (moved here from T007);
   - each network pass's `switches` names a long option of `sbom scan`, read from `ScanArgs`'s clap command, with its effect (`Skips` or `StopsRequests`) as the contract's table gives it;
   - **each anchor holds** (R8). The admitted order equals the list, so an anchor is invisible in the built-in list. For each anchored pass, a test list places it before its anchor target, and that list is admitted with the pass after the target. Each `before: [ClosureJoin]` pass, listed after the point in a test list, is admitted before it; with its `before` removed, it stays after.
-- [ ] T011 [US1] Implement `PreJoinState` in `waybill-cli/src/cli/pre_join_passes.rs`:
+- [x] T011 [US1] Implement `PreJoinState` in `waybill-cli/src/cli/pre_join_passes.rs`:
   - `PassState` with `PLACE = Command`, `ASYNC = true`, `START` as data-model, `INPUTS = []` and `Saved = ()`;
   - a constructor that moves the values in, and a `finish` that moves them back.
 
@@ -127,7 +127,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **Pass 4** builds its source through `EnrichmentInputs::clearly_defined`, only when enabled.
   - **Passes 14 and 15** write their guards into the state.
   - **Visibility:** helpers private to `scan_cmd.rs` that the passes call become `pub(super)` and stay where they are. List each in the commit message.
-- [ ] T012 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, replace the group (R1's lines) with:
+- [x] T012 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, replace the group (R1's lines) with:
   - the configuration of R2, kept where it is;
   - building `PreJoinState`;
   - `admit(&pre_join_passes::list())`, panicking on refusal as the other places do;
@@ -138,7 +138,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   The closure join stays inline and unchanged, followed by part 3a's list.
 
   **Run the full suite and `tests/pre_join_passes.rs`.** Expect only the test changes `predictions.md` names. Any other failure is a bug: stop and fix it, never refresh it. Mark each prediction held or failed. Commit.
-- [ ] T013 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
+- [x] T013 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
   - `SPEC_1720_PASS_CALLS`: the call needles of the 24 passes' helpers, from the base's lines (T001). Examples: `mark_uncontained(`, `warn_if_root_heuristic_outranked(`, `enrich_components(`, `cd_enrich_components(`, `enrich_dep_graph(`, `deduplicate(`, `canonicalize_source_files_by_purl(`, `reconcile_design_source_tiers(`, `build_pkg_alias_map(`, `SourceSbomContext::load(`, `attach_bindings_to_components(`, `resolve_identifiers(`, `merge_file_and_flags(`, `supplement::load(`, `supplement::merge(`, `install_reader_root_anchors(`, `tag_components_with_layer_digest(`, `tag_components_with_workspace_member(`, `apply_scope_filter(`, `apply_operator_asserted_conclusions(`, `ClosureCompilers::from_closure(`, `stack_compiler::apply(`, `nhp::enrich(`, `apply_renames(`;
   - `s1720_execute_calls_no_pre_join_pass_by_name`. `execute` keeps only the closure join's calls and the second `warn_if_root_heuristic_outranked(` (spec 1721's); every other needle is 0. Before that, `apply_tier_filter(` drops from 1 to 0 in `scan_cmd.rs`; spec 1719's test expects 1 and is updated with its reason;
   - `s1720_the_pre_join_search_finds_every_call_there_was`, with the base's lines copied in as a constant.

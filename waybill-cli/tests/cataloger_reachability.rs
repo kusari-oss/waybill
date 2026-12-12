@@ -630,13 +630,29 @@ fn the_resolved_phase_runs_after_the_marking_and_before_the_status() {
     };
     // Spec 1719: the resolved phase is `pass:resolved-phase`, run by the
     // command's list; the failure list goes into its state and comes back.
-    let mark = at("root_selector::mark_uncontained(");
-    let into_state = at("        failures: cataloger_failures,\n");
+    // Spec 1720: the marking is `pass:mark-uncontained`, first in the
+    // pre-join list, whose state takes the failure list first and gives it
+    // back before part 3a's state takes it.
+    let all = |needle: &str| -> Vec<usize> { text.match_indices(needle).map(|(i, _)| i).collect() };
+    let pre_join = at("scan_fs::catalog::passes::run_passes_async(&order, &mut state, &mut recorded)");
+    let into_state = all("        failures: cataloger_failures,\n");
     let resolved = at("scan_fs::catalog::passes::run_passes(&order, &mut state, &mut recorded)?;");
-    let back = at("        failures: mut cataloger_failures,\n");
+    let back = all("        failures: mut cataloger_failures,\n");
     let status = at("let exit_status = lost_reader_status(");
-    assert!(mark < into_state && into_state < resolved, "the resolved phase runs before the main modules are marked");
-    assert!(resolved < back && back < status, "the exit status is decided before the resolved phase");
+    assert_eq!((into_state.len(), back.len()), (2, 2), "two states take and return the failure list");
+    assert!(
+        into_state[0] < pre_join && pre_join < back[0] && back[0] < into_state[1] && into_state[1] < resolved,
+        "the resolved phase runs before the main modules are marked"
+    );
+    assert!(resolved < back[1] && back[1] < status, "the exit status is decided before the resolved phase");
+    let pre = std::fs::read_to_string(src().join("cli/pre_join_passes.rs")).unwrap();
+    let mark = pre.split("static MARK_UNCONTAINED").nth(1).unwrap().split("\n};\n").next().unwrap();
+    assert!(mark.contains("crate::generate::root_selector::mark_uncontained("), "pass:mark-uncontained does not mark");
+    let list = pre.split("pub(crate) static PRE_JOIN_PASSES").nth(1).unwrap();
+    assert!(
+        list.trim_start().starts_with(": &[Step<PreJoinState>] = &[\n    Step::Pass(&MARK_UNCONTAINED),"),
+        "pass:mark-uncontained is not first in the pre-join list"
+    );
     // The phase's failures join the list at both points. No built-in
     // resolved-phase cataloger can fail in a released binary, so this is
     // checked on the source (mutations M19, M20).
@@ -743,19 +759,28 @@ fn the_1701_search_finds_the_calls_there_were() {
 /// base commit's order, the same.
 #[test]
 fn the_nix_passes_and_joins_keep_their_order() {
+    // Spec 1720: the Haskell pass is `pass:nixpkgs-haskell`, in the pre-join
+    // list, which ends at the closure join; `execute` runs that list where
+    // it called `nhp::enrich(`, and the join inline after it.
+    let pre = std::fs::read_to_string(src().join("cli/pre_join_passes.rs")).unwrap();
+    let pass = pre.split("static NIXPKGS_HASKELL:").nth(1).unwrap().split("\n};\n").next().unwrap();
+    assert!(pass.contains("nhp::enrich("), "pass:nixpkgs-haskell does not run the Haskell pass");
+    let list = pre.split("pub(crate) static PRE_JOIN_PASSES").nth(1).unwrap();
+    let (haskell, join) = (list.find("Step::Pass(&NIXPKGS_HASKELL)").unwrap(), list.find("Step::Point(FixedPoint::ClosureJoin)").unwrap());
+    assert!(haskell < join, "pass:nixpkgs-haskell is not before the closure join's point");
     const ORDER: &[&str] = &[
-        "nhp::enrich(",
+        "passes::run_passes_async(",
         "closure::emit::components(",
         "nhp::closure_identity::reclassify(",
         "nhp::twin_merge::merge(",
         "run_closure_contents(",
         "closure::graph::relationships(",
     ];
-    let positions = |text: &str| -> Vec<usize> {
-        ORDER.iter().map(|n| text.find(n).unwrap_or_else(|| panic!("{n} not found"))).collect()
+    let positions_of = |order: &[&str], text: &str| -> Vec<usize> {
+        order.iter().map(|n| text.find(n).unwrap_or_else(|| panic!("{n} not found"))).collect()
     };
     let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
-    let at = positions(production(&text));
+    let at = positions_of(ORDER, production(&text));
     assert!(at.windows(2).all(|w| w[0] < w[1]), "the Nix passes and joins changed order: {at:?}");
     // Control: the base commit's lines (4985, 5212, 5306, 5329, 5370,
     // 5416), in order; and the same lines reordered are caught.
@@ -767,12 +792,128 @@ fn the_nix_passes_and_joins_keep_their_order() {
         "            let contents = run_closure_contents(",
         "            let (edges, unanchored) = scan_fs::package_db::nix::closure::graph::relationships(",
     ];
-    let at = positions(&base.join("\n"));
+    // The base called `nhp::enrich(` where `execute` now runs the list.
+    let base_order: Vec<&str> =
+        std::iter::once("nhp::enrich(").chain(ORDER.iter().skip(1).copied()).collect();
+    let at = positions_of(&base_order, &base.join("\n"));
     assert!(at.windows(2).all(|w| w[0] < w[1]));
     let mut swapped = base;
     swapped.swap(2, 3);
-    let at = positions(&swapped.join("\n"));
+    let at = positions_of(&base_order, &swapped.join("\n"));
     assert!(!at.windows(2).all(|w| w[0] < w[1]), "control: a reordering is not caught");
+}
+
+/// Spec 1720: what each of the 24 passes before the closure join was called
+/// by, at the base commit `9620aa56` (`cli/scan_cmd.rs`).
+const SPEC_1720_PASS_CALLS: &[&str] = &[
+    "root_selector::mark_uncontained(",
+    "warn_if_root_heuristic_outranked(",
+    "enrich_components(",
+    "enrich_dep_graph(",
+    "deduplicator::deduplicate(",
+    "canonicalize_source_files_by_purl(",
+    "reconcile_design_source_tiers(",
+    "apply_tier_filter(",
+    "build_pkg_alias_map(",
+    "SourceSbomContext::load(",
+    "attach_bindings_to_components(",
+    "auto_detect_repo_identifier(",
+    "image_auto_identifier(",
+    "resolve_identifiers(",
+    "validate_annotator_pair_interleaving(",
+    "load_metadata_file(",
+    "merge_file_and_flags(",
+    "supplement::load(",
+    "supplement::merge(",
+    "supplement::install(",
+    "install_reader_root_anchors(",
+    "tag_components_with_layer_digest(",
+    "tag_components_with_workspace_member(",
+    "apply_scope_filter(",
+    "amend_scope_dropped(",
+    "apply_operator_asserted_conclusions(",
+    "TierConfig::from_flags(",
+    "ClosureCompilers::from_closure(",
+    "stack_compiler::apply(",
+    "stack_projects(",
+    "nhp::enrich(",
+    "overlay_pins::read(",
+    "apply_renames(",
+];
+
+fn pre_join_pass_calls(body: &str) -> Vec<String> {
+    body.lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .filter(|l| SPEC_1720_PASS_CALLS.iter().any(|needle| l.contains(needle)))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+/// Spec 1720 (FR-008, SC-001): `execute` calls none of the 24 passes before
+/// the closure join by name. Two matches remain, both the join's (spec 1721
+/// moves it): the root-heuristic warning deferred to after a closure, and
+/// the endpoint renames for backported identities.
+#[test]
+fn s1720_execute_calls_no_pre_join_pass_by_name() {
+    let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
+    let calls = pre_join_pass_calls(function_body(&text, "execute"));
+    assert_eq!(
+        calls,
+        [
+            "let moved = scan_fs::package_db::nix::haskell_packages::apply_renames(",
+            "warn_if_root_heuristic_outranked(",
+        ],
+        "execute calls a pre-join pass by name"
+    );
+}
+
+/// Control: the search finds each of the 36 calls the group before the
+/// closure join made at the base commit (`9620aa56`; the lines below are
+/// copied from it, lines 4202-5039).
+#[test]
+fn s1720_the_pre_join_search_finds_every_call_there_was() {
+    let base = [
+        "    crate::generate::root_selector::mark_uncontained(&mut components, &cataloger_failures, &root_path, scan_mode);",
+        "        warn_if_root_heuristic_outranked(",
+        "            enrich_components(&deps_dev_source, &mut components, EnrichmentPass::Initial).await;",
+        "        let cd_enriched = cd_enrich_components(&cd_source, &mut components).await;",
+        "            crate::enrich::deps_dev_graph::enrich_dep_graph(",
+        "    components = crate::resolve::deduplicator::deduplicate(components);",
+        "    crate::resolve::deduplicator::canonicalize_source_files_by_purl(&mut components);",
+        "            enrich_components(&deps_dev_source, &mut components, EnrichmentPass::PostGraph)",
+        "    components = crate::resolve::reconciler::reconcile_design_source_tiers(",
+        "    apply_tier_filter(&mut components, &mut relationships, args.tier);",
+        "    let pkg_alias_map = build_pkg_alias_map(&args)?;",
+        "        let ctx = waybill::binding::SourceSbomContext::load(source_sbom_path).with_context(",
+        "            let consumed = attach_bindings_to_components(",
+        "            image_auto_identifier(",
+        "            waybill::binding::identifiers::auto_detect::auto_detect_repo_identifier(",
+        "    let identifiers = waybill::binding::identifiers::resolve_identifiers(",
+        "        waybill::binding::user_metadata::validate_annotator_pair_interleaving(&argv)",
+        "            waybill::binding::user_metadata::load_metadata_file(p)",
+        "    let user_metadata = waybill::binding::user_metadata::merge_file_and_flags(",
+        "        let supp = crate::supplement::load(path).with_context(|| {",
+        "            crate::supplement::merge(components, relationships, supp).with_context(",
+        "        Some(crate::supplement::install(",
+        "            (!anchors.is_empty()).then(|| crate::supplement::install_reader_root_anchors(anchors)),",
+        "    scan_fs::tag_components_with_layer_digest(",
+        "        scan_fs::tag_components_with_workspace_member(&mut components, &canonical_root, scan_mode);",
+        "                crate::generate::project_discovery::filter::apply_scope_filter(",
+        "        summary.amend_scope_dropped(&dropped_manifest_candidates);",
+        "        let promoted = scan_fs::apply_operator_asserted_conclusions(&mut components);",
+        "        Some(TierConfig::from_flags(system, args.nix_eval_timeout_secs, ifd_policy))",
+        "            let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(",
+        "        let projects = stack_projects(&root_path, &exclude_set);",
+        "        let applied = stack_compiler::apply(",
+        "            scan_fs::package_db::nix::haskell_packages::apply_renames(&renames, &mut relationships);",
+        "        nhp::enrich(",
+        "                    nhp::overlay_pins::read(&root_path, &files)",
+        "        let rewritten = scan_fs::package_db::nix::haskell_packages::apply_renames(",
+    ];
+    assert_eq!(pre_join_pass_calls(&base.join("\n")).len(), 36, "the search misses a call the base made");
+    for needle in SPEC_1720_PASS_CALLS {
+        assert!(base.iter().any(|l| l.contains(needle)), "{needle} matches no base line");
+    }
 }
 
 /// Spec 1704: what each of the central reader function's eight passes was
@@ -1009,17 +1150,14 @@ fn command_pass_calls(body: &str) -> Vec<String> {
 }
 
 /// Spec 1719 (SC-001): `execute` calls none of the passes after the closure
-/// join by name; they run through `run_passes`. Part 3b moves the group
-/// before the join, which keeps the first `--tier` call until then.
+/// join by name; they run through `run_passes`. Spec 1720 moved the first
+/// `--tier` call too (`pass:early-tier-filter`), which until then was the one
+/// match left.
 #[test]
 fn s1719_execute_calls_no_post_join_pass_by_name() {
     let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
     let calls = command_pass_calls(function_body(&text, "execute"));
-    assert_eq!(
-        calls,
-        ["apply_tier_filter(&mut components, &mut relationships, args.tier);"],
-        "execute calls a post-join pass by name (only the first --tier call, before the join, may remain)"
-    );
+    assert!(calls.is_empty(), "execute calls a post-join pass by name:\n{}", calls.join("\n"));
 }
 
 /// Control: the search finds each of the 28 calls `execute` made after the
