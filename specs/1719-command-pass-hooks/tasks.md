@@ -105,10 +105,10 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 **Goal:** the three scan-ending cases give the same message and exit status as today and write nothing; `--fail-on-lost-reader` still exits 3 after writing.
 **Independent test:** T002's `root-cpe-no-subject` and `lost-reader-split` baselines, `nix_closure_cataloger`'s `require-root-contents-missing` baselines, and `closure_binary_contents`' no-document assertions all pass unchanged, plus the unit tests below.
 
-- [ ] T013 [US2] Unit tests in `waybill-cli/src/cli/command_passes.rs`:
+- [x] T013 [US2] Unit tests in `waybill-cli/src/cli/command_passes.rs`:
   - `s1719_a_fatal_resolved_phase_error_ends_the_list`: `resolved-phase` over a state whose resolved catalogers include a synthetic one with `Behaviour::FailFatal` (`waybill-cli/src/scan_fs/catalog/testing.rs`). It returns a fatal `PassError` carrying the `CatalogError`'s message, and a test pass listed after it does not run;
   - `s1719_the_verdict_and_root_cpes_are_fatal`: each over a state built to fail (an unread closure root under `--nix-closure-require-root-contents`; `--root-cpe` with no named subject) returns kind `Fatal` with the base's message text from T001.
-- [ ] T014 [US2] Write `specs/1719-command-pass-hooks/measurements/scan_ending.md`. Run `waybill-base-1719` and the branch's release binary on each case: quickstart's `--root-cpe` case, T002's `lost-reader-split` tree, and the stub closure tree with `--nix-closure-require-root-contents` and an unread root. Compare stderr byte for byte, the exit status and the files written. Expected: identical.
+- [x] T014 [US2] Write `specs/1719-command-pass-hooks/measurements/scan_ending.md`. Run `waybill-base-1719` and the branch's release binary on each case: quickstart's `--root-cpe` case, T002's `lost-reader-split` tree, and the stub closure tree with `--nix-closure-require-root-contents` and an unread root. Compare stderr byte for byte, the exit status and the files written. Expected: identical.
 
 ## Phase 5: Polish & cross-cutting
 
