@@ -119,6 +119,11 @@ impl CatalogOutputs {
         std::mem::take(&mut self.failures)
     }
 
+    /// Spec 1721: a status decided outside `finalize_all`.
+    pub(super) fn set_status(&mut self, id: CatalogerId, status: CatalogerStatus) {
+        self.statuses.insert(id, status);
+    }
+
     /// Spec 1692: failures found outside `finalize_all` (a registration
     /// that could not be built).
     pub(crate) fn add_failures(&mut self, more: Vec<CatalogFailure>) {
@@ -464,10 +469,14 @@ fn finalize_unwalked(
     let (admitted, mut failures) = super::inputs::admit_in(phase, catalogers);
     let mut builder = ReaderRegistryBuilder::new();
     let mut registered: Vec<&dyn Cataloger> = Vec::with_capacity(admitted.len());
+    let mut deselected: Vec<CatalogerId> = Vec::new();
     for cataloger in &admitted {
-        // Spec 1703: not registered and not lost. These catalogers have no
-        // consumers, so their own record is the whole of it.
+        // Spec 1703: not registered and not lost, recorded here once.
+        // Spec 1721: and given the status `Deselected` below, which a pass
+        // that reads the cataloger's output (the closure read's, at
+        // `pass:closure-compilers`) records as `input-deselected`.
         if ctx.deselected.contains(&cataloger.id()) {
+            deselected.push(cataloger.id());
             failures.push(CatalogFailure {
                 cataloger: cataloger.id().as_str(),
                 reason: Reason::Deselected,
@@ -517,7 +526,7 @@ fn finalize_unwalked(
         .map(|c| c.id())
         .filter(|id| registered.iter().all(|r| r.id() != *id) && !ctx.deselected.contains(id))
         .collect();
-    let outputs = finalize_all(
+    let mut outputs = finalize_all(
         &registered,
         &registry,
         ctx,
@@ -525,6 +534,9 @@ fn finalize_unwalked(
         &rejected,
         &mut HashMap::new(),
     )?;
+    for id in deselected {
+        outputs.set_status(id, CatalogerStatus::Deselected);
+    }
     Ok((outputs, failures))
 }
 
@@ -1646,9 +1658,10 @@ mod tests {
         use crate::scan_fs::catalog::builtin::SCAN_WIDE_CATALOGERS;
         use crate::scan_fs::walk_registry::ReaderId;
 
-        /// T001 probe at the base (inverted at T005): a deselected
-        /// scan-wide cataloger is recorded in C255 but has no status, since
-        /// `finalize_unwalked` drops it before `finalize_all`.
+        /// A deselected scan-wide cataloger has the status `Deselected`,
+        /// which `finalize_unwalked` sets itself, since it drops such a
+        /// cataloger before `finalize_all`. Its one C255 entry is unchanged.
+        /// (At the base this had no status: the T001 probe.)
         #[test]
         fn s1721_a_deselected_unwalked_cataloger_has_a_status() {
             let exclude = ExclusionSet::default();
@@ -1666,7 +1679,7 @@ mod tests {
                 [("nix_closure", Reason::Deselected, None)],
                 "exactly one C255 entry, the cataloger's own"
             );
-            assert_eq!(out.take_statuses().get(&ReaderId::NIX_CLOSURE), None, "T001 probe: no status at the base");
+            assert_eq!(out.take_statuses().get(&ReaderId::NIX_CLOSURE), Some(&CatalogerStatus::Deselected));
         }
     }
 

@@ -207,6 +207,10 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         binary_test_inputs_skipped,
         archives,
         nix_closure,
+        // A member's closure read is always switched off, so its status is
+        // `Ran` and says nothing; the parent's stands, and it is not counted
+        // as a value not merged (spec 1721).
+        nix_closure_status: _,
     } = child;
     let mut not_merged = 0usize;
     // Spec 1701: a member's scan does not read the closure

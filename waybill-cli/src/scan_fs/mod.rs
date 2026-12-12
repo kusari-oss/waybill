@@ -269,6 +269,11 @@ pub struct ScanResult {
     /// Spec 1701: the Nix closure read's result. `None` when it was not
     /// requested, and always for an archive member's scan.
     pub nix_closure: Option<package_db::nix::closure::ClosureRead>,
+    /// Spec 1721: what the dispatcher decided for the closure read, for the
+    /// pass that declares it as an input (`pass:closure-compilers`).
+    // Spec 1721: read from T014; until then unused outside tests.
+    #[allow(dead_code)]
+    pub nix_closure_status: Option<catalog::inputs::CatalogerStatus>,
 }
 
 // Issue #910's `DEPENDS_SCOPE_ANNOTATION` constant moved to
@@ -1715,7 +1720,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // Spec 1701: the catalogers that run on every scan, whether or not the
     // package readers ran (the Nix closure read). Here, after the readers,
     // so the closure's log lines follow theirs.
-    let nix_closure = {
+    let (nix_closure, nix_closure_status) = {
         let resolved = catalog::ResolvedSet::EMPTY;
         let ctx = catalog::CatalogContext {
             nix_closure,
@@ -1726,10 +1731,11 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         let mut outputs = catalog::dispatch::run_unwalked(catalog::builtin::SCAN_WIDE_CATALOGERS, &ctx)
             .map_err(|e| ScanError::PackageDb(package_db::PackageDbError::Catalog(e)))?;
         cataloger_failures.extend(outputs.take_failures());
+        let status = outputs.take_statuses().remove(&crate::scan_fs::walk_registry::ReaderId::NIX_CLOSURE);
         let read = outputs.resolve(&package_db::nix::closure::READ);
         let rest = outputs.finish();
         debug_assert!(rest.entries.is_empty() && rest.components.is_empty() && rest.facts.is_empty());
-        read
+        (read, status)
     };
     Ok(ScanResult {
         unresolved_declared_dep_count,
@@ -1770,6 +1776,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         binary_test_inputs_skipped,
         archives,
         nix_closure,
+        nix_closure_status,
     })
 }
 

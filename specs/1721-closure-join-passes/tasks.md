@@ -51,8 +51,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 2: Foundational, the closure read's status (blocks US1 and US2)
 
-- [ ] T005 Tests first, in `waybill-cli/src/scan_fs/catalog/dispatch.rs` (`tests`): invert T001's probe into `s1721_a_deselected_unwalked_cataloger_has_a_status`. It asserts the status is `Deselected` and the C255 `deselected` entry is unchanged (same fields, one entry, not two). A lost one is still `Lost`, which is the control.
-- [ ] T006 Implement, in `waybill-cli/src/scan_fs/catalog/dispatch.rs`:
+- [x] T005 Tests first, in `waybill-cli/src/scan_fs/catalog/dispatch.rs` (`tests`): invert T001's probe into `s1721_a_deselected_unwalked_cataloger_has_a_status`. It asserts the status is `Deselected` and the C255 `deselected` entry is unchanged (same fields, one entry, not two). A lost one is still `Lost`, which is the control.
+- [x] T006 Implement, in `waybill-cli/src/scan_fs/catalog/dispatch.rs`:
   - `CatalogOutputs::set_status` (`pub(super)`);
   - `finalize_unwalked` calling it for each cataloger it filters as deselected.
 

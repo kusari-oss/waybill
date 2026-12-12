@@ -4192,6 +4192,8 @@ pub async fn execute(
         binary_test_inputs_skipped,
         archives: archive_findings,
         nix_closure: closure_read,
+        // Spec 1721: read by `pass:closure-compilers` from T014.
+        nix_closure_status: _,
     } = scan_result;
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
