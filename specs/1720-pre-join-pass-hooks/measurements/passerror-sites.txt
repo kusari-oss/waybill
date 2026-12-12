@@ -1,0 +1,50 @@
+waybill-cli/src/cli/command_passes.rs:11://! Three passes can end the scan, through a fatal `PassError` (clarification
+waybill-cli/src/cli/command_passes.rs:29:    Anchor, FixedPoint, Pass, PassError, PassId, PassState, Place, Resource, Step,
+waybill-cli/src/cli/command_passes.rs:151:    run: fn(&mut CommandState) -> Result<(), PassError>,
+waybill-cli/src/cli/command_passes.rs:170:    fn run(&self, state: &mut CommandState) -> Result<(), PassError> {
+waybill-cli/src/cli/command_passes.rs:203:        .map_err(PassError::fatal)
+waybill-cli/src/cli/command_passes.rs:253:        .map_err(|e| PassError::fatal(e.to_string()))?;
+waybill-cli/src/cli/command_passes.rs:733:) -> Result<(), PassError> {
+waybill-cli/src/cli/command_passes.rs:749:        scan_fs::catalog::dispatch::run_resolved(catalogers, &ctx).map_err(|e| PassError::fatal(e.to_string()))?
+waybill-cli/src/cli/command_passes.rs:982:    use crate::scan_fs::catalog::passes::{admit, run_passes, AdmissionError, PassErrorKind};
+waybill-cli/src/cli/command_passes.rs:1148:        assert_eq!(e.kind(), PassErrorKind::Fatal);
+waybill-cli/src/cli/command_passes.rs:1164:        assert_eq!(e.kind(), PassErrorKind::Fatal);
+waybill-cli/src/cli/command_passes.rs:1215:        assert_eq!((e.kind(), e.to_string()), (PassErrorKind::Fatal, "waybill-fixture fatal".to_string()));
+waybill-cli/src/cli/scan_cmd.rs:5468:    // through a fatal `PassError`, before any document is written.
+waybill-cli/src/scan_fs/component_passes.rs:19:use super::catalog::passes::{Pass, PassError, PassId, PassState, Place, Resource, Step};
+waybill-cli/src/scan_fs/component_passes.rs:92:    fn run(&self, state: &mut ComponentPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/component_passes.rs:253:    fn run(&self, s: &mut ComponentPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/joined_entry_passes.rs:27:use super::catalog::passes::{Anchor, FixedPoint, Pass, PassError, PassId, PassState, Place, Resource, Step};
+waybill-cli/src/scan_fs/joined_entry_passes.rs:180:    fn run(&self, state: &mut JoinedEntryState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/joined_entry_passes.rs:593:        fn run(&self, s: &mut JoinedEntryState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/mod.rs:325:    Pass(#[from] crate::scan_fs::catalog::passes::PassError),
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:15:use crate::scan_fs::catalog::passes::{Anchor, Pass, PassError, PassId, PassState, Place, Resource, Step};
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:111:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:130:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:154:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:187:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:211:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:267:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:287:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:306:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:368:        fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:370:            Err(PassError::recoverable("synthetic failure"))
+waybill-cli/src/scan_fs/catalog/passes.rs:222:pub(crate) enum PassErrorKind {
+waybill-cli/src/scan_fs/catalog/passes.rs:237:pub(crate) struct PassError {
+waybill-cli/src/scan_fs/catalog/passes.rs:238:    kind: PassErrorKind,
+waybill-cli/src/scan_fs/catalog/passes.rs:243:impl PassError {
+waybill-cli/src/scan_fs/catalog/passes.rs:246:        Self { kind: PassErrorKind::Recoverable, message: message.into() }
+waybill-cli/src/scan_fs/catalog/passes.rs:251:        Self { kind: PassErrorKind::Fatal, message: message.into() }
+waybill-cli/src/scan_fs/catalog/passes.rs:254:    pub(crate) fn kind(&self) -> PassErrorKind {
+waybill-cli/src/scan_fs/catalog/passes.rs:303:    fn run(&self, state: &mut S) -> Result<(), PassError>;
+waybill-cli/src/scan_fs/catalog/passes.rs:476:) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/catalog/passes.rs:496:            PassErrorKind::Fatal => return Err(error),
+waybill-cli/src/scan_fs/catalog/passes.rs:497:            PassErrorKind::Recoverable => {
+waybill-cli/src/scan_fs/catalog/passes.rs:573:        fn run(&self, s: &mut Log) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/catalog/passes.rs:576:                return Err(PassError::fatal("stop"));
+waybill-cli/src/scan_fs/catalog/passes.rs:579:                return Err(PassError::recoverable("synthetic"));
+waybill-cli/src/scan_fs/catalog/passes.rs:655:        fn run(&self, s: &mut Fed) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/catalog/passes.rs:842:        assert_eq!((error.kind(), error.to_string()), (PassErrorKind::Fatal, "stop".to_string()));
+waybill-cli/src/scan_fs/catalog/passes.rs:861:            fn run(&self, _: &mut Log) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/catalog/passes.rs:862:                Err(PassError::recoverable("undeclared"))
+waybill-cli/src/scan_fs/catalog/passes.rs:895:            fn run(&self, _: &mut Counting) -> Result<(), PassError> {

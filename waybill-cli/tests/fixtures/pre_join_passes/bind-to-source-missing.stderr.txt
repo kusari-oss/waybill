@@ -1,0 +1,4 @@
+Error: failed to load --bind-to-source SBOM at <inputs>/none.cdx.json
+Caused by:
+    0: io error reading source-input file <inputs>/none.cdx.json: No such file or directory (os error 2)
+    1: No such file or directory (os error 2)

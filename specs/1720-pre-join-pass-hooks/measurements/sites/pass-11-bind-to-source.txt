@@ -1,0 +1,4 @@
+waybill-cli/tests/binding_emission.rs
+waybill-cli/tests/binding_spdx_conformance.rs
+waybill-cli/tests/identifiers_determinism.rs
+waybill-cli/tests/pkg_alias_binding_us1.rs

@@ -1,0 +1,4 @@
+Error: loading supplement file `<inputs>/none.cdx.json` (see --supplement-cdx)
+Caused by:
+    0: supplement file `<inputs>/none.cdx.json` unreadable: No such file or directory (os error 2)
+    1: No such file or directory (os error 2)

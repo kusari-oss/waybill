@@ -1,0 +1,3 @@
+Error: merging supplement file `<inputs>/dangling.cdx.json` into scanner output
+Caused by:
+    supplement file dependencies[] references unknown bom-ref or PURL `pkg:generic/waybill-fixture-ghost@9` (not declared in supplement and not discovered by scanner)

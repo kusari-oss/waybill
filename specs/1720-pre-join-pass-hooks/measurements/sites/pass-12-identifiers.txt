@@ -1,0 +1,8 @@
+waybill-cli/tests/identifiers_credential_strip.rs
+waybill-cli/tests/identifiers_determinism.rs
+waybill-cli/tests/identifiers_manual.rs
+waybill-cli/tests/identifiers_per_tier.rs
+waybill-cli/tests/identifiers_root_component_override.rs
+waybill-cli/tests/identifiers_subject_and_component.rs
+waybill-cli/tests/sbom_edit_chain.rs
+waybill-cli/tests/spdx_document_name.rs

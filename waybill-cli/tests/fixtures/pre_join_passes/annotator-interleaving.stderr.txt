@@ -1,0 +1,1 @@
+Error: expected --annotation-comment to immediately follow --annotator at position 21; found "<end of args>". Each --annotator MUST be paired with exactly one --annotation-comment per the milestone-080 positional-pairing clarification.

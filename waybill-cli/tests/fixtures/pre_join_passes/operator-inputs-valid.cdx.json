@@ -1,0 +1,252 @@
+{
+  "annotations": [
+    {
+      "annotator": {
+        "organization": {
+          "name": "waybill contributors"
+        }
+      },
+      "subjects": [
+        "waybill-fixture-root@1"
+      ],
+      "text": "waybill-fixture metadata comment",
+      "timestamp": "<masked>"
+    },
+    {
+      "annotator": {
+        "organization": {
+          "name": "waybill-fixture-org-b"
+        }
+      },
+      "subjects": [
+        "waybill-fixture-root@1"
+      ],
+      "text": "creator",
+      "timestamp": "<masked>"
+    },
+    {
+      "annotator": {
+        "component": {
+          "name": "waybill-fixture-tool",
+          "type": "application"
+        }
+      },
+      "subjects": [
+        "waybill-fixture-root@1"
+      ],
+      "text": "waybill-fixture comment",
+      "timestamp": "<masked>"
+    }
+  ],
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:cargo/waybill-fixture-app@1.0.0",
+      "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "Cargo.lock"
+          }
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://crates.io/crates/waybill-fixture-app/1.0.0"
+        }
+      ],
+      "name": "waybill-fixture-app",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"Cargo.lock\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "workspace"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:demoted-from-main-module",
+          "value": "true"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:cargo/waybill-fixture-app@1.0.0",
+      "supplier": {
+        "name": "crates.io"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:cargo/waybill-fixture-app@1.0.0"
+      ],
+      "dependencies": [
+        "pkg:cargo/waybill-fixture-app@1.0.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-root@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-root@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:cargo/waybill-fixture-app@1.0.0"
+    },
+    {
+      "dependsOn": [
+        "pkg:cargo/waybill-fixture-app@1.0.0"
+      ],
+      "ref": "waybill-fixture-root@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-root@1",
+      "name": "waybill-fixture-root",
+      "purl": "pkg:generic/waybill-fixture-root@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "manufacturer": {
+      "name": "waybill-fixture-org-a"
+    },
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":1}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:supplement-cdx",
+        "value": "<inputs>/supplement.cdx.json@sha256:93b7da5ec7ab54fd4ea8b3c78ff9df7ad16ab73a7f3340be195bef13d85c4abd"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "project-discovery-scope: 1 project(s) dropped from npm"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\"]"
+      },
+      {
+        "name": "waybill:project-discovery-mode",
+        "value": "root-only"
+      },
+      {
+        "name": "waybill:project-discovery-dropped",
+        "value": "{\"count\":1,\"main-modules\":[\"pkg:npm/waybill-fixture-nested@1.0.0\"],\"reason\":\"project-discovery-scope\"}"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "services": [
+    {
+      "bom-ref": "waybill-fixture-svc",
+      "endpoints": [
+        "https://waybill-fixture.invalid"
+      ],
+      "name": "waybill-fixture-service",
+      "properties": [
+        {
+          "name": "waybill:source-tier",
+          "value": "declared"
+        }
+      ]
+    }
+  ],
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}
