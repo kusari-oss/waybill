@@ -11,6 +11,8 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
 
 use super::failures::CatalogFailure;
 use super::inputs::{input_state, CatalogerStatus};
@@ -302,7 +304,17 @@ pub(crate) trait PassState {
     fn status(&self, _producer: CatalogerId) -> Option<CatalogerStatus> {
         None
     }
+    /// Spec 1720: whether this state's list may hold async passes. Such a
+    /// list runs through [`run_passes_async`]; `admit` refuses an async
+    /// pass in a state that is not async.
+    const ASYNC: bool = false;
 }
+
+/// Spec 1720: what an async pass returns. No `Send` bound: the scan
+/// command's future is awaited directly, never spawned (research R3).
+// Spec 1720: unused outside tests until the pre-join list runs (T012).
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) type PassFuture<'a> = Pin<Box<dyn Future<Output = Result<(), PassError>> + 'a>>;
 
 /// A cross-reader pass.
 pub(crate) trait Pass<S: PassState>: Send + Sync {
@@ -330,6 +342,19 @@ pub(crate) trait Pass<S: PassState>: Send + Sync {
         &[]
     }
     fn run(&self, state: &mut S) -> Result<(), PassError>;
+    /// Spec 1720: an async pass awaits a service. It runs only through
+    /// [`run_passes_async`], and `admit` refuses it in a state that is not
+    /// async, so its `run` is never called.
+    fn is_async(&self) -> bool {
+        false
+    }
+    /// Spec 1720: how [`run_passes_async`] runs the pass. The default runs
+    /// `run` and returns its result as a ready future.
+    // Spec 1720: unused outside tests until the pre-join list runs (T012).
+    #[cfg_attr(not(test), allow(dead_code))]
+    fn run_async<'a>(&'a self, state: &'a mut S) -> PassFuture<'a> {
+        Box::pin(std::future::ready(self.run(state)))
+    }
 }
 
 /// One entry of a place's list: a pass, or where a fixed point stands.
@@ -368,6 +393,8 @@ pub(crate) enum AdmissionError {
     Duplicate(&'static str),
     /// Spec 1717: a pass reads a cataloger's output its place does not carry.
     UnknownInput { pass: &'static str, producer: &'static str },
+    /// Spec 1720: an async pass in a state that is not async.
+    AsyncPassAtSyncPlace { pass: &'static str },
 }
 
 impl fmt::Display for AdmissionError {
@@ -384,6 +411,9 @@ impl fmt::Display for AdmissionError {
             AdmissionError::Duplicate(id) => write!(f, "two passes are named {id}"),
             AdmissionError::UnknownInput { pass, producer } => {
                 write!(f, "{pass} reads {producer}'s output, which this place does not carry")
+            }
+            AdmissionError::AsyncPassAtSyncPlace { pass } => {
+                write!(f, "{pass} is async, and this place runs its passes synchronously")
             }
         }
     }
@@ -422,6 +452,9 @@ pub(crate) fn admit<S: PassState + 'static>(list: &[Step<S>]) -> Result<Vec<Step
         }
         if let Some(producer) = pass.inputs().iter().find(|p| !S::INPUTS.contains(p)) {
             return Err(AdmissionError::UnknownInput { pass: id, producer: producer.as_str() });
+        }
+        if pass.is_async() && !S::ASYNC {
+            return Err(AdmissionError::AsyncPassAtSyncPlace { pass: id });
         }
         for (i, earlier) in list[..j].iter().enumerate() {
             if let Step::Pass(e) = earlier {
@@ -505,45 +538,87 @@ pub(crate) fn run_passes<S: PassState + 'static>(
 ) -> Result<(), PassError> {
     for step in order {
         let Step::Pass(pass) = step else { continue };
-        // Spec 1717 (FR-006): a pass that runs without a cataloger's output
-        // is recorded as a cataloger consumer is.
-        for producer in pass.inputs() {
-            let (_, record) = input_state(state.status(*producer));
-            if let Some(reason) = record.reason() {
-                failures.push(CatalogFailure {
-                    cataloger: pass.id().as_str(),
-                    reason,
-                    file: None,
-                    input: Some(producer.as_str()),
-                    ecosystems: Vec::new(),
-                });
-            }
-        }
-        let saved = pass.may_fail().then(|| state.save(pass.writes()));
-        let Err(error) = pass.run(state) else { continue };
-        match error.kind {
-            PassErrorKind::Fatal => return Err(error),
-            PassErrorKind::Recoverable => {
-                debug_assert!(pass.may_fail(), "{} failed without declaring may_fail: {}", pass.id().as_str(), error.message);
-                if let Some(saved) = saved {
-                    state.restore(saved);
-                }
-                tracing::warn!(
-                    pass = pass.id().as_str(),
-                    error = %error.message,
-                    "pass failed; its changes are undone",
-                );
-                failures.push(CatalogFailure {
-                    cataloger: pass.id().as_str(),
-                    reason: Reason::PassFailed,
-                    file: None,
-                    input: None,
-                    ecosystems: Vec::new(),
-                });
-            }
-        }
+        let saved = before_pass(*pass, state, failures);
+        let result = pass.run(state);
+        settle(*pass, result, saved, state, failures)?;
     }
     Ok(())
+}
+
+/// Spec 1720: [`run_passes`] for a state whose list may hold async passes.
+/// Each pass runs through `run_async`, awaited in the caller's future, in
+/// list order, one at a time; the bookkeeping is `run_passes`' own.
+// Spec 1720: unused outside tests until the pre-join list runs (T012).
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) async fn run_passes_async<S: PassState + 'static>(
+    order: &[Step<S>],
+    state: &mut S,
+    failures: &mut Vec<CatalogFailure>,
+) -> Result<(), PassError> {
+    for step in order {
+        let Step::Pass(pass) = step else { continue };
+        let saved = before_pass(*pass, state, failures);
+        let result = pass.run_async(state).await;
+        settle(*pass, result, saved, state, failures)?;
+    }
+    Ok(())
+}
+
+/// What happens before a pass runs: a missing input is recorded (spec 1717,
+/// FR-006: as a cataloger consumer's is), and the writes of a pass that may
+/// fail are saved.
+fn before_pass<S: PassState + 'static>(
+    pass: &dyn Pass<S>,
+    state: &S,
+    failures: &mut Vec<CatalogFailure>,
+) -> Option<S::Saved> {
+    for producer in pass.inputs() {
+        let (_, record) = input_state(state.status(*producer));
+        if let Some(reason) = record.reason() {
+            failures.push(CatalogFailure {
+                cataloger: pass.id().as_str(),
+                reason,
+                file: None,
+                input: Some(producer.as_str()),
+                ecosystems: Vec::new(),
+            });
+        }
+    }
+    pass.may_fail().then(|| state.save(pass.writes()))
+}
+
+/// What a pass's result does: a fatal error is returned, a recoverable one
+/// undone, logged and recorded.
+fn settle<S: PassState + 'static>(
+    pass: &dyn Pass<S>,
+    result: Result<(), PassError>,
+    saved: Option<S::Saved>,
+    state: &mut S,
+    failures: &mut Vec<CatalogFailure>,
+) -> Result<(), PassError> {
+    let Err(error) = result else { return Ok(()) };
+    match error.kind {
+        PassErrorKind::Fatal => Err(error),
+        PassErrorKind::Recoverable => {
+            debug_assert!(pass.may_fail(), "{} failed without declaring may_fail: {}", pass.id().as_str(), error.message);
+            if let Some(saved) = saved {
+                state.restore(saved);
+            }
+            tracing::warn!(
+                pass = pass.id().as_str(),
+                error = %error.message,
+                "pass failed; its changes are undone",
+            );
+            failures.push(CatalogFailure {
+                cataloger: pass.id().as_str(),
+                reason: Reason::PassFailed,
+                file: None,
+                input: None,
+                ecosystems: Vec::new(),
+            });
+            Ok(())
+        }
+    }
 }
 
 #[cfg(test)]
@@ -902,6 +977,162 @@ mod tests {
     fn s1720_display_is_the_top_line() {
         let error = PassError::fatal_from(anyhow::anyhow!("inner").context("outer"));
         assert_eq!(error.to_string(), "outer");
+    }
+
+    // ---- Spec 1720: async passes ----
+
+    /// A test place whose list may hold async passes. Each pass appends
+    /// `sync:<id>` from `run` or `async:<id>` from `run_async`.
+    #[derive(Default)]
+    struct AsyncLog {
+        trail: Vec<String>,
+    }
+
+    impl PassState for AsyncLog {
+        const PLACE: Place = Place::Command;
+        const START: &'static [Resource] = &[Resource::Entries];
+        const ASYNC: bool = true;
+        type Saved = Vec<String>;
+        fn save(&self, _writes: &[Resource]) -> Self::Saved {
+            self.trail.clone()
+        }
+        fn restore(&mut self, saved: Self::Saved) {
+            self.trail = saved;
+        }
+    }
+
+    struct Ap {
+        id: &'static str,
+        is_async: bool,
+        fails: bool,
+        fatal: bool,
+    }
+
+    impl Ap {
+        fn outcome(&self) -> Result<(), PassError> {
+            if self.fatal {
+                Err(PassError::fatal("stop"))
+            } else if self.fails {
+                Err(PassError::recoverable("synthetic"))
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    impl Pass<AsyncLog> for Ap {
+        fn id(&self) -> PassId {
+            PassId::new(self.id)
+        }
+        fn reads(&self) -> &'static [Resource] {
+            E
+        }
+        fn writes(&self) -> &'static [Resource] {
+            E
+        }
+        fn may_fail(&self) -> bool {
+            self.fails
+        }
+        fn is_async(&self) -> bool {
+            self.is_async
+        }
+        fn run(&self, s: &mut AsyncLog) -> Result<(), PassError> {
+            s.trail.push(format!("sync:{}", self.id));
+            self.outcome()
+        }
+        fn run_async<'a>(&'a self, s: &'a mut AsyncLog) -> PassFuture<'a> {
+            if !self.is_async {
+                return Box::pin(std::future::ready(self.run(s)));
+            }
+            Box::pin(async move {
+                tokio::task::yield_now().await;
+                s.trail.push(format!("async:{}", self.id));
+                self.outcome()
+            })
+        }
+    }
+
+    const fn ap(id: &'static str, is_async: bool) -> Ap {
+        Ap { id, is_async, fails: false, fatal: false }
+    }
+
+    static SYNC_1: Ap = ap("pass:sync-1", false);
+    static ASYNC_1: Ap = ap("pass:async-1", true);
+    static SYNC_2: Ap = ap("pass:sync-2", false);
+    static ASYNC_FATAL: Ap = Ap { fatal: true, ..ap("pass:async-fatal", true) };
+    static ASYNC_FAILS: Ap = Ap { fails: true, ..ap("pass:async-fails", true) };
+
+    /// An async pass in a place that is not async.
+    struct AsyncInLog;
+    impl Pass<Log> for AsyncInLog {
+        fn id(&self) -> PassId {
+            PassId::new("pass:async-in-log")
+        }
+        fn reads(&self) -> &'static [Resource] {
+            E
+        }
+        fn writes(&self) -> &'static [Resource] {
+            E
+        }
+        fn is_async(&self) -> bool {
+            true
+        }
+        fn run(&self, _: &mut Log) -> Result<(), PassError> {
+            Ok(())
+        }
+    }
+    static ASYNC_IN_LOG: AsyncInLog = AsyncInLog;
+
+    fn async_trail(state: &AsyncLog) -> Vec<&str> {
+        state.trail.iter().map(String::as_str).collect()
+    }
+
+    /// Spec 1720 (contract): `admit` refuses an async pass in a state that
+    /// is not async, so `run_passes` can never call its `run`.
+    #[test]
+    fn s1720_an_async_pass_is_refused_in_a_sync_state() {
+        let refused = admit(&[Step::Pass(&A), Step::Pass(&ASYNC_IN_LOG)]).unwrap_err();
+        assert_eq!(refused, AdmissionError::AsyncPassAtSyncPlace { pass: "pass:async-in-log" });
+        assert!(admit(&[Step::Pass(&A)]).is_ok(), "control: the list without it is admitted");
+    }
+
+    /// Spec 1720: `run_passes_async` runs sync and async passes in list order,
+    /// each through `run_async`: an async pass never through `run`.
+    #[tokio::test]
+    async fn s1720_run_passes_async_runs_in_order() {
+        let order = admit(&[Step::Pass(&SYNC_1), Step::Pass(&ASYNC_1), Step::Pass(&SYNC_2)]).unwrap();
+        let mut state = AsyncLog::default();
+        let mut failures = Vec::new();
+        run_passes_async(&order, &mut state, &mut failures).await.unwrap();
+        assert_eq!(async_trail(&state), ["sync:pass:sync-1", "async:pass:async-1", "sync:pass:sync-2"]);
+        assert!(failures.is_empty());
+    }
+
+    /// Spec 1720: a fatal error stops `run_passes_async` as it stops
+    /// `run_passes` (control: `s1719_a_fatal_error_stops_the_list`).
+    #[tokio::test]
+    async fn s1720_run_passes_async_stops_on_a_fatal_error() {
+        let order = admit(&[Step::Pass(&SYNC_1), Step::Pass(&ASYNC_FATAL), Step::Pass(&SYNC_2)]).unwrap();
+        let mut state = AsyncLog::default();
+        let mut failures = Vec::new();
+        let error = run_passes_async(&order, &mut state, &mut failures).await.unwrap_err();
+        assert_eq!((error.kind(), error.to_string()), (PassErrorKind::Fatal, "stop".to_string()));
+        assert_eq!(async_trail(&state), ["sync:pass:sync-1", "async:pass:async-fatal"]);
+        assert!(failures.is_empty(), "a fatal error was recorded");
+    }
+
+    /// Spec 1720: a recoverable error is undone and recorded by
+    /// `run_passes_async` as by `run_passes` (control:
+    /// `a_failing_pass_is_undone_and_recorded`), and the list goes on.
+    #[tokio::test]
+    async fn s1720_run_passes_async_restores_and_records_a_recoverable_one() {
+        let order = admit(&[Step::Pass(&SYNC_1), Step::Pass(&ASYNC_FAILS), Step::Pass(&SYNC_2)]).unwrap();
+        let mut state = AsyncLog::default();
+        let mut failures = Vec::new();
+        run_passes_async(&order, &mut state, &mut failures).await.unwrap();
+        assert_eq!(async_trail(&state), ["sync:pass:sync-1", "sync:pass:sync-2"], "the failing pass's write was not undone");
+        assert_eq!(failures.len(), 1);
+        assert_eq!((failures[0].cataloger, failures[0].reason), ("pass:async-fails", Reason::PassFailed));
     }
 
     #[test]

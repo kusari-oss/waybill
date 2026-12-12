@@ -83,12 +83,12 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - `PartialEq` by hand over kind and message, with `Eq`.
 
   Update the sites T001 listed. Run the full suite: 0 differences. Commit.
-- [ ] T007 Tests first, in `waybill-cli/src/scan_fs/catalog/passes.rs` (`tests`), with a test state `AsyncLog` (`ASYNC = true`) and an async test pass that awaits `tokio::task::yield_now()`:
+- [x] T007 Tests first, in `waybill-cli/src/scan_fs/catalog/passes.rs` (`tests`), with a test state `AsyncLog` (`ASYNC = true`) and an async test pass that awaits `tokio::task::yield_now()`:
   - `s1720_an_async_pass_is_refused_in_a_sync_state`: `admit` over `Log` (`ASYNC = false`) holding the async pass returns `AsyncPassAtSyncPlace`;
-  - `s1720_an_async_pass_never_runs_synchronously`: the async pass's `run` returns a fatal error naming it;
+  - ~~`s1720_an_async_pass_never_runs_synchronously`~~ *Moved at T007:* over a test pass it would test only itself. `s1720_run_passes_async_runs_in_order` shows `run_passes_async` reaches an async pass only through `run_async`; the production network passes' own `run` is tested in T010;
   - `s1720_run_passes_async_runs_in_order`: sync and async passes interleaved, run in list order, trail checked;
   - `s1720_run_passes_async_stops_on_a_fatal_error` and `s1720_run_passes_async_restores_and_records_a_recoverable_one`. Each mirrors the existing `run_passes` test of the same behaviour, which is its control.
-- [ ] T008 Implement in `waybill-cli/src/scan_fs/catalog/passes.rs`, per contracts/pre-join-passes.md:
+- [x] T008 Implement in `waybill-cli/src/scan_fs/catalog/passes.rs`, per contracts/pre-join-passes.md:
   - `PassState::ASYNC`, `Pass::is_async`, `Pass::run_async`, `PassFuture`;
   - the `admit` check and `AdmissionError::AsyncPassAtSyncPlace` (with its `Display`);
   - `run_passes_async`, with `run_passes` moved onto the same private helpers: input records, the save, and settling a result.
@@ -110,6 +110,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - no pass is `may_fail`; no pass declares an input; `INPUTS` is empty;
   - the async passes are exactly the four network passes;
   - every pass id is unique across the five lists: `ENTRY_PASSES`, `JOINED_ENTRY_PASSES`, `COMPONENT_PASSES`, `COMMAND_PASSES` and `PRE_JOIN_PASSES`;
+  - each network pass's own `run` returns a fatal error naming it (moved here from T007);
   - each network pass's `switches` names a long option of `sbom scan`, read from `ScanArgs`'s clap command, with its effect (`Skips` or `StopsRequests`) as the contract's table gives it;
   - **each anchor holds** (R8). The admitted order equals the list, so an anchor is invisible in the built-in list. For each anchored pass, a test list places it before its anchor target, and that list is admitted with the pass after the target. Each `before: [ClosureJoin]` pass, listed after the point in a test list, is admitted before it; with its `before` removed, it stays after.
 - [ ] T011 [US1] Implement `PreJoinState` in `waybill-cli/src/cli/pre_join_passes.rs`:
