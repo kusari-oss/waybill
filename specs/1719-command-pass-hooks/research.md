@@ -154,6 +154,6 @@ T001 names the test that exercises each of the 24 passes.
 - the `--root-cpe` refusals' exact stderr and status;
 - `--no-nixpkgs-security` under `--nix-closure` with the stub `nix` (no committed test passes it), saving its call log;
 - `--tier`, `--exclude-scope` and `--file-inventory` together on one tree;
-- `--fail-on-lost-reader` with `--split`, the status after every document is written.
+- *(Dropped at T002:* `--fail-on-lost-reader` with `--split` is pinned by `post_move_reader_fixes::a_split_scan_exits_3_with_the_flag`.*)*
 
 **Not reachable from a scan:** a fatal resolved-phase error. A unit test drives `resolved-phase` with a synthetic resolved-phase cataloger that fails fatally (`catalog/testing.rs` `Behaviour::FailFatal`).

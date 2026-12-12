@@ -102,7 +102,8 @@ An operator who passes `--nix-closure-require-root-contents` or `--root-cpe`, an
   - the `--root-cpe` refusal's exact stderr and status;
   - `--no-nixpkgs-security` under `--nix-closure`;
   - `--tier` and `--exclude-scope` together with `--file-inventory`;
-  - `--fail-on-lost-reader` with `--split`.
+
+  *Amended at T002:* `--fail-on-lost-reader` with `--split` was listed here, but `post_move_reader_fixes::a_split_scan_exits_3_with_the_flag` already pins it, so the suite does not repeat it.
 
   Closure scans use the stub `nix`, with its call log saved. The committed suites that already pin the rest are named in research R9: the verdict's exact output, `--cpe-map`, the CI and test scope, and each pass. Synthetic `waybill-fixture-*` trees only.
 - **FR-014**: Zero new Cargo dependencies.

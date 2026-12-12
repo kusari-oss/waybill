@@ -1,0 +1,14 @@
+waybill-cli/src/scan_fs/catalog/passes.rs:581:            run_passes(&order, &mut state, &mut failures);
+waybill-cli/src/scan_fs/catalog/passes.rs:713:        run_passes(&order, &mut state, &mut failures);
+waybill-cli/src/scan_fs/catalog/passes.rs:738:        run_passes(&[Step::Pass(&LIAR)], &mut Log::default(), &mut Vec::new());
+waybill-cli/src/scan_fs/catalog/passes.rs:774:        run_passes(&[Step::Pass(&Q_SAFE), Step::Pass(&Q_RISKY)], &mut state, &mut Vec::new());
+waybill-cli/src/scan_fs/component_passes.rs:508:        crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut Vec::new());
+waybill-cli/src/scan_fs/component_passes.rs:513:        crate::scan_fs::catalog::passes::run_passes(&swapped, &mut s, &mut Vec::new());
+waybill-cli/src/scan_fs/component_passes.rs:550:            crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut failures);
+waybill-cli/src/scan_fs/joined_entry_passes.rs:661:                run_passes(&order, &mut s, &mut failures);
+waybill-cli/src/scan_fs/joined_entry_passes.rs:693:            run_passes(&order, &mut missing, &mut Vec::new());
+waybill-cli/src/scan_fs/joined_entry_passes.rs:694:            run_passes(&order, &mut empty, &mut Vec::new());
+waybill-cli/src/scan_fs/joined_entry_passes.rs:701:            run_passes(&order, &mut present, &mut Vec::new());
+waybill-cli/src/scan_fs/mod.rs:839:        catalog::passes::run_passes(&order, &mut stage, &mut cataloger_failures);
+waybill-cli/src/scan_fs/mod.rs:1678:    catalog::passes::run_passes(&order, &mut state, &mut cataloger_failures);
+waybill-cli/src/scan_fs/package_db/mod.rs:2285:    crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures);

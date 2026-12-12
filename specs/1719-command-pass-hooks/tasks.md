@@ -22,7 +22,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup (on the base commit's production code)
 
-- [ ] T001 Write `specs/1719-command-pass-hooks/measurements/steps.md`: the group in `waybill-cli/src/cli/scan_cmd.rs`, lines 5456–6365 at `d94b93ab`.
+- [x] T001 Write `specs/1719-command-pass-hooks/measurements/steps.md`: the group in `waybill-cli/src/cli/scan_cmd.rs`, lines 5456–6365 at `d94b93ab`.
   - **Every step,** with its lines, what it reads, what it writes, and which of research R1's 24 passes or R8's summaries it becomes. Record any correction to R1.
   - **For each summary that moves (R8),** the passes between its old and new positions, and a line from each showing that pass does not write what the summary reads. Specifically, confirm that `classify_orphans_pre_emit` never touches `external_references` (search its module, saving the full output).
   - **The three fatal steps (R3):**
@@ -31,16 +31,16 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
     - that the file tier's `finalize` (`waybill-cli/src/scan_fs/file_tier/mod.rs`) has no error path.
   - **Which committed test exercises each pass** (R9). This is the targeted subset `mutate.py` runs for that pass (T015).
   - **Every site that constructs `PassError` or calls `run_passes`,** in `src` and `tests`, each search's full output saved to a file with its count read.
-- [ ] T002 Write `waybill-cli/tests/command_passes.rs`, with baselines in `waybill-cli/tests/fixtures/command_passes/`, written when `WAYBILL_UPDATE_COMMAND_PASSES` is set. Save them now, at the base. Each case saves the three formats (when written) and `.status.txt`, `.stderr.txt` (masked as `tests/joined_entry_passes.rs` masks it), `.files.txt` (the output directory's file names) and `.info.txt` (INFO lines, sorted). Closure cases also save `.nix-calls.txt`, using the stub from `tests/common/nix_stub.rs`.
+- [x] T002 Write `waybill-cli/tests/command_passes.rs`, with baselines in `waybill-cli/tests/fixtures/command_passes/`, written when `WAYBILL_UPDATE_COMMAND_PASSES` is set. Save them now, at the base. Each case saves the three formats (when written) and `.status.txt`, `.stderr.txt` (masked as `tests/joined_entry_passes.rs` masks it), `.files.txt` (the output directory's file names) and `.info.txt` (INFO lines, sorted). Closure cases also save `.nix-calls.txt`, using the stub from `tests/common/nix_stub.rs`.
   - **`root-cpe-no-subject`:** a dpkg tree (copy `tests/operator_cpe.rs`'s `dpkg_root`) with `--root-cpe cpe:2.3:a:waybill-fixture:x:1:*:*:*:*:*:*:*`. Assert at the base: exit 1, stderr contains `no named subject`, no file written.
     - **Control `root-cpe-named`:** the same with `--root-name waybill-fixture-x --root-version 1`, which writes all three documents.
   - **`closure-no-nixpkgs-security`:** a stub closure tree, as `tests/nix_closure_cataloger.rs` builds one, with `--nix-closure --no-nixpkgs-security`.
     - **Control `closure-nixpkgs-security`:** the same without `--no-nixpkgs-security`. Assert at the base that the two call logs differ by the declarations' calls.
-  - **`filters-with-file-tier`:** a tree with runtime and development-scoped npm packages (lockfile plus `package.json`), a component of a second tier, and a loose file the file tier reports. Run with `--tier <t> --exclude-scope dev --file-inventory orphan`. Choose `<t>` (`source-only`, `design-only` or `source-and-binary`) by running each at the base and recording the result in `steps.md`: the one under which `--tier` removes at least one component and a file-tier component survives. Assert at the base: `--tier` removed something; a `dev`-scoped package is absent; a file-tier component is present.
-  - **`lost-reader-split`:** a tree with a `package-lock.json` at `lockfileVersion` 1 beside a Cargo crate (spec 1698's reproduction), with `--fail-on-lost-reader --split`. Assert at the base: exit 3, and every split document written.
+  - **`filters-with-file-tier`:** a tree with runtime and development-scoped npm packages (lockfile plus `package.json`), a component of a second tier, and a loose file the file tier reports. Run with `--tier <t> --exclude-scope dev --file-inventory orphan`. Choose `<t>` (`source-only`, `design-only` or `source-and-binary`) by running each at the base and recording the result in `steps.md`: the one under which `--tier` removes at least one component and a file-tier component survives. Assert at the base: `--tier` removed something; a `dev`-scoped package is absent; a file-tier component is present. *Corrected at T002:* every value but `all` removes the file-tier component (`steps.md`), so none keeps one. The case uses `source-only` and asserts the property that matters instead: the file tier's `run.sh`, which joins after the first `--tier` call, is removed, so only the second call can have removed it. A control scan without the filters keeps all three components.
+  - ~~`lost-reader-split`~~ *Dropped at T002:* `post_move_reader_fixes::a_split_scan_exits_3_with_the_flag` already pins it: exit 3 under `--split`, every document written, and the record in each.
   - **`emit-closure-tree`** (`#[ignore]`): writes the stub closure tree and its stub `nix` to `$WAYBILL_EMIT_DIR`, for T018's timing. It asserts nothing.
-- [ ] T003 Build release at the base and copy it to `target/release/waybill-base-1719`, for T014 and T018. Nothing may run meanwhile.
-- [ ] T004 Write `specs/1719-command-pass-hooks/measurements/predictions.md`, before any code changes:
+- [x] T003 Build release at the base and copy it to `target/release/waybill-base-1719`, for T014 and T018. Nothing may run meanwhile.
+- [x] T004 Write `specs/1719-command-pass-hooks/measurements/predictions.md`, before any code changes:
   - **documents:** none change: no committed baseline, format golden, corpus golden or T002 baseline (research R5);
   - **INFO lines:** the three that move (R8) keep text, payload and condition, and every `.info.txt` (sorted) is unchanged;
   - **the stub `nix` call logs:** unchanged;
@@ -50,8 +50,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 - [ ] T005 Tests first, in `waybill-cli/src/scan_fs/catalog/passes.rs` (`tests`):
   - `s1719_a_fatal_error_stops_the_list`: a pass returning `PassError::fatal("stop")`, then a second pass. `run_passes` returns `Err` with kind `Fatal` and message `stop`. The second pass did not run, nothing was recorded, and the first pass's writes stand;
-  - `s1719_a_recoverable_error_is_recorded_and_the_list_continues`, the control: the same with a `may_fail` pass returning `PassError::recoverable`. It returns `Ok`, records one `pass-failed` entry, restores the writes, and runs the second pass;
-  - `s1719_a_fatal_error_needs_no_may_fail`: a pass without `may_fail` returning a fatal error does not trip the debug assertion.
+  - the control is the existing `a_failing_pass_is_undone_and_recorded` (a `may_fail` pass's recoverable error: recorded, restored, the list continues), extended to assert `Ok`. *Amended at T005:* a second test would have duplicated it;
+  - the fatal pass in the first test declares no `may_fail`, so the same test shows a fatal error does not trip the debug assertion. *Amended at T005:* this was planned as a third test.
 - [ ] T006 Implement, in `waybill-cli/src/scan_fs/catalog/passes.rs`:
   - `PassErrorKind::{Recoverable, Fatal}`, and `PassError { kind, message }` with `recoverable` and `fatal` constructors. Derive `thiserror::Error` with `#[error("{message}")]` and no source.
   - `run_passes` returns `Result<(), PassError>`, and returns a fatal error immediately (data-model).

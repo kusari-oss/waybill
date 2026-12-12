@@ -1,0 +1,1 @@
+Error: --root-cpe: this scan has no named subject to give a CPE to. Name it with --root-name (and --root-version) or --root-purl

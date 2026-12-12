@@ -1,0 +1,25 @@
+waybill-cli/src/scan_fs/catalog/passes.rs:158:pub(crate) struct PassError {
+waybill-cli/src/scan_fs/catalog/passes.rs:206:    fn run(&self, state: &mut S) -> Result<(), PassError>;
+waybill-cli/src/scan_fs/catalog/passes.rs:467:        fn run(&self, s: &mut Log) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/catalog/passes.rs:470:                return Err(PassError { message: "synthetic".into() });
+waybill-cli/src/scan_fs/catalog/passes.rs:545:        fn run(&self, s: &mut Fed) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/catalog/passes.rs:733:            fn run(&self, _: &mut Log) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/catalog/passes.rs:734:                Err(PassError { message: "undeclared".into() })
+waybill-cli/src/scan_fs/catalog/passes.rs:767:            fn run(&self, _: &mut Counting) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/component_passes.rs:19:use super::catalog::passes::{Pass, PassError, PassId, PassState, Place, Resource, Step};
+waybill-cli/src/scan_fs/component_passes.rs:92:    fn run(&self, state: &mut ComponentPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/component_passes.rs:253:    fn run(&self, s: &mut ComponentPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/joined_entry_passes.rs:27:use super::catalog::passes::{Anchor, FixedPoint, Pass, PassError, PassId, PassState, Place, Resource, Step};
+waybill-cli/src/scan_fs/joined_entry_passes.rs:180:    fn run(&self, state: &mut JoinedEntryState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/joined_entry_passes.rs:593:        fn run(&self, s: &mut JoinedEntryState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:15:use crate::scan_fs::catalog::passes::{Anchor, Pass, PassError, PassId, PassState, Place, Resource, Step};
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:111:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:130:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:154:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:187:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:211:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:267:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:287:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:306:    fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:368:        fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:370:            Err(PassError { message: "synthetic failure".to_string() })
