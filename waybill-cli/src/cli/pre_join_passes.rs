@@ -1590,7 +1590,8 @@ mod tests {
             r#"{"bomFormat":"CycloneDX","specVersion":"1.6","components":[{"bom-ref":"a","type":"library","name":"waybill-fixture-x","version":"1","purl":"pkg:generic/waybill-fixture-x@1"}],"dependencies":[{"ref":"a","dependsOn":["pkg:generic/waybill-fixture-ghost@9"]}]}"#,
         )
         .unwrap();
-        let cases: [(&str, &Simple, Box<dyn Fn(&mut PreJoinState)>); 7] = [
+        type Build = Box<dyn Fn(&mut PreJoinState)>;
+        let cases: [(&str, &Simple, Build); 7] = [
             ("pkg-alias-conflict", &PKG_ALIAS, Box::new(|s: &mut PreJoinState| {
                 s.alias_flags = vec![
                     alias("pkg:generic/waybill-fixture-a@1=pkg:cargo/waybill-fixture-b@1"),

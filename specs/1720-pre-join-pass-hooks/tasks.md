@@ -184,7 +184,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 - [ ] T020 Dispatch `public-corpus.yml` on the branch and confirm the regenerated corpus files are identical (0 predicted). The result goes in the PR description, not in a commit.
 - [x] T021 Timing (SC-007). Write `specs/1720-pre-join-pass-hooks/measurements/timing.sh` (spec 1719's, adapted): bash, with arrays; 3 rounds; the order alternating; each line naming the binary that ran. Time `waybill-base-1720` against `waybill-after-1720` with nothing building, on the ROCm SDK and on a stub closure tree with its stub `nix` on `PATH`. Write the result to `measurements/sdk-after.md`. Predicted: within noise.
 - [x] T022 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
-- [ ] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-013: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
+- [x] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-013: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
 - [ ] T024 Open the PR (`Refs #1483`): predictions against results, the order check, the scan-ending comparison, the network tests, mutations, timing, the corpus result, and the attribution line. After the land: sync main, delete the branch, and comment on #1483 (part 3b-1 done; 3b-2, the closure join, next as spec 1721).
 
 ## Dependencies
