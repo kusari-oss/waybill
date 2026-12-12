@@ -242,7 +242,7 @@ fn scan(root: &Path, closure: bool, extra: &[&str]) -> Run {
         masks.push((path.to_str().unwrap().to_string(), name));
     }
     // Longer first, so a path that is a suffix of another is not half masked.
-    masks.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    masks.sort_by_key(|m| std::cmp::Reverse(m.0.len()));
     let mask = |l: &str| masked(&masks, l);
     let after = |l: &str, level: &str| l.split_once(&format!(" {level} ")).map(|(_, rest)| rest.to_string());
     let mut warnings: Vec<String> = stderr.lines().filter_map(|l| after(l, "WARN")).map(|l| mask(&l)).collect();

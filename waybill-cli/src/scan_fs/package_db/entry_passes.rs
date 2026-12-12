@@ -367,7 +367,7 @@ mod tests {
         }
         fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
             s.entries.clear();
-            Err(PassError { message: "synthetic failure".to_string() })
+            Err(PassError::recoverable("synthetic failure"))
         }
     }
     static CLEARS_THEN_FAILS: ClearsThenFails = ClearsThenFails;

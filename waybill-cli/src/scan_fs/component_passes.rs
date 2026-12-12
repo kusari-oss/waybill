@@ -505,12 +505,12 @@ mod tests {
         // The built-in list's order.
         let mut s = state(dir.path(), input());
         let order = admit(&list()).unwrap();
-        crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut Vec::new());
+        crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut Vec::new()).unwrap();
         assert_eq!(ranges(&s), [serde_json::json!(["^1.0.0"])]);
         // Control: the two passes the other way round double the range.
         let mut s = state(dir.path(), input());
         let swapped = admit(&[Step::Pass(&DESIGN_SOURCE_RECONCILE), Step::Pass(&DEDUPLICATE)]).unwrap();
-        crate::scan_fs::catalog::passes::run_passes(&swapped, &mut s, &mut Vec::new());
+        crate::scan_fs::catalog::passes::run_passes(&swapped, &mut s, &mut Vec::new()).unwrap();
         assert_eq!(ranges(&s), [serde_json::json!(["^1.0.0", "^1.0.0"])], "control: the order matters on this input");
     }
 
@@ -547,7 +547,7 @@ mod tests {
                 s.statuses.insert(ReaderId::PANTS_GO, st);
             }
             let mut failures = Vec::new();
-            crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut failures);
+            crate::scan_fs::catalog::passes::run_passes(&order, &mut s, &mut failures).unwrap();
             let has = s.components[0].extra_annotations.contains_key("waybill:pants-target");
             assert_eq!(has, annotated, "{status:?} {files:?}");
             let got: Vec<_> = failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();

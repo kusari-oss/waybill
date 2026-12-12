@@ -658,7 +658,7 @@ mod tests {
             ] {
                 let mut s = state(&[(producer, status)]);
                 let mut failures = Vec::new();
-                run_passes(&order, &mut s, &mut failures);
+                run_passes(&order, &mut s, &mut failures).unwrap();
                 let want: Vec<_> = want.map(|r| (pass, r, Some(producer.as_str()))).into_iter().collect();
                 assert_eq!(recorded(&failures), want, "{producer:?} {status:?}");
             }
@@ -690,15 +690,15 @@ mod tests {
             let mut missing = state(&[(producer, CatalogerStatus::Deselected)]);
             fill(&mut missing, producer);
             let mut empty = state(&[(producer, CatalogerStatus::Ran)]);
-            run_passes(&order, &mut missing, &mut Vec::new());
-            run_passes(&order, &mut empty, &mut Vec::new());
+            run_passes(&order, &mut missing, &mut Vec::new()).unwrap();
+            run_passes(&order, &mut empty, &mut Vec::new()).unwrap();
             missing.statuses.clear();
             empty.statuses.clear();
             assert_eq!(format!("{missing:?}"), format!("{empty:?}"), "{producer:?}");
             // Control: the same output, readable, is used.
             let mut present = state(&[(producer, CatalogerStatus::Ran)]);
             fill(&mut present, producer);
-            run_passes(&order, &mut present, &mut Vec::new());
+            run_passes(&order, &mut present, &mut Vec::new()).unwrap();
             present.statuses.clear();
             if producer != ReaderId::INSTALLED_LIB {
                 assert_ne!(format!("{present:?}"), format!("{empty:?}"), "control: {producer:?}");

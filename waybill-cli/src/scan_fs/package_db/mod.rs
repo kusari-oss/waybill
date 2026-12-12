@@ -319,6 +319,10 @@ pub enum PackageDbError {
     /// own refusal and has no source, so the chain names it once (#748).
     #[error(transparent)]
     Catalog(#[from] crate::scan_fs::catalog::CatalogError),
+    /// Spec 1719: a pass's fatal error. It displays as its message and has
+    /// no source, as `Catalog` does.
+    #[error(transparent)]
+    Pass(#[from] crate::scan_fs::catalog::passes::PassError),
 }
 
 /// Aggregate output of all package-db readers. Milestone-004 post-ship
@@ -2282,7 +2286,7 @@ fn read_all_with(
     };
     let order = crate::scan_fs::catalog::passes::admit(&entry_passes::list())
         .unwrap_or_else(|e| panic!("the built-in entry passes are refused (a test guards this): {e}"));
-    crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures);
+    crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures)?;
     let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, .. } = pass_state;
     diagnostics.cmake_fetch_coverage = cmake_fetches.wire();
     // Spec 1653 (C246): only when `--cmake-build-tree` named a tree.
