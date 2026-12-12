@@ -143,6 +143,65 @@ pub(crate) enum Resource {
     FileOwners,
     TherockSysdepsOwners,
     PythonOwnedCoverage,
+    // Spec 1719: the scan command's state after the closure join
+    // (`cli::command_passes::CommandState`). Filled before the list:
+    /// The closure read's result (`ClosureRead::result`).
+    NixClosure,
+    /// What the closure contents pass read of the root.
+    ClosureContents,
+    /// Which GHC built what, from the closure.
+    ClosureCompilers,
+    /// Whether the closure identity pass had the pinned package set.
+    ClosurePackageSetAvailable,
+    /// The import-from-derivation policy the closure's pre-flight verified.
+    ClosureIfd,
+    /// `--nix-closure`, `--nix-closure-require-root-contents`,
+    /// `--no-nixpkgs-security`.
+    ClosureConfig,
+    /// The compiler-supplied packages: the nixpkgs-haskell pass's boot
+    /// libraries and the Stack pass's boot names.
+    BootLibraries,
+    /// The parsed `--cpe-map`.
+    CpeMap,
+    /// The root flags (`--root-name`, `--root-version`, `--root-purl-type`,
+    /// `--no-root-purl`, `--root-purl`, `--root-cpe`).
+    RootConfig,
+    /// The scan target's coordinate, name and kind.
+    ScanTarget,
+    /// The root anchors' seeds, and which are submodules.
+    AnchorSeedCandidates,
+    SubmoduleAnchors,
+    /// What the resolved phase dispatches with: the exclusion set, the
+    /// file-tier options, the deselected catalogers, the flags.
+    ResolvedContext,
+    /// The cataloger failure list (C255).
+    Failures,
+    /// The test scope's inputs from the joined entries (spec 1718).
+    TestScopeInputs,
+    /// `--tier` and `--exclude-scope`.
+    TierConfig,
+    ExcludeScope,
+    // Written by the command's passes:
+    /// `--root-cpe`'s CPEs for a subject that is not a component.
+    SubjectCpes,
+    /// The root selection the propagation seeds from.
+    Selection,
+    Seeds,
+    EcosystemsWithRoot,
+    AddedSeeds,
+    AnchorSeeds,
+    PropagationSummary,
+    RoleScopeSummary,
+    /// C216's record.
+    ClosureScopeMethod,
+    /// The nixpkgs security declarations' summary.
+    SecuritySummary,
+    /// The file tier's counters.
+    FileInventoryStats,
+    /// C226.
+    TestScopeCoverage,
+    /// The root override orphan classification and the emitters use.
+    RootOverride,
 }
 
 /// Something a pass is ordered after.
@@ -154,9 +213,47 @@ pub(crate) enum Anchor {
     Point(FixedPoint),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Whether the scan can go on after a pass's error (spec 1719), the two
+/// kinds a cataloger's error has (spec 1692).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+// No built-in pass returns a recoverable error; tests build one. Three of
+// the scan command's passes return fatal ones (spec 1719).
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) enum PassErrorKind {
+    /// `run_passes` restores the pass's writes, records `pass-failed` and
+    /// runs the next pass. Only a pass that declares `may_fail` returns one.
+    Recoverable,
+    /// `run_passes` stops and returns the error: no later pass runs and
+    /// nothing is restored or recorded. The scan ends with the message and
+    /// writes no document. A pass needs no declaration to return one.
+    Fatal,
+}
+
+/// A pass's error. There is no way to build one without a kind. It
+/// displays as its message and has no source, so the rendered chain names
+/// it once (#748).
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("{message}")]
 pub(crate) struct PassError {
-    pub(crate) message: String,
+    kind: PassErrorKind,
+    message: String,
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+impl PassError {
+    /// The pass's changes are undone and the scan continues without them.
+    pub(crate) fn recoverable(message: impl Into<String>) -> Self {
+        Self { kind: PassErrorKind::Recoverable, message: message.into() }
+    }
+
+    /// The scan ends with `message`.
+    pub(crate) fn fatal(message: impl Into<String>) -> Self {
+        Self { kind: PassErrorKind::Fatal, message: message.into() }
+    }
+
+    pub(crate) fn kind(&self) -> PassErrorKind {
+        self.kind
+    }
 }
 
 /// The state passes run over, at one place.
@@ -366,15 +463,17 @@ fn foreign<S: PassState>(pass: &'static str, point: FixedPoint) -> Result<(), Ad
     }
 }
 
-/// Runs an admitted order over `state`. A pass that may fail and fails has
-/// its writes restored, one WARN logged, and is recorded in C255 as
-/// `pass-failed`. A pass that fails without declaring it is a bug: a panic
-/// in debug builds, and recorded the same way in release builds.
+/// Runs an admitted order over `state`. A pass that may fail and returns a
+/// recoverable error has its writes restored, one WARN logged, and is
+/// recorded in C255 as `pass-failed`. A pass that returns one without
+/// declaring `may_fail` is a bug: a panic in debug builds, and recorded the
+/// same way in release builds. A fatal error (spec 1719) stops the list
+/// and is returned; the caller ends the scan with it.
 pub(crate) fn run_passes<S: PassState + 'static>(
     order: &[Step<S>],
     state: &mut S,
     failures: &mut Vec<CatalogFailure>,
-) {
+) -> Result<(), PassError> {
     for step in order {
         let Step::Pass(pass) = step else { continue };
         // Spec 1717 (FR-006): a pass that runs without a cataloger's output
@@ -392,25 +491,30 @@ pub(crate) fn run_passes<S: PassState + 'static>(
             }
         }
         let saved = pass.may_fail().then(|| state.save(pass.writes()));
-        if let Err(error) = pass.run(state) {
-            debug_assert!(pass.may_fail(), "{} failed without declaring may_fail: {}", pass.id().as_str(), error.message);
-            if let Some(saved) = saved {
-                state.restore(saved);
+        let Err(error) = pass.run(state) else { continue };
+        match error.kind {
+            PassErrorKind::Fatal => return Err(error),
+            PassErrorKind::Recoverable => {
+                debug_assert!(pass.may_fail(), "{} failed without declaring may_fail: {}", pass.id().as_str(), error.message);
+                if let Some(saved) = saved {
+                    state.restore(saved);
+                }
+                tracing::warn!(
+                    pass = pass.id().as_str(),
+                    error = %error.message,
+                    "pass failed; its changes are undone",
+                );
+                failures.push(CatalogFailure {
+                    cataloger: pass.id().as_str(),
+                    reason: Reason::PassFailed,
+                    file: None,
+                    input: None,
+                    ecosystems: Vec::new(),
+                });
             }
-            tracing::warn!(
-                pass = pass.id().as_str(),
-                error = %error.message,
-                "pass failed; its changes are undone",
-            );
-            failures.push(CatalogFailure {
-                cataloger: pass.id().as_str(),
-                reason: Reason::PassFailed,
-                file: None,
-                input: None,
-                ecosystems: Vec::new(),
-            });
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -443,6 +547,8 @@ mod tests {
         after: &'static [Anchor],
         before: &'static [FixedPoint],
         fails: bool,
+        /// Spec 1719: returns a fatal error, declaring nothing.
+        fatal: bool,
     }
 
     impl Pass<Log> for P {
@@ -466,8 +572,11 @@ mod tests {
         }
         fn run(&self, s: &mut Log) -> Result<(), PassError> {
             s.trail.push(self.id);
+            if self.fatal {
+                return Err(PassError::fatal("stop"));
+            }
             if self.fails {
-                return Err(PassError { message: "synthetic".into() });
+                return Err(PassError::recoverable("synthetic"));
             }
             Ok(())
         }
@@ -475,7 +584,7 @@ mod tests {
 
     const E: &[Resource] = &[Resource::Entries];
     const fn p(id: &'static str) -> P {
-        P { id, reads: E, writes: E, after: &[], before: &[], fails: false }
+        P { id, reads: E, writes: E, after: &[], before: &[], fails: false, fatal: false }
     }
 
     static A: P = p("pass:a");
@@ -496,6 +605,7 @@ mod tests {
     static CYCLE_X: P = P { after: &[Anchor::Pass(PassId::new("pass:cycle-y"))], ..p("pass:cycle-x") };
     static CYCLE_Y: P = P { after: &[Anchor::Pass(PassId::new("pass:cycle-x"))], ..p("pass:cycle-y") };
     static FAILS: P = P { fails: true, ..p("pass:fails") };
+    static FATAL: P = P { fatal: true, ..p("pass:fatal") };
 
     fn ids(order: &[Step<Log>]) -> Vec<String> {
         order.iter().map(label).collect()
@@ -578,7 +688,7 @@ mod tests {
             let mut state = Fed { status, ..Fed::default() };
             let mut failures = Vec::new();
             let order = admit(&[Step::Pass(&READS_A)]).unwrap();
-            run_passes(&order, &mut state, &mut failures);
+            run_passes(&order, &mut state, &mut failures).unwrap();
             assert_eq!(state.trail, ["pass:reads-a"], "{status:?}: the pass ran");
             let got: Vec<_> = failures.iter().map(|f| (f.cataloger, f.reason, f.input, f.ecosystems.len())).collect();
             match want {
@@ -710,10 +820,28 @@ mod tests {
         let mut state = Log::default();
         let mut failures = Vec::new();
         let order = admit(&[Step::Pass(&A), Step::Pass(&FAILS), Step::Pass(&B)]).unwrap();
-        run_passes(&order, &mut state, &mut failures);
+        // Spec 1719: a recoverable error does not end the list.
+        assert_eq!(run_passes(&order, &mut state, &mut failures), Ok(()));
         assert_eq!(state.trail, ["pass:a", "pass:b"], "the failing pass's write was not undone");
         assert_eq!(failures.len(), 1);
         assert_eq!((failures[0].cataloger, failures[0].reason), ("pass:fails", Reason::PassFailed));
+    }
+
+    /// Spec 1719 (FR-003): a fatal error stops the list and is returned.
+    /// The pass declares no `may_fail`, so this also shows a fatal error
+    /// needs none: the debug assertion does not fire. Control:
+    /// `a_failing_pass_is_undone_and_recorded`, where a recoverable error
+    /// is recorded, undone, and the list continues.
+    #[test]
+    fn s1719_a_fatal_error_stops_the_list() {
+        let mut state = Log::default();
+        let mut failures = Vec::new();
+        let order = admit(&[Step::Pass(&A), Step::Pass(&FATAL), Step::Pass(&B)]).unwrap();
+        assert!(!FATAL.may_fail());
+        let error = run_passes(&order, &mut state, &mut failures).unwrap_err();
+        assert_eq!((error.kind(), error.to_string()), (PassErrorKind::Fatal, "stop".to_string()));
+        assert_eq!(state.trail, ["pass:a", "pass:fatal"], "a later pass ran, or the fatal pass's write was undone");
+        assert!(failures.is_empty(), "a fatal error was recorded: {:?}", failures.len());
     }
 
     #[test]
@@ -731,11 +859,11 @@ mod tests {
                 E
             }
             fn run(&self, _: &mut Log) -> Result<(), PassError> {
-                Err(PassError { message: "undeclared".into() })
+                Err(PassError::recoverable("undeclared"))
             }
         }
         static LIAR: Liar = Liar;
-        run_passes(&[Step::Pass(&LIAR)], &mut Log::default(), &mut Vec::new());
+        let _ = run_passes(&[Step::Pass(&LIAR)], &mut Log::default(), &mut Vec::new());
     }
 
     #[test]
@@ -771,7 +899,7 @@ mod tests {
         static Q_SAFE: Q = Q(false);
         static Q_RISKY: Q = Q(true);
         let mut state = Counting(std::cell::Cell::new(0));
-        run_passes(&[Step::Pass(&Q_SAFE), Step::Pass(&Q_RISKY)], &mut state, &mut Vec::new());
+        run_passes(&[Step::Pass(&Q_SAFE), Step::Pass(&Q_RISKY)], &mut state, &mut Vec::new()).unwrap();
         assert_eq!(state.0.get(), 1, "a pass that cannot fail was saved, or one that can was not");
     }
 }

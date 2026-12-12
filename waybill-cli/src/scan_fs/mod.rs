@@ -836,7 +836,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         );
         let order = catalog::passes::admit(&joined_entry_passes::list())
             .unwrap_or_else(|e| panic!("the built-in entries-stage passes are refused (a test guards this): {e}"));
-        catalog::passes::run_passes(&order, &mut stage, &mut cataloger_failures);
+        catalog::passes::run_passes(&order, &mut stage, &mut cataloger_failures).map_err(package_db::PackageDbError::from)?;
         // Spec 1718 (clarification 2): summaries of the finished state.
         // Spec 1534 FR-006: C228, from the findings the binary scan reported.
         {
@@ -1675,7 +1675,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     };
     let order = catalog::passes::admit(&component_passes::list())
         .unwrap_or_else(|e| panic!("the built-in component passes are refused (a test guards this): {e}"));
-    catalog::passes::run_passes(&order, &mut state, &mut cataloger_failures);
+    catalog::passes::run_passes(&order, &mut state, &mut cataloger_failures).map_err(package_db::PackageDbError::from)?;
     let component_passes::ComponentPassState {
         components,
         relationships,

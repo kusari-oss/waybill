@@ -1,0 +1,180 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:deb/debian/waybill-fixture-osdep@1.0.0?arch=amd64&distro=debian-12",
+      "cpe": "cpe:2.3:a:debian:waybill-fixture-osdep:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-osdep",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:debian:waybill-fixture-osdep:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybill-fixture-osdep:waybill-fixture-osdep:1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"var/lib/dpkg/status\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "deployed"
+        },
+        {
+          "name": "waybill:source-package",
+          "value": "pkg:deb/debian/waybill-fixture-osdep@1.0.0?arch=source&distro=debian-12"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:deb/debian/waybill-fixture-osdep@1.0.0?arch=amd64&distro=debian-12",
+      "supplier": {
+        "name": "Fixture"
+      },
+      "type": "library",
+      "version": "1.0.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:deb/debian/waybill-fixture-osdep@1.0.0?arch=amd64&distro=debian-12"
+      ],
+      "dependencies": [
+        "pkg:deb/debian/waybill-fixture-osdep@1.0.0?arch=amd64&distro=debian-12"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "waybill-fixture-x@1"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "waybill-fixture-x@1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:deb/debian/waybill-fixture-osdep@1.0.0?arch=amd64&distro=debian-12"
+    },
+    {
+      "dependsOn": [
+        "pkg:deb/debian/waybill-fixture-osdep@1.0.0?arch=amd64&distro=debian-12"
+      ],
+      "ref": "waybill-fixture-x@1"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "waybill-fixture-x@1",
+      "cpe": "cpe:2.3:a:waybill-fixture:x:1:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "concludedValue": "cpe:2.3:a:waybill-fixture:x:1:*:*:*:*:*:*:*",
+            "confidence": 1.0,
+            "field": "cpe",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "other",
+                "value": "operator --root-cpe"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-x",
+      "purl": "pkg:generic/waybill-fixture-x@1",
+      "type": "application",
+      "version": "1"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "operations"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":1}"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>"
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

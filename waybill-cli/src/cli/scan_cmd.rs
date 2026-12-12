@@ -3279,7 +3279,7 @@ fn tier_matches(tier: Option<&str>, mode: TierMode) -> bool {
 /// is empty (FR-008 observability).
 ///
 /// See `specs/232-tier-filter-flag/data-model.md § New helper`.
-fn apply_tier_filter(
+pub(super) fn apply_tier_filter(
     components: &mut Vec<waybill_common::resolution::ResolvedComponent>,
     relationships: &mut Vec<waybill_common::resolution::Relationship>,
     mode: TierMode,
@@ -3336,7 +3336,7 @@ fn apply_tier_filter(
 /// 33 dropped after. See
 /// `specs/1269-transitive-dev-scope/measurements/t043-exclude-scope-ordering.md`.
 #[derive(Debug, Default, PartialEq, Eq)]
-struct ExcludeScopeDrops {
+pub(super) struct ExcludeScopeDrops {
     /// Components dropped, whatever assigned their scope.
     total: usize,
     /// Of those, the ones carrying C62 `transitive` — scopes this
@@ -3345,7 +3345,7 @@ struct ExcludeScopeDrops {
     inferred: usize,
 }
 
-fn apply_exclude_scope_filter(
+pub(super) fn apply_exclude_scope_filter(
     components: &mut Vec<waybill_common::resolution::ResolvedComponent>,
     relationships: &mut Vec<waybill_common::resolution::Relationship>,
     exclude: &[waybill_common::resolution::LifecycleScope],
@@ -4189,7 +4189,7 @@ pub async fn execute(
         gradle_scan_summary,
         scan_target_coord,
         divergence_records,
-        mut cataloger_failures,
+        cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
         archives: archive_findings,
@@ -5204,12 +5204,9 @@ pub async fn execute(
     let mut closure_contents: Option<ClosureContentsSummary> = None;
     // Milestone 1423 (#1423) — whether the milestone-1275 identity pass had
     // the pinned package set, which decides whether its declared edges can
-    // say which Haskell libraries are statically linked; and C216, which the
-    // scope pass below decides.
+    // say which Haskell libraries are statically linked. (C216 is decided by
+    // `pass:role-scope`, spec 1719.)
     let mut closure_package_set_available = false;
-    let mut closure_scope_method: Option<
-        scan_fs::package_db::nix::closure::runtime::ScopeMethodRecord,
-    >;
     match &nix_closure {
         // #1446 — WARN, for every reason including `offline-requested`:
         // `nix_closure` is `Some` only when the operator passed
@@ -5465,393 +5462,149 @@ pub async fn execute(
         );
     }
 
-    // Milestone 1378 (#1396), FR-015a/b — an unread closure root.
+    // Spec 1719 (#1483 item 5, part 3a): the passes after the closure join,
+    // declared in `command_passes` and run in their base order. Three can
+    // end the scan (`root-contents-verdict`, `root-cpes`, `resolved-phase`)
+    // through a fatal `PassError`, before any document is written.
     //
-    // HERE, straight after the tier and long before any document is written,
-    // so the strict path leaves nothing behind.
-    if let Err(message) = closure_root_contents_verdict(
-        args.nix_closure,
-        args.nix_closure_require_root_contents,
-        nix_closure.as_ref().map(|r| r.as_ref().map(|_| ()).map_err(|e| e.wire().to_string())),
-        closure_contents.as_ref(),
-    ) {
-        anyhow::bail!(message);
-    }
-
-    // Milestone 1367 (#1371) — give every component the CPE candidates the
-    // synthesizer already knows how to produce for it.
-    //
-    // HERE, outside the `--nix-closure` match, and that placement is the fix.
-    // The existing pass runs inside `package_db::read_all`, over the component
-    // set as it stands there — which is before the closure's components are
-    // merged in above. Six components that match the curated table exactly by
-    // name carried nothing as a result.
-    //
-    // After the match rather than inside it, because the pass is not
-    // closure-specific: it runs for every component from every reader, and
-    // gating it on `--nix-closure` would leave non-closure scans with the same
-    // blind spot. After the milestone-1366 identity pass specifically, because
-    // `synthesize_cpes` switches on `purl.ecosystem()` — a component that pass
-    // re-identified from `pkg:generic` to `pkg:pypi` takes a different arm
-    // depending on which side of it this runs, and the pypi one is what the
-    // same package gets from the pip reader today.
-    //
-    // Unlike the identity pass there is no edge-ordering constraint: CPEs are
-    // per-component metadata and no relationship endpoint is derived from them.
-    fill_missing_cpes(&mut components);
-    // Spec 1491 (FR-005) — the operator surfaces, after every synthesized
-    // and nixpkgs-declared CPE has landed, so they outrank all of them.
-    // `--supplement-cdx` already set its CPEs at the merge, and marked them
-    // final; the map skips those. `--root-cpe` comes last and beats both.
-    if let Some(map) = &cpe_map {
-        apply_cpe_map(&mut components, map);
-    }
-    let synthetic_subject_cpes = apply_root_cpes(
-        &args,
-        &mut components,
-        scan_target_coord.as_ref(),
-        &target_name,
+    // Milestone 1276 (#1340): the packages the compiler ships, which no
+    // scope may report as absent from the artifact, carried out of the
+    // nixpkgs-haskell pass (`None` when it did not run, which exempts
+    // nothing); spec 1678 adds the boot libraries the Stack pass classified.
+    let boot_libraries: std::collections::HashSet<String> = nixpkgs_haskell_summary
+        .as_ref()
+        .and_then(|s| s.boot_libraries.clone())
+        .into_iter()
+        .flatten()
+        .chain(stack_applied.boot_names.iter().cloned())
+        .collect();
+    let mut state = super::command_passes::CommandState {
+        components,
+        relationships,
+        nix_closure,
+        closure_contents,
+        closure_compilers,
+        closure_package_set_available,
+        closure_ifd,
+        closure: super::command_passes::ClosureConfig {
+            nix_closure: args.nix_closure,
+            require_root_contents: args.nix_closure_require_root_contents,
+            no_nixpkgs_security: args.no_nixpkgs_security,
+        },
+        boot_libraries,
+        cpe_map,
+        root_config: super::command_passes::RootConfig {
+            root_name: args.root_name.clone(),
+            root_version: args.root_version.clone(),
+            root_purl_type: args.root_purl_type.clone(),
+            no_root_purl: args.no_root_purl,
+            root_purl: args.root_purl.clone(),
+            root_cpe: args.root_cpe.clone(),
+        },
+        scan_target_coord,
+        target_name,
         scan_target_kind,
-    )?;
-    // Milestone 1377 US3 — record where each closure component's CPE came
-    // from, now that both sources have run and identities are final.
-    record_closure_cpe_sources(&mut components);
-    // The counts are NOT taken here (milestone 1374, #1380). File-tier
-    // components join `components` at the file-inventory step below, and
-    // they belong in `excluded_files`; counting now would miss them, which
-    // is how milestone 1373 came to omit a population present on 11 of 17
-    // corpus targets. See `cpe_coverage`, called after that extend.
+        root_path,
+        anchor_seed_candidates,
+        submodule_anchors,
+        exclude_set,
+        file_tier_options,
+        deselected,
+        flags,
+        binary_test_inputs_skipped,
+        failures: cataloger_failures,
+        test_scope_inputs,
+        tier: args.tier,
+        exclude_scope,
+        subject_cpes: Vec::new(),
+        selection: None,
+        seeds: std::collections::HashSet::new(),
+        ecosystems_with_root: std::collections::HashSet::new(),
+        added_seeds: std::collections::HashSet::new(),
+        anchor_seeds: std::collections::HashSet::new(),
+        propagation: None,
+        role_scope: None,
+        closure_scope_method: None,
+        security: None,
+        file_inventory_stats: None,
+        test_scope_coverage: None,
+        root_override: None,
+    };
+    let order = scan_fs::catalog::passes::admit(&super::command_passes::list())
+        .unwrap_or_else(|e| panic!("the built-in command passes are refused (a test guards this): {e}"));
+    // `run_passes` records into a list of its own: the state holds the
+    // failure list, and one list cannot be borrowed twice (data-model).
+    let mut recorded = Vec::new();
+    scan_fs::catalog::passes::run_passes(&order, &mut state, &mut recorded)?;
+    let super::command_passes::CommandState {
+        components,
+        relationships,
+        nix_closure,
+        closure_contents,
+        closure_compilers,
+        boot_libraries,
+        scan_target_coord,
+        target_name,
+        scan_target_kind,
+        root_path,
+        file_tier_options,
+        binary_test_inputs_skipped,
+        failures: mut cataloger_failures,
+        propagation,
+        role_scope,
+        mut closure_scope_method,
+        security: nixpkgs_security_summary,
+        file_inventory_stats,
+        test_scope_coverage,
+        root_override,
+        ..
+    } = state;
+    cataloger_failures.extend(recorded);
+    let root_override: crate::generate::RootComponentOverride =
+        root_override.expect("pass:orphan-reasons always runs and builds the root override");
 
-    // Milestone 1276 — `None` means the exemption rule was not applicable:
-    // no compiler configuration was read, which is every scan of a project
-    // that is not Nix-built Haskell. Set by the propagation block below when
-    // an exempt class exists.
-    let mut scope_exemption_json: Option<String> = None;
-
-    // #1209 — propagate non-runtime lifecycle scope transitively.
+    // Spec 1719 (clarification 2, research R8): the summaries of the final
+    // state, computed after the passes.
     //
-    // Three constraints pin this to exactly here (research R1):
+    // Milestone 1276 (#1340) — FR-007. Recorded at document scope because
+    // its reader is comparing two documents of one project across waybill
+    // versions and needs to see that a RULE changed rather than the
+    // project. `PropagationSummary` has always held the figure and only
+    // ever logged it, which is the gap C174 exists to close for the
+    // neighbouring pass.
     //
-    //   1. The component set must be final. This is the constraint the
-    //      first placement got wrong, and the correction is why the
-    //      call sits here rather than beside the m191 reconciler.
-    //      "Final" was checked against `deduplicate()` and both
-    //      reconciler passes — all of which precede that earlier
-    //      site — and NOT against the component *producers*
-    //      downstream of it. The nixpkgs-haskell runtime-closure
-    //      resolver and the m1035 nix-closure tier both add
-    //      components and edges after the reconcilers; on
-    //      `haskell-language-server` they add 232 components and
-    //      2,126 edges, including every one of that target's 26
-    //      invariant-I3 violators. A pass placed before them saw a
-    //      set that was final only for the ecosystems with no
-    //      post-reconciler producer, which is why `python-flask`
-    //      worked and all three hackage targets silently did not.
-    //      Measured: relocating here took them 26→0, 13→0 and 9→0
-    //      with `python-flask`, `npm-express` and `rust-ripgrep`
-    //      unchanged. Anything added after this point — currently
-    //      only the file-tier walker — is outside the pass's view,
-    //      deliberately: a file-tier component is not a dependency
-    //      and has no scope to inherit.
-    //   2. It must run once, before all three format builders, or the
-    //      formats could disagree. One pass upstream is what makes the
-    //      cross-format requirements hold by construction rather than
-    //      by three parallel implementations.
-    //   3. It must see no anchoring edge, which the assertion below
-    //      enforces; see the paragraph after this list.
+    // `Some` whenever the propagation ran, including when it exempted
+    // nothing: "the rule exempted nothing" and "the rule did not run" are
+    // different facts.
     //
-    // `--exclude-scope` was ABOVE this call when the pass first
-    // landed, and has been moved BELOW it (see its own call site, and
-    // `measurements/t043-exclude-scope-ordering.md` for the before and
-    // after). While it was above, an operator excluding a scope got
-    // the declared members dropped and their exclusive transitives
-    // kept — and kept *unscoped*, because the filter had removed the
-    // seeds this pass propagates from. Measured on `go-opentelemetry`,
-    // `--exclude-scope test`: 33 survivors before, 0 after.
+    // Emitted only when the exempt class was AVAILABLE — a compiler
+    // configuration was read — and then always, including a count of
+    // zero. Three states, carried by presence and value together:
     //
-    // That gap was reasoned from code position for two reviews before
-    // anyone measured it, and the measurement corrected the reasoning
-    // as well as confirming it: on `haskell-language-server` the old
-    // order already dropped all 37 development-scoped components, not
-    // because the filter was placed correctly but because removing the
-    // 11 declared dev members starved the nixpkgs-haskell closure
-    // resolver below it, so the 26 transitives were never produced.
-    // Same flag, same release, opposite behaviour per ecosystem.
+    //   absent              the rule was not applicable; no compiler
+    //                       configuration exists, which is every scan of
+    //                       a project that is not Nix-built Haskell
+    //   {"…":0}             applicable, and it exempted nothing
+    //   {"…":N}             applicable, and it exempted N
     //
-    // It also has to run before the builders for correctness, not just
-    // tidiness: every anchoring pass (m868 resolve-ownership, m860
-    // retained-main-module, m158 peer linkage, and the CDX
-    // "primary depends on every component nothing else depends on"
-    // fallback) synthesizes edges FROM the subject inside the
-    // builders. An anchoring edge here would make the orphaned
-    // non-runtime closure look runtime-reachable and silently exempt
-    // it from propagation — the population this pass exists to mark.
-    // The pass asserts it sees none of them.
-    {
-        let root_override_for_seeds = crate::generate::RootComponentOverride {
-            name: args.root_name.clone(),
-            version: args.root_version.clone(),
-            purl_type: args.root_purl_type.clone(),
-            omit_purl: args.no_root_purl,
-            full_purl: args.root_purl.clone(),
-            full_purl_name: None,
-            full_purl_version: None,
-            cpes: Vec::new(),
-        };
-        let selection = crate::generate::root_selector::select_root(
-            &components,
-            &root_override_for_seeds,
-            scan_target_coord.as_ref(),
-            &target_name,
-            "0.0.0",
-            scan_target_kind,
-        );
-        // Reuses the emitters' own seed derivation rather than forming
-        // a second notion of what the root is.
-        let (seeds, per_ecosystem_root) =
-            crate::generate::graph_completeness::bfs::component_root_seeds(
-                &components,
-                &selection,
-            );
-        let ecosystems_with_root: std::collections::HashSet<String> =
-            per_ecosystem_root.into_keys().collect();
-        // Milestone 1276 (#1340) — the packages the compiler ships, which no
-        // scope may report as absent from the artifact. Carried out of the
-        // nixpkgs-haskell pass, which computes the set to classify with and
-        // would otherwise drop it; `None` when that pass did not run, which
-        // exempts nothing (FR-005). Measured: `haskell-aeson` is exactly that
-        // case, and one of its components would be wrongly exempted by a set
-        // assembled any other way (findings F2).
-        //
-        // Spec 1678 — the boot libraries the Stack pass classified join it, so
-        // a Stack project's are exempt exactly as a Nix project's are
-        // (invariant I9).
-        let boot_libraries: std::collections::HashSet<String> = nixpkgs_haskell_summary
-            .as_ref()
-            .and_then(|s| s.boot_libraries.clone())
-            .into_iter()
-            .flatten()
-            .chain(stack_applied.boot_names.iter().cloned())
-            .collect();
-        // #1283 (invariant I9) — the direct origin milestone 1276 left open: a
-        // reader's own non-runtime scope on a package the compiler supplies.
-        // Before the propagation, so the withdrawn mark seeds nothing.
-        crate::resolve::scope_propagation::withdraw_compiler_supplied_scope(
-            &mut components,
-            &mut relationships,
-            &boot_libraries,
-        );
-        // Spec 1616 (#1618): every other runtime main module also protects
-        // its runtime dependencies. Only the immunity search widens; graph
-        // completeness and the FR-012 gate keep `seeds` (FR-004).
-        let added_seeds = {
-            let canonical = std::fs::canonicalize(&root_path).unwrap_or_else(|_| root_path.clone());
-            let roots = if canonical == root_path { vec![canonical] } else { vec![canonical, root_path.clone()] };
-            crate::resolve::scope_propagation::added_seeds(&components, &seeds, &roots)
-        };
-        // Spec 1642 (#1640) FR-005, research R5: a runtime root anchor
-        // protects what it anchors, as a runtime main module does.
-        let anchor_seeds = {
-            let canonical = std::fs::canonicalize(&root_path).unwrap_or_else(|_| root_path.clone());
-            let roots = if canonical == root_path { vec![canonical] } else { vec![canonical, root_path.clone()] };
-            crate::resolve::scope_propagation::anchor_seeds(&components, &anchor_seed_candidates, &roots)
-        };
-        for a in &anchor_seeds {
-            let kind = if submodule_anchors.contains(a) { "submodule" } else { "declared" };
-            tracing::debug!(target: "waybill::owner_census", event = "anchor_seed", payload = %serde_json::json!({"purl": a, "kind": kind}));
-        }
-        // Spec 1642 census (research R6): the non-runtime main modules.
-        {
-            let root_purl = match &selection.subject {
-                crate::generate::root_selector::ResolvedRootSubject::MainModule(i) => {
-                    components.get(*i).map(|c| c.purl.as_str().to_string())
-                }
-                _ => None,
-            };
-            for c in components.iter().filter(|c| {
-                c.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str()) == Some("main-module")
-                    && c.lifecycle_scope.is_some_and(|s| s.is_non_runtime())
-            }) {
-                tracing::debug!(
-                    target: "waybill::owner_census",
-                    event = "dev_only_main_module",
-                    payload = %serde_json::json!({
-                        "purl": c.purl.as_str(),
-                        "derivation": c.extra_annotations.get("waybill:optional-derivation"),
-                        "first_path": c.evidence.source_file_paths.first(),
-                        "is_root": root_purl.as_deref() == Some(c.purl.as_str()),
-                        "added_seed": added_seeds.contains(c.purl.as_str()),
-                    }),
-                );
-            }
-        }
-        let scope_propagation_summary =
-            crate::resolve::scope_propagation::propagate_non_runtime_scope_seeded(
-                &mut components,
-                &relationships,
-                &seeds,
-                &added_seeds,
-                &anchor_seeds,
-                &ecosystems_with_root,
-                &boot_libraries,
-            );
-        // Milestone 1276 (#1340) — FR-007. Recorded at document scope because
-        // its reader is comparing two documents of one project across waybill
-        // versions and needs to see that a RULE changed rather than the
-        // project. `PropagationSummary` has always held the figure and only
-        // ever logged it, which is the gap C174 exists to close for the
-        // neighbouring pass.
-        //
-        // `Some` whenever the propagation ran, including when it exempted
-        // nothing: "the rule exempted nothing" and "the rule did not run" are
-        // different facts.
-        //
-        // Emitted only when the exempt class was AVAILABLE — a compiler
-        // configuration was read — and then always, including a count of
-        // zero. Three states, carried by presence and value together:
-        //
-        //   absent              the rule was not applicable; no compiler
-        //                       configuration exists, which is every scan of
-        //                       a project that is not Nix-built Haskell
-        //   {"…":0}             applicable, and it exempted nothing
-        //   {"…":N}             applicable, and it exempted N
-        //
-        // The first draft emitted the record unconditionally with a second
-        // `exempt-class` key to distinguish those states. T028 measured the
-        // cost: every document in every ecosystem gained a Haskell-specific
-        // property, and 35 golden byte-identity tests failed — for a row that
-        // on a Cargo or Python project can only ever say zero. US3's operator
-        // is the one scanning Haskell, so applicability is the right gate, and
-        // absence is a clearer way to say "not applicable" than a key saying
-        // so on every document in the repository.
-        if !boot_libraries.is_empty() {
-            scope_exemption_json = Some(
-                serde_json::json!({
-                    "compiler-supplied": scope_propagation_summary.immune_compiler_supplied,
-                })
-                .to_string(),
-            );
-        }
-        // Re-type edges into anything the pass just marked. The
-        // function skips every edge that is no longer a plain
-        // `DependsOn`, so this types exactly the newly-marked targets'
-        // edges and is a no-op on everything the reader-side call
-        // already typed — which is why it is re-run here rather than
-        // moved from `scan_fs`.
-        crate::scan_fs::apply_lifecycle_scope_to_edges(&components, &mut relationships);
-
-        // Milestone 1277 (#1342) — the non-runtime classification the nix
-        // closure role establishes.
-        //
-        // Placed beside the propagation because both inputs are already here
-        // and nothing else needs plumbing: `boot_libraries` is the set
-        // milestone 1276 threads out of the nixpkgs-haskell pass, and the
-        // C182 role is on each component's `extra_annotations` by now.
-        //
-        // Runs for every scan, like the propagation does, and is a no-op when
-        // no component carries a closure role — which is every scan without
-        // `--nix-closure` and every scan whose closure tier degraded
-        // (FR-007, FR-008).
-        //
-        // Order against the propagation does not matter: the two write
-        // disjoint fields, `lifecycle_scope` and `artifact_presence`, and
-        // neither ever asserts runtime presence. Every combination of the
-        // two is enumerated in `contracts/role-scope.md`; none requires a
-        // precedence rule. Should a future mechanism assert `required`, that
-        // stops being true.
-        //
-        // Milestone 1423 (#1423, T017) — the evidence the pass decides from:
-        // the evaluated output's runtime closure plus what is statically
-        // linked into it, read against the document as it stands now (after
-        // the identity, contents and edge passes), so the declared edges and
-        // the host → module edges are final. With no runtime closure the
-        // reachability walk from the evaluated package decides (US2); with no
-        // single evaluated package the role rule decides, exactly as before.
-        // C216 records which, and why.
-        let (runtime_evidence, scope_method) = match &nix_closure {
-            Some(Ok(classified)) => scan_fs::package_db::nix::closure::runtime::evidence(
-                classified,
-                &components,
-                &relationships,
-                closure_package_set_available,
-            ),
-            _ => (
-                scan_fs::package_db::nix::closure::runtime::RuntimeEvidence::None,
-                None,
-            ),
-        };
-        closure_scope_method = scope_method;
-        let role_scope_summary = crate::resolve::closure_role_scope::assign_role_scope(
-            &mut components,
-            &boot_libraries,
-            &runtime_evidence,
-            &relationships,
-        );
-        // #1465 — runtime evidence wins: a member the runtime closure holds,
-        // or that is statically linked into it, no longer carries a reader's
-        // non-runtime scope. After the pass above, whose verdict it reads, and
-        // before `--exclude-scope`, which would otherwise drop what ships.
-        // This is the precedence rule the paragraph above anticipated: runtime
-        // evidence is the one mechanism that asserts presence.
-        crate::resolve::closure_role_scope::withdraw_scope_runtime_evidence_contradicts(
-            &mut components,
-            &mut relationships,
-        );
-        // Spec 1650 (#1681) — a component the closure resolved is not
-        // `design`: the evaluated package (C203, written by the pass above)
-        // and a boot library its compiler supplies (C218). Above the second
-        // `--tier` filter, so that filter sees the final tiers (#1360).
-        let retier = crate::resolve::closure_resolved_tier::retier(&mut components);
-        if retier.evaluated_package + retier.compiler_supplied > 0 {
-            tracing::info!(
-                evaluated_package = retier.evaluated_package,
-                compiler_supplied = retier.compiler_supplied,
-                "closure: re-tiered closure-resolved components from design to build (#1681)",
-            );
-        }
-        // Spec 1653 (#1688): edges between the boot libraries of one compiler,
-        // from the committed per-release table, and C247 on each. After the
-        // scope passes above, so no scope moves; before orphan classification,
-        // which then sees the new edges.
-        //
-        // Only when the closure tier ran: this block runs for every scan, and
-        // milestone 926 can stamp C218 on a flake-pinned Haskell project
-        // scanned without `--nix-closure`, whose documents must stay
-        // byte-identical (FR-007).
-        let boot_edges = if matches!(nix_closure, Some(Ok(_))) {
-            crate::resolve::boot_library_edges::apply(&mut components, &mut relationships, closure_compilers.as_ref())
-        } else {
-            crate::resolve::boot_library_edges::BootEdgeSummary::default()
-        };
-        if boot_edges != crate::resolve::boot_library_edges::BootEdgeSummary::default() {
-            tracing::info!(
-                edges = boot_edges.edges,
-                complete = boot_edges.complete,
-                incomplete = boot_edges.incomplete,
-                unknown = boot_edges.unknown,
-                added = boot_edges.added,
-                whole_set = boot_edges.whole_set,
-                bootstrap_set = boot_edges.bootstrap_set,
-                "closure: GHC boot-library dependency edges drawn (#1688, #1696, #1709, #1759)",
-            );
-        }
-        // Spec 1671 (#1708) — the bootstrap compiler's boot libraries, all of
-        // them present now that the pass above has added the reachable ones,
-        // are not in the artifact. Before the edge typing below, which then
-        // types the edges into them as build dependencies. Closure-only, for
-        // the reason the pass above is.
-        if matches!(nix_closure, Some(Ok(_))) {
-            let marked = crate::resolve::bootstrap_boot_scope::apply(&mut components, closure_compilers.as_ref());
-            if marked > 0 {
-                tracing::info!(marked, "closure: bootstrap compiler's boot libraries marked not in the artifact (#1708)");
-            }
-        }
-        // Spec 1654 (#1695, R4b) — pass 3 of the edge typing, now that the
-        // role pass has set `artifact_presence` and the boot-library edges
-        // exist: edges into members absent from the artifact become build
-        // dependencies, as CycloneDX marks those members `scope: excluded`.
-        // The reader-side call above ran before presence was known.
-        crate::scan_fs::type_artifact_absent_edges(&components, &mut relationships);
+    // The first draft emitted the record unconditionally with a second
+    // `exempt-class` key to distinguish those states. T028 measured the
+    // cost: every document in every ecosystem gained a Haskell-specific
+    // property, and 35 golden byte-identity tests failed — for a row that
+    // on a Cargo or Python project can only ever say zero. US3's operator
+    // is the one scanning Haskell, so applicability is the right gate, and
+    // absence is a clearer way to say "not applicable" than a key saying
+    // so on every document in the repository.
+    let scope_exemption_json: Option<String> = match &propagation {
+        Some(scope_propagation_summary) if !boot_libraries.is_empty() => Some(
+            serde_json::json!({
+                "compiler-supplied": scope_propagation_summary.immune_compiler_supplied,
+            })
+            .to_string(),
+        ),
+        _ => None,
+    };
+    if let Some(role_scope_summary) = &role_scope {
         // #1455 — the members marked only because the runtime closure holds
         // them through documentation outputs alone, counted by the pass after
         // the exemptions and static linking had their say.
@@ -5897,154 +5650,10 @@ pub async fn execute(
         _ => None,
     };
 
-    // Milestone 1050 (#1039, #1040) — what nixpkgs itself declares about the
-    // packages this build contains.
-    //
-    // Runs automatically under `--nix-closure`: the operator already consented
-    // to evaluation by passing that flag, and this reads the same package set
-    // for more of the same kind of information.
-    //
-    // It is not free. Measured warm on a 1,275-derivation project it costs
-    // 706 ms against a 388 ms closure query -- it roughly doubles the scan
-    // rather than disappearing into it, which is why `--no-nixpkgs-security`
-    // exists. The default stands because the absolute cost is under a second
-    // and the pass is silent on projects with nothing to declare.
-    //
-    // Degrades independently of the closure query. A closure that resolved
-    // still emits its components when this fails, because "the closure is
-    // unknown" and "what nixpkgs says about it is unknown" are different
-    // gaps and a consumer needs to tell them apart.
-    let nixpkgs_security_summary = match (&nix_closure, &closure_ifd) {
-        (Some(Ok(classified)), Some(ifd)) if !args.no_nixpkgs_security => {
-            use scan_fs::package_db::nix::declarations;
-            // Timed because the pass runs automatically: an operator who
-            // finds a scan slower has to be able to see whether this is why,
-            // and the decision to run it without a flag rests on a ratio
-            // that only a per-phase figure can settle.
-            let started = std::time::Instant::now();
-            let by_name: std::collections::HashMap<String, String> = components
-                .iter()
-                .map(|c| (c.name.clone(), c.purl.as_str().to_string()))
-                .collect();
-            let system = scan_fs::package_db::nix::eval::invoke::detect_host_system(
-                std::time::Duration::from_secs(60),
-            );
-            match system.and_then(|sys| {
-                declarations::run(
-                    classified,
-                    &root_path,
-                    sys.as_str(),
-                    std::time::Duration::from_secs(300),
-                    ifd,
-                    &|pname| by_name.get(pname).cloned(),
-                )
-            }) {
-                Ok((mut s, resolutions)) => {
-                    // US3: prose declarations become a per-component
-                    // annotation. Composition facts -- each says there are
-                    // components inside this one the SBOM does not list --
-                    // so they belong in the SBOM, unlike the CVE-bearing
-                    // entries which go only to VEX.
-                    let stamped =
-                        declarations::annotate_prose(&mut components, &resolutions);
-                    // FR-013a. Computed here because it is a property of the
-                    // interaction between two passes, and counted through the
-                    // same helper the emitter withholds by, so the number
-                    // cannot disagree with the document.
-                    s.reconciliations_withheld =
-                        declarations::withheld_pairs(&components, &s.findings).len();
-                    tracing::info!(
-                        checked = s.members_checked,
-                        unchecked = s.members_unchecked,
-                        declarations = s.declarations_total,
-                        without_cve = s.declarations_without_cve,
-                        distinct_cves = s.distinct_cves,
-                        without_identifier = s.declarations_without_identifier,
-                        distinct_identifiers = s.distinct_identifiers,
-                        withheld = s.reconciliations_withheld,
-                        prose_components = stamped,
-                        elapsed_ms = started.elapsed().as_millis(),
-                        "nixpkgs-declarations: what the package set says"
-                    );
-                    Some(s)
-                }
-                Err(reason) => {
-                    tracing::info!(
-                        reason = reason.wire(),
-                        detail = %reason,
-                        elapsed_ms = started.elapsed().as_millis(),
-                        "nixpkgs-declarations: degrading; the closure is unaffected"
-                    );
-                    None
-                }
-            }
-        }
-        _ => None,
-    };
-
-    // Spec 1700: the resolved phase (the file tier, `--file-inventory`),
-    // here because it reports what nothing above accounts for: after the
-    // propagation of non-runtime scope and before the CI- and test-scope
-    // passes. Each opened archive ran its own, against its own components
-    // (`scan_fs::scan`).
-    //
-    // Milestone 133 US3: the walker's counters ride to the document-level
-    // annotations through `ScanArtifacts::file_inventory_stats`.
-    let mut file_inventory_stats: Option<scan_fs::file_tier::walker::WalkerStats> = None;
-    {
-        let mut outputs = {
-            let resolved = scan_fs::catalog::ResolvedSet {
-                components: &components,
-                accounted: &binary_test_inputs_skipped,
-            };
-            let ctx = scan_fs::catalog::CatalogContext {
-                deselected: &deselected,
-                flags,
-                ..scan_fs::catalog::CatalogContext::for_resolved_phase(
-                    &root_path,
-                    &exclude_set,
-                    &file_tier_options,
-                    &resolved,
-                )
-            };
-            scan_fs::catalog::dispatch::run_resolved(scan_fs::catalog::builtin::RESOLVED_CATALOGERS, &ctx)?
-        };
-        if let Some(stats) = outputs.resolve(&scan_fs::file_tier::WALKER_STATS) {
-            file_inventory_stats = Some(stats);
-        }
-        cataloger_failures.extend(outputs.take_failures());
-        let rest = outputs.finish();
-        components.extend(rest.components);
-        relationships.extend(rest.relationships);
-        // (milestone 1374, #1380) — the C209 counts are taken after this
-        // point; see the `cpe_coverage` call below.
-    }
-    // Spec 1698 (#1850): decided here, where the list of lost readers is
-    // final (spec 1700: after the resolved phase, which can add to it),
-    // and returned only after every document is written.
+    // Spec 1698 (#1850): the exit status, from the failure list as the
+    // resolved phase left it (no pass after it adds to the list) and
+    // returned only after every document is written.
     let exit_status = lost_reader_status(&cataloger_failures, args.fail_on_lost_reader);
-
-    // Spec 1533 (#1564): the test scope for an installed tree's test payload.
-    // Here, after the file-tier walker (so file-tier components are scoped
-    // too) and after `propagate_non_runtime_scope` (so a scope this sets can
-    // never seed propagation: a library linked only by a test executable
-    // stays a product library, FR-007, research R2), and before
-    // `--exclude-scope` (so `--exclude-scope test` drops what it scoped).
-    let test_scope_coverage: Option<String> = {
-        let canonical = std::fs::canonicalize(&root_path).unwrap_or_else(|_| root_path.clone());
-        let roots = if canonical == root_path { vec![canonical] } else { vec![canonical, root_path.clone()] };
-        // Spec 1613 (#1610): what is declared only in CI or docs
-        // dot-directories is Development (C62), and a runtime component
-        // carries no requirements-file label (C155). Here for the same
-        // reasons as the test scope: after deduplication merged scopes, and
-        // after propagation, so this scope never seeds it.
-        scan_fs::ci_scope::apply(&mut components, &roots);
-        let coverage = scan_fs::test_scope::apply(&mut components, &relationships, &test_scope_inputs, &roots);
-        // Spec 1705 (#1893): after every pass that scopes a container, so a
-        // component compiled into a test binary is test too.
-        crate::resolve::scope_propagation::inherit_nested_scope(&mut components);
-        coverage
-    };
 
     // Milestone 134 — aggregate divergent-PURL collision records
     // into a `CollisionsSummary` when at least one was detected.
@@ -6058,62 +5667,6 @@ pub async fn execute(
                 divergence_records.clone(),
             ))
         };
-
-    // `--exclude-scope` (m052/part-3, #101), relocated here by #1209.
-    //
-    // Its own comment used to call it "the final step before
-    // serialization", and that stopped being true when the
-    // nixpkgs-haskell and m1035 nix-closure tiers landed above it.
-    // Here it is true: nothing below this point adds, drops or
-    // re-scopes a component.
-    //
-    // Four properties pin it to exactly here, and each one is a
-    // position it must be *after*, not merely a tidiness preference:
-    //
-    //   1. **After `propagate_non_runtime_scope`** (~line 4700). This
-    //      is the reason for the move. A scope the pass inferred is
-    //      invisible to a filter that ran before the pass, so an
-    //      operator asking to drop a scope got the declared members
-    //      and kept their exclusive transitives. Worse than missing
-    //      them: running the filter first DESTROYS the information,
-    //      because dropping the declared members removes the seeds
-    //      Phase B would have walked from, so the transitives come out
-    //      carrying no scope at all — byte-identical on the wire to a
-    //      runtime dependency. Measured on `go-opentelemetry` with
-    //      `--exclude-scope test`: 33 of the 50 test-scoped
-    //      components survived the filter unscoped before this move.
-    //   2. **After the file-tier walker** (just above), which builds
-    //      its dedupe index from `components`. Filtering first shrinks
-    //      that index, so files covered by a dropped package stop
-    //      being deduped and reappear as file-tier entries — an
-    //      operator who asked for *less* would get more. Here the
-    //      index is the unfiltered one. This constraint is the one
-    //      argued from the code rather than measured: no available
-    //      input puts a file in the scanned tree that a dropped
-    //      package covers, and for Go it cannot, since module sources
-    //      live in `$GOMODCACHE`. File-tier output was confirmed
-    //      unchanged under the flag, which corroborates and does not
-    //      prove; the measurement says so in those words.
-    //   3. **Before the m167 orphan-reason classifier** (just below),
-    //      which must see the graph that will actually be emitted.
-    //      Dropping a component can orphan its neighbours; classified
-    //      first, those orphans would reach the document with no
-    //      reason, which is exactly what #1218 exists to prevent.
-    //   4. **Before all three format builders**, for the same reason
-    //      the propagation pass is: one filter upstream is what makes
-    //      the three formats agree by construction.
-    //
-    // #1360 — `--tier` again, here, over every component added since its
-    // first call: the nixpkgs-haskell and m1035 nix-closure producers and
-    // the file-tier walker all run below that call, so `--tier source-only
-    // --nix-closure` emitted every build-tier closure component. The first
-    // call stays where it is, because the passes between the two read the
-    // set it leaves; this one is idempotent over what that call kept. The
-    // two filters commute (disjoint fields), so their order here is free.
-    apply_tier_filter(&mut components, &mut relationships, args.tier);
-    // The counts are logged by the callee and not otherwise consumed;
-    // they are returned so the unit tests can assert on them.
-    let _ = apply_exclude_scope_filter(&mut components, &mut relationships, &exclude_scope);
 
     // #1445 — C184's component and edge counts, taken from the set the
     // document is written from. Here, below the last pass that removes a
@@ -6164,59 +5717,6 @@ pub async fn execute(
     }
 
 
-    // Milestone 167 (T011) — emit-time `waybill:orphan-reason`
-    // classifier. Stamps per-component annotations on BFS-unreachable
-    // Go/npm components per the extended C45 vocabulary + fires the
-    // FR-008 grep-friendly log with per-code counters. Runs AFTER
-    // every component-producing pass (package DBs, enrichment,
-    // dedupe, supplement merge, file-tier walker) and BEFORE the
-    // ScanArtifacts bundle is built so the mutation lands on the
-    // shared `components` Vec every emitter (CDX / SPDX 2.3 / SPDX 3)
-    // reads. The `waybill:orphan-reason` annotation flows through
-    // the format emitters unchanged via the existing per-format
-    // `extra_annotations` serialization (parity-catalog C45).
-    //
-    // Spec 1541 (#1593): the operator's root override, built once for the
-    // classifier and the emitters, so the classifier's reachable set is the
-    // document's.
-    let root_override: crate::generate::RootComponentOverride = {
-        let (full_purl, full_name, full_version) = match args.root_purl.as_deref() {
-            Some(raw) => {
-                let parsed = waybill_common::types::purl::Purl::new(raw).expect(
-                    "--root-purl already validated at clap parse time via validate_root_purl",
-                );
-                let name = match parsed.namespace() {
-                    Some(ns) => format!("{ns}/{}", parsed.name()),
-                    None => parsed.name().to_string(),
-                };
-                let version = parsed.version().unwrap_or("").to_string();
-                (Some(parsed.as_str().to_string()), Some(name), Some(version))
-            }
-            None => (None, None, None),
-        };
-        crate::generate::RootComponentOverride {
-            name: args.root_name.clone(),
-            version: args.root_version.clone(),
-            purl_type: args.root_purl_type.clone(),
-            omit_purl: args.no_root_purl,
-            full_purl,
-            full_purl_name: full_name,
-            full_purl_version: full_version,
-            // Spec 1491: the subject's operator CPEs, for a subject that
-            // is not a scanned component. A main-module subject got them
-            // on its component in `apply_root_cpes`, and this stays empty.
-            cpes: synthetic_subject_cpes.clone(),
-        }
-    };
-    let _m167_orphan_reason_counts =
-        crate::generate::orphan_reason::classify_orphans_pre_emit(
-            &mut components,
-            &relationships,
-            &root_override,
-            scan_target_coord.as_ref(),
-            &target_name,
-            scan_target_kind,
-        );
 
     // Build the neutral artifacts bundle once and hand it to every
     // serializer the user requested — the single-pass guarantee of
@@ -7253,7 +6753,7 @@ async fn run_closure_ecosystem_identity(
 /// Milestone 1378 (#1396) — what the contents pass leaves for the rest of
 /// the scan: the rendered C213 record and the facts the strict check needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct ClosureContentsSummary {
+pub(crate) struct ClosureContentsSummary {
     wire: String,
     /// Spec 1656: the counts behind C213's unread members, `None` when every
     /// member was read (`ContentsRecord::has_unread` false).
@@ -7381,7 +6881,7 @@ async fn run_closure_contents(
 ///
 /// `tier` is `None` when `--nix-closure` produced no attempt, `Some(Err)`
 /// with the degradation's wire reason when it degraded, `Some(Ok)` otherwise.
-fn closure_root_contents_verdict(
+pub(super) fn closure_root_contents_verdict(
     requested: bool,
     strict: bool,
     tier: Option<Result<(), String>>,
@@ -7758,7 +7258,7 @@ fn is_release_shaped(version: &str) -> bool {
 /// `package_db::read_all` has two production callers — `scan_fs/mod.rs` and
 /// `report/mod.rs`. Moving the pass would strip CPEs from the report path,
 /// which has nothing to do with this defect.
-fn fill_missing_cpes(components: &mut [waybill_common::resolution::ResolvedComponent]) {
+pub(super) fn fill_missing_cpes(components: &mut [waybill_common::resolution::ResolvedComponent]) {
     for c in components.iter_mut() {
         if !c.cpes.is_empty() {
             // An earlier pass, or the operator. Not ours to recompute.
@@ -7800,7 +7300,7 @@ fn fill_missing_cpes(components: &mut [waybill_common::resolution::ResolvedCompo
 /// supplement already set is skipped, because the exact-PURL statement is
 /// the more specific one; so is one with no version, as a curated row would
 /// be (a wildcard-version CPE matches a product's whole history).
-fn apply_cpe_map(
+pub(super) fn apply_cpe_map(
     components: &mut [waybill_common::resolution::ResolvedComponent],
     map: &crate::generate::cpe_table::CpeTable,
 ) {
@@ -7869,8 +7369,8 @@ fn apply_cpe_map(
 /// top-level component instead, so the CPE would land on a dependency or
 /// nowhere. A Maven coordinate subject is built inside each emitter. In both
 /// cases the fix is to name the subject.
-fn apply_root_cpes(
-    args: &ScanArgs,
+pub(super) fn apply_root_cpes(
+    root: &super::command_passes::RootConfig,
     components: &mut [waybill_common::resolution::ResolvedComponent],
     scan_target_coord: Option<&crate::scan_fs::package_db::maven::ScanTargetCoord>,
     target_name: &str,
@@ -7880,7 +7380,7 @@ fn apply_root_cpes(
     use crate::generate::root_selector::ResolvedRootSubject;
     // Validated at parse time (`validate_root_cpe`); a value that somehow
     // fails here is dropped rather than emitted.
-    let cpes: Vec<_> = args
+    let cpes: Vec<_> = root
         .root_cpe
         .iter()
         .filter_map(|v| waybill_common::types::cpe::Cpe::parse(v).ok())
@@ -7889,11 +7389,11 @@ fn apply_root_cpes(
         return Ok(Vec::new());
     }
     let selector_override = crate::generate::RootComponentOverride {
-        name: args.root_name.clone(),
-        version: args.root_version.clone(),
-        purl_type: args.root_purl_type.clone(),
-        omit_purl: args.no_root_purl,
-        full_purl: args.root_purl.clone(),
+        name: root.root_name.clone(),
+        version: root.root_version.clone(),
+        purl_type: root.root_purl_type.clone(),
+        omit_purl: root.no_root_purl,
+        full_purl: root.root_purl.clone(),
         full_purl_name: None,
         full_purl_version: None,
         cpes: Vec::new(),
@@ -7941,7 +7441,7 @@ fn apply_root_cpes(
 /// value) gets no closure provenance, so the record always describes the CPE
 /// actually emitted (FR-013). Components without C182, which is every
 /// component of a scan without a closure, are untouched (FR-011).
-fn record_closure_cpe_sources(components: &mut [waybill_common::resolution::ResolvedComponent]) {
+pub(super) fn record_closure_cpe_sources(components: &mut [waybill_common::resolution::ResolvedComponent]) {
     use scan_fs::package_db::nix::closure::identifiers as ids;
     for c in components.iter_mut() {
         if c.cpes.is_empty() {
