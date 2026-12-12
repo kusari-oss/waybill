@@ -1,0 +1,2 @@
+waybill-cli/tests/conclude_licenses.rs
+waybill-cli/tests/installed_tree_licences.rs

@@ -1,0 +1,5 @@
+waybill-cli/tests/catalog_facts_byte_identity.rs
+waybill-cli/tests/corpus_harness_195/manifest.rs
+waybill-cli/tests/go_per_mainmod_scope.rs
+waybill-cli/tests/project_discovery_haskell.rs
+waybill-cli/tests/project_discovery_scope.rs

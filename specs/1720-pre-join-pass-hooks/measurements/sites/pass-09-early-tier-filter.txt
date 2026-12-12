@@ -1,0 +1,5 @@
+waybill-cli/tests/closure_edges.rs
+waybill-cli/tests/closure_resolved_tier.rs
+waybill-cli/tests/closure_tier_filter.rs
+waybill-cli/tests/command_passes.rs
+waybill-cli/tests/nix_closure_backport_vex.rs

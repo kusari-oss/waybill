@@ -75,7 +75,7 @@ impl ClearlyDefinedSource {
         )
     }
 
-    fn with_parts(client: ClearlyDefinedClient, offline: bool, disk_cache: Arc<CdDiskCache>) -> Self {
+    pub(crate) fn with_parts(client: ClearlyDefinedClient, offline: bool, disk_cache: Arc<CdDiskCache>) -> Self {
         Self {
             client,
             offline,

@@ -1,0 +1,4 @@
+waybill-cli/tests/last_four_readers.rs
+waybill-cli/tests/os_readers_on_trait.rs
+waybill-cli/tests/post_move_reader_fixes.rs
+waybill-cli/tests/root_when_reader_lost.rs

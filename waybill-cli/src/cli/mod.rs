@@ -16,6 +16,7 @@ pub mod scan;
 pub mod scan_cmd;
 // Spec 1719: the scan command's passes after the closure join.
 pub(crate) mod command_passes;
+pub(crate) mod pre_join_passes;
 pub mod trace_binding_cmd;
 pub mod verify;
 pub mod verify_binding_cmd;

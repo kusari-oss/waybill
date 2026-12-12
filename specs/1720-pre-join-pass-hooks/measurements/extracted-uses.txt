@@ -1,0 +1,3 @@
+3934:    let (root_path, target_name, generation_context, auto_codename, _extracted) =
+4588:                _extracted.as_ref(),
+4764:        _extracted.as_ref().map(|e| &e.layer_path_map),

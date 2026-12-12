@@ -1,0 +1,2 @@
+waybill-cli/tests/requirements_owner.rs
+waybill-cli/tests/workspace_visibility.rs

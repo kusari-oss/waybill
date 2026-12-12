@@ -1,0 +1,2 @@
+waybill-cli/tests/pkg_alias_binding_us1.rs
+waybill-cli/tests/produces_binaries_cargo.rs

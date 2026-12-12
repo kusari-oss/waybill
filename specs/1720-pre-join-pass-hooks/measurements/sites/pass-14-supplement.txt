@@ -1,0 +1,6 @@
+waybill-cli/tests/closure_component_cpes.rs
+waybill-cli/tests/closure_declared_cpe.rs
+waybill-cli/tests/cyclonedx_1_7.rs
+waybill-cli/tests/declared_requirements.rs
+waybill-cli/tests/operator_cpe.rs
+waybill-cli/tests/supplement_cdx_integration.rs

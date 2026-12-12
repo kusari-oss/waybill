@@ -1,0 +1,46 @@
+INFO waybill::cli::scan_cmd: --no-deps-dev now disables ALL deps.dev enrichment paths (m207 aggregate semantic per #596). For the pre-m207 "license only" behavior, use --no-deps-dev-license instead.
+INFO waybill::cli::scan_cmd: SBOM written output=<out>/waybill.cdx.json components=1 relationships=0
+INFO waybill::cli::scan_cmd: applied --tier filter dropped=1 mode=SourceOnly
+INFO waybill::cli::scan_cmd: applied --tier filter dropped=1 mode=SourceOnly
+INFO waybill::cli::scan_cmd: cpe: synthesis coverage with_candidates=1 addressable_without_cpe=0 unaddressable=0 excluded_members=0 excluded_files=0
+INFO waybill::cli::scan_cmd: loaded --bind-to-source SBOM source_sbom=<fixtures>/pkg_alias_binding/source-baz.cdx.json source_purls=1 sha256=3f68e0f5c94b6af774801bdb3d2f466d3b67b4649be44c08bd1a1b2ce35bac30
+INFO waybill::cli::scan_cmd: operator-asserted license-concluded promotion (per --conclude-licenses): you assert the declared licenses have been reviewed. promoted_components=0
+INFO waybill::cli::scan_cmd: scan complete components=4 relationships=2
+INFO waybill::cli::scan_cmd: scan starting root=<target>
+INFO waybill::cli::scan_cmd: scan: project-discovery mode complete mode=root-only root_main_modules=1 workspace_members_followed=0 nested_projects_ignored=1
+INFO waybill::cli::scan_cmd: source-provenance references emitted total_references=1 by_kind=website=1 skipped_unmapped_label=0 skipped_malformed_url=0
+INFO waybill::cli::scan_cmd: wrote SBOM artifact format=cyclonedx-json path=<out>/waybill.cdx.json bytes=<n>
+INFO waybill::cli::scan_cmd: wrote SBOM artifact format=spdx-2.3-json path=<out>/waybill.spdx.json bytes=<n>
+INFO waybill::cli::scan_cmd: wrote SBOM artifact format=spdx-3-json path=<out>/waybill.spdx3.json bytes=<n>
+INFO waybill::generate::cyclonedx::builder: graph completeness computed value=partial reachable_count=1 total_count=1 orphan_count=0 reason_codes=[ProjectDiscoveryScope { count: 1, ecosystems: ["npm"] }]
+INFO waybill::generate::cyclonedx::builder: root component override active: name='waybill-fixture-root' (replacing 'waybill-fixture-root'), version='1' (replacing '0.0.0') name=waybill-fixture-root version=1
+INFO waybill::generate::graph_completeness::bfs: synthesized per-ecosystem placeholder roots for operator-override scan synthesized_ecosystems_count=1
+INFO waybill::generate::graph_completeness::bfs: synthesized per-ecosystem placeholder roots for operator-override scan synthesized_ecosystems_count=1
+INFO waybill::generate::graph_completeness::bfs: synthesized per-ecosystem placeholder roots for operator-override scan synthesized_ecosystems_count=1
+INFO waybill::generate::graph_completeness::bfs: synthesized per-ecosystem placeholder roots for operator-override scan synthesized_ecosystems_count=1
+INFO waybill::generate::orphan_reason: orphan-reason classification complete orphan_reason_stale_go_sum_entry=0 orphan_reason_dead_lockfile_entry=0 orphan_reason_hoisted_unused=0 orphan_reason_unresolved_indirect_require=0 orphan_reason_flat_attached_fallback=0 orphan_reason_build_toolchain=0 orphan_reason_foreign_build_system=0 orphan_reason_unreferenced_lock_node=0 orphan_reason_test_data_binary=0 orphan_reason_unowned_binary=0 orphan_reason_unowned_archive=0 orphan_reason_contained_in_orphan=0 orphan_reason_unrecorded_vendoring_project=0 orphan_reason_edgeless_lock_pin=0
+INFO waybill::generate::root_selector: override is set; retaining 1 manifest-derived main-module component(s) as libraries, anchored to the override root (milestone 860 / issue #863) count=1
+INFO waybill::generate::root_selector: override is set; retaining 1 manifest-derived main-module component(s) as libraries, anchored to the override root (milestone 860 / issue #863) count=1
+INFO waybill::generate::root_selector: override is set; retaining 1 manifest-derived main-module component(s) as libraries, anchored to the override root (milestone 860 / issue #863) count=1
+INFO waybill::generate::root_selector: override is set; retaining 1 manifest-derived main-module component(s) as libraries, anchored to the override root (milestone 860 / issue #863) count=1
+INFO waybill::generate::root_selector: override is set; retaining 1 manifest-derived main-module component(s) as libraries, anchored to the override root (milestone 860 / issue #863) count=1
+INFO waybill::generate::root_selector: override is set; retaining 1 manifest-derived main-module component(s) as libraries, anchored to the override root (milestone 860 / issue #863) count=1
+INFO waybill::generate::spdx::document: root component override active (SPDX 2.3): name='waybill-fixture-root', version='1' name="waybill-fixture-root" version="1"
+INFO waybill::generate::spdx::v3_document: root component override active (SPDX 3): name='waybill-fixture-root', version='1' name="waybill-fixture-root" version="1"
+INFO waybill::generate::spdx::v3_document: spdx3 document emitted graph_element_count=40 spdx3_annotation_duplicates_dropped=0
+INFO waybill::resolve::reconciler: reconcile_design_source_tiers: reconciled N design-tier components into source-tier siblings; K standalone design-tier components emitted reconciled=0 standalone=1
+INFO waybill::resolve::reconciler: reconcile_design_source_tiers: reconciled N design-tier components into source-tier siblings; K standalone design-tier components emitted reconciled=0 standalone=1
+INFO waybill::resolve::scope_propagation: non-runtime lifecycle scope propagation assigned nothing immune=1 immune_by_added_seeds=0 immune_by_root_anchors=0 immune_by_shipped_files=0 seeded_from=0 skipped_unrooted_ecosystem=0 rooted_ecosystems=["cargo"]
+INFO waybill::scan_fs: hash cache: seeded=0 reused=0 seeded=0 reused=0
+INFO waybill::scan_fs::binary: binary tier bundled-library fingerprints (spec 1685) matched=0 corroborated=0 per_library=
+INFO waybill::scan_fs::binary: binary tier compressed offload bundles (spec 1684) compressed_bundles_read=0 compressed_bundles_unread=unknown-method=0,window-too-large=0,undecodable=0,content-size-mismatch=0,table-incomplete=0,entry-out-of-range=0 multi_bundle_sections=0 bundle_trailing_bytes=0 head_read_seconds=0.0
+INFO waybill::scan_fs::binary: binary tier device code (spec 1682) device_code_objects=0 targets_from_note=0 targets_from_flags=0 device_bitcode=0 device_bundles=0 device_bundles_compressed=0 hosts_embedding=0 hosts_embedding_unreadable=0 device_skipped_host_bitcode=0 device_skipped_unreadable=0
+INFO waybill::scan_fs::binary: binary tier timing candidates=0 aliases_folded=0 sonames_resolved_standard=0 sonames_resolved_runpath=0 sonames_unresolved=0 sonames_resolved_soname=0 sonames_ambiguous=0 static_libraries=0 static_libraries_test_input_skipped=0 copies_folded=0 binaries_naming_files=0 mib_read=0 discover_ms=<elapsed> prepare_wall_ms=<elapsed> worker_read_ms=<elapsed> worker_parse_ms=<elapsed> worker_hash_ms=<elapsed> worker_strings_ms=<elapsed> symbols_ms=<elapsed> serial_ms=<elapsed>
+INFO waybill::scan_fs::file_tier: file-tier walker complete file_tier_components=1 mode=Orphan shape_skipped=5 dedupe_skipped=0 oversize_skipped=0 special_skipped=0 unreadable_skipped=0
+INFO waybill::scan_fs::library_identity: bundled-library fingerprint reconciliation (spec 1685) merged=0 renamed=0 name_unrelated=0 ambiguous=0
+INFO waybill::scan_fs::package_db::cargo: cargo metadata skipped under --offline; derived feature activation from the manifest's own default-feature closure instead (single-package workspace, so the closure is the build) workspace=<target> activated=0
+INFO waybill::scan_fs::package_db::cargo: parsed Cargo lockfiles rootfs=<target> entries=1 main_modules_emitted=1 same_purl_duplicates_dropped=0 tagged_dev=0 dropped_when_no_include_dev=0 include_dev=true divergent_purl_collisions=0
+INFO waybill::scan_fs::package_db::golang::legacy: m774 parallel source-import collection complete workspaces_scanned=0 parallel_workers_used=0 production_imports_count=0 test_imports_count=0 elapsed_ms=<elapsed>
+INFO waybill::scan_fs::package_db::npm: npm: emitted main-module components rootfs=<target> main_modules_emitted=1 same_purl_duplicates_dropped=0
+INFO waybill::scan_fs::walk_registry: shared walker completed passes=1 files_visited=6 dirs_visited=4 registered_readers=43 per_reader_dispatch_counts={"alpm": 0, "apk": 0, "bazel": 0, "binary": 0, "brew": 0, "cargo": 2, "cmake": 0, "cocoapods": 0, "composer": 0, "conan": 0, "dart": 0, "dpkg": 0, "elixir": 0, "erlang": 0, "gem": 0, "git-submodule": 0, "go_binary": 6, "golang": 0, "gradle": 0, "haskell": 0, "helm": 0, "installed-lib": 0, "ipk_file": 0, "kotlin_dsl": 0, "licence_files": 0, "maven": 0, "nix": 0, "npm": 2, "nuget": 0, "opkg": 0, "pants": 0, "pants_go": 0, "pants_jvm": 1, "pants_shell": 0, "pip": 1, "rpm": 0, "rpm_file": 0, "scala": 0, "swift": 0, "therock": 0, "vcpkg": 0, "yocto_layers": 0, "yocto_manifest": 0} wall_ms=<elapsed>
+WARN waybill::cli::scan_cmd: --bind-to-source supplied with --path; binding annotations only emit on image-tier (--image) scans per milestone 072. Source-tier components stay unmodified.

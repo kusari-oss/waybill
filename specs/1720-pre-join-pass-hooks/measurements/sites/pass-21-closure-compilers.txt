@@ -1,0 +1,2 @@
+waybill-cli/tests/corpus_harness_195/invariants/checks/bootstrap_only_build.rs
+waybill-cli/tests/corpus_harness_195/invariants/mod.rs

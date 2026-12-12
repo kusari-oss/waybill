@@ -1,0 +1,12 @@
+sdk base 1 waybill-base-1720 real=59.10 user=70.85 sys=49.70 
+sdk after 1 waybill-after-1720 real=54.84 user=70.52 sys=47.86 
+sdk after 2 waybill-after-1720 real=58.39 user=71.61 sys=47.30 
+sdk base 2 waybill-base-1720 real=61.22 user=74.22 sys=42.41 
+sdk base 3 waybill-base-1720 real=61.37 user=74.51 sys=44.34 
+sdk after 3 waybill-after-1720 real=57.79 user=69.58 sys=43.77 
+closure base 1 waybill-base-1720 real=1.00 user=0.04 sys=0.06 
+closure after 1 waybill-after-1720 real=0.64 user=0.03 sys=0.04 
+closure after 2 waybill-after-1720 real=0.64 user=0.03 sys=0.05 
+closure base 2 waybill-base-1720 real=0.63 user=0.04 sys=0.05 
+closure base 3 waybill-base-1720 real=0.67 user=0.02 sys=0.03 
+closure after 3 waybill-after-1720 real=0.66 user=0.03 sys=0.05 

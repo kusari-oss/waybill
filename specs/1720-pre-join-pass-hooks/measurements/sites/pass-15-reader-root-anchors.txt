@@ -1,0 +1,2 @@
+waybill-cli/tests/git_submodule_reader.rs
+waybill-cli/tests/scan_cmake_tree_finds.rs

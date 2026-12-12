@@ -1,0 +1,22 @@
+deps_dev_licences: base lines 4305-4319, 114 tokens; differences: 0
+clearly_defined: base lines 4327-4340, 102 tokens; differences: 0
+deps_dev_graph: base lines 4352-4371, 139 tokens; differences: 17
+    + s
+    + .
+    + graph_added
+    + =
+    + s
+    + .
+    + components
+    + .
+    + len
+    + (
+    + )
+    + .
+    + saturating_sub
+    + (
+    + pre_graph_count
+    + )
+    + ;
+deps_dev_licences_post_graph: base lines 4428-4445, 139 tokens; differences: 0
+total differences: 17

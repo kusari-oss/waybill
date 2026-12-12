@@ -1,0 +1,2 @@
+waybill-cli/tests/sbom_user_metadata.rs
+waybill-cli/tests/spdx_document_name.rs

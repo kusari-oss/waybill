@@ -1,0 +1,1 @@
+Error: --pkg-alias LHS 'pkg:generic/waybill-fixture-a@1' declared twice with conflicting RHS values: 'pkg:cargo/waybill-fixture-b@1' and 'pkg:cargo/waybill-fixture-c@1' (only one mapping per LHS is permitted; resolve the conflict and re-run)

@@ -1,0 +1,1 @@
+Error: --nix-eval-system: a nix system must be `<arch>-<os>`, got "bogus"

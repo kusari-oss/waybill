@@ -1,0 +1,3 @@
+waybill.cdx.json
+waybill.spdx.json
+waybill.spdx3.json

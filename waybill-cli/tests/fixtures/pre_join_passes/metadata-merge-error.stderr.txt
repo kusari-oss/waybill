@@ -1,0 +1,1 @@
+Error: creator value "Bot: rogue" has invalid type prefix "Bot"; valid types are Tool, Organization, Person (case-sensitive)

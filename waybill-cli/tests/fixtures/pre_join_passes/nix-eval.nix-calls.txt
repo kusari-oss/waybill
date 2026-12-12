@@ -1,0 +1,9 @@
+config show --option allow-import-from-derivation false
+eval --impure --raw --expr builtins.currentSystem
+eval --json --option allow-import-from-derivation false --expr let
+  pkgs = (builtins.getFlake "github:NixOS/nixpkgs/a799d3e3886da994fa307f817a6bc705ae538eeb").legacyPackages.aarch64-darwin;
+  hp = pkgs.haskellPackages;
+  ver = n:
+    let r = builtins.tryEval (if hp ? ${n} then (hp.${n}.version or null) else null);
+    in if r.success then r.value else null;
+in builtins.listToAttrs (map (n: { name = n; value = ver n; }) [ "base" "waybill-fixture-roletest" "waybill-fixture-roletext" "waybill-fixture-roletoolhask" ])

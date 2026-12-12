@@ -7,11 +7,9 @@ use clap::{Args, ValueEnum};
 use waybill_common::attestation::integrity::TraceIntegrity;
 use waybill_common::attestation::metadata::GenerationContext;
 
-use crate::enrich::clearly_defined_source::{
-    enrich_components as cd_enrich_components, ClearlyDefinedSource,
-};
+use crate::enrich::clearly_defined_source::ClearlyDefinedSource;
 use crate::enrich::deps_dev_client::DepsDevClient;
-use crate::enrich::depsdev_source::{enrich_components, DepsDevSource, EnrichmentPass};
+use crate::enrich::depsdev_source::DepsDevSource;
 use crate::generate::{OutputConfig, ScanArtifacts, SerializerRegistry};
 use crate::scan_fs;
 
@@ -2641,7 +2639,7 @@ fn assemble_manual_identifiers(args: &ScanArgs) -> Vec<waybill::binding::identif
 /// pinned in the reference (`ref@sha256:<hex>`), else
 /// `registry_digest`, the one the image source observed. A tarball
 /// file has neither, so its identifier has no digest.
-fn image_auto_identifier(
+pub(super) fn image_auto_identifier(
     extracted: Option<&scan_fs::docker_image::ExtractedImage>,
     image_arg: Option<&Path>,
     registry_digest: Option<&str>,
@@ -2747,10 +2745,10 @@ fn parse_image_ref_components(raw: &str) -> (Option<String>, String, Option<Stri
 /// Resolved enrichment-source enablement. Computed from the CLI flags
 /// before any scan work so the decision is testable as a pure function.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct EnrichConfig {
-    deps_dev: bool,
-    clearly_defined: bool,
-    deps_dev_graph: bool,
+pub(crate) struct EnrichConfig {
+    pub(crate) deps_dev: bool,
+    pub(crate) clearly_defined: bool,
+    pub(crate) deps_dev_graph: bool,
 }
 
 /// Resolve which enrichment sources are enabled from CLI flags.
@@ -4159,8 +4157,8 @@ pub async fn execute(
     })
     .with_context(|| format!("scan failed for {}", root_path.display()))?;
     let scan_fs::ScanResult {
-        mut components,
-        mut relationships,
+        components,
+        relationships,
         unresolved_declared_dep_count,
         inventory_evidence,
         os_release_missing_fields,
@@ -4195,11 +4193,6 @@ pub async fn execute(
         archives: archive_findings,
         nix_closure: closure_read,
     } = scan_result;
-    // Spec 1695 (#1851): the lost-reader records are final here (the
-    // archive merge above is the last step that adds any) and no root has
-    // been selected yet. Mark the main modules that do not contain what
-    // the scan lost; every later root selection reads the mark.
-    crate::generate::root_selector::mark_uncontained(&mut components, &cataloger_failures, &root_path, scan_mode);
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
     // Spec 1713 (C264): licence files not attached, and Homebrew's counts.
@@ -4246,19 +4239,6 @@ pub async fn execute(
         );
     }
 
-    // Milestone 127 FR-007. A closure that may resolve defers it: the
-    // subject of a `--nix-closure` scan is decided once the closure resolves
-    // (milestone 1377), and the warning runs there instead.
-    if !args.nix_closure || offline {
-        warn_if_root_heuristic_outranked(
-            &args,
-            &components,
-            scan_target_coord.as_ref(),
-            &target_name,
-            scan_target_kind,
-        );
-    }
-
     // Enrichment source control: resolve which sources are enabled.
     // `--offline` is handled by each enrichment source's internal
     // short-circuit (they log "offline, skipping" themselves), so we
@@ -4282,260 +4262,13 @@ pub async fn execute(
         );
     }
 
-    // deps.dev enrichment runs after the local scan so it only sees the
-    // deduped component set. Components in unsupported ecosystems
-    // (deb/apk/generic) are skipped silently inside the enrichment;
-    // offline mode turns the whole pass into a no-op. Failures are
-    // warnings, not errors — the scan still produces a valid SBOM if
-    // deps.dev is unreachable.
-    let mut enrichment_degraded: Option<String> = None;
     let deps_dev_client = DepsDevClient::new(std::time::Duration::from_secs(5));
-    // Milestone 776: `enrich_components` now also maps the deps.dev
-    // `links[]` array onto component externalReferences and reports the
-    // links it skipped. The skip counts are carried to the FR-014a
-    // summary emitted after the component set stops changing — they
-    // cannot be recovered later because skips never reach the document.
-    let mut m776_skips = crate::enrich::depsdev_source::LinkMappingSkips::default();
     // Milestone 842: hoisted out of the block below so the post-graph
     // second pass shares it — and therefore shares its in-memory
     // cache, which is what makes that pass nearly free for every
     // component already enriched here.
     let deps_dev_source =
         build_deps_dev_source(deps_dev_client.clone(), offline, &args);
-    if enrich_cfg.deps_dev {
-        let (enriched, skips, degradation, _stats) =
-            enrich_components(&deps_dev_source, &mut components, EnrichmentPass::Initial).await;
-        // Milestone 839 (FR-017a): carried to the emitters so a
-        // degraded run is distinguishable from a clean one by
-        // inspecting the SBOM, not by comparing component counts
-        // against an expectation nobody holds.
-        enrichment_degraded = degradation.annotation_value();
-        m776_skips = skips;
-        if enriched > 0 {
-            tracing::info!(enriched, "deps.dev added licenses to components");
-        }
-    } else if !offline {
-        tracing::info!("deps.dev license enrichment skipped (disabled by flags)");
-    }
-
-    // ClearlyDefined enrichment runs after deps.dev and populates each
-    // component's `concluded_licenses` with CD's curated SPDX
-    // expression. Fed by the same `--offline` flag — a no-op when set.
-    // CD's coverage is good for npm / cargo / gem / pypi / maven /
-    // golang and shaky elsewhere; unsupported ecosystems are skipped
-    // silently inside the source.
-    if enrich_cfg.clearly_defined {
-        let cd_source = ClearlyDefinedSource::new(offline);
-        let cd_enriched = cd_enrich_components(&cd_source, &mut components).await;
-        if cd_enriched > 0 {
-            tracing::info!(
-                cd_enriched,
-                "ClearlyDefined added concluded licenses to components"
-            );
-        }
-    } else if !offline {
-        tracing::info!(
-            "ClearlyDefined enrichment skipped (off by default; pass --clearly-defined to enable)"
-        );
-    }
-
-    // deps.dev transitive dep-graph enrichment fills in edges the
-    // local scan couldn't produce — shaded-JAR transitives, cold-
-    // cache scans, BOM-declared deps. The response tree is merged
-    // into the running component set with `source_type =
-    // "declared-not-cached"` on any coord not already observed
-    // locally; local versions win when deps.dev reports a different
-    // version for the same (group, artifact) pair.
-    // #877: the post-graph licence pass below exists for the components
-    // this pass adds. When it adds none, that pass re-visits only what
-    // the initial pass already enriched.
-    let pre_graph_count = components.len();
-    if enrich_cfg.deps_dev_graph {
-        let new_dep_graph_edges =
-            crate::enrich::deps_dev_graph::enrich_dep_graph(
-                &deps_dev_client,
-                &mut components,
-                offline,
-                effective_include_declared_deps,
-            )
-            .await;
-        if !new_dep_graph_edges.is_empty() {
-            tracing::info!(
-                count = new_dep_graph_edges.len(),
-                "deps.dev added transitive dep-graph edges",
-            );
-            relationships.extend(new_dep_graph_edges);
-        }
-    } else if !offline {
-        tracing::info!("deps.dev dep-graph enrichment skipped (disabled by flags)");
-    }
-
-    // Cross-source dedup pass (Fix A). `scan_fs::scan_path` already ran
-    // pass-1 + pass-2 before returning, but `enrich_dep_graph` above
-    // pushed `source_type = "declared-not-cached"` entries AFTER that
-    // dedup — so pass-2's fold-into-on-disk-twin logic had nothing to
-    // fold. Re-running `deduplicate()` here closes the loop: pass-1 is
-    // a no-op on an already-deduped set; pass-2 now sees the freshly-
-    // pushed declared entries and collapses each one whose canonical
-    // `(ecosystem, group, artifact, version)` matches an on-disk
-    // component (shade-jar vendored coord or top-level).
-    //
-    // See `resolve/deduplicator.rs::fold_declared_not_cached` for the
-    // full matching rule.
-    let graph_added = components.len().saturating_sub(pre_graph_count);
-    let pre_fold_count = components.len();
-    components = crate::resolve::deduplicator::deduplicate(components);
-    // Spec 1714: the archive merge can bring the same file PURL from two
-    // sub-scans, one copy contained by its owner and one not (a byte-identical
-    // file in an archive with no record). `deduplicate()` keeps them apart
-    // (`parent_purl` is in its key), and `scan_path`'s milestone-148 union ran
-    // per sub-scan, so it runs again here: SPDX emits one package per PURL.
-    crate::resolve::deduplicator::canonicalize_source_files_by_purl(&mut components);
-    let folded = pre_fold_count.saturating_sub(components.len());
-    if folded > 0 {
-        tracing::info!(
-            folded,
-            "folded declared-not-cached entries into on-disk twins",
-        );
-    }
-
-    // Milestone 842 (#842): licence the components the dep-graph pass
-    // added.
-    //
-    // `enrich_components` above runs over the component set as it
-    // exists BEFORE graph expansion, so everything deps.dev's
-    // dep-graph contributed arrived unenriched — measured on this
-    // repository as maven going 29 -> 171 components with the licensed
-    // count staying at 14. deps.dev has the data; those components
-    // simply never reached the pass.
-    //
-    // Running it a second time rather than moving it: the graph pass
-    // needs the resolved component set, and the dedup + fold above has
-    // to settle before enrichment, or work is spent on entries that
-    // are about to be folded away. The second pass is cheap — the
-    // in-memory cache turns every already-enriched coordinate into a
-    // hit, so only genuinely new components reach the network, and
-    // with batching that is one request per hundred of them.
-    //
-    // `apply_version_info` is idempotent (licences and external
-    // references both dedupe), so re-visiting an enriched component is
-    // a no-op rather than a duplicate.
-    //
-    // #877: skipped when the graph pass added nothing — `enrich_dep_graph`
-    // only appends, so the set is then the one the initial pass saw,
-    // minus whatever the dedup folded. Running anyway emitted a second
-    // summary line that read as a duplicate pass.
-    if enrich_cfg.deps_dev && graph_added > 0 && !components.is_empty() {
-        let (second_pass, second_skips, second_degradation, _stats) =
-            enrich_components(&deps_dev_source, &mut components, EnrichmentPass::PostGraph)
-                .await;
-        if second_pass > 0 {
-            tracing::info!(
-                count = second_pass,
-                "deps.dev licensed components contributed by the dep-graph pass",
-            );
-        }
-        m776_skips.unmapped_label += second_skips.unmapped_label;
-        m776_skips.malformed_url += second_skips.malformed_url;
-        // Counters live on the source, so this record is cumulative
-        // across both passes rather than describing only the second.
-        if let Some(v) = second_degradation.annotation_value() {
-            enrichment_degraded = Some(v);
-        }
-    }
-
-    // Milestone 191 (#560): second-pass reconciliation, mirroring the
-    // scan_fs/mod.rs:807 site. Post-dedup + post-enrichment: any design-
-    // tier components that survived the deduplicate() fold pass are now
-    // matched against source-tier siblings. Rewrites Relationship edges.
-    components = crate::resolve::reconciler::reconcile_design_source_tiers(
-        components,
-        &mut relationships,
-    );
-
-
-    // Milestone 232 (#660): `--tier=<mode>` output-filter flag.
-    // Runs BEFORE format-builder dispatch (SC-004: format builders'
-    // internal graph-completeness passes must observe the filtered
-    // slice). Sibling to the `--exclude-scope` filter, which #1209
-    // moved far below this point — see the relocated call site for
-    // why. The two filters are independent retain-on-predicate passes
-    // over disjoint fields (`sbom_tier` vs `lifecycle_scope`) and
-    // neither predicate reads what the other dropped, so their
-    // relative order does not change the surviving set. This call runs
-    // ABOVE the nixpkgs-haskell and m1035 nix-closure producers and the
-    // file-tier walker, so it is applied a second time beside
-    // `--exclude-scope` (#1360) over what those add. See
-    // `specs/232-tier-filter-flag/data-model.md § New helper` for the
-    // FR-003/FR-004/FR-005/FR-006/FR-008 contract.
-    apply_tier_filter(&mut components, &mut relationships, args.tier);
-
-    // Milestone 111 (issue #225 Option A): assemble the operator's
-    // `--pkg-alias` declarations into a deterministic AliasMap. CLI-
-    // supplied flags are concatenated with `WAYBILL_PKG_ALIAS` env-var
-    // entries; conflicts (same LHS, different RHS) abort the scan.
-    let pkg_alias_map = build_pkg_alias_map(&args)?;
-
-    // FR-010: warn when `--pkg-alias` was supplied without
-    // `--bind-to-source`. The alias has no effect (binding is the only
-    // consumer); the warning makes the no-op explicit so operators
-    // don't silently miss the intended binding rewrite.
-    if !pkg_alias_map.is_empty() && args.bind_to_source.is_none() {
-        tracing::warn!(
-            count = pkg_alias_map.len(),
-            "--pkg-alias declared but --bind-to-source was not supplied; \
-             the aliases have no effect on this scan and will not appear \
-             in the emitted SBOM. Add --bind-to-source <SOURCE_SBOM> to \
-             enable cross-tier binding (milestone 072)."
-        );
-    }
-
-    // Milestone 072 / T027: when `--bind-to-source <path>` is supplied,
-    // resolve the source-tier SBOM and attach per-component
-    // `waybill:source-document-binding` annotations to image-tier
-    // components whose PURL has a counterpart in the source SBOM.
-    // Per FR-011, failure to load the source SBOM aborts the scan.
-    let bind_source_ctx: Option<waybill::binding::SourceSbomContext> = if let Some(
-        ref source_sbom_path,
-    ) = args.bind_to_source
-    {
-        let ctx = waybill::binding::SourceSbomContext::load(source_sbom_path).with_context(
-            || {
-                format!(
-                    "failed to load --bind-to-source SBOM at {}",
-                    source_sbom_path.display()
-                )
-            },
-        )?;
-        tracing::info!(
-            source_sbom = %source_sbom_path.display(),
-            source_purls = ctx.source_purls.len(),
-            sha256 = %ctx.source_doc_id.sha256,
-            "loaded --bind-to-source SBOM"
-        );
-        // Per the contract: only emit on non-source-tier SBOMs
-        // (i.e., this scan must be `build` or `deployed`). For
-        // `--image` scans the tier is `deployed`; for `--path` it's
-        // typically `source` and we should NOT emit.
-        let is_image_scan = args.image.is_some();
-        if is_image_scan {
-            let consumed = attach_bindings_to_components(
-                &mut components,
-                &ctx,
-                &pkg_alias_map,
-            );
-            log_unused_pkg_aliases(&pkg_alias_map, &consumed);
-        } else {
-            tracing::warn!(
-                "--bind-to-source supplied with --path; binding annotations only \
-                 emit on image-tier (--image) scans per milestone 072. \
-                 Source-tier components stay unmodified."
-            );
-        }
-        Some(ctx)
-    } else {
-        None
-    };
 
     // `trace_integrity` is a clean record: no eBPF ran, so there's nothing
     // to have overflowed or dropped. Milestone 212 audit (T007a): this
@@ -4571,365 +4304,7 @@ pub async fn execute(
         traced_subtree_opens: None,
     };
 
-    // Milestone 073: resolve identifiers — auto-detected
-    // `repo:` (from git origin remote, 3-step fallback) on `--path`
-    // scans, auto-detected `image:<registry>/<name>:<tag>@sha256:<digest>`
-    // on `--image` scans, plus any manual flags
-    // (`--repo` / `--git-ref` / `--image-id` / `--attestation` / `--id`).
-    // Manual entries dedup against auto-detected by `(scheme, value)`
-    // — manual wins, inheriting the auto-detected entry's position.
-    // Order: auto-detected first, then manual in supply order
-    // (per FR-009 / VR-008 / data-model.md).
-    let auto_detected_id: Option<waybill::binding::identifiers::Identifier> =
-        if args.image.is_some() {
-            // Image-tier auto-detection — synthesize the canonical
-            // `image:` form from the resolved-image fields.
-            image_auto_identifier(
-                _extracted.as_ref(),
-                args.image.as_deref(),
-                image_registry_digest.as_deref(),
-            )
-        } else {
-            // Source-tier auto-detection — git-remote 3-step fallback.
-            // Milestone 075 — `keep_credentials` boolean controls
-            // userinfo sanitization (default: strip for security).
-            waybill::binding::identifiers::auto_detect::auto_detect_repo_identifier(
-                &root_path,
-                args.keep_credentials_in_identifiers,
-            )
-        };
     let manual_identifiers = assemble_manual_identifiers(&args);
-    let identifiers = waybill::binding::identifiers::resolve_identifiers(
-        auto_detected_id.into_iter().collect(),
-        &manual_identifiers,
-    );
-
-    // Milestone 080 — assemble user-supplied SBOM metadata from
-    // `--creator` / `--annotator` / `--annotation-comment` /
-    // `--metadata-comment` / `--scan-target-name` / `--metadata-file`
-    // flags. Per research §3, do the early UX-friendly strict-
-    // interleaving check on the raw argv BEFORE the flat clap
-    // collection is consumed by `merge_file_and_flags`, so the
-    // operator gets a crisp pairing-mistake diagnostic rather than a
-    // count-mismatch one.
-    let argv: Vec<String> = std::env::args().collect();
-    if let Err(diag) =
-        waybill::binding::user_metadata::validate_annotator_pair_interleaving(&argv)
-    {
-        anyhow::bail!(diag);
-    }
-    let metadata_file = match args.metadata_file.as_deref() {
-        Some(p) => Some(
-            waybill::binding::user_metadata::load_metadata_file(p)
-                .map_err(|e| anyhow::anyhow!(e))?,
-        ),
-        None => None,
-    };
-    let user_metadata = waybill::binding::user_metadata::merge_file_and_flags(
-        metadata_file,
-        args.creator.clone(),
-        args.annotator.clone(),
-        args.annotation_comment.clone(),
-        args.metadata_comment.clone(),
-        args.scan_target_name.clone(),
-        scan_created_timestamp(),
-    )
-    .map_err(|e| anyhow::anyhow!(e))?;
-    // Stderr warning on the multi-Organization edge case for CDX
-    // (research §1: CDX `metadata.manufacturer` is single-valued; 2nd+
-    // Organization creators route to bom.annotations[]).
-    let org_count = user_metadata
-        .creators
-        .iter()
-        .filter(|c| {
-            matches!(
-                c.kind,
-                waybill::binding::user_metadata::CreatorKind::Organization
-            )
-        })
-        .count();
-    if org_count > 1 {
-        eprintln!(
-            "warning: {} `--creator \"Organization: ...\"` entries supplied; \
-             CDX 1.6 permits exactly one `metadata.manufacturer` so the \
-             first Organization creator populates that slot and the rest \
-             are routed to `bom.annotations[]`.",
-            org_count
-        );
-    }
-    if user_metadata.scan_target_name.is_some() && args.root_name.is_some() {
-        eprintln!(
-            "warning: --root-name overrides --scan-target-name for CDX \
-             metadata.component.name; SPDX 2.3 / SPDX 3 honor both \
-             independently."
-        );
-    }
-
-    // Milestone 119 (#326) — `--supplement-cdx <PATH>` opt-in: parse
-    // the operator-supplied supplement BEFORE the artifact bundle is
-    // constructed; merge it into the scanner-discovered stream so
-    // every format builder sees the same combined view; install the
-    // merge outcome's provenance + services list on the supplement
-    // module's thread-local so per-format metadata emitters can pick
-    // them up without churning every ScanArtifacts call site.
-    //
-    // Parse / I/O / schema-validation failures here exit non-zero
-    // BEFORE any emitter runs per FR-002 / SC-005. When the flag is
-    // absent the merge is skipped entirely, preserving byte-identity
-    // with pre-119 waybill output per FR-013 / SC-006.
-    let _supplement_guard = if let Some(path) = supplement_cdx.as_ref() {
-        let supp = crate::supplement::load(path).with_context(|| {
-            format!(
-                "loading supplement file `{}` (see --supplement-cdx)",
-                path.display()
-            )
-        })?;
-        let outcome =
-            crate::supplement::merge(components, relationships, supp).with_context(
-                || {
-                    format!(
-                        "merging supplement file `{}` into scanner output",
-                        path.display()
-                    )
-                },
-            )?;
-        components = outcome.components;
-        relationships = outcome.dependencies;
-        Some(crate::supplement::install(
-            outcome.supplement_provenance,
-            outcome.services,
-            outcome.root_anchors,
-        ))
-    } else {
-        None
-    };
-
-    // Spec 1530 (#1515) FR-010, research R5: every top-level git submodule
-    // is a dependency of the document root, whatever other edges the root
-    // has. "Top-level" = no other submodule component depends on it. Empty
-    // (and byte-identical) when the scan found no submodule.
-    //
-    // A submodule merged into another reader's component of the same PURL
-    // (FR-009) keeps that reader's C55, so it is recognised by C57
-    // (`waybill:build-reference`), which only the git-submodule reader
-    // emits. C56 would say so directly, but is not yet emitted (#1515
-    // clarification; follow-up issue).
-    let (_reader_anchor_guard, anchor_seed_candidates, submodule_anchors) = {
-        let is_submodule = |c: &waybill_common::resolution::ResolvedComponent| {
-            c.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())
-                == Some(crate::scan_fs::package_db::git_submodule::SOURCE_MECHANISM)
-                || c.extra_annotations.contains_key("waybill:build-reference")
-        };
-        let submodules: std::collections::BTreeSet<&str> =
-            components.iter().filter(|c| is_submodule(c)).map(|c| c.purl.as_str()).collect();
-        let nested: std::collections::BTreeSet<&str> = relationships
-            .iter()
-            .filter(|r| {
-                r.relationship_type == waybill_common::resolution::RelationshipType::DependsOn
-                    && submodules.contains(r.from.as_str())
-            })
-            .map(|r| r.to.as_str())
-            .collect();
-        let mut anchors: Vec<String> =
-            submodules.iter().filter(|p| !nested.contains(*p)).map(|p| p.to_string()).collect();
-        // Spec 1537 (#1566), research R4: requirements declared at the scan
-        // root, or with no owning project below it, are direct dependencies
-        // of the root each format chooses, like a top-level submodule.
-        let submodule_anchors: std::collections::BTreeSet<String> = anchors.iter().cloned().collect();
-        anchors.extend(declared_root_anchors.iter().cloned());
-        anchors.sort();
-        anchors.dedup();
-        // Spec 1642 (research R5): an anchor may protect what it anchors from
-        // transitive non-runtime scope, unless only non-runtime requirements
-        // files declare it.
-        let non_runtime: std::collections::BTreeSet<&str> =
-            non_runtime_declared_anchors.iter().map(String::as_str).collect();
-        let seed_candidates: Vec<String> =
-            anchors.iter().filter(|a| !non_runtime.contains(a.as_str())).cloned().collect();
-        (
-            (!anchors.is_empty()).then(|| crate::supplement::install_reader_root_anchors(anchors)),
-            seed_candidates,
-            submodule_anchors,
-        )
-    };
-
-    // Milestone 133 US2.2 (FR-013): stamp `waybill:layer-digest` on every
-    // component whose `evidence.source_file_paths[0]` matches a path the
-    // OCI layer extractor recorded. No-op for non-image scans (path map
-    // is `None`). Must run AFTER component resolution + all annotations
-    // + path normalization (PR US2.1) so the lookup-keys agree with the
-    // layer-map keys (both rootfs-relative, no leading `/`).
-    scan_fs::tag_components_with_layer_digest(
-        &mut components,
-        _extracted.as_ref().map(|e| &e.layer_path_map),
-    );
-
-    // Milestone 176 (US1 / FR-001): stamp per-component
-    // `waybill:workspace-member` annotation on every component whose
-    // evidence.source_file_paths yields a derivable workspace root.
-    // Uses the canonicalized scan root so `path+file://<abs>` URI-form
-    // source paths (pip/cargo/npm main-modules) can have their scan-
-    // root prefix stripped to yield root-relative workspace paths.
-    // File-tier components (m133) and any other component with no
-    // derivable workspace omit the annotation per FR-002 / Q1. Runs
-    // AFTER `tag_components_with_layer_digest` so both tag passes see
-    // the same components slice.
-    {
-        let canonical_root = std::fs::canonicalize(&root_path)
-            .unwrap_or_else(|_| root_path.clone());
-        scan_fs::tag_components_with_workspace_member(&mut components, &canonical_root, scan_mode);
-    }
-
-    // Milestone 220: post-discovery scope filter. Runs AFTER
-    // `tag_components_with_workspace_member` so the FR-004 belt-and-
-    // suspenders annotation follow-up sees the workspace-member
-    // signal populated. Under `All` mode this is a zero-op (returns
-    // the slices verbatim; SC-005 byte-identity gate). Under
-    // `RootOnly`/`Strict` the filter drops out-of-scope main-modules
-    // + their unreachable transitive components. FR-008 empty-root
-    // fallback: when the filter reports zero in-scope roots under
-    // non-default mode, we WARN + reuse the pre-filter slices (i.e.,
-    // treat as `All` for that scan) so the existing synthetic-
-    // `pkg:generic/` root path fires cleanly; C140 is NOT emitted on
-    // the fallback branch (`project_discovery_mode_for_artifacts`
-    // stays `None`).
-    //
-    // Spec 1652: the filtered branch also yields what was dropped (FR-004),
-    // which only that branch can know.
-    let (project_discovery_mode_for_artifacts, project_discovery_dropped, dropped_manifest_candidates): (
-        Option<crate::generate::project_discovery::ProjectDiscoveryMode>,
-        Option<crate::generate::project_discovery::ProjectDiscoveryDrop>,
-        Vec<PathBuf>,
-    ) = {
-        let mode = args.project_discovery;
-        if mode == crate::generate::project_discovery::ProjectDiscoveryMode::All {
-            (None, None, Vec::new())
-        } else {
-            let canonical_root = std::fs::canonicalize(&root_path)
-                .unwrap_or_else(|_| root_path.clone());
-            // Filter takes owned Vecs; swap out with placeholder,
-            // run, then either commit or roll back on empty-root
-            // fallback.
-            let comps_owned = std::mem::take(&mut components);
-            let rels_owned = std::mem::take(&mut relationships);
-            let (out_c, out_r, report) =
-                crate::generate::project_discovery::filter::apply_scope_filter(
-                    comps_owned,
-                    rels_owned,
-                    mode,
-                    &canonical_root,
-                    // Spec 1652 (FR-003): a root `cabal.project` /
-                    // `stack.yaml` `packages:` list, as directories.
-                    haskell_parse_summary
-                        .as_ref()
-                        .map(|s| s.root_declared_member_dirs.as_slice())
-                        .unwrap_or(&[]),
-                );
-            if report.root_main_modules == 0 {
-                // FR-008 fallback — zero root-level manifests found.
-                //
-                // `out_c`/`out_r` ARE the full-scope slices here: the
-                // filter returns its inputs untouched when nothing is in
-                // scope (issue #1045). This branch used to re-run the
-                // filter with `All` to "get the unfiltered slices back",
-                // which could not work — `All` is a zero-op over whatever
-                // it is handed, and what it was handed was the already
-                // filtered output. Every dependency was dropped while this
-                // WARN claimed full-scope emission.
-                tracing::warn!(
-                    mode = %mode,
-                    components = out_c.len(),
-                    "scan: project-discovery=<mode> found zero root-level manifests; falling back to full-scope emission",
-                );
-                components = out_c;
-                relationships = out_r;
-                (None, None, Vec::new())
-            } else {
-                tracing::info!(
-                    mode = %report.mode,
-                    root_main_modules = report.root_main_modules,
-                    workspace_members_followed = report.workspace_members_followed,
-                    nested_projects_ignored = report.nested_projects_ignored,
-                    "scan: project-discovery mode complete",
-                );
-                components = out_c;
-                relationships = out_r;
-                // Spec 1652 (FR-006): each dropped main module's manifest.
-                // Spec 1667 (research R4): relative to the scan root, as C200's
-                // own paths are, so a symlinked root needs no joining;
-                // `us3_symlinked_root_c200_matches` pins it.
-                let candidates: Vec<PathBuf> = report.dropped_evidence_paths.iter().map(PathBuf::from).collect();
-                (
-                    Some(mode),
-                    crate::generate::project_discovery::ProjectDiscoveryDrop::from_report(&report),
-                    candidates,
-                )
-            }
-        }
-    };
-    // Spec 1652 (FR-006): C200 says which manifests it read belong to a
-    // dropped package. A no-op unless something was dropped.
-    let mut haskell_parse_summary = haskell_parse_summary;
-    if let Some(summary) = haskell_parse_summary.as_mut() {
-        summary.amend_scope_dropped(&dropped_manifest_candidates);
-    }
-
-    // Issue #363 — operator-asserted license-concluded promotion. Runs
-    // AFTER every external enricher (ClearlyDefined, deps.dev) so the
-    // empty-concluded check correctly identifies components those
-    // enrichers couldn't fill. Pre-existing concluded values from
-    // enrichment ARE preserved (the apply fn skips populated entries).
-    if args.conclude_licenses {
-        let promoted = scan_fs::apply_operator_asserted_conclusions(&mut components);
-        tracing::info!(
-            promoted_components = promoted,
-            "operator-asserted license-concluded promotion (per --conclude-licenses): \
-             you assert the declared licenses have been reviewed."
-        );
-    }
-
-    // Milestone 133 US1.B (FR-002 + FR-015): file-tier emission for
-    // unattributed content (custom binaries, vendored libraries with
-    // no manifest, embedded archives). Runs AFTER every package /
-    // binary / enrichment step so the FR-011 hybrid dedupe sees the
-    // full claim set. Default `off` in US1.B — preserves pre-
-    // milestone-133 byte-identity. US1.C flips the default to
-    // Milestone 926 (#947) — resolve Haskell dependency versions through the
-    // nixpkgs revision pinned in `flake.lock`.
-    //
-    // Invoked here rather than inside `scan_path` because it needs the
-    // operator's flags, and `scan_path` already takes fourteen positional
-    // parameters (#844). It runs after resolution so it sees final
-    // components, and before emission so the versions it attaches reach
-    // every format.
-    //
-    // The pass gates itself: a repository without both a nixpkgs-shaped
-    // pinned input and at least one Haskell dependency does no work and
-    // produces no annotation (SC-009).
-    // Milestone 1283 (#1283) — the import-from-derivation policy every Nix
-    // tier evaluates under, verified by each tier's pre-flight.
-    if args.nix_allow_ifd && offline {
-        // Contract cli-nix-allow-ifd: accepted, but no tier runs offline, so
-        // nothing was evaluated with import-from-derivation allowed.
-        tracing::info!(
-            "--nix-allow-ifd had no effect: --offline admits no Nix tier, so nothing was evaluated"
-        );
-    }
-    // Milestone 1034 (#971 part A) — resolve the operator's `--nix-eval`
-    // choice once, before the pass that consumes it. An unparseable
-    // `--nix-eval-system` is an argument error rather than a degradation: the
-    // operator mistyped an invocation, which is a different thing from the
-    // environment being unable to satisfy a valid one.
-    let nix_eval_cfg = if args.nix_eval {
-        use scan_fs::package_db::nix::eval::TierConfig;
-        let system = match args.nix_eval_system.as_deref() {
-            Some(s) => Some(s.parse().map_err(|e| anyhow::anyhow!("--nix-eval-system: {e}"))?),
-            None => None,
-        };
-        Some(TierConfig::from_flags(system, args.nix_eval_timeout_secs, ifd_policy))
-    } else {
-        None
-    };
 
     // Milestone 1283 — the closure tier's C217 record, and the policy its
     // pre-flight verified, which the declaration pass below inherits rather
@@ -4942,84 +4317,140 @@ pub async fn execute(
         ifd: closure_ifd,
         system: closure_system,
     } = closure_read.unwrap_or_default();
-    // Milestone 966 (#966) — which GHC built what, read from the closure
-    // before the Haskell enrichment so it classifies with the exact
-    // compiler (research R1). `None` without a closure, which keeps every
-    // such scan byte-identical (FR-011).
-    let closure_compilers: Option<
-        scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers,
-    > = match &nix_closure {
-        Some(Ok(c)) => {
-            let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
-                c,
-                closure_system.as_deref().unwrap_or_default(),
-            );
-            tracing::info!(
-                project = cc.project.as_ref().map(|g| g.label.as_str()).unwrap_or("none"),
-                compilers = cc.seen.len(),
-                system = %cc.system,
-                "nix-closure: GHC compilers identified"
-            );
-            Some(cc)
-        }
-        _ => None,
+
+    // Spec 1720 (#1483 item 5, part 3b-1): the passes before the closure
+    // join, declared in `pre_join_passes` and run in their base order. Four
+    // are async (the deps.dev and ClearlyDefined enrichments). Five can end
+    // the scan with the error the step returned before it was a pass, cause
+    // chain included: alias map, source SBOM, user metadata, supplement,
+    // `--nix-eval-system`. The supplement and reader-anchor passes return
+    // their thread-local guards, held below until this function returns.
+    let root_config = super::command_passes::RootConfig {
+        root_name: args.root_name.clone(),
+        root_version: args.root_version.clone(),
+        root_purl_type: args.root_purl_type.clone(),
+        no_root_purl: args.no_root_purl,
+        root_purl: args.root_purl.clone(),
+        root_cpe: args.root_cpe.clone(),
     };
-    // Spec 1678 (#1790) — the Stack source of the project compiler, ahead of
-    // the nixpkgs pass so a Stack-versioned boot library is no longer
-    // `is_enrichable` there (FR-002: a lock outranks evaluation for the
-    // packages it governs). Not under the closure, which is the only source
-    // when present (FR-010).
-    let stack_applied = if matches!(nix_closure, Some(Ok(_))) {
-        scan_fs::package_db::haskell::stack_compiler::StackApplied::default()
-    } else {
-        use scan_fs::package_db::haskell::{stack_compiler, stack_projects};
-        let projects = stack_projects(&root_path, &exclude_set);
-        let mut renames: Vec<(String, String)> = Vec::new();
-        let applied = stack_compiler::apply(
-            &mut components,
-            &root_path,
-            &projects,
-            &stack_compiler::HttpSnapshotSource::new(args.nixpkgs_timeout_secs),
-            offline,
-            &mut renames,
-        );
-        let rewritten =
-            scan_fs::package_db::nix::haskell_packages::apply_renames(&renames, &mut relationships);
-        if rewritten > 0 {
-            tracing::info!(
-                renamed_components = renames.len(),
-                rewritten_endpoints = rewritten,
-                "stack-compiler: rewrote dependency-edge endpoints after version assignment"
-            );
-        }
-        applied
+    let mut state = super::pre_join_passes::PreJoinState {
+        components,
+        relationships,
+        failures: cataloger_failures,
+        root_path: root_path.clone(),
+        scan_mode,
+        scan_target_coord: scan_target_coord.clone(),
+        target_name: target_name.clone(),
+        scan_target_kind,
+        root_config: root_config.clone(),
+        closure: super::command_passes::ClosureConfig {
+            nix_closure: args.nix_closure,
+            require_root_contents: args.nix_closure_require_root_contents,
+            no_nixpkgs_security: args.no_nixpkgs_security,
+        },
+        offline,
+        enrichment: super::pre_join_passes::EnrichmentInputs {
+            cfg: enrich_cfg,
+            deps_dev_client,
+            deps_dev_source,
+            include_declared: effective_include_declared_deps,
+            clearly_defined: ClearlyDefinedSource::new,
+        },
+        tier: args.tier,
+        alias_flags: args.pkg_alias.clone(),
+        bind: super::pre_join_passes::BindConfig {
+            source: args.bind_to_source.clone(),
+            image_scan: args.image.is_some(),
+        },
+        identifier_inputs: super::pre_join_passes::IdentifierInputs {
+            image: args.image.clone(),
+            registry_digest: image_registry_digest.clone(),
+            keep_credentials: args.keep_credentials_in_identifiers,
+            manual: manual_identifiers,
+        },
+        extracted_image: _extracted,
+        metadata_inputs: super::pre_join_passes::MetadataInputs {
+            metadata_file: args.metadata_file.clone(),
+            creator: args.creator.clone(),
+            annotator: args.annotator.clone(),
+            annotation_comment: args.annotation_comment.clone(),
+            metadata_comment: args.metadata_comment.clone(),
+            scan_target_name: args.scan_target_name.clone(),
+        },
+        supplement_path: supplement_cdx.clone(),
+        declared_root_anchors,
+        non_runtime_declared_anchors,
+        project_discovery: args.project_discovery,
+        haskell_parse_summary,
+        conclude_licenses: args.conclude_licenses,
+        nix_eval_flags: super::pre_join_passes::NixEvalFlags {
+            allow_ifd: args.nix_allow_ifd,
+            eval: args.nix_eval,
+            system: args.nix_eval_system.clone(),
+            timeout_secs: args.nix_eval_timeout_secs,
+            ifd_policy,
+        },
+        nixpkgs: super::pre_join_passes::NixpkgsConfig {
+            timeout_secs: args.nixpkgs_timeout_secs,
+            disabled: args.no_nixpkgs_haskell,
+            closure_disabled: args.no_nixpkgs_haskell_closure,
+        },
+        exclude_set,
+        nix_closure,
+        closure_system,
+        enrichment_degraded: None,
+        m776_skips: crate::enrich::depsdev_source::LinkMappingSkips::default(),
+        graph_added: 0,
+        pkg_alias_map: waybill::binding::alias::AliasMap::new(),
+        bind_source: None,
+        identifiers: Vec::new(),
+        user_metadata: None,
+        supplement_guard: None,
+        reader_anchor_guard: None,
+        anchor_seed_candidates: Vec::new(),
+        submodule_anchors: std::collections::BTreeSet::new(),
+        project_discovery_mode: None,
+        project_discovery_dropped: None,
+        nix_eval_config: None,
+        closure_compilers: None,
+        stack_applied: Default::default(),
+        nixpkgs_haskell_summary: None,
     };
-    let mut nixpkgs_haskell_summary = {
-        use scan_fs::package_db::nix::haskell_packages as nhp;
-        let source = nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs);
-        nhp::enrich(
-            &root_path,
-            &mut components,
-            nhp::ResolveOptions {
-                offline,
-                disabled: args.no_nixpkgs_haskell,
-                closure_disabled: args.no_nixpkgs_haskell_closure,
-                // Milestone 1034 (#971 part A). `None` unless the operator
-                // opted in, and `None` means no `nix` process is started at
-                // all -- which is what keeps the default path byte-identical.
-                nix_eval: nix_eval_cfg.clone(),
-                compilers: closure_compilers.clone(),
-                // Spec 1675 (#1763) — the repository's overlay pins. Read here,
-                // where the scan's exclusions are, and only when the pass can
-                // run at all: it needs a `flake.lock` to name a package set.
-                overlay_pins: (!args.no_nixpkgs_haskell && root_path.join("flake.lock").is_file()).then(|| {
-                    let files = scan_fs::package_db::haskell::discover_nix_files(&root_path, &exclude_set);
-                    nhp::overlay_pins::read(&root_path, &files)
-                }),
-            },
-            &source,
-        )
-    };
+    let order = scan_fs::catalog::passes::admit(&super::pre_join_passes::list())
+        .unwrap_or_else(|e| panic!("the built-in pre-join passes are refused (a test guards this): {e}"));
+    // As part 3a's: the state holds the failure list, so the run records
+    // into a list of its own.
+    let mut recorded = Vec::new();
+    scan_fs::catalog::passes::run_passes_async(&order, &mut state, &mut recorded)
+        .await
+        .map_err(scan_fs::catalog::passes::PassError::into_anyhow)?;
+    let super::pre_join_passes::PreJoinState {
+        mut components,
+        mut relationships,
+        failures: mut cataloger_failures,
+        enrichment: super::pre_join_passes::EnrichmentInputs { deps_dev_source, .. },
+        extracted_image: _extracted,
+        exclude_set,
+        haskell_parse_summary,
+        nix_closure,
+        enrichment_degraded,
+        m776_skips,
+        bind_source: bind_source_ctx,
+        identifiers,
+        user_metadata,
+        supplement_guard: _supplement_guard,
+        reader_anchor_guard: _reader_anchor_guard,
+        anchor_seed_candidates,
+        submodule_anchors,
+        project_discovery_mode: project_discovery_mode_for_artifacts,
+        project_discovery_dropped,
+        closure_compilers,
+        stack_applied,
+        mut nixpkgs_haskell_summary,
+        ..
+    } = state;
+    cataloger_failures.extend(recorded);
+    let user_metadata = user_metadata.expect("pass:user-metadata always runs and sets the metadata");
     // Spec 1678 — every non-closure source's conclusion about the project
     // compiler, for C219: evaluation's from the nixpkgs-Haskell pass, and one
     // per locked Stack project.
@@ -5027,159 +4458,6 @@ pub async fn execute(
         eval: nixpkgs_haskell_summary.as_ref().and_then(|s| s.project_compiler.clone()),
         stack: stack_applied.outcomes.clone(),
     };
-    // #980 (invariant I2): the pass assigns versions, which changes component
-    // PURLs, and the dependency graph keys on PURLs. The edges were built
-    // above, so rewrite their endpoints now -- otherwise every component this
-    // pass resolved is orphaned: CycloneDX keeps an edge pointing at the old
-    // PURL, SPDX drops the relationship outright, and neither format errors.
-    // #980 — normalise identities BEFORE anything reads them. Version
-    // assignment rewrites component PURLs, and the PURL is what
-    // `Relationship::from`/`::to` hold.
-    if let Some(s) = &nixpkgs_haskell_summary {
-        let rewritten = scan_fs::package_db::nix::haskell_packages::apply_renames(
-            &s.renames,
-            &mut relationships,
-        );
-        if rewritten > 0 {
-            tracing::info!(
-                renamed_components = s.renames.len(),
-                rewritten_endpoints = rewritten,
-                "nixpkgs-haskell: rewrote dependency-edge endpoints after version assignment"
-            );
-        }
-    }
-
-    // #962 / milestone 985 — convert the closure's edges into relationships.
-    //
-    // The endpoints arrive as ATTRIBUTE NAMES and are resolved to each
-    // component's FINAL PURL here, after `enrich` has assigned versions. That
-    // ordering is deliberate and is what makes the #980 failure mode
-    // structurally impossible for these edges: milestone 980 happened because
-    // edges were built from identities that were rewritten afterwards, so
-    // building them from the final identities instead means there is nothing
-    // left to rewrite. `apply_renames` below still covers the edges that
-    // existed BEFORE enrichment, which is the case it was written for.
-    if let Some(s) = &nixpkgs_haskell_summary {
-        if !s.closure_edges.is_empty() {
-            let purl_of: std::collections::HashMap<&str, &str> = components
-                .iter()
-                .filter(|c| c.purl.as_str().starts_with("pkg:hackage/"))
-                .map(|c| (c.name.as_str(), c.purl.as_str()))
-                .collect();
-            // Dedupe against edges that already exist. The declared-dependency
-            // reader and the closure can both produce the same relation — a
-            // project declares `ghcide -> aeson` in its cabal, and nixpkgs
-            // records the same relation in the package set.
-            //
-            // CycloneDX hides this: `dependsOn` is a set per component, so
-            // duplicates collapse. SPDX does not, and would carry one extra
-            // relationship row per duplicate. Measured on the corpus Haskell
-            // target before this guard: 225 duplicate rows, and a CDX-vs-SPDX
-            // edge-count gap that grew from 1 to 232. Two formats disagreeing
-            // about a project's dependency graph is the asymmetry the parity
-            // discipline exists to catch.
-            let mut present: std::collections::HashSet<(String, String)> = relationships
-                .iter()
-                .filter(|r| {
-                    r.relationship_type
-                        == waybill_common::resolution::RelationshipType::DependsOn
-                })
-                .map(|r| (r.from.clone(), r.to.clone()))
-                .collect();
-            let mut added = 0usize;
-            let mut duplicate = 0usize;
-            let mut skipped: Vec<String> = Vec::new();
-            for e in &s.closure_edges {
-                // Invariant I2: an edge may only be emitted when BOTH
-                // endpoints name a component present in the document. A name
-                // with no component is skipped rather than dangled — but the
-                // closure emits a component for every name it reached, so
-                // this should never fire; the counter exists to say so.
-                let (Some(from), Some(to)) =
-                    (purl_of.get(e.from.as_str()), purl_of.get(e.to.as_str()))
-                else {
-                    skipped.push(format!("{} -> {}", e.from, e.to));
-                    continue;
-                };
-                if !present.insert(((*from).to_string(), (*to).to_string())) {
-                    duplicate += 1;
-                    continue;
-                }
-                relationships.push(waybill_common::resolution::Relationship {
-                    from: (*from).to_string(),
-                    to: (*to).to_string(),
-                    relationship_type:
-                        waybill_common::resolution::RelationshipType::DependsOn,
-                    // Principle X — the edge says where it came from. A
-                    // consumer can tell a relation read from the pinned
-                    // nixpkgs apart from one the project declared itself.
-                    provenance: waybill_common::resolution::EnrichmentProvenance {
-                        source: "nixpkgs".to_string(),
-                        data_type: "haskell-runtime-closure".to_string(),
-                    },
-                });
-                added += 1;
-            }
-            if !skipped.is_empty() {
-                // The edges are named (#1764): a bare count gave no way to
-                // diagnose the one instance that did occur.
-                tracing::warn!(
-                    skipped = skipped.len(),
-                    edges = ?skipped,
-                    "nixpkgs-haskell: closure edges skipped because an endpoint \
-                     had no Hackage component; this should be unreachable (invariant I2)"
-                );
-            }
-            tracing::info!(
-                closure_edges = added,
-                duplicate,
-                "nixpkgs-haskell: closure dependency edges emitted"
-            );
-        }
-
-        // Milestone 1273 (#1281) — the optional-mark reconciliation now runs
-        // inside `haskell_packages::enrich`, because deciding it needs a
-        // closure seeded WITHOUT the marked set and therefore needs the
-        // relation lookup, which only exists in there. What is left here is
-        // the operator-facing report (FR-020).
-        //
-        // FR-008 — three states, where there used to be one. `restored=0` and
-        // "the reconciliation never ran" were the same line, which is the
-        // condition under which a feature that cannot fire looks like a
-        // feature with nothing to do.
-        match s.optional_reconciliation.as_ref() {
-            None => tracing::info!(
-                "nixpkgs-haskell: optional-mark reconciliation DID NOT RUN \
-                 (the closure is disabled or the pass degraded); any \
-                 `buildable: False` mark stands unexamined"
-            ),
-            Some(r) if r.withdrawn.is_empty() => tracing::info!(
-                reviewed = r.reviewed,
-                declined = r.declined,
-                "nixpkgs-haskell: optional-mark reconciliation ran and \
-                 withdrew nothing; every mark reviewed is reached only by \
-                 the marked set itself"
-            ),
-            Some(r) => tracing::info!(
-                reviewed = r.reviewed,
-                withdrawn = r.withdrawn.len(),
-                declined = r.declined,
-                justifications = ?r.withdrawn,
-                "nixpkgs-haskell: optional-mark reconciliation withdrew marks \
-                 a non-seed closure path reaches"
-            ),
-        }
-    }
-
-    if let Some(s) = &nixpkgs_haskell_summary {
-        tracing::info!(
-            resolved = s.resolved,
-            unresolved = ?s.unresolved,
-            revision = ?s.revision,
-            degraded = ?s.degraded_reason,
-            "nixpkgs-haskell: version resolution complete"
-        );
-    }
 
     // Milestone 1035 (#1034, #1040) — insert the closure's contribution.
     //
@@ -5454,7 +4732,7 @@ pub async fn execute(
     // resolve: the kind is now final, NixClosure or not.
     if args.nix_closure && !offline {
         warn_if_root_heuristic_outranked(
-            &args,
+            &root_config,
             &components,
             scan_target_coord.as_ref(),
             &target_name,
@@ -7553,23 +6831,23 @@ fn path_scan_target_name(path: &Path) -> String {
 /// known: a `--nix-closure` scan learns its subject only once the closure
 /// resolves, and a warning computed before that would name losers of a
 /// selection the evaluated-package rung then overrides.
-fn warn_if_root_heuristic_outranked(
-    args: &ScanArgs,
+pub(super) fn warn_if_root_heuristic_outranked(
+    root: &super::command_passes::RootConfig,
     components: &[waybill_common::resolution::ResolvedComponent],
     scan_target_coord: Option<&crate::scan_fs::package_db::maven::ScanTargetCoord>,
     target_name: &str,
     scan_target_kind: crate::generate::root_selector::ScanTargetKind,
 ) {
     let root_override_tmp = crate::generate::RootComponentOverride {
-        name: args.root_name.clone(),
-        version: args.root_version.clone(),
-        purl_type: args.root_purl_type.clone(),
-        omit_purl: args.no_root_purl,
+        name: root.root_name.clone(),
+        version: root.root_version.clone(),
+        purl_type: root.root_purl_type.clone(),
+        omit_purl: root.no_root_purl,
         // Issue #359 — the early root-selection helper above runs
         // before the full RootComponentOverride is constructed.
         // Pass the same #359 fields so the selector treats
         // --root-purl identically to the final override.
-        full_purl: args.root_purl.clone(),
+        full_purl: root.root_purl.clone(),
         full_purl_name: None,
         full_purl_version: None,
         cpes: Vec::new(),
@@ -7823,7 +7101,7 @@ mod advisory_tests {
 /// is treated as "unset" — silently fall back to `Utc::now()` rather
 /// than panic, since this is a defensive belt-and-braces helper, not
 /// a hard contract.
-fn scan_created_timestamp() -> chrono::DateTime<chrono::Utc> {
+pub(super) fn scan_created_timestamp() -> chrono::DateTime<chrono::Utc> {
     if let Ok(s) = std::env::var("WAYBILL_FIXED_TIMESTAMP") {
         if let Ok(parsed) = chrono::DateTime::parse_from_rfc3339(&s) {
             return parsed.with_timezone(&chrono::Utc);
@@ -7855,15 +7133,15 @@ fn scan_created_timestamp() -> chrono::DateTime<chrono::Utc> {
 ///
 /// Env-var format: comma-separated `LHS=RHS` entries; whitespace
 /// trimmed; empty entries silently skipped.
-fn build_pkg_alias_map(
-    args: &ScanArgs,
+pub(super) fn build_pkg_alias_map(
+    flags: &[waybill::binding::alias::PurlAlias],
 ) -> anyhow::Result<waybill::binding::alias::AliasMap> {
     use waybill::binding::alias::{parse_pkg_alias, AliasMap};
 
     let mut map = AliasMap::new();
 
     // CLI flags first (insertion order = flag order).
-    for alias in &args.pkg_alias {
+    for alias in flags {
         map.insert(alias.clone())
             .map_err(|e| anyhow::anyhow!("{}", e))?;
     }
@@ -7889,7 +7167,7 @@ fn build_pkg_alias_map(
 /// not match a component during the binding pass. Operator typos in
 /// the LHS are common; surfacing them as info-level diagnostics gives
 /// the operator a clear signal without escalating to warn.
-fn log_unused_pkg_aliases(
+pub(super) fn log_unused_pkg_aliases(
     alias_map: &waybill::binding::alias::AliasMap,
     consumed: &std::collections::HashSet<String>,
 ) {
@@ -7907,7 +7185,7 @@ fn log_unused_pkg_aliases(
     }
 }
 
-fn attach_bindings_to_components(
+pub(super) fn attach_bindings_to_components(
     components: &mut [waybill_common::resolution::ResolvedComponent],
     ctx: &waybill::binding::SourceSbomContext,
     alias_map: &waybill::binding::alias::AliasMap,
@@ -10153,7 +9431,7 @@ mod tests {
         unsafe {
             std::env::remove_var("WAYBILL_PKG_ALIAS");
         }
-        let map = build_pkg_alias_map(&args).unwrap();
+        let map = build_pkg_alias_map(&args.pkg_alias).unwrap();
         assert!(map.is_empty());
     }
 
@@ -10166,7 +9444,7 @@ mod tests {
         unsafe {
             std::env::remove_var("WAYBILL_PKG_ALIAS");
         }
-        let map = build_pkg_alias_map(&args).unwrap();
+        let map = build_pkg_alias_map(&args.pkg_alias).unwrap();
         assert_eq!(map.len(), 1);
     }
 
@@ -10182,7 +9460,7 @@ mod tests {
                 "pkg:generic/qux=pkg:npm/qux@2.0.0",
             );
         }
-        let map = build_pkg_alias_map(&args).unwrap();
+        let map = build_pkg_alias_map(&args.pkg_alias).unwrap();
         unsafe {
             std::env::remove_var("WAYBILL_PKG_ALIAS");
         }
@@ -10200,7 +9478,7 @@ mod tests {
                 ",,pkg:generic/baz=pkg:cargo/baz@1.0.0,,",
             );
         }
-        let map = build_pkg_alias_map(&args).unwrap();
+        let map = build_pkg_alias_map(&args.pkg_alias).unwrap();
         unsafe {
             std::env::remove_var("WAYBILL_PKG_ALIAS");
         }
@@ -10219,7 +9497,7 @@ mod tests {
                 "pkg:generic/baz=pkg:cargo/baz@1.1.0",
             );
         }
-        let result = build_pkg_alias_map(&args);
+        let result = build_pkg_alias_map(&args.pkg_alias);
         unsafe {
             std::env::remove_var("WAYBILL_PKG_ALIAS");
         }

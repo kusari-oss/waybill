@@ -1,0 +1,2 @@
+warning: 2 `--creator "Organization: ..."` entries supplied; CDX 1.6 permits exactly one `metadata.manufacturer` so the first Organization creator populates that slot and the rest are routed to `bom.annotations[]`.
+warning: --root-name overrides --scan-target-name for CDX metadata.component.name; SPDX 2.3 / SPDX 3 honor both independently.

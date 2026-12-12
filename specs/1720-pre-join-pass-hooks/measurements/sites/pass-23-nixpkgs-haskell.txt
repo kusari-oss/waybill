@@ -1,0 +1,4 @@
+waybill-cli/tests/corpus_harness_195/expectations.rs
+waybill-cli/tests/haskell_optional_closure_us2.rs
+waybill-cli/tests/nix_closure_boot_versions.rs
+waybill-cli/tests/nix_haskell_resolution_m926.rs
