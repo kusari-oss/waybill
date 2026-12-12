@@ -1,0 +1,17 @@
+waybill-cli/tests/bootstrap_only_reach.rs
+waybill-cli/tests/cataloger_errors.rs
+waybill-cli/tests/cataloger_reachability.rs
+waybill-cli/tests/closure_haskell_overlay.rs
+waybill-cli/tests/closure_licenses.rs
+waybill-cli/tests/closure_members.rs
+waybill-cli/tests/closure_subject.rs
+waybill-cli/tests/corpus_harness_195/invariants/checks/compositions_honesty.rs
+waybill-cli/tests/corpus_harness_self_tests/invariants/checks/closure_role_scope/tests.rs
+waybill-cli/tests/corpus_harness_self_tests/invariants/checks/compositions_honesty/tests.rs
+waybill-cli/tests/nix_closure_boot_versions.rs
+waybill-cli/tests/nix_closure_hackage_identity.rs
+waybill-cli/tests/offline_mode_audit_ecosystem_108.rs
+waybill-cli/tests/post_move_reader_fixes.rs
+waybill-cli/tests/scan_determinism.rs
+waybill-cli/tests/stack_snapshot_identity.rs
+waybill-cli/tests/whole_boot_set.rs

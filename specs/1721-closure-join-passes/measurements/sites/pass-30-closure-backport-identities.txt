@@ -1,0 +1,6 @@
+waybill-cli/tests/cataloger_reachability.rs
+waybill-cli/tests/closure_runtime_scope.rs
+waybill-cli/tests/closure_vex_subject.rs
+waybill-cli/tests/nix_closure_backport_vex.rs
+waybill-cli/tests/openvex_sidecar_path.rs
+waybill-cli/tests/sbom_edit_filter.rs

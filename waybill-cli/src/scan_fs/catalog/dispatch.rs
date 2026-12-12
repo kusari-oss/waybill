@@ -1640,6 +1640,36 @@ mod tests {
         }
     }
 
+    /// Spec 1721: the closure read's status, which the declaring pass reads.
+    mod s1721 {
+        use super::*;
+        use crate::scan_fs::catalog::builtin::SCAN_WIDE_CATALOGERS;
+        use crate::scan_fs::walk_registry::ReaderId;
+
+        /// T001 probe at the base (inverted at T005): a deselected
+        /// scan-wide cataloger is recorded in C255 but has no status, since
+        /// `finalize_unwalked` drops it before `finalize_all`.
+        #[test]
+        fn s1721_a_deselected_unwalked_cataloger_has_a_status() {
+            let exclude = ExclusionSet::default();
+            let options = crate::scan_fs::file_tier::FileTierOptions::OFF;
+            let resolved = crate::scan_fs::catalog::ResolvedSet::EMPTY;
+            let deselected: std::collections::BTreeSet<CatalogerId> = [ReaderId::NIX_CLOSURE].into_iter().collect();
+            let ctx = CatalogContext {
+                deselected: &deselected,
+                ..CatalogContext::for_resolved_phase(Path::new("/waybill-fixture-root"), &exclude, &options, &resolved)
+            };
+            let mut out = run_unwalked(SCAN_WIDE_CATALOGERS, &ctx).unwrap();
+            let failures = out.take_failures();
+            assert_eq!(
+                failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect::<Vec<_>>(),
+                [("nix_closure", Reason::Deselected, None)],
+                "exactly one C255 entry, the cataloger's own"
+            );
+            assert_eq!(out.take_statuses().get(&ReaderId::NIX_CLOSURE), None, "T001 probe: no status at the base");
+        }
+    }
+
     /// Spec 1701: the scan-wide list and its runner.
     mod s1701 {
         use super::*;

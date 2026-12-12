@@ -1,0 +1,55 @@
+INFO waybill::cli::scan_cmd: --no-deps-dev now disables ALL deps.dev enrichment paths (m207 aggregate semantic per #596). For the pre-m207 "license only" behavior, use --no-deps-dev-license instead.
+INFO waybill::cli::scan_cmd: ClearlyDefined enrichment skipped (off by default; pass --clearly-defined to enable)
+INFO waybill::cli::scan_cmd: SBOM written output=<tmp>/.tmp<rand>/out.cdx.json components=11 relationships=12
+INFO waybill::cli::scan_cmd: closure: re-tiered closure-resolved components from design to build (#1681) evaluated_package=1 compiler_supplied=0
+INFO waybill::cli::scan_cmd: cpe: synthesis coverage with_candidates=0 addressable_without_cpe=4 unaddressable=5 excluded_members=2 excluded_files=0
+INFO waybill::cli::scan_cmd: deps.dev dep-graph enrichment skipped (disabled by flags)
+INFO waybill::cli::scan_cmd: deps.dev license enrichment skipped (disabled by flags)
+INFO waybill::cli::scan_cmd: design-tier components detected: 2 components lack resolved versions. Remediation: generate a lockfile (uv lock / poetry lock / pip-compile / npm install / bundle lock / cargo generate-lockfile) OR install into a venv and re-scan. See docs/reference/reading-a-waybill-sbom.md#design-tier-components for jq recipes and per-ecosystem guidance.
+INFO waybill::cli::scan_cmd: nix-closure: GHC compilers identified project="ghc-99.0.1" compilers=1 system=aarch64-darwin
+INFO waybill::cli::scan_cmd: nix-closure: artifact-presence classification roles_seen=8 classified=0 build_tooling=0 unreferenced=0 exempt_compiler_supplied=0 decided_runtime=5 statically_linked=0 decided_not_in_artifact=2 doc_only_excluded=0 lib_links_excluded=0
+INFO waybill::cli::scan_cmd: nix-closure: contents members=8 read=0 partial=0 absent=6 failed=0 yielded=0 golang=0 cargo=0 recovered_components=0 identities_confirmed=0 root="absent" store=/nix/store
+INFO waybill::cli::scan_cmd: nix-closure: contributing dependency edges edges=7 unanchored_root_edges=0
+INFO waybill::cli::scan_cmd: nix-closure: design/build twins merged merged=2 out_of_range=1 declined={"no-haskell-candidate": 1, "several-variants-in-range": 1} c172_removed=1
+INFO waybill::cli::scan_cmd: nix-closure: ecosystem identity candidates=0 confirmed=0 declined=0 unchecked=0 reason="-"
+INFO waybill::cli::scan_cmd: nix-closure: identity pass confirmed=1 outcomes={"confirmed":1,"hackage-unchecked-opted-out":3,"no-version-recorded":2,"not-in-package-set":1}
+INFO waybill::cli::scan_cmd: nix-closure: patch attribution patches=0 without_cve=0 distinct_cves=0
+INFO waybill::cli::scan_cmd: nix-closure: supplementing the manifest-derived set appended=7 merged=1 existing=6
+INFO waybill::cli::scan_cmd: nixpkgs-declarations: degrading; the closure is unaffected reason="evaluation-failed" detail=`nix eval` failed: stub nix: unhandled invocation elapsed_ms=<elapsed>
+INFO waybill::cli::scan_cmd: nixpkgs-haskell: optional-mark reconciliation ran and withdrew nothing; every mark reviewed is reached only by the marked set itself reviewed=0 declined=0
+INFO waybill::cli::scan_cmd: nixpkgs-haskell: version resolution complete resolved=0 unresolved={"absent-from-package-set": 1, "nixpkgs-version-violates-requirement": 3} revision=Some("a799d3e3886da994fa307f817a6bc705ae538eeb") degraded=None
+INFO waybill::cli::scan_cmd: scan complete components=6 relationships=5
+INFO waybill::cli::scan_cmd: scan starting root=<fixtures>/closure_haskell_overlay/project
+INFO waybill::cli::scan_cmd: source-provenance references emitted total_references=3 by_kind=distribution=1 vcs=2 skipped_unmapped_label=0 skipped_malformed_url=0
+INFO waybill::cli::scan_cmd: wrote SBOM artifact format=cyclonedx-json path=<tmp>/.tmp<rand>/out.cdx.json bytes=<n>
+INFO waybill::cli::scan_cmd: wrote SBOM artifact format=spdx-2.3-json path=<tmp>/.tmp<rand>/out.spdx23.json bytes=<n>
+INFO waybill::cli::scan_cmd: wrote SBOM artifact format=spdx-3-json path=<tmp>/.tmp<rand>/out.spdx3.json bytes=<n>
+INFO waybill::generate::cyclonedx::builder: graph completeness computed value=partial reachable_count=11 total_count=11 orphan_count=0 reason_codes=[TransitiveEdgesUnresolvable { ecosystems: ["hackage"], inventory: ["hackage"] }, ClosureContentsUnread { unread: 6, members: 8 }]
+INFO waybill::generate::orphan_reason: orphan-reason classification complete orphan_reason_stale_go_sum_entry=0 orphan_reason_dead_lockfile_entry=0 orphan_reason_hoisted_unused=0 orphan_reason_unresolved_indirect_require=0 orphan_reason_flat_attached_fallback=0 orphan_reason_build_toolchain=0 orphan_reason_foreign_build_system=0 orphan_reason_unreferenced_lock_node=0 orphan_reason_test_data_binary=0 orphan_reason_unowned_binary=0 orphan_reason_unowned_archive=0 orphan_reason_contained_in_orphan=0 orphan_reason_unrecorded_vendoring_project=0 orphan_reason_edgeless_lock_pin=0
+INFO waybill::generate::spdx::v3_document: spdx3 document emitted graph_element_count=162 spdx3_annotation_duplicates_dropped=3
+INFO waybill::resolve::reconciler: reconcile_design_source_tiers: reconciled N design-tier components into source-tier siblings; K standalone design-tier components emitted reconciled=0 standalone=4
+INFO waybill::resolve::reconciler: reconcile_design_source_tiers: reconciled N design-tier components into source-tier siblings; K standalone design-tier components emitted reconciled=0 standalone=4
+INFO waybill::resolve::scope_propagation: non-runtime lifecycle scope propagation assigned nothing immune=5 immune_by_added_seeds=0 immune_by_root_anchors=0 immune_by_shipped_files=0 seeded_from=1 skipped_unrooted_ecosystem=0 rooted_ecosystems=["hackage"]
+INFO waybill::scan_fs: hash cache: seeded=0 reused=0 seeded=0 reused=0
+INFO waybill::scan_fs: rewrote DependsOn → typed (Dev|Build|Test|Optional)DependsOn edges based on target lifecycle_scope rewrites=1
+INFO waybill::scan_fs: spec 1654: rewrote DependsOn → BuildDependsOn for edges into members absent from the artifact rewrites=2
+INFO waybill::scan_fs::binary: binary tier bundled-library fingerprints (spec 1685) matched=0 corroborated=0 per_library=
+INFO waybill::scan_fs::binary: binary tier compressed offload bundles (spec 1684) compressed_bundles_read=0 compressed_bundles_unread=unknown-method=0,window-too-large=0,undecodable=0,content-size-mismatch=0,table-incomplete=0,entry-out-of-range=0 multi_bundle_sections=0 bundle_trailing_bytes=0 head_read_seconds=0.0
+INFO waybill::scan_fs::binary: binary tier device code (spec 1682) device_code_objects=0 targets_from_note=0 targets_from_flags=0 device_bitcode=0 device_bundles=0 device_bundles_compressed=0 hosts_embedding=0 hosts_embedding_unreadable=0 device_skipped_host_bitcode=0 device_skipped_unreadable=0
+INFO waybill::scan_fs::binary: binary tier timing candidates=0 aliases_folded=0 sonames_resolved_standard=0 sonames_resolved_runpath=0 sonames_unresolved=0 sonames_resolved_soname=0 sonames_ambiguous=0 static_libraries=0 static_libraries_test_input_skipped=0 copies_folded=0 binaries_naming_files=0 mib_read=0 discover_ms=<elapsed> prepare_wall_ms=<elapsed> worker_read_ms=<elapsed> worker_parse_ms=<elapsed> worker_hash_ms=<elapsed> worker_strings_ms=<elapsed> symbols_ms=<elapsed> serial_ms=<elapsed>
+INFO waybill::scan_fs::file_tier: file-tier walker complete file_tier_components=0 mode=Orphan shape_skipped=3 dedupe_skipped=0 oversize_skipped=0 special_skipped=0 unreadable_skipped=0
+INFO waybill::scan_fs::library_identity: bundled-library fingerprint reconciliation (spec 1685) merged=0 renamed=0 name_unrelated=0 ambiguous=0
+INFO waybill::scan_fs::package_db::golang::legacy: m774 parallel source-import collection complete workspaces_scanned=0 parallel_workers_used=0 production_imports_count=0 test_imports_count=0 elapsed_ms=<elapsed>
+INFO waybill::scan_fs::package_db::nix: nix: attached flake inputs to the projects they build (FR-007, build-scoped) edges=1
+INFO waybill::scan_fs::package_db::nix::closure: nix-closure-identifiers: joined by store path, then by name and version wanted=8 received=0 by_drv=0 by_name_version=0 declared=0 rejected=0
+INFO waybill::scan_fs::package_db::nix::closure: nix-closure-licenses: joined by store path wanted=8 received=0 withheld_ambiguous=0 rows=0 revision="a799d3e3886da994fa307f817a6bc705ae538eeb"
+INFO waybill::scan_fs::package_db::nix::closure: nix-closure: classified attribute=default derivations=8 roles={"artifact-input": 5, "build-tooling": 2, "unreferenced": 1} elapsed_ms=<elapsed>
+INFO waybill::scan_fs::package_db::nix::closure: nix-closure: closure classified attribute=default derivations=8 format_version=Some(4)
+INFO waybill::scan_fs::package_db::nix::closure: nix-closure: dependency graph projected edges=7 root="r00t-waybill-fixture-proj-0.1.0.drv" evaluated="r00t-waybill-fixture-proj-0.1.0.drv" visits=8
+INFO waybill::scan_fs::package_db::nix::closure::runtime: nix-closure: runtime closure unavailable reason="not-in-any-store" substituters=0 outputs=out outputs_source="default-output" elapsed_ms=<elapsed>
+INFO waybill::scan_fs::package_db::nix::closure::runtime: nix-closure: scope from the reachability walk (an approximation) reason="not-in-any-store" derivations=8 reached_derivations=6 statically_linked=0 compiler_libcs=0 reached_members=6 static_link_source="none"
+INFO waybill::scan_fs::package_db::nix::closure::runtime: nix-closure: which outputs the attribute installs could not be evaluated stderr=error: stub refuses this evaluation
+INFO waybill::scan_fs::package_db::nix::haskell_packages: nixpkgs-haskell: runtime closure resolved declared=5 transitive=0 relations_walked=0 unresolved={}
+INFO waybill::scan_fs::package_db::nix::haskell_packages::closure_identity: nix-closure: declared dependency edges emitted edges=0 duplicate=0 boot_targets=0
+INFO waybill::scan_fs::walk_registry: shared walker completed passes=1 files_visited=3 dirs_visited=1 registered_readers=43 per_reader_dispatch_counts={"alpm": 0, "apk": 0, "bazel": 0, "binary": 0, "brew": 0, "cargo": 0, "cmake": 0, "cocoapods": 0, "composer": 0, "conan": 0, "dart": 0, "dpkg": 0, "elixir": 0, "erlang": 0, "gem": 0, "git-submodule": 0, "go_binary": 3, "golang": 0, "gradle": 0, "haskell": 1, "helm": 0, "installed-lib": 0, "ipk_file": 0, "kotlin_dsl": 0, "licence_files": 0, "maven": 0, "nix": 1, "npm": 0, "nuget": 0, "opkg": 0, "pants": 0, "pants_go": 0, "pants_jvm": 1, "pants_shell": 0, "pip": 0, "rpm": 0, "rpm_file": 0, "scala": 0, "swift": 0, "therock": 0, "vcpkg": 0, "yocto_layers": 0, "yocto_manifest": 0} wall_ms=<elapsed>
+WARN waybill::cli::scan_cmd: nix-closure: the closure root `waybill-fixture-proj 0.1.0` could not be read (absent); the modules compiled into it are NOT in this document. Build or fetch the package first, or pass --nix-closure-require-root-contents to make this an error root="waybill-fixture-proj 0.1.0" state="absent"

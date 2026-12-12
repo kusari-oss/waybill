@@ -12,7 +12,9 @@
 //! - an image scan bound to its source SBOM, which pins the layer digests
 //!   and the image branch of binding and identifiers;
 //! - `--nix-closure --catalogers=-nix_closure` and `--nix-eval`, against the
-//!   stub `nix`, with its call log in order.
+//!   stub `nix`, with its call log in order;
+//! - spec 1721: the closure join with Hackage asked (a mock) and opted out,
+//!   run as `tests/closure_haskell_overlay.rs` runs it, with the requests.
 //!
 //! Each case scans once. Trees use `waybill-fixture-*` names. Every scan
 //! runs with `HOME` in a temp directory, because an offline deps.dev pass
@@ -319,6 +321,25 @@ fn mask_tmp(line: &str) -> String {
     s
 }
 
+/// Removes ANSI escape sequences (`ESC [ ... letter`).
+fn strip_ansi(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\u{1b}' && chars.peek() == Some(&'[') {
+            chars.next();
+            for d in chars.by_ref() {
+                if d.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// Elapsed times differ run to run; a written document's size differs per
 /// host, because the document holds the host's (unmasked) temp paths.
 fn mask_elapsed(line: &str) -> String {
@@ -537,6 +558,83 @@ fn s1720_an_image_scan_bound_to_its_source() {
     assert!(all.iter().any(|c| has_property(c, "waybill:layer-digest")), "no layer digest");
     assert!(all.iter().any(|c| has_property(c, "waybill:source-document-binding")), "no binding");
     save("image-bound", &run);
+}
+
+/// Spec 1721 (T002): the closure join with Hackage asked and opted out.
+/// Run exactly as `tests/closure_haskell_overlay.rs` runs it (`NixStub`,
+/// its project, closure and package set), with every Hackage request
+/// answered 200 and saved, sorted, beside the documents and log lines.
+#[tokio::test]
+async fn s1721_the_closure_join_with_hackage_asked_and_opted_out() {
+    use common::nix_stub::NixStub;
+    use wiremock::matchers::method;
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+    let fixture = fixtures_dir().join("closure_haskell_overlay");
+    let closure = std::fs::read_to_string(fixture.join("closure.json")).unwrap();
+    let packages = std::fs::read_to_string(fixture.join("hackage-packages.nix")).unwrap();
+    for (name, extra, asked) in [
+        ("closure-hackage-online", &[][..], true),
+        ("closure-hackage-opted-out", &["--no-hackage-lookup"][..], false),
+    ] {
+        let server = MockServer::start().await;
+        Mock::given(method("GET")).respond_with(ResponseTemplate::new(200)).mount(&server).await;
+        let mut args = vec!["--nix-closure", "--no-deps-dev", "--no-clearly-defined"];
+        args.extend_from_slice(extra);
+        let scan = NixStub {
+            project: fixture.join("project"),
+            closure: &closure,
+            package_set: Some((&packages, "{ }\n")),
+            hackage_url: Some(server.uri()),
+            ..Default::default()
+        }
+        .scan(&args);
+        let mut requests: Vec<String> = server
+            .received_requests()
+            .await
+            .unwrap_or_default()
+            .iter()
+            .map(|r| format!("{} {}", r.method, r.url.path()))
+            .collect();
+        requests.sort();
+        assert_eq!(!requests.is_empty(), asked, "{name}: {requests:?}");
+        let mut masks: Vec<(String, &'static str)> = vec![(server.uri(), "<hackage>")];
+        let mut add = |p: &Path, n: &'static str| {
+            masks.push((p.to_str().unwrap().to_string(), n));
+            if let Ok(c) = std::fs::canonicalize(p) {
+                masks.push((c.to_str().unwrap().to_string(), n));
+            }
+        };
+        add(&fixtures_dir(), "<fixtures>");
+        let tmp = std::env::temp_dir();
+        add(Path::new(tmp.to_str().unwrap().trim_end_matches('/')), "<tmp>");
+        masks.sort_by_key(|m| std::cmp::Reverse(m.0.len()));
+        let mask = |l: &str| mask_tmp(&masked(&masks, l));
+        let doc = |d: &Value| {
+            let mut v = mask_nondeterministic(d);
+            if let Some(meta) = v.get_mut("metadata").and_then(Value::as_object_mut) {
+                meta.remove("tools");
+            }
+            mask_tmp(&masked(&masks, &(serde_json::to_string_pretty(&v).unwrap() + "\n")))
+        };
+        check(&format!("{name}.cdx.json"), &doc(&scan.cdx));
+        check(&format!("{name}.spdx.json"), &doc(&scan.spdx23));
+        check(&format!("{name}.spdx3.json"), &doc(&scan.spdx3));
+        let after = |l: &str, level: &str| l.split_once(&format!(" {level} ")).map(|(_, rest)| format!("{level} {rest}"));
+        // `NixStub` does not set `NO_COLOR`, so its log lines carry escape
+        // codes; without stripping them no line would match.
+        let plain = strip_ansi(&scan.stderr);
+        let mut log: Vec<String> = plain
+            .lines()
+            .filter_map(|l| after(l, "INFO").or_else(|| after(l, "WARN")))
+            .map(|l| mask_elapsed(&mask(&l)))
+            .collect();
+        log.sort();
+        assert!(log.iter().any(|l| l.contains("nix-closure: identity pass")), "{name}: no join log line was read");
+        check(&format!("{name}.log.txt"), &lines(&log));
+        let calls: Vec<String> = scan.nix_log.lines().map(mask).collect();
+        check(&format!("{name}.nix-calls.txt"), &lines(&calls));
+        check(&format!("{name}.hackage-requests.txt"), &lines(&requests));
+    }
 }
 
 /// Spec 1721's prediction point, unchanged here: with the closure read

@@ -1,0 +1,9 @@
+waybill-cli/tests/cataloger_reachability.rs
+waybill-cli/tests/closure_edges.rs
+waybill-cli/tests/corpus_harness_195/expectations.rs
+waybill-cli/tests/library_identity.rs
+waybill-cli/tests/pants_coursier_jvm_reader.rs
+waybill-cli/tests/pants_namespace_split.rs
+waybill-cli/tests/pants_resolve_anchoring_m868.rs
+waybill-cli/tests/pants_resolve_ownership.rs
+waybill-cli/tests/version_string_anchored.rs
