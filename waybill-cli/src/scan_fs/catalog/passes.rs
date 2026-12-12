@@ -232,23 +232,52 @@ pub(crate) enum PassErrorKind {
 /// A pass's error. There is no way to build one without a kind. It
 /// displays as its message and has no source, so the rendered chain names
 /// it once (#748).
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+///
+/// Spec 1720: a fatal error built with [`PassError::fatal_from`] keeps the
+/// error the step returned before it became a pass, and
+/// [`PassError::into_anyhow`] hands that error back unchanged, so the scan
+/// ends with the same top line and the same `Caused by:` chain.
+#[derive(Debug, thiserror::Error)]
 #[error("{message}")]
 pub(crate) struct PassError {
     kind: PassErrorKind,
     message: String,
+    original: Option<anyhow::Error>,
 }
+
+/// By kind and message; the original error is not compared.
+impl PartialEq for PassError {
+    fn eq(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.message == other.message
+    }
+}
+impl Eq for PassError {}
 
 #[cfg_attr(not(test), allow(dead_code))]
 impl PassError {
     /// The pass's changes are undone and the scan continues without them.
     pub(crate) fn recoverable(message: impl Into<String>) -> Self {
-        Self { kind: PassErrorKind::Recoverable, message: message.into() }
+        Self { kind: PassErrorKind::Recoverable, message: message.into(), original: None }
     }
 
     /// The scan ends with `message`.
     pub(crate) fn fatal(message: impl Into<String>) -> Self {
-        Self { kind: PassErrorKind::Fatal, message: message.into() }
+        Self { kind: PassErrorKind::Fatal, message: message.into(), original: None }
+    }
+
+    /// Spec 1720: the scan ends with `error` exactly as it would have ended
+    /// without the pass: same top line, same `Caused by:` chain.
+    pub(crate) fn fatal_from(error: anyhow::Error) -> Self {
+        Self { kind: PassErrorKind::Fatal, message: error.to_string(), original: Some(error) }
+    }
+
+    /// The original error when there is one; otherwise this error, which
+    /// renders as its message alone, as `?` rendered it before spec 1720.
+    pub(crate) fn into_anyhow(mut self) -> anyhow::Error {
+        match self.original.take() {
+            Some(original) => original,
+            None => anyhow::Error::new(self),
+        }
     }
 
     pub(crate) fn kind(&self) -> PassErrorKind {
@@ -842,6 +871,37 @@ mod tests {
         assert_eq!((error.kind(), error.to_string()), (PassErrorKind::Fatal, "stop".to_string()));
         assert_eq!(state.trail, ["pass:a", "pass:fatal"], "a later pass ran, or the fatal pass's write was undone");
         assert!(failures.is_empty(), "a fatal error was recorded: {:?}", failures.len());
+    }
+
+    /// Spec 1720 (FR-005): a fatal error built from an error keeps it. The
+    /// scan ends with exactly what the step's `?` returned before it became
+    /// a pass: the same top line and the same `Caused by:` chain.
+    #[test]
+    fn s1720_into_anyhow_returns_the_original_chain() {
+        let built = || anyhow::anyhow!("inner").context("outer");
+        let error = PassError::fatal_from(built());
+        assert_eq!(error.kind(), PassErrorKind::Fatal);
+        let chain = |e: anyhow::Error| e.chain().map(|c| c.to_string()).collect::<Vec<_>>();
+        assert_eq!(chain(error.into_anyhow()), chain(built()));
+        assert_eq!(chain(built()), ["outer", "inner"]);
+    }
+
+    /// Spec 1720: a message-only fatal error (spec 1719's) still renders as
+    /// itself alone, as `?` rendered it before.
+    #[test]
+    fn s1720_a_message_only_error_renders_as_before() {
+        let before = anyhow::Error::from(PassError::fatal("stop"));
+        let after = PassError::fatal("stop").into_anyhow();
+        let chain = |e: &anyhow::Error| e.chain().map(|c| c.to_string()).collect::<Vec<_>>();
+        assert_eq!(chain(&after), chain(&before));
+        assert_eq!(chain(&after), ["stop"]);
+    }
+
+    /// Spec 1720: a pass error built from an error displays as its top line.
+    #[test]
+    fn s1720_display_is_the_top_line() {
+        let error = PassError::fatal_from(anyhow::anyhow!("inner").context("outer"));
+        assert_eq!(error.to_string(), "outer");
     }
 
     #[test]

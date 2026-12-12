@@ -72,11 +72,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 2: Foundational, the interface (blocks US1 and US2)
 
-- [ ] T005 Tests first, in `waybill-cli/src/scan_fs/catalog/passes.rs` (`tests`):
+- [x] T005 Tests first, in `waybill-cli/src/scan_fs/catalog/passes.rs` (`tests`):
   - `s1720_into_anyhow_returns_the_original_chain`: a `PassError::fatal_from` over `anyhow!("inner").context("outer")`. `format!("{:?}", e.into_anyhow())` equals `format!("{:?}", <the same error built directly>)`, and contains `Caused by:`;
   - `s1720_a_message_only_error_renders_as_before`: `PassError::fatal("stop").into_anyhow()` renders exactly as `anyhow::Error::from(PassError::fatal("stop"))` does today;
   - `s1720_display_is_the_top_line`: `fatal_from(..).to_string()` is `outer`.
-- [ ] T006 Implement in `waybill-cli/src/scan_fs/catalog/passes.rs`:
+- [x] T006 Implement in `waybill-cli/src/scan_fs/catalog/passes.rs`:
   - `PassError.original: Option<anyhow::Error>`;
   - `fatal_from` and `into_anyhow`;
   - drop `Clone`;
