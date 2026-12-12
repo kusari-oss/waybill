@@ -249,8 +249,10 @@ fn scan(target: Target<'_>, closure: bool, inputs: &Path, extra: &[&str]) -> Run
     add(home.path(), "<home>");
     add(&fixtures_dir(), "<fixtures>");
     // Last resort for anything else under the system temp directory (an
-    // image's extraction directory), which differs per host.
-    add(&std::env::temp_dir(), "<tmp>/");
+    // image's extraction directory), which differs per host. Without its
+    // trailing separator, which macOS's has and Linux's `/tmp` does not.
+    let tmp = std::env::temp_dir();
+    add(Path::new(tmp.to_str().unwrap().trim_end_matches('/')), "<tmp>");
     // Longer first, so a path that is a suffix of another is not half masked.
     masks.sort_by_key(|m| std::cmp::Reverse(m.0.len()));
     let mask = |l: &str| mask_tmp(&masked(&masks, l));
@@ -317,13 +319,15 @@ fn mask_tmp(line: &str) -> String {
     s
 }
 
-/// Elapsed times differ run to run.
+/// Elapsed times differ run to run; a written document's size differs per
+/// host, because the document holds the host's (unmasked) temp paths.
 fn mask_elapsed(line: &str) -> String {
     line.split(' ')
         .map(|w| match w.split_once('=') {
             Some((k, _)) if k.contains("elapsed") || k.ends_with("_ms") || k.ends_with("_secs") => {
                 format!("{k}=<elapsed>")
             }
+            Some(("bytes", _)) => "bytes=<n>".to_string(),
             _ => w.to_string(),
         })
         .collect::<Vec<_>>()
