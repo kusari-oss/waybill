@@ -17,9 +17,10 @@ pub enum PackerKind {
 }
 
 impl PackerKind {
-    pub fn as_str(self) -> &'static str {
+    /// Spec 1954: the C15 value this packer is written as.
+    pub fn vocabulary(self) -> waybill_common::types::vocab::BinaryPacked {
         match self {
-            PackerKind::Upx => "upx",
+            PackerKind::Upx => waybill_common::types::vocab::BinaryPacked::Upx,
         }
     }
 }
@@ -108,6 +109,6 @@ mod tests {
 
     #[test]
     fn as_str_returns_canonical_slug() {
-        assert_eq!(PackerKind::Upx.as_str(), "upx");
+        assert_eq!(PackerKind::Upx.vocabulary().as_str(), "upx");
     }
 }

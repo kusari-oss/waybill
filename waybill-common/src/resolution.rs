@@ -133,7 +133,7 @@ pub struct ResolvedComponent {
     /// couldn't be recovered. `None` on every other component,
     /// including successful Go BuildInfo extractions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub buildinfo_status: Option<String>,
+    pub buildinfo_status: Option<crate::types::vocab::BuildinfoStatus>,
     /// Milestone 004 canonical evidence-kind per `contracts/schema.md`.
     /// One of: `rpm-file`, `rpmdb-sqlite`, `rpmdb-bdb`, `dynamic-linkage`,
     /// `elf-note-package`, `embedded-version-string`. `None` on every
@@ -146,7 +146,7 @@ pub struct ResolvedComponent {
     /// binary components. `"elf"` / `"macho"` / `"pe"`; `None` for
     /// non-binary components. Drives `waybill:binary-class`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub binary_class: Option<String>,
+    pub binary_class: Option<crate::types::vocab::BinaryClass>,
     /// Milestone 004 US2 — true when the file-level binary lacks
     /// symbol tables / debug info / version resources. Drives
     /// `waybill:binary-stripped`.
@@ -155,7 +155,7 @@ pub struct ResolvedComponent {
     /// Milestone 004 US2 — `"dynamic"` / `"static"` / `"mixed"`.
     /// Drives `waybill:linkage-kind`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub linkage_kind: Option<String>,
+    pub linkage_kind: Option<crate::types::vocab::LinkageKind>,
     /// Milestone 004 US2 — set on the file-level binary component when
     /// Go BuildInfo extraction succeeded on the same binary (R8 flat
     /// cross-link; FR-026). Drives `waybill:detected-go`.
@@ -165,13 +165,13 @@ pub struct ResolvedComponent {
     /// emitted via the curated embedded-version-string scanner.
     /// Exactly `"heuristic"` when present. Drives `waybill:confidence`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub confidence: Option<String>,
+    pub confidence: Option<crate::types::vocab::Confidence>,
     /// Milestone 004 US2 — packer-signature marker on file-level
     /// binary components. `"upx"` when the scanner hit a UPX
     /// signature (research R7). Drives `waybill:binary-packed`.
     /// `None` for unpacked binaries + non-binary components.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub binary_packed: Option<String>,
+    pub binary_packed: Option<crate::types::vocab::BinaryPacked>,
     /// Feature 005 US1 — npm-role classifier. Exactly `"internal"`
     /// when present, on components discovered inside npm's own bundled
     /// tree (`**/node_modules/npm/node_modules/**`) during `--image`
@@ -1272,7 +1272,13 @@ mod s1954_boundary_tests {
 
     /// The fields whose values are closed, with their catalog keys. Each
     /// batch adds its fields once they are typed (tasks T006–T013).
-    const REFUSED: &[(&str, &str)] = &[];
+    const REFUSED: &[(&str, &str)] = &[
+        ("binary_class", "waybill:binary-class"),
+        ("linkage_kind", "waybill:linkage-kind"),
+        ("binary_packed", "waybill:binary-packed"),
+        ("confidence", "waybill:confidence"),
+        ("buildinfo_status", "waybill:buildinfo-status"),
+    ];
 
     #[test]
     fn s1954_known_values_round_trip_unchanged() {

@@ -62,7 +62,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - **refusals:** for each of the seven fields, a serialised `ResolvedComponent` holding an unknown value is refused. The error names the field's key and the value. An eighth case puts an unknown `waybill:source-mechanism` value in `extra_annotations`; a ninth puts a non-string value there.
   - **round trip:** a component with known values in all eight round-trips to identical text.
   - **custom key:** a component whose `extra_annotations` holds `"acme_corp_owner": "Bill"` deserialises, and serialises back unchanged (FR-011).
-- [ ] T006 [US1] **Batch 1, the binary group, part 1: the fields.**
+- [x] T006 [US1] **Batch 1, the binary group, part 1: the fields.**
   - Type `binary_class`, `linkage_kind`, `binary_packed`, `confidence` and `buildinfo_status` on `ResolvedComponent` (`waybill-common/src/resolution.rs`) and `PackageDbEntry` (`waybill-cli/src/scan_fs/package_db/mod.rs`).
   - Fix every compiler error. The main sites are in:
     - `waybill-cli/src/scan_fs/binary/{entry,scan}.rs`;
@@ -71,7 +71,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
     - `waybill-cli/src/scan_fs/mod.rs`;
     - `waybill-cli/src/scan_fs/package_db/nix/closure/contents.rs`.
   - Where `binary/scan.rs` holds `binary_class: &'static str`, it becomes `BinaryClass`. The constants `static_lib::CLASS` and `entry::ARCHIVE_CLASS` become variants.
-- [ ] T007 [US1] **Batch 1, part 2: the emitters.**
+- [x] T007 [US1] **Batch 1, part 2: the emitters.**
   - In `waybill-cli/src/generate/cyclonedx/builder.rs`, write `.as_str()` and remove the four `debug_assert!`s: confidence, binary class, linkage, packing.
   - In `waybill-cli/src/scan_fs/binary/mod.rs`, remove `BINARY_CONFIDENCE_VALUES` and its drift test, recording each removal's reason in `inventory.md`.
   - Write `.as_str()` in the SPDX emitters too (`waybill-cli/src/generate/spdx/*.rs`).

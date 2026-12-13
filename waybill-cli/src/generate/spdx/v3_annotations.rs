@@ -319,8 +319,8 @@ fn push_component_fields(
         push(out, "waybill:npm-role", json!(v));
     }
     // C10 binary-class
-    if let Some(ref v) = c.binary_class {
-        push(out, "waybill:binary-class", json!(v));
+    if let Some(v) = c.binary_class {
+        push(out, "waybill:binary-class", json!(v.as_str()));
     }
     // C11 binary-stripped
     if let Some(v) = c.binary_stripped {
@@ -331,24 +331,24 @@ fn push_component_fields(
         );
     }
     // C12 linkage-kind
-    if let Some(ref v) = c.linkage_kind {
-        push(out, "waybill:linkage-kind", json!(v));
+    if let Some(v) = c.linkage_kind {
+        push(out, "waybill:linkage-kind", json!(v.as_str()));
     }
     // C13 buildinfo-status
-    if let Some(ref v) = c.buildinfo_status {
-        push(out, "waybill:buildinfo-status", json!(v));
+    if let Some(v) = c.buildinfo_status {
+        push(out, "waybill:buildinfo-status", json!(v.as_str()));
     }
     // C14 detected-go
     if c.detected_go == Some(true) {
         push(out, "waybill:detected-go", json!("true"));
     }
     // C15 binary-packed
-    if let Some(ref v) = c.binary_packed {
-        push(out, "waybill:binary-packed", json!(v));
+    if let Some(v) = c.binary_packed {
+        push(out, "waybill:binary-packed", json!(v.as_str()));
     }
     // C16 confidence
-    if let Some(ref v) = c.confidence {
-        push(out, "waybill:confidence", json!(v));
+    if let Some(v) = c.confidence {
+        push(out, "waybill:confidence", json!(v.as_str()));
     }
     // C17 raw-version
     if let Some(ref v) = c.raw_version {

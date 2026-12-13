@@ -150,7 +150,7 @@ impl PythonStdlibCollapser {
                     binary_stripped: None,
                     linkage_kind: None,
                     detected_go: None,
-                    confidence: Some("heuristic".to_string()),
+                    confidence: Some(waybill_common::types::vocab::Confidence::Heuristic),
                     binary_packed: None,
                     raw_version: None,
                     parent_purl: None,
@@ -473,7 +473,7 @@ mod tests {
         for e in &entries {
             assert_eq!(e.evidence_kind.as_deref(), Some("python-stdlib-collapsed"));
             assert_eq!(e.sbom_tier.as_deref(), Some("analyzed"));
-            assert_eq!(e.confidence.as_deref(), Some("heuristic"));
+            assert_eq!(e.confidence, Some(waybill_common::types::vocab::Confidence::Heuristic));
         }
     }
 

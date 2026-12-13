@@ -1666,7 +1666,7 @@ mod tests {
     fn file(path: &str, role: BinaryRole) -> PackageDbEntry {
         let mut e = shared_lib(path);
         e.binary_role = Some(role);
-        e.binary_class = Some(if path.ends_with(".a") { "ar" } else { "elf" }.to_string());
+        e.binary_class = Some(if path.ends_with(".a") { waybill_common::types::vocab::BinaryClass::Ar } else { waybill_common::types::vocab::BinaryClass::Elf });
         e
     }
 

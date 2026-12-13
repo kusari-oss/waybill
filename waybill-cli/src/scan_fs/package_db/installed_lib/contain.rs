@@ -168,7 +168,7 @@ mod tests {
 
     fn file(path: &str, purl: &str) -> PackageDbEntry {
         let mut e = entry("f", purl, path);
-        e.binary_class = Some("elf".into());
+        e.binary_class = Some(waybill_common::types::vocab::BinaryClass::Elf);
         e
     }
 

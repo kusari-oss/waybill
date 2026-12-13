@@ -1310,10 +1310,10 @@ impl CycloneDxBuilder {
         // distinguish "no modules found" from "scan failed" via the
         // value: `"missing"` (stripped binary, magic absent) or
         // `"unsupported"` (Go <1.18 pre-inline format).
-        if let Some(ref status) = component.buildinfo_status {
+        if let Some(status) = component.buildinfo_status {
             properties.push(json!({
                 "name": "waybill:buildinfo-status",
-                "value": status
+                "value": status.as_str()
             }));
         }
         // `waybill:evidence-kind` — milestone 004 (spec FR-004,
@@ -1393,26 +1393,19 @@ impl CycloneDxBuilder {
         // emitted only when Some(...) — the absence of the property
         // is itself informative (e.g. no `waybill:binary-class` =
         // non-binary component).
-        if let Some(ref confidence) = component.confidence {
-            debug_assert!(
-                crate::scan_fs::binary::BINARY_CONFIDENCE_VALUES
-                    .contains(&confidence.as_str()),
-                "waybill:confidence value '{confidence}' is not in \
-                 `BINARY_CONFIDENCE_VALUES` (scan_fs/binary/mod.rs)"
-            );
+        // Spec 1954: the five binary values are typed
+        // (`waybill_common::types::vocab`), so an unknown one cannot reach
+        // here; the debug-only checks that stood in for that are gone.
+        if let Some(confidence) = component.confidence {
             properties.push(json!({
                 "name": "waybill:confidence",
-                "value": confidence
+                "value": confidence.as_str()
             }));
         }
-        if let Some(ref class) = component.binary_class {
-            debug_assert!(
-                matches!(class.as_str(), "elf" | "macho" | "pe" | "llvm-bitcode" | "clang-offload-bundle" | "archive" | "ar"),
-                "waybill:binary-class value '{class}' is not in {{elf, macho, pe, llvm-bitcode, clang-offload-bundle, archive, ar}}"
-            );
+        if let Some(class) = component.binary_class {
             properties.push(json!({
                 "name": "waybill:binary-class",
-                "value": class
+                "value": class.as_str()
             }));
         }
         if let Some(stripped) = component.binary_stripped {
@@ -1421,14 +1414,10 @@ impl CycloneDxBuilder {
                 "value": if stripped { "true" } else { "false" }
             }));
         }
-        if let Some(ref linkage) = component.linkage_kind {
-            debug_assert!(
-                matches!(linkage.as_str(), "dynamic" | "static" | "mixed"),
-                "waybill:linkage-kind value '{linkage}' is not in {{dynamic, static, mixed}}"
-            );
+        if let Some(linkage) = component.linkage_kind {
             properties.push(json!({
                 "name": "waybill:linkage-kind",
-                "value": linkage
+                "value": linkage.as_str()
             }));
         }
         if component.detected_go == Some(true) {
@@ -1443,16 +1432,10 @@ impl CycloneDxBuilder {
                 "value": "true"
             }));
         }
-        if let Some(ref packed) = component.binary_packed {
-            debug_assert!(
-                matches!(packed.as_str(), "upx" | "none"),
-                "waybill:binary-packed value '{packed}' is not in the canonical \
-                 enum (upx | none); milestone-096 Q2 always-emits 'none' on \
-                 file-level components when no packer is detected"
-            );
+        if let Some(packed) = component.binary_packed {
             properties.push(json!({
                 "name": "waybill:binary-packed",
-                "value": packed
+                "value": packed.as_str()
             }));
         }
 
@@ -2391,13 +2374,13 @@ mod tests {
     /// survive emission.
     #[test]
     fn every_binary_confidence_value_survives_cyclonedx_emission() {
-        let values = crate::scan_fs::binary::BINARY_CONFIDENCE_VALUES;
+        let values = waybill_common::types::vocab::Confidence::ALL;
         assert!(!values.is_empty(), "control: an empty list makes this vacuous");
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let integrity = clean_integrity();
         for value in values {
             let mut component = make_component("bin-dep", "1.0.0");
-            component.confidence = Some((*value).to_string());
+            component.confidence = Some(*value);
             let bom = builder
                 .build(&[component], &[], &integrity, "myapp", &[], None)
                 .expect("build bom");
@@ -2411,7 +2394,7 @@ mod tests {
             assert!(
                 props
                     .iter()
-                    .any(|p| p["name"] == "waybill:confidence" && p["value"] == *value),
+                    .any(|p| p["name"] == "waybill:confidence" && p["value"] == value.as_str()),
                 "waybill:confidence = {value} must be emitted unchanged: {props:?}"
             );
         }
@@ -2827,7 +2810,7 @@ mod tests {
     fn buildinfo_status_missing_surfaces_property() {
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let mut component = make_component("stripped-hello", "unknown");
-        component.buildinfo_status = Some("missing".to_string());
+        component.buildinfo_status = Some(waybill_common::types::vocab::BuildinfoStatus::Missing);
         let integrity = clean_integrity();
         let bom = builder
             .build(&[component], &[], &integrity, "myapp", &[], None)
@@ -2845,7 +2828,7 @@ mod tests {
     fn buildinfo_status_unsupported_surfaces_property() {
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let mut component = make_component("pre118-hello", "unknown");
-        component.buildinfo_status = Some("unsupported".to_string());
+        component.buildinfo_status = Some(waybill_common::types::vocab::BuildinfoStatus::Unsupported);
         let integrity = clean_integrity();
         let bom = builder
             .build(&[component], &[], &integrity, "myapp", &[], None)

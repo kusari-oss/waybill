@@ -790,7 +790,7 @@ mod tests {
 
     fn binary(purl: &str, rel: &str) -> ResolvedComponent {
         let mut c = mk_component(purl);
-        c.binary_class = Some("elf".into());
+        c.binary_class = Some(waybill_common::types::vocab::BinaryClass::Elf);
         c.binary_role = Some(BinaryRole::Application);
         c.evidence.source_file_paths = vec![format!("{ROOT}/{rel}")];
         c

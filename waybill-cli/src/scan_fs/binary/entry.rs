@@ -69,7 +69,7 @@ pub(super) fn bundled_tree_to_entry(
         binary_stripped: None,
         linkage_kind: None,
         detected_go: None,
-        confidence: Some("heuristic".to_string()),
+        confidence: Some(waybill_common::types::vocab::Confidence::Heuristic),
         binary_packed: None,
         raw_version: None,
         parent_purl: Some(parent_purl.to_string()),
@@ -175,7 +175,7 @@ pub(super) fn symbol_match_to_entry(
         binary_stripped: None,
         linkage_kind: None,
         detected_go: None,
-        confidence: Some("heuristic".to_string()),
+        confidence: Some(waybill_common::types::vocab::Confidence::Heuristic),
         binary_packed: None,
         raw_version: None,
         parent_purl: None,
@@ -254,7 +254,7 @@ pub(super) fn v2_match_to_entry(m: &MatchResult, path: &Path) -> PackageDbEntry 
         binary_stripped: None,
         linkage_kind: None,
         detected_go: None,
-        confidence: Some("heuristic".to_string()),
+        confidence: Some(waybill_common::types::vocab::Confidence::Heuristic),
         binary_packed: None,
         raw_version: None,
         parent_purl: None,
@@ -309,7 +309,7 @@ pub(super) fn version_match_to_entry(
         binary_stripped: None,
         linkage_kind: None,
         detected_go: None,
-        confidence: Some("heuristic".to_string()),
+        confidence: Some(waybill_common::types::vocab::Confidence::Heuristic),
         binary_packed: None,
         raw_version: None,
         parent_purl: None,
@@ -464,7 +464,7 @@ pub(super) fn cargo_auditable_packages_to_entries(
                 binary_stripped: None,
                 linkage_kind: None,
                 detected_go: None,
-                confidence: Some("high".to_string()),
+                confidence: Some(waybill_common::types::vocab::Confidence::High),
                 binary_packed: None,
                 raw_version: None,
                 parent_purl: Some(file_level_purl.as_str().to_string()),
@@ -526,7 +526,7 @@ pub(super) fn parse_cargo_auditable_git_source(source: &str) -> Option<String> {
 /// `build_id`, `runpath`, and `debuglink` are ELF-specific and stay at
 /// their default values for Mach-O / PE.
 pub(crate) struct BinaryScan {
-    pub binary_class: &'static str,
+    pub binary_class: waybill_common::types::vocab::BinaryClass,
     pub imports: Vec<String>,
     pub has_dynamic: bool,
     pub stripped: bool,
@@ -790,13 +790,12 @@ pub(super) fn make_file_level_component_hashed(
     });
 
     let linkage = if scan.has_dynamic && !scan.imports.is_empty() {
-        "dynamic"
+        waybill_common::types::vocab::LinkageKind::Dynamic
     } else if !scan.has_dynamic {
-        "static"
+        waybill_common::types::vocab::LinkageKind::Static
     } else {
-        "dynamic"
-    }
-    .to_string();
+        waybill_common::types::vocab::LinkageKind::Dynamic
+    };
 
     PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -817,7 +816,7 @@ pub(super) fn make_file_level_component_hashed(
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
-        binary_class: Some(scan.binary_class.to_string()),
+        binary_class: Some(scan.binary_class),
         binary_stripped: Some(scan.stripped),
         // Spec 1682 FR-002: a GPU code object has no host linkage.
         linkage_kind: if scan.device.is_some() { None } else { Some(linkage) },
@@ -835,11 +834,7 @@ pub(super) fn make_file_level_component_hashed(
         // Matches the existing `waybill:binary-stripped` always-emit
         // convention so downstream filters can use value-equality
         // without presence checks.
-        binary_packed: Some(
-            scan.packer
-                .map(|p| p.as_str().to_string())
-                .unwrap_or_else(|| "none".to_string()),
-        ),
+        binary_packed: Some(scan.packer.map_or(waybill_common::types::vocab::BinaryPacked::NotPacked, |p| p.vocabulary())),
         raw_version: None,
         parent_purl: None,
         npm_role: None,
@@ -885,8 +880,8 @@ pub(super) fn make_device_code_component(
         Purl::new(&format!("pkg:generic/binary?file-sha256={sha256}")).expect("bare pkg:generic must parse")
     });
     let class = match code.kind {
-        super::device_code::DeviceCodeKind::LlvmBitcode => "llvm-bitcode",
-        _ => "clang-offload-bundle",
+        super::device_code::DeviceCodeKind::LlvmBitcode => waybill_common::types::vocab::BinaryClass::LlvmBitcode,
+        _ => waybill_common::types::vocab::BinaryClass::ClangOffloadBundle,
     };
     let mut extra_annotations = std::collections::BTreeMap::new();
     extra_annotations.insert(super::device_code::DEVICE_CODE_KEY.to_string(), code.to_wire());
@@ -909,7 +904,7 @@ pub(super) fn make_device_code_component(
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
-        binary_class: Some(class.to_string()),
+        binary_class: Some(class),
         binary_stripped: None,
         linkage_kind: None,
         detected_go: None,
@@ -955,7 +950,7 @@ pub(crate) fn make_static_library_component(path: &Path, digests: &FileDigests) 
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
-        binary_class: Some(super::static_lib::CLASS.to_string()),
+        binary_class: Some(super::static_lib::CLASS),
         binary_stripped: None,
         linkage_kind: None,
         detected_go: None,
@@ -1002,7 +997,7 @@ pub(crate) fn make_archive_component(path: &Path, digests: &FileDigests) -> Pack
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
-        binary_class: Some(ARCHIVE_CLASS.to_string()),
+        binary_class: Some(ARCHIVE_CLASS),
         binary_stripped: None,
         linkage_kind: None,
         detected_go: None,
@@ -1024,7 +1019,7 @@ pub(crate) fn make_archive_component(path: &Path, digests: &FileDigests) -> Pack
 }
 
 /// Spec 1683: C10's value for an archive.
-pub(crate) const ARCHIVE_CLASS: &str = "archive";
+pub(crate) const ARCHIVE_CLASS: waybill_common::types::vocab::BinaryClass = waybill_common::types::vocab::BinaryClass::Archive;
 
 /// Merge per-format identity annotations into a single bag. ELF,
 /// Mach-O, and PE fields are mutually exclusive in practice (a
@@ -1715,7 +1710,7 @@ mod tests {
 
     fn fake_binary_scan() -> BinaryScan {
         BinaryScan {
-            binary_class: "elf",
+            binary_class: waybill_common::types::vocab::BinaryClass::Elf,
             imports: Vec::new(),
             has_dynamic: false,
             stripped: false,
@@ -1769,7 +1764,7 @@ mod tests {
             make_file_level_component(&path, b"dummy-bytes", &scan, true);
         assert_eq!(entry.name, "goapp");
         assert_eq!(entry.detected_go, Some(true));
-        assert_eq!(entry.binary_class.as_deref(), Some("elf"));
+        assert_eq!(entry.binary_class, Some(waybill_common::types::vocab::BinaryClass::Elf));
         assert!(
             entry.purl.as_str().starts_with("pkg:generic/goapp"),
             "expected pkg:generic/goapp PURL: {}",
@@ -1875,7 +1870,7 @@ mod tests {
         std::fs::write(&path, b"sample").unwrap();
 
         let mut scan = fake_binary_scan();
-        scan.binary_class = "pe";
+        scan.binary_class = waybill_common::types::vocab::BinaryClass::Pe;
         scan.pe_pdb_id = Some("0123456789abcdeffedcba9876543210:7".to_string());
         scan.pe_machine = Some("amd64".to_string());
         scan.pe_subsystem = Some("console".to_string());
@@ -1908,7 +1903,7 @@ mod tests {
         std::fs::write(&path, b"stripped").unwrap();
 
         let mut scan = fake_binary_scan();
-        scan.binary_class = "pe";
+        scan.binary_class = waybill_common::types::vocab::BinaryClass::Pe;
         // pe_pdb_id stays None (stripped binary).
         scan.pe_machine = Some("arm64".to_string());
         scan.pe_subsystem = Some("efi-application".to_string());
@@ -2026,7 +2021,7 @@ mod tests {
         // Every entry shares the contracted evidence-kind + confidence.
         for e in &entries {
             assert_eq!(e.evidence_kind.as_deref(), Some("cargo-auditable"));
-            assert_eq!(e.confidence.as_deref(), Some("high"));
+            assert_eq!(e.confidence, Some(waybill_common::types::vocab::Confidence::High));
             assert_eq!(
                 e.parent_purl.as_deref(),
                 Some("pkg:generic/rust-binary?file-sha256=deadbeef"),

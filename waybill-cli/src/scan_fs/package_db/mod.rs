@@ -194,7 +194,7 @@ pub struct PackageDbEntry {
     /// variant isn't implemented (pre-1.18 pointer-indirection). `None`
     /// for every non-diagnostic entry. Drives the
     /// `waybill:buildinfo-status` property at serialization.
-    pub buildinfo_status: Option<String>,
+    pub buildinfo_status: Option<waybill_common::types::vocab::BuildinfoStatus>,
     /// Traceability-ladder tier per research.md R13 (Milestone 002):
     /// `"deployed"` (installed-package-db entries — dpkg, apk, Python
     /// venv, npm `node_modules/`), `"analyzed"` (artefact files on
@@ -223,23 +223,23 @@ pub struct PackageDbEntry {
     /// Milestone 004 US2 — file-level binary classifier (`"elf"` /
     /// `"macho"` / `"pe"`). Set only on file-level binary components
     /// emitted by the new `scan_fs::binary` reader.
-    pub binary_class: Option<String>,
+    pub binary_class: Option<waybill_common::types::vocab::BinaryClass>,
     /// Milestone 004 US2 — true when format-appropriate debug / symbol
     /// / version metadata is absent on a file-level binary component.
     pub binary_stripped: Option<bool>,
     /// Milestone 004 US2 — `"dynamic"` / `"static"` / `"mixed"` on
     /// file-level binary components.
-    pub linkage_kind: Option<String>,
+    pub linkage_kind: Option<waybill_common::types::vocab::LinkageKind>,
     /// Milestone 004 US2 — set to `Some(true)` on a file-level binary
     /// component when the Go BuildInfo extractor also matched on the
     /// same binary (R8 flat cross-link).
     pub detected_go: Option<bool>,
     /// Milestone 004 US2 — `"heuristic"` on components emitted via the
     /// curated embedded-version-string scanner (FR-025).
-    pub confidence: Option<String>,
+    pub confidence: Option<waybill_common::types::vocab::Confidence>,
     /// Milestone 004 US2 — `"upx"` when a UPX packer signature was
     /// detected on a file-level binary component. `None` otherwise.
-    pub binary_packed: Option<String>,
+    pub binary_packed: Option<waybill_common::types::vocab::BinaryPacked>,
     /// Feature 005 US4 — the raw `<VERSION>-<RELEASE>` string from the
     /// rpmdb header (or `.rpm` artefact), preserved verbatim before any
     /// PURL encoding. Drives the `waybill:raw-version` property at

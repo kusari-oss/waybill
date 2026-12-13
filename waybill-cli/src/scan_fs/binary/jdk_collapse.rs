@@ -114,7 +114,7 @@ impl JdkCollapser {
                     binary_stripped: None,
                     linkage_kind: None,
                     detected_go: None,
-                    confidence: Some("heuristic".to_string()),
+                    confidence: Some(waybill_common::types::vocab::Confidence::Heuristic),
                     binary_packed: None,
                     raw_version: None,
                     parent_purl: None,

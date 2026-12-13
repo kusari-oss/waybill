@@ -9,6 +9,7 @@ use std::path::Path;
 use object::ObjectSection;
 
 use super::elf;
+use waybill_common::types::vocab::BinaryClass;
 use super::entry::BinaryScan;
 use super::packer;
 use super::version_strings::{AnchorSymbol, Binding, SymbolTable};
@@ -131,9 +132,9 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         }
     };
     let class = match file.format() {
-        object::BinaryFormat::Elf => "elf",
-        object::BinaryFormat::MachO => "macho",
-        object::BinaryFormat::Pe => "pe",
+        object::BinaryFormat::Elf => BinaryClass::Elf,
+        object::BinaryFormat::MachO => BinaryClass::Macho,
+        object::BinaryFormat::Pe => BinaryClass::Pe,
         _ => return None,
     };
     // Milestone 104 — role classification (Application / SharedLibrary
@@ -162,7 +163,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // has_dynamic = linkage list non-empty OR ELF has .dynamic
     // section. Close enough for the dynamic/static classifier.
     let has_dynamic = !imports.is_empty()
-        || (class == "elf" && file.section_by_name_bytes(b".dynamic").is_some());
+        || (class == BinaryClass::Elf && file.section_by_name_bytes(b".dynamic").is_some());
 
     // Stripped classification per format:
     // - ELF: no .symtab / .dynsym AND no .note.package
@@ -170,18 +171,20 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // - PE: no IMAGE_DEBUG_DIRECTORY entries AND no VS_VERSION_INFO
     //   (approximated via: has_debug_info() returning false)
     let stripped = match class {
-        "elf" => {
+        BinaryClass::Elf => {
             let has_sym = file.section_by_name_bytes(b".symtab").is_some()
                 || file.section_by_name_bytes(b".dynsym").is_some();
             let has_note_pkg = file.section_by_name_bytes(b".note.package").is_some();
             !has_sym && !has_note_pkg
         }
-        "macho" => file.symbols().next().is_none(),
-        "pe" => !file.has_debug_symbols(),
-        _ => false,
+        BinaryClass::Macho => file.symbols().next().is_none(),
+        BinaryClass::Pe => !file.has_debug_symbols(),
+        // The scanner classifies only the three host formats; device code,
+        // archives and static libraries are never scanned here.
+        BinaryClass::LlvmBitcode | BinaryClass::ClangOffloadBundle | BinaryClass::Archive | BinaryClass::Ar => false,
     };
 
-    let note_package = if class == "elf" {
+    let note_package = if class == BinaryClass::Elf {
         file.section_by_name_bytes(b".note.package")
             .and_then(|s| s.data().ok())
             .and_then(elf::parse_note_package_public)
@@ -193,7 +196,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // DT_RPATH/DT_RUNPATH, .gnu_debuglink) using the same byte-slice
     // contract as parse_note_package_public. Non-ELF leaves all three
     // at their default values.
-    let (build_id, runpath, debuglink, soname) = if class == "elf" {
+    let (build_id, runpath, debuglink, soname) = if class == BinaryClass::Elf {
         let build_id = file
             .section_by_name_bytes(b".note.gnu.build-id")
             .and_then(|s| s.data().ok())
@@ -236,7 +239,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // ELF / PE leave all three at default values. Note: this is the
     // non-fat path; the fat-Mach-O path (`scan_fat_macho` below) calls
     // the same parsers against the first slice's bytes.
-    let (macho_uuid, macho_rpath, macho_min_os) = if class == "macho" {
+    let (macho_uuid, macho_rpath, macho_min_os) = if class == BinaryClass::Macho {
         (
             super::macho::parse_lc_uuid(bytes),
             super::macho::parse_lc_rpath(bytes),
@@ -250,7 +253,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // SuperBlob → CodeDirectory). Identifier + flags bitfield +
     // 10-char Apple Team ID. Non-Mach-O leaves all three at default.
     let (macho_codesign_identifier, macho_codesign_flags, macho_codesign_team_id) =
-        if class == "macho" {
+        if class == BinaryClass::Macho {
             (
                 super::macho::parse_codesign_identifier(bytes),
                 super::macho::parse_codesign_flags(bytes),
@@ -269,7 +272,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // Milestone 098 — `pe_linker_version` is the 4th tuple element.
     // Always-emit on parseable PEs (zero-zero → "0.0"); `None` only
     // when the PE parser itself failed.
-    let (pe_pdb_id, pe_machine, pe_subsystem, pe_linker_version) = if class == "pe" {
+    let (pe_pdb_id, pe_machine, pe_subsystem, pe_linker_version) = if class == BinaryClass::Pe {
         super::pe::parse_pe_identity(bytes)
     } else {
         (None, None, None, None)
@@ -322,7 +325,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     //   distinct dispatch from ELF/Mach-O. Catches DLLs that
     //   re-export wrapped library APIs; stripped EXEs with no
     //   export table return empty.
-    let symbol_names: Vec<String> = if class == "elf" {
+    let symbol_names: Vec<String> = if class == BinaryClass::Elf {
         use object::Object;
         use object::ObjectSymbol;
         file.dynamic_symbols()
@@ -330,7 +333,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
             .filter_map(|s| s.name().ok().map(str::to_string))
             .filter(|s| !s.is_empty())
             .collect()
-    } else if class == "macho" {
+    } else if class == BinaryClass::Macho {
         use object::Object;
         use object::ObjectSymbol;
         // Mach-O has no ELF-style `.dynsym`; its `LC_SYMTAB` holds
@@ -345,7 +348,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
             .filter(|s| !s.is_empty())
             .map(|s| strip_macho_underscore_prefix(&s).to_string())
             .collect()
-    } else if class == "pe" {
+    } else if class == BinaryClass::Pe {
         super::pe::extract_pe_export_names(bytes)
     } else {
         Vec::new()
@@ -354,7 +357,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // Spec 1685 (research R3): the `.dynsym` names this ELF file defines,
     // for the bundled-library fingerprints (FR-012). ELF only: since spec
     // 1688 that is exactly `symbol_names` on ELF.
-    let defined_symbols: Vec<String> = if class == "elf" {
+    let defined_symbols: Vec<String> = if class == BinaryClass::Elf {
         symbol_names.clone()
     } else {
         Vec::new()
@@ -368,7 +371,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         use super::version_strings::ANCHOR_SYMBOLS;
         use object::Object;
         use object::ObjectSymbol;
-        let mut v: Vec<AnchorSymbol> = if class == "elf" {
+        let mut v: Vec<AnchorSymbol> = if class == BinaryClass::Elf {
             file.dynamic_symbols()
                 .filter(|s| !s.is_undefined())
                 .filter_map(|s| {
@@ -376,7 +379,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
                     Some(AnchorSymbol { name: name.to_string(), table: SymbolTable::Dynsym, binding: binding_of(&s) })
                 })
                 .collect()
-        } else if class == "macho" {
+        } else if class == BinaryClass::Macho {
             file.symbols()
                 .filter(|s| s.is_global() && !s.is_undefined())
                 .filter_map(|s| {
@@ -384,7 +387,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
                     Some(AnchorSymbol { name: name.to_string(), table: SymbolTable::MachoSymtab, binding: Binding::Global })
                 })
                 .collect()
-        } else if class == "pe" {
+        } else if class == BinaryClass::Pe {
             // Export names are defined by construction.
             symbol_names
                 .iter()
@@ -404,7 +407,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // unstripped program), so it is iterated only when its string table
     // holds `lzma_version_` at all: one substring search per ELF file. An
     // undefined entry is an import and never anchors.
-    let symtab_anchor_symbols: Vec<AnchorSymbol> = if class == "elf" {
+    let symtab_anchor_symbols: Vec<AnchorSymbol> = if class == BinaryClass::Elf {
         use super::version_strings::ANCHOR_SYMBOLS;
         use object::Object;
         use object::ObjectSymbol;
@@ -433,7 +436,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // Spec 1706: framework runner symbols, imported and defined. `.symtab`
     // is walked only when its string table holds a runner's name at all,
     // as for the liblzma anchor above.
-    let (runner_imports, runner_defined): (Vec<String>, Vec<String>) = if class == "elf" {
+    let (runner_imports, runner_defined): (Vec<String>, Vec<String>) = if class == BinaryClass::Elf {
         use super::test_runner::{runner_of, strtab_may_hold_runner};
         use object::Object;
         use object::ObjectSymbol;
@@ -469,7 +472,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // Spec 1682: an AMDGPU code object is device code. It has no host
     // linkage, so its imports never become linkage observations, soname
     // components or spec 1681 edges.
-    let device = if class == "elf" && super::device_code::is_amdgpu_elf(bytes) {
+    let device = if class == BinaryClass::Elf && super::device_code::is_amdgpu_elf(bytes) {
         use object::{Object, ObjectSection};
         // The metadata note names the target as the compiler wrote it; the
         // header's flags are the fallback (spec 1682 research R3).
@@ -485,7 +488,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         imports.clear();
     }
     // Spec 1682: device code a host ELF carries in `.hip_fatbin`.
-    let embedded_device = if class == "elf" && device.is_none() {
+    let embedded_device = if class == BinaryClass::Elf && device.is_none() {
         file.section_by_name(super::device_code::HIP_FATBIN_SECTION).map(|s| {
             let data = s.data().unwrap_or_default();
             let size = s.size();
@@ -496,7 +499,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     } else {
         None
     };
-    let elf_type = if class == "elf" {
+    let elf_type = if class == BinaryClass::Elf {
         use object::Object;
         Some(match file.kind() {
             object::ObjectKind::Executable => "exec",
@@ -511,7 +514,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // Milestone 098 FR-001 — ELF `.comment` compiler stamps.
     // Empty for non-ELF or ELF binaries lacking the section
     // (`cc -fno-ident` or `objcopy --remove-section=.comment`).
-    let comment_stamps = if class == "elf" {
+    let comment_stamps = if class == BinaryClass::Elf {
         file.section_by_name_bytes(b".comment")
             .and_then(|s| s.data().ok())
             .map(elf::parse_comment_section)
@@ -525,7 +528,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // legacy `LC_VERSION_MIN_*` commands (`min_os` extraction from
     // those is handled separately by milestone-024's
     // `parse_min_os_version`).
-    let macho_build_version = if class == "macho" {
+    let macho_build_version = if class == BinaryClass::Macho {
         super::macho::parse_build_version_full(bytes)
     } else {
         None
@@ -604,15 +607,15 @@ fn strip_macho_underscore_prefix(name: &str) -> &str {
 
 /// Collect bytes from the read-only string sections appropriate to
 /// the binary format. Caps total accumulated bytes at 16 MB.
-fn collect_string_region(file: &object::read::File<'_>, class: &str) -> Vec<u8> {
+fn collect_string_region(file: &object::read::File<'_>, class: BinaryClass) -> Vec<u8> {
     use object::Object;
 
     const CAP: usize = 16 * 1024 * 1024;
     let candidates: &[&[u8]] = match class {
-        "elf" => &[b".rodata", b".data.rel.ro"],
-        "macho" => &[b"__cstring", b"__const"],
-        "pe" => &[b".rdata"],
-        _ => &[],
+        BinaryClass::Elf => &[b".rodata", b".data.rel.ro"],
+        BinaryClass::Macho => &[b"__cstring", b"__const"],
+        BinaryClass::Pe => &[b".rdata"],
+        BinaryClass::LlvmBitcode | BinaryClass::ClangOffloadBundle | BinaryClass::Archive | BinaryClass::Ar => &[],
     };
 
     let mut out: Vec<u8> = Vec::new();
@@ -739,7 +742,7 @@ fn scan_fat_macho(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
         .unwrap_or(waybill_common::resolution::BinaryRole::Other);
 
     Some(BinaryScan {
-        binary_class: "macho",
+        binary_class: BinaryClass::Macho,
         imports,
         has_dynamic,
         stripped,

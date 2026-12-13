@@ -90,13 +90,6 @@ pub(crate) const BINARY_EVIDENCE_KINDS: &[&str] = &[
     "symbol-fingerprint",
 ];
 
-/// Every `confidence` a binary reader attaches to a component.
-///
-/// `heuristic` for components inferred from a binary's contents; `high` for
-/// cargo-auditable's embedded dependency list, which the toolchain wrote
-/// rather than waybill inferring it. The CycloneDX builder asserts against
-/// this list, so it must track what the readers produce (#1399).
-pub(crate) const BINARY_CONFIDENCE_VALUES: &[&str] = &["heuristic", "high"];
 
 /// Spec 1648 (#1668, FR-006): the identity technique of each kind in
 /// [`BINARY_EVIDENCE_KINDS`], decided by CycloneDX 1.6's definitions
@@ -134,7 +127,7 @@ pub(crate) fn is_binary_derived(evidence_kind: Option<&str>) -> bool {
 
 #[cfg(test)]
 mod binary_evidence_kind_drift {
-    use super::{BINARY_CONFIDENCE_VALUES, BINARY_EVIDENCE_KINDS};
+    use super::BINARY_EVIDENCE_KINDS;
 
     const SOURCES: &[(&str, &str)] = &[
         ("entry.rs", include_str!("entry.rs")),
@@ -179,20 +172,6 @@ mod binary_evidence_kind_drift {
         );
     }
 
-    /// Every `confidence` literal in this module must be listed above. The
-    /// CycloneDX builder asserts against that list, so an unlisted value
-    /// panics debug builds — the second half of #1399.
-    #[test]
-    fn every_confidence_in_this_module_is_listed() {
-        let missing = unlisted("confidence", BINARY_CONFIDENCE_VALUES);
-        assert!(
-            missing.is_empty(),
-            "confidence values produced but not listed in \
-             BINARY_CONFIDENCE_VALUES, so CycloneDX emission rejects them: \
-             {missing:?}"
-        );
-    }
-
     /// Spec 1648 FR-006: every listed kind has a technique decision.
     #[test]
     fn s1648_every_binary_kind_has_a_technique() {
@@ -221,12 +200,7 @@ mod binary_evidence_kind_drift {
     fn the_drift_scan_actually_finds_something() {
         let src = include_str!("entry.rs");
         let kinds = src.matches("evidence_kind: Some(\"").count();
-        let confidences = src.matches("confidence: Some(\"").count();
         assert!(kinds >= 3, "expected several evidence_kind literals in entry.rs, found {kinds}");
-        assert!(
-            confidences >= 3,
-            "expected several confidence literals in entry.rs, found {confidences}"
-        );
     }
 }
 
@@ -832,7 +806,7 @@ pub fn read(
         // point at host-OS paths. Skip them entirely to prevent the
         // SBOM from attributing `/System/Library/Frameworks/...`
         // dylibs to the container.
-        if rootfs_kind == RootfsKind::Linux && scan.binary_class != "elf" {
+        if rootfs_kind == RootfsKind::Linux && scan.binary_class != waybill_common::types::vocab::BinaryClass::Elf {
             if walker_debug {
                 eprintln!(
                     "WALKER {}: DROPPED reason=format-mismatch class={} rootfs=linux",
@@ -842,7 +816,7 @@ pub fn read(
             }
             continue;
         }
-        if rootfs_kind == RootfsKind::Macos && scan.binary_class != "macho" {
+        if rootfs_kind == RootfsKind::Macos && scan.binary_class != waybill_common::types::vocab::BinaryClass::Macho {
             if walker_debug {
                 eprintln!(
                     "WALKER {}: DROPPED reason=format-mismatch class={} rootfs=macos",
@@ -852,7 +826,7 @@ pub fn read(
             }
             continue;
         }
-        if rootfs_kind == RootfsKind::Windows && scan.binary_class != "pe" {
+        if rootfs_kind == RootfsKind::Windows && scan.binary_class != waybill_common::types::vocab::BinaryClass::Pe {
             if walker_debug {
                 eprintln!(
                     "WALKER {}: DROPPED reason=format-mismatch class={} rootfs=windows",

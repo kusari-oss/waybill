@@ -330,7 +330,7 @@ mod tests {
     /// A binary at `rels`, naming `names`, with compiled-source `dirs`.
     fn bin(purl: &str, rels: &[&str], names: &[&str], dirs: &[&str]) -> ResolvedComponent {
         let mut c = mk_component(purl);
-        c.binary_class = Some("elf".into());
+        c.binary_class = Some(waybill_common::types::vocab::BinaryClass::Elf);
         c.binary_role = Some(BinaryRole::Application);
         c.evidence.source_file_paths = rels.iter().map(|r| format!("{ROOT}/{r}")).collect();
         if !names.is_empty() {

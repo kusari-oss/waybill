@@ -156,7 +156,7 @@ mod tests {
 
     fn build(file: &str) -> PackageDbEntry {
         let mut e = entry(file, &format!("pkg:generic/{file}?file-sha256=01"), &format!("/r/lib/{file}"));
-        e.binary_class = Some("elf".into());
+        e.binary_class = Some(waybill_common::types::vocab::BinaryClass::Elf);
         e.binary_role = Some(BinaryRole::SharedLibrary);
         e
     }

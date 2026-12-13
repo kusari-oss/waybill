@@ -67,7 +67,7 @@ pub(crate) fn string_region(path: &Path) -> Vec<u8> {
 }
 
 /// C10 (`waybill:binary-class`) for a static library.
-pub(crate) const CLASS: &str = "ar";
+pub(crate) const CLASS: waybill_common::types::vocab::BinaryClass = waybill_common::types::vocab::BinaryClass::Ar;
 
 /// How many member headers are read looking for `debian-binary`. A package
 /// has three members, and `dpkg-deb` requires `debian-binary` first; a
