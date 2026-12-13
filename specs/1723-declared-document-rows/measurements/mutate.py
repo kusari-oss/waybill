@@ -9,6 +9,13 @@ Run from the repository root:
 
     python3 -I -B specs/1723-declared-document-rows/measurements/mutate.py [ids...]
 
+Only what this spec changes is mutated: the archive rules, the rebase, the
+keyed selection, the pass writes and reads, the audits' inputs, and the rows
+of the four facts no committed document pinned before this spec (C246, C119,
+C112, C136; `paths.md`). The other facts' rows were pinned by the format and
+corpus goldens before the move, and the full suite stayed byte-identical
+after each move, so removing them would re-test those goldens.
+
 Each mutation runs against SUBSET: the binary's and the library's unit
 tests, the format goldens, and the suites that name a moved fact's row key,
 fixture directory or reader. A mutation that survives the subset is run once
@@ -44,11 +51,15 @@ WARMING = PKG + "golang::warm_cache::CACHE_WARMING_DOC"
 WARMING_KEYS = {"c119": PKG + "golang::warm_cache::ANN_GO_CACHE_WARMING_FAILED",
                 "c118": PKG + "golang::warm_cache::ANN_GO_CACHE_WARMING_MODE"}
 EMPTY = "Vec::<crate::scan_fs::catalog::facts::Row>::new()"
+# Rows no committed document pinned at the base: only this spec's suite does.
+PINNED_ONLY_HERE = {"c246", "c119", "c112", "c136"}
 
 
 def rows_mutations():
     out = []
     for fact, decl in ROW_FACTS.items():
+        if fact not in PINNED_ONLY_HERE:
+            continue
         out.append((f"r-{fact}-cdx", f"{fact}'s rows not written in CycloneDX",
                     [(S + "generate/cyclonedx/metadata.rs", f"document_facts.rows(&{decl})", EMPTY)]))
         out.append((f"r-{fact}-spdx23", f"{fact}'s rows not written in SPDX 2.3",
@@ -56,6 +67,8 @@ def rows_mutations():
         out.append((f"r-{fact}-spdx3", f"{fact}'s rows not written in SPDX 3",
                     [(S + "generate/spdx/v3_annotations.rs", f"scan.document_facts.rows(&{decl})", EMPTY)]))
     for fact, key in WARMING_KEYS.items():
+        if fact not in PINNED_ONLY_HERE:
+            continue
         call = f"rows_keyed(&{WARMING}, {key})"
         for fmt, path, var in [("cdx", "generate/cyclonedx/metadata.rs", "document_facts"),
                                ("spdx23", "generate/spdx/annotations.rs", "artifacts.document_facts"),
@@ -135,6 +148,9 @@ MUTATIONS = [
     ("w-coord", "the coordinate's suppression never removes it", [
         (S + "scan_fs/component_passes.rs", "        if let Some(kept) = super::maybe_suppress_scan_target_coord(&s.components, coord) {",
          "        if let Some(kept) = coord {")]),
+    ("w-coord-lost", "the coordinate removed and never put back", [
+        (S + "scan_fs/component_passes.rs", "            s.document_facts.insert(&package_db::maven::SCAN_TARGET_COORD_DOC, kept);",
+         "            let _ = kept;")]),
     ("w-advisory", "the advisory log's read of the fallback count dropped", [
         (S + "cli/scan_cmd.rs", "        fallback_count: document_facts.get(&crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC).copied(),",
          "        fallback_count: None,")]),

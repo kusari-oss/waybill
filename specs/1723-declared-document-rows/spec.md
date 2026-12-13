@@ -165,7 +165,7 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 - **SC-003**: Archive scans whose members produce each moved fact a test can produce give the base's combined rows and `summaries_not_merged` (FR-008).
 - **SC-004**: Every catalog row has one scope, and the scope test fails when any one row's scope is changed in the catalog alone.
 - **SC-005**: The key audit passes on the branch's declarations. It fails when a declared row key is renamed to one with no catalog row, and when the catalog row of a declared key is given component scope.
-- **SC-006**: Each moved fact's emission, archive rule and pass write, made a no-op or swapped one at a time, fails at least one test in a targeted subset. Any survivor is explained as equivalent, recorded as unexercised with its reason, or gets a test.
+- **SC-006**: Each moved fact's emission, archive rule and pass write, made a no-op or swapped one at a time, fails at least one test in a targeted subset. Any survivor is explained as equivalent, recorded as unexercised with its reason, or gets a test. *(Amended 2026-12-13, at implementation, by the maintainer's decision: an emission is mutated only when no committed document pinned it before this spec, which is C246, C119, C112 and C136. Every other moved fact's rows were pinned by the format or corpus goldens at the base, and the full suite was byte-identical after each move. The archive rules, the rebase, the keyed selection, the pass writes and reads, and the audits' inputs are all mutated.)*
 - **SC-007**: #1834 is closed, and its closing comment names what stays out.
 
 ## Assumptions

@@ -1,0 +1,140 @@
+subset: kind(bin) | kind(lib) | binary(/^(airgapped_fingerprint_roundtrip|archives|binary_role_disambiguation|binary_role_parity|cataloger_inputs|cataloger_reachability|cdx_regression|cisa_2026_generation_context|cisa_2026_sbom_version|cisa_2026_signing|cmake_build_tree|cmake_project_components|declared_document_rows|declared_url_credentials|design_tier_advisory|document_facts|file_tier_archive_catalogers|go_build_inclusion|go_fallback_count|go_proxy_fetch_bounds|go_transitive_coverage|go_workspace_edges|golang_workspace_mode_preflight|goroot_skip|helm_reader|hermetic_build_pin|identifiers_root_component_override|identifiers_root_purl_control|last_four_readers|mapping_doc_bidirectional|mod_why_scaling|optional_dep_classification|post_move_reader_fixes|public_corpus|reachability_signal|root_selection_integration|sbom_user_metadata|scan_binary|scan_cmake_tree_finds|scan_fingerprint_corpus_external|scan_maven|spdx3_regression|spdx_document_name|spdx_regression|transitive_parity_go|unreadable_scan_root|unresolved_reason_universal|verify_dsse|warm_go_cache|yocto_recipe_enrich_us1_license|yocto_recipe_enrich_us2_src_uri|yocto_recipe_enrich_us3_us5|yocto_recipe_enrich_us4_bbappend)$/)
+(a-c22) the os-release fields' Drop made ParentOnly (counted): killed; Summary [  46.910s] 7587 tests run: 7585 passed, 2 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(a-c136) the toolchains' union made ParentOnly: killed; Summary [  47.856s] 7587 tests run: 7585 passed, 2 failed, 48 skipped
+      waybill::bin/waybill scan_fs::package_db::golang::legacy::tests::s1723_a_members_toolchains_are_moved_and_unioned
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-c231) the fetch coverage's sum keeps the parent's value: killed; Summary [  46.559s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-c246) survived the subset; running the whole workspace
+(a-c246) the build-tree coverage's sum made ParentOnly: SURVIVED; Summary [ 208.244s] 11192 tests run: 11192 passed, 62 skipped
+(a-c237) the find coverage's sum made Drop (not counted): killed; Summary [  46.039s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-c123) c123's parent-only rule made a union: killed; Summary [  48.359s] 7587 tests run: 7585 passed, 2 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+      waybill::last_four_readers a_helm_chart_inside_an_archive_is_unchanged
+(a-c110) c110's parent-only rule made a union: killed; Summary [  47.430s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-c117) c117's parent-only rule made a union: killed; Summary [  50.221s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-c118) c118's parent-only rule made a union: killed; Summary [  47.611s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-c112) c112's parent-only rule made a union: killed; Summary [  49.083s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-c195) c195's parent-only rule made a union: killed; Summary [  46.958s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(a-coord) coord's parent-only rule made a union: killed; Summary [  46.845s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(rb) the toolchains' rebase dropped: killed; Summary [  46.420s] 7587 tests run: 7585 passed, 2 failed, 48 skipped
+      waybill::bin/waybill scan_fs::package_db::golang::legacy::tests::s1723_a_members_toolchains_are_moved_and_unioned
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+(rk) C119's keyed call given C118's key (CycloneDX): killed; Summary [  47.149s] 7587 tests run: 7583 passed, 4 failed, 48 skipped
+      waybill::cdx_regression cdx_regression_golang
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+      waybill::last_four_readers an_unreadable_chart_withdraws_an_inferred_root
+      waybill::warm_go_cache t030_us3_go_binary_absent_degrades
+(w-gomodwhy) pass:go-mod-why's insert dropped: killed; Summary [  46.203s] 7587 tests run: 7580 passed, 7 failed, 48 skipped
+      waybill::cdx_regression cdx_regression_golang
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+      waybill::go_build_inclusion byte_identity::no_fallback_fixture_is_byte_identical_with_feature_disabled
+      waybill::last_four_readers an_unreadable_chart_withdraws_an_inferred_root
+      waybill::spdx3_regression golang_byte_identity
+      waybill::spdx_regression golang_byte_identity
+(w-c246) the owner-edge pass's C246 edit dropped: killed; Summary [  45.924s] 7587 tests run: 7580 passed, 7 failed, 48 skipped
+      waybill::cmake_build_tree an_include_inside_a_submodule_is_an_edge_to_it
+      waybill::cmake_build_tree an_include_under_a_package_prefix_is_a_compile_edge_and_scope_is_unchanged
+      waybill::cmake_build_tree an_unresolved_include_directory_is_counted_and_not_emitted
+      waybill::cmake_build_tree includes_into_populations_are_compile_edges
+      waybill::cmake_build_tree includes_passed_as_flags_in_the_reply_are_read
+      waybill::cmake_build_tree the_reply_codemodel_gives_compile_edges_without_a_database
+      waybill::declared_document_rows s1723_cmake_coverages_reach_every_format
+(w-c237) the pairing pass's find-coverage edit dropped: killed; Summary [  45.790s] 7587 tests run: 7577 passed, 10 failed, 48 skipped
+      waybill::cmake_project_components p01_a_search_between_projects_is_an_edge
+      waybill::cmake_project_components p02_a_conditional_search_records_conditions_only
+      waybill::cmake_project_components p03_found_only_from_tests_is_test
+      waybill::cmake_project_components p_ctl_is_byte_identical_to_main
+      waybill::cmake_project_components p_rep_repeatable
+      waybill::scan_cmake_tree_finds w14b_a_record_searched_for_only_under_a_condition_is_optional
+      waybill::scan_cmake_tree_finds w14b_search_paired_with_an_installed_record
+      waybill::scan_cmake_tree_finds w14c_search_paired_with_a_submodule_and_c57_widened
+      waybill::scan_cmake_tree_finds w15_a_search_for_something_built_in_the_tree
+      waybill::scan_cmake_tree_finds w15_a_submodule_that_is_a_project_pairs_rather_than_counting_in_tree
+(w-coord) survived the subset; running the whole workspace
+(w-coord) the coordinate's suppression never removes it: SURVIVED; Summary [ 207.379s] 11192 tests run: 11192 passed, 62 skipped
+(w-advisory) survived the subset; running the whole workspace
+(w-advisory) the advisory log's read of the fallback count dropped: SURVIVED; Summary [ 211.728s] 11192 tests run: 11192 passed, 62 skipped
+(w-rootsel) survived the subset; running the whole workspace
+(w-rootsel) CycloneDX's root selection does not read the coordinate: SURVIVED; Summary [ 210.955s] 11192 tests run: 11192 passed, 62 skipped
+(k1) a declared key renamed (C22): killed; Summary [  46.373s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::bin/waybill scan_fs::catalog::facts::tests::s1723_every_declared_document_key_has_a_document_catalog_row
+(k2) a fact left off the declared list: killed; Summary [  61.044s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::bin/waybill scan_fs::catalog::facts::tests::s1723_every_document_fact_is_listed
+(s1) one catalog row's scope changed (C22 to component): killed; Summary [  48.228s] 7587 tests run: 7585 passed, 2 failed, 48 skipped
+      waybill parity::extractors::tests::s1723_the_catalog_scope_equals_the_extractors
+      waybill::bin/waybill scan_fs::catalog::facts::tests::s1723_every_declared_document_key_has_a_document_catalog_row
+(s2) one registry scope changed (C110 to component): killed; Summary [  48.720s] 7587 tests run: 7585 passed, 2 failed, 48 skipped
+      waybill parity::extractors::tests::s1723_each_property_extractor_reads_its_key_at_its_scope
+      waybill parity::extractors::tests::s1723_the_catalog_scope_equals_the_extractors
+(r-c22-cdx) c22's rows not written in CycloneDX: killed; Summary [  47.056s] 7587 tests run: 7485 passed, 102 failed, 48 skipped
+      waybill::archives archives_do_not_move_other_coverage
+      waybill::archives budget_is_scan_wide
+      waybill::archives coverage_is_capped
+      waybill::archives escaping_members_are_not_written
+      waybill::archives extracted_beside_is_one_component
+      waybill::archives file_tier_sees_members
+      waybill::archives gzip_tar_matches_plain
+      waybill::archives handled_archives_are_not_double_reported
+      waybill::archives identical_members_in_two_archives
+      waybill::archives main_module_markers_inside_archives_name_the_archive
+      waybill::archives members_carry_occurrence_paths
+      waybill::archives members_equal_extracted_scan
+      waybill::archives nesting_beyond_limit_is_reported
+      waybill::archives no_archive_no_change
+      waybill::archives opened_archive_is_still_a_component
+(r-c22-spdx23) c22's rows not written in SPDX 2.3: killed; Summary [  46.892s] 7587 tests run: 7487 passed, 100 failed, 48 skipped
+      waybill::archives archives_do_not_move_other_coverage
+      waybill::archives budget_is_scan_wide
+      waybill::archives coverage_is_capped
+      waybill::archives escaping_members_are_not_written
+      waybill::archives extracted_beside_is_one_component
+      waybill::archives file_tier_sees_members
+      waybill::archives gzip_tar_matches_plain
+      waybill::archives handled_archives_are_not_double_reported
+      waybill::archives identical_members_in_two_archives
+      waybill::archives main_module_markers_inside_archives_name_the_archive
+      waybill::archives members_carry_occurrence_paths
+      waybill::archives members_equal_extracted_scan
+      waybill::archives nesting_beyond_limit_is_reported
+      waybill::archives no_archive_no_change
+      waybill::archives opened_archive_is_still_a_component
+(r-c22-spdx3) c22's rows not written in SPDX 3: killed; Summary [  46.367s] 7587 tests run: 7487 passed, 100 failed, 48 skipped
+      waybill::archives archives_do_not_move_other_coverage
+      waybill::archives budget_is_scan_wide
+      waybill::archives coverage_is_capped
+      waybill::archives escaping_members_are_not_written
+      waybill::archives extracted_beside_is_one_component
+      waybill::archives file_tier_sees_members
+      waybill::archives gzip_tar_matches_plain
+      waybill::archives handled_archives_are_not_double_reported
+      waybill::archives identical_members_in_two_archives
+      waybill::archives main_module_markers_inside_archives_name_the_archive
+      waybill::archives members_carry_occurrence_paths
+      waybill::archives members_equal_extracted_scan
+      waybill::archives nesting_beyond_limit_is_reported
+      waybill::archives no_archive_no_change
+      waybill::archives opened_archive_is_still_a_component
+(r-c123-cdx) c123's rows not written in CycloneDX: killed; Summary [  47.375s] 7587 tests run: 7581 passed, 6 failed, 48 skipped
+      waybill::archives handled_archives_are_not_double_reported
+      waybill::helm_reader m204_us1_partial_annotation_present_on_unrendered_helm_scan
+      waybill::helm_reader m204_us2_fallback_still_partial_when_helm_render_fails_m204
+      waybill::last_four_readers a_helm_chart_is_unchanged
+      waybill::last_four_readers a_helm_chart_rendered_without_helm_is_unchanged
+      waybill::last_four_readers a_packaged_chart_given_by_flag_is_unchanged
+(r-c123-spdx23) c123's rows not written in SPDX 2.3: killed; Summary [  47.791s] 7587 tests run: 7582 passed, 5 failed, 48 skipped
+      waybill::archives handled_archives_are_not_double_reported
+      waybill::helm_reader m204_us1_partial_annotation_present_on_unrendered_helm_scan
+      waybill::last_four_readers a_helm_chart_is_unchanged
+      waybill::last_four_readers a_helm_chart_rendered_without_helm_is_unchanged
+      waybill::last_four_readers a_packaged_chart_given_by_flag_is_unchanged

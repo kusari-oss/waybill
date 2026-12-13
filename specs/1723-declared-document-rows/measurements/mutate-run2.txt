@@ -1,0 +1,78 @@
+subset: kind(bin) | kind(lib) | binary(/^(airgapped_fingerprint_roundtrip|archives|binary_role_disambiguation|binary_role_parity|cataloger_inputs|cataloger_reachability|cdx_regression|cisa_2026_generation_context|cisa_2026_sbom_version|cisa_2026_signing|cmake_build_tree|cmake_project_components|declared_document_rows|declared_url_credentials|design_tier_advisory|document_facts|file_tier_archive_catalogers|go_build_inclusion|go_fallback_count|go_proxy_fetch_bounds|go_transitive_coverage|go_workspace_edges|golang_workspace_mode_preflight|goroot_skip|helm_reader|hermetic_build_pin|identifiers_root_component_override|identifiers_root_purl_control|last_four_readers|mapping_doc_bidirectional|mod_why_scaling|optional_dep_classification|post_move_reader_fixes|public_corpus|reachability_signal|root_selection_integration|sbom_user_metadata|scan_binary|scan_cmake_tree_finds|scan_fingerprint_corpus_external|scan_maven|spdx3_regression|spdx_document_name|spdx_regression|transitive_parity_go|unreadable_scan_root|unresolved_reason_universal|verify_dsse|warm_go_cache|yocto_recipe_enrich_us1_license|yocto_recipe_enrich_us2_src_uri|yocto_recipe_enrich_us3_us5|yocto_recipe_enrich_us4_bbappend)$/)
+(r-c112-cdx) c112's rows not written in CycloneDX: killed; Summary [  48.245s] 7587 tests run: 7582 passed, 5 failed, 48 skipped
+      waybill::bin/waybill generate::cyclonedx::metadata::tests::t047_c112_emitted_when_workspace_mode_detected
+      waybill::bin/waybill generate::cyclonedx::metadata::tests::t049_c112_malformed_variant_emits_reason
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+      waybill::go_workspace_edges t050_c112_present_iff_go_work_exists
+      waybill::go_workspace_edges t050_workspace_scan_emits_c112_annotation
+(r-c112-spdx23) c112's rows not written in SPDX 2.3: killed; Summary [  48.388s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+(r-c112-spdx3) c112's rows not written in SPDX 3: killed; Summary [  48.391s] 7587 tests run: 7586 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+(r-c136-cdx) c136's rows not written in CycloneDX: killed; Summary [  48.356s] 7588 tests run: 7585 passed, 3 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+      waybill::goroot_skip go_toolchain_detected_annotation_present
+(r-c136-spdx23) c136's rows not written in SPDX 2.3: killed; Summary [  48.043s] 7588 tests run: 7586 passed, 2 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+(r-c136-spdx3) c136's rows not written in SPDX 3: killed; Summary [  47.518s] 7588 tests run: 7586 passed, 2 failed, 48 skipped
+      waybill::declared_document_rows s1723_archive_members_combine_as_today
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+(r-c246-cdx) c246's rows not written in CycloneDX: killed; Summary [  47.655s] 7588 tests run: 7564 passed, 24 failed, 48 skipped
+      waybill::cmake_build_tree a_cache_string_comparison_is_decided_by_the_configured_value
+      waybill::cmake_build_tree a_default_off_option_configured_on_is_in_scope_without_a_population
+      waybill::cmake_build_tree a_file_api_reply_is_read_and_agrees_with_the_files
+      waybill::cmake_build_tree a_find_module_include_dir_is_not_a_package_prefix
+      waybill::cmake_build_tree a_malformed_compile_database_is_counted_not_fatal
+      waybill::cmake_build_tree a_malformed_reply_beside_an_unreadable_cache_is_counted_twice
+      waybill::cmake_build_tree a_malformed_reply_falls_back_to_the_files
+      waybill::cmake_build_tree a_population_no_declaration_accounts_for_is_build_only
+      waybill::cmake_build_tree a_reply_that_disagrees_with_cmakecache_is_stale
+      waybill::cmake_build_tree a_source_dir_override_is_taken_and_its_path_is_not_emitted
+      waybill::cmake_build_tree an_include_inside_a_submodule_is_an_edge_to_it
+      waybill::cmake_build_tree an_include_under_a_package_prefix_is_a_compile_edge_and_scope_is_unchanged
+      waybill::cmake_build_tree an_unresolved_include_directory_is_counted_and_not_emitted
+      waybill::cmake_build_tree builds_that_configured_different_values_leave_the_condition_unknown
+      waybill::cmake_build_tree fetchcontent_fallback_taken_is_in_scope
+(r-c246-spdx23) c246's rows not written in SPDX 2.3: killed; Summary [  47.571s] 7588 tests run: 7565 passed, 23 failed, 48 skipped
+      waybill::cmake_build_tree a_cache_string_comparison_is_decided_by_the_configured_value
+      waybill::cmake_build_tree a_default_off_option_configured_on_is_in_scope_without_a_population
+      waybill::cmake_build_tree a_file_api_reply_is_read_and_agrees_with_the_files
+      waybill::cmake_build_tree a_find_module_include_dir_is_not_a_package_prefix
+      waybill::cmake_build_tree a_malformed_compile_database_is_counted_not_fatal
+      waybill::cmake_build_tree a_malformed_reply_falls_back_to_the_files
+      waybill::cmake_build_tree a_population_no_declaration_accounts_for_is_build_only
+      waybill::cmake_build_tree a_reply_that_disagrees_with_cmakecache_is_stale
+      waybill::cmake_build_tree a_source_dir_override_is_taken_and_its_path_is_not_emitted
+      waybill::cmake_build_tree an_include_inside_a_submodule_is_an_edge_to_it
+      waybill::cmake_build_tree an_include_under_a_package_prefix_is_a_compile_edge_and_scope_is_unchanged
+      waybill::cmake_build_tree an_unresolved_include_directory_is_counted_and_not_emitted
+      waybill::cmake_build_tree builds_that_configured_different_values_leave_the_condition_unknown
+      waybill::cmake_build_tree fetchcontent_fallback_taken_is_in_scope
+      waybill::cmake_build_tree fetchcontent_found_on_the_system_is_not_taken
+(r-c246-spdx3) c246's rows not written in SPDX 3: killed; Summary [  47.880s] 7588 tests run: 7565 passed, 23 failed, 48 skipped
+      waybill::cmake_build_tree a_cache_string_comparison_is_decided_by_the_configured_value
+      waybill::cmake_build_tree a_default_off_option_configured_on_is_in_scope_without_a_population
+      waybill::cmake_build_tree a_file_api_reply_is_read_and_agrees_with_the_files
+      waybill::cmake_build_tree a_find_module_include_dir_is_not_a_package_prefix
+      waybill::cmake_build_tree a_malformed_compile_database_is_counted_not_fatal
+      waybill::cmake_build_tree a_malformed_reply_falls_back_to_the_files
+      waybill::cmake_build_tree a_population_no_declaration_accounts_for_is_build_only
+      waybill::cmake_build_tree a_reply_that_disagrees_with_cmakecache_is_stale
+      waybill::cmake_build_tree a_source_dir_override_is_taken_and_its_path_is_not_emitted
+      waybill::cmake_build_tree an_include_inside_a_submodule_is_an_edge_to_it
+      waybill::cmake_build_tree an_include_under_a_package_prefix_is_a_compile_edge_and_scope_is_unchanged
+      waybill::cmake_build_tree an_unresolved_include_directory_is_counted_and_not_emitted
+      waybill::cmake_build_tree builds_that_configured_different_values_leave_the_condition_unknown
+      waybill::cmake_build_tree fetchcontent_fallback_taken_is_in_scope
+      waybill::cmake_build_tree fetchcontent_found_on_the_system_is_not_taken
+(r-c119-cdx) c119's row not written in cdx: killed; Summary [  47.602s] 7588 tests run: 7586 passed, 2 failed, 48 skipped
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+      waybill::warm_go_cache t030_us3_go_binary_absent_degrades
+(r-c119-spdx23) c119's row not written in spdx23: killed; Summary [  47.198s] 7588 tests run: 7587 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+(r-c119-spdx3) c119's row not written in spdx3: killed; Summary [  48.161s] 7588 tests run: 7587 passed, 1 failed, 48 skipped
+      waybill::declared_document_rows s1723_go_signals_reach_every_format
+restored tree: Summary [  47.504s] 7588 tests run: 7588 passed, 48 skipped (failed 0)
+12 of 12 mutations killed

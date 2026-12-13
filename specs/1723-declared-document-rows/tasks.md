@@ -171,10 +171,10 @@ Each move, in order:
 ## Phase 7: Polish and cross-cutting
 
 - [x] T025 Write `fields.md` "after" with the same script (SC-001): no moved fact has a field of its own on any carrier. Compare with the data model's predicted removals.
-- [ ] T026 [P] Update the documentation:
+- [x] T026 [P] Update the documentation:
   - `docs/architecture/scanning.md`'s "Document facts": declared keys, the declared list, `Drop`, `rebase`, `rows_keyed` and `remove`;
   - spec 1722's contract, pointing at this one for what changed.
-- [ ] T027 Write `specs/1723-declared-document-rows/measurements/mutate.py` (spec 1722's, adapted) and `mutations.md`. Run each mutation on the targeted subset (the binary's unit tests, the format goldens, `declared_document_rows`, `document_facts`, `archives`, `mapping_doc_bidirectional`, and the suites `sites/` lists):
+- [x] T027 Write `specs/1723-declared-document-rows/measurements/mutate.py` (spec 1722's, adapted) and `mutations.md`. Run each mutation on the targeted subset (the binary's unit tests, the format goldens, `declared_document_rows`, `document_facts`, `archives`, `mapping_doc_bidirectional`, and the suites `sites/` lists):
   - each fact's rows call removed, one format at a time;
   - each fact's `Across` swapped: `Drop` to `ParentOnly` must change the INFO line, `ParentOnly` to `Union`, and a `Sum` that always keeps the parent's;
   - `rebase` dropped;
@@ -184,7 +184,7 @@ Each move, in order:
   - for the audits: a declared key renamed, a fact unlisted, one catalog scope changed, one registry scope changed.
 
   Each survivor is explained as equivalent, recorded as unexercised with its reason, or gets a test.
-- [ ] T028 File the scan-ambiguity issue (clarification 2):
+- [x] T028 File the scan-ambiguity issue (clarification 2):
   - scan a Yocto tree that records a scan ambiguity (the reader's own test fixture), and show `waybill:scan-ambiguity` absent from all three formats while `docs/ecosystems.md` documents it;
   - with a positive control: the ambiguity is recorded (a DEBUG line or the diagnostics), so the absence is not a tree that never triggers it.
 

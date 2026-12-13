@@ -331,7 +331,25 @@ fn s1723_go_signals_reach_every_format() {
     );
     assert_eq!(property(cdx(&run), "waybill:go-cache-warming-mode"), Some("per-workspace"));
     assert!(property(cdx(&run), "waybill:go-cache-warming-failed").unwrap().contains("go-binary-absent"));
+    // The control for the advisory case below: an operator who chose a
+    // warming mode gets no advice to choose one.
+    assert!(!run.stderr.contains(FALLBACK_ADVISORY), "{}", run.stderr);
     save_docs("go-signals", &run, &masks(&[(&root, "<root>")]));
+}
+
+/// The advisory `sbom scan` logs when go.sum fallback resolved modules and
+/// the operator left cache warming at its default. It reads the fallback
+/// count from the document facts after the passes (spec 1723), so it
+/// fails if the count does not reach that point.
+const FALLBACK_ADVISORY: &str = "waybill:go-transitive-fallback-count > 0 detected.";
+
+#[test]
+fn s1723_the_fallback_advisory_reads_the_count_from_the_set() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("waybill-fixture-root");
+    go_tree(&root);
+    let run = scan(&root, &[], &[("PATH", NO_TOOLS_PATH), ("RUST_LOG", "info")], false);
+    assert_eq!(run.stderr.matches(FALLBACK_ADVISORY).count(), 1, "{}", run.stderr);
 }
 
 #[test]

@@ -60,7 +60,7 @@ Module paths are indicative; each declaration sits beside its value's type. The 
 ## Catalog (`docs/reference/sbom-format-mapping.md`, `parity/catalog.rs`, `parity/extractors/mod.rs`)
 
 - **`Scope`** (new enum, `parity::catalog`): `Component`, `Document`, `Relationship`. It parses from the catalog's last column: `component`, `document`, `relationship`.
-- **`CatalogRow`** gains `scope: Scope`. A row without a valid scope fails parsing.
+- **`CatalogRow`** gains `scope: Option<Scope>`. *(Changed at implementation:* `sbom parity-check` parses the catalog at runtime, so a missing or unknown scope parses as `None` rather than panicking. A unit test fails when any row has none, so the gate still fails closed.)
 - **`ParityExtractor`** gains `scope: Scope`.
 
 **Invariants:**

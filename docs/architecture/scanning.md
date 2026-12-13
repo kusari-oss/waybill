@@ -337,17 +337,41 @@ Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`,
 - **An undeclared fact** costs the cataloger its whole output (one warning), as a recoverable error does, and is recorded in C255 with the reason `undeclared-fact`. A test fails if a built-in declaration is missing from the list.
 - **Where a fact goes:** to `read_all`'s result. `read_all` takes each built-in fact by its declaration and resolves it by its combining rule.
 - **To the emitters (spec 1722, #1834):** a fact that reaches a document is also declared as a `DocumentFact<T>` beside its type (`scan_fs/catalog/facts.rs`). That declaration holds:
-  - **its rows:** keys and JSON values, one declaration for all three formats. SPDX 2.3 and 3 write a value as it is; CycloneDX writes a string as itself and anything else in compact form.
-  - **its rule across archive members:** `ParentOnly` (the member's dropped and counted in `summaries_not_merged`), `Sum` (`None` keeps the parent's and counts), or `Union`.
+  - **its keys (spec 1723):** every key its rows can use. `rows` checks each row against them (a debug assertion), and a unit test checks each against the catalog: it must have a row there with scope `document`.
+  - **its rows:** keys and JSON values, one declaration for all three formats. SPDX 2.3 and 3 write a value as it is; CycloneDX writes a string as itself and anything else in compact form. An emitter that writes one fact's rows at more than one place selects them by key (`rows_keyed`, spec 1723: cache warming's C119 and C118).
+  - **its rule across archive members:** `ParentOnly` (the member's dropped and counted in `summaries_not_merged`), `Sum` (`None` keeps the parent's and counts), `Union`, or `Drop` (the member's dropped and not counted, spec 1723: the os-release fields, which a scan reads at its root only).
+  - **its `rebase` (spec 1723),** for a value holding paths an archive member could produce: it moves a member's paths under the archive's mount before the rule applies (the Go toolchains).
 
-  `read_all` inserts the value into one `DocumentFacts` set, which travels on `DbScanResult`, `ScanResult`, both command states and `ScanArtifacts` to the emitters, in place of a field per fact. Each emitter writes a fact's rows where they were written before, so documents are unchanged. The archive merge combines a member's set by each fact's rule. A pass can edit a fact before emission (`pass:project-discovery` amends C200). Adding a row from a reader is therefore:
+  `read_all` inserts the value into one `DocumentFacts` set, which travels on `DbScanResult`, `ScanResult`, both command states and `ScanArtifacts` to the emitters, in place of a field per fact. Each emitter writes a fact's rows where they were written before, so documents are unchanged. The archive merge combines a member's set by each fact's rule. A pass can insert, edit or remove a fact before emission, through the set it carries:
+  - `pass:project-discovery` amends C200;
+  - `pass:go-mod-why` inserts its status;
+  - the owner-edge pass edits C246, and the pairing pass edits C237;
+  - `pass:scan-target-coord` removes the Maven coordinate.
+
+  Adding a row from a reader is therefore:
   - a channel fact (if the reader does not return one already);
-  - a `DocumentFact` with its rows and rule;
-  - one insert in `read_all`;
+  - a `DocumentFact` with its keys, rows and rule, listed in `DECLARED_DOCUMENT_FACTS`;
+  - a catalog row for each key, with scope `document`;
+  - one insert in `read_all`, or in the pass that produces it;
   - one rows call per format.
 
-  No struct field and no merge rule. The contract is `specs/1722-document-facts-to-emitters/contracts/document-facts.md`.
-- **What travels this way:** C222, C229, the Gradle, Haskell and Pants summaries, cargo's divergences (which have no row: the scan command builds `waybill:purl-collisions-detected` from them), and the reader root anchors (spec 1530), which were a thread-local cell. The anchors' five readers take them as a value: each format's dependency anchoring, graph completeness, and the orphan classifier. Ten more reader-origin fields (Helm's mode, the Go signals, the CMake coverages, `go_mod_why`, the os-release fields, the Go toolchains) still have per-field paths, as do facts computed by passes that are not catalogers.
+  No struct field and no merge rule. A test fails if the declaration is not listed, or if a key has no document-scope catalog row. The contracts are `specs/1722-document-facts-to-emitters/contracts/document-facts.md` and `specs/1723-declared-document-rows/contracts/document-facts.md`.
+- **What travels this way:** every reader-origin document fact (19).
+  - **Spec 1722's seven:**
+    - C222 and C229;
+    - the Gradle, Haskell and Pants summaries;
+    - cargo's divergences, which have no row: the scan command builds `waybill:purl-collisions-detected` from them;
+    - the reader root anchors (spec 1530), which were a thread-local cell. Their five readers take them as a value: each format's dependency anchoring, graph completeness, and the orphan classifier.
+  - **Spec 1723's twelve:**
+    - the CMake fetch, build-tree and find coverages (C231, C246, C237);
+    - `go mod why`'s status (C195, C196);
+    - the Go transitive coverage (C110, C111), fallback count (C117), cache warming (C119, C118), workspace mode (C112) and toolchains (C136);
+    - the os-release fields (C22);
+    - Helm's mode (C123);
+    - the Maven scan-target coordinate, which has no row: root selection and the orphan classifier read it.
+
+  Facts computed by passes that are not catalogers (graph completeness, compositions, C225, C228) still have per-field paths.
+- **The catalog's scope (spec 1723):** each row of `docs/reference/sbom-format-mapping.md` states in its last column whether its value lives on a component, the document or an edge, and its parity extractor declares the same (`ParityExtractor.scope`). Tests check the two agree, and that each extractor of a `waybill:` property reads it only at that scope.
 - **An internal fact (spec 1693)** is declared with `to_json: None`. It is working state another cataloger or a later phase of the scan reads (the submodule directories, the install records, cmake's fetch accounting). It is never serialised, and one that nobody takes is dropped, so it cannot reach a document. Use it for anything holding an absolute path.
 
 **Inputs between catalogers (spec 1693).** A cataloger that needs another's result declares it: `fn inputs(&self) -> &'static [InputDecl]`, each a producer's identifier and a fact's identifier. At `finalize` it reads `ctx.inputs.get(&DECL)`, which is one of three states:

@@ -119,7 +119,7 @@ One fact per field keeps `summaries_not_merged` counting exactly as today: one p
   - H1 (nested component representation) is read at implementation.
 
 **Decision:**
-- **The catalog column.** Every table holding catalog rows gains a last column, `Scope`: `component`, `document` or `relationship`. It is last so the parser's positions for id, label and the three locations do not move. `CatalogRow` gains `scope: Scope`, and parsing fails on a missing or unknown scope (SC-004: every row has exactly one).
+- **The catalog column.** Every table holding catalog rows gains a last column, `Scope`: `component`, `document` or `relationship`. It is last so the parser's positions for id, label and the three locations do not move. `CatalogRow` gains `scope: Scope`, and parsing fails on a missing or unknown scope (SC-004: every row has exactly one). *(Changed at implementation:* `scope: Option<Scope>`, with a unit test requiring every row to have one, because `sbom parity-check` parses the catalog at runtime and must not panic.)
 - **The registry field.** `ParityExtractor` gains `scope: Scope`:
   - for macro rows, the macro's argument;
   - for the rest, from their section or by reading the extractor.

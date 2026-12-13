@@ -81,4 +81,4 @@ Every planned value is present, in all three formats:
 | without the member | 1 | 1 | 2 |
 | with the member | 2 | 2 | 2 |
 
-**Consequence.** This predates spec 1723, and moving the fact keeps it (a `Sum`). The `archive-members` case therefore holds no build tree. It is to be filed as an issue (T028).
+**Consequence.** This predates spec 1723, and moving the fact keeps it (a `Sum`). The `archive-members` case therefore holds no build tree. Filed as #1979, with the C237 finding above.
