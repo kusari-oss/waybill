@@ -339,21 +339,28 @@ fn refusal(place: &Result<Place, String>, key: &str, catalog: &[CatalogKey]) -> 
     })
 }
 
+/// A regression test that fails writes what it got beside its golden as
+/// `<name>.actual.json`, which `.gitignore` keeps out of the repository.
+const UNCOMMITTED_SUFFIX: &str = ".actual.json";
+
 fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir).unwrap() {
         let p = e.unwrap().path();
         if p.is_dir() {
             json_files(&p, out);
-        } else if p.extension().is_some_and(|x| x == "json") {
+        } else if p.extension().is_some_and(|x| x == "json")
+            && !p.file_name().is_some_and(|n| n.to_string_lossy().ends_with(UNCOMMITTED_SUFFIX))
+        {
             out.push(p);
         }
     }
 }
 
-/// Every committed SBOM is checked. They are selected by shape, which leaves
-/// out lockfiles, manifests, schemas and closure JSON; no SBOM-shaped input
-/// document carries a key waybill does not write (research, T001 amendment),
-/// so none is excluded.
+/// Every committed SBOM is checked: 1,131 at the base. They are selected by
+/// shape, which leaves out lockfiles, manifests, schemas and closure JSON; no
+/// SBOM-shaped input document carries a key waybill does not write (research,
+/// T001 amendment), so none is excluded. A failed regression test's output is
+/// not committed, and is skipped.
 #[test]
 fn s1955_every_emitted_key_is_catalogued_at_its_scope() {
     let catalog = catalog();
