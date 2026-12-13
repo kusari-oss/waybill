@@ -44,11 +44,11 @@ pub(crate) enum RecordKind {
 
 impl RecordKind {
     /// C55 `waybill:source-mechanism` value.
-    pub(crate) fn source_mechanism(self) -> &'static str {
+    pub(crate) fn source_mechanism(self) -> waybill_common::types::vocab::SourceMechanism {
         match self {
-            Self::PkgConfig => "pkg-config",
-            Self::CmakeVersion => "cmake-package-version",
-            Self::CmakeConfig => "cmake-package-config",
+            Self::PkgConfig => waybill_common::types::vocab::SourceMechanism::PkgConfig,
+            Self::CmakeVersion => waybill_common::types::vocab::SourceMechanism::CmakePackageVersion,
+            Self::CmakeConfig => waybill_common::types::vocab::SourceMechanism::CmakePackageConfig,
         }
     }
 }

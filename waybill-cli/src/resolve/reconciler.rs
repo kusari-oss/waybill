@@ -297,10 +297,10 @@ pub fn reconcile_design_source_tiers(
 /// else.
 fn is_versionless_github_fetch(c: &ResolvedComponent) -> bool {
     c.purl.ecosystem() == "github"
-        && c.extra_annotations
-            .get("waybill:source-mechanism")
-            .and_then(|v| v.as_str())
-            .is_some_and(|m| matches!(m, "cmake-fetchcontent-git" | "cmake-fetchcontent-url" | "cmake-externalproject"))
+        && matches!(
+            waybill_common::types::vocab::source_mechanism(&c.extra_annotations),
+            Some(waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl | waybill_common::types::vocab::SourceMechanism::CmakeExternalproject)
+        )
 }
 
 /// Composite match key: ecosystem + canonical name + source-manifest
@@ -455,7 +455,7 @@ mod tests {
     fn a_versionless_github_cmake_fetch_is_never_absorbed() {
         let fetch = |purl: &str, version: &str, tier: &str| {
             let mut c = mk_component("waybill-fixture-dep", version, purl, Some(tier), Some("CMakeLists.txt"), None);
-            c.extra_annotations.insert("waybill:source-mechanism".to_string(), serde_json::json!("cmake-fetchcontent-git"));
+            waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit);
             c
         };
         let mut rels = Vec::new();

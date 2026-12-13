@@ -28,7 +28,7 @@ use gitlinks::{GitError, Gitlink};
 use gitmodules::SubmoduleDeclaration;
 
 /// C55 value for every component this reader emits.
-pub(crate) const SOURCE_MECHANISM: &str = "git-submodule";
+pub(crate) const SOURCE_MECHANISM: waybill_common::types::vocab::SourceMechanism = waybill_common::types::vocab::SourceMechanism::GitSubmodule;
 /// C222 (spec 1530 FR-011).
 pub(crate) const ANN_GIT_SUBMODULE_COVERAGE: &str = "waybill:git-submodule-coverage";
 
@@ -451,7 +451,7 @@ fn finalize(
 
 fn entry(id: &identity::Identity, commit: &str, source_path: &Path, build_reference: &'static str) -> PackageDbEntry {
     let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-    extra_annotations.insert("waybill:source-mechanism".to_string(), serde_json::json!(SOURCE_MECHANISM));
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, SOURCE_MECHANISM);
     extra_annotations.insert("waybill:build-reference".to_string(), serde_json::json!(build_reference));
     PackageDbEntry {
         extra_source_paths: Vec::new(),

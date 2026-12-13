@@ -4,7 +4,7 @@ Measured at `7481bc27`. Counts from `grep` are labelled approximate. The exact l
 
 ## R1. How the sites are found
 
-**Decision:** grep only for the counts recorded in `measurements/inventory.md`. When a field's type changes, the compiler lists every place that sets or reads it.
+**Decision:** grep only for the counts recorded in `measurements/inventory.md`. When a field's type changes, the compiler lists every place that sets or reads it. *(Corrected at implementation: true for the seven fields, not for the source mechanism. It lives in an open map, so any string compiles. Its writes were found by reading every use of the key, and a guard test now holds them to the setter: R5.)*
 
 **Rationale:** each field appears on 120–150 lines, most of them `field: None` in struct literals, which need no change. A hand-written probe that tells the real sites from the rest is the kind of script that has produced false findings before. The compiler's error list is exact and complete.
 
@@ -69,6 +69,8 @@ The enum records the group (`EvidenceKind::is_binary`), replacing `BINARY_EVIDEN
 - **Reading it:** passes that branch on it call `source_mechanism(&map) -> Option<SourceMechanism>` and match on the result.
 - **Copying it:** `waybill:also-detected-via` copies the raw string, unchanged. That is a transfer, not a branch, and its tests use synthetic values.
 - **The boundary:** `extra_annotations` gains `#[serde(deserialize_with = …)]`. That deserialises the map as before, then requires the one key's value, if present, to be a string in the vocabulary. Every other key passes untouched, so custom keys survive (FR-011).
+
+*(Corrected at implementation: the mechanism is not the C/C++ readers' alone. 33 values are produced across most readers, 15 of them missing from C55, and 5 of C55's are produced by nothing; `inventory.md` lists them. Since the compiler cannot see map inserts, `scan_fs/source_mechanism_guard.rs` fails when production code writes the key other than through `set_source_mechanism`.)*
 
 **The inventory (implementation step 1):**
 - **C55's prose holds 24 backticked tokens.** At least two of them, `dataset` (C160) and `not-declared` (C197), are other rows' values quoted in the prose.

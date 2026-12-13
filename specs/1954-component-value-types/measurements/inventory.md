@@ -49,3 +49,27 @@ All counts are `grep` over `waybill-cli/src` and `waybill-common/src`, and are *
 - `BinaryScan.binary_class` (`binary/entry.rs`), `&'static str` before: its comparisons in `binary/scan.rs` (19) and `binary/mod.rs` (3) are matches or equality on `BinaryClass`.
 - `static_lib::CLASS` and `entry::ARCHIVE_CLASS` are `BinaryClass` constants.
 - The Go reader's diagnostic takes `BuildinfoStatus`; its log lines keep their text, through `as_str()`.
+
+## The source mechanism's vocabulary (T012)
+
+**Produced, 33 values,** found by reading every write of the key (research R5 as corrected):
+
+| Group | Values |
+|---|---|
+| CMake and C/C++ | `bazel-http-archive`, `cmake-fetchcontent`, `cmake-fetchcontent-git`, `cmake-fetchcontent-url`, `cmake-externalproject`, `cmake-file-download`, `cmake-find-package`, `cmake-package-config`, `cmake-package-version`, `cmake-pkg-check-modules`, `cmake-project`, `cmake-vendored`, `conan-recipe`, `git-submodule`, `pkg-config`, `therock-manifest`, `therock-sysdeps`, `vcpkg-manifest` |
+| Other readers | `bitbake-recipe`, `dotnet-assembly-metadata`, `dotnet-deps-json`, `helm-chart-lock`, `helm-chart-yaml`, `helm-charts-tgz`, `helm-template-image-ref`, `ipk-file`, `ipk-file-archive-extraction`, `ipk-file-filename-fallback`, `maven-jar-nested`, `opkg-installed`, `pip-requirements-txt`, `yocto-image-manifest`, `yocto-layer-root` |
+
+**What C55 listed and did not:**
+- **15 produced values were not in C55:** `cmake-fetchcontent` and every value in the second row.
+- **5 C55 values are produced nowhere:** `cpm-cmake`, `zephyr-west`, `idf-component`, `idf-component-local`, `vcpkg-classic`. They are dropped, as `rpmdb-bdb` was (research R6); no document carries them.
+- **2 tokens in C55's prose are other rows' values:** `dataset` (C160) and `not-declared` (C197).
+
+**Writes:**
+- 25 literal inserts became `set_source_mechanism`.
+- The variable-valued builders take the type: CMake's `build_cmake_entry`, ipk's `build_entry_from_control`, Helm's tuple, the installed-library `RecordKind::source_mechanism`, and the TheRock, git-submodule and CMake-project constants.
+
+**Reads that branch** go through `source_mechanism()` and match: the reconciler, the CMake fetch, link and search passes, library identity, the Maven nested-JAR checks, the CMake compile-edge candidates and vendored fold, CMake fetches, Yocto recipes, test scope and the TheRock join.
+
+**Copies** keep the text: `waybill:also-detected-via` (C56) and the CMake observer. They spell the key `SourceMechanism::KEY`.
+
+**The guard:** `scan_fs/source_mechanism_guard.rs` fails when production code writes the key other than through the setter: the key as a literal, or the key constant made into an owned `String`. A control case shows that it finds a raw write.

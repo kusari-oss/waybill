@@ -324,10 +324,13 @@ vocabulary! {
     /// Which reader and rule produced a component (C55). On the wire it is an
     /// annotation, not a field; see [`set_source_mechanism`].
     SourceMechanism = "waybill:source-mechanism" {
+        // CMake and the C/C++ readers.
         BazelHttpArchive => "bazel-http-archive",
-        CmakeExternalproject => "cmake-externalproject",
+        /// A FetchContent population a build tree records (spec 1653).
+        CmakeFetchcontent => "cmake-fetchcontent",
         CmakeFetchcontentGit => "cmake-fetchcontent-git",
         CmakeFetchcontentUrl => "cmake-fetchcontent-url",
+        CmakeExternalproject => "cmake-externalproject",
         CmakeFileDownload => "cmake-file-download",
         CmakeFindPackage => "cmake-find-package",
         CmakePackageConfig => "cmake-package-config",
@@ -336,17 +339,27 @@ vocabulary! {
         CmakeProject => "cmake-project",
         CmakeVendored => "cmake-vendored",
         ConanRecipe => "conan-recipe",
-        CpmCmake => "cpm-cmake",
         GitSubmodule => "git-submodule",
-        IdfComponent => "idf-component",
-        IdfComponentLocal => "idf-component-local",
-        MavenJarNested => "maven-jar-nested",
         PkgConfig => "pkg-config",
         TherockManifest => "therock-manifest",
         TherockSysdeps => "therock-sysdeps",
-        VcpkgClassic => "vcpkg-classic",
         VcpkgManifest => "vcpkg-manifest",
-        ZephyrWest => "zephyr-west",
+        // Other readers.
+        BitbakeRecipe => "bitbake-recipe",
+        DotnetAssemblyMetadata => "dotnet-assembly-metadata",
+        DotnetDepsJson => "dotnet-deps-json",
+        HelmChartLock => "helm-chart-lock",
+        HelmChartYaml => "helm-chart-yaml",
+        HelmChartsTgz => "helm-charts-tgz",
+        HelmTemplateImageRef => "helm-template-image-ref",
+        IpkFile => "ipk-file",
+        IpkFileArchiveExtraction => "ipk-file-archive-extraction",
+        IpkFileFilenameFallback => "ipk-file-filename-fallback",
+        MavenJarNested => "maven-jar-nested",
+        OpkgInstalled => "opkg-installed",
+        PipRequirementsTxt => "pip-requirements-txt",
+        YoctoImageManifest => "yocto-image-manifest",
+        YoctoLayerRoot => "yocto-layer-root",
     }
 }
 

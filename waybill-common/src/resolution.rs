@@ -242,7 +242,15 @@ pub struct ResolvedComponent {
     /// (024 Mach-O LC_UUID, 025 Go VCS, 026 version strings, 027
     /// layer attribution) populate the same bag without per-field
     /// schema migration. `BTreeMap` for deterministic emission order.
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    ///
+    /// Spec 1954: open to any key and value, except that a
+    /// `waybill:source-mechanism` value must be one of `SourceMechanism`'s;
+    /// deserialising refuses any other (`vocab::deserialize_annotations`).
+    #[serde(
+        default,
+        skip_serializing_if = "std::collections::BTreeMap::is_empty",
+        deserialize_with = "crate::types::vocab::deserialize_annotations"
+    )]
     pub extra_annotations: std::collections::BTreeMap<String, serde_json::Value>,
     /// Milestone 104 — role classification for binary-reader-discovered
     /// components. `Some(role)` when this component came from
@@ -1310,6 +1318,23 @@ mod s1954_boundary_tests {
                 .unwrap_err()
                 .to_string();
             assert!(err.contains(key) && err.contains("waybill-fixture-unknown"), "{field}: {err}");
+        }
+    }
+
+    /// Every typed field is in the table above (tasks T005, T013).
+    #[test]
+    fn s1954_every_typed_field_is_refused() {
+        assert_eq!(REFUSED.len(), 7, "{REFUSED:?}");
+    }
+
+    /// The source mechanism is checked inside the open annotation map: an
+    /// unknown value, and a value that is not a string, are both refused.
+    #[test]
+    fn s1954_an_unknown_source_mechanism_is_refused() {
+        for value in [serde_json::json!("waybill-fixture-unknown"), serde_json::json!(["pkg-config"])] {
+            let v = with("extra_annotations", serde_json::json!({"waybill:source-mechanism": value}));
+            let err = serde_json::from_value::<ResolvedComponent>(v).unwrap_err().to_string();
+            assert!(err.contains("waybill:source-mechanism"), "{err}");
         }
     }
 

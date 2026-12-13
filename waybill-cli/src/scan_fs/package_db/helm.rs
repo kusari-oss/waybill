@@ -999,10 +999,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
             } => {
                 if let Ok(purl) = Purl::new(&format!("pkg:helm/local/{name}@{version}")) {
                     let mut extra: BTreeMap<String, serde_json::Value> = Default::default();
-                    extra.insert(
-                        "waybill:source-mechanism".to_string(),
-                        serde_json::Value::String("helm-chart-yaml".to_string()),
-                    );
+                    waybill_common::types::vocab::set_source_mechanism(&mut extra, waybill_common::types::vocab::SourceMechanism::HelmChartYaml);
                     out.push(build_helm_entry(
                         purl,
                         name,
@@ -1025,14 +1022,11 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                 if let Some(purl) = build_helm_purl(&name, &version, repo_opt) {
                     let mut extra: BTreeMap<String, serde_json::Value> = Default::default();
                     let (evidence_kind, mechanism) = match source_kind {
-                        ChartDepSource::ChartYaml => (waybill_common::types::vocab::EvidenceKind::HelmChartYaml, "helm-chart-yaml"),
-                        ChartDepSource::ChartLock => (waybill_common::types::vocab::EvidenceKind::HelmChartLock, "helm-chart-lock"),
-                        ChartDepSource::ChartsTarball => (waybill_common::types::vocab::EvidenceKind::HelmChartYaml, "helm-charts-tgz"),
+                        ChartDepSource::ChartYaml => (waybill_common::types::vocab::EvidenceKind::HelmChartYaml, waybill_common::types::vocab::SourceMechanism::HelmChartYaml),
+                        ChartDepSource::ChartLock => (waybill_common::types::vocab::EvidenceKind::HelmChartLock, waybill_common::types::vocab::SourceMechanism::HelmChartLock),
+                        ChartDepSource::ChartsTarball => (waybill_common::types::vocab::EvidenceKind::HelmChartYaml, waybill_common::types::vocab::SourceMechanism::HelmChartsTgz),
                     };
-                    extra.insert(
-                        "waybill:source-mechanism".to_string(),
-                        serde_json::Value::String(mechanism.to_string()),
-                    );
+                    waybill_common::types::vocab::set_source_mechanism(&mut extra, mechanism);
                     if matches!(source_kind, ChartDepSource::ChartLock) {
                         extra.insert(
                             "waybill:helm-lock-authoritative".to_string(),
@@ -1073,10 +1067,7 @@ fn image_ref_to_purl_and_annotations(
     image_ref: &ImageRef,
 ) -> (Option<Purl>, BTreeMap<String, serde_json::Value>) {
     let mut extra: BTreeMap<String, serde_json::Value> = Default::default();
-    extra.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("helm-template-image-ref".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra, waybill_common::types::vocab::SourceMechanism::HelmTemplateImageRef);
     let purl_str = match &image_ref.kind {
         ImageRefKind::Digested { image, digest } => {
             format!("pkg:oci/{image}@{digest}")

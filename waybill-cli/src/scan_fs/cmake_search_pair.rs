@@ -35,7 +35,6 @@ use super::package_db::git_submodule::SubmoduleDirs;
 
 type Annotations = BTreeMap<String, serde_json::Value>;
 
-const MECHANISM: &str = "waybill:source-mechanism";
 const ANN_BUILD_REFERENCE: &str = "waybill:build-reference";
 const ANN_OPTIONAL_DERIVATION: &str = "waybill:optional-derivation";
 const DERIVATION_CMAKE_CONDITIONAL: &str = "cmake-conditional";
@@ -120,12 +119,12 @@ pub(crate) fn enclose_projects(
     out
 }
 
-fn mechanism(c: &ResolvedComponent) -> Option<&str> {
-    c.extra_annotations.get(MECHANISM).and_then(|v| v.as_str())
+fn mechanism(c: &ResolvedComponent) -> Option<waybill_common::types::vocab::SourceMechanism> {
+    waybill_common::types::vocab::source_mechanism(&c.extra_annotations)
 }
 
 fn is_search(c: &ResolvedComponent) -> bool {
-    matches!(mechanism(c), Some("cmake-find-package" | "cmake-pkg-check-modules"))
+    matches!(mechanism(c), Some(waybill_common::types::vocab::SourceMechanism::CmakeFindPackage | waybill_common::types::vocab::SourceMechanism::CmakePkgCheckModules))
 }
 
 fn test_derivation_of(c: &ResolvedComponent) -> Option<String> {
@@ -178,7 +177,7 @@ pub(crate) fn pair(
     for c in components.iter() {
         // Spec 1710 (research R5): a versionless package answers a search
         // as a record does.
-        if matches!(mechanism(c), Some("cmake-package-version" | "pkg-config" | "cmake-package-config")) {
+        if matches!(mechanism(c), Some(waybill_common::types::vocab::SourceMechanism::CmakePackageVersion | waybill_common::types::vocab::SourceMechanism::PkgConfig | waybill_common::types::vocab::SourceMechanism::CmakePackageConfig)) {
             records.entry(c.name.to_lowercase()).or_default().push(c.purl.as_str().to_string());
         }
     }
@@ -230,7 +229,7 @@ pub(crate) fn pair(
 
     // R10: C57 sees every searched name.
     for c in components.iter_mut() {
-        if mechanism(c) != Some("git-submodule") {
+        if mechanism(c) != Some(waybill_common::types::vocab::SourceMechanism::GitSubmodule) {
             continue;
         }
         let used = submodule_dirs

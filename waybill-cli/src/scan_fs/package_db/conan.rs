@@ -397,10 +397,7 @@ fn parse_dep_token(
             // the full rationale + enum docs.
             let mut a: std::collections::BTreeMap<String, serde_json::Value> =
                 Default::default();
-            a.insert(
-                "waybill:source-mechanism".to_string(),
-                serde_json::json!("conan-recipe"),
-            );
+            waybill_common::types::vocab::set_source_mechanism(&mut a, waybill_common::types::vocab::SourceMechanism::ConanRecipe);
             a
         },
         binary_role: None,

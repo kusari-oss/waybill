@@ -1174,10 +1174,7 @@ impl AssemblyAccumulator {
                 continue;
             };
             let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-            extra_annotations.insert(
-                "waybill:source-mechanism".to_string(),
-                serde_json::Value::String("dotnet-assembly-metadata".to_string()),
-            );
+            waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetAssemblyMetadata);
             // Always-emit the 4-tuple AssemblyVersion per FR-010.
             extra_annotations.insert(
                 "waybill:assembly-version-runtime".to_string(),

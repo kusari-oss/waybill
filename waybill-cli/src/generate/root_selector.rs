@@ -2037,7 +2037,7 @@ mod tests {
 
     fn make_cmake_project(purl: &str, lists: &str, at_root: bool, scope: Option<LifecycleScope>) -> ResolvedComponent {
         let mut c = make_main_module(purl, lists, at_root);
-        c.extra_annotations.insert("waybill:source-mechanism".to_string(), serde_json::json!("cmake-project"));
+        waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, waybill_common::types::vocab::SourceMechanism::CmakeProject);
         c.lifecycle_scope = scope;
         c
     }

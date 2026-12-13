@@ -28,9 +28,9 @@ use crate::scan_fs::catalog::facts::{FactDecl, Rule};
 use crate::scan_fs::walk_registry::{globset_from_patterns, ReaderId, ReaderRegistration, SharedWalkerContext};
 
 /// C55 value of a component this reader emits.
-pub(crate) const SOURCE_MECHANISM: &str = "therock-manifest";
+pub(crate) const SOURCE_MECHANISM: waybill_common::types::vocab::SourceMechanism = waybill_common::types::vocab::SourceMechanism::TherockManifest;
 /// C55 value of an upstream library named for a renamed system library.
-pub(crate) const SYSDEPS_MECHANISM: &str = "therock-sysdeps";
+pub(crate) const SYSDEPS_MECHANISM: waybill_common::types::vocab::SourceMechanism = waybill_common::types::vocab::SourceMechanism::TherockSysdeps;
 /// A submodule's path in TheRock's tree and the patches TheRock applies.
 pub(crate) const ANN_SUBMODULE: &str = "waybill:therock-submodule";
 /// The ROCm release a TheRock build belongs to, on TheRock's component.
@@ -192,7 +192,7 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
         };
         paths.insert(s.submodule_path.trim_matches('/').to_string());
         let mut ann = BTreeMap::new();
-        ann.insert("waybill:source-mechanism".to_string(), serde_json::json!(SOURCE_MECHANISM));
+        waybill_common::types::vocab::set_source_mechanism(&mut ann, SOURCE_MECHANISM);
         ann.insert(
             ANN_SUBMODULE.to_string(),
             serde_json::json!({ "name": s.submodule_name, "path": s.submodule_path, "patches": s.patches, "url": id.url }),
@@ -210,7 +210,7 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
         return;
     };
     let mut ann = BTreeMap::new();
-    ann.insert("waybill:source-mechanism".to_string(), serde_json::json!(SOURCE_MECHANISM));
+    waybill_common::types::vocab::set_source_mechanism(&mut ann, SOURCE_MECHANISM);
     ann.insert(
         ANN_RELEASE.to_string(),
         serde_json::json!({
@@ -237,7 +237,7 @@ fn read_manifest(path: &Path, root: &Path, entries: &mut Vec<PackageDbEntry>, pa
         return;
     };
     let mut ann = BTreeMap::new();
-    ann.insert("waybill:source-mechanism".to_string(), serde_json::json!(SOURCE_MECHANISM));
+    waybill_common::types::vocab::set_source_mechanism(&mut ann, SOURCE_MECHANISM);
     ann.insert("waybill:component-role".to_string(), serde_json::json!("main-module"));
     ann.insert(RELEASE_ROOT_KEY.to_string(), serde_json::json!(true));
     ann.insert(

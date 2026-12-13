@@ -88,7 +88,7 @@ fn census_binary_merge(site: &str, best: &ResolvedComponent, other: &ResolvedCom
         serde_json::json!({
             "confidence": c.evidence.confidence,
             "evidence_kind": c.evidence_kind,
-            "mechanism": c.extra_annotations.get("waybill:source-mechanism"),
+            "mechanism": c.extra_annotations.get(waybill_common::types::vocab::SourceMechanism::KEY),
             "technique": c.evidence.technique.kebab_name(),
         })
     };

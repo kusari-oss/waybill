@@ -24,12 +24,11 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 use crate::scan_fs::binary::version_strings::CuratedLibrary;
 use crate::scan_fs::package_db::PackageDbEntry;
 
-const SOURCE_MECHANISM: &str = "waybill:source-mechanism";
 /// The mechanisms the installed-library reader emits (spec 1531).
 // Spec 1710 (research R5): not `cmake-package-config`; reconciliation
 // renames a library to a record's `name@version`, and a versionless package
 // has no version.
-const RECORD_MECHANISMS: [&str; 2] = ["pkg-config", "cmake-package-version"];
+const RECORD_MECHANISMS: [waybill_common::types::vocab::SourceMechanism; 2] = [waybill_common::types::vocab::SourceMechanism::PkgConfig, waybill_common::types::vocab::SourceMechanism::CmakePackageVersion];
 const CURATED_EVIDENCE: waybill_common::types::vocab::EvidenceKind = waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString;
 
 /// The verdict for one file a curated match was read from.
@@ -58,11 +57,10 @@ pub(crate) fn versions_agree(curated: &str, record: &str) -> bool {
     curated == record || record.strip_prefix(curated).is_some_and(|rest| rest.starts_with('.'))
 }
 
-fn record_mechanism(e: &PackageDbEntry) -> Option<&str> {
-    e.extra_annotations
-        .get(SOURCE_MECHANISM)
-        .and_then(|v| v.as_str())
-        .filter(|m| RECORD_MECHANISMS.contains(m))
+/// The record's mechanism as text: it is part of a sort key below, which
+/// orders by the text.
+fn record_mechanism(e: &PackageDbEntry) -> Option<&'static str> {
+    waybill_common::types::vocab::source_mechanism(&e.extra_annotations).filter(|m| RECORD_MECHANISMS.contains(m)).map(waybill_common::types::vocab::SourceMechanism::as_str)
 }
 
 /// One file claimed by a curated entry and at least one record with a
@@ -357,7 +355,7 @@ mod tests {
 
     fn record(mechanism: &str, name: &str, version: &str, files: &[&str]) -> PackageDbEntry {
         let mut e = entry(&format!("pkg:generic/{name}@{version}"), name, version, &format!("/t/{name}.pc"));
-        e.extra_annotations.insert(SOURCE_MECHANISM.into(), serde_json::json!(mechanism));
+        e.extra_annotations.insert(waybill_common::types::vocab::SourceMechanism::KEY.into(), serde_json::json!(mechanism));
         e.extra_source_paths = files.iter().map(|f| f.to_string()).collect();
         e
     }

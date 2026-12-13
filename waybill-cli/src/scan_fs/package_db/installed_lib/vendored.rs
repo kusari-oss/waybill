@@ -55,7 +55,7 @@ pub(crate) struct VendoredCoverage {
 fn records_by_name(entries: &[PackageDbEntry]) -> BTreeMap<String, BTreeSet<String>> {
     let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for e in entries.iter().filter(|e| e.binary_class.is_none() && e.parent_purl.is_none() && !e.version.is_empty()) {
-        let m = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str());
+        let m = waybill_common::types::vocab::source_mechanism(&e.extra_annotations);
         if m == Some(RecordKind::PkgConfig.source_mechanism()) || m == Some(RecordKind::CmakeVersion.source_mechanism()) {
             out.entry(e.name.to_ascii_lowercase()).or_default().insert(e.purl.as_str().to_string());
         }

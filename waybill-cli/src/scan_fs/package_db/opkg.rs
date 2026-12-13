@@ -256,10 +256,7 @@ fn build_entry(
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("opkg-installed".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::OpkgInstalled);
     if version_missing {
         extra_annotations.insert(
             "waybill:version-status".to_string(),

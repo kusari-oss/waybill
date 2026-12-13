@@ -158,10 +158,7 @@ pub fn read(
     let recipe_keys: std::collections::BTreeSet<(String, String)> = out
         .iter()
         .filter(|e| {
-            e.extra_annotations
-                .get("waybill:source-mechanism")
-                .and_then(|v| v.as_str())
-                == Some("bitbake-recipe")
+            waybill_common::types::vocab::source_mechanism(&e.extra_annotations) == Some(waybill_common::types::vocab::SourceMechanism::BitbakeRecipe)
         })
         .map(|e| {
             // Use the recipe-identity name if FR-002a's host-typed
@@ -185,11 +182,8 @@ pub fn read(
         .collect();
     super::bbappend::finalize_orphans(&mut bbappend_idx, &recipe_keys);
     for entry in out.iter_mut() {
-        let role = entry
-            .extra_annotations
-            .get("waybill:source-mechanism")
-            .and_then(|v| v.as_str());
-        if role != Some("bitbake-recipe") {
+        let role = waybill_common::types::vocab::source_mechanism(&entry.extra_annotations);
+        if role != Some(waybill_common::types::vocab::SourceMechanism::BitbakeRecipe) {
             continue;
         }
         let name = entry
@@ -245,10 +239,7 @@ fn build_layer_root_entry(layer: &super::layer_conf::LayerConf) -> PackageDbEntr
         "waybill:component-role".to_string(),
         serde_json::Value::String("main-module".to_string()),
     );
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("yocto-layer-root".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::YoctoLayerRoot);
     // Milestone 236 (C151): yocto layer-root components always emit
     // design-tier (see sbom_tier below); tag with reason string.
     extra_annotations.insert(
@@ -362,20 +353,14 @@ fn resolve_recipe_depends(entries: &mut [PackageDbEntry]) {
     let recipe_names: std::collections::BTreeSet<String> = entries
         .iter()
         .filter(|e| {
-            e.extra_annotations
-                .get("waybill:source-mechanism")
-                .and_then(|v| v.as_str())
-                == Some("bitbake-recipe")
+            waybill_common::types::vocab::source_mechanism(&e.extra_annotations) == Some(waybill_common::types::vocab::SourceMechanism::BitbakeRecipe)
         })
         .map(|e| e.name.clone())
         .collect();
 
     for entry in entries.iter_mut() {
-        let role = entry
-            .extra_annotations
-            .get("waybill:source-mechanism")
-            .and_then(|v| v.as_str());
-        if role != Some("bitbake-recipe") {
+        let role = waybill_common::types::vocab::source_mechanism(&entry.extra_annotations);
+        if role != Some(waybill_common::types::vocab::SourceMechanism::BitbakeRecipe) {
             continue;
         }
         // Stage 3: the body-parsed DEPENDS list was stashed on
@@ -578,10 +563,7 @@ fn process_recipe(
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("bitbake-recipe".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::BitbakeRecipe);
     // Milestone 236 (C151): yocto recipe components always emit
     // design-tier (see sbom_tier below); tag with reason string.
     extra_annotations.insert(

@@ -16,7 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 pub(crate) const ANN_ALSO_DETECTED_VIA: &str = "waybill:also-detected-via";
-const ANN_SOURCE_MECHANISM: &str = "waybill:source-mechanism";
+// Spec 1954: C56 records other readers' mechanisms as text, copied as is.
+const ANN_SOURCE_MECHANISM: &str = waybill_common::types::vocab::SourceMechanism::KEY;
 
 type Annotations = BTreeMap<String, Value>;
 

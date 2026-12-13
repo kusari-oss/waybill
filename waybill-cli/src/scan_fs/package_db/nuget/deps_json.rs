@@ -206,10 +206,7 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             continue;
         };
         let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-        extra_annotations.insert(
-            "waybill:source-mechanism".to_string(),
-            serde_json::Value::String("dotnet-deps-json".to_string()),
-        );
+        waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetDepsJson);
         if let Some(rt_name) = runtime_target_name.as_ref() {
             extra_annotations.insert(
                 "waybill:dotnet-runtime-target".to_string(),

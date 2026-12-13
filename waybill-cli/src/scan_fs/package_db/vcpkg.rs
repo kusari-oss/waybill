@@ -296,10 +296,7 @@ fn build_entry(name: &str, version: &str, source_path: &str) -> Option<PackageDb
             // the full rationale + enum docs.
             let mut a: std::collections::BTreeMap<String, serde_json::Value> =
                 Default::default();
-            a.insert(
-                "waybill:source-mechanism".to_string(),
-                serde_json::json!("vcpkg-manifest"),
-            );
+            waybill_common::types::vocab::set_source_mechanism(&mut a, waybill_common::types::vocab::SourceMechanism::VcpkgManifest);
             a
         },
         binary_role: None,

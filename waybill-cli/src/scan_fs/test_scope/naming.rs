@@ -506,7 +506,7 @@ mod tests {
         let mut record = bin(&p("rec"), &["share/d/rec"], &[], &[]);
         record.binary_class = None;
         record.binary_role = None;
-        record.extra_annotations.insert("waybill:source-mechanism".into(), serde_json::json!("pkg-config"));
+        waybill_common::types::vocab::set_source_mechanism(&mut record.extra_annotations, waybill_common::types::vocab::SourceMechanism::PkgConfig);
         let mut truncated = bin(&p("tr"), &["share/d/tr"], &[], &[]);
         truncated.extra_annotations.insert(crate::scan_fs::file_tier::FILE_PATHS_TRUNCATED_KEY.into(), serde_json::json!(true));
         let owned = bin(&p("os"), &["share/d/os"], &[], &[]);

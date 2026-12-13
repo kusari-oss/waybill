@@ -2501,10 +2501,7 @@ fn extract_nested_meta<R: std::io::Read + std::io::Seek>(
             .unwrap_or_default();
         let mut annotations: std::collections::BTreeMap<String, serde_json::Value> =
             std::collections::BTreeMap::new();
-        annotations.insert(
-            "waybill:source-mechanism".to_string(),
-            serde_json::Value::String("maven-jar-nested".to_string()),
-        );
+        waybill_common::types::vocab::set_source_mechanism(&mut annotations, waybill_common::types::vocab::SourceMechanism::MavenJarNested);
         // Milestone 145 US3 (Option 2b): the nested-JAR URL notation
         // (`<outer>!<inner>!...`) lives under its OWN annotation key so
         // it doesn't collide with the field-derived

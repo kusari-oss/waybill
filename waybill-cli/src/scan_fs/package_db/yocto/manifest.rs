@@ -146,10 +146,7 @@ fn build_entry(name: &str, arch: &str, version: &str, source_path: &str) -> Opti
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("yocto-image-manifest".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::YoctoImageManifest);
     // Carry the image's logical name (manifest filename stem) as an
     // informational annotation so downstream consumers can group by
     // image variant (e.g., `core-image-minimal` vs `core-image-sato`).

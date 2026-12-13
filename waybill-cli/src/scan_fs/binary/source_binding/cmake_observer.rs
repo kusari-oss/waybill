@@ -99,7 +99,7 @@ fn is_cmake_fetchcontent(entry: &PackageDbEntry) -> bool {
 fn extract_source_mechanism(entry: &PackageDbEntry) -> Option<String> {
     entry
         .extra_annotations
-        .get("waybill:source-mechanism")
+        .get(waybill_common::types::vocab::SourceMechanism::KEY)
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
 }

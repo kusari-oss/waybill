@@ -52,11 +52,12 @@ pub(crate) struct LinkAttachment {
 }
 
 fn record_kind(c: &ResolvedComponent) -> Option<RecordKind> {
-    match c.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())? {
-        "cmake-package-version" => Some(RecordKind::CmakeVersion),
+    match waybill_common::types::vocab::source_mechanism(&c.extra_annotations)? {
+        waybill_common::types::vocab::SourceMechanism::CmakePackageVersion => Some(RecordKind::CmakeVersion),
         // Spec 1710 (research R5).
-        "cmake-package-config" => Some(RecordKind::CmakeConfig),
-        "pkg-config" => Some(RecordKind::PkgConfig),
+        waybill_common::types::vocab::SourceMechanism::CmakePackageConfig => Some(RecordKind::CmakeConfig),
+        waybill_common::types::vocab::SourceMechanism::PkgConfig => Some(RecordKind::PkgConfig),
+        // Intended default: no other mechanism is an installed record.
         _ => None,
     }
 }

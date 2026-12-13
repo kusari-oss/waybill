@@ -771,7 +771,7 @@ fn parse_ipk_file(
         &control_text,
         &data_file_list,
         distro_tag,
-        "ipk-file",
+        waybill_common::types::vocab::SourceMechanism::IpkFile,
         false, // legacy path: no arch-source property (SC-005 byte-identity)
     )
     .ok_or_else(|| {
@@ -834,7 +834,7 @@ fn parse_ipk_from_ar_members(
         &control_text,
         &data_file_list,
         distro_tag,
-        "ipk-file-archive-extraction",
+        waybill_common::types::vocab::SourceMechanism::IpkFileArchiveExtraction,
         true, // ar path: emit waybill:arch-source = "control-file"
     )
     .ok_or_else(|| {
@@ -978,7 +978,7 @@ fn build_entry_from_control(
     control_text: &str,
     data_file_list: &[String],
     distro_tag: Option<&str>,
-    source_mechanism_value: &str,
+    source_mechanism_value: waybill_common::types::vocab::SourceMechanism,
     emit_arch_source: bool,
 ) -> Option<PackageDbEntry> {
     let stanzas = parse_stanzas(control_text);
@@ -1029,10 +1029,7 @@ fn build_entry_from_control(
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String(source_mechanism_value.to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, source_mechanism_value);
     // Milestone 187 US1 (FR-013) — emit arch-source ONLY for the ar
     // primary path. The legacy gzip-tar path deliberately does NOT
     // emit this property to preserve FR-014 / SC-005 byte-identity.
@@ -1147,10 +1144,7 @@ fn filename_fallback_entry(
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("ipk-file-filename-fallback".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::IpkFileFilenameFallback);
     // Milestone 187 US2 (FR-013) — arch-source diagnostic property.
     extra_annotations.insert(
         "waybill:arch-source".to_string(),

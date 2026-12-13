@@ -506,8 +506,8 @@ fn build_only_entries(
         let found = d
             .populations
             .iter()
-            .map(|n| (n, "cmake-fetchcontent", EvidenceKind::DepsSrcDir))
-            .chain(d.downloads.iter().map(|n| (n, "cmake-externalproject", EvidenceKind::DownloadStamp)));
+            .map(|n| (n, waybill_common::types::vocab::SourceMechanism::CmakeFetchcontent, EvidenceKind::DepsSrcDir))
+            .chain(d.downloads.iter().map(|n| (n, waybill_common::types::vocab::SourceMechanism::CmakeExternalproject, EvidenceKind::DownloadStamp)));
         for (name, mechanism, basis) in found {
             if matched.contains(&(i, name.clone())) {
                 continue;
@@ -555,12 +555,16 @@ struct Candidates {
 impl Candidates {
     fn new(entries: &[PackageDbEntry]) -> Self {
         use build_tree::compile_db::RuleKind;
-        const DECLARED: [&str; 3] = ["cmake-fetchcontent", "cmake-externalproject", "cmake-find-package"];
         let mut c = Candidates { by_kind: BTreeMap::new(), by_name: BTreeMap::new() };
         for (i, e) in entries.iter().enumerate() {
-            let m = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()).unwrap_or_default();
-            let Some(rank) = DECLARED.iter().position(|d| m.starts_with(d)).map(|r| r.min(1)) else { continue };
-            let kind = if m.starts_with("cmake-find-package") { RuleKind::Search } else { RuleKind::Fetch };
+            let (rank, kind) = match waybill_common::types::vocab::source_mechanism(&e.extra_annotations) {
+                Some(waybill_common::types::vocab::SourceMechanism::CmakeFetchcontent | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl) => (0, RuleKind::Fetch),
+                Some(waybill_common::types::vocab::SourceMechanism::CmakeExternalproject) => (1, RuleKind::Fetch),
+                Some(waybill_common::types::vocab::SourceMechanism::CmakeFindPackage) => (1, RuleKind::Search),
+                // Intended default: no other mechanism is a declaration a
+                // compile include can name.
+                _ => continue,
+            };
             let key = (rank, e.purl.as_str().to_string(), i);
             let name = e.name.to_lowercase();
             for slot in [c.by_kind.entry((name.clone(), kind)).or_insert(key.clone()), c.by_name.entry(name).or_insert(key.clone())] {
@@ -676,7 +680,7 @@ fn compile_edges(
 fn fold_vendored_into_projects(entries: &mut Vec<PackageDbEntry>, projects: &mut [PackageDbEntry], scan_root: &Path) {
     let rel = |s: &str| Path::new(s).strip_prefix(scan_root).map(Path::to_path_buf).ok();
     entries.retain(|e| {
-        if e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()) != Some("cmake-vendored") {
+        if waybill_common::types::vocab::source_mechanism(&e.extra_annotations) != Some(waybill_common::types::vocab::SourceMechanism::CmakeVendored) {
             return true;
         }
         let candidates = [
@@ -725,7 +729,7 @@ fn dataset_entry(d: &super::cmake_download::DatasetDecl) -> Option<PackageDbEntr
     qualifiers.push(format!("download_url={url}"));
     let purl = Purl::new(&format!("pkg:generic/{path}?{}", qualifiers.join("&"))).ok()?;
     let hash = d.digest.as_ref().and_then(|(alg, hex)| ContentHash::with_algorithm(*alg, hex).ok());
-    let mut e = build_cmake_entry(name, "", &first, purl, Some(&url), hash, false, "cmake-file-download");
+    let mut e = build_cmake_entry(name, "", &first, purl, Some(&url), hash, false, waybill_common::types::vocab::SourceMechanism::CmakeFileDownload);
     e.extra_source_paths = files.cloned().collect();
     e.sbom_tier = Some(if d.digest.is_some() { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design });
     e.extra_annotations.insert("waybill:component-kind".to_string(), serde_json::json!("dataset"));
@@ -930,7 +934,7 @@ fn emit_find_package_entries(hits: Vec<FindPackageHit>) -> Vec<PackageDbEntry> {
                 None,
                 None,
                 false,
-                "cmake-find-package",
+                waybill_common::types::vocab::SourceMechanism::CmakeFindPackage,
             );
             entry.requirement_ranges = ranges.clone();
             entry.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
@@ -974,7 +978,7 @@ fn emit_pkg_check_module_entries(hits: Vec<PkgCheckHit>) -> Vec<PackageDbEntry> 
             None,
             None,
             false,
-            "cmake-pkg-check-modules",
+            waybill_common::types::vocab::SourceMechanism::CmakePkgCheckModules,
         );
         out.push(entry);
     }
@@ -1471,11 +1475,11 @@ fn fetch_entry(
                 return None;
             };
             let source_mechanism = if rule_name == "ExternalProject_Add" {
-                "cmake-externalproject"
+                waybill_common::types::vocab::SourceMechanism::CmakeExternalproject
             } else if git_repo.is_some() {
-                "cmake-fetchcontent-git"
+                waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit
             } else {
-                "cmake-fetchcontent-url"
+                waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl
             };
             let mut entry =
                 build_cmake_entry(name, "", source_path, purl, literal_repo, url_hash, false, source_mechanism);
@@ -1528,11 +1532,11 @@ fn fetch_entry(
             // vs URL form. ExternalProject_Add only supports URL
             // form in our parser.
             let source_mechanism = if rule_name == "ExternalProject_Add" {
-                "cmake-externalproject"
+                waybill_common::types::vocab::SourceMechanism::CmakeExternalproject
             } else if git_repo.is_some() {
-                "cmake-fetchcontent-git"
+                waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit
             } else {
-                "cmake-fetchcontent-url"
+                waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl
             };
             Some(build_cmake_entry(
                 name,
@@ -1627,7 +1631,7 @@ fn parse_vendored(
                 None,
                 None,
                 true,
-                "cmake-vendored",
+                waybill_common::types::vocab::SourceMechanism::CmakeVendored,
             );
             // FR-009: JSON boolean `true` per the milestone-009
             // `waybill:shade-relocation` precedent.
@@ -1673,7 +1677,7 @@ fn build_cmake_entry(
     download_url: Option<&str>,
     hash: Option<ContentHash>,
     _vendored: bool,
-    source_mechanism: &str,
+    source_mechanism: waybill_common::types::vocab::SourceMechanism,
 ) -> PackageDbEntry {
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         std::collections::BTreeMap::new();
@@ -1691,10 +1695,7 @@ fn build_cmake_entry(
     //   cmake-externalproject, cmake-vendored,
     //   cmake-find-package, cmake-pkg-check-modules,  // milestone 155
     //   bazel-http-archive, vcpkg-manifest, conan-recipe.
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::json!(source_mechanism),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, source_mechanism);
     let hashes = hash.into_iter().collect();
 
     PackageDbEntry {
@@ -1744,7 +1745,7 @@ mod tests {
     fn compile_candidates_follow_the_rule_kind() {
         use build_tree::compile_db::RuleKind::{Fetch, Search};
         let entry = |name: &str, purl: &str, mechanism: &str| {
-            build_cmake_entry(name, "", "CMakeLists.txt", Purl::new(purl).unwrap(), None, None, false, mechanism)
+            build_cmake_entry(name, "", "CMakeLists.txt", Purl::new(purl).unwrap(), None, None, false, mechanism.parse().unwrap())
         };
         let entries = [
             entry("zlib", "pkg:generic/zlib@1.3", "cmake-fetchcontent-url"),

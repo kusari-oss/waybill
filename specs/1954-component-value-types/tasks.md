@@ -97,13 +97,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - In `scan_cmd.rs`, `tier_matches` matches on `SbomTier`, and `SourceAndBinary` keeps `Source` alone, as today (R9). Its unit test moves to real tiers, and a line records that the mode keeps no binary component.
 
   Run the targeted subset, plus `tier_filter_flag`, `lifecycle_phases` and `sbom_edit*`. Then the full suite. Commit.
-- [ ] T012 [US1] **Batch 4, source mechanism, part 1.**
+- [x] T012 [US1] **Batch 4, source mechanism, part 1.**
   - Add `set_source_mechanism` and `source_mechanism` to `vocab.rs`.
   - Change every production site that sets `waybill:source-mechanism` to the setter. The C/C++ readers, `therock`, `git_submodule`, `installed_lib`, `library_identity`, `cmake_*` and `vcpkg` hold about 121 lines in 41 files.
   - Change every site that branches on its value to the accessor plus a `match`: `cmake_link_attach.rs`, `cmake.rs`, `vcpkg.rs`, `scan_fs/mod.rs`, `pre_join_passes.rs`, `reconciler.rs` and others the search finds.
   - Leave copies, such as the `waybill:also-detected-via` collection in `deduplicator.rs`, as raw strings (research R5).
   - Record every value and its setter in `inventory.md`, and correct `SourceMechanism`'s values to exactly that set.
-- [ ] T013 [US1] **Batch 4, part 2.**
+- [x] T013 [US1] **Batch 4, part 2.**
   - Add `#[serde(deserialize_with = …)]` to `ResolvedComponent.extra_annotations` (`resolution.rs`). It deserialises the map, then refuses a present `waybill:source-mechanism` value that is not a known string. Every other key passes.
   - T005's tests pass.
 

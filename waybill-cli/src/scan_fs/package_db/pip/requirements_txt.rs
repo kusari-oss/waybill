@@ -514,10 +514,7 @@ impl RequirementsTxtEntry {
         // that labels some of its own output and not the rest cannot be
         // relied on either way — so this fires for all of them. Measured
         // radius: 41 components across five corpus targets.
-        extra_annotations.insert(
-            "waybill:source-mechanism".to_string(),
-            serde_json::json!("pip-requirements-txt"),
-        );
+        waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::PipRequirementsTxt);
         if tier == waybill_common::types::vocab::SbomTier::Design {
             // Milestone 670 T012: differentiate the m236 reason for PEP
             // 508 direct-URL entries — the resolution boundary is "URL

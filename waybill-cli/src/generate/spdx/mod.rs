@@ -882,7 +882,7 @@ mod tests {
     fn also_detected_via_and_fingerprint_collisions_reach_all_three_formats() {
         let integ = empty_integrity();
         let mut merged = mk_component("pkg:generic/waybill-fixture-m@7.0", vec![]);
-        merged.extra_annotations.insert("waybill:source-mechanism".to_string(), serde_json::json!("pkg-config"));
+        waybill_common::types::vocab::set_source_mechanism(&mut merged.extra_annotations, waybill_common::types::vocab::SourceMechanism::PkgConfig);
         merged.extra_annotations.insert("waybill:also-detected-via".to_string(), serde_json::json!(["cmake-package-version"]));
         let mut matched = mk_component("pkg:generic/waybill-fixture-ssl", vec![]);
         matched.extra_annotations.insert("waybill:fingerprint-also-matched".to_string(), serde_json::json!(["waybill-fixture-tls"]));

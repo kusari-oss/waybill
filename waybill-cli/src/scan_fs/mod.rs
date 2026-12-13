@@ -2491,10 +2491,7 @@ pub(crate) fn external_refs_from_purl(
             // Gated on `waybill:source-mechanism = "maven-jar-nested"` so the
             // existing top-level milestone-009 reader's sidecar-derived URLs
             // aren't clobbered.
-            let is_nested = extra_annotations
-                .get("waybill:source-mechanism")
-                .and_then(|v| v.as_str())
-                == Some("maven-jar-nested");
+            let is_nested = waybill_common::types::vocab::source_mechanism(extra_annotations) == Some(waybill_common::types::vocab::SourceMechanism::MavenJarNested);
             if is_nested {
                 if let Some(namespace) = purl.namespace() {
                     if !namespace.is_empty() && !name.is_empty() && !version.is_empty() {
@@ -2565,10 +2562,7 @@ pub(crate) fn external_refs_from_purl(
     let is_snapshot = version.to_ascii_uppercase().ends_with("-SNAPSHOT");
     // Same discriminator the website arm above uses; recomputed here
     // because that one is scoped to its match arm.
-    let is_nested_jar = extra_annotations
-        .get("waybill:source-mechanism")
-        .and_then(|v| v.as_str())
-        == Some("maven-jar-nested");
+    let is_nested_jar = waybill_common::types::vocab::source_mechanism(extra_annotations) == Some(waybill_common::types::vocab::SourceMechanism::MavenJarNested);
     let is_main_module = extra_annotations
         .get("waybill:component-role")
         .and_then(|v| v.as_str())
@@ -2854,10 +2848,7 @@ mod external_refs_tests {
     fn maven_nested_emits_search_maven_website_when_gated() {
         let p = Purl::new("pkg:maven/com.example/foo@1.0.0").unwrap();
         let mut annotations = BTreeMap::new();
-        annotations.insert(
-            "waybill:source-mechanism".to_string(),
-            serde_json::Value::String("maven-jar-nested".to_string()),
-        );
+        waybill_common::types::vocab::set_source_mechanism(&mut annotations, waybill_common::types::vocab::SourceMechanism::MavenJarNested);
         let refs = external_refs_from_purl(&p, &annotations);
         let website = find(&refs, "website").expect("search.maven.org URL must remain");
         assert_eq!(
@@ -3855,10 +3846,7 @@ mod m776_distribution_tests {
     fn m776_maven_distribution_url_group_path() {
         let p = Purl::new("pkg:maven/org.slf4j/slf4j-api@2.0.13").unwrap();
         let mut ann = std::collections::BTreeMap::new();
-        ann.insert(
-            "waybill:source-mechanism".to_string(),
-            serde_json::Value::String("maven-jar-nested".to_string()),
-        );
+        waybill_common::types::vocab::set_source_mechanism(&mut ann, waybill_common::types::vocab::SourceMechanism::MavenJarNested);
         let urls: Vec<String> = external_refs_from_purl(&p, &ann)
             .into_iter()
             .filter(|r| r.ref_type == "distribution")
@@ -4175,3 +4163,8 @@ mod s1530_exact_purl_depends_tests {
         assert_eq!(resolve_exact_purl_dep("pkg:github/o/r", &emitted), None, "no prefix or version matching");
     }
 }
+
+// Spec 1954: the source mechanism is written only through its setter.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod source_mechanism_guard;
