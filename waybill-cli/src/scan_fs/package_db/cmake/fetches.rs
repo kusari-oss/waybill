@@ -745,8 +745,8 @@ pub(crate) fn repository_identity(e: &PackageDbEntry) -> Option<String> {
     if e.purl.ecosystem() == "github" {
         return Some(format!("github.com/{}/{}", e.purl.namespace()?, e.purl.name()).to_ascii_lowercase());
     }
-    let mechanism = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str());
-    let url = if mechanism == Some("cmake-fetchcontent-git") {
+    let mechanism = waybill_common::types::vocab::source_mechanism(&e.extra_annotations);
+    let url = if mechanism == Some(waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit) {
         e.extra_annotations.get("waybill:download-url").and_then(|v| v.as_str()).map(str::to_string)
     } else {
         purl.split_once('?').and_then(|(_, q)| {
@@ -797,10 +797,15 @@ fn normalise_repository(url: &str) -> String {
 pub(crate) fn merge_into_existing(entries: &mut Vec<PackageDbEntry>, cov: &mut FetchCoverage, scan_root: &Path) {
     let canonical_root = std::fs::canonicalize(scan_root).unwrap_or_else(|_| scan_root.to_path_buf());
     let is_fetch = |e: &PackageDbEntry| {
-        e.extra_annotations
-            .get("waybill:source-mechanism")
-            .and_then(|v| v.as_str())
-            .is_some_and(|m| m.starts_with("cmake-fetchcontent") || m == "cmake-externalproject")
+        matches!(
+            waybill_common::types::vocab::source_mechanism(&e.extra_annotations),
+            Some(
+                waybill_common::types::vocab::SourceMechanism::CmakeFetchcontent
+                    | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit
+                    | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl
+                    | waybill_common::types::vocab::SourceMechanism::CmakeExternalproject
+            )
+        )
     };
     // Spec 1641 (FR-006): conditional is the presence of a condition, not
     // the scope. A fetch spec 1641 keeps in scope carries C232 and no scope.

@@ -69,14 +69,14 @@ pub(crate) struct RetierSummary {
 pub(crate) fn retier(components: &mut [ResolvedComponent]) -> RetierSummary {
     let mut summary = RetierSummary::default();
     for c in components.iter_mut() {
-        let tier = c.sbom_tier.as_deref();
+        let tier = c.sbom_tier;
         if c.artifact_presence == Some(ArtifactPresence::ExemptEvaluatedPackage) {
-            if matches!(tier, Some("design" | "source")) {
-                c.sbom_tier = Some("build".to_string());
+            if matches!(tier, Some(waybill_common::types::vocab::SbomTier::Design | waybill_common::types::vocab::SbomTier::Source)) {
+                c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Build);
                 summary.evaluated_package += 1;
             }
-        } else if tier == Some("design") && c.extra_annotations.contains_key(ANN_BOOT_LIBRARY_COMPILER) {
-            c.sbom_tier = Some("build".to_string());
+        } else if tier == Some(waybill_common::types::vocab::SbomTier::Design) && c.extra_annotations.contains_key(ANN_BOOT_LIBRARY_COMPILER) {
+            c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Build);
             summary.compiler_supplied += 1;
         }
     }
@@ -91,7 +91,7 @@ mod tests {
 
     fn comp(purl: &str, tier: &str) -> ResolvedComponent {
         let mut c = mk_component(purl);
-        c.sbom_tier = Some(tier.to_string());
+        c.sbom_tier = Some(tier.parse().unwrap());
         c
     }
 
@@ -111,7 +111,7 @@ mod tests {
     }
 
     fn tiers(c: &[ResolvedComponent]) -> Vec<&str> {
-        c.iter().map(|c| c.sbom_tier.as_deref().unwrap_or("none")).collect()
+        c.iter().map(|c| c.sbom_tier.map_or("none", waybill_common::types::vocab::SbomTier::as_str)).collect()
     }
 
     /// FR-002, whatever C214 says: moat's evaluated package is `absent`.

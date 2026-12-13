@@ -730,7 +730,7 @@ where
             npm_role: None,
             co_owned_by: None,
             hashes,
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -784,7 +784,7 @@ fn build_stdlib_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
@@ -1058,7 +1058,7 @@ pub(crate) fn build_main_module_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -2870,7 +2870,7 @@ fn read_with_options(
                 out[i].extra_source_paths.push(version_path);
             }
         } else if let Some(mut entry) = build_stdlib_entry(&release, &version_path) {
-            entry.sbom_tier = Some("deployed".to_string());
+            entry.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Deployed);
             emitted_versions.insert(release, out.len());
             out.push(entry);
         }
@@ -3741,7 +3741,7 @@ tool (
         assert_eq!(entries.len(), 1, "only the transitive dep surfaces");
         assert!(!entries.iter().any(|e| e.name == "example.com/app"));
         assert_eq!(entries[0].name, "github.com/x/y");
-        assert_eq!(entries[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(entries[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
     }
 
     #[test]
@@ -4602,7 +4602,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
         // picks this as a top-level component.
         assert!(entry.parent_purl.is_none());
         // FR-006: source-tier (go.mod is the authoritative source).
-        assert_eq!(entry.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         // Empty licenses — because this fixture's tempdir contains no LICENSE
         // file, not as policy. Go DOES detect a main-module license:
         // `detect_main_module_license` (milestone 057) scans the workspace root
@@ -4866,7 +4866,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations: Default::default(),
             binary_role: None,
@@ -5190,7 +5190,7 @@ func TestX(t *testing.T) { _ = lib.X() }"#,
 
         let purls: Vec<&str> = entries.iter().map(|e| e.purl.as_str()).collect();
         assert_eq!(purls, vec!["pkg:golang/stdlib@v1.26.6"]);
-        assert_eq!(entries[0].sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(entries[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
         assert!(entries[0].source_path.ends_with("usr/local/go/VERSION"));
         assert_eq!(signals.toolchain_roots_detected, vec![root.path().join("usr/local/go")]);
     }

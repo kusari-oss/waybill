@@ -96,7 +96,7 @@ pub fn reconcile_design_source_tiers(
     // (byte-identity guarantee for pre-m191 shapes with no design tier).
     let has_design = components
         .iter()
-        .any(|c| c.sbom_tier.as_deref() == Some("design"));
+        .any(|c| c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design));
     if !has_design {
         return components;
     }
@@ -121,7 +121,7 @@ pub fn reconcile_design_source_tiers(
     let mut accumulators: HashMap<usize, ReconcilerAccumulator> = HashMap::new();
 
     for (design_idx, design) in components.iter().enumerate() {
-        if design.sbom_tier.as_deref() != Some("design") {
+        if design.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Design) {
             continue;
         }
         if is_versionless_github_fetch(design) {
@@ -273,7 +273,7 @@ pub fn reconcile_design_source_tiers(
             if remove_set.remove(&i) {
                 None
             } else {
-                if c.sbom_tier.as_deref() == Some("design") {
+                if c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design) {
                     standalone_count += 1;
                 }
                 Some(c)
@@ -297,10 +297,10 @@ pub fn reconcile_design_source_tiers(
 /// else.
 fn is_versionless_github_fetch(c: &ResolvedComponent) -> bool {
     c.purl.ecosystem() == "github"
-        && c.extra_annotations
-            .get("waybill:source-mechanism")
-            .and_then(|v| v.as_str())
-            .is_some_and(|m| matches!(m, "cmake-fetchcontent-git" | "cmake-fetchcontent-url" | "cmake-externalproject"))
+        && matches!(
+            waybill_common::types::vocab::source_mechanism(&c.extra_annotations),
+            Some(waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl | waybill_common::types::vocab::SourceMechanism::CmakeExternalproject)
+        )
 }
 
 /// Composite match key: ecosystem + canonical name + source-manifest
@@ -319,8 +319,8 @@ fn build_source_index(components: &[ResolvedComponent]) -> HashMap<MatchKey, Vec
         // "source" or "analyzed" both count as concrete-tier survivors
         // (both carry a resolved version and can absorb design-tier metadata).
         let is_source_tier = matches!(
-            c.sbom_tier.as_deref(),
-            Some("source") | Some("analyzed") | None
+            c.sbom_tier,
+            Some(waybill_common::types::vocab::SbomTier::Source) | Some(waybill_common::types::vocab::SbomTier::Analyzed) | None
         );
         if !is_source_tier {
             continue;
@@ -428,7 +428,7 @@ mod tests {
             scope_evidence: None,
             requirement_ranges: range.map(|r| vec![r.to_string()]).unwrap_or_default(),
             source_type: None,
-            sbom_tier: sbom_tier.map(str::to_string),
+            sbom_tier: sbom_tier.map(|t| t.parse().unwrap()),
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,
@@ -455,7 +455,7 @@ mod tests {
     fn a_versionless_github_cmake_fetch_is_never_absorbed() {
         let fetch = |purl: &str, version: &str, tier: &str| {
             let mut c = mk_component("waybill-fixture-dep", version, purl, Some(tier), Some("CMakeLists.txt"), None);
-            c.extra_annotations.insert("waybill:source-mechanism".to_string(), serde_json::json!("cmake-fetchcontent-git"));
+            waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit);
             c
         };
         let mut rels = Vec::new();
@@ -517,7 +517,7 @@ mod tests {
         let out = reconcile_design_source_tiers(components, &mut rels);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].purl.as_str(), "pkg:npm/commander@11.1.0");
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         // Milestone 199 — always-array shape (FR-001).
         let ranges = out[0]
             .extra_annotations
@@ -565,7 +565,7 @@ mod tests {
         let mut rels = Vec::new();
         let out = reconcile_design_source_tiers(components, &mut rels);
         assert_eq!(out.len(), 1, "standalone design-tier must be preserved");
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("design"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert_eq!(out[0].purl.as_str(), "pkg:npm/no-match");
     }
 

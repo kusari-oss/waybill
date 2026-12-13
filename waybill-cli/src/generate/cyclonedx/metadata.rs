@@ -2521,7 +2521,7 @@ mod tests {
             lifecycle_scope: None,
             requirement_ranges: Vec::new(),
             source_type: None,
-            sbom_tier: Some(tier.to_string()),
+            sbom_tier: Some(tier.parse().unwrap()),
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,
@@ -2577,7 +2577,9 @@ mod tests {
     }
 
     #[test]
-    fn metadata_unknown_tier_is_dropped_from_lifecycles() {
+    /// Spec 1954: an unknown tier can no longer be built, so this uses `image`,
+    /// a real tier with no lifecycle phase.
+    fn metadata_tier_without_a_phase_is_dropped_from_lifecycles() {
         use waybill_common::resolution::{
             ResolutionEvidence, ResolutionTechnique, ResolvedComponent,
         };
@@ -2608,7 +2610,7 @@ mod tests {
             lifecycle_scope: None,
             requirement_ranges: Vec::new(),
             source_type: None,
-            sbom_tier: Some("nonsense-tier".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Image),
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,
@@ -2644,7 +2646,7 @@ mod tests {
         );
         assert!(
             meta.get("lifecycles").is_none(),
-            "unknown tier should not produce a lifecycle entry"
+            "a tier with no phase should not produce a lifecycle entry"
         );
     }
 

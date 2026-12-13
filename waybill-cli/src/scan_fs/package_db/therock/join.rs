@@ -77,8 +77,8 @@ fn sysdeps_stem(path: &str) -> Option<&str> {
     (!stem.is_empty()).then_some(stem)
 }
 
-fn mechanism(e: &PackageDbEntry) -> Option<&str> {
-    e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())
+fn mechanism(e: &PackageDbEntry) -> Option<waybill_common::types::vocab::SourceMechanism> {
+    waybill_common::types::vocab::source_mechanism(&e.extra_annotations)
 }
 
 fn is_record(e: &PackageDbEntry) -> bool {
@@ -86,7 +86,7 @@ fn is_record(e: &PackageDbEntry) -> bool {
         && e.parent_purl.is_none()
         // Spec 1710 (research R5): not `cmake-package-config`; no source-path
         // evidence ties a package config to a submodule.
-        && matches!(mechanism(e), Some("pkg-config" | "cmake-package-version"))
+        && matches!(mechanism(e), Some(waybill_common::types::vocab::SourceMechanism::PkgConfig | waybill_common::types::vocab::SourceMechanism::CmakePackageVersion))
 }
 
 fn is_file_level(e: &PackageDbEntry) -> bool {
@@ -280,9 +280,13 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>, findings: &BTreeMap<String, E
                     String::new(),
                     Path::new(&e.source_path),
                     Vec::new(),
-                    BTreeMap::from([("waybill:source-mechanism".to_string(), serde_json::json!(SYSDEPS_MECHANISM))]),
+                    {
+                        let mut ann = BTreeMap::new();
+                        waybill_common::types::vocab::set_source_mechanism(&mut ann, SYSDEPS_MECHANISM);
+                        ann
+                    },
                 );
-                c.sbom_tier = Some("analyzed".to_string());
+                c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
                 new_entries.push(c);
                 added.insert(name.clone(), new_entries.len() - 1);
                 new_entries.len() - 1

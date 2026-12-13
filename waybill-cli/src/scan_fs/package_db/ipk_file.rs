@@ -771,7 +771,7 @@ fn parse_ipk_file(
         &control_text,
         &data_file_list,
         distro_tag,
-        "ipk-file",
+        waybill_common::types::vocab::SourceMechanism::IpkFile,
         false, // legacy path: no arch-source property (SC-005 byte-identity)
     )
     .ok_or_else(|| {
@@ -834,7 +834,7 @@ fn parse_ipk_from_ar_members(
         &control_text,
         &data_file_list,
         distro_tag,
-        "ipk-file-archive-extraction",
+        waybill_common::types::vocab::SourceMechanism::IpkFileArchiveExtraction,
         true, // ar path: emit waybill:arch-source = "control-file"
     )
     .ok_or_else(|| {
@@ -978,7 +978,7 @@ fn build_entry_from_control(
     control_text: &str,
     data_file_list: &[String],
     distro_tag: Option<&str>,
-    source_mechanism_value: &str,
+    source_mechanism_value: waybill_common::types::vocab::SourceMechanism,
     emit_arch_source: bool,
 ) -> Option<PackageDbEntry> {
     let stanzas = parse_stanzas(control_text);
@@ -1029,10 +1029,7 @@ fn build_entry_from_control(
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String(source_mechanism_value.to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, source_mechanism_value);
     // Milestone 187 US1 (FR-013) — emit arch-source ONLY for the ar
     // primary path. The legacy gzip-tar path deliberately does NOT
     // emit this property to preserve FR-014 / SC-005 byte-identity.
@@ -1096,7 +1093,7 @@ fn build_entry_from_control(
         requirement_ranges: Vec::new(),
         source_type: None,
         buildinfo_status: None,
-        evidence_kind: Some("ipk-file".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::IpkFile),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1108,7 +1105,7 @@ fn build_entry_from_control(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1147,10 +1144,7 @@ fn filename_fallback_entry(
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("ipk-file-filename-fallback".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::IpkFileFilenameFallback);
     // Milestone 187 US2 (FR-013) — arch-source diagnostic property.
     extra_annotations.insert(
         "waybill:arch-source".to_string(),
@@ -1173,7 +1167,7 @@ fn filename_fallback_entry(
         requirement_ranges: Vec::new(),
         source_type: None,
         buildinfo_status: None,
-        evidence_kind: Some("ipk-file".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::IpkFile),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1185,7 +1179,7 @@ fn filename_fallback_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1450,8 +1444,8 @@ mod tests {
 
         // Every emission carries the canonical evidence-kind + tier.
         for e in &entries {
-            assert_eq!(e.evidence_kind.as_deref(), Some("ipk-file"));
-            assert_eq!(e.sbom_tier.as_deref(), Some("analyzed"));
+            assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::IpkFile));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
             assert!(e.purl.as_str().starts_with("pkg:opkg/"));
         }
 

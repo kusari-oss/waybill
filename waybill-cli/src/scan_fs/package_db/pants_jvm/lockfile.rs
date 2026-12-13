@@ -480,7 +480,7 @@ pub(crate) fn entry_to_package_db_entry(
         npm_role: None,
         co_owned_by: None,
         hashes,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -544,7 +544,7 @@ pub(crate) fn resolve_component_entry(
         source_type: None,
         buildinfo_status: None,
         evidence_kind: None,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         extra_annotations,
         binary_class: None,
         binary_stripped: None,
@@ -932,7 +932,7 @@ version = "1.0.0"
         assert_eq!(out.name, "lib");
         assert_eq!(out.version, "1.0.0");
         assert_eq!(out.hashes.len(), 1);
-        assert_eq!(out.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(out.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(
             // #911 — membership is a JSON array, even for one resolve.
             crate::scan_fs::package_db::pants_resolve::read(&out.extra_annotations),

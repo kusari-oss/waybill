@@ -300,7 +300,10 @@ fn kind(c: &ResolvedComponent) -> Option<Kind> {
     }
     // Spec 1710 (research R5): a versionless package is an installed
     // library as a record is.
-    if matches!(ann("waybill:source-mechanism"), Some("pkg-config" | "cmake-package-version" | "cmake-package-config")) {
+    if matches!(
+        waybill_common::types::vocab::source_mechanism(&c.extra_annotations),
+        Some(waybill_common::types::vocab::SourceMechanism::PkgConfig | waybill_common::types::vocab::SourceMechanism::CmakePackageVersion | waybill_common::types::vocab::SourceMechanism::CmakePackageConfig)
+    ) {
         return Some(Kind::InstalledLibrary);
     }
     None
@@ -790,7 +793,7 @@ mod tests {
 
     fn binary(purl: &str, rel: &str) -> ResolvedComponent {
         let mut c = mk_component(purl);
-        c.binary_class = Some("elf".into());
+        c.binary_class = Some(waybill_common::types::vocab::BinaryClass::Elf);
         c.binary_role = Some(BinaryRole::Application);
         c.evidence.source_file_paths = vec![format!("{ROOT}/{rel}")];
         c
@@ -870,7 +873,7 @@ mod tests {
     #[test]
     fn s1715_examples_are_development_unless_a_rule_or_evidence_says_otherwise() {
         let mut record = mk_component("pkg:generic/waybill-fixture-rec@1.0");
-        record.extra_annotations.insert("waybill:source-mechanism".into(), serde_json::json!("pkg-config"));
+        waybill_common::types::vocab::set_source_mechanism(&mut record.extra_annotations, waybill_common::types::vocab::SourceMechanism::PkgConfig);
         record.evidence.source_file_paths = vec![format!("{ROOT}/share/x/samples/CMakeLists.txt")];
         let mut tester = named(binary("pkg:generic/t", "libexec/x-samples/t"), &["s-named"]);
         tester.lifecycle_scope = Some(LifecycleScope::Test);
@@ -1191,7 +1194,7 @@ mod tests {
         inputs.declarations.package_purls.insert("pkg:generic/p-tests@1".into());
         let mk = |purl: &str| {
             let mut c = mk_component(purl);
-            c.extra_annotations.insert("waybill:source-mechanism".into(), serde_json::json!("cmake-package-version"));
+            waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, waybill_common::types::vocab::SourceMechanism::CmakePackageVersion);
             c
         };
         let mut cs = vec![mk("pkg:generic/p-tests@1"), mk("pkg:generic/p@1")];

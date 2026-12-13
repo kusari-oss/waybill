@@ -1310,109 +1310,39 @@ impl CycloneDxBuilder {
         // distinguish "no modules found" from "scan failed" via the
         // value: `"missing"` (stripped binary, magic absent) or
         // `"unsupported"` (Go <1.18 pre-inline format).
-        if let Some(ref status) = component.buildinfo_status {
+        if let Some(status) = component.buildinfo_status {
             properties.push(json!({
                 "name": "waybill:buildinfo-status",
-                "value": status
+                "value": status.as_str()
             }));
         }
         // `waybill:evidence-kind` — milestone 004 (spec FR-004,
-        // contracts/schema.md). Canonical enum identifying how the
-        // component was discovered. Consumers filter by this.
-        // Valid values enforced by `debug_assert!` per data-model.md
-        // §Validation rules.
-        //
-        // Binary-reader kinds come from `BINARY_EVIDENCE_KINDS` rather
-        // than a copy here: a copy omitted `cargo-auditable` and panicked
-        // debug builds on every cargo-auditable binary (#1399). That
-        // constant is checked against the readers' source by
-        // `binary_evidence_kind_drift`. Package-database kinds are still
-        // listed by hand below.
-        if let Some(ref kind) = component.evidence_kind {
-            debug_assert!(
-                crate::scan_fs::binary::BINARY_EVIDENCE_KINDS.contains(&kind.as_str())
-                    || matches!(
-                        kind.as_str(),
-                        "rpm-file"
-                            | "rpmdb-sqlite"
-                            | "rpmdb-bdb"
-                            | "alpm-local-db"
-                            | "brew-install-receipt"
-                            | "brew-cask-metadata"
-                            | "pubspec-lock"
-                            | "pubspec-yaml"
-                            | "composer-lock"
-                            | "composer-json"
-                            | "composer-installed-json"
-                            | "cocoapods-podfile-lock"
-                            | "cocoapods-podfile"
-                            | "cocoapods-manifest-lock"
-                            | "mix-lock"
-                            | "mix-exs"
-                            | "rebar-lock"
-                            | "rebar-config"
-                            | "app-src"
-                            | "sbt-lock"
-                            | "sbt-build"
-                            | "cabal-freeze"
-                            | "stack-yaml-lock"
-                            | "cabal-pkg-descriptor"
-                            // Milestone 1273 (#1278) — the hpack reader. A
-                            // component described from a `package.yaml` is
-                            // distinguishable from one described from a
-                            // `*.cabal`, which is how FR-002's "the document
-                            // MUST record which" is satisfied per component.
-                            | "hpack-manifest"
-                            // Milestone 925 (#946) — Nix flake.lock reader.
-                            | "nix-flake-lock"
-                            // Milestone 169 (T013, closes #500) — ipk
-                            // archive-file reader + opkg installed-DB
-                            // hardening. See spec.md FR-009 + FR-015.
-                            | "ipk-file"
-                            | "opkg-status-db"
-                            // Milestone 188 (#455) — Helm chart reader.
-                            // Chart-level components carry
-                            // `helm-chart-yaml` or `helm-chart-lock`;
-                            // image-ref components extracted from
-                            // `templates/*.yaml` carry
-                            // `helm-template-image-ref`.
-                            | "helm-chart-yaml"
-                            | "helm-chart-lock"
-                            | "helm-template-image-ref"
-                    ),
-                "waybill:evidence-kind value '{kind}' is neither a binary evidence \
-                 kind (`BINARY_EVIDENCE_KINDS`, scan_fs/binary/mod.rs) nor a \
-                 package-database kind listed at this assertion"
-            );
+        // contracts/schema.md): how the component was discovered.
+        // Spec 1954: an `EvidenceKind`, so an unknown one cannot reach here;
+        // the debug-only allowlist that stood in for that (#1399) is gone.
+        if let Some(kind) = component.evidence_kind {
             properties.push(json!({
                 "name": "waybill:evidence-kind",
-                "value": kind
+                "value": kind.as_str()
             }));
         }
         // Milestone 004 US2 binary-component properties. Each is
         // emitted only when Some(...) — the absence of the property
         // is itself informative (e.g. no `waybill:binary-class` =
         // non-binary component).
-        if let Some(ref confidence) = component.confidence {
-            debug_assert!(
-                crate::scan_fs::binary::BINARY_CONFIDENCE_VALUES
-                    .contains(&confidence.as_str()),
-                "waybill:confidence value '{confidence}' is not in \
-                 `BINARY_CONFIDENCE_VALUES` (scan_fs/binary/mod.rs)"
-            );
+        // Spec 1954: the five binary values are typed
+        // (`waybill_common::types::vocab`), so an unknown one cannot reach
+        // here; the debug-only checks that stood in for that are gone.
+        if let Some(confidence) = component.confidence {
             properties.push(json!({
                 "name": "waybill:confidence",
-                "value": confidence
+                "value": confidence.as_str()
             }));
         }
-        if let Some(ref class) = component.binary_class {
-            debug_assert!(
-                matches!(class.as_str(), "elf" | "macho" | "pe" | "llvm-bitcode" | "clang-offload-bundle" | "archive" | "ar"),
-                "waybill:binary-class value '{class}' is not in {{elf, macho, pe, llvm-bitcode, clang-offload-bundle, archive, ar}}"
-            );
+        if let Some(class) = component.binary_class {
             properties.push(json!({
                 "name": "waybill:binary-class",
-                "value": class
+                "value": class.as_str()
             }));
         }
         if let Some(stripped) = component.binary_stripped {
@@ -1421,14 +1351,10 @@ impl CycloneDxBuilder {
                 "value": if stripped { "true" } else { "false" }
             }));
         }
-        if let Some(ref linkage) = component.linkage_kind {
-            debug_assert!(
-                matches!(linkage.as_str(), "dynamic" | "static" | "mixed"),
-                "waybill:linkage-kind value '{linkage}' is not in {{dynamic, static, mixed}}"
-            );
+        if let Some(linkage) = component.linkage_kind {
             properties.push(json!({
                 "name": "waybill:linkage-kind",
-                "value": linkage
+                "value": linkage.as_str()
             }));
         }
         if component.detected_go == Some(true) {
@@ -1443,16 +1369,10 @@ impl CycloneDxBuilder {
                 "value": "true"
             }));
         }
-        if let Some(ref packed) = component.binary_packed {
-            debug_assert!(
-                matches!(packed.as_str(), "upx" | "none"),
-                "waybill:binary-packed value '{packed}' is not in the canonical \
-                 enum (upx | none); milestone-096 Q2 always-emits 'none' on \
-                 file-level components when no packer is detected"
-            );
+        if let Some(packed) = component.binary_packed {
             properties.push(json!({
                 "name": "waybill:binary-packed",
-                "value": packed
+                "value": packed.as_str()
             }));
         }
 
@@ -2359,13 +2279,13 @@ mod tests {
     /// assertions on, so a stale allowlist fails here rather than in a scan.
     #[test]
     fn every_binary_evidence_kind_survives_cyclonedx_emission() {
-        let kinds = crate::scan_fs::binary::BINARY_EVIDENCE_KINDS;
+        let kinds: Vec<waybill_common::types::vocab::EvidenceKind> = waybill_common::types::vocab::EvidenceKind::ALL.iter().copied().filter(|k| k.is_binary()).collect();
         assert!(!kinds.is_empty(), "control: an empty list makes this vacuous");
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let integrity = clean_integrity();
         for kind in kinds {
             let mut component = make_component("bin-dep", "1.0.0");
-            component.evidence_kind = Some((*kind).to_string());
+            component.evidence_kind = Some(kind);
             let bom = builder
                 .build(&[component], &[], &integrity, "myapp", &[], None)
                 .expect("build bom");
@@ -2379,7 +2299,7 @@ mod tests {
             assert!(
                 props
                     .iter()
-                    .any(|p| p["name"] == "waybill:evidence-kind" && p["value"] == *kind),
+                    .any(|p| p["name"] == "waybill:evidence-kind" && p["value"] == kind.as_str()),
                 "waybill:evidence-kind = {kind} must be emitted unchanged: {props:?}"
             );
         }
@@ -2391,13 +2311,13 @@ mod tests {
     /// survive emission.
     #[test]
     fn every_binary_confidence_value_survives_cyclonedx_emission() {
-        let values = crate::scan_fs::binary::BINARY_CONFIDENCE_VALUES;
+        let values = waybill_common::types::vocab::Confidence::ALL;
         assert!(!values.is_empty(), "control: an empty list makes this vacuous");
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let integrity = clean_integrity();
         for value in values {
             let mut component = make_component("bin-dep", "1.0.0");
-            component.confidence = Some((*value).to_string());
+            component.confidence = Some(*value);
             let bom = builder
                 .build(&[component], &[], &integrity, "myapp", &[], None)
                 .expect("build bom");
@@ -2411,7 +2331,7 @@ mod tests {
             assert!(
                 props
                     .iter()
-                    .any(|p| p["name"] == "waybill:confidence" && p["value"] == *value),
+                    .any(|p| p["name"] == "waybill:confidence" && p["value"] == value.as_str()),
                 "waybill:confidence = {value} must be emitted unchanged: {props:?}"
             );
         }
@@ -2827,7 +2747,7 @@ mod tests {
     fn buildinfo_status_missing_surfaces_property() {
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let mut component = make_component("stripped-hello", "unknown");
-        component.buildinfo_status = Some("missing".to_string());
+        component.buildinfo_status = Some(waybill_common::types::vocab::BuildinfoStatus::Missing);
         let integrity = clean_integrity();
         let bom = builder
             .build(&[component], &[], &integrity, "myapp", &[], None)
@@ -2845,7 +2765,7 @@ mod tests {
     fn buildinfo_status_unsupported_surfaces_property() {
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let mut component = make_component("pre118-hello", "unknown");
-        component.buildinfo_status = Some("unsupported".to_string());
+        component.buildinfo_status = Some(waybill_common::types::vocab::BuildinfoStatus::Unsupported);
         let integrity = clean_integrity();
         let bom = builder
             .build(&[component], &[], &integrity, "myapp", &[], None)
@@ -3420,7 +3340,7 @@ mod tests {
     fn s1654_promoted_main_module_keeps_its_component_properties() {
         let mut root = make_main_module_component("hackage", "waybill-fixture-app", "0.1.0");
         root.source_type = Some("manifest".to_string());
-        root.evidence_kind = Some("cabal-pkg-descriptor".to_string());
+        root.evidence_kind = Some(waybill_common::types::vocab::EvidenceKind::CabalPkgDescriptor);
         root.scope_evidence = Some(waybill_common::resolution::ScopeEvidence::RuntimeClosure);
         root.extra_annotations.insert(
             crate::resolve::closure_role_scope::CLOSURE_ROLE.to_string(),

@@ -2061,7 +2061,7 @@ pub(crate) fn emit_shade_relocation_entries(
             npm_role: None,
             co_owned_by: co_owned_by.clone(),
             hashes: Vec::new(),
-            sbom_tier: Some("analyzed".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
             shade_relocation: Some(true),
             extra_annotations: Default::default(),
             binary_role: None,
@@ -2501,10 +2501,7 @@ fn extract_nested_meta<R: std::io::Read + std::io::Seek>(
             .unwrap_or_default();
         let mut annotations: std::collections::BTreeMap<String, serde_json::Value> =
             std::collections::BTreeMap::new();
-        annotations.insert(
-            "waybill:source-mechanism".to_string(),
-            serde_json::Value::String("maven-jar-nested".to_string()),
-        );
+        waybill_common::types::vocab::set_source_mechanism(&mut annotations, waybill_common::types::vocab::SourceMechanism::MavenJarNested);
         // Milestone 145 US3 (Option 2b): the nested-JAR URL notation
         // (`<outer>!<inner>!...`) lives under its OWN annotation key so
         // it doesn't collide with the field-derived
@@ -2637,8 +2634,8 @@ fn pom_dep_to_entry(
     }
     let raw_version = dep.version.clone().unwrap_or_default();
     let interpolated = resolve_maven_property(&raw_version, doc);
-    let (resolved_version, tier, requirement_ranges): (String, String, Vec<String>) = match interpolated {
-        MavenVersion::Resolved(v) if !v.is_empty() => (v, "source".to_string(), Vec::new()),
+    let (resolved_version, tier, requirement_ranges): (String, waybill_common::types::vocab::SbomTier, Vec<String>) = match interpolated {
+        MavenVersion::Resolved(v) if !v.is_empty() => (v, waybill_common::types::vocab::SbomTier::Source, Vec::new()),
         other => {
             // Issue #856. An inline `<version>` is the minority case in
             // real POMs: the standard Maven idiom declares the version
@@ -2657,13 +2654,13 @@ fn pom_dep_to_entry(
                 .and_then(|eff| resolve_dep_version(dep, eff))
                 .filter(|v| !v.is_empty());
             match managed {
-                Some(v) => (v, "source".to_string(), Vec::new()),
+                Some(v) => (v, waybill_common::types::vocab::SbomTier::Source, Vec::new()),
                 None => {
                     let raw = match other {
                         MavenVersion::Placeholder(raw) => raw,
                         _ => raw_version.clone(),
                     };
-                    (String::from("unknown"), "design".to_string(), vec![raw])
+                    (String::from("unknown"), waybill_common::types::vocab::SbomTier::Design, vec![raw])
                 }
             }
         }
@@ -2712,7 +2709,7 @@ fn pom_dep_to_entry(
     // fires when a `<dependency>` has an empty `<version>` or an
     // unresolved `${property}` placeholder — see the tier decision
     // above at `resolve_maven_property`.
-    if tier == "design" {
+    if tier == waybill_common::types::vocab::SbomTier::Design {
         extra_annotations.insert(
             "waybill:unresolved-reason".to_string(),
             serde_json::Value::String(
@@ -3026,7 +3023,7 @@ fn build_transitive_entry(
         npm_role: None,
         co_owned_by: None,
         hashes,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
@@ -3123,7 +3120,7 @@ fn jar_pom_to_entry(
         npm_role: None,
         co_owned_by,
         hashes,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations: walker_annotations,
         binary_role: None,
@@ -4087,7 +4084,7 @@ pub(crate) fn finalize(
                 }
             }
             if existing.sbom_tier.is_none() {
-                existing.sbom_tier = synthesized.sbom_tier.clone();
+                existing.sbom_tier = synthesized.sbom_tier;
             }
             main_modules_emitted += 1;
         } else {
@@ -4551,7 +4548,7 @@ fn build_maven_main_module_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -5229,7 +5226,7 @@ mod tests {
         assert!(baz.depends.is_empty());
         // JAR-sourced entries are analyzed-tier.
         for e in [foo, bar, baz] {
-            assert_eq!(e.sbom_tier.as_deref(), Some("analyzed"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
         }
     }
 
@@ -5341,7 +5338,7 @@ mod tests {
         );
         assert!(entries.iter().any(|e| e.name == "guava"));
         for e in &entries {
-            assert_eq!(e.sbom_tier.as_deref(), Some("source"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         }
     }
 
@@ -5462,7 +5459,7 @@ mod tests {
         // All transitive entries tagged source_type = "transitive".
         for e in &entries {
             assert_eq!(e.source_type.as_deref(), Some("transitive"));
-            assert_eq!(e.sbom_tier.as_deref(), Some("source"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         }
     }
 
@@ -6429,7 +6426,7 @@ mod tests {
         .unwrap();
         let entries = read(dir.path(), false, &Default::default());
         let sibling = entries.iter().find(|e| e.name == "sibling").unwrap();
-        assert_eq!(sibling.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(sibling.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert_eq!(
             sibling.requirement_ranges.as_slice(),
             &["${unresolved.version}".to_string()],
@@ -6461,7 +6458,7 @@ mod tests {
         .unwrap();
         let entries = read(dir.path(), false, &Default::default());
         let sibling = entries.iter().find(|e| e.name == "sibling").unwrap();
-        assert_eq!(sibling.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(sibling.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         let reason = sibling
             .extra_annotations
             .get("waybill:unresolved-reason")

@@ -330,7 +330,7 @@ mod tests {
     /// A binary at `rels`, naming `names`, with compiled-source `dirs`.
     fn bin(purl: &str, rels: &[&str], names: &[&str], dirs: &[&str]) -> ResolvedComponent {
         let mut c = mk_component(purl);
-        c.binary_class = Some("elf".into());
+        c.binary_class = Some(waybill_common::types::vocab::BinaryClass::Elf);
         c.binary_role = Some(BinaryRole::Application);
         c.evidence.source_file_paths = rels.iter().map(|r| format!("{ROOT}/{r}")).collect();
         if !names.is_empty() {
@@ -506,7 +506,7 @@ mod tests {
         let mut record = bin(&p("rec"), &["share/d/rec"], &[], &[]);
         record.binary_class = None;
         record.binary_role = None;
-        record.extra_annotations.insert("waybill:source-mechanism".into(), serde_json::json!("pkg-config"));
+        waybill_common::types::vocab::set_source_mechanism(&mut record.extra_annotations, waybill_common::types::vocab::SourceMechanism::PkgConfig);
         let mut truncated = bin(&p("tr"), &["share/d/tr"], &[], &[]);
         truncated.extra_annotations.insert(crate::scan_fs::file_tier::FILE_PATHS_TRUNCATED_KEY.into(), serde_json::json!(true));
         let owned = bin(&p("os"), &["share/d/os"], &[], &[]);

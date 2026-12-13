@@ -17,7 +17,7 @@ use waybill_common::resolution::{IdentityMethod, ResolutionTechnique};
 /// 1646 and 1648), whatever its stored technique, and the stored technique
 /// otherwise (spec 1646 data-model "Absorb rule").
 pub(crate) fn effective_technique(c: &ResolvedComponent) -> ResolutionTechnique {
-    if c.evidence_kind.as_deref().and_then(crate::scan_fs::binary::binary_kind_technique)
+    if c.evidence_kind.and_then(crate::scan_fs::binary::binary_kind_technique)
         == Some(ResolutionTechnique::BinaryAnalysis)
     {
         ResolutionTechnique::BinaryAnalysis
@@ -88,7 +88,7 @@ fn census_binary_merge(site: &str, best: &ResolvedComponent, other: &ResolvedCom
         serde_json::json!({
             "confidence": c.evidence.confidence,
             "evidence_kind": c.evidence_kind,
-            "mechanism": c.extra_annotations.get("waybill:source-mechanism"),
+            "mechanism": c.extra_annotations.get(waybill_common::types::vocab::SourceMechanism::KEY),
             "technique": c.evidence.technique.kebab_name(),
         })
     };
@@ -342,7 +342,7 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // to `"deployed"` below when the secondary's evidence
             // is folded in (M2).
             if best.sbom_tier.is_none() && !other_is_secondary {
-                best.sbom_tier = other.sbom_tier.clone();
+                best.sbom_tier = other.sbom_tier;
             }
             // M2 tier promotion + evidence tagging: when the
             // collapsing `other` is a secondary (transitive /
@@ -354,8 +354,8 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // the only collapse that fires — pass-2 can't run on
             // entries that pass-1 already merged.
             if other_is_secondary && has_on_disk_file_evidence(&best) {
-                if matches!(best.sbom_tier.as_deref(), None | Some("analyzed")) {
-                    best.sbom_tier = Some("deployed".to_string());
+                if matches!(best.sbom_tier, None | Some(waybill_common::types::vocab::SbomTier::Analyzed)) {
+                    best.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Deployed);
                 }
                 let marker = match other_source_type.as_deref() {
                     Some("declared-not-cached") => Some("deps.dev"),
@@ -381,10 +381,10 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // winner is already picked by confidence, but for Go we
             // override the tier choice after the fact.
             if best.purl.ecosystem() == "golang" {
-                let other_is_source = matches!(other.sbom_tier.as_deref(), Some("source"));
-                let best_is_analyzed = matches!(best.sbom_tier.as_deref(), Some("analyzed"));
+                let other_is_source = matches!(other.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
+                let best_is_analyzed = matches!(best.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
                 if best_is_analyzed && other_is_source {
-                    best.sbom_tier = Some("source".to_string());
+                    best.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
                 }
             }
 
@@ -711,11 +711,11 @@ fn fold_declared_not_cached(components: &mut Vec<ResolvedComponent>) {
             // to `deployed` (JAR present on disk). Only applies when
             // the on-disk entry's existing tier is None or explicitly
             // `analyzed` — don't downgrade stronger tiers.
-            let existing_tier = dst.sbom_tier.as_deref();
+            let existing_tier = dst.sbom_tier;
             if has_on_disk_file_evidence(dst)
-                && matches!(existing_tier, None | Some("analyzed"))
+                && matches!(existing_tier, None | Some(waybill_common::types::vocab::SbomTier::Analyzed))
             {
-                dst.sbom_tier = Some("deployed".to_string());
+                dst.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Deployed);
             }
         }
     }
@@ -1198,7 +1198,7 @@ mod tests {
             vec![],
             vec!["/poetry.lock"],
         );
-        lockfile.sbom_tier = Some("source".to_string());
+        lockfile.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         let venv = make_component(
             "pkg:pypi/requests@2.31.0",
             ResolutionTechnique::PackageDatabase,
@@ -1251,7 +1251,7 @@ mod tests {
             vec![],
             vec!["/app/go.sum"],
         );
-        go_source.sbom_tier = Some("source".to_string());
+        go_source.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         let mut go_analyzed = make_component(
             "pkg:golang/github.com/spf13/cobra@v1.7.0",
             ResolutionTechnique::PackageDatabase,
@@ -1259,13 +1259,13 @@ mod tests {
             vec![],
             vec!["/app/hello-bin"],
         );
-        go_analyzed.sbom_tier = Some("analyzed".to_string());
+        go_analyzed.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
 
         // Put analyzed FIRST so it naturally wins sort-by-confidence
         // with matching scores — this exercises the override path.
         let deduped = deduplicate(vec![go_analyzed, go_source]);
         assert_eq!(deduped.len(), 1);
-        assert_eq!(deduped[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(deduped[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         // Both evidence paths present.
         let paths: std::collections::HashSet<&str> = deduped[0]
             .evidence
@@ -1288,7 +1288,7 @@ mod tests {
             vec!["deps.dev"],
         );
         c.source_type = Some("declared-not-cached".to_string());
-        c.sbom_tier = Some("source".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         c
     }
 
@@ -1309,7 +1309,7 @@ mod tests {
         );
         on_disk.parent_purl =
             Some("pkg:maven/org.springframework.boot/spring-boot@3.0.0".to_string());
-        on_disk.sbom_tier = Some("analyzed".to_string());
+        on_disk.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
 
         let declared = make_declared_not_cached("pkg:maven/aopalliance/aopalliance@1.0");
 
@@ -1321,7 +1321,7 @@ mod tests {
         );
         let survivor = &deduped[0];
         assert_eq!(survivor.name, "aopalliance");
-        assert_eq!(survivor.sbom_tier.as_deref(), Some("analyzed"));
+        assert_eq!(survivor.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
         assert!(
             survivor.parent_purl.is_some(),
             "on-disk sibling must retain parent_purl (shade-jar nesting)",
@@ -1352,7 +1352,7 @@ mod tests {
             vec!["/app/spring-boot.jar"],
         );
         sib_a.parent_purl = Some("pkg:maven/org.springframework.boot/spring-boot@3.0.0".to_string());
-        sib_a.sbom_tier = Some("analyzed".to_string());
+        sib_a.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
 
         let mut sib_b = make_component(
             "pkg:maven/aopalliance/aopalliance@1.0",
@@ -1362,7 +1362,7 @@ mod tests {
             vec!["/app/other-service.jar"],
         );
         sib_b.parent_purl = Some("pkg:maven/com.example/other-service@1.2.3".to_string());
-        sib_b.sbom_tier = Some("analyzed".to_string());
+        sib_b.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
 
         let declared = make_declared_not_cached("pkg:maven/aopalliance/aopalliance@1.0");
 
@@ -1427,7 +1427,7 @@ mod tests {
             vec![],
             vec!["/app/guava.jar"],
         );
-        on_disk.sbom_tier = Some("analyzed".to_string());
+        on_disk.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
 
         let declared =
             make_declared_not_cached("pkg:maven/com.google.guava/guava@32.1.3-jre");
@@ -1439,7 +1439,7 @@ mod tests {
             "top-level + top-level same coord must collapse to one",
         );
         // Pass 1 picks the higher-confidence on-disk entry.
-        assert_eq!(deduped[0].sbom_tier.as_deref(), Some("analyzed"));
+        assert_eq!(deduped[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
     }
 
     // --- Transitive cross-tier fold (M2) --------------------------------
@@ -1471,7 +1471,7 @@ mod tests {
             vec!["/rootfs"],
         );
         c.source_type = Some("transitive".to_string());
-        c.sbom_tier = Some("source".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         c
     }
 
@@ -1498,8 +1498,8 @@ mod tests {
         );
         let survivor = &deduped[0];
         assert_eq!(
-            survivor.sbom_tier.as_deref(),
-            Some("deployed"),
+            survivor.sbom_tier,
+            Some(waybill_common::types::vocab::SbomTier::Deployed),
             "tier must promote to deployed on JAR-evidence merge",
         );
         assert!(
@@ -1879,7 +1879,7 @@ mod tests {
         );
         // Populate rich non-default values across the field surface.
         component.lifecycle_scope = Some(LifecycleScope::Runtime);
-        component.sbom_tier = Some("source".to_string());
+        component.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         component.evidence.confidence = 0.9;
         component.evidence.source_connection_ids = vec!["conn-42".to_string()];
         component.extra_annotations.insert(
@@ -2194,9 +2194,9 @@ mod tests {
         assert!(!out[0].extra_annotations.contains_key("waybill:also-detected-via"));
     }
 
-    fn binary(purl: &str, kind: &str) -> ResolvedComponent {
+    fn binary(purl: &str, kind: waybill_common::types::vocab::EvidenceKind) -> ResolvedComponent {
         let mut c = make_component(purl, ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["/t/lib.so"]);
-        c.evidence_kind = Some(kind.to_string());
+        c.evidence_kind = Some(kind);
         c
     }
 
@@ -2215,7 +2215,7 @@ mod tests {
         let rec = record("pkg:generic/gmp@6.3.0", "pkg-config");
         // The log-only state: the banner's stored technique is still
         // PackageDatabase, and its evidence kind makes it a binary side.
-        let ban = binary("pkg:generic/gmp@6.3.0", "embedded-version-string");
+        let ban = binary("pkg:generic/gmp@6.3.0", waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString);
         let m = absorb_methods(&rec, &ban);
         assert_eq!(techniques(&m), [ResolutionTechnique::BinaryAnalysis]);
         assert_eq!(m[0].confidence, 0.85);
@@ -2224,7 +2224,7 @@ mod tests {
         wired.evidence.technique = ResolutionTechnique::BinaryAnalysis;
         assert_eq!(techniques(&absorb_methods(&rec, &wired)), [ResolutionTechnique::BinaryAnalysis]);
         // A fingerprint is a binary side too.
-        let fp = binary("pkg:generic/zlib@1.3.2", "symbol-fingerprint");
+        let fp = binary("pkg:generic/zlib@1.3.2", waybill_common::types::vocab::EvidenceKind::SymbolFingerprint);
         assert_eq!(techniques(&absorb_methods(&record("pkg:generic/zlib@1.3.2", "pkg-config"), &fp)), [ResolutionTechnique::BinaryAnalysis]);
     }
 
@@ -2232,13 +2232,13 @@ mod tests {
     /// kinds spec 1648 decides binary, and nothing from an embedded manifest.
     #[test]
     fn s1648_a_record_absorbs_the_newly_binary_kinds() {
-        for kind in ["dynamic-linkage", "embedded-source-path"] {
+        for kind in [waybill_common::types::vocab::EvidenceKind::DynamicLinkage, waybill_common::types::vocab::EvidenceKind::EmbeddedSourcePath] {
             let rec = record("pkg:generic/waybill-fixture-x@1.0", "pkg-config");
             let b = binary("pkg:generic/waybill-fixture-x@1.0", kind);
             assert_eq!(techniques(&absorb_methods(&rec, &b)), [ResolutionTechnique::BinaryAnalysis], "{kind}");
             assert_eq!(techniques(&absorb_methods(&b, &rec)), [ResolutionTechnique::PackageDatabase], "{kind} winning");
         }
-        for kind in ["cargo-auditable", "elf-note-package", "jdk-runtime-collapsed", "python-stdlib-collapsed"] {
+        for kind in [waybill_common::types::vocab::EvidenceKind::CargoAuditable, waybill_common::types::vocab::EvidenceKind::ElfNotePackage, waybill_common::types::vocab::EvidenceKind::JdkRuntimeCollapsed, waybill_common::types::vocab::EvidenceKind::PythonStdlibCollapsed] {
             let rec = record("pkg:generic/waybill-fixture-x@1.0", "pkg-config");
             let b = binary("pkg:generic/waybill-fixture-x@1.0", kind);
             assert!(absorb_methods(&rec, &b).is_empty(), "{kind}");
@@ -2257,7 +2257,7 @@ mod tests {
 
     #[test]
     fn s1646_a_binary_winner_absorbs_the_record() {
-        let ban = binary("pkg:generic/gmp@6.3.0", "embedded-version-string");
+        let ban = binary("pkg:generic/gmp@6.3.0", waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString);
         let rec = record("pkg:generic/gmp@6.3.0", "pkg-config");
         assert_eq!(techniques(&absorb_methods(&ban, &rec)), [ResolutionTechnique::PackageDatabase]);
     }
@@ -2265,8 +2265,8 @@ mod tests {
     #[test]
     fn s1646_one_method_per_technique_and_chains_carry() {
         let mut rec = record("pkg:generic/zlib@1.3.2", "pkg-config");
-        let a = binary("pkg:generic/zlib@1.3.2", "embedded-version-string");
-        let b = binary("pkg:generic/zlib@1.3.2", "symbol-fingerprint");
+        let a = binary("pkg:generic/zlib@1.3.2", waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString);
+        let b = binary("pkg:generic/zlib@1.3.2", waybill_common::types::vocab::EvidenceKind::SymbolFingerprint);
         let m = absorb_methods(&rec, &a);
         apply_absorbed(&mut rec, m);
         assert_eq!(techniques(&rec.evidence.also), [ResolutionTechnique::BinaryAnalysis]);

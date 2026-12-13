@@ -256,10 +256,7 @@ fn build_entry(
 
     let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
         Default::default();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::Value::String("opkg-installed".to_string()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::OpkgInstalled);
     if version_missing {
         extra_annotations.insert(
             "waybill:version-status".to_string(),
@@ -347,7 +344,7 @@ fn build_entry(
         // Milestone 169 T019 (FR-015): opkg installed-DB is the sibling
         // evidence-kind to rpm's `rpmdb-sqlite`. Distinguishes from
         // archive-file emissions (`ipk-file` per FR-009).
-        evidence_kind: Some("opkg-status-db".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -359,7 +356,7 @@ fn build_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -705,8 +702,8 @@ mod tests {
         let (entries, _ctx) = read(tmp.path());
         assert_eq!(entries.len(), 1);
         assert_eq!(
-            entries[0].evidence_kind.as_deref(),
-            Some("opkg-status-db"),
+            entries[0].evidence_kind,
+            Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
             "installed-DB emissions MUST carry evidence-kind opkg-status-db per FR-015"
         );
     }
@@ -754,8 +751,8 @@ mod tests {
                 "fallback emissions must carry waybill:opkg-status-fallback annotation"
             );
             assert_eq!(
-                e.evidence_kind.as_deref(),
-                Some("opkg-status-db"),
+                e.evidence_kind,
+                Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
                 "fallback emissions still use opkg-status-db evidence-kind"
             );
         }

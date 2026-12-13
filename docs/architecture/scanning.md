@@ -477,6 +477,27 @@ What the two readers do with a claim: maven still reports a jar on a claimed pat
 
   **#1483 item 5 is complete (spec 1721).** Nothing in a scan calls a cross-reader step by name: `execute` runs the two lists and takes their values back between them (`tests/cataloger_reachability.rs`).
 
+### A component's closed values (spec 1954)
+
+Eight values a component carries have a fixed vocabulary, and each is a type in `waybill-common/src/types/vocab.rs`:
+
+| Value | Type | Catalog row |
+|---|---|---|
+| `evidence_kind` | `EvidenceKind` | C4 |
+| `sbom_tier` | `SbomTier` | C5 |
+| `binary_class` | `BinaryClass` | C10 |
+| `linkage_kind` | `LinkageKind` | C12 |
+| `buildinfo_status` | `BuildinfoStatus` | C13 |
+| `binary_packed` | `BinaryPacked` | C15 |
+| `confidence` | `Confidence` | C16 |
+| `waybill:source-mechanism` (an annotation) | `SourceMechanism` | C55 |
+
+- **One text per value.** A macro, `vocabulary!`, writes each value's text once; serialisation, display and parsing go through it. Emitters write `as_str()`, so documents read as they always did.
+- **The boundary.** Deserialising a `ResolvedComponent`, which is how a plugin's or an imported document's components would arrive, refuses an unknown value in every build profile. The error names the value's catalog key and the value. Only these values are closed: any other annotation key passes with its value (`"acme_corp_owner": "Bill"` is kept).
+- **The source mechanism is an annotation, not a field.** Readers write it through `vocab::set_source_mechanism` and passes read it through `vocab::source_mechanism`. The open map hides a raw write from the compiler, so `scan_fs/source_mechanism_guard.rs` fails when production code writes the key any other way. `waybill:also-detected-via` copies other readers' mechanisms as text.
+- **Categories live on the type.** `EvidenceKind::is_binary` and `is_archive_file`, and `SbomTier::cdx_phase` and `spdx3_sbom_type`, are exhaustive matches, so a new value cannot be added without a decision.
+- **Adding a value** means a variant in `vocab.rs` and the value in its catalog row's `**Values:**` clause. `parity::catalog`'s `s1954_each_vocabulary_equals_its_catalog_row` fails until both agree.
+
 ### Root selection when a reader was lost (spec 1695)
 
 The document's root is chosen by a ladder of rules (`generate/root_selector.rs::select_root`). Some are told the subject: an operator override, an explicitly named image, the evaluated Nix package, a workspace root at the scan root. The others infer it from which projects (main modules) the scan found, and so assume the scan saw every project.

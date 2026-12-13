@@ -37,23 +37,24 @@ fn evidence_of(e: &PackageDbEntry) -> Option<&str> {
     if e.source_path.contains("apk/db/installed") {
         return Some("apk");
     }
-    let tier = e.sbom_tier.as_deref();
+    use waybill_common::types::vocab::SbomTier::{Analyzed, Build, Deployed, Source};
+    let tier = e.sbom_tier;
     let eco = e.purl.ecosystem();
     let whole = match eco {
         // Only through their database path, above.
         "deb" | "apk" => false,
         // Lockfile (`source`) or installed tree (`deployed`); `design` is an
         // unresolved range (FR-019 / research R13 of the pip milestone).
-        "pypi" | "npm" => matches!(tier, Some("deployed" | "source")),
+        "pypi" | "npm" => matches!(tier, Some(Deployed | Source)),
         // go.sum, or a binary's BuildInfo: the binary is the whole ecosystem
         // on a scratch or distroless image.
-        "golang" => matches!(tier, Some("analyzed" | "source")),
+        "golang" => matches!(tier, Some(Analyzed | Source)),
         // Cargo.lock / Gemfile.lock / a resolved pom; a JAR scan (`analyzed`)
         // is a subset (T054).
-        "cargo" | "gem" | "maven" => matches!(tier, Some("source")),
+        "cargo" | "gem" | "maven" => matches!(tier, Some(Source)),
         // rpmdb entries cover the whole installed set.
         "rpm" => true,
-        _ => matches!(tier, Some("source" | "deployed" | "build")),
+        _ => matches!(tier, Some(Source | Deployed | Build)),
     };
     whole.then_some(eco)
 }
@@ -107,7 +108,7 @@ mod tests {
 
     fn entry(purl: &str, tier: &str, source_path: &str) -> PackageDbEntry {
         let mut e = base(purl, source_path);
-        e.sbom_tier = Some(tier.to_string());
+        e.sbom_tier = Some(tier.parse().unwrap());
         e
     }
 

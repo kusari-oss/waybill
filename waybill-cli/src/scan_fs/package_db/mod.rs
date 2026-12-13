@@ -194,7 +194,7 @@ pub struct PackageDbEntry {
     /// variant isn't implemented (pre-1.18 pointer-indirection). `None`
     /// for every non-diagnostic entry. Drives the
     /// `waybill:buildinfo-status` property at serialization.
-    pub buildinfo_status: Option<String>,
+    pub buildinfo_status: Option<waybill_common::types::vocab::BuildinfoStatus>,
     /// Traceability-ladder tier per research.md R13 (Milestone 002):
     /// `"deployed"` (installed-package-db entries — dpkg, apk, Python
     /// venv, npm `node_modules/`), `"analyzed"` (artefact files on
@@ -205,7 +205,7 @@ pub struct PackageDbEntry {
     /// with any PackageDbEntry construction site that hasn't been
     /// retrofitted yet. Trace-mode components carry `"build"` but
     /// don't flow through PackageDbEntry.
-    pub sbom_tier: Option<String>,
+    pub sbom_tier: Option<waybill_common::types::vocab::SbomTier>,
     /// Milestone 004: canonical `waybill:evidence-kind` value per
     /// `contracts/schema.md`. One of:
     /// - `rpm-file` — `.rpm` artefact reader
@@ -219,27 +219,27 @@ pub struct PackageDbEntry {
     /// ecosystems). Drives the `waybill:evidence-kind` property at
     /// serialization; value space is enforced by a `debug_assert!` gate
     /// in `generate/cyclonedx/builder.rs`.
-    pub evidence_kind: Option<String>,
+    pub evidence_kind: Option<waybill_common::types::vocab::EvidenceKind>,
     /// Milestone 004 US2 — file-level binary classifier (`"elf"` /
     /// `"macho"` / `"pe"`). Set only on file-level binary components
     /// emitted by the new `scan_fs::binary` reader.
-    pub binary_class: Option<String>,
+    pub binary_class: Option<waybill_common::types::vocab::BinaryClass>,
     /// Milestone 004 US2 — true when format-appropriate debug / symbol
     /// / version metadata is absent on a file-level binary component.
     pub binary_stripped: Option<bool>,
     /// Milestone 004 US2 — `"dynamic"` / `"static"` / `"mixed"` on
     /// file-level binary components.
-    pub linkage_kind: Option<String>,
+    pub linkage_kind: Option<waybill_common::types::vocab::LinkageKind>,
     /// Milestone 004 US2 — set to `Some(true)` on a file-level binary
     /// component when the Go BuildInfo extractor also matched on the
     /// same binary (R8 flat cross-link).
     pub detected_go: Option<bool>,
     /// Milestone 004 US2 — `"heuristic"` on components emitted via the
     /// curated embedded-version-string scanner (FR-025).
-    pub confidence: Option<String>,
+    pub confidence: Option<waybill_common::types::vocab::Confidence>,
     /// Milestone 004 US2 — `"upx"` when a UPX packer signature was
     /// detected on a file-level binary component. `None` otherwise.
-    pub binary_packed: Option<String>,
+    pub binary_packed: Option<waybill_common::types::vocab::BinaryPacked>,
     /// Feature 005 US4 — the raw `<VERSION>-<RELEASE>` string from the
     /// rpmdb header (or `.rpm` artefact), preserved verbatim before any
     /// PURL encoding. Drives the `waybill:raw-version` property at
@@ -719,7 +719,7 @@ fn apply_go_production_set_filter(
         if e.purl.ecosystem() != "golang" {
             continue;
         }
-        if e.sbom_tier.as_deref() != Some("source") {
+        if e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             // Analyzed-tier (BuildInfo) entries pass through; G3 is
             // their authority.
             continue;
@@ -757,7 +757,7 @@ fn apply_go_production_set_filter(
             if e.purl.ecosystem() != "golang" {
                 return true;
             }
-            if e.sbom_tier.as_deref() != Some("source") {
+            if e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
                 return true;
             }
             !waybill_common::resolution::lifecycle_scope_is_legacy_dev(&e.lifecycle_scope)
@@ -813,7 +813,7 @@ fn compute_go_test_only_closure(
     let mut edges: HashMap<&str, &[String]> = HashMap::new();
     let mut prod_roots: HashSet<&str> = HashSet::new();
     for e in entries {
-        if e.purl.ecosystem() != "golang" || e.sbom_tier.as_deref() != Some("source") {
+        if e.purl.ecosystem() != "golang" || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         edges.insert(e.name.as_str(), e.depends.as_slice());
@@ -937,7 +937,7 @@ fn apply_go_linked_filter(entries: &mut [PackageDbEntry]) {
         .iter()
         .filter(|e| {
             e.purl.ecosystem() == "golang"
-                && e.sbom_tier.as_deref() == Some("analyzed")
+                && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
         })
         .map(|e| (e.name.clone(), e.version.clone()))
         .collect();
@@ -951,7 +951,7 @@ fn apply_go_linked_filter(entries: &mut [PackageDbEntry]) {
         if e.purl.ecosystem() != "golang" {
             continue;
         }
-        if e.sbom_tier.as_deref() != Some("source") {
+        if e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         // Milestone 053 FR-010: the synthetic main-module component
@@ -1022,12 +1022,12 @@ fn apply_go_build_inclusion_unknown_markers(
     use waybill_common::resolution::{BuildInclusion, LifecycleScope};
 
     let buildinfo_present = entries.iter().any(|e| {
-        e.purl.ecosystem() == "golang" && e.sbom_tier.as_deref() == Some("analyzed")
+        e.purl.ecosystem() == "golang" && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
     });
 
     let mut marked = 0usize;
     for e in entries.iter_mut() {
-        if e.purl.ecosystem() != "golang" || e.sbom_tier.as_deref() != Some("source") {
+        if e.purl.ecosystem() != "golang" || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         if e.extra_annotations
@@ -1124,7 +1124,7 @@ fn apply_go_mod_why_classification(entries: &mut [PackageDbEntry]) -> GoModWhyOu
     let mut workspaces: Vec<std::path::PathBuf> = Vec::new();
     for e in entries.iter() {
         if e.purl.ecosystem() == "golang"
-            && e.sbom_tier.as_deref() == Some("source")
+            && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source)
             && is_main_module(e)
         {
             if let Some(dir) = std::path::Path::new(&e.source_path).parent() {
@@ -1160,7 +1160,7 @@ fn apply_go_mod_why_classification(entries: &mut [PackageDbEntry]) -> GoModWhyOu
 
     let offline = std::env::var("WAYBILL_OFFLINE").is_ok();
     let buildinfo_present = entries.iter().any(|e| {
-        e.purl.ecosystem() == "golang" && e.sbom_tier.as_deref() == Some("analyzed")
+        e.purl.ecosystem() == "golang" && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
     });
 
     // Query set: the UNION of eligible golang source-tier module names
@@ -1177,7 +1177,7 @@ fn apply_go_mod_why_classification(entries: &mut [PackageDbEntry]) -> GoModWhyOu
     let mut seen: HashSet<&str> = HashSet::new();
     for e in entries.iter() {
         if e.purl.ecosystem() != "golang"
-            || e.sbom_tier.as_deref() != Some("source")
+            || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source)
             || is_main_module(e)
             || e.build_inclusion.is_some()
             || e.lifecycle_scope == Some(LifecycleScope::Test)
@@ -1524,7 +1524,7 @@ fn apply_go_mod_why_verdicts(
 
     let mut classified: HashSet<String> = HashSet::new();
     for e in entries.iter_mut() {
-        if e.purl.ecosystem() != "golang" || e.sbom_tier.as_deref() != Some("source") {
+        if e.purl.ecosystem() != "golang" || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         if e.extra_annotations
@@ -2680,16 +2680,15 @@ fn run_shared_walker_pilot(
 /// values like `pubspec-lock`, `composer-json`, etc.) is treated as
 /// installed-DB for precedence purposes — those readers don't have
 /// an archive-file sibling, so misclassification wouldn't cause a
-/// false drop. Adding a NEW installed-DB kind after m169 falls in
-/// this bucket automatically; adding a NEW archive-file kind
-/// requires extending the match arm below.
+/// false drop. Spec 1954: `EvidenceKind::is_archive_file` decides every
+/// kind, so a new one cannot be added without a decision.
 fn dedup_installed_db_over_archive_file(
     entries: Vec<PackageDbEntry>,
 ) -> Vec<PackageDbEntry> {
     // Build a PURL set from installed-DB emissions (non-archive-file).
     let installed_purls: std::collections::HashSet<String> = entries
         .iter()
-        .filter(|e| !is_archive_file_evidence_kind(e.evidence_kind.as_deref()))
+        .filter(|e| !is_archive_file_evidence_kind(e.evidence_kind))
         .map(|e| e.purl.as_str().to_string())
         .collect();
 
@@ -2699,7 +2698,7 @@ fn dedup_installed_db_over_archive_file(
         .filter(|e| {
             // Drop only archive-file entries whose PURL collides with
             // an installed-DB entry from the same scan.
-            if is_archive_file_evidence_kind(e.evidence_kind.as_deref()) {
+            if is_archive_file_evidence_kind(e.evidence_kind) {
                 !installed_purls.contains(e.purl.as_str())
             } else {
                 true
@@ -2722,8 +2721,8 @@ fn dedup_installed_db_over_archive_file(
 ///
 /// Extend this match arm when a new archive-file reader lands (e.g. a
 /// future `.deb` file reader).
-fn is_archive_file_evidence_kind(kind: Option<&str>) -> bool {
-    matches!(kind, Some("rpm-file") | Some("ipk-file"))
+fn is_archive_file_evidence_kind(kind: Option<waybill_common::types::vocab::EvidenceKind>) -> bool {
+    kind.is_some_and(waybill_common::types::vocab::EvidenceKind::is_archive_file)
 }
 
 /// Map an `/etc/os-release::ID` value to the PURL vendor segment used
@@ -3215,7 +3214,7 @@ A:x86_64
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: sbom_tier.map(String::from),
+            sbom_tier: sbom_tier.map(|t| t.parse().unwrap()),
             shade_relocation: None,
             extra_annotations: Default::default(),
             binary_role: None,
@@ -3476,7 +3475,7 @@ A:x86_64
 
         let lookup = |name: &str, tier: &str| -> Option<&PackageDbEntry> {
             entries.iter().find(|e| {
-                e.name == name && e.sbom_tier.as_deref() == Some(tier)
+                e.name == name && e.sbom_tier.map(|t| t.as_str()) == Some(tier)
             })
         };
 
@@ -3769,7 +3768,7 @@ A:x86_64
         apply_go_build_inclusion_unknown_markers(&mut entries, &Default::default());
         let confirmed_source = entries
             .iter()
-            .find(|e| e.name == "example.com/confirmed" && e.sbom_tier.as_deref() == Some("source"))
+            .find(|e| e.name == "example.com/confirmed" && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source))
             .expect("source-tier entry present");
         assert_eq!(
             confirmed_source.build_inclusion, None,
@@ -4066,7 +4065,7 @@ A:x86_64
     // updating the archive-file matcher).
     // ------------------------------------------------------------
 
-    fn make_pkg(purl_str: &str, evidence_kind: Option<&str>) -> PackageDbEntry {
+    fn make_pkg(purl_str: &str, evidence_kind: Option<waybill_common::types::vocab::EvidenceKind>) -> PackageDbEntry {
         let purl = waybill_common::types::purl::Purl::new(purl_str).unwrap();
         PackageDbEntry {
             extra_source_paths: Vec::new(),
@@ -4084,7 +4083,7 @@ A:x86_64
             requirement_ranges: Vec::new(),
             source_type: None,
             buildinfo_status: None,
-            evidence_kind: evidence_kind.map(str::to_string),
+            evidence_kind,
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,
@@ -4110,16 +4109,16 @@ A:x86_64
         // (ipk-file). Dedup should preserve the installed-DB entry
         // and drop the archive-file peer.
         let purl = "pkg:opkg/busybox@1.36.1-r0?arch=core2-64";
-        let installed = make_pkg(purl, Some("opkg-status-db"));
-        let archive = make_pkg(purl, Some("ipk-file"));
+        let installed = make_pkg(purl, Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb));
+        let archive = make_pkg(purl, Some(waybill_common::types::vocab::EvidenceKind::IpkFile));
         let inp = vec![installed.clone(), archive];
 
         let out = dedup_installed_db_over_archive_file(inp);
 
         assert_eq!(out.len(), 1, "collision must resolve to a single entry");
         assert_eq!(
-            out[0].evidence_kind.as_deref(),
-            Some("opkg-status-db"),
+            out[0].evidence_kind,
+            Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
             "installed-DB entry must win"
         );
     }
@@ -4137,19 +4136,19 @@ A:x86_64
         // Every currently-known installed-DB evidence-kind literal
         // (per m169 T030 pre-step grep 2026-07-06):
         for installed_kind in &[
-            "rpmdb-sqlite",
-            "opkg-status-db",
-            "alpm-local-db",
-            "brew-install-receipt",
-            "brew-cask-metadata",
+            waybill_common::types::vocab::EvidenceKind::RpmdbSqlite,
+            waybill_common::types::vocab::EvidenceKind::OpkgStatusDb,
+            waybill_common::types::vocab::EvidenceKind::AlpmLocalDb,
+            waybill_common::types::vocab::EvidenceKind::BrewInstallReceipt,
+            waybill_common::types::vocab::EvidenceKind::BrewCaskMetadata,
         ] {
             // Same PURL emitted by an installed-DB source vs the
             // archive-file source (rpm-file OR ipk-file — pick one
             // based on ecosystem for realism, but the classifier
             // shouldn't care).
             let purl = "pkg:generic/collision-test@1.0";
-            let installed = make_pkg(purl, Some(installed_kind));
-            let archive = make_pkg(purl, Some("ipk-file")); // any archive-file kind
+            let installed = make_pkg(purl, Some(*installed_kind));
+            let archive = make_pkg(purl, Some(waybill_common::types::vocab::EvidenceKind::IpkFile)); // any archive-file kind
             let out = dedup_installed_db_over_archive_file(vec![
                 installed,
                 archive,
@@ -4160,7 +4159,7 @@ A:x86_64
                 "installed-DB kind {installed_kind} must be recognized by the partition classifier"
             );
             assert_eq!(
-                out[0].evidence_kind.as_deref(),
+                out[0].evidence_kind,
                 Some(*installed_kind),
                 "installed-DB entry ({installed_kind}) must win over archive-file peer"
             );
@@ -4172,11 +4171,11 @@ A:x86_64
     fn t032c_no_collision_preserves_both_entries() {
         let installed = make_pkg(
             "pkg:opkg/foo@1.0?arch=all",
-            Some("opkg-status-db"),
+            Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
         );
         let archive = make_pkg(
             "pkg:opkg/bar@2.0?arch=all",
-            Some("ipk-file"),
+            Some(waybill_common::types::vocab::EvidenceKind::IpkFile),
         );
         let out = dedup_installed_db_over_archive_file(vec![installed, archive]);
         assert_eq!(out.len(), 2, "non-colliding entries must both survive");

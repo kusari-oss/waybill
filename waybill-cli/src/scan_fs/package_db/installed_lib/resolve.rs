@@ -454,7 +454,7 @@ pub(crate) fn file_package_owners(
         .iter()
         .filter(|e| e.binary_class.is_none() && e.parent_purl.is_none())
         .filter_map(|e| {
-            let m = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())?;
+            let m = waybill_common::types::vocab::source_mechanism(&e.extra_annotations)?;
             let versionless = m == RecordKind::CmakeConfig.source_mechanism();
             let record = m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism();
             (record || versionless)
@@ -524,7 +524,7 @@ pub(crate) fn join_bundled(entries: &mut Vec<PackageDbEntry>, scan_root: &Path) 
     let mut out = BundledOutcome::default();
     let mut records: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (i, e) in entries.iter().enumerate() {
-        let mech = e.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str());
+        let mech = waybill_common::types::vocab::source_mechanism(&e.extra_annotations);
         if e.binary_class.is_none()
             && e.parent_purl.is_none()
             && matches!(mech, Some(m) if m == RecordKind::PkgConfig.source_mechanism() || m == RecordKind::CmakeVersion.source_mechanism())
@@ -535,7 +535,7 @@ pub(crate) fn join_bundled(entries: &mut Vec<PackageDbEntry>, scan_root: &Path) 
     let mut join_into: Vec<(usize, usize)> = Vec::new();
     let mut candidate: Vec<(usize, serde_json::Value)> = Vec::new();
     for (i, e) in entries.iter().enumerate() {
-        if e.evidence_kind.as_deref() != Some("embedded-source-path") || e.parent_purl.is_none() {
+        if e.evidence_kind != Some(waybill_common::types::vocab::EvidenceKind::EmbeddedSourcePath) || e.parent_purl.is_none() {
             continue;
         }
         let Some(recs) = records.get(e.name.as_str()) else { continue };
@@ -1373,10 +1373,7 @@ fn match_one(live: &[Live], path: &Path) -> Option<Vec<usize>> {
 
 fn entry(l: &Live, depends: Vec<String>, private_only: Vec<String>, binaries: Vec<String>) -> PackageDbEntry {
     let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::json!(l.record.kind.source_mechanism()),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, l.record.kind.source_mechanism());
     if !private_only.is_empty() {
         extra_annotations.insert(
             PRIVATE_REQUIRES.to_string(),
@@ -1425,7 +1422,7 @@ fn entry(l: &Live, depends: Vec<String>, private_only: Vec<String>, binaries: Ve
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1577,7 +1574,7 @@ mod tests {
         assert_eq!(e[1].extra_annotations["waybill:source-mechanism"], "cmake-package-version");
         assert_eq!(e[1].extra_annotations[CMAKE_DECLARED_NAME], "Foo");
         assert!(!e[0].extra_annotations.contains_key(CMAKE_DECLARED_NAME));
-        assert_eq!(e[0].sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(e[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
         assert_eq!((cov.pkg_config_emitted, cov.cmake_emitted), (1, 1));
     }
 
@@ -1666,7 +1663,7 @@ mod tests {
     fn file(path: &str, role: BinaryRole) -> PackageDbEntry {
         let mut e = shared_lib(path);
         e.binary_role = Some(role);
-        e.binary_class = Some(if path.ends_with(".a") { "ar" } else { "elf" }.to_string());
+        e.binary_class = Some(if path.ends_with(".a") { waybill_common::types::vocab::BinaryClass::Ar } else { waybill_common::types::vocab::BinaryClass::Elf });
         e
     }
 

@@ -740,7 +740,7 @@ fn append_synthetic_built_in_gems(
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -802,7 +802,7 @@ fn spec_to_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
@@ -848,7 +848,7 @@ fn gemspec_to_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
@@ -1335,7 +1335,7 @@ fn finalize(
                 }
             }
             if existing.sbom_tier.is_none() {
-                existing.sbom_tier = synthesized.sbom_tier.clone();
+                existing.sbom_tier = synthesized.sbom_tier;
             }
             main_modules_emitted += 1;
         } else if seen_purls.insert(purl_key) {
@@ -1576,7 +1576,7 @@ fn build_gem_main_module_entry(gemspec_path: &Path) -> Option<PackageDbEntry> {
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1858,7 +1858,7 @@ fn build_gem_application_main_module_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -2823,7 +2823,7 @@ end
         assert_eq!(entry.name, "foo");
         assert_eq!(entry.version, "1.2.3");
         assert_eq!(entry.parent_purl, None);
-        assert_eq!(entry.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(
             entry
                 .extra_annotations
@@ -2960,7 +2960,7 @@ end
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations: extra,
             binary_role: None,

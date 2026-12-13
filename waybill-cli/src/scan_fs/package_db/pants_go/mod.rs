@@ -313,7 +313,7 @@ fn read(scan_root: &Path, _exclude_set: &ExclusionSet) -> Vec<PackageDbEntry> {
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("design".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,

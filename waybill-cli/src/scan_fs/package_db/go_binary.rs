@@ -845,11 +845,12 @@ pub(crate) fn finalize(
                 }
             }
             BuildInfoStatus::Unsupported | BuildInfoStatus::Missing => {
-                let status_str = match status {
-                    BuildInfoStatus::Unsupported => "unsupported",
-                    BuildInfoStatus::Missing => "missing",
+                let status_value = match status {
+                    BuildInfoStatus::Unsupported => waybill_common::types::vocab::BuildinfoStatus::Unsupported,
+                    BuildInfoStatus::Missing => waybill_common::types::vocab::BuildinfoStatus::Missing,
                     _ => unreachable!(),
                 };
+                let status_str = status_value.as_str();
                 if crate::scan_fs::binary::is_path_claimed(
                     path,
                     claimed_paths,
@@ -869,7 +870,7 @@ pub(crate) fn finalize(
                     status = status_str,
                     "go binary has no readable BuildInfo",
                 );
-                emit_file_level_diagnostic(path, status_str, &mut out);
+                emit_file_level_diagnostic(path, status_value, &mut out);
             }
             BuildInfoStatus::NotGoBinary => {}
         }
@@ -1081,7 +1082,7 @@ fn emit_entries_from_info_inner(
                     npm_role: None,
                     co_owned_by: None,
                     hashes: Vec::new(),
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     // Milestone 025 — main-module entries carry the
                     // VCS state recorded in the binary's BuildInfo.
@@ -1127,7 +1128,7 @@ fn emit_entries_from_info_inner(
                     npm_role: None,
                     co_owned_by: None,
                     hashes: Vec::new(),
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     extra_annotations: Default::default(),
                     binary_role: None,
@@ -1166,7 +1167,7 @@ fn emit_entries_from_info_inner(
                     npm_role: None,
                     co_owned_by: None,
                     hashes: Vec::new(),
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     extra_annotations: Default::default(),
                     binary_role: None,
@@ -1194,7 +1195,7 @@ pub(crate) fn go_release_version(raw: &str) -> Option<String> {
 
 fn emit_file_level_diagnostic(
     path: &Path,
-    status: &str,
+    status: waybill_common::types::vocab::BuildinfoStatus,
     out: &mut Vec<PackageDbEntry>,
 ) {
     // File-level diagnostic. We emit a generic-ecosystem PURL so dedup
@@ -1226,7 +1227,7 @@ fn emit_file_level_diagnostic(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        buildinfo_status: Some(status.to_string()),
+        buildinfo_status: Some(status),
         evidence_kind: None,
         binary_class: None,
         binary_stripped: None,
@@ -1239,7 +1240,7 @@ fn emit_file_level_diagnostic(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
@@ -1737,7 +1738,7 @@ mod tests {
             .find(|e| e.name == "stdlib")
             .expect("stdlib emitted");
         assert_eq!(stdlib.purl.as_str(), "pkg:golang/stdlib@v1.25.7");
-        assert_eq!(stdlib.sbom_tier.as_deref(), Some("analyzed"));
+        assert_eq!(stdlib.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
         let main = out.iter().find(|e| e.name == "example.com/app").unwrap();
         assert!(main.depends.contains(&"stdlib v1.25.7".to_string()), "{:?}", main.depends);
     }
@@ -1837,7 +1838,7 @@ mod tests {
         );
         assert!(entries
             .iter()
-            .any(|e| e.buildinfo_status.as_deref() == Some("unsupported")));
+            .any(|e| e.buildinfo_status == Some(waybill_common::types::vocab::BuildinfoStatus::Unsupported)));
     }
 
     /// v9 Phase O — a Go binary with unsupported BuildInfo MUST NOT
@@ -1873,7 +1874,7 @@ mod tests {
         assert!(
             unclaimed
                 .iter()
-                .any(|e| e.buildinfo_status.as_deref() == Some("unsupported")),
+                .any(|e| e.buildinfo_status == Some(waybill_common::types::vocab::BuildinfoStatus::Unsupported)),
             "unclaimed binary should still emit the diagnostic (control)"
         );
 
@@ -1895,7 +1896,7 @@ mod tests {
         assert!(
             !claimed_entries
                 .iter()
-                .any(|e| e.buildinfo_status.as_deref() == Some("unsupported")),
+                .any(|e| e.buildinfo_status == Some(waybill_common::types::vocab::BuildinfoStatus::Unsupported)),
             "claimed binary must NOT emit a diagnostic"
         );
     }

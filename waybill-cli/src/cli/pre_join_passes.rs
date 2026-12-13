@@ -869,7 +869,7 @@ static READER_ROOT_ANCHORS: Simple = Simple {
         // (`waybill:build-reference`), which only the git-submodule reader
         // emits.
         let is_submodule = |c: &ResolvedComponent| {
-            c.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str())
+            waybill_common::types::vocab::source_mechanism(&c.extra_annotations)
                 == Some(crate::scan_fs::package_db::git_submodule::SOURCE_MECHANISM)
                 || c.extra_annotations.contains_key("waybill:build-reference")
         };

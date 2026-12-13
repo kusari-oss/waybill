@@ -679,7 +679,7 @@ pub fn classify_orphans(
                     // Spec 1666 (#1741): a `cabal.project.freeze` pin is the
                     // same fact, so it gets the same reason.
                     OrphanReasonCode::EdgelessLockPin
-                } else if c.sbom_tier.as_deref() == Some("design")
+                } else if c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design)
                     && c.evidence.source_file_paths
                         .iter()
                         .all(|p| p.trim().is_empty())
@@ -785,8 +785,8 @@ pub fn classify_orphans(
                     // what to check if a surprising one appears.
                     OrphanReasonCode::ReachableOnlyThroughUnemittedPackage
                 } else if c.parent_purl.is_some()
-                    && !((c.sbom_tier.as_deref() == Some("analyzed")
-                        || crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref()))
+                    && !((c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
+                        || crate::scan_fs::binary::is_binary_derived(c.evidence_kind))
                         && all_under_test_data_dirs(&c.evidence.source_file_paths))
                 {
                     // Spec 1714 FR-017: unreachable only because its container
@@ -800,8 +800,8 @@ pub fn classify_orphans(
                     // Spec 1714 FR-017: a vendored-tree build whose project has
                     // no installed record to contain it (US3).
                     OrphanReasonCode::UnrecordedVendoringProject
-                } else if c.sbom_tier.as_deref() == Some("analyzed")
-                    || crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref())
+                } else if c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
+                    || crate::scan_fs::binary::is_binary_derived(c.evidence_kind)
                 {
                     // Spec 1541 (#1593), FR-004 — produced by reading a
                     // binary. The tier alone misses a distro package named by
@@ -1185,7 +1185,7 @@ mod tests {
         let mut c = mk("pkg:github/numtide/flake-utils@11707dc2f618dd54ca8739b309ec4fc024de578b");
         c.evidence.source_file_paths =
             vec!["/home/runner/work/waybill/repo/flake.lock".to_string()];
-        c.sbom_tier = Some("source".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         c.source_type = Some("nix-flake-input".to_string());
         c.extra_annotations.insert(
             "waybill:workspace-member".to_string(),
@@ -1286,7 +1286,7 @@ mod tests {
     #[test]
     fn m1218_us3_toolchain_pin() {
         let mut c = mk("pkg:generic/ghc-9.6.5@unspecified");
-        c.sbom_tier = Some("design".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
         c.evidence.source_file_paths = vec![String::new()];
         let mut comps = vec![c];
 
@@ -1303,11 +1303,11 @@ mod tests {
     #[test]
     fn spec1663_a_source_tier_snapshot_with_a_lock_file_is_a_toolchain_pin() {
         let mut snap = mk("pkg:generic/stackage-lts-18.8@93a10755");
-        snap.sbom_tier = Some("source".to_string());
+        snap.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         snap.source_type = Some("hackage-snapshot".to_string());
         snap.evidence.source_file_paths = vec!["instrumentation/yesod/stack.yaml.lock".to_string()];
         let mut other = mk("pkg:generic/something@1.0");
-        other.sbom_tier = Some("source".to_string());
+        other.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         other.evidence.source_file_paths = vec!["instrumentation/yesod/stack.yaml.lock".to_string()];
         let mut comps = vec![snap, other];
 
@@ -1323,10 +1323,10 @@ mod tests {
     fn spec1663_an_unreached_stack_lock_pin_is_edgeless() {
         let mut pin = mk("pkg:hackage/waybill-fixture-transitive@1.0.0");
         pin.source_type = Some("hackage-stack-lock".to_string());
-        pin.sbom_tier = Some("source".to_string());
+        pin.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         let mut other = mk("pkg:hackage/waybill-fixture-other@1.0.0");
         other.source_type = Some("hackage-cabal-design".to_string());
-        other.sbom_tier = Some("source".to_string());
+        other.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         let mut comps = vec![pin, other];
 
         let counts = classify_orphans(&mut comps, &HashSet::new());
@@ -1342,7 +1342,7 @@ mod tests {
     fn spec1666_an_unreached_freeze_pin_is_edgeless() {
         let mut pin = mk("pkg:hackage/waybill-fixture-frozen@4.0.0");
         pin.source_type = Some("hackage-freeze".to_string());
-        pin.sbom_tier = Some("source".to_string());
+        pin.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         pin.evidence.source_file_paths = vec!["cabal.project.freeze".to_string()];
         let mut comps = vec![pin];
 
@@ -1357,7 +1357,7 @@ mod tests {
     #[test]
     fn m1218_us3_source_tier_is_not_a_toolchain_pin() {
         let mut c = mk("pkg:generic/something@1.0");
-        c.sbom_tier = Some("source".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         c.evidence.source_file_paths = vec![String::new()];
         let mut comps = vec![c];
 
@@ -1389,7 +1389,7 @@ mod tests {
         let mut comps = Vec::new();
         for name in ["docutils", "myst-parser", "sphinx", "sphinx-rtd-theme"] {
             let mut c = mk(&format!("pkg:pypi/{name}@1.0.0"));
-            c.sbom_tier = Some("design".to_string());
+            c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
             c.evidence.source_file_paths = vec!["docs/requirements.txt".to_string()];
             c.extra_annotations.insert(
                 "waybill:workspace-member".to_string(),
@@ -1784,7 +1784,7 @@ mod tests {
 
     fn analyzed(purl: &str, files: &[&str]) -> ResolvedComponent {
         let mut c = mk(purl);
-        c.sbom_tier = Some("analyzed".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
         c.evidence.source_file_paths = files.iter().map(|f| f.to_string()).collect();
         c
     }
@@ -1899,7 +1899,7 @@ mod tests {
     #[test]
     fn s1541_only_analyzed_components_take_a_binary_code() {
         let mut c = analyzed("pkg:generic/waybill-fixture-z@1", &["tests/a.so"]);
-        c.sbom_tier = Some("source".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         assert_eq!(code_for(c), None);
     }
 
@@ -1908,8 +1908,8 @@ mod tests {
     #[test]
     fn s1541_an_elf_note_package_takes_a_binary_code() {
         let mut c = analyzed("pkg:deb/debian/glibc@2.41?arch=amd64", &["kpack/test_assets/a.exe"]);
-        c.sbom_tier = Some("source".to_string());
-        c.evidence_kind = Some("elf-note-package".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
+        c.evidence_kind = Some(waybill_common::types::vocab::EvidenceKind::ElfNotePackage);
         assert_eq!(code_for(c).as_deref(), Some("test-data-binary"));
     }
 

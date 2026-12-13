@@ -247,7 +247,7 @@ impl Pass<EntryPassState> for GoUnknownMarkers {
             let go_sum_components = s
                 .entries
                 .iter()
-                .filter(|e| e.purl.ecosystem() == "golang" && e.sbom_tier.as_deref() == Some("source"))
+                .filter(|e| e.purl.ecosystem() == "golang" && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source))
                 .count();
             tracing::info!(
                 go_modules = s.go_main_modules.len(),

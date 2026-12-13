@@ -5,5 +5,7 @@ pub mod license;
 pub mod purl;
 pub mod sbom_version;
 pub mod timestamp;
+/// Spec 1954: the closed vocabularies a component carries.
+pub mod vocab;
 
 pub use sbom_version::{SbomVersion, SbomVersionError};

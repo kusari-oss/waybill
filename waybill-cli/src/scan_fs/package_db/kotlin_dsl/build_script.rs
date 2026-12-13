@@ -307,7 +307,7 @@ pub(super) fn resolve_and_emit(
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("design".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -471,7 +471,7 @@ mod tests {
         );
         assert!(!out.is_empty(), "expected ≥1 kotlin_dsl component");
         for e in &out {
-            assert_eq!(e.sbom_tier.as_deref(), Some("design"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
             let reason = e
                 .extra_annotations
                 .get("waybill:unresolved-reason")

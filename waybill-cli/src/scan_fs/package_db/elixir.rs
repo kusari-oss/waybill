@@ -1105,9 +1105,9 @@ fn emit_main_module(
         );
     }
 
-    let sbom_tier = if doc_has_lockfile { "source" } else { "design" };
+    let sbom_tier = if doc_has_lockfile { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design };
     // Milestone 236 (C151): elixir main-module design-tier reason.
-    if sbom_tier == "design" {
+    if sbom_tier == waybill_common::types::vocab::SbomTier::Design {
         extra_annotations.insert(
             "waybill:unresolved-reason".to_string(),
             serde_json::Value::String(
@@ -1136,8 +1136,8 @@ fn emit_main_module(
         requirement_ranges: Vec::new(),
         source_type: Some("hex-main-module".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some(sbom_tier.to_string()),
-        evidence_kind: Some("mix-exs".to_string()),
+        sbom_tier: Some(sbom_tier),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::MixExs),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1237,8 +1237,8 @@ fn emit_lockfile_components(
             requirement_ranges: Vec::new(),
             source_type: Some(source_type_value.to_string()),
             buildinfo_status: None,
-            sbom_tier: Some("source".to_string()),
-            evidence_kind: Some("mix-lock".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
+            evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::MixLock),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,
@@ -1382,8 +1382,8 @@ fn emit_design_tier_components(
             requirement_ranges,
             source_type: Some(source_type_value.to_string()),
             buildinfo_status: None,
-            sbom_tier: Some("design".to_string()),
-            evidence_kind: Some("mix-exs".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
+            evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::MixExs),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,

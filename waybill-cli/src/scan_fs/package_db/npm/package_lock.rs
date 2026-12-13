@@ -363,7 +363,7 @@ pub(crate) fn parse_package_lock(
             npm_role: None,
             co_owned_by: None,
             hashes,
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -545,7 +545,7 @@ mod tests {
         assert_eq!(out.len(), 1, "dev entry filtered by default");
         assert_eq!(out[0].name, "lodash");
         assert_eq!(out[0].version, "4.17.21");
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(out[0].lifecycle_scope, Some(waybill_common::resolution::LifecycleScope::Runtime));
         // Hash extraction is covered by `integrity_round_trips_to_content_hash`;
         // once PackageDbEntry gains a hashes field we re-assert here.

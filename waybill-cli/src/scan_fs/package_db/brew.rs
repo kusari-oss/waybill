@@ -296,8 +296,8 @@ fn receipt_to_entry(
         source_type: Some("brew".to_string()),
         licenses: Vec::new(),
         buildinfo_status: None,
-        sbom_tier: Some("deployed".to_string()),
-        evidence_kind: Some("brew-install-receipt".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::BrewInstallReceipt),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -341,8 +341,8 @@ fn cask_to_entry(
         source_type: Some("brew".to_string()),
         licenses: Vec::new(),
         buildinfo_status: None,
-        sbom_tier: Some("deployed".to_string()),
-        evidence_kind: Some("brew-cask-metadata".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::BrewCaskMetadata),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -948,8 +948,8 @@ mod tests {
         assert_eq!(entry.name, "curl");
         assert_eq!(entry.version, "8.5.0");
         assert_eq!(entry.source_type.as_deref(), Some("brew"));
-        assert_eq!(entry.evidence_kind.as_deref(), Some("brew-install-receipt"));
-        assert_eq!(entry.sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(entry.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::BrewInstallReceipt));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
         assert_eq!(entry.depends, vec!["brotli".to_string(), "openssl@3".to_string()]);
         // The receipt carries no licence; spec 1713 reads the formula's
         // `license` stanza from `.brew/<formula>.rb` in `read_formulae`.
@@ -1017,7 +1017,7 @@ mod tests {
             entry.purl.as_str(),
             "pkg:brew/visual-studio-code@1.95.3?type=cask"
         );
-        assert_eq!(entry.evidence_kind.as_deref(), Some("brew-cask-metadata"));
+        assert_eq!(entry.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::BrewCaskMetadata));
         assert!(entry.depends.is_empty()); // FR-005
     }
 
@@ -1229,7 +1229,7 @@ mod tests {
             entries[0].purl.as_str(),
             "pkg:brew/visual-studio-code@1.95.3?type=cask"
         );
-        assert_eq!(entries[0].evidence_kind.as_deref(), Some("brew-cask-metadata"));
+        assert_eq!(entries[0].evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::BrewCaskMetadata));
     }
 
     #[test]

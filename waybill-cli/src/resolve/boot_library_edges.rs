@@ -777,7 +777,7 @@ mod tests {
         let cabal = by_purl(&c, "pkg:hackage/Cabal@3.10.3.0");
         assert_eq!(cabal.len(), 1);
         assert_eq!(label(cabal[0]), "ghc-binary-9.8.4");
-        assert_eq!(cabal[0].sbom_tier.as_deref(), Some("build"));
+        assert_eq!(cabal[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Build));
         assert_eq!((cabal[0].artifact_presence, cabal[0].scope_evidence), (None, None));
         assert!(s.bootstrap_set > 0);
         assert_eq!(s.whole_set, 0);

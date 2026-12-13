@@ -216,7 +216,7 @@ fn is_file_tier(c: &ResolvedComponent) -> bool {
 /// A version that came from a lockfile, database, closure or artifact, not a
 /// declaration.
 fn is_resolved(c: &ResolvedComponent) -> bool {
-    matches!(c.sbom_tier.as_deref(), Some("source" | "deployed" | "build" | "analyzed"))
+    matches!(c.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source | waybill_common::types::vocab::SbomTier::Deployed | waybill_common::types::vocab::SbomTier::Build | waybill_common::types::vocab::SbomTier::Analyzed))
 }
 
 /// Spec 1692 — what lost catalogers do to the root's own dependency claim:
@@ -530,7 +530,7 @@ mod tests {
 
     fn tiered(purl: &str, tier: &str) -> ResolvedComponent {
         let mut c = make_component(purl);
-        c.sbom_tier = Some(tier.to_string());
+        c.sbom_tier = Some(tier.parse().unwrap());
         c
     }
 

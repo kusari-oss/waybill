@@ -62,44 +62,8 @@ mod probe_1714;
 #[cfg(test)]
 mod probe_1715;
 
-/// Every `evidence_kind` a binary reader attaches to a component.
-///
-/// A component carrying one of these was produced by **reading an executable
-/// found by walking the tree**, not by reading a manifest a workspace
-/// declares. Milestone 176's workspace tagger (#759) needs that distinction
-/// and cannot get it from `sbom_tier`: most of these entries are `analyzed`,
-/// but `elf-note-package` is `source`, because a distro package identified
-/// from an ELF `.note.package` section is a real package rather than an
-/// inferred one.
-///
-/// That gap was live, and it reached CI. Ubuntu's runner image replaced
-/// `/bin/ls` with rust-coreutils, whose binary carries a `.note.package`
-/// section, so a `source`-tier component appeared for an executable sitting
-/// in a scanned directory — and the tagger, skipping only `analyzed`, took
-/// that executable's directory as a declared workspace. A virtualenv's `bin/`
-/// reported itself as a workspace, which is exactly the output #759 fixed.
-pub(crate) const BINARY_EVIDENCE_KINDS: &[&str] = &[
-    "cargo-auditable",
-    "dynamic-linkage",
-    "elf-note-package",
-    // Spec 1534 (#1532): a bundled tree named by embedded source paths.
-    "embedded-source-path",
-    "embedded-version-string",
-    "jdk-runtime-collapsed",
-    "python-stdlib-collapsed",
-    "symbol-fingerprint",
-];
-
-/// Every `confidence` a binary reader attaches to a component.
-///
-/// `heuristic` for components inferred from a binary's contents; `high` for
-/// cargo-auditable's embedded dependency list, which the toolchain wrote
-/// rather than waybill inferring it. The CycloneDX builder asserts against
-/// this list, so it must track what the readers produce (#1399).
-pub(crate) const BINARY_CONFIDENCE_VALUES: &[&str] = &["heuristic", "high"];
-
-/// Spec 1648 (#1668, FR-006): the identity technique of each kind in
-/// [`BINARY_EVIDENCE_KINDS`], decided by CycloneDX 1.6's definitions
+/// Spec 1648 (#1668, FR-006): the identity technique of each binary
+/// evidence kind (`EvidenceKind::is_binary`), decided by CycloneDX 1.6's definitions
 /// (`bom-1.6.xsd`, `evidenceTechnique`):
 ///
 /// - `binary-analysis`, "examines a compiled binary through reverse
@@ -111,93 +75,65 @@ pub(crate) const BINARY_CONFIDENCE_VALUES: &[&str] = &["heuristic", "high"];
 ///   a runtime by its files' paths and keep this technique too; whether
 ///   CycloneDX's `filename` fits them better is a follow-up.
 ///
-/// `None` for a kind no binary reader emits. Every listed kind has a
-/// decision (`s1648_every_binary_kind_has_a_technique`), and the drift test
-/// below keeps the list complete, so a new kind cannot be added without one.
-pub(crate) fn binary_kind_technique(kind: &str) -> Option<waybill_common::resolution::ResolutionTechnique> {
+/// `None` for a kind no binary reader emits. Every binary kind has a
+/// decision (`s1648_every_binary_kind_has_a_technique`), so a new one cannot
+/// be added without one.
+pub(crate) fn binary_kind_technique(
+    kind: waybill_common::types::vocab::EvidenceKind,
+) -> Option<waybill_common::resolution::ResolutionTechnique> {
     use waybill_common::resolution::ResolutionTechnique::{BinaryAnalysis, PackageDatabase};
+    use waybill_common::types::vocab::EvidenceKind::*;
+    if !kind.is_binary() {
+        return None;
+    }
     match kind {
-        "embedded-version-string" | "symbol-fingerprint" | "dynamic-linkage" | "embedded-source-path" => {
-            Some(BinaryAnalysis)
-        }
-        "cargo-auditable" | "elf-note-package" | "jdk-runtime-collapsed" | "python-stdlib-collapsed" => {
-            Some(PackageDatabase)
-        }
+        EmbeddedVersionString | SymbolFingerprint | DynamicLinkage | EmbeddedSourcePath => Some(BinaryAnalysis),
+        CargoAuditable | ElfNotePackage | JdkRuntimeCollapsed | PythonStdlibCollapsed => Some(PackageDatabase),
+        // Intended default: every other kind is not binary and returned
+        // above. A new binary kind without an arm here fails
+        // `s1648_every_binary_kind_has_a_technique`.
         _ => None,
     }
 }
 
 /// Whether a component was produced by reading a binary found by walking.
-pub(crate) fn is_binary_derived(evidence_kind: Option<&str>) -> bool {
-    evidence_kind.is_some_and(|k| BINARY_EVIDENCE_KINDS.contains(&k))
+///
+/// A component with a binary evidence kind (`EvidenceKind::is_binary`, which
+/// spec 1954 put in place of a list of kind strings) was produced by
+/// **reading an executable found by walking the tree**, not by reading a
+/// manifest a workspace declares. Milestone 176's workspace tagger (#759) needs that distinction
+/// and cannot get it from `sbom_tier`: most of these entries are `analyzed`,
+/// but `elf-note-package` is `source`, because a distro package identified
+/// from an ELF `.note.package` section is a real package rather than an
+/// inferred one.
+///
+/// That gap was live, and it reached CI. Ubuntu's runner image replaced
+/// `/bin/ls` with rust-coreutils, whose binary carries a `.note.package`
+/// section, so a `source`-tier component appeared for an executable sitting
+/// in a scanned directory — and the tagger, skipping only `analyzed`, took
+/// that executable's directory as a declared workspace. A virtualenv's `bin/`
+/// reported itself as a workspace, which is exactly the output #759 fixed.
+pub(crate) fn is_binary_derived(evidence_kind: Option<waybill_common::types::vocab::EvidenceKind>) -> bool {
+    evidence_kind.is_some_and(waybill_common::types::vocab::EvidenceKind::is_binary)
 }
 
 #[cfg(test)]
 mod binary_evidence_kind_drift {
-    use super::{BINARY_CONFIDENCE_VALUES, BINARY_EVIDENCE_KINDS};
+    use waybill_common::types::vocab::EvidenceKind;
 
-    const SOURCES: &[(&str, &str)] = &[
-        ("entry.rs", include_str!("entry.rs")),
-        ("linkage.rs", include_str!("linkage.rs")),
-        ("jdk_collapse.rs", include_str!("jdk_collapse.rs")),
-        ("python_collapse.rs", include_str!("python_collapse.rs")),
-    ];
+    // Spec 1954: the source-scanning drift tests that kept a list of kind
+    // strings in step with the readers went with the list; a kind is now an
+    // `EvidenceKind`, and the compiler holds every reader to it. What stays
+    // is the technique decision, which the type does not make.
 
-    /// `<file>: <value>` for each `<field>: Some("<value>")` literal in
-    /// `SOURCES` whose value is not in `listed`.
-    fn unlisted(field: &str, listed: &[&str]) -> Vec<String> {
-        let needle = format!("{field}: Some(\"");
-        let mut missing = Vec::new();
-        for (name, src) in SOURCES {
-            for (i, _) in src.match_indices(needle.as_str()) {
-                let rest = &src[i + needle.len()..];
-                let Some(end) = rest.find('"') else { continue };
-                let value = &rest[..end];
-                if !listed.contains(&value) {
-                    missing.push(format!("{name}: {value}"));
-                }
-            }
-        }
-        missing
-    }
-
-    /// Every `evidence_kind` literal in this module must be listed above.
-    ///
-    /// A hand-maintained list of strings that other files produce is exactly
-    /// the shape that falls out of date — and when it does the symptom is a
-    /// workspace appearing where none exists, which is hard to trace back to
-    /// a missing array entry. So the list is checked against the source that
-    /// produces the values rather than trusted.
-    #[test]
-    fn every_evidence_kind_in_this_module_is_listed() {
-        let missing = unlisted("evidence_kind", BINARY_EVIDENCE_KINDS);
-        assert!(
-            missing.is_empty(),
-            "evidence kinds produced but not listed in BINARY_EVIDENCE_KINDS, so \
-             the #759 workspace tagger would treat their components as \
-             manifest-declared: {missing:?}"
-        );
-    }
-
-    /// Every `confidence` literal in this module must be listed above. The
-    /// CycloneDX builder asserts against that list, so an unlisted value
-    /// panics debug builds — the second half of #1399.
-    #[test]
-    fn every_confidence_in_this_module_is_listed() {
-        let missing = unlisted("confidence", BINARY_CONFIDENCE_VALUES);
-        assert!(
-            missing.is_empty(),
-            "confidence values produced but not listed in \
-             BINARY_CONFIDENCE_VALUES, so CycloneDX emission rejects them: \
-             {missing:?}"
-        );
-    }
-
-    /// Spec 1648 FR-006: every listed kind has a technique decision.
+    /// Spec 1648 FR-006: every binary kind has a technique decision.
     #[test]
     fn s1648_every_binary_kind_has_a_technique() {
-        let missing: Vec<&str> =
-            BINARY_EVIDENCE_KINDS.iter().copied().filter(|k| super::binary_kind_technique(k).is_none()).collect();
+        let missing: Vec<&str> = EvidenceKind::ALL
+            .iter()
+            .filter(|k| k.is_binary() && super::binary_kind_technique(**k).is_none())
+            .map(|k| k.as_str())
+            .collect();
         assert!(missing.is_empty(), "binary evidence kinds with no technique decision: {missing:?}");
     }
 
@@ -205,28 +141,15 @@ mod binary_evidence_kind_drift {
     #[test]
     fn s1648_each_kind_has_its_decided_technique() {
         use waybill_common::resolution::ResolutionTechnique::{BinaryAnalysis, PackageDatabase};
-        for k in ["embedded-version-string", "symbol-fingerprint", "dynamic-linkage", "embedded-source-path"] {
+        use EvidenceKind::*;
+        for k in [EmbeddedVersionString, SymbolFingerprint, DynamicLinkage, EmbeddedSourcePath] {
             assert_eq!(super::binary_kind_technique(k), Some(BinaryAnalysis), "{k}");
         }
-        for k in ["cargo-auditable", "elf-note-package", "jdk-runtime-collapsed", "python-stdlib-collapsed"] {
+        for k in [CargoAuditable, ElfNotePackage, JdkRuntimeCollapsed, PythonStdlibCollapsed] {
             assert_eq!(super::binary_kind_technique(k), Some(PackageDatabase), "{k}");
         }
-        assert_eq!(super::binary_kind_technique("requirements-txt"), None);
-        assert_eq!(super::binary_kind_technique(""), None);
-    }
-
-    /// The control: the scan really does find literals, so an empty result
-    /// cannot pass for agreement.
-    #[test]
-    fn the_drift_scan_actually_finds_something() {
-        let src = include_str!("entry.rs");
-        let kinds = src.matches("evidence_kind: Some(\"").count();
-        let confidences = src.matches("confidence: Some(\"").count();
-        assert!(kinds >= 3, "expected several evidence_kind literals in entry.rs, found {kinds}");
-        assert!(
-            confidences >= 3,
-            "expected several confidence literals in entry.rs, found {confidences}"
-        );
+        // A package-database kind has no binary technique.
+        assert_eq!(super::binary_kind_technique(PubspecLock), None);
     }
 }
 
@@ -832,7 +755,7 @@ pub fn read(
         // point at host-OS paths. Skip them entirely to prevent the
         // SBOM from attributing `/System/Library/Frameworks/...`
         // dylibs to the container.
-        if rootfs_kind == RootfsKind::Linux && scan.binary_class != "elf" {
+        if rootfs_kind == RootfsKind::Linux && scan.binary_class != waybill_common::types::vocab::BinaryClass::Elf {
             if walker_debug {
                 eprintln!(
                     "WALKER {}: DROPPED reason=format-mismatch class={} rootfs=linux",
@@ -842,7 +765,7 @@ pub fn read(
             }
             continue;
         }
-        if rootfs_kind == RootfsKind::Macos && scan.binary_class != "macho" {
+        if rootfs_kind == RootfsKind::Macos && scan.binary_class != waybill_common::types::vocab::BinaryClass::Macho {
             if walker_debug {
                 eprintln!(
                     "WALKER {}: DROPPED reason=format-mismatch class={} rootfs=macos",
@@ -852,7 +775,7 @@ pub fn read(
             }
             continue;
         }
-        if rootfs_kind == RootfsKind::Windows && scan.binary_class != "pe" {
+        if rootfs_kind == RootfsKind::Windows && scan.binary_class != waybill_common::types::vocab::BinaryClass::Pe {
             if walker_debug {
                 eprintln!(
                     "WALKER {}: DROPPED reason=format-mismatch class={} rootfs=windows",

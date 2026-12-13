@@ -123,7 +123,7 @@ pub struct ResolvedComponent {
     /// fallback). Drives the `waybill:sbom-tier` property and the
     /// envelope-level `metadata.lifecycles[]` aggregation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sbom_tier: Option<String>,
+    pub sbom_tier: Option<crate::types::vocab::SbomTier>,
     /// Milestone 003 diagnostic for Go binaries: `"missing"` when a
     /// file was detected as a Go binary but `runtime/debug.BuildInfo`
     /// extraction failed (stripped binary, external `strip` run),
@@ -133,7 +133,7 @@ pub struct ResolvedComponent {
     /// couldn't be recovered. `None` on every other component,
     /// including successful Go BuildInfo extractions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub buildinfo_status: Option<String>,
+    pub buildinfo_status: Option<crate::types::vocab::BuildinfoStatus>,
     /// Milestone 004 canonical evidence-kind per `contracts/schema.md`.
     /// One of: `rpm-file`, `rpmdb-sqlite`, `rpmdb-bdb`, `dynamic-linkage`,
     /// `elf-note-package`, `embedded-version-string`. `None` on every
@@ -141,12 +141,12 @@ pub struct ResolvedComponent {
     /// keep their existing serialization unchanged). Drives the
     /// `waybill:evidence-kind` property at CycloneDX serialization time.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub evidence_kind: Option<String>,
+    pub evidence_kind: Option<crate::types::vocab::EvidenceKind>,
     /// Milestone 004 US2 — binary-format classifier for file-level
     /// binary components. `"elf"` / `"macho"` / `"pe"`; `None` for
     /// non-binary components. Drives `waybill:binary-class`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub binary_class: Option<String>,
+    pub binary_class: Option<crate::types::vocab::BinaryClass>,
     /// Milestone 004 US2 — true when the file-level binary lacks
     /// symbol tables / debug info / version resources. Drives
     /// `waybill:binary-stripped`.
@@ -155,7 +155,7 @@ pub struct ResolvedComponent {
     /// Milestone 004 US2 — `"dynamic"` / `"static"` / `"mixed"`.
     /// Drives `waybill:linkage-kind`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub linkage_kind: Option<String>,
+    pub linkage_kind: Option<crate::types::vocab::LinkageKind>,
     /// Milestone 004 US2 — set on the file-level binary component when
     /// Go BuildInfo extraction succeeded on the same binary (R8 flat
     /// cross-link; FR-026). Drives `waybill:detected-go`.
@@ -165,13 +165,13 @@ pub struct ResolvedComponent {
     /// emitted via the curated embedded-version-string scanner.
     /// Exactly `"heuristic"` when present. Drives `waybill:confidence`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub confidence: Option<String>,
+    pub confidence: Option<crate::types::vocab::Confidence>,
     /// Milestone 004 US2 — packer-signature marker on file-level
     /// binary components. `"upx"` when the scanner hit a UPX
     /// signature (research R7). Drives `waybill:binary-packed`.
     /// `None` for unpacked binaries + non-binary components.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub binary_packed: Option<String>,
+    pub binary_packed: Option<crate::types::vocab::BinaryPacked>,
     /// Feature 005 US1 — npm-role classifier. Exactly `"internal"`
     /// when present, on components discovered inside npm's own bundled
     /// tree (`**/node_modules/npm/node_modules/**`) during `--image`
@@ -242,7 +242,15 @@ pub struct ResolvedComponent {
     /// (024 Mach-O LC_UUID, 025 Go VCS, 026 version strings, 027
     /// layer attribution) populate the same bag without per-field
     /// schema migration. `BTreeMap` for deterministic emission order.
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    ///
+    /// Spec 1954: open to any key and value, except that a
+    /// `waybill:source-mechanism` value must be one of `SourceMechanism`'s;
+    /// deserialising refuses any other (`vocab::deserialize_annotations`).
+    #[serde(
+        default,
+        skip_serializing_if = "std::collections::BTreeMap::is_empty",
+        deserialize_with = "crate::types::vocab::deserialize_annotations"
+    )]
     pub extra_annotations: std::collections::BTreeMap<String, serde_json::Value>,
     /// Milestone 104 — role classification for binary-reader-discovered
     /// components. `Some(role)` when this component came from
@@ -1200,5 +1208,140 @@ mod m776_normalize_tests {
             );
             assert!(!t.starts_with("waybill:"), "source provenance must not use a vendor property");
         }
+    }
+}
+
+/// Spec 1954: the serialised component is the boundary a plugin's or an
+/// imported document's components cross. Components are built from JSON, so
+/// these cases do not depend on how the fields are typed.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1954_boundary_tests {
+    use super::*;
+
+    /// A component with every optional field absent, as JSON.
+    fn base() -> serde_json::Value {
+        let c = ResolvedComponent {
+            purl: Purl::new("pkg:generic/waybill-fixture-boundary@1.0.0").unwrap(),
+            name: "waybill-fixture-boundary".to_string(),
+            version: "1.0.0".to_string(),
+            evidence: ResolutionEvidence {
+                technique: ResolutionTechnique::PackageDatabase,
+                confidence: 0.85,
+                source_connection_ids: vec![],
+                source_file_paths: vec![],
+                deps_dev_match: None,
+                also: Vec::new(),
+            },
+            licenses: vec![],
+            concluded_licenses: Vec::new(),
+            hashes: vec![],
+            supplier: None,
+            cpes: vec![],
+            advisories: vec![],
+            occurrences: vec![],
+            lifecycle_scope: None,
+            build_inclusion: None,
+            artifact_presence: None,
+            scope_evidence: None,
+            requirement_ranges: Vec::new(),
+            source_type: None,
+            sbom_tier: None,
+            buildinfo_status: None,
+            evidence_kind: None,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            npm_role: None,
+            raw_version: None,
+            parent_purl: None,
+            co_owned_by: None,
+            shade_relocation: None,
+            external_references: Vec::new(),
+            extra_annotations: Default::default(),
+            binary_role: None,
+        };
+        serde_json::to_value(&c).unwrap()
+    }
+
+    fn with(field: &str, value: serde_json::Value) -> serde_json::Value {
+        let mut v = base();
+        v[field] = value;
+        v
+    }
+
+    fn round_trip(v: &serde_json::Value) -> serde_json::Value {
+        let c: ResolvedComponent = serde_json::from_value(v.clone()).unwrap();
+        serde_json::to_value(&c).unwrap()
+    }
+
+    /// The fields whose values are closed, with their catalog keys. Each
+    /// batch adds its fields once they are typed (tasks T006–T013).
+    const REFUSED: &[(&str, &str)] = &[
+        ("binary_class", "waybill:binary-class"),
+        ("linkage_kind", "waybill:linkage-kind"),
+        ("binary_packed", "waybill:binary-packed"),
+        ("confidence", "waybill:confidence"),
+        ("buildinfo_status", "waybill:buildinfo-status"),
+        ("evidence_kind", "waybill:evidence-kind"),
+        ("sbom_tier", "waybill:sbom-tier"),
+    ];
+
+    #[test]
+    fn s1954_known_values_round_trip_unchanged() {
+        let mut v = base();
+        for (field, text) in [
+            ("evidence_kind", "rpm-file"),
+            ("sbom_tier", "deployed"),
+            ("binary_class", "elf"),
+            ("linkage_kind", "dynamic"),
+            ("binary_packed", "none"),
+            ("confidence", "high"),
+            ("buildinfo_status", "missing"),
+        ] {
+            v[field] = serde_json::json!(text);
+        }
+        v["extra_annotations"] = serde_json::json!({"waybill:source-mechanism": "pkg-config"});
+        let back = round_trip(&v);
+        for field in ["evidence_kind", "sbom_tier", "binary_class", "linkage_kind", "binary_packed", "confidence", "buildinfo_status", "extra_annotations"] {
+            assert_eq!(back[field], v[field], "{field}");
+        }
+    }
+
+    #[test]
+    fn s1954_an_unknown_value_is_refused_naming_its_key() {
+        for (field, key) in REFUSED {
+            let err = serde_json::from_value::<ResolvedComponent>(with(field, serde_json::json!("waybill-fixture-unknown")))
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains(key) && err.contains("waybill-fixture-unknown"), "{field}: {err}");
+        }
+    }
+
+    /// Every typed field is in the table above (tasks T005, T013).
+    #[test]
+    fn s1954_every_typed_field_is_refused() {
+        assert_eq!(REFUSED.len(), 7, "{REFUSED:?}");
+    }
+
+    /// The source mechanism is checked inside the open annotation map: an
+    /// unknown value, and a value that is not a string, are both refused.
+    #[test]
+    fn s1954_an_unknown_source_mechanism_is_refused() {
+        for value in [serde_json::json!("waybill-fixture-unknown"), serde_json::json!(["pkg-config"])] {
+            let v = with("extra_annotations", serde_json::json!({"waybill:source-mechanism": value}));
+            let err = serde_json::from_value::<ResolvedComponent>(v).unwrap_err().to_string();
+            assert!(err.contains("waybill:source-mechanism"), "{err}");
+        }
+    }
+
+    /// FR-011: a key waybill does not define passes through, with its value.
+    #[test]
+    fn s1954_a_custom_annotation_key_is_kept() {
+        let v = with("extra_annotations", serde_json::json!({"acme_corp_owner": "Bill"}));
+        assert_eq!(round_trip(&v)["extra_annotations"], serde_json::json!({"acme_corp_owner": "Bill"}));
     }
 }

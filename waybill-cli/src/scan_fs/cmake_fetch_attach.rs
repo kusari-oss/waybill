@@ -18,15 +18,17 @@ use super::declared_attach::{relative, DeclaredAttachment, OwnerIndex};
 /// 1614 a package search reached the root only through the graph-top
 /// fallback, which strands it once the root has any other edge.
 fn is_cmake_declaration(c: &ResolvedComponent) -> bool {
-    c.extra_annotations
-        .get("waybill:source-mechanism")
-        .and_then(|v| v.as_str())
-        .is_some_and(|m| {
-            m.starts_with("cmake-fetchcontent")
-                || m == "cmake-externalproject"
-                || m == "cmake-find-package"
-                || m == "cmake-pkg-check-modules"
-        })
+    matches!(
+        waybill_common::types::vocab::source_mechanism(&c.extra_annotations),
+        Some(
+            waybill_common::types::vocab::SourceMechanism::CmakeFetchcontent
+                | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentGit
+                | waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl
+                | waybill_common::types::vocab::SourceMechanism::CmakeExternalproject
+                | waybill_common::types::vocab::SourceMechanism::CmakeFindPackage
+                | waybill_common::types::vocab::SourceMechanism::CmakePkgCheckModules
+        )
+    )
 }
 
 /// One edge from each declaring file's owner; a file with no owner gives a
@@ -158,8 +160,30 @@ mod tests {
     fn fetch(purl: &str, files: &[&str]) -> ResolvedComponent {
         let mut c = mk_component(purl);
         c.evidence.source_file_paths = files.iter().map(|f| f.to_string()).collect();
-        c.extra_annotations.insert("waybill:source-mechanism".into(), serde_json::json!("cmake-fetchcontent-url"));
+        waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, waybill_common::types::vocab::SourceMechanism::CmakeFetchcontentUrl);
         c
+    }
+
+    /// Spec 1954: the mechanisms that mark a CMake declaration. It was a prefix
+    /// check (`cmake-fetchcontent*`), so the plain `cmake-fetchcontent` a
+    /// build tree records (spec 1653) counted; the variant list keeps it.
+    #[test]
+    fn s1954_the_cmake_declarations_are_these_six() {
+        use waybill_common::types::vocab::SourceMechanism;
+        let declared = [
+            SourceMechanism::CmakeFetchcontent,
+            SourceMechanism::CmakeFetchcontentGit,
+            SourceMechanism::CmakeFetchcontentUrl,
+            SourceMechanism::CmakeExternalproject,
+            SourceMechanism::CmakeFindPackage,
+            SourceMechanism::CmakePkgCheckModules,
+        ];
+        for &m in SourceMechanism::ALL {
+            let mut c = mk_component("pkg:generic/waybill-fixture-decl@1.0");
+            waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, m);
+            assert_eq!(is_cmake_declaration(&c), declared.contains(&m), "{m}");
+        }
+        assert!(!is_cmake_declaration(&mk_component("pkg:generic/waybill-fixture-none@1.0")));
     }
 
     #[test]

@@ -414,7 +414,7 @@ mod tests {
 
     fn cmake_project(purl: &str, lists: &str) -> ResolvedComponent {
         let mut c = main_module(purl, lists);
-        c.extra_annotations.insert("waybill:source-mechanism".to_string(), serde_json::json!("cmake-project"));
+        waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, waybill_common::types::vocab::SourceMechanism::CmakeProject);
         c
     }
 

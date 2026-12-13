@@ -3258,12 +3258,17 @@ async fn resolve_image_ref(
 /// Returns `true` when the given component's tier value should be
 /// retained under the requested mode. See
 /// `specs/232-tier-filter-flag/data-model.md § New helper`.
-fn tier_matches(tier: Option<&str>, mode: TierMode) -> bool {
+///
+/// Spec 1954 (research R9): `SourceAndBinary` keeps `source` alone. It also
+/// looked for a `binary` tier, which no reader produces: binary components
+/// are `analyzed`. That half matched nothing on any scan, and keeping its
+/// output unchanged is this spec's constraint; the gap is filed separately.
+fn tier_matches(tier: Option<waybill_common::types::vocab::SbomTier>, mode: TierMode) -> bool {
     match mode {
         TierMode::All => true,
-        TierMode::SourceOnly => tier == Some("source"),
-        TierMode::DesignOnly => tier == Some("design"),
-        TierMode::SourceAndBinary => tier == Some("source") || tier == Some("binary"),
+        TierMode::SourceOnly => tier == Some(waybill_common::types::vocab::SbomTier::Source),
+        TierMode::DesignOnly => tier == Some(waybill_common::types::vocab::SbomTier::Design),
+        TierMode::SourceAndBinary => tier == Some(waybill_common::types::vocab::SbomTier::Source),
     }
 }
 
@@ -3288,7 +3293,7 @@ pub(super) fn apply_tier_filter(
     let pre_filter_count = components.len();
     let dropped_purls: std::collections::HashSet<String> = components
         .iter()
-        .filter(|c| !tier_matches(c.sbom_tier.as_deref(), mode))
+        .filter(|c| !tier_matches(c.sbom_tier, mode))
         .map(|c| c.purl.as_str().to_string())
         .collect();
     components.retain(|c| !dropped_purls.contains(c.purl.as_str()));
@@ -5495,7 +5500,7 @@ pub async fn execute(
     {
         let design_tier_count = components
             .iter()
-            .filter(|c| c.sbom_tier.as_deref() == Some("design"))
+            .filter(|c| c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design))
             .count();
         let suppress = std::env::var("WAYBILL_NO_DESIGN_TIER_ADVISORY")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -9483,7 +9488,7 @@ mod tests {
 
     fn mk_tier_component(purl_str: &str, tier: &str) -> ResolvedComponent {
         let mut c = make_component(purl_str);
-        c.sbom_tier = Some(tier.to_string());
+        c.sbom_tier = Some(tier.parse().unwrap());
         c
     }
 
@@ -9510,12 +9515,12 @@ mod tests {
             mk_tier_component("pkg:cargo/src3@1.0.0", "source"),
             mk_tier_component("pkg:cargo/dsn1@1.0.0", "design"),
             mk_tier_component("pkg:cargo/dsn2@1.0.0", "design"),
-            mk_tier_component("pkg:cargo/bin1@1.0.0", "binary"),
+            mk_tier_component("pkg:cargo/bin1@1.0.0", "analyzed"),
         ];
         let mut edges: Vec<waybill_common::resolution::Relationship> = vec![];
         apply_tier_filter(&mut components, &mut edges, TierMode::SourceOnly);
         assert_eq!(components.len(), 3);
-        assert!(components.iter().all(|c| c.sbom_tier.as_deref() == Some("source")));
+        assert!(components.iter().all(|c| c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source)));
     }
 
     #[test]
@@ -9546,30 +9551,31 @@ mod tests {
             mk_tier_component("pkg:cargo/src3@1.0.0", "source"),
             mk_tier_component("pkg:cargo/dsn1@1.0.0", "design"),
             mk_tier_component("pkg:cargo/dsn2@1.0.0", "design"),
-            mk_tier_component("pkg:cargo/bin1@1.0.0", "binary"),
+            mk_tier_component("pkg:cargo/bin1@1.0.0", "analyzed"),
         ];
         let mut edges: Vec<waybill_common::resolution::Relationship> = vec![];
         apply_tier_filter(&mut components, &mut edges, TierMode::DesignOnly);
         assert_eq!(components.len(), 2);
-        assert!(components.iter().all(|c| c.sbom_tier.as_deref() == Some("design")));
+        assert!(components.iter().all(|c| c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design)));
     }
 
+    /// Spec 1954 (research R9): binary components are `analyzed`, and this
+    /// mode keeps `source` alone, as it always has on a real scan. Pinned so
+    /// a fix to the mode is a visible change.
     #[test]
-    fn apply_tier_filter_source_and_binary_keeps_both() {
+    fn apply_tier_filter_source_and_binary_keeps_source_only() {
         let mut components = vec![
             mk_tier_component("pkg:cargo/src1@1.0.0", "source"),
             mk_tier_component("pkg:cargo/src2@1.0.0", "source"),
             mk_tier_component("pkg:cargo/src3@1.0.0", "source"),
             mk_tier_component("pkg:cargo/dsn1@1.0.0", "design"),
             mk_tier_component("pkg:cargo/dsn2@1.0.0", "design"),
-            mk_tier_component("pkg:cargo/bin1@1.0.0", "binary"),
+            mk_tier_component("pkg:cargo/bin1@1.0.0", "analyzed"),
         ];
         let mut edges: Vec<waybill_common::resolution::Relationship> = vec![];
         apply_tier_filter(&mut components, &mut edges, TierMode::SourceAndBinary);
-        assert_eq!(components.len(), 4, "3 source + 1 binary survive");
-        assert!(components
-            .iter()
-            .all(|c| matches!(c.sbom_tier.as_deref(), Some("source") | Some("binary"))));
+        assert_eq!(components.len(), 3, "the 3 source components survive; the analyzed binary does not");
+        assert!(components.iter().all(|c| c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source)));
     }
 
     #[test]
@@ -9606,17 +9612,20 @@ mod tests {
 
     #[test]
     fn apply_tier_filter_analyzed_and_file_dropped_under_source_only() {
-        // FR-010 strict-literal-match — analyzed and file tiers do NOT
-        // survive source-only per Clarifications §1.
+        // FR-010 strict-literal-match — analyzed and file-tier components do
+        // NOT survive source-only per Clarifications §1. Spec 1954: a
+        // file-tier component carries no tier (there is no `file` value).
+        let mut file = make_component("pkg:generic/file1@0.0.0");
+        file.sbom_tier = None;
         let mut components = vec![
             mk_tier_component("pkg:cargo/src1@1.0.0", "source"),
             mk_tier_component("pkg:cargo/ana1@1.0.0", "analyzed"),
-            mk_tier_component("pkg:generic/file1@0.0.0", "file"),
+            file,
         ];
         let mut edges: Vec<waybill_common::resolution::Relationship> = vec![];
         apply_tier_filter(&mut components, &mut edges, TierMode::SourceOnly);
         assert_eq!(components.len(), 1);
-        assert_eq!(components[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(components[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
     }
 
     // =========================================================

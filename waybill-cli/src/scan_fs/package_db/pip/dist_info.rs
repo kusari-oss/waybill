@@ -367,7 +367,7 @@ impl PipDistInfoEntry {
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("deployed".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
             shade_relocation: None,
             extra_annotations: Default::default(),
             binary_role: None,
@@ -722,7 +722,7 @@ License: Ignored
         assert_eq!(out[1].name, "urllib3");
         assert!(out
             .iter()
-            .all(|e| e.sbom_tier.as_deref() == Some("deployed")));
+            .all(|e| e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Deployed)));
     }
 
     #[test]
@@ -769,7 +769,7 @@ License: Ignored
             .find(|e| e.name == "requests")
             .expect("m670: declared dep `requests` emitted as design-tier");
         assert_eq!(requests.purl.as_str(), "pkg:pypi/requests@unresolved");
-        assert_eq!(requests.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(requests.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert_eq!(
             requests
                 .extra_annotations

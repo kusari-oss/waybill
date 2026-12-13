@@ -724,7 +724,7 @@ pub(crate) fn parse_pnpm_lock(
             npm_role: None,
             co_owned_by: None,
             hashes,
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations: m180_annotations,
             binary_role: None,

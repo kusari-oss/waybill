@@ -336,7 +336,7 @@ fn finalize(
             Some(&lockfile_path),
             Some(&doc),
             podfile_info.as_ref(),
-            "source",
+            waybill_common::types::vocab::SbomTier::Source,
         ) {
             let purl_key = main_module.purl.as_str().to_string();
             if seen_purls.insert(purl_key) {
@@ -357,8 +357,8 @@ fn finalize(
         let entries = emit_lockfile_components(
             &lockfile_path,
             &doc,
-            "source",
-            "cocoapods-podfile-lock",
+            waybill_common::types::vocab::SbomTier::Source,
+            waybill_common::types::vocab::EvidenceKind::CocoapodsPodfileLock,
         );
         emitted_lockfile += entries.len();
         for entry in entries {
@@ -411,7 +411,7 @@ fn finalize(
             Some(&manifest_path),
             Some(&doc),
             podfile_info.as_ref(),
-            "deployed",
+            waybill_common::types::vocab::SbomTier::Deployed,
         ) {
             let purl_key = main_module.purl.as_str().to_string();
             if seen_purls.insert(purl_key) {
@@ -422,8 +422,8 @@ fn finalize(
         let entries = emit_lockfile_components(
             &manifest_path,
             &doc,
-            "deployed",
-            "cocoapods-manifest-lock",
+            waybill_common::types::vocab::SbomTier::Deployed,
+            waybill_common::types::vocab::EvidenceKind::CocoapodsManifestLock,
         );
         emitted_manifest += entries.len();
         for entry in entries {
@@ -461,7 +461,7 @@ fn finalize(
             None,
             None,
             Some(&podfile_info),
-            "design",
+            waybill_common::types::vocab::SbomTier::Design,
         ) {
             let purl_key = main_module.purl.as_str().to_string();
             if seen_purls.insert(purl_key) {
@@ -660,7 +660,7 @@ fn emit_main_module(
     lockfile_path: Option<&Path>,
     doc: Option<&PodfileLockDoc>,
     podfile_info: Option<&PodfileTargetInfo>,
-    sbom_tier: &str,
+    sbom_tier: waybill_common::types::vocab::SbomTier,
 ) -> Option<PackageDbEntry> {
     let app_name = podfile_info
         .and_then(|p| p.first_target_name.clone())
@@ -723,8 +723,8 @@ fn emit_main_module(
         requirement_ranges: Vec::new(),
         source_type: Some("cocoapods-main-module".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some(sbom_tier.to_string()),
-        evidence_kind: Some("cocoapods-podfile".to_string()),
+        sbom_tier: Some(sbom_tier),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CocoapodsPodfile),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -746,8 +746,8 @@ fn emit_main_module(
 fn emit_lockfile_components(
     source_path_buf: &Path,
     doc: &PodfileLockDoc,
-    sbom_tier: &str,
-    evidence_kind: &str,
+    sbom_tier: waybill_common::types::vocab::SbomTier,
+    evidence_kind: waybill_common::types::vocab::EvidenceKind,
 ) -> Vec<PackageDbEntry> {
     let mut out = Vec::new();
     let source_path = source_path_buf.to_string_lossy().into_owned();
@@ -820,8 +820,8 @@ fn emit_lockfile_components(
             requirement_ranges: Vec::new(),
             source_type: Some(source_type_value.to_string()),
             buildinfo_status: None,
-            sbom_tier: Some(sbom_tier.to_string()),
-            evidence_kind: Some(evidence_kind.to_string()),
+            sbom_tier: Some(sbom_tier),
+            evidence_kind: Some(evidence_kind),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,
@@ -896,8 +896,8 @@ fn emit_design_tier_components(
             requirement_ranges: vec![decl.constraint.clone().unwrap_or_default()],
             source_type: Some("cocoapods-trunk".to_string()),
             buildinfo_status: None,
-            sbom_tier: Some("design".to_string()),
-            evidence_kind: Some("cocoapods-podfile".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
+            evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CocoapodsPodfile),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,

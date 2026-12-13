@@ -432,7 +432,7 @@ mod tests {
         assert!(c
             .modules
             .iter()
-            .all(|e| e.evidence_kind.as_deref() == Some("cargo-auditable")));
+            .all(|e| e.evidence_kind == Some(waybill_common::types::vocab::EvidenceKind::CargoAuditable)));
     }
 
     #[test]

@@ -1174,10 +1174,7 @@ impl AssemblyAccumulator {
                 continue;
             };
             let mut extra_annotations: BTreeMap<String, serde_json::Value> = BTreeMap::new();
-            extra_annotations.insert(
-                "waybill:source-mechanism".to_string(),
-                serde_json::Value::String("dotnet-assembly-metadata".to_string()),
-            );
+            waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::DotnetAssemblyMetadata);
             // Always-emit the 4-tuple AssemblyVersion per FR-010.
             extra_annotations.insert(
                 "waybill:assembly-version-runtime".to_string(),
@@ -1293,7 +1290,7 @@ impl AssemblyAccumulator {
                 npm_role: None,
                 co_owned_by: None,
                 hashes: Vec::new(),
-                sbom_tier: Some("image".to_string()),
+                sbom_tier: Some(waybill_common::types::vocab::SbomTier::Image),
                 shade_relocation: None,
                 extra_annotations,
                 binary_role: None,
@@ -1405,7 +1402,7 @@ mod tests {
             .get("waybill:assembly-version-runtime")
             .and_then(|v| v.as_str());
         assert_eq!(runtime_ver, Some("8.0.0.0"));
-        assert_eq!(entries[0].sbom_tier.as_deref(), Some("image"));
+        assert_eq!(entries[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Image));
     }
 
     #[test]

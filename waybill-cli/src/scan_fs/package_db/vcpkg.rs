@@ -288,7 +288,7 @@ fn build_entry(name: &str, version: &str, source_path: &str) -> Option<PackageDb
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: {
             // C/C++ provenance: explicit source-mechanism annotation
@@ -296,10 +296,7 @@ fn build_entry(name: &str, version: &str, source_path: &str) -> Option<PackageDb
             // the full rationale + enum docs.
             let mut a: std::collections::BTreeMap<String, serde_json::Value> =
                 Default::default();
-            a.insert(
-                "waybill:source-mechanism".to_string(),
-                serde_json::json!("vcpkg-manifest"),
-            );
+            waybill_common::types::vocab::set_source_mechanism(&mut a, waybill_common::types::vocab::SourceMechanism::VcpkgManifest);
             a
         },
         binary_role: None,

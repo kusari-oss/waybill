@@ -169,15 +169,11 @@ pub struct ParseSbomTypeError {
 /// CycloneDX 1.5+ `lifecycles[].phase` value. Returns `None` for
 /// unrecognised tier strings so unknown tiers don't pollute the
 /// aggregated phase set.
+///
+/// Spec 1954: the mapping is `SbomTier::cdx_phase`; this text form stays for
+/// `sbom edit`, which reads tiers from any producer's documents.
 pub fn tier_to_phase(tier: &str) -> Option<&'static str> {
-    match tier {
-        "build" => Some("build"),
-        "deployed" => Some("operations"),
-        "analyzed" => Some("post-build"),
-        "source" => Some("pre-build"),
-        "design" => Some("design"),
-        _ => None,
-    }
+    tier.parse::<waybill_common::types::vocab::SbomTier>().ok().and_then(waybill_common::types::vocab::SbomTier::cdx_phase)
 }
 
 /// Map a `waybill:sbom-tier` string to its corresponding SPDX 3
@@ -190,16 +186,15 @@ pub fn tier_to_phase(tier: &str) -> Option<&'static str> {
 /// unlike CDX which lacks a dedicated `runtime` phase.
 ///
 /// Per VR-081-002.
+///
+/// Spec 1954: the mapping is `SbomTier::spdx3_sbom_type`. `runtime` is no
+/// tier waybill produces, but this text form, which `sbom edit` uses on any
+/// producer's documents, has always mapped it, so it still does.
 pub fn tier_to_spdx3_sbomtype_value(tier: &str) -> Option<&'static str> {
-    match tier {
-        "design" => Some("design"),
-        "source" => Some("source"),
-        "build" => Some("build"),
-        "analyzed" => Some("analyzed"),
-        "deployed" => Some("deployed"),
-        "runtime" => Some("runtime"),
-        _ => None,
+    if tier == "runtime" {
+        return Some("runtime");
     }
+    tier.parse::<waybill_common::types::vocab::SbomTier>().ok().and_then(waybill_common::types::vocab::SbomTier::spdx3_sbom_type)
 }
 
 /// Compatibility alias matching the spec docs' naming (research
@@ -233,7 +228,7 @@ pub fn aggregate_phases<'a>(
     override_assertion: Option<SbomType>,
 ) -> Vec<&'static str> {
     aggregate_phases_from_tiers(
-        components.into_iter().filter_map(|c| c.sbom_tier.as_deref()),
+        components.into_iter().filter_map(|c| c.sbom_tier.map(waybill_common::types::vocab::SbomTier::as_str)),
         override_assertion,
     )
 }
@@ -270,7 +265,7 @@ pub fn aggregate_spdx3_sbom_types<'a>(
     override_assertion: Option<SbomType>,
 ) -> Vec<&'static str> {
     aggregate_spdx3_sbom_types_from_tiers(
-        components.into_iter().filter_map(|c| c.sbom_tier.as_deref()),
+        components.into_iter().filter_map(|c| c.sbom_tier.map(waybill_common::types::vocab::SbomTier::as_str)),
         override_assertion,
     )
 }
@@ -327,7 +322,7 @@ mod tests {
             lifecycle_scope: None,
             requirement_ranges: Vec::new(),
             source_type: None,
-            sbom_tier: tier.map(|s| s.to_string()),
+            sbom_tier: tier.map(|s| s.parse().unwrap()),
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,

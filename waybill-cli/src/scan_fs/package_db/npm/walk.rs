@@ -288,7 +288,7 @@ fn walk_node_modules(
             npm_role,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("deployed".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
             shade_relocation: None,
             extra_annotations: Default::default(),
             binary_role: None,
@@ -463,7 +463,7 @@ pub(crate) fn parse_root_package_json(
                 npm_role: None,
                 co_owned_by: None,
                 hashes: Vec::new(),
-                sbom_tier: Some("design".to_string()),
+                sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
                 shade_relocation: None,
                 extra_annotations,
                 binary_role: None,
@@ -704,7 +704,7 @@ pub(crate) fn build_npm_main_module_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -778,7 +778,7 @@ mod tests {
         let (out, _acc) = parse_root_package_json(&src, "/package.json", false, None);
         assert_eq!(out.len(), 2);
         for c in &out {
-            assert_eq!(c.sbom_tier.as_deref(), Some("design"));
+            assert_eq!(c.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
             assert!(!c.requirement_ranges.is_empty());
             assert!(c.version.is_empty());
         }
@@ -1074,7 +1074,7 @@ mod tests {
         let (out, acc) = parse_root_package_json(&src, "/standalone/package.json", false, None);
         assert_eq!(out.len(), 1, "pre-163 emits one design-tier phantom");
         assert!(out[0].version.is_empty());
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("design"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert_eq!(out[0].requirement_ranges.as_slice(), &["^1.0.0".to_string()]);
         assert!(acc.resolved_deps.is_empty());
         assert!(acc.unresolved_deps.is_empty());
@@ -1091,7 +1091,7 @@ mod tests {
         });
         let (out, _acc) = parse_root_package_json(&src, "/pkg/package.json", false, None);
         assert_eq!(out.len(), 1);
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("design"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         let reason = out[0]
             .extra_annotations
             .get("waybill:unresolved-reason")

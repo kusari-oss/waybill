@@ -409,7 +409,7 @@ fn build_entry(
         hashes: Vec::new(),
         // "source" tier — the graph is derived from a resolved-lockfile-
         // equivalent view via subprocess, same as m106's lockfile reader.
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: std::collections::BTreeMap::new(),
         binary_role: None,

@@ -517,7 +517,7 @@ fn finalize(
                     .or_insert_with(|| v.clone());
             }
             if existing.sbom_tier.is_none() {
-                existing.sbom_tier = synthesized.sbom_tier.clone();
+                existing.sbom_tier = synthesized.sbom_tier;
             }
             // Merge synthesized depends into existing depends, dedup.
             let existing_deps: std::collections::HashSet<String> =
@@ -853,7 +853,7 @@ fn synthesize_nameless_nested_mainmods(
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -1498,7 +1498,7 @@ mod tests {
         let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "foo");
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
     }
 
     #[test]
@@ -1518,7 +1518,7 @@ mod tests {
         let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
         assert_eq!(out.len(), 1, "expected 1 entry from image-mode walk");
         assert_eq!(out[0].name, "express");
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
     }
 
     #[test]
@@ -1697,7 +1697,7 @@ mod tests {
         let out = read(dir.path(), false, crate::scan_fs::ScanMode::Path, &Default::default());
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "lodash");
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("design"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
     }
 
     #[test]

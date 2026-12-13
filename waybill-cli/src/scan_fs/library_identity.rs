@@ -24,13 +24,12 @@ use waybill_common::types::purl::{encode_purl_segment, Purl};
 use crate::scan_fs::binary::version_strings::CuratedLibrary;
 use crate::scan_fs::package_db::PackageDbEntry;
 
-const SOURCE_MECHANISM: &str = "waybill:source-mechanism";
 /// The mechanisms the installed-library reader emits (spec 1531).
 // Spec 1710 (research R5): not `cmake-package-config`; reconciliation
 // renames a library to a record's `name@version`, and a versionless package
 // has no version.
-const RECORD_MECHANISMS: [&str; 2] = ["pkg-config", "cmake-package-version"];
-const CURATED_EVIDENCE: &str = "embedded-version-string";
+const RECORD_MECHANISMS: [waybill_common::types::vocab::SourceMechanism; 2] = [waybill_common::types::vocab::SourceMechanism::PkgConfig, waybill_common::types::vocab::SourceMechanism::CmakePackageVersion];
+const CURATED_EVIDENCE: waybill_common::types::vocab::EvidenceKind = waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString;
 
 /// The verdict for one file a curated match was read from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,11 +57,10 @@ pub(crate) fn versions_agree(curated: &str, record: &str) -> bool {
     curated == record || record.strip_prefix(curated).is_some_and(|rest| rest.starts_with('.'))
 }
 
-fn record_mechanism(e: &PackageDbEntry) -> Option<&str> {
-    e.extra_annotations
-        .get(SOURCE_MECHANISM)
-        .and_then(|v| v.as_str())
-        .filter(|m| RECORD_MECHANISMS.contains(m))
+/// The record's mechanism as text: it is part of a sort key below, which
+/// orders by the text.
+fn record_mechanism(e: &PackageDbEntry) -> Option<&'static str> {
+    waybill_common::types::vocab::source_mechanism(&e.extra_annotations).filter(|m| RECORD_MECHANISMS.contains(m)).map(waybill_common::types::vocab::SourceMechanism::as_str)
 }
 
 /// One file claimed by a curated entry and at least one record with a
@@ -112,7 +110,7 @@ impl Finding {
 pub(crate) fn findings(entries: &[PackageDbEntry]) -> Vec<Finding> {
     let mut out = Vec::new();
     for (ci, c) in entries.iter().enumerate() {
-        if c.evidence_kind.as_deref() != Some(CURATED_EVIDENCE) {
+        if c.evidence_kind != Some(CURATED_EVIDENCE) {
             continue;
         }
         let Some(library) = CuratedLibrary::from_slug(&c.name) else { continue };
@@ -195,7 +193,7 @@ pub(crate) fn reconcile(entries: &mut [PackageDbEntry], log_only: bool) -> usize
 /// Spec 1685 (research R7, FR-003, FR-013): C253, a renamed record's
 /// declared name.
 pub(crate) const RECORD_DECLARED_NAME: &str = "waybill:record-declared-name";
-const FINGERPRINT_EVIDENCE: &str = "symbol-fingerprint";
+const FINGERPRINT_EVIDENCE: waybill_common::types::vocab::EvidenceKind = waybill_common::types::vocab::EvidenceKind::SymbolFingerprint;
 
 /// Spec 1685: what [`reconcile_fingerprints`] did, for its INFO line.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -228,7 +226,7 @@ pub(crate) fn reconcile_fingerprints(entries: &mut [PackageDbEntry]) -> Fingerpr
     let mut renamed: BTreeMap<String, Purl> = BTreeMap::new();
     for fi in 0..entries.len() {
         let f = &entries[fi];
-        if f.evidence_kind.as_deref() != Some(FINGERPRINT_EVIDENCE) || !f.version.is_empty() {
+        if f.evidence_kind != Some(FINGERPRINT_EVIDENCE) || !f.version.is_empty() {
             continue;
         }
         let Some(fp) = by_library(&f.name) else { continue };
@@ -351,13 +349,13 @@ mod tests {
 
     fn curated(slug: &str, version: &str, file: &str) -> PackageDbEntry {
         let mut e = entry(&format!("pkg:generic/{slug}@{version}"), slug, version, file);
-        e.evidence_kind = Some(CURATED_EVIDENCE.into());
+        e.evidence_kind = Some(CURATED_EVIDENCE);
         e
     }
 
     fn record(mechanism: &str, name: &str, version: &str, files: &[&str]) -> PackageDbEntry {
         let mut e = entry(&format!("pkg:generic/{name}@{version}"), name, version, &format!("/t/{name}.pc"));
-        e.extra_annotations.insert(SOURCE_MECHANISM.into(), serde_json::json!(mechanism));
+        e.extra_annotations.insert(waybill_common::types::vocab::SourceMechanism::KEY.into(), serde_json::json!(mechanism));
         e.extra_source_paths = files.iter().map(|f| f.to_string()).collect();
         e
     }
@@ -487,7 +485,7 @@ mod tests {
 
     fn fingerprint(library: &str, file: &str) -> PackageDbEntry {
         let mut e = entry(&format!("pkg:generic/{library}"), library, "", file);
-        e.evidence_kind = Some(FINGERPRINT_EVIDENCE.into());
+        e.evidence_kind = Some(FINGERPRINT_EVIDENCE);
         e
     }
 

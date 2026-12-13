@@ -355,10 +355,7 @@ fn build_bazel_entry(
     // C/C++ provenance: explicit source-mechanism annotation
     // (closed-enum value `bazel-http-archive`). See cmake.rs for
     // the full rationale + enum docs.
-    extra_annotations.insert(
-        "waybill:source-mechanism".to_string(),
-        serde_json::json!("bazel-http-archive"),
-    );
+    waybill_common::types::vocab::set_source_mechanism(&mut extra_annotations, waybill_common::types::vocab::SourceMechanism::BazelHttpArchive);
 
     let hashes = sha256_hex
         .and_then(|hex| ContentHash::sha256(hex).ok())
@@ -399,7 +396,7 @@ fn build_bazel_entry(
         npm_role: None,
         co_owned_by: None,
         hashes,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,

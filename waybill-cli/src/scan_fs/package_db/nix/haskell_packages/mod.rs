@@ -1626,7 +1626,7 @@ fn new_closure_component(name: &str) -> ResolvedComponent {
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("design".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
         buildinfo_status: None,
         evidence_kind: None,
         binary_class: None,
@@ -1905,7 +1905,7 @@ fn apply_resolved(
         }
     }
     attach_source_hash(c, source_hash);
-    c.sbom_tier = Some("source".to_string());
+    c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
     let mut via = serde_json::json!({
         "source": "nixpkgs",
         "revision": revision,
@@ -1974,7 +1974,7 @@ pub(crate) fn apply_compiler_version(
 ) {
     correct_version_in_place(c, version, renames);
     if !from_closure {
-        c.sbom_tier = Some("source".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
     }
     c.extra_annotations.remove("waybill:unresolved-reason");
     c.extra_annotations.remove(ANN_UNRESOLVED_REASON);
@@ -2513,20 +2513,20 @@ mod enrich_tests {
         let g = closure_compilers::GhcRelease::from_version("9.10.3").unwrap();
         let mut renames = Vec::new();
         let mut off = comp("base");
-        off.sbom_tier = Some("design".to_string());
+        off.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
         off.extra_annotations.insert("waybill:unresolved-reason".into(), "x".into());
         off.extra_annotations.insert(ANN_UNRESOLVED_REASON.into(), "compiler-supplied".into());
         apply_compiler_version(&mut off, &g, "4.20.2.0", false, &mut renames);
         assert_eq!(off.version, "4.20.2.0");
-        assert_eq!(off.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(off.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(off.extra_annotations.get(ANN_BOOT_LIBRARY_COMPILER), Some(&serde_json::json!("ghc-9.10.3")));
         assert!(!off.extra_annotations.contains_key("waybill:unresolved-reason"));
         assert!(!off.extra_annotations.contains_key(ANN_UNRESOLVED_REASON));
 
         let mut on = comp("base");
-        on.sbom_tier = Some("design".to_string());
+        on.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
         apply_compiler_version(&mut on, &g, "4.20.2.0", true, &mut renames);
-        assert_eq!(on.sbom_tier.as_deref(), Some("design"), "the closure path keeps the reader's tier");
+        assert_eq!(on.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design), "the closure path keeps the reader's tier");
     }
 
     /// A design-tier Haskell dependency: named, versionless, no hash.
@@ -2559,7 +2559,7 @@ mod enrich_tests {
             lifecycle_scope: None,
             requirement_ranges: Vec::new(),
             source_type: None,
-            sbom_tier: Some("design".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,
@@ -2646,7 +2646,7 @@ mod enrich_tests {
 
         assert_eq!(s.resolved, 1);
         assert_eq!(comps[0].version, "1.2.3");
-        assert_eq!(comps[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(comps[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(comps[0].hashes.len(), 1);
         assert_eq!(
             comps[0].hashes[0].value.as_str(),
@@ -2671,7 +2671,7 @@ mod enrich_tests {
         assert_eq!(s.resolved, 0);
         assert!(comps[0].version.is_empty(), "no version may be invented");
         assert!(comps[0].hashes.is_empty(), "no hash either");
-        assert_ne!(comps[0].sbom_tier.as_deref(), Some("source"));
+        assert_ne!(comps[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(
             comps[0].extra_annotations.get(ANN_UNRESOLVED_REASON),
             Some(&serde_json::Value::String("compiler-supplied".into()))
@@ -3038,12 +3038,12 @@ mod enrich_tests {
         std::env::remove_var(cache::CACHE_ENV);
         assert_eq!(s.disagreements, 1, "the #1457 form is counted");
 
-        comps[0].sbom_tier = Some("design".to_string());
+        comps[0].sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
         let mut built = comp("waybill-fixture-liba");
         built.version = "1.2.3".to_string();
         built.purl =
             waybill_common::types::purl::Purl::new("pkg:hackage/waybill-fixture-liba@1.2.3").unwrap();
-        built.sbom_tier = Some("build".to_string());
+        built.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Build);
         built.extra_annotations.insert(
             crate::scan_fs::package_db::nix::closure::emit::ANN_CLOSURE_ROLE.to_string(),
             serde_json::json!("artifact-input"),

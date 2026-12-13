@@ -753,8 +753,8 @@ fn classify_transitive_edges_unresolvable(
     for c in components {
         let key = (c.purl.ecosystem().to_string(), versionless_identity(&c.purl));
         let is_safe = matches!(
-            c.sbom_tier.as_deref(),
-            Some("source") | Some("deployed") | Some("build")
+            c.sbom_tier,
+            Some(waybill_common::types::vocab::SbomTier::Source) | Some(waybill_common::types::vocab::SbomTier::Deployed) | Some(waybill_common::types::vocab::SbomTier::Build)
         );
         let entry = safe_packages.entry(key).or_insert(false);
         *entry = *entry || is_safe;
@@ -766,8 +766,8 @@ fn classify_transitive_edges_unresolvable(
     let mut inventory: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for c in components {
         let is_triggering_tier = matches!(
-            c.sbom_tier.as_deref(),
-            Some("design") | Some("analyzed")
+            c.sbom_tier,
+            Some(waybill_common::types::vocab::SbomTier::Design) | Some(waybill_common::types::vocab::SbomTier::Analyzed)
         );
         if !is_triggering_tier {
             continue;
@@ -775,7 +775,7 @@ fn classify_transitive_edges_unresolvable(
         let key = (c.purl.ecosystem().to_string(), versionless_identity(&c.purl));
         if !safe_packages.get(&key).copied().unwrap_or(false) {
             affected_ecosystems.insert(c.purl.ecosystem().to_string());
-            if c.sbom_tier.as_deref() == Some("design") {
+            if c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design) {
                 inventory.insert(c.purl.ecosystem().to_string());
             }
         }
@@ -1782,7 +1782,7 @@ mod s1656_closure_read_tests {
         use crate::generate::graph_completeness::test_support::mk_component;
         let tiered = |purl: &str, tier: &str| {
             let mut c = mk_component(purl);
-            c.sbom_tier = Some(tier.to_string());
+            c.sbom_tier = Some(tier.parse().unwrap());
             c
         };
         let classify = |cs: &[ResolvedComponent]| match classify_transitive_edges_unresolvable(cs) {

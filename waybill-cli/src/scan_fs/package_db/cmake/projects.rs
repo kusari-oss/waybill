@@ -14,12 +14,12 @@ use waybill_common::resolution::{LifecycleScope, ResolvedComponent};
 use crate::scan_fs::package_db::PackageDbEntry;
 
 /// C55 `waybill:source-mechanism` of a project component.
-pub(crate) const MECHANISM_CMAKE_PROJECT: &str = "cmake-project";
+pub(crate) const MECHANISM_CMAKE_PROJECT: waybill_common::types::vocab::SourceMechanism = waybill_common::types::vocab::SourceMechanism::CmakeProject;
 
 /// The annotations a CMake project keeps when CycloneDX promotes it to
 /// `metadata.component` (`generate/cyclonedx/metadata.rs`).
 pub(crate) const ROOT_PROPAGATED_KEYS: &[&str] = &[
-    "waybill:source-mechanism",
+    waybill_common::types::vocab::SourceMechanism::KEY,
     "waybill:version-absence",
     ANN_DECLARED_VERSION_EXPRESSION,
     ANN_CMAKE_BUILD_REACH,
@@ -28,7 +28,7 @@ pub(crate) const ROOT_PROPAGATED_KEYS: &[&str] = &[
 
 /// Whether `c` is an in-tree CMake project component.
 pub(crate) fn is_cmake_project(c: &ResolvedComponent) -> bool {
-    c.extra_annotations.get("waybill:source-mechanism").and_then(|v| v.as_str()) == Some(MECHANISM_CMAKE_PROJECT)
+    waybill_common::types::vocab::source_mechanism(&c.extra_annotations) == Some(MECHANISM_CMAKE_PROJECT)
 }
 
 /// One literal top-level `project()` in a `CMakeLists.txt` (data model).
@@ -484,7 +484,7 @@ mod tests {
         for e in &es {
             assert_eq!(e.extra_annotations.get("waybill:component-role"), Some(&serde_json::json!("main-module")));
             assert_eq!(e.extra_annotations.get("waybill:source-mechanism"), Some(&serde_json::json!("cmake-project")));
-            assert_eq!(e.sbom_tier.as_deref(), Some("source"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         }
     }
 

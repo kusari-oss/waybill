@@ -324,6 +324,26 @@ fn push_unique(out: &mut Vec<String>, item: String) {
     }
 }
 
+/// Spec 1954: the values a catalog row's `**Values:**` clause lists, in
+/// order, or `None` when the row has no such clause. The clause is the
+/// backticked values after `**Values:**`, up to the clause's full stop; it may
+/// sit in any cell of the row, so the row's whole line is read.
+pub fn catalog_values(raw: &str, row_id: &str) -> Option<Vec<String>> {
+    let prefix = format!("| {row_id} |");
+    let line = raw.lines().find(|l| l.starts_with(&prefix))?;
+    let rest = &line[line.find("**Values:**")? + "**Values:**".len()..];
+    let end = rest.find(". ").or_else(|| rest.find(".|")).or_else(|| rest.find(" |")).unwrap_or(rest.len());
+    let clause = &rest[..end];
+    Some(
+        clause
+            .split('`')
+            .enumerate()
+            .filter(|(i, _)| i % 2 == 1)
+            .map(|(_, v)| v.to_string())
+            .collect(),
+    )
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
@@ -520,5 +540,51 @@ mod tests {
             scope: None,
         };
         assert_eq!(extract_cdx_property_name_from_catalog_row(&row), None);
+    }
+
+    /// Spec 1954 (FR-007, SC-004): each closed vocabulary equals its catalog
+    /// row's `**Values:**` clause, in both directions.
+    #[test]
+    fn s1954_each_vocabulary_equals_its_catalog_row() {
+        use std::collections::BTreeSet;
+        use waybill_common::types::vocab::*;
+        let raw = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/reference/sbom-format-mapping.md"),
+        )
+        .unwrap();
+        let rows: [(&str, &str, &[&str]); 8] = [
+            ("C4", EvidenceKind::KEY, EvidenceKind::TEXTS),
+            ("C5", SbomTier::KEY, SbomTier::TEXTS),
+            ("C10", BinaryClass::KEY, BinaryClass::TEXTS),
+            ("C12", LinkageKind::KEY, LinkageKind::TEXTS),
+            ("C13", BuildinfoStatus::KEY, BuildinfoStatus::TEXTS),
+            ("C15", BinaryPacked::KEY, BinaryPacked::TEXTS),
+            ("C16", Confidence::KEY, Confidence::TEXTS),
+            ("C55", SourceMechanism::KEY, SourceMechanism::TEXTS),
+        ];
+        let mut problems = Vec::new();
+        for (id, key, texts) in rows {
+            let Some(listed) = catalog_values(&raw, id) else {
+                problems.push(format!("{id} ({key}): no **Values:** clause"));
+                continue;
+            };
+            let listed: BTreeSet<&str> = listed.iter().map(String::as_str).collect();
+            let typed: BTreeSet<&str> = texts.iter().copied().collect();
+            for v in typed.difference(&listed) {
+                problems.push(format!("{id} ({key}): `{v}` is a value but not listed"));
+            }
+            for v in listed.difference(&typed) {
+                problems.push(format!("{id} ({key}): `{v}` is listed but not a value"));
+            }
+        }
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    /// The clause parser: values in order, stopping at the full stop.
+    #[test]
+    fn s1954_catalog_values_reads_the_clause() {
+        let raw = "| C99 | `waybill:x` | property | a | b | **Values:** `one`, `two-b`. Not `three`. | component |\n";
+        assert_eq!(catalog_values(raw, "C99"), Some(vec!["one".to_string(), "two-b".to_string()]));
+        assert_eq!(catalog_values(raw, "C98"), None);
     }
 }

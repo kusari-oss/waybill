@@ -540,7 +540,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
         // empty version field, waybill:unresolved-reason annotation.
         // Resolved (Some) → source-tier as before.
         let sbom_tier = if version_opt.is_some() {
-            "source"
+            waybill_common::types::vocab::SbomTier::Source
         } else {
             extra_annotations.insert(
                 "waybill:unresolved-reason".to_string(),
@@ -548,7 +548,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
                     "no Version= on <PackageReference>, no CPM entry in Directory.Packages.props, no packages.lock.json entry".to_string(),
                 ),
             );
-            "design"
+            waybill_common::types::vocab::SbomTier::Design
         };
 
         let primary_source = acc_entry
@@ -586,7 +586,7 @@ fn read_one_project(scan_root: &Path, project_path: &Path) -> Vec<PackageDbEntry
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some(sbom_tier.to_string()),
+            sbom_tier: Some(sbom_tier),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -849,7 +849,7 @@ fn build_nuget_main_module_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1071,7 +1071,7 @@ mod tests {
         assert_eq!(e.purl.as_str(), "pkg:nuget/MikebomFixture.NoVersion");
         assert!(!e.purl.as_str().contains("@unresolved"));
         assert!(!e.purl.as_str().contains('@'));
-        assert_eq!(e.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         let reason = e
             .extra_annotations
             .get("waybill:unresolved-reason")
@@ -1108,14 +1108,14 @@ mod tests {
             .unwrap();
         assert_eq!(resolved.version, "1.0.0");
         assert_eq!(resolved.purl.as_str(), "pkg:nuget/MikebomFixture.Resolved@1.0.0");
-        assert_eq!(resolved.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(resolved.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         let unresolved = entries
             .iter()
             .find(|e| e.name == "MikebomFixture.Unresolved")
             .unwrap();
         assert_eq!(unresolved.version, "");
         assert_eq!(unresolved.purl.as_str(), "pkg:nuget/MikebomFixture.Unresolved");
-        assert_eq!(unresolved.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(unresolved.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
     }
 
     #[test]
@@ -1207,7 +1207,7 @@ mod tests {
             entries[0].purl.as_str(),
             "pkg:nuget/MikebomFixture.MissingProp"
         );
-        assert_eq!(entries[0].sbom_tier.as_deref(), Some("design"));
+        assert_eq!(entries[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert!(!entries[0].purl.as_str().contains("$("));
         assert!(!entries[0].purl.as_str().contains("@"));
     }
@@ -1481,7 +1481,7 @@ mod tests {
         assert_eq!(mm.name, "App");
         assert_eq!(mm.version, "1.0.0");
         assert_eq!(mm.purl.as_str(), "pkg:nuget/App@1.0.0");
-        assert_eq!(mm.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(mm.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert!(
             mm.depends.iter().any(|d| d == "MikebomFixture.SampleLib"),
             "main-module depends must include the Direct lockfile entry; got {:?}",

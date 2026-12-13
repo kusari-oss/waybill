@@ -1531,9 +1531,9 @@ fn build_main_module_component(
         );
     }
 
-    let sbom_tier = if doc_has_lockfile { "source" } else { "design" };
+    let sbom_tier = if doc_has_lockfile { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design };
     // Milestone 236 (C151): erlang main-module design-tier reason.
-    if sbom_tier == "design" {
+    if sbom_tier == waybill_common::types::vocab::SbomTier::Design {
         extra_annotations.insert(
             "waybill:unresolved-reason".to_string(),
             serde_json::Value::String(
@@ -1564,8 +1564,8 @@ fn build_main_module_component(
         requirement_ranges: Vec::new(),
         source_type: Some("erlang-main-module".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some(sbom_tier.to_string()),
-        evidence_kind: Some("app-src".to_string()),
+        sbom_tier: Some(sbom_tier),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::AppSrc),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1695,8 +1695,8 @@ fn build_lock_entry_component(
         requirement_ranges: Vec::new(),
         source_type: Some(source_type.to_string()),
         buildinfo_status: None,
-        sbom_tier: Some("source".to_string()),
-        evidence_kind: Some("rebar-lock".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::RebarLock),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1762,8 +1762,8 @@ fn build_otp_runtime_placeholder(
         requirement_ranges: Vec::new(),
         source_type: Some("erlang-otp-runtime".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some("source".to_string()),
-        evidence_kind: Some("app-src".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::AppSrc),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1889,8 +1889,8 @@ fn build_design_tier_component(decl: &DeclaredDep, config_dir: &Path) -> Option<
         requirement_ranges,
         source_type: Some(source_type.to_string()),
         buildinfo_status: None,
-        sbom_tier: Some("design".to_string()),
-        evidence_kind: Some("rebar-config".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::RebarConfig),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
