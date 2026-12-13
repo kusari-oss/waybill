@@ -118,8 +118,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run -p waybill -E 'test(/s1955_.*(catalog|internal)/)'`.
 
-- [ ] T012 [US3] In `waybill-cli/src/parity/catalog.rs`, beside spec 1954's vocabulary test, write `s1955_the_component_keys_equal_the_catalog`: the list's `Component` keys equal the catalog's component-scope `waybill:` rows, failing in either direction and naming the key.
-- [ ] T013 [US3] In `waybill-cli/src/generate/root_selector.rs`:
+- [X] T012 [US3] In `waybill-cli/src/parity/catalog.rs`, beside spec 1954's vocabulary test, write `s1955_the_component_keys_equal_the_catalog`: the list's `Component` keys equal the catalog's component-scope `waybill:` rows, failing in either direction and naming the key.
+- [X] T013 [US3] In `waybill-cli/src/generate/root_selector.rs`:
   - first, record `is_internal_emission_key`'s current keys as a test constant (`OLD_INTERNAL`) asserting each is `Internal` on the list;
   - then make the function `key_kind(key) == Some(KeyKind::Internal)`.
 

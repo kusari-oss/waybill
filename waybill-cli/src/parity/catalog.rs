@@ -627,6 +627,64 @@ mod tests {
         assert!(problems.is_empty(), "{}", problems.join("\n"));
     }
 
+    /// Spec 1955 (FR-003): the component key list's catalogued keys are the
+    /// catalog's component-scope keys, in both directions, and no internal
+    /// key has a row.
+    #[test]
+    fn s1955_the_component_keys_equal_the_catalog() {
+        use std::collections::BTreeSet;
+        use waybill_common::types::annotation_keys::{KeyKind, COMPONENT_KEYS};
+        let raw = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/reference/sbom-format-mapping.md"),
+        )
+        .unwrap();
+        let catalog = catalog_keys(&raw);
+        let rows: BTreeSet<&str> = catalog
+            .iter()
+            .filter(|c| c.scope == Some(Scope::Component))
+            .map(|c| {
+                assert!(!c.prefix, "{}: a component row lists a key prefix", c.row);
+                c.key.as_str()
+            })
+            .collect();
+        let listed: BTreeSet<&str> =
+            COMPONENT_KEYS.iter().filter(|(_, k)| *k == KeyKind::Component).map(|(key, _)| *key).collect();
+        let mut problems = Vec::new();
+        for k in listed.difference(&rows) {
+            problems.push(format!("{k} is a component key in annotation_keys.rs with no component-scope catalog row"));
+        }
+        for k in rows.difference(&listed) {
+            problems.push(format!("{k} has a component-scope catalog row and is not a component key in annotation_keys.rs"));
+        }
+        for (key, _) in COMPONENT_KEYS.iter().filter(|(_, k)| *k == KeyKind::Internal) {
+            if let Some(c) = catalog.iter().find(|c| c.covers(key)) {
+                problems.push(format!("{key} is internal and has catalog row {}", c.row));
+            }
+        }
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    /// The catalog's keys come from the label: a prefix row, a label with a
+    /// value after the key, and a CycloneDX cell that names no property.
+    #[test]
+    fn s1955_catalog_keys_reads_labels() {
+        let raw = "| C1 | `waybill:a-key` | per-component `properties[]` | x | x | x | component |\n\
+                   | C2 | `waybill:b-key = \"declared\"` | `/x` | x | x | x | component |\n\
+                   | C3 | `waybill:trace-*` (four keys) | metadata property | x | x | x | document |\n";
+        let keys: Vec<(String, bool, Option<Scope>)> =
+            catalog_keys(raw).into_iter().map(|c| (c.key, c.prefix, c.scope)).collect();
+        assert_eq!(
+            keys,
+            vec![
+                ("waybill:a-key".to_string(), false, Some(Scope::Component)),
+                ("waybill:b-key".to_string(), false, Some(Scope::Component)),
+                ("waybill:trace-".to_string(), true, Some(Scope::Document)),
+            ]
+        );
+        let prefix = &catalog_keys(raw)[2];
+        assert!(prefix.covers("waybill:trace-events") && !prefix.covers("waybill:trace-") && !prefix.covers("waybill:other"));
+    }
+
     /// The clause parser: values in order, stopping at the full stop.
     #[test]
     fn s1954_catalog_values_reads_the_clause() {

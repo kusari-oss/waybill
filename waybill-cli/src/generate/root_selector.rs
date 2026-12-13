@@ -860,53 +860,13 @@ pub(crate) fn mark_uncontained(
 /// Annotation keys that drive internal selection logic and MUST NOT
 /// appear in serialized SBOM output. Filtered at every per-format
 /// `extra_annotations` iteration site (CDX builder, SPDX 2.3 + 3
-/// annotations) so the count==1 fast path stays byte-identical to
-/// pre-milestone-127 emission for every fixture in
-/// `waybill-cli/tests/fixtures/golden/`.
+/// annotations). Spec 1955: they are the keys the component key list
+/// (`waybill_common::types::annotation_keys`) marks internal, the same list
+/// that refuses them at deserialisation; each module that writes one keeps
+/// its own constant, and a test holds the constants to the list.
 pub fn is_internal_emission_key(key: &str) -> bool {
-    // Milestone 201 (FR-007, closes #587): m201's new positive-
-    // identifier annotation `waybill:is-cargo-workspace-toplevel`
-    // (stamped by cargo m064 emission, consumed by scan_fs/mod.rs's
-    // is_workspace_root stamping) is internal-only — same treatment
-    // as `waybill:is-workspace-root`. It never appears in emitted
-    // CDX/SPDX SBOMs.
-    // Milestone 925 FR-007: the Nix reader's root-input marker drives
-    // flake-input attachment in `scan_fs` and is likewise internal.
-    // #800: the uv.lock artifact URL is a carrier for the native
-    // `distribution` external reference, not a property of its own.
-    // Principle V puts the standards-native field first; emitting both
-    // would publish one URL under two names.
-    matches!(
-        key,
-        IS_WORKSPACE_ROOT_KEY
-            | "waybill:is-cargo-workspace-toplevel"
-            | crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY
-            | crate::scan_fs::package_db::nix::ROOT_INPUT_KEY
-            | crate::scan_fs::package_db::pip::uv_lock::ARTIFACT_URL_KEY
-            | crate::scan_fs::package_db::therock::join::SOURCE_VCS_KEY
-            | crate::scan_fs::binary::test_runner::EVIDENCE_KEY
-            | NIX_EVALUATED_PACKAGE_KEY
-            | crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY
-            // Spec 1713: the TheRock release root's marker (FR-013).
-            | crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY
-            // Spec 1713: carries licence texts and files to the emitters.
-            | crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY
-            // Spec 1714: a vendored-tree build's project with no record, for
-            // `orphan_reason.rs`; the reason is the emitted fact.
-            | crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY
-            | crate::scan_fs::package_db::nix::closure::identifiers::ANN_CURATED_CPE
-            // Spec 1491: the operator marker; the source is carried natively.
-            | crate::generate::cpe_source::ANN_OPERATOR_CPE
-            // #1436: the identity is in the PURL, the claims in the VEX, the
-            // unscoped count in C220.
-            | crate::scan_fs::package_db::nix::closure::emit::ANN_BACKPORT_IDENTITY
-            // Spec 1715: what a binary names, for the test-scope pass.
-            | crate::scan_fs::binary::file_names::NAMES_FILES_KEY
-            | crate::scan_fs::binary::file_names::COMPILED_SOURCE_DIRS_KEY
-            // Spec 1695: root-selection inputs.
-            | UNCONTAINED_LOSSES_KEY
-            | MANIFEST_DIR_KEY
-    )
+    use waybill_common::types::annotation_keys::{key_kind, KeyKind};
+    key_kind(key) == Some(KeyKind::Internal)
 }
 
 /// Milestone 145 US3 (FR-009 + research §C/§C.1): annotation keys that
@@ -1155,6 +1115,50 @@ mod tests {
     fn is_internal_emission_key_filters_the_operator_cpe_marker_s1491() {
         assert!(is_internal_emission_key(crate::generate::cpe_source::ANN_OPERATOR_CPE));
         assert!(!is_internal_emission_key("waybill:cpe-provenance"));
+    }
+
+    /// Spec 1955 (T013): the keys this filter named before it read the
+    /// component key list. Each is internal on the list, so the filter
+    /// withholds at least what it did; the list adds only keys the passes
+    /// that read them remove before emission.
+    const OLD_INTERNAL: &[&str] = &[
+        IS_WORKSPACE_ROOT_KEY,
+        "waybill:is-cargo-workspace-toplevel",
+        crate::scan_fs::package_db::cargo::UNPUBLISHED_KEY,
+        crate::scan_fs::package_db::nix::ROOT_INPUT_KEY,
+        crate::scan_fs::package_db::pip::uv_lock::ARTIFACT_URL_KEY,
+        crate::scan_fs::package_db::therock::join::SOURCE_VCS_KEY,
+        crate::scan_fs::binary::test_runner::EVIDENCE_KEY,
+        NIX_EVALUATED_PACKAGE_KEY,
+        crate::generate::bsi::DEPLOYABLE_ARTIFACT_KEY,
+        crate::scan_fs::package_db::therock::RELEASE_ROOT_KEY,
+        crate::scan_fs::package_db::licence_files::LICENCE_SOURCES_KEY,
+        crate::scan_fs::package_db::installed_lib::vendored::VENDORING_PROJECT_KEY,
+        crate::scan_fs::package_db::nix::closure::identifiers::ANN_CURATED_CPE,
+        crate::generate::cpe_source::ANN_OPERATOR_CPE,
+        crate::scan_fs::package_db::nix::closure::emit::ANN_BACKPORT_IDENTITY,
+        crate::scan_fs::binary::file_names::NAMES_FILES_KEY,
+        crate::scan_fs::binary::file_names::COMPILED_SOURCE_DIRS_KEY,
+        UNCONTAINED_LOSSES_KEY,
+        MANIFEST_DIR_KEY,
+    ];
+
+    #[test]
+    fn s1955_the_internal_filter_reads_the_list() {
+        use waybill_common::types::annotation_keys::{key_kind, KeyKind, COMPONENT_KEYS};
+        for key in OLD_INTERNAL {
+            assert_eq!(key_kind(key), Some(KeyKind::Internal), "{key}");
+        }
+        let added: Vec<&str> = COMPONENT_KEYS
+            .iter()
+            .filter(|(k, kind)| *kind == KeyKind::Internal && !OLD_INTERNAL.contains(k))
+            .map(|(k, _)| *k)
+            .collect();
+        assert_eq!(added, vec!["waybill:depends-pending", "waybill:nested-licenses"]);
+        for (key, kind) in COMPONENT_KEYS {
+            assert_eq!(is_internal_emission_key(key), *kind == KeyKind::Internal, "{key}");
+        }
+        assert!(!is_internal_emission_key("acme_corp_owner"));
     }
 
     fn make_main_module(
