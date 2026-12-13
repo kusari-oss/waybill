@@ -21,6 +21,8 @@ Spec 1722 moved six reader document facts into one set. The rest still travel fi
      - Go: `go_mod_why`, `go_transitive_coverage`, `go_cache_warming`, `go_workspace_mode`, `go_toolchains_detected`.
      - Other: `os_release_missing_fields`, `helm_extraction_mode`.
    - **One reaches them under another name:** the go.sum fallback count (`ScanDiagnostics.gosum_fallback_count` becomes `go_transitive_fallback_count`).
+   - *(Amended at plan, research R1:* a twelfth, the Maven scan-target coordinate. It is a reader fact with no row, reaching documents through root selection, and #1834 names it as a side channel. It moves as spec 1722 moved cargo divergences.)
+   - *(Amended at plan, research R2:* the other document values on `ScanResult` are computed by passes, the dispatcher, the archive descent or an operator flag, and stay out.)
 2. **Their writers.**
    - **The Go reader,** through its internal fact `golang::SIGNALS`, copied into the diagnostics in `read_all`: transitive coverage, cache warming, workspace mode, toolchains and the fallback count.
    - **The CMake reader,** through `cmake::FETCHES`. `read_all` derives the three coverages after its entry passes.
@@ -136,7 +138,7 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 - **FR-002**: Each emitter MUST write a moved fact's rows by calling its declaration, at the position those rows have today in that format, as spec 1722 FR-003 does.
 - **FR-003**: Each moved fact MUST declare its within-scan rule and its archive rule, each as the code behaves for that fact today (spec 1722 FR-004).
   - **`os_release_missing_fields`:** the merge drops a member's value without counting it. It gets a fourth archive rule, `Across::Drop`, that does the same: the member's value is discarded and not counted (clarification 2026-12-13).
-- **FR-004**: A pass that writes or edits a moved fact MUST do so through the set, and its value MUST reach the rows. This covers `pass:go-mod-why`, and the component pass that adds the compile-edge counts.
+- **FR-004**: A pass that writes, edits or removes a moved fact MUST do so through the set, and its value MUST reach the rows. This covers `pass:go-mod-why`, the component passes that edit the build-tree and find coverages, and the suppression of the Maven coordinate (research R5).
 - **FR-005**: The catalog MUST record each row's scope: component, document or relationship. A test MUST fail when the catalog's scope for a row disagrees with its extractor's, for every row whose extractor states one. For the rest, the plan derives the scope and records how.
 - **FR-006**: A test MUST fail when a declared document fact has a row key with no catalog row of document scope. The test MUST enumerate every declared document fact, spec 1722's and this part's, from one list. Adding a document fact without adding it to that list MUST fail too.
 - **FR-007**: Every document change MUST be predicted per file before the code changes. None is expected.
