@@ -23,8 +23,11 @@
 //!   `closure-contents`, deps.dev confirmation), and `closure-identity` is a
 //!   network pass that blocks (Hackage) rather than awaits.
 //!
-//! None is `may_fail`, and none declares a cataloger input: the passes that
-//! read the closure read take it as a starting resource, as part 3a's do.
+//! None is `may_fail`. One declares a cataloger input (spec 1721,
+//! clarification 2): `closure-compilers`, the closure read's first reader,
+//! where a deselected or lost closure is recorded (C255). The later readers
+//! take the read as a starting resource and declare nothing, as part 3a's
+//! do (spec 1718 clarification 1).
 
 use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
@@ -45,6 +48,9 @@ use crate::generate::project_discovery::{ProjectDiscoveryDrop, ProjectDiscoveryM
 use crate::generate::root_selector::ScanTargetKind;
 use crate::scan_fs;
 use crate::scan_fs::catalog::failures::CatalogFailure;
+use crate::scan_fs::catalog::inputs::CatalogerStatus;
+use crate::scan_fs::catalog::CatalogerId;
+use crate::scan_fs::walk_registry::ReaderId;
 use crate::scan_fs::catalog::passes::{
     Anchor, FixedPoint, Pass, PassError, PassFuture, PassId, PassState, Place, Resource, Step,
 };
@@ -157,6 +163,9 @@ pub(crate) struct PreJoinState {
     pub(crate) nix_closure: Option<Result<ClassifiedClosure, DegradationReason>>,
     pub(crate) closure_system: Option<String>,
     pub(crate) hackage: HackageConfig,
+    /// What the dispatcher decided for the closure read (spec 1721), read
+    /// through `PassState::status` by the pass that declares it.
+    pub(crate) nix_closure_status: Option<CatalogerStatus>,
     // Written by the passes.
     pub(crate) enrichment_degraded: Option<String>,
     pub(crate) m776_skips: LinkMappingSkips,
@@ -229,10 +238,19 @@ impl PassState for PreJoinState {
         HackageConfigRes,
     ];
     const ASYNC: bool = true;
+    /// Spec 1721: the closure read, declared at `pass:closure-compilers`.
+    const INPUTS: &'static [CatalogerId] = &[ReaderId::NIX_CLOSURE];
     /// No pass is `may_fail` (research R1, `measurements/steps.md`).
     type Saved = ();
     fn save(&self, _writes: &[Resource]) -> Self::Saved {}
     fn restore(&mut self, _saved: Self::Saved) {}
+    fn status(&self, producer: CatalogerId) -> Option<CatalogerStatus> {
+        if producer == ReaderId::NIX_CLOSURE {
+            self.nix_closure_status
+        } else {
+            None
+        }
+    }
 }
 
 struct Simple {
@@ -262,6 +280,37 @@ impl Pass<PreJoinState> for Simple {
     }
     fn run(&self, state: &mut PreJoinState) -> Result<(), PassError> {
         (self.run)(state)
+    }
+}
+
+/// A pass that declares a cataloger input (spec 1721): a [`Simple`]'s
+/// declarations, plus the input.
+struct Reading {
+    pass: Simple,
+    inputs: &'static [CatalogerId],
+}
+
+impl Pass<PreJoinState> for Reading {
+    fn id(&self) -> PassId {
+        self.pass.id()
+    }
+    fn reads(&self) -> &'static [Resource] {
+        self.pass.reads
+    }
+    fn writes(&self) -> &'static [Resource] {
+        self.pass.writes
+    }
+    fn after(&self) -> &'static [Anchor] {
+        self.pass.after
+    }
+    fn before(&self) -> &'static [FixedPoint] {
+        self.pass.before
+    }
+    fn inputs(&self) -> &'static [CatalogerId] {
+        self.inputs
+    }
+    fn run(&self, state: &mut PreJoinState) -> Result<(), PassError> {
+        (self.pass.run)(state)
     }
 }
 
@@ -1017,33 +1066,43 @@ static NIX_EVAL_CONFIG: Simple = Simple {
 /// Milestone 966 (#966): which GHC built what, read from the closure before
 /// the Haskell enrichment so it classifies with the exact compiler, and
 /// before `pass:closure-identity`, which reads it (data).
-static CLOSURE_COMPILERS: Simple = Simple {
-    id: "pass:closure-compilers",
-    reads: &[NixClosure, ClosureSystem],
-    writes: &[ClosureCompilersRes],
-    after: &[],
-    before: &[],
-    run: |s| {
-        s.closure_compilers = match &s.nix_closure {
-            Some(Ok(c)) => {
-                let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
-                    c,
-                    s.closure_system.as_deref().unwrap_or_default(),
-                );
-                tracing::info!(
-                    target: "waybill::cli::scan_cmd",
-                    project = cc.project.as_ref().map(|g| g.label.as_str()).unwrap_or("none"),
-                    compilers = cc.seen.len(),
-                    system = %cc.system,
-                    "nix-closure: GHC compilers identified"
-                );
-                Some(cc)
-            }
-            _ => None,
-        };
-        Ok(())
+///
+/// Spec 1721 (clarification 2): the closure read's first reader, so the one
+/// pass that declares it. A deselected or lost read is recorded here by the
+/// rule every input follows (spec 1717); its value is then `None`, as it
+/// always was, and nothing below changes.
+static CLOSURE_COMPILERS: Reading = Reading {
+    inputs: &[ReaderId::NIX_CLOSURE],
+    pass: Simple {
+        id: "pass:closure-compilers",
+        reads: &[NixClosure, ClosureSystem],
+        writes: &[ClosureCompilersRes],
+        after: &[],
+        before: &[],
+        run: closure_compilers,
     },
 };
+
+fn closure_compilers(s: &mut PreJoinState) -> Result<(), PassError> {
+    s.closure_compilers = match &s.nix_closure {
+        Some(Ok(c)) => {
+            let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
+                c,
+                s.closure_system.as_deref().unwrap_or_default(),
+            );
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                project = cc.project.as_ref().map(|g| g.label.as_str()).unwrap_or("none"),
+                compilers = cc.seen.len(),
+                system = %cc.system,
+                "nix-closure: GHC compilers identified"
+            );
+            Some(cc)
+        }
+        _ => None,
+    };
+    Ok(())
+}
 
 /// Spec 1678 (#1790): the Stack source of the project compiler, ahead of the
 /// nixpkgs pass so a Stack-versioned boot library is no longer enrichable
@@ -1805,6 +1864,7 @@ mod tests {
             closure_package_set_available: false,
             closure_ecosystem_identity: None,
             closure_contents: None,
+            nix_closure_status: None,
         }
     }
 
@@ -1868,15 +1928,52 @@ mod tests {
         );
     }
 
-    /// T010: no pass may fail and continue (FR-010), and none declares a
-    /// cataloger input (FR-002); the state carries none.
+    /// T010: no pass may fail and continue (FR-010). Spec 1721 (T013,
+    /// clarification 2): one pass declares a cataloger input, the closure
+    /// read, at its first reader; the others read what it writes.
     #[test]
-    fn s1720_no_pass_may_fail_or_declares_an_input() {
-        assert!(PreJoinState::INPUTS.is_empty());
+    fn s1721_no_pass_may_fail_and_one_declares_the_closure() {
+        assert_eq!(PreJoinState::INPUTS, &[ReaderId::NIX_CLOSURE]);
+        let mut declaring = Vec::new();
         for step in PRE_JOIN_PASSES {
             if let Step::Pass(p) = step {
                 assert!(!p.may_fail(), "{} is may_fail", p.id().as_str());
-                assert!(p.inputs().is_empty(), "{} declares an input", p.id().as_str());
+                if !p.inputs().is_empty() {
+                    declaring.push((p.id().as_str(), p.inputs()));
+                }
+            }
+        }
+        assert_eq!(declaring, [("pass:closure-compilers", &[ReaderId::NIX_CLOSURE][..])]);
+    }
+
+    /// Spec 1721 (T013, US2): the closure read's status, as the dispatcher
+    /// decided it, recorded by the one rule (spec 1717) at the pass that
+    /// declares it. Every other status records nothing.
+    #[tokio::test]
+    async fn s1721_the_closure_reads_status_is_recorded_where_it_is_declared() {
+        use crate::scan_fs::catalog::inputs::CatalogerStatus::*;
+        use crate::scan_fs::catalog::Reason;
+        let order = admit(&list()).unwrap();
+        let cases: [(Option<CatalogerStatus>, Option<Reason>); 5] = [
+            (Some(Deselected), Some(Reason::InputDeselected)),
+            (Some(Lost), Some(Reason::InputUnavailable)),
+            (Some(Ran), None),
+            (Some(KeptOut), None),
+            (None, None),
+        ];
+        for (status, record) in cases {
+            let mut state = empty();
+            state.nix_closure_status = status;
+            let mut failures = Vec::new();
+            run_passes_async(&order, &mut state, &mut failures).await.unwrap();
+            let got: Vec<_> = failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();
+            match record {
+                None => assert!(got.is_empty(), "{status:?}: {got:?}"),
+                Some(reason) => assert_eq!(
+                    got,
+                    [("pass:closure-compilers", reason, Some(ReaderId::NIX_CLOSURE.as_str()))],
+                    "{status:?}"
+                ),
             }
         }
     }

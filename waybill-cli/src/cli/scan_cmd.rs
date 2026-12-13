@@ -4192,8 +4192,7 @@ pub async fn execute(
         binary_test_inputs_skipped,
         archives: archive_findings,
         nix_closure: closure_read,
-        // Spec 1721: read by `pass:closure-compilers` from T014.
-        nix_closure_status: _,
+        nix_closure_status,
     } = scan_result;
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
@@ -4404,6 +4403,7 @@ pub async fn execute(
         nix_closure,
         closure_system,
         hackage: super::pre_join_passes::HackageConfig { lookup_disabled: args.no_hackage_lookup },
+        nix_closure_status,
         enrichment_degraded: None,
         m776_skips: crate::enrich::depsdev_source::LinkMappingSkips::default(),
         graph_added: 0,

@@ -511,7 +511,7 @@
       },
       {
         "name": "waybill:cataloger-failures",
-        "value": "[{\"cataloger\":\"nix_closure\",\"reason\":\"deselected\"}]"
+        "value": "[{\"cataloger\":\"nix_closure\",\"reason\":\"deselected\"},{\"cataloger\":\"pass:closure-compilers\",\"input\":\"nix_closure\",\"reason\":\"input-deselected\"}]"
       },
       {
         "name": "waybill:catalogers-selected",

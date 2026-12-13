@@ -271,8 +271,6 @@ pub struct ScanResult {
     pub nix_closure: Option<package_db::nix::closure::ClosureRead>,
     /// Spec 1721: what the dispatcher decided for the closure read, for the
     /// pass that declares it as an input (`pass:closure-compilers`).
-    // Spec 1721: read from T014; until then unused outside tests.
-    #[allow(dead_code)]
     pub nix_closure_status: Option<catalog::inputs::CatalogerStatus>,
 }
 

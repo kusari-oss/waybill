@@ -100,17 +100,17 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 **Goal:** `pass:closure-compilers` declares `nix_closure`; a deselected closure is recorded there.
 **Independent test:** `closure-deselected` gains exactly the predicted entry; every other baseline is identical.
 
-- [ ] T013 [US2] Tests first, in `waybill-cli/src/cli/pre_join_passes.rs` (`tests`): `run_passes_async` over the built-in list with `nix_closure_status` set to each state:
+- [x] T013 [US2] Tests first, in `waybill-cli/src/cli/pre_join_passes.rs` (`tests`): `run_passes_async` over the built-in list with `nix_closure_status` set to each state:
   - `Deselected`: one `input-deselected` entry naming `pass:closure-compilers`;
   - `Lost`: one `input-unavailable` entry;
   - `Ran`, `KeptOut` and `None`: nothing.
 
   Also: only `closure-compilers` declares an input, and `PreJoinState::INPUTS` is `[nix_closure]`.
-- [ ] T014 [US2] Implement:
+- [x] T014 [US2] Implement:
   - `PreJoinState::INPUTS` and `status()`;
   - `CLOSURE_COMPILERS.inputs()`;
   - `execute` filling `nix_closure_status` from `ScanResult`.
-- [ ] T015 [US2] Regenerate only `closure-deselected` (`WAYBILL_UPDATE_PRE_JOIN_PASSES=1`, its test alone). Show with a normalized diff that its three documents changed only in C255, by the predicted entry, and that its log, stderr, files, status and call log are unchanged. Run the full suite: every other baseline identical. Mark predictions. Commit.
+- [x] T015 [US2] Regenerate only `closure-deselected` (`WAYBILL_UPDATE_PRE_JOIN_PASSES=1`, its test alone). Show with a normalized diff that its three documents changed only in C255, by the predicted entry, and that its log, stderr, files, status and call log are unchanged. Run the full suite: every other baseline identical. Mark predictions. Commit.
 
 ## Phase 5: User Story 3, network lookups behave as today (P2)
 
