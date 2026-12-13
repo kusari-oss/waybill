@@ -50,6 +50,8 @@ pub fn build_dependencies(
     >,
     // Spec 1536 (V5): each PURL's emitted copies. `None` keeps PURLs as refs.
     bom_refs: Option<&super::builder::BomRefIndex>,
+    // Spec 1722: the root's anchors (`supplement::root_anchors`).
+    root_anchors: &[String],
 ) -> serde_json::Value {
     // Build a map of ref -> set of dependency refs.
     let mut dep_map: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -78,7 +80,7 @@ pub fn build_dependencies(
     // inserted here BEFORE the gate was read, so a git submodule switched
     // the fallback off in CycloneDX while SPDX 3, which added them after,
     // kept it on.
-    let anchors = crate::supplement::current_root_anchors();
+    let anchors = root_anchors.to_vec();
     let synthesized = crate::generate::root_edges::synthesized_root_targets(
         components,
         relationships,
@@ -252,7 +254,7 @@ mod tests {
             make_component("tokio", "1.38.0"),
         ];
 
-        let result = build_dependencies(&components, &[], "myapp@0.1.0", None, None);
+        let result = build_dependencies(&components, &[], "myapp@0.1.0", None, None, &[]);
         let deps = result.as_array().expect("array");
 
         // Should have 3 entries: myapp target + 2 components.
@@ -312,7 +314,7 @@ mod tests {
             },
         ];
 
-        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None);
+        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[]);
         let deps = result.as_array().unwrap();
         let target = deps.iter().find(|d| d["ref"] == "myapp@0.1.0").unwrap();
         let target_deps: Vec<&str> = target["dependsOn"]
@@ -338,7 +340,7 @@ mod tests {
                 data_type: "test".to_string(),
             },
         }];
-        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None);
+        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[]);
         let deps = result.as_array().unwrap();
         let target = deps.iter().find(|d| d["ref"] == "myapp@0.1.0").unwrap();
         let target_deps: Vec<&str> = target["dependsOn"]
@@ -379,7 +381,7 @@ mod tests {
             },
         ];
 
-        let result = build_dependencies(&components, &relationships, "target@0.1.0", None, None);
+        let result = build_dependencies(&components, &relationships, "target@0.1.0", None, None, &[]);
         let deps = result.as_array().expect("array");
 
         // Find the myapp entry.
@@ -401,7 +403,7 @@ mod tests {
             make_component("alpha", "1.0.0"),
         ];
 
-        let result = build_dependencies(&components, &[], "target@0.1.0", None, None);
+        let result = build_dependencies(&components, &[], "target@0.1.0", None, None, &[]);
         let deps = result.as_array().expect("array");
 
         // BTreeMap ensures alphabetical ordering by ref.

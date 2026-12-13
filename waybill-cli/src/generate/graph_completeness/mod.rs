@@ -219,6 +219,8 @@ pub fn compute_graph_completeness(
     selection: &RootSelectionResult,
     target_ref: &str,
     unread_manifests: UnreadManifests<'_>,
+    // Spec 1722: the root's anchors, which were read from thread-local state.
+    root_anchors: &[String],
 ) -> GraphCompletenessResult {
     // Milestone 194 US3: file-tier components (m133) carry
     // `waybill:component-tier: file` and have no dep-graph edges by
@@ -290,7 +292,7 @@ pub fn compute_graph_completeness(
     // said `complete` with its requirements stranded (#1566).
     let mut edges = bfs::build_edge_adjacency(relationships);
     if !target_ref.is_empty() && !components.is_empty() {
-        let anchors = crate::supplement::current_root_anchors();
+        let anchors = root_anchors.to_vec();
         let targets = crate::generate::root_edges::root_targets(
             components,
             relationships,
@@ -1174,7 +1176,7 @@ mod tests {
 
     #[test]
     fn empty_components_is_trivially_complete() {
-        let result = compute_graph_completeness(&[], &[], &selection_with_main_module(0), "", &[]);
+        let result = compute_graph_completeness(&[], &[], &selection_with_main_module(0), "", &[], &[]);
         assert_eq!(result.value, GraphCompletenessValue::Complete);
         assert_eq!(result.total_count, 0);
         assert_eq!(result.reachable_count, 0);
@@ -1202,6 +1204,7 @@ mod tests {
             &relationships,
             &selection_with_main_module(0),
             "",
+            &[],
             &[],
         );
         assert_eq!(result.value, GraphCompletenessValue::Complete);
@@ -1231,6 +1234,7 @@ mod tests {
             &relationships,
             &selection_with_main_module(0),
             "",
+            &[],
             &[],
         );
         assert_eq!(result.value, GraphCompletenessValue::Partial);
@@ -1272,6 +1276,7 @@ mod tests {
             &selection_with_main_module(0),
             "",
             &[],
+            &[],
         );
         assert_eq!(result.value, GraphCompletenessValue::Complete);
         assert!(result.reason_codes.is_empty());
@@ -1306,6 +1311,7 @@ mod tests {
             &relationships,
             &selection_with_main_module(0),
             "",
+            &[],
             &[],
         );
         assert_eq!(result.value, GraphCompletenessValue::Partial);
@@ -1343,7 +1349,7 @@ mod tests {
             losers: Vec::new(),
             lost_catalogers: Vec::new(),
         };
-        let result = compute_graph_completeness(&components, &[], &selection, "", &[]);
+        let result = compute_graph_completeness(&components, &[], &selection, "", &[], &[]);
         assert_eq!(result.value, GraphCompletenessValue::Partial);
         assert!(result.reason_codes.iter().any(|c| matches!(
             c,
@@ -1370,10 +1376,8 @@ mod s1537_root_edges_tests {
     const DEP: &str = "pkg:generic/waybill-fixture-dep@1";
 
     fn grade(components: &[ResolvedComponent], rels: &[Relationship], anchors: &[&str]) -> GraphCompletenessResult {
-        let _guard = crate::supplement::install_reader_root_anchors(
-            anchors.iter().map(|a| a.to_string()).collect(),
-        );
-        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[])
+        let anchors: Vec<String> = anchors.iter().map(|a| a.to_string()).collect();
+        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[], &anchors)
     }
 
     /// #1566's shape: an anchor and no relationship edge. The gate stays
@@ -1451,7 +1455,7 @@ mod s1541_containment_tests {
     }
 
     fn grade(components: &[ResolvedComponent], rels: &[Relationship]) -> GraphCompletenessResult {
-        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[])
+        compute_graph_completeness(components, rels, &selection_with_operator_override(), ROOT, &[], &[])
     }
 
     /// FR-003: a component nested in a reachable container is reachable.

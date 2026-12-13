@@ -4319,8 +4319,8 @@ pub async fn execute(
     // are async (the deps.dev and ClearlyDefined enrichments). Five can end
     // the scan with the error the step returned before it was a pass, cause
     // chain included: alias map, source SBOM, user metadata, supplement,
-    // `--nix-eval-system`. The supplement and reader-anchor passes return
-    // their thread-local guards, held below until this function returns.
+    // `--nix-eval-system`. The supplement pass returns its thread-local
+    // guard, held below until this function returns.
     //
     // Spec 1721 (part 3b-2): the closure join's eight steps follow them in
     // the same list, ending where part 3a's starts.
@@ -4407,7 +4407,6 @@ pub async fn execute(
         identifiers: Vec::new(),
         user_metadata: None,
         supplement_guard: None,
-        reader_anchor_guard: None,
         anchor_seed_candidates: Vec::new(),
         submodule_anchors: std::collections::BTreeSet::new(),
         project_discovery_mode: None,
@@ -4442,7 +4441,6 @@ pub async fn execute(
         identifiers,
         user_metadata,
         supplement_guard: _supplement_guard,
-        reader_anchor_guard: _reader_anchor_guard,
         anchor_seed_candidates,
         submodule_anchors,
         project_discovery_mode: project_discovery_mode_for_artifacts,
@@ -4486,6 +4484,7 @@ pub async fn execute(
     let mut state = super::command_passes::CommandState {
         components,
         relationships,
+        document_facts,
         nix_closure,
         closure_contents,
         closure_compilers,
@@ -4544,6 +4543,7 @@ pub async fn execute(
     let super::command_passes::CommandState {
         components,
         relationships,
+        document_facts,
         nix_closure,
         closure_contents,
         closure_compilers,

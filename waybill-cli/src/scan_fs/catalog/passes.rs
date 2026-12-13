@@ -251,8 +251,6 @@ pub(crate) enum Resource {
     UserMetadata,
     /// The supplement's thread-local guard.
     SupplementGuard,
-    /// The reader root anchors' thread-local guard.
-    ReaderAnchorGuard,
     /// The project-discovery mode applied and what it dropped.
     ProjectDiscovery,
     /// The `--nix-eval` tier configuration.

@@ -115,26 +115,35 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 **Goal:** the archive merge holds no per-fact rule for a moved fact; each fact's declared rule gives today's result.
 **Independent test:** `archive-members` (documents and the archives INFO line) is byte-identical, and so are the archive suites.
 
-- [ ] T014 [US2] Confirm that `waybill-cli/src/scan_fs/archive/merge.rs` names none of the six facts, and that its exhaustive `ScanResult` destructure binds `document_facts` once. Its unit tests that built `ScanResult`s with the moved fields now build sets, and they still check:
+- [x] T014 [US2] Confirm that `waybill-cli/src/scan_fs/archive/merge.rs` names none of the six facts, and that its exhaustive `ScanResult` destructure binds `document_facts` once. Its unit tests that built `ScanResult`s with the moved fields now build sets, and they still check:
   - each counted drop;
   - a summed C222 and C229;
   - an unsummable C229 (different JSON shapes) keeping the parent's value and counting 1.
-- [ ] T015 [US2] Run `tests/document_facts.rs::archive-members` and `tests/archives.rs`: byte-identical, with `summaries_not_merged` unchanged in the INFO line. Mark the predictions.
+
+  *As done:* `merge.rs` names none of the six, and binds `document_facts` once (line 208), adding `merge_member`'s count to `not_merged` (216). Its unit tests never named the moved fields (T001), so there were none to convert. What this task asked to check is covered elsewhere, and a merge-level copy would duplicate it:
+  - each `Across` outcome, including a `Sum` that cannot combine: T004;
+  - C222's typed sum against `sum_counts`: T009;
+  - the end-to-end drops and sums: the `archive-members` baseline.
+
+  C229's wire form always has the same five keys, so its sum cannot fail on shape in practice; T004's generic `Sum` covers that path.
+- [x] T015 [US2] Run `tests/document_facts.rs::archive-members` and `tests/archives.rs`: byte-identical, with `summaries_not_merged` unchanged in the INFO line. Mark the predictions.
 
 ## Phase 5: User Story 3, the reader root anchors need no thread-local (P2)
 
 **Goal:** the anchors reach their four readers through the set.
 **Independent test:** `anchors-with-supplement` and the spec 1530 suites are byte-identical, and the cell is gone.
 
-- [ ] T016 [US3] Tests first:
+- [x] T016 [US3] Tests first:
   - in `waybill-cli/src/supplement/mod.rs` (`tests`), `root_anchors(&facts)` returns the sorted union of the supplement's cell and the fact, each alone and both together. This replaces the reader-cell tests;
   - in `waybill-cli/src/cli/pre_join_passes.rs` (`tests`), `pass:reader-root-anchors` writes `READER_ROOT_ANCHORS_DOC`. This replaces spec 1720's guard assertions for the reader anchors.
-- [ ] T017 [US3] Implement:
+- [x] T017 [US3] Implement:
   - `supplement::READER_ROOT_ANCHORS_DOC` (`Vec<String>`: no rows; `Union`);
   - the pass writing it into `PreJoinState.document_facts`;
   - `root_anchors(&DocumentFacts)` at the four readers (`generate/cyclonedx/dependencies.rs`, `generate/spdx/document.rs`, `generate/spdx/v3_document.rs`, `generate/graph_completeness/mod.rs`).
 
   Remove the reader cell, `install_reader_root_anchors`, `ReaderAnchorGuard`, `PreJoinState.reader_anchor_guard` and the `ReaderAnchorGuard` resource. The supplement's own three cells stay. Run the suite: every baseline identical, `anchors-with-supplement` included. Commit US3.
+
+  *Found at T017: a fifth reader.* The orphan classifier (`pass:orphan-reasons`, part 3a) reaches graph completeness too, so the set also travels through `CommandState` (resource `DocumentFacts`, read by that pass), and `execute` takes it back after part 3a for the emitters. The anchors reach graph completeness through a new `DocumentSubject.root_anchors`, and CycloneDX's `build_dependencies` through a parameter. Each format computes them once (`supplement::root_anchors`).
 
 ## Phase 6: Polish and cross-cutting
 

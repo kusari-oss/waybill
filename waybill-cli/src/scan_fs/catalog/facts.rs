@@ -134,7 +134,6 @@ pub(crate) enum Across<T> {
     /// Added; `None` keeps the parent's value and counts the member's.
     Sum(fn(&T, &T) -> Option<T>),
     /// Combined; nothing is counted.
-    #[cfg_attr(not(test), allow(dead_code))] // the reader root anchors use it (spec 1722 T017)
     Union(fn(&T, &T) -> T),
 }
 

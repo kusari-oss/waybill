@@ -919,6 +919,9 @@ impl CycloneDxBuilder {
         // Spec 1541 (#1593): the main-module drop, root selection, graph root
         // and anchoring rewrites, prepared once for every format and for the
         // orphan classifier.
+        // Spec 1722: the root's anchors, from the document facts and the
+        // supplement, once for both their readers below.
+        let root_anchors = crate::supplement::root_anchors(&self.document_facts);
         let document_graph = crate::generate::graph_completeness::for_document(
             components,
             relationships,
@@ -927,6 +930,7 @@ impl CycloneDxBuilder {
                 scan_target_coord,
                 target_name,
                 target_kind: self.config.scan_target_kind,
+                root_anchors: &root_anchors,
             },
             &m1273_unread,
             self.project_discovery_dropped.as_ref(),
@@ -1193,7 +1197,7 @@ impl CycloneDxBuilder {
         let effective_relationships: &[Relationship] = effective_relationships_owned
             .as_deref()
             .unwrap_or(effective_relationships_base);
-        let deps = build_dependencies(effective_components, effective_relationships, &target_ref, self.cross_ecosystem_edges_report.as_ref(), Some(&bom_refs));
+        let deps = build_dependencies(effective_components, effective_relationships, &target_ref, self.cross_ecosystem_edges_report.as_ref(), Some(&bom_refs), &root_anchors);
         // m1068 (#1039): the scan's VEX, against this document's `bom-ref`s.
         let mut vex_refs = super::vex::BomRefIndex::new(
             metadata

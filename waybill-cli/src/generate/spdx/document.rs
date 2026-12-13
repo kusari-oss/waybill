@@ -716,6 +716,9 @@ pub fn build_document(
         .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
         .map(|s| vec![("haskell", s.hpack_unread)])
         .unwrap_or_default();
+    // Spec 1722: the root's anchors, from the document facts and the
+    // supplement, once for both their readers.
+    let root_anchors = crate::supplement::root_anchors(artifacts.document_facts);
     let m158_graph_completeness = crate::generate::graph_completeness::for_document(
         unfiltered_components,
         artifacts.relationships,
@@ -724,6 +727,7 @@ pub fn build_document(
             scan_target_coord: artifacts.scan_target_coord,
             target_name: artifacts.target_name,
             target_kind: artifacts.scan_target_kind,
+            root_anchors: &root_anchors,
         },
         &m1273_unread,
         artifacts.project_discovery_dropped,
@@ -743,7 +747,7 @@ pub fn build_document(
     // gets an edge, spelled by `synthesized_root_edge` so the target's
     // lifecycle scope is kept (#1000).
     if let Some(root_id) = root_ids.first() {
-        let anchors = crate::supplement::current_root_anchors();
+        let anchors = root_anchors.clone();
         let targets = crate::generate::root_edges::root_targets(
             artifacts.components,
             &m194_classifier_relationships,
