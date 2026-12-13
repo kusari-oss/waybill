@@ -115,8 +115,6 @@ pub(crate) enum Resource {
     SearchPairing,
     /// The BUILD files `pants_go` found.
     PantsGoBuildFiles,
-    /// The JAR walker's scan-target coordinate.
-    ScanTargetCoord,
     /// The root anchors and the non-runtime ones.
     RootAnchors,
     // Spec 1718: the joined-entries stage (data-model.md).
@@ -164,7 +162,8 @@ pub(crate) enum Resource {
     /// The root flags (`--root-name`, `--root-version`, `--root-purl-type`,
     /// `--no-root-purl`, `--root-purl`, `--root-cpe`).
     RootConfig,
-    /// The scan target's coordinate, name and kind.
+    /// The scan target's name and kind (its Maven coordinate is a document
+    /// fact, spec 1723).
     ScanTarget,
     /// The root anchors' seeds, and which are submodules.
     AnchorSeedCandidates,

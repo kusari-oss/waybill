@@ -902,7 +902,6 @@ mod tests {
             no_binary_scan_mode: None,
             image_source: None,
             scan_target_kind: Default::default(),
-            scan_target_coord: None,
             generation_context: GenerationContext::FilesystemScan,
             include_dev: false,
             include_hashes: true,

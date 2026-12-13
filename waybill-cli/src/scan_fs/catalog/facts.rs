@@ -184,6 +184,7 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::cmake::fetches::FETCH_COVERAGE_DOC,
     &crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC,
     &crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC,
+    &crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC,
 ];
 
 /// A document fact without its type, for the declared list and its audits.
@@ -307,7 +308,6 @@ impl DocumentFacts {
 
     /// Removes the fact and returns its value. `None` when absent, and once
     /// the set has been cloned, as [`DocumentFacts::get_mut`].
-    #[allow(dead_code, reason = "spec 1723 T018 is the first caller")]
     pub(crate) fn remove<T: Send + Sync + 'static>(&mut self, decl: &DocumentFact<T>) -> Option<T> {
         Arc::get_mut(&mut self.entries.get_mut(decl.id)?.value)?;
         let entry = self.entries.remove(decl.id)?;

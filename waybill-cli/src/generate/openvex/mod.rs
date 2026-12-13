@@ -169,7 +169,7 @@ fn root_component_purl(artifacts: &ScanArtifacts<'_>) -> Option<String> {
     let selection = select_root(
         artifacts.components,
         &artifacts.root_override,
-        artifacts.scan_target_coord,
+        artifacts.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
         artifacts.target_name,
         "0.0.0",
         artifacts.scan_target_kind,
@@ -646,7 +646,6 @@ pub(crate) mod tests {
             no_binary_scan_mode: None,
             image_source: None,
             scan_target_kind: Default::default(),
-            scan_target_coord: None,
             generation_context: GenerationContext::FilesystemScan,
             include_dev: false,
             include_hashes: true,

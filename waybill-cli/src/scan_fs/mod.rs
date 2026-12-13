@@ -140,12 +140,6 @@ pub struct ScanResult {
         Option<crate::generate::cross_ecosystem_edges::CrossEcosystemEdgesReport>,
 
 
-    /// M3 — Maven scan-subject coord identified during the JAR walk,
-    /// promoted from the `PackageDbEntry` layer to drive CDX
-    /// `metadata.component`. `None` when no Maven fat-jar matched
-    /// the scan-subject heuristic (non-Java target or simple
-    /// standalone JAR layout).
-    pub scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
     /// Spec 1692 (C255): catalogers whose results are not in the document.
     pub cataloger_failures: Vec<catalog::failures::CatalogFailure>,
     /// Milestone 665: the operator's `--no-binary-scan=<MODE>` choice
@@ -538,7 +532,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // FR-000 scan-scoped report; populated inside the resolver.
     let mut xeco_report =
         crate::generate::cross_ecosystem_edges::CrossEcosystemEdgesReport::default();
-    let mut scan_target_coord: Option<package_db::maven::ScanTargetCoord> = None;
     // Spec 1692: catalogers whose results are not in the document.
     let mut cataloger_failures: Vec<catalog::failures::CatalogFailure> = Vec::new();
     // Spec 1722: empty when the package readers did not run.
@@ -626,7 +619,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         git_submodule_dirs = std::mem::take(&mut scan_result.diagnostics.git_submodule_dirs);
         cmake_links = std::mem::take(&mut scan_result.diagnostics.cmake_links);
         cmake_compile_edges = std::mem::take(&mut scan_result.diagnostics.cmake_compile_edges);
-        scan_target_coord = scan_result.scan_target_coord.clone();
         cataloger_failures = scan_result.cataloger_failures.clone();
         document_facts = std::mem::take(&mut scan_result.document_facts);
         cataloger_statuses = std::mem::take(&mut scan_result.cataloger_statuses);
@@ -1486,7 +1478,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         search_pairings: Vec::new(),
         search_rewrites: Default::default(),
         pants_go_build_files,
-        scan_target_coord,
         root_anchors: Vec::new(),
         non_runtime_root_anchors: Vec::new(),
         statuses: cataloger_statuses,
@@ -1498,7 +1489,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         components,
         relationships,
         document_facts,
-        scan_target_coord,
         root_anchors: declared_root_anchors,
         non_runtime_root_anchors: non_runtime_declared_anchors,
         ..
@@ -1562,7 +1552,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         test_scope_inputs,
         bundled_source_trees,
         cross_ecosystem_edges_report,
-        scan_target_coord,
         cataloger_failures,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode from DbScanResult (populated at read_all entry, drawn

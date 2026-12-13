@@ -69,8 +69,6 @@ pub struct ScanArtifacts<'a> {
     /// Spec 1677 — `ScanResult::inventory_evidence`; read through
     /// [`ScanArtifacts::coverage`] and the CycloneDX builder.
     pub inventory_evidence: &'a [String],
-    pub scan_target_coord:
-        Option<&'a crate::scan_fs::package_db::maven::ScanTargetCoord>,
     pub generation_context: GenerationContext,
     pub include_dev: bool,
     pub include_hashes: bool,

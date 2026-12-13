@@ -833,7 +833,6 @@ impl CycloneDxBuilder {
                 scan_roots: &self.config.scan_roots,
                 nix_closure_summary: self.nix_closure_summary.as_ref(),
                 nixpkgs_security_summary: self.nixpkgs_security_summary.as_ref(),
-                scan_target_coord,
                 source_document_binding: self.source_document_binding.as_ref(),
                 identifiers: &self.identifiers,
                 sbom_type_override: self.sbom_type_override,

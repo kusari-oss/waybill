@@ -48,7 +48,6 @@ pub struct MetadataExtras<'a> {
     pub scan_target_kind: crate::generate::root_selector::ScanTargetKind,
     /// #1084: see `ScanArtifacts::scan_roots`.
     pub scan_roots: &'a [std::path::PathBuf],
-    pub scan_target_coord: Option<&'a crate::scan_fs::package_db::maven::ScanTargetCoord>,
     pub source_document_binding: Option<&'a waybill::binding::SourceDocumentId>,
     pub identifiers: &'a [waybill::binding::identifiers::Identifier],
     // Milestone 081 — when the operator passed `--sbom-type
@@ -233,7 +232,6 @@ pub fn build_metadata(
         scan_roots,
         nixpkgs_security_summary,
         nix_closure_summary,
-        scan_target_coord,
         source_document_binding,
         identifiers,
         sbom_type_override,
@@ -283,6 +281,7 @@ pub fn build_metadata(
     } = extras;
     // Spec 1722: absent reads as an empty set (`sbom generate`, tests).
     let document_facts = document_facts.unwrap_or(&crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS);
+    let scan_target_coord = document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC);
 
     let version = crate::version::stated();
     // Determinism: honor `WAYBILL_FIXED_TIMESTAMP` (same env-var

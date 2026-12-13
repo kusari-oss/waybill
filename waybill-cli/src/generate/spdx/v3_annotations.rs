@@ -902,7 +902,7 @@ fn push_document_fields(
         let selection = crate::generate::root_selector::select_root(
             scan.components,
             &scan.root_override,
-            scan.scan_target_coord,
+            scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
             scan.target_name,
             "0.0.0",
             scan.scan_target_kind,

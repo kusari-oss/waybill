@@ -118,7 +118,7 @@ Each move, in order:
   - **Test first,** beside `FindCoverage`: the typed field-wise sum (checked addition) against `archive::merge::sum_counts` over the two `wire()` strings, including zeros and large counts.
   - `cmake_search_pair::pair` edits it through `get_mut`.
   - Commit CMake (T014–T017).
-- [ ] T018 [US1] The Maven scan-target coordinate (`maven::SCAN_TARGET_COORD_DOC`: no rows; `ParentOnly`):
+- [x] T018 [US1] The Maven scan-target coordinate (`maven::SCAN_TARGET_COORD_DOC`: no rows; `ParentOnly`):
   - `DbScanResult`'s and `ScanResult`'s fields go;
   - the suppression at `scan_fs/mod.rs` (the component pass for a Maven main module) uses `remove`;
   - the pre-join and command passes, the scan command's call sites, root selection (`generate/root_selector.rs`), the orphan classifier (`generate/orphan_reason.rs`) and OpenVEX (`generate/openvex/mod.rs`) read it from the set;

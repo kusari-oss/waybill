@@ -184,7 +184,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         test_scope_inputs,
         bundled_source_trees,
         cross_ecosystem_edges_report,
-        scan_target_coord,
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
@@ -254,7 +253,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
 
     // Parent only: these describe the scan or its root.
     parent_only("cross_ecosystem_edges_report", cross_ecosystem_edges_report, &mut not_merged);
-    parent_only("scan_target_coord", scan_target_coord, &mut not_merged);
     // Not a loss, so not counted: the operator's flag, echoed by every scan
     // alike. (The os-release fields are not counted either; their fact's
     // `Across::Drop` says why.)

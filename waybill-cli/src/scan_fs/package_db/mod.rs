@@ -414,16 +414,6 @@ pub struct DbScanResult {
     /// Surfaced into the SBOM's `metadata.properties` so consumers can
     /// detect degraded output without needing the scanner's log stream.
     pub diagnostics: ScanDiagnostics,
-    /// M3 — Maven scan-subject coord identified during the JAR walk,
-    /// either by `target_name` artifactId match or by the fat-jar
-    /// heuristic (≥2 embedded `META-INF/maven/` entries in a
-    /// non-OS-claimed JAR). Populated when waybill suppresses the
-    /// primary coord from `components[]` because it represents the
-    /// SBOM subject, not a dependency. `None` when no Maven scan
-    /// subject was identified (non-Java target or plain-JAR layout).
-    /// The orchestrator uses this to promote the real Maven PURL
-    /// into `metadata.component` instead of the generic placeholder.
-    pub scan_target_coord: Option<maven::ScanTargetCoord>,
     /// Milestone 664 US2 T047: BUILD file paths collected during the
     /// shared-walker pilot's single-pass descent. Threaded to
     /// `pants_go::enrich` (called from `scan_fs/mod.rs` outside
@@ -2027,7 +2017,9 @@ fn read_all_with(
     // Spec 1696: maven is a cataloger that reads the claims of the
     // catalogers listed before it.
     let maven_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::MAVEN);
-    let scan_target_coord = shared_pilot.catalog.resolve(&maven::SCAN_TARGET_COORD);
+    if let Some(coord) = shared_pilot.catalog.resolve(&maven::SCAN_TARGET_COORD) {
+        document_facts.insert(&maven::SCAN_TARGET_COORD_DOC, coord);
+    }
     out.extend(maven_entries);
     // Milestone 106 US3 (closes #277): Gradle source-tree readers
     // (`gradle.lockfile` + `buildscript-gradle.lockfile`). Emits
@@ -2254,7 +2246,6 @@ fn read_all_with(
         os_claimed_inodes,
         record_owners,
         diagnostics,
-        scan_target_coord,
         // Milestone 664 US2 T047: BUILD files collected by the pilot for
         // `pants_go::enrich` (called from `scan_fs/mod.rs` outside
         // `read_all`).
@@ -4552,7 +4543,7 @@ mod catalog_tests {
         let exclude = exclude_path::ExclusionSet::default();
         let r = read_all(&ctx(root, &exclude, false)).unwrap();
         assert_eq!(r.diagnostics.scan_ambiguities.len(), 1, "{:?}", r.diagnostics.scan_ambiguities);
-        let coord = r.scan_target_coord.as_ref().expect("the scan-target coordinate did not reach the result");
+        let coord = r.document_facts.get(&maven::SCAN_TARGET_COORD_DOC).expect("the scan-target coordinate did not reach the result");
         assert_eq!(coord.artifact, "waybill-fixture-app");
     }
 

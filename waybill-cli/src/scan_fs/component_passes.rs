@@ -39,7 +39,6 @@ pub(crate) struct ComponentPassState {
     pub(crate) search_rewrites: cmake_search_pair::SearchRewrites,
     /// `pants_go`'s BUILD files, `None` when it returned none.
     pub(crate) pants_go_build_files: Option<Vec<PathBuf>>,
-    pub(crate) scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
     pub(crate) root_anchors: Vec<String>,
     pub(crate) non_runtime_root_anchors: Vec<String>,
     /// What became of each cataloger in this scan's dispatch (empty when
@@ -58,7 +57,6 @@ impl PassState for ComponentPassState {
         Resource::CmakeLinks,
         Resource::DocumentFacts,
         Resource::PantsGoBuildFiles,
-        Resource::ScanTargetCoord,
     ];
     const INPUTS: &'static [CatalogerId] = &[ReaderId::PANTS_GO];
     /// No component pass may fail (FR-009, `measurements/steps.md`): none
@@ -96,8 +94,8 @@ impl Pass<ComponentPassState> for Simple {
 }
 
 use Resource::{
-    CmakeLinks, Components, DocumentFacts, PantsGoBuildFiles, Relationships, Root, RootAnchors, ScanTargetCoord,
-    SearchPairing, SubmoduleDirs,
+    CmakeLinks, Components, DocumentFacts, PantsGoBuildFiles, Relationships, Root, RootAnchors, SearchPairing,
+    SubmoduleDirs,
 };
 
 /// Feature 008 US2 (G6): cache-ZIP Go components the BuildInfo does not
@@ -290,9 +288,14 @@ static CPE_SYNTHESIS: Simple = Simple {
 /// coordinate suppresses it.
 static SCAN_TARGET_COORD: Simple = Simple {
     id: "pass:scan-target-coord",
-    reads: &[Components, ScanTargetCoord],
-    writes: &[ScanTargetCoord],
-    run: |s| s.scan_target_coord = super::maybe_suppress_scan_target_coord(&s.components, s.scan_target_coord.take()),
+    reads: &[Components, DocumentFacts],
+    writes: &[DocumentFacts],
+    run: |s| {
+        let coord = s.document_facts.remove(&package_db::maven::SCAN_TARGET_COORD_DOC);
+        if let Some(kept) = super::maybe_suppress_scan_target_coord(&s.components, coord) {
+            s.document_facts.insert(&package_db::maven::SCAN_TARGET_COORD_DOC, kept);
+        }
+    },
 };
 
 /// Milestone 127 FR-001: main modules tagged with whether they are a
@@ -480,7 +483,6 @@ mod tests {
             search_pairings: Vec::new(),
             search_rewrites: Default::default(),
             pants_go_build_files: None,
-            scan_target_coord: None,
             root_anchors: Vec::new(),
             non_runtime_root_anchors: Vec::new(),
             statuses: BTreeMap::new(),

@@ -263,7 +263,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             scan.integrity,
             scan.target_name,
             scan.inventory_evidence,
-            scan.scan_target_coord,
+            scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
         )?;
         let json_str = serde_json::to_string_pretty(&bom)
             .context("serializing CycloneDX BOM to JSON")?;

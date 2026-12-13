@@ -896,7 +896,7 @@ pub fn annotate_document(
         let selection = crate::generate::root_selector::select_root(
             artifacts.components,
             &artifacts.root_override,
-            artifacts.scan_target_coord,
+            artifacts.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
             artifacts.target_name,
             "0.0.0",
             artifacts.scan_target_kind,
