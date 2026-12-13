@@ -2031,12 +2031,16 @@ mod tests {
         }
     }
 
-    /// T010 (FR-003a): every switch a network pass declares is an option of
-    /// `waybill [--offline] sbom scan`, and only `--offline` stops requests
-    /// without skipping the pass.
+    /// T010 (FR-003a), table-driven since spec 1721 (T017, R5): every switch
+    /// a network pass declares is an option of `waybill [--offline] sbom
+    /// scan`, with that pass's own effect. Spec 1720's enrichments are
+    /// skipped by their source switches and stop requests under `--offline`;
+    /// the join's three keep running under every switch and only stop
+    /// asking.
     #[test]
-    fn s1720_each_switch_is_an_option_of_sbom_scan() {
+    fn s1721_each_switch_is_an_option_of_sbom_scan_with_its_effect() {
         use clap::CommandFactory;
+        use SwitchEffect::{Skips, StopsRequests};
         fn longs(cmd: &clap::Command, out: &mut std::collections::BTreeSet<String>) {
             out.extend(cmd.get_arguments().filter_map(|a| a.get_long()).map(|l| format!("--{l}")));
             for sub in cmd.get_subcommands() {
@@ -2048,14 +2052,36 @@ mod tests {
         let mut options = std::collections::BTreeSet::new();
         longs(&crate::Cli::command(), &mut options);
         assert!(options.contains("--path"), "control: `sbom scan`'s own options were read");
-        for n in NETWORK {
-            assert!(!n.switches.is_empty(), "{} declares no switch", n.id);
+        let enrichment = |flag: &str| if flag == "--offline" { StopsRequests } else { Skips };
+        let join = |_: &str| StopsRequests;
+        let deps_dev = ["--offline", "--no-deps-dev", "--no-deps-dev-license", "--enrich-sources"];
+        type Rule<'a> = &'a dyn Fn(&str) -> SwitchEffect;
+        let table: [(&Network, Rule<'_>, Option<&[&str]>); 7] = [
+            (&DEPS_DEV_LICENCES, &enrichment, None),
+            (&CLEARLY_DEFINED, &enrichment, None),
+            (&DEPS_DEV_GRAPH, &enrichment, None),
+            (&DEPS_DEV_LICENCES_POST_GRAPH, &enrichment, None),
+            (&CLOSURE_IDENTITY, &join, Some(&["--offline", "--no-hackage-lookup"])),
+            (&CLOSURE_ECOSYSTEM_IDENTITY, &join, Some(&deps_dev)),
+            (&CLOSURE_CONTENTS, &join, Some(&deps_dev)),
+        ];
+        let listed: Vec<&str> = PRE_JOIN_PASSES
+            .iter()
+            .filter_map(|s| match s {
+                Step::Pass(p) => Some(p.id().as_str()),
+                Step::Point(_) => None,
+            })
+            .collect();
+        for (n, rule, flags) in table {
+            assert!(listed.contains(&n.id), "{} is not in the list", n.id);
+            assert!(n.switches.iter().any(|s| s.flag == "--offline"), "{} does not declare --offline", n.id);
             for s in n.switches {
                 assert!(options.contains(s.flag), "{}: {} is not an option", n.id, s.flag);
-                let want = if s.flag == "--offline" { SwitchEffect::StopsRequests } else { SwitchEffect::Skips };
-                assert_eq!(s.effect, want, "{}: {}", n.id, s.flag);
+                assert_eq!(s.effect, rule(s.flag), "{}: {}", n.id, s.flag);
             }
-            assert!(n.switches.iter().any(|s| s.flag == "--offline"), "{} does not declare --offline", n.id);
+            if let Some(flags) = flags {
+                assert_eq!(n.switches.iter().map(|s| s.flag).collect::<Vec<_>>(), flags, "{}", n.id);
+            }
         }
     }
 
@@ -2175,6 +2201,107 @@ mod tests {
         run_passes_async(&order, &mut state, &mut failures).await.unwrap();
         assert!(failures.is_empty());
         assert!(state.user_metadata.is_some(), "pass:user-metadata did not run");
+    }
+
+    // ---- Spec 1721 T016 (US3): the join's deps.dev passes ask as the base did ----
+
+    /// A fixture closure under `tests/fixtures`, classified as
+    /// `closure::resolve` classifies one.
+    fn classified(fixture: &str) -> ClassifiedClosure {
+        use crate::scan_fs::package_db::nix::closure::{classify::classify, derivation::RawClosure, emit, graph};
+        let json = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(fixture))
+            .unwrap();
+        let raw = RawClosure::parse(&json).unwrap();
+        let roles = classify(&raw);
+        let graph = graph::project(&raw, &emit::emitted_drv_keys(&raw, &roles));
+        ClassifiedClosure {
+            runtime: None,
+            attribute: "default".into(),
+            raw,
+            roles,
+            graph_admitted: Default::default(),
+            graph_admission: Default::default(),
+            read_outcome: Default::default(),
+            graph,
+            identifiers: Default::default(),
+            licenses: Default::default(),
+            degraded_licenses: None,
+            license_coverage: Default::default(),
+        }
+    }
+
+    /// The two passes that confirm identities with deps.dev ask it only when
+    /// it is enabled and the scan is online, as the base's
+    /// `(enrich_cfg.deps_dev && !offline).then_some(&deps_dev_source)` did.
+    /// Under either switch they still run and record (R5: the switches stop
+    /// requests, never the pass). Each case has its own mock, answering 404
+    /// to everything, and no disk cache. The closures are milestone 1366's
+    /// and 1378's fixtures; the contents pass reads a store holding the
+    /// fixture's Go program, its one askable member, through
+    /// `NIX_STORE_DIR` as a scan does. Positive control: the enabled online
+    /// case of each asks at least once.
+    #[test]
+    fn s1721_the_join_confirmation_passes_ask_only_when_enabled_and_online() {
+        use crate::scan_fs::binary::embedded::fixtures;
+        use wiremock::{matchers::any, Mock, MockServer, ResponseTemplate};
+        let store = tempfile::tempdir().unwrap();
+        let bin = store.path().join("h0-waybill-fixture-app-1.2.3/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let program = fixtures::go_binary(
+            "example.test/waybill-fixture-app",
+            "(devel)",
+            &[("example.test/waybill-fixture-goa", "v1.0.0")],
+        );
+        std::fs::write(bin.join("app"), program).unwrap();
+        let mut env = crate::testing::EnvGuard::acquire();
+        env.set("NIX_STORE_DIR", store.path());
+        let ran = |id: &str, s: &PreJoinState| match id {
+            "pass:closure-ecosystem-identity" => s.closure_ecosystem_identity.is_some(),
+            _ => s.closure_contents.is_some(),
+        };
+        // The base passed no source unless both held, which each pass
+        // records as `disabled`: an offline source would ask nothing either,
+        // and would not say so.
+        let given_no_source = |id: &str, s: &PreJoinState| match id {
+            "pass:closure-ecosystem-identity" => {
+                use crate::scan_fs::package_db::nix::closure::ecosystem_identity::UncheckedReason;
+                s.closure_ecosystem_identity.as_ref().and_then(|r| r.reason) == Some(UncheckedReason::Disabled)
+            }
+            _ => {
+                use crate::scan_fs::package_db::nix::closure::contents::ANN_BINARY_IDENTITY;
+                let app = s.components.iter().find(|c| c.name == "waybill-fixture-app").unwrap();
+                let identity: serde_json::Value =
+                    serde_json::from_str(app.extra_annotations[ANN_BINARY_IDENTITY].as_str().unwrap()).unwrap();
+                identity["reason"] == "disabled"
+            }
+        };
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        runtime.block_on(async {
+            for (pass, fixture) in [
+                (&CLOSURE_ECOSYSTEM_IDENTITY, "nix_closure_ecosystem/closure.json"),
+                (&CLOSURE_CONTENTS, "nix_closure_contents/app.json"),
+            ] {
+                for (deps_dev, offline, asks) in [(true, false, true), (true, true, false), (false, false, false)] {
+                    let server = MockServer::start().await;
+                    Mock::given(any()).respond_with(ResponseTemplate::new(404)).mount(&server).await;
+                    let client = DepsDevClient::new(std::time::Duration::from_secs(5))
+                        .with_base_url(format!("{}/v3", server.uri()));
+                    let mut s = empty();
+                    s.offline = offline;
+                    s.enrichment.cfg.deps_dev = deps_dev;
+                    s.enrichment.deps_dev_source =
+                        DepsDevSource::new(client, offline).with_batch(true).with_disk_cache(false, None);
+                    s.nix_closure = Some(Ok(classified(fixture)));
+                    closure_merge(&mut s).unwrap();
+                    pass.run_async(&mut s).await.unwrap();
+                    let requests = server.received_requests().await.unwrap_or_default().len();
+                    let case = format!("{} deps.dev {deps_dev}, offline {offline}: {requests} requests", pass.id);
+                    assert_eq!(requests > 0, asks, "{case}");
+                    assert!(ran(pass.id, &s), "{case}: the pass did not run");
+                    assert_eq!(given_no_source(pass.id, &s), !asks, "{case}");
+                }
+            }
+        });
     }
 
     // ---- T015 (US2): the fatal passes end the scan as the base did ----

@@ -117,11 +117,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 **Goal:** the same Hackage and deps.dev lookups under the same switches.
 **Independent test:** T002's Hackage baselines (requests included) match. The deps.dev mock tests ask exactly under the base conditions.
 
-- [ ] T016 [US3] Mock-server tests in `waybill-cli/src/cli/pre_join_passes.rs`, with deps.dev at a `wiremock` and its disk cache off. The classified closure is built from fixture JSON, as `closure/contents.rs`'s test helper `classified` builds one (`RawClosure::parse`, `classify`, `graph::project`), with no stub `nix`.
+- [x] T016 [US3] Mock-server tests in `waybill-cli/src/cli/pre_join_passes.rs`, with deps.dev at a `wiremock` and its disk cache off. The classified closure is built from fixture JSON, as `closure/contents.rs`'s test helper `classified` builds one (`RawClosure::parse`, `classify`, `graph::project`), with no stub `nix`.
   - **`closure-ecosystem-identity`:** the closure holds a member the pass confirms, as `closure/ecosystem_identity.rs`'s tests do. It asks `versionbatch` when deps.dev is enabled and online, and nothing under `--offline` or with deps.dev disabled.
   - **`closure-contents`:** the same, over a temp store holding what T001 found makes a member askable.
   - **If no askable member can be built,** record why in `measurements/moves.md`, and amend SC-004 to say which of the two passes the in-process check covers. The tests may not fall back to checking the condition silently.
-- [ ] T017 [US3] The switch test (spec 1720's `s1720_each_switch_is_an_option_of_sbom_scan`) becomes table-driven, each pass with its own effects (R5): every join switch stops requests.
+- [x] T017 [US3] The switch test (spec 1720's `s1720_each_switch_is_an_option_of_sbom_scan`) becomes table-driven, each pass with its own effects (R5): every join switch stops requests.
   - Extend `measurements/moves.py` to the join's two async passes and `closure-identity`. Write `moves.md`.
 
 ## Phase 6: Polish & cross-cutting
