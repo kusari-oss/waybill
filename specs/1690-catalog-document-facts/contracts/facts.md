@@ -25,4 +25,4 @@ Extends `specs/1689-cataloger-trait/contracts/cataloger.md`. Internal; no stabil
 2. One line in `DECLARED_FACTS`.
 
 ## Not in this contract
-How a fact becomes a row of an emitted document. In this feature each migrated fact is copied into the named field that carries it today (#1834 follows).
+How a fact becomes a row of an emitted document. In this feature each migrated fact is copied into the named field that carries it today (#1834 follows). Spec 1722 covers it: `specs/1722-document-facts-to-emitters/contracts/document-facts.md`.

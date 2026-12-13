@@ -712,10 +712,13 @@ pub fn build_document(
     // Milestone 1273 FR-005 — see the CycloneDX builder for why this is
     // carried rather than inferred.
     let m1273_unread: Vec<(&str, usize)> = artifacts
-        .haskell_parse_summary
-        .as_ref()
+        .document_facts
+        .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
         .map(|s| vec![("haskell", s.hpack_unread)])
         .unwrap_or_default();
+    // Spec 1722: the root's anchors, from the document facts and the
+    // supplement, once for both their readers.
+    let root_anchors = crate::supplement::root_anchors(artifacts.document_facts);
     let m158_graph_completeness = crate::generate::graph_completeness::for_document(
         unfiltered_components,
         artifacts.relationships,
@@ -724,6 +727,7 @@ pub fn build_document(
             scan_target_coord: artifacts.scan_target_coord,
             target_name: artifacts.target_name,
             target_kind: artifacts.scan_target_kind,
+            root_anchors: &root_anchors,
         },
         &m1273_unread,
         artifacts.project_discovery_dropped,
@@ -743,7 +747,7 @@ pub fn build_document(
     // gets an edge, spelled by `synthesized_root_edge` so the target's
     // lifecycle scope is kept (#1000).
     if let Some(root_id) = root_ids.first() {
-        let anchors = crate::supplement::current_root_anchors();
+        let anchors = root_anchors.clone();
         let targets = crate::generate::root_edges::root_targets(
             artifacts.components,
             &m194_classifier_relationships,
@@ -1183,6 +1187,7 @@ mod tests {
         integrity: &'a TraceIntegrity,
     ) -> ScanArtifacts<'a> {
         ScanArtifacts {
+            document_facts: &crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS,
             target_name,
             components,
             relationships,
@@ -1200,9 +1205,6 @@ mod tests {
             nix_closure_summary: None,
             nixpkgs_security_summary: None,
             helm_extraction_mode: None,
-            pants_resolve_summary: None,
-            haskell_parse_summary: None,
-            gradle_scan_summary: None,
             no_binary_scan_mode: None,
             image_source: None,
             scan_target_kind: Default::default(),
@@ -1226,7 +1228,6 @@ mod tests {
             nix_eval_tier: None,
             nix_eval_degraded: None,
             nix_closure_degraded: None,
-            git_submodule_coverage: None,
             binary_test_inputs_skipped: 0,
             installed_library_coverage: None,
             test_scope_coverage: None,
@@ -1235,7 +1236,6 @@ mod tests {
             licence_coverage: None,
             cataloger_failures: &[],
             catalogers_selected: None,
-            declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,
             cmake_find_coverage: None,

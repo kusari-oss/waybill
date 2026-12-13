@@ -61,6 +61,9 @@ pub(crate) struct CommandState {
     // Filled before the list (START).
     pub(crate) components: Vec<ResolvedComponent>,
     pub(crate) relationships: Vec<Relationship>,
+    /// Spec 1722: the scan's document facts, carried through to the
+    /// emitters; `pass:orphan-reasons` reads the reader root anchors there.
+    pub(crate) document_facts: crate::scan_fs::catalog::facts::DocumentFacts,
     pub(crate) nix_closure: Option<Result<ClassifiedClosure, DegradationReason>>,
     pub(crate) closure_contents: Option<ClosureContentsSummary>,
     pub(crate) closure_compilers:
@@ -103,7 +106,7 @@ pub(crate) struct CommandState {
 }
 
 use Resource::{
-    AddedSeeds, AnchorSeedCandidates, AnchorSeeds, BinaryTestInputsSkipped, BootLibraries,
+    AddedSeeds, AnchorSeedCandidates, AnchorSeeds, BinaryTestInputsSkipped, BootLibraries, DocumentFacts as DocumentFactsRes,
     ClosureCompilers as ClosureCompilersRes, ClosureConfig as ClosureConfigRes, ClosureContents, ClosureIfd,
     ClosurePackageSetAvailable, ClosureScopeMethod, Components, CpeMap, EcosystemsWithRoot, ExcludeScope,
     Failures, FileInventoryStats, NixClosure, PropagationSummary, Relationships, ResolvedContext,
@@ -116,6 +119,7 @@ impl PassState for CommandState {
     const START: &'static [Resource] = &[
         Components,
         Relationships,
+        DocumentFactsRes,
         NixClosure,
         ClosureContents,
         ClosureCompilersRes,
@@ -888,7 +892,7 @@ static EXCLUDE_SCOPE_FILTER: Simple = Simple {
 /// and keeps for them. Last.
 static ORPHAN_REASONS: Simple = Simple {
     id: "pass:orphan-reasons",
-    reads: &[Components, Relationships, RootConfigRes, SubjectCpes, ScanTarget],
+    reads: &[Components, Relationships, RootConfigRes, SubjectCpes, ScanTarget, DocumentFactsRes],
     writes: &[Components, RootOverride],
     after: &[],
     before: &[],
@@ -923,6 +927,7 @@ static ORPHAN_REASONS: Simple = Simple {
             s.scan_target_coord.as_ref(),
             &s.target_name,
             s.scan_target_kind,
+            &crate::supplement::root_anchors(&s.document_facts),
         );
         s.root_override = Some(root_override);
         Ok(())
@@ -986,6 +991,7 @@ mod tests {
         CommandState {
             components: Vec::new(),
             relationships: Vec::new(),
+            document_facts: Default::default(),
             nix_closure: None,
             closure_contents: None,
             closure_compilers: None,

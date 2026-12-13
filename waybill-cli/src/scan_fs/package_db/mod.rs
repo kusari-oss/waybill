@@ -360,6 +360,9 @@ pub struct DbScanResult {
     /// Spec 1690: facts no consumer took, as (cataloger, fact, serialised
     /// value). Empty for every built-in cataloger.
     pub catalog_facts: Vec<(&'static str, &'static str, serde_json::Value)>,
+    /// Spec 1722: the document facts, carried to the emitters in place of a
+    /// field per fact.
+    pub document_facts: crate::scan_fs::catalog::facts::DocumentFacts,
     /// Spec 1692: catalogers whose results are not in the document.
     pub cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     /// Spec 1717: what became of each cataloger, for the passes after the
@@ -457,7 +460,6 @@ pub struct DbScanResult {
 pub struct ScanDiagnostics {
     /// Spec 1535 (C229): the CMake reader's declared-download counts, as
     /// their wire value. `None` when no `file(DOWNLOAD)` was read.
-    pub cmake_declared_downloads: Option<String>,
     /// Spec 1538 (C231): the CMake reader's fetch-declaration counts, as
     /// their wire value. `None` when no fetch declaration was read.
     pub cmake_fetch_coverage: Option<String>,
@@ -465,9 +467,6 @@ pub struct ScanDiagnostics {
     /// Spec 1614 (C237): the CMake reader's package-search counts, finished
     /// in `scan_fs` after the pairing pass. `None` when no search was read.
     pub(crate) cmake_find_coverage: Option<cmake::searches::FindCoverage>,
-    /// Spec 1530 FR-011 (C222): the git-submodule reader's coverage.
-    /// `None` when no `.gitmodules` file was seen.
-    pub git_submodule_coverage: Option<git_submodule::SubmoduleCoverage>,
     /// Spec 1537 (research R3): each emitted submodule's directory and PURL,
     /// for the declared-requirements pass. Empty without `.gitmodules`.
     pub git_submodule_dirs: git_submodule::SubmoduleDirs,
@@ -578,17 +577,6 @@ pub struct ScanDiagnostics {
     /// Deduplicated; insertion order preserved.
     pub scan_ambiguities: Vec<String>,
 
-    /// Milestone 134 (closes #125): divergent-PURL collision records
-    /// detected by the per-ecosystem dedup sites. Aggregated by the
-    /// orchestrator at the end of `read_all` into a
-    /// [`CollisionsSummary`](waybill_common::divergence::CollisionsSummary)
-    /// emitted as a document-scope `waybill:purl-collisions-detected`
-    /// annotation. Each entry's per-component surface
-    /// (`waybill:duplicate-purl-divergent`) is already stamped on the
-    /// owning `PackageDbEntry.extra_annotations` at construction time
-    /// (cargo today; npm / maven / pip / gem / go-binary follow-ups
-    /// converge on the same shape).
-    pub divergence_records: Vec<waybill_common::divergence::DivergenceRecord>,
 
     /// Milestone 188 (#455) — Helm image-extraction mode signal for
     /// document-scope `waybill:image-extraction-completeness`
@@ -603,28 +591,8 @@ pub struct ScanDiagnostics {
     /// 2.3), and `generate/spdx/v3_*` (SPDX 3).
     pub helm_extraction_mode: Option<HelmExtractionMode>,
 
-    /// Milestone 235 (Phase 6 US4): aggregate Gradle-resolution tier
-    /// summary for the doc-scope `waybill:gradle-resolution-tier`
-    /// annotation. `None` iff no Gradle project was touched
-    /// (byte-identity per FR-006 for non-Gradle scans).
-    /// `Some(summary)` when at least one Gradle project directory was
-    /// discovered by the m235 walker; `aggregate_tier` names the
-    /// winning tier (`subprocess` / `cache` / `static` / `lockfile-only`).
-    /// `aggregate_mixed == true` when subprojects resolved via
-    /// different tiers — the emitter surfaces `"mixed"` in that case.
-    pub gradle_scan_summary: Option<gradle::ladder::GradleScanSummary>,
 
-    /// Milestone 868 (#887) — what this scan learned about Pants resolve
-    /// OWNERSHIP: how many resolves were classified from something weaker
-    /// than a declaration, and how many discovered lockfiles nothing
-    /// declares. `None` iff no Pex lockfile was found, which keeps
-    /// non-Pants scans byte-identical (contract A-7).
-    pub pants_resolve_summary: Option<pants::PantsResolveSummary>,
 
-    /// Milestone 895 (#891) — count of `.cabal` dependency entries that were
-    /// not valid package names and were skipped. `None` iff no `.cabal` file
-    /// was read, which keeps non-Haskell scans byte-identical.
-    pub haskell_parse_summary: Option<haskell::HaskellParseSummary>,
 }
 
 /// Milestone 188 (#455) — result-side classification of Helm
@@ -1779,6 +1747,8 @@ fn read_all_with(
     let mut os_claimed_inodes: std::collections::HashSet<(u64, u64)> =
         std::collections::HashSet::new();
     let mut diagnostics = ScanDiagnostics::default();
+    // Spec 1722: the document facts, inserted where each was resolved.
+    let mut document_facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
 
     // Feature 005 US2/US3: read os-release once per scan. `ID`
     // drives the deb/rpm/apk PURL namespace + distro-qualifier prefix
@@ -1850,8 +1820,17 @@ fn read_all_with(
         declared_facts,
         rootfs,
         exclude_set,
-        &mut diagnostics,
     )?;
+    // Milestone 895 (FR-012a/b) — doc-scope count of dependency entries the
+    // Haskell reader could not read. `None` when no `.cabal` file was read.
+    // Spec 1690: the reader returns it as a fact; spec 1722: in the set.
+    if let Some(v) = shared_pilot.catalog.resolve(&haskell::PARSE_SUMMARY) {
+        document_facts.insert(&haskell::PARSE_SUMMARY_DOC, v);
+    }
+    // Spec 1722: the gradle reader's summary (spec 1690's fact).
+    if let Some(v) = shared_pilot.catalog.resolve(&gradle::SCAN_SUMMARY) {
+        document_facts.insert(&gradle::SCAN_SUMMARY_DOC, v);
+    }
 
     // Spec 1696: the entries of the five OS-package readers that ran
     // before the walk, in the order they ran.
@@ -1901,11 +1880,14 @@ fn read_all_with(
     // Milestone 868 (#887) / 1064 (#924): one doc-scope resolve-ownership
     // statement for the repository. Left `None` when no Pants lockfile was
     // found in any namespace, so non-Pants scans are unchanged.
-    diagnostics.pants_resolve_summary = pants::PantsResolveSummary::merge(
+    // Spec 1722: the summary travels in the document facts.
+    if let Some(v) = pants::PantsResolveSummary::merge(
         // Spec 1690, 1697: every producer returns its part as a fact, in
         // list order (the pants reader's first).
         shared_pilot.catalog.take_fact(&pants::RESOLVE_PART).into_iter().map(|(_, part)| part),
-    );
+    ) {
+        document_facts.insert(&pants::RESOLVE_SUMMARY_DOC, v);
+    }
 
     out.extend(pants_components);
 
@@ -2150,7 +2132,7 @@ fn read_all_with(
     // Cargo supports v1-v4 and fails closed on unknown format versions.
     //
     // Milestone 134: the cargo reader now also returns per-collision
-    // `DivergenceRecord`s. They land in `diagnostics.divergence_records`
+    // `DivergenceRecord`s. They land in the document facts
     // for downstream aggregation into the document-scope
     // `waybill:purl-collisions-detected` annotation.
     // Spec 1692: cargo is a cataloger. Its entries are spliced here, where
@@ -2158,9 +2140,10 @@ fn read_all_with(
     // unsupported `Cargo.lock` version is a fatal cataloger error, which
     // ended the scan when the pilot returned.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CARGO));
-    diagnostics
-        .divergence_records
-        .extend(shared_pilot.catalog.resolve(&cargo::DIVERGENCES).unwrap_or_default());
+    // Spec 1722: in the document facts, only when there is at least one.
+    if let Some(v) = shared_pilot.catalog.resolve(&cargo::DIVERGENCES).filter(|v| !v.is_empty()) {
+        document_facts.insert(&cargo::DIVERGENCES_DOC, v);
+    }
     // Milestone 664 US2 T038: gem splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GEM));
 
@@ -2172,14 +2155,18 @@ fn read_all_with(
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::BAZEL));
     // Milestone 664 US2 T056: cmake splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CMAKE));
-    diagnostics.cmake_declared_downloads = shared_pilot.catalog.resolve(&cmake_download::DECLARED_DOWNLOADS);
+    if let Some(v) = shared_pilot.catalog.resolve(&cmake_download::DECLARED_DOWNLOADS) {
+        document_facts.insert(&cmake_download::DECLARED_DOWNLOADS_DOC, v);
+    }
     // Milestone 664 US2 T053: vcpkg splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::VCPKG));
     // Milestone 664 US2 T054: conan splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CONAN));
     // Spec 1530 (#1515): git submodules, and their C222 coverage.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GIT_SUBMODULE));
-    diagnostics.git_submodule_coverage = shared_pilot.catalog.resolve(&git_submodule::COVERAGE);
+    if let Some(v) = shared_pilot.catalog.resolve(&git_submodule::COVERAGE) {
+        document_facts.insert(&git_submodule::COVERAGE_DOC, v);
+    }
     diagnostics.git_submodule_dirs = shared_pilot.catalog.resolve(&git_submodule::DIRS).unwrap_or_default();
     // Spec 1693: taken here, before the catalog's remainder is closed.
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
@@ -2314,6 +2301,7 @@ fn read_all_with(
         catalog_components: catalog_rest.components,
         catalog_relationships: catalog_rest.relationships,
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
+        document_facts,
         cataloger_failures,
         cataloger_statuses,
         claimed_paths: claimed,
@@ -2687,7 +2675,6 @@ fn run_shared_walker_pilot(
     declared_facts: &[&str],
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
-    diagnostics: &mut ScanDiagnostics,
 ) -> Result<SharedPilotOutput, crate::scan_fs::catalog::CatalogError> {
     use crate::scan_fs::walk_registry::{
         ReaderId, SharedWalker,
@@ -2739,14 +2726,6 @@ fn run_shared_walker_pilot(
         crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
-
-    // Milestone 895 (FR-012a/b) — doc-scope count of dependency entries the
-    // Haskell reader could not read. `None` when no `.cabal` file was read.
-    // Spec 1690: the reader returns it as a fact.
-    diagnostics.haskell_parse_summary = catalog.resolve(&haskell::PARSE_SUMMARY);
-
-    // Spec 1690: the gradle reader returns its summary as a fact.
-    diagnostics.gradle_scan_summary = catalog.resolve(&gradle::SCAN_SUMMARY);
 
     Ok(SharedPilotOutput { catalog })
 }
@@ -4657,7 +4636,7 @@ mod catalog_tests {
         ];
         assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} in {:?}", purls(&r));
         assert_eq!(r.diagnostics.helm_extraction_mode, Some(HelmExtractionMode::Unrendered));
-        assert!(r.diagnostics.pants_resolve_summary.is_some());
+        assert!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).is_some());
     }
 
     /// A registry that cannot be built loses every cataloger. That was a
@@ -4793,19 +4772,40 @@ mod catalog_tests {
         assert!(first("pkg:pub/") < first("pkg:hackage/"), "{got:?}");
     }
 
-    /// Spec 1690 (FR-011): each migrated reader's fact reaches the named
-    /// field that carries it to the emitters, and is absent when the tree
-    /// has nothing for that reader.
+    /// Spec 1690 (FR-011), spec 1722 (T007): each document fact reaches the
+    /// set that carries it to the emitters exactly when its reader produced
+    /// it, and is absent when the tree has nothing for that reader.
     #[test]
-    fn migrated_facts_reach_the_diagnostics_fields() {
+    fn migrated_facts_reach_the_document_facts() {
         let dir = tree_with_haskell();
+        // Spec 1722: the other document facts' inputs.
+        let twin = |extra: &str| {
+            format!("[package]\nname = \"waybill-fixture-twin\"\nversion = \"1.0.0\"\n\n[dependencies]\nwaybill-fixture-dep = \"1\"\n{extra}")
+        };
+        write(dir.path(), "crates/waybill-fixture-twin/Cargo.toml", &twin(""));
+        write(dir.path(), "mirrors/waybill-fixture-twin/Cargo.toml", &twin("waybill-fixture-other = \"1\"\n"));
+        write(
+            dir.path(),
+            ".gitmodules",
+            "[submodule \"waybill-fixture-sub\"]\n\tpath = waybill-fixture-sub\n\turl = https://example.invalid/waybill-fixture-sub.git\n",
+        );
+        write(
+            dir.path(),
+            "CMakeLists.txt",
+            "cmake_minimum_required(VERSION 3.20)\nproject(waybill-fixture-cm)\nfile(DOWNLOAD https://example.invalid/waybill-fixture.tar.gz ${CMAKE_BINARY_DIR}/waybill-fixture.tar.gz)\n",
+        );
         let exclude = exclude_path::ExclusionSet::default();
         let r = read_all(&ctx(dir.path(), &exclude, false)).unwrap();
-        let haskell = r.diagnostics.haskell_parse_summary.as_ref().expect("haskell summary");
+        // Spec 1722: each document fact is in the set exactly when produced.
+        let downloads = r.document_facts.get(&cmake_download::DECLARED_DOWNLOADS_DOC).expect("C229");
+        assert!(r.document_facts.get(&git_submodule::COVERAGE_DOC).is_some(), "C222");
+        assert_eq!(r.document_facts.get(&cargo::DIVERGENCES_DOC).map(Vec::len), Some(1), "one divergent PURL");
+        assert!(downloads.contains("\"read\":1"), "{downloads}");
+        let haskell = r.document_facts.get(&haskell::PARSE_SUMMARY_DOC).expect("haskell summary");
         assert_eq!(haskell.skipped_entries, 1, "the one unreadable build-depends entry");
-        let pants = r.diagnostics.pants_resolve_summary.as_ref().expect("pants summary");
+        let pants = r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).expect("pants summary");
         assert!(pants.discovered_resolves.iter().any(|n| n.starts_with("jvm:")), "{pants:?}");
-        let gradle = r.diagnostics.gradle_scan_summary.as_ref().expect("gradle summary");
+        let gradle = r.document_facts.get(&gradle::SCAN_SUMMARY_DOC).expect("gradle summary");
         assert_eq!(gradle.aggregate_tier.as_annotation_str(), "lockfile-only");
         // Taken by `read_all`, so none is left over.
         assert!(r.catalog_facts.is_empty(), "{:?}", r.catalog_facts);
@@ -4813,9 +4813,12 @@ mod catalog_tests {
         let empty = tempfile::tempdir().unwrap();
         write(empty.path(), "unrelated.txt", "waybill-fixture");
         let r = read_all(&ctx(empty.path(), &exclude, false)).unwrap();
-        assert!(r.diagnostics.haskell_parse_summary.is_none());
-        assert!(r.diagnostics.pants_resolve_summary.is_none());
-        assert!(r.diagnostics.gradle_scan_summary.is_none());
+        assert!(r.document_facts.get(&cmake_download::DECLARED_DOWNLOADS_DOC).is_none());
+        assert!(r.document_facts.get(&git_submodule::COVERAGE_DOC).is_none());
+        assert!(r.document_facts.get(&cargo::DIVERGENCES_DOC).is_none());
+        assert!(r.document_facts.get(&haskell::PARSE_SUMMARY_DOC).is_none());
+        assert!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).is_none());
+        assert!(r.document_facts.get(&gradle::SCAN_SUMMARY_DOC).is_none());
     }
 
     /// Spec 1690 (US2): a cataloger's fact reaches the result with its
@@ -4849,7 +4852,7 @@ mod catalog_tests {
         );
         let _ = count;
         // The built-in facts were still taken into their fields.
-        assert!(r.diagnostics.haskell_parse_summary.is_some());
+        assert!(r.document_facts.get(&haskell::PARSE_SUMMARY_DOC).is_some());
     }
 
     /// Spec 1690 (FR-006): an undeclared fact costs the cataloger its whole
@@ -4869,7 +4872,7 @@ mod catalog_tests {
         let first = got.iter().zip(&want).position(|(a, b)| a != b);
         assert_eq!(got, want, "first difference at {first:?}: {:?} vs {:?}", first.map(|i| &got[i]), first.map(|i| &want[i]));
         assert!(r.catalog_facts.is_empty());
-        assert_eq!(r.diagnostics.pants_resolve_summary, baseline.diagnostics.pants_resolve_summary);
+        assert_eq!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC), baseline.document_facts.get(&pants::RESOLVE_SUMMARY_DOC));
     }
 
     /// A failing cataloger contributes no fact.

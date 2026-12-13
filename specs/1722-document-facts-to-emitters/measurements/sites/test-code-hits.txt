@@ -1,0 +1,47 @@
+waybill-cli/src/cli/pre_join_passes.rs:1832:haskell_parse_summary: None,
+waybill-cli/src/cli/pre_join_passes.rs:1854:reader_anchor_guard: None,
+waybill-cli/src/cli/pre_join_passes.rs:2431:READER_ROOT_ANCHORS.run(&mut state).unwrap();
+waybill-cli/src/cli/pre_join_passes.rs:2432:assert!(state.supplement_guard.is_some() && state.reader_anchor_guard.is_some());
+waybill-cli/src/cli/pre_join_passes.rs:2434:assert!(crate::supplement::current_root_anchors().contains(&"pkg:generic/waybill-fixture-anchor@1".to_string()));
+waybill-cli/src/cli/pre_join_passes.rs:2437:assert!(crate::supplement::current_root_anchors().is_empty(), "the anchors outlived their guard");
+waybill-cli/src/supplement/mod.rs:172:assert!(current_root_anchors().is_empty());
+waybill-cli/src/supplement/mod.rs:178:let _g = install_reader_root_anchors(vec!["pkg:github/o/b@1".into(), "pkg:github/o/a@1".into()]);
+waybill-cli/src/supplement/mod.rs:179:assert_eq!(current_root_anchors(), ["pkg:github/o/a@1", "pkg:github/o/b@1"]);
+waybill-cli/src/supplement/mod.rs:181:assert!(current_root_anchors().is_empty(), "the guard clears the cell");
+waybill-cli/src/supplement/mod.rs:186:let _r = install_reader_root_anchors(vec!["pkg:generic/b@1".into(), "pkg:generic/a@1".into()]);
+waybill-cli/src/supplement/mod.rs:188:assert_eq!(current_root_anchors(), ["pkg:generic/a@1", "pkg:generic/b@1", "pkg:generic/c@1"]);
+waybill-cli/src/generate/openvex/mod.rs:652:pants_resolve_summary: None,
+waybill-cli/src/generate/openvex/mod.rs:654:haskell_parse_summary: None,
+waybill-cli/src/generate/openvex/mod.rs:655:gradle_scan_summary: None,
+waybill-cli/src/generate/openvex/mod.rs:679:git_submodule_coverage: None,
+waybill-cli/src/generate/openvex/mod.rs:688:declared_downloads: None,
+waybill-cli/src/generate/spdx/mod.rs:413:pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/mod.rs:415:haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/mod.rs:416:gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/mod.rs:441:git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/mod.rs:450:declared_downloads: None,
+waybill-cli/src/generate/spdx/packages.rs:908:pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/packages.rs:910:haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/packages.rs:911:gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/packages.rs:935:git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/packages.rs:944:declared_downloads: None,
+waybill-cli/src/generate/spdx/relationships.rs:677:pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/relationships.rs:679:haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/relationships.rs:680:gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/relationships.rs:704:git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/relationships.rs:713:declared_downloads: None,
+waybill-cli/src/generate/spdx/document.rs:1203:pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/document.rs:1204:haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/document.rs:1205:gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/document.rs:1229:git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/document.rs:1238:declared_downloads: None,
+waybill-cli/src/generate/graph_completeness/mod.rs:1373:let _guard = crate::supplement::install_reader_root_anchors(
+waybill-cli/src/scan_fs/package_db/mod.rs:4660:assert!(r.diagnostics.pants_resolve_summary.is_some());
+waybill-cli/src/scan_fs/package_db/mod.rs:4804:let haskell = r.diagnostics.haskell_parse_summary.as_ref().expect("haskell summary");
+waybill-cli/src/scan_fs/package_db/mod.rs:4806:let pants = r.diagnostics.pants_resolve_summary.as_ref().expect("pants summary");
+waybill-cli/src/scan_fs/package_db/mod.rs:4808:let gradle = r.diagnostics.gradle_scan_summary.as_ref().expect("gradle summary");
+waybill-cli/src/scan_fs/package_db/mod.rs:4816:assert!(r.diagnostics.haskell_parse_summary.is_none());
+waybill-cli/src/scan_fs/package_db/mod.rs:4817:assert!(r.diagnostics.pants_resolve_summary.is_none());
+waybill-cli/src/scan_fs/package_db/mod.rs:4818:assert!(r.diagnostics.gradle_scan_summary.is_none());
+waybill-cli/src/scan_fs/package_db/mod.rs:4852:assert!(r.diagnostics.haskell_parse_summary.is_some());
+waybill-cli/src/scan_fs/package_db/mod.rs:4872:assert_eq!(r.diagnostics.pants_resolve_summary, baseline.diagnostics.pants_resolve_summary);

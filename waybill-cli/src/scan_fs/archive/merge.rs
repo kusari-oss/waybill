@@ -181,10 +181,8 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         go_transitive_fallback_count,
         go_cache_warming,
         go_mod_why,
-        git_submodule_coverage,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
         cmake_find_coverage,
@@ -197,11 +195,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         go_toolchains_detected,
         cross_ecosystem_edges_report,
         helm_extraction_mode,
-        pants_resolve_summary,
-        haskell_parse_summary,
-        gradle_scan_summary,
         scan_target_coord,
-        divergence_records,
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
@@ -211,12 +205,15 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         // `Ran` and says nothing; the parent's stands, and it is not counted
         // as a value not merged (spec 1721).
         nix_closure_status: _,
+        document_facts,
     } = child;
     let mut not_merged = 0usize;
     // Spec 1701: a member's scan does not read the closure
     // (`ScanRequest::for_member`), so this is always `None`; were it not, it
     // would be counted, not merged: the parent's is the scan's.
     parent_only("nix_closure", nix_closure.map(|_| ()), &mut not_merged);
+    // Spec 1722: each document fact by its declared rule.
+    not_merged += parent.document_facts.merge_member(document_facts);
 
     // Append, paths rewritten.
     for c in &mut components {
@@ -263,8 +260,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent.unresolved_declared_dep_count += unresolved_declared_dep_count;
 
     // Count objects.
-    counts(&mut parent.git_submodule_coverage, git_submodule_coverage, &mut not_merged);
-    counts(&mut parent.declared_downloads, declared_downloads, &mut not_merged);
     counts(&mut parent.cmake_fetch_coverage, cmake_fetch_coverage, &mut not_merged);
     counts(&mut parent.cmake_build_tree_coverage, cmake_build_tree_coverage, &mut not_merged);
     counts(&mut parent.cmake_find_coverage, cmake_find_coverage, &mut not_merged);
@@ -285,11 +280,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent_only("go_workspace_mode", go_workspace_mode, &mut not_merged);
     parent_only("cross_ecosystem_edges_report", cross_ecosystem_edges_report, &mut not_merged);
     parent_only("helm_extraction_mode", helm_extraction_mode, &mut not_merged);
-    parent_only("pants_resolve_summary", pants_resolve_summary, &mut not_merged);
-    parent_only("haskell_parse_summary", haskell_parse_summary, &mut not_merged);
-    parent_only("gradle_scan_summary", gradle_scan_summary, &mut not_merged);
     parent_only("scan_target_coord", scan_target_coord, &mut not_merged);
-    parent_only("divergence_records", (!divergence_records.is_empty()).then_some(()), &mut not_merged);
     // Not losses, so not counted: the operator's flag, echoed by every scan
     // alike; and `/etc/os-release`, which a scan reads at its root only, so
     // a scan of the tree with the archive extracted would never read one

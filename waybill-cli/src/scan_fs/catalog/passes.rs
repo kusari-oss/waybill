@@ -226,7 +226,7 @@ pub(crate) enum Resource {
     /// `--project-discovery`.
     ProjectDiscoveryConfig,
     /// The Haskell reader's parse summary (C200).
-    HaskellParseSummary,
+    DocumentFacts,
     /// `--conclude-licenses`.
     ConcludeLicenses,
     /// The `--nix-eval` flags and the import-from-derivation policy.
@@ -251,8 +251,6 @@ pub(crate) enum Resource {
     UserMetadata,
     /// The supplement's thread-local guard.
     SupplementGuard,
-    /// The reader root anchors' thread-local guard.
-    ReaderAnchorGuard,
     /// The project-discovery mode applied and what it dropped.
     ProjectDiscovery,
     /// The `--nix-eval` tier configuration.

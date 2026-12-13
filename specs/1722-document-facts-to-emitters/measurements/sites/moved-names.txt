@@ -1,0 +1,207 @@
+waybill-cli/src/cli/pre_join_passes.rs:158:    pub(crate) haskell_parse_summary: Option<scan_fs::package_db::haskell::HaskellParseSummary>,
+waybill-cli/src/cli/pre_join_passes.rs:178:    pub(crate) reader_anchor_guard: Option<crate::supplement::ReaderAnchorGuard>,
+waybill-cli/src/cli/pre_join_passes.rs:204:    ProjectDiscoveryConfig, ReaderAnchorGuard, Relationships, Root, RootAnchors, RootConfig as RootConfigRes,
+waybill-cli/src/cli/pre_join_passes.rs:859:static READER_ROOT_ANCHORS: Simple = Simple {
+waybill-cli/src/cli/pre_join_passes.rs:862:    writes: &[ReaderAnchorGuard, AnchorSeedCandidates, SubmoduleAnchors],
+waybill-cli/src/cli/pre_join_passes.rs:898:        s.reader_anchor_guard =
+waybill-cli/src/cli/pre_join_passes.rs:899:            (!anchors.is_empty()).then(|| crate::supplement::install_reader_root_anchors(anchors));
+waybill-cli/src/cli/pre_join_passes.rs:966:                s.haskell_parse_summary.as_ref().map(|h| h.root_declared_member_dirs.as_slice()).unwrap_or(&[]),
+waybill-cli/src/cli/pre_join_passes.rs:998:        if let Some(summary) = s.haskell_parse_summary.as_mut() {
+waybill-cli/src/cli/pre_join_passes.rs:1756:    Step::Pass(&READER_ROOT_ANCHORS),
+waybill-cli/src/cli/pre_join_passes.rs:1832:            haskell_parse_summary: None,
+waybill-cli/src/cli/pre_join_passes.rs:1854:            reader_anchor_guard: None,
+waybill-cli/src/cli/pre_join_passes.rs:2431:        READER_ROOT_ANCHORS.run(&mut state).unwrap();
+waybill-cli/src/cli/pre_join_passes.rs:2432:        assert!(state.supplement_guard.is_some() && state.reader_anchor_guard.is_some());
+waybill-cli/src/cli/pre_join_passes.rs:2434:        assert!(crate::supplement::current_root_anchors().contains(&"pkg:generic/waybill-fixture-anchor@1".to_string()));
+waybill-cli/src/cli/pre_join_passes.rs:2437:        assert!(crate::supplement::current_root_anchors().is_empty(), "the anchors outlived their guard");
+waybill-cli/src/cli/scan_cmd.rs:4169:        git_submodule_coverage,
+waybill-cli/src/cli/scan_cmd.rs:4172:        declared_downloads,
+waybill-cli/src/cli/scan_cmd.rs:4185:        pants_resolve_summary,
+waybill-cli/src/cli/scan_cmd.rs:4186:        haskell_parse_summary,
+waybill-cli/src/cli/scan_cmd.rs:4187:        gradle_scan_summary,
+waybill-cli/src/cli/scan_cmd.rs:4189:        divergence_records,
+waybill-cli/src/cli/scan_cmd.rs:4388:        haskell_parse_summary,
+waybill-cli/src/cli/scan_cmd.rs:4415:        reader_anchor_guard: None,
+waybill-cli/src/cli/scan_cmd.rs:4443:        haskell_parse_summary,
+waybill-cli/src/cli/scan_cmd.rs:4451:        reader_anchor_guard: _reader_anchor_guard,
+waybill-cli/src/cli/scan_cmd.rs:4673:        if divergence_records.is_empty() {
+waybill-cli/src/cli/scan_cmd.rs:4677:                divergence_records.clone(),
+waybill-cli/src/cli/scan_cmd.rs:4880:        git_submodule_coverage: git_submodule_coverage.as_deref(),
+waybill-cli/src/cli/scan_cmd.rs:4889:        declared_downloads: declared_downloads.as_deref(),
+waybill-cli/src/cli/scan_cmd.rs:4967:        pants_resolve_summary,
+waybill-cli/src/cli/scan_cmd.rs:4972:        haskell_parse_summary,
+waybill-cli/src/cli/scan_cmd.rs:4973:        gradle_scan_summary: gradle_scan_summary.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:5070:        // from `divergence_records`. `None` when no divergence
+waybill-cli/src/supplement/mod.rs:82:    static READER_ROOT_ANCHORS: std::cell::RefCell<Option<Vec<String>>> =
+waybill-cli/src/supplement/mod.rs:87:pub(crate) struct ReaderAnchorGuard;
+waybill-cli/src/supplement/mod.rs:89:impl Drop for ReaderAnchorGuard {
+waybill-cli/src/supplement/mod.rs:91:        READER_ROOT_ANCHORS.with(|cell| {
+waybill-cli/src/supplement/mod.rs:99:pub(crate) fn install_reader_root_anchors(anchors: Vec<String>) -> ReaderAnchorGuard {
+waybill-cli/src/supplement/mod.rs:100:    READER_ROOT_ANCHORS.with(|cell| {
+waybill-cli/src/supplement/mod.rs:103:    ReaderAnchorGuard
+waybill-cli/src/supplement/mod.rs:152:pub(crate) fn current_root_anchors() -> Vec<String> {
+waybill-cli/src/supplement/mod.rs:155:    all.extend(READER_ROOT_ANCHORS.with(|cell| cell.borrow().clone()).unwrap_or_default());
+waybill-cli/src/supplement/mod.rs:172:        assert!(current_root_anchors().is_empty());
+waybill-cli/src/supplement/mod.rs:178:            let _g = install_reader_root_anchors(vec!["pkg:github/o/b@1".into(), "pkg:github/o/a@1".into()]);
+waybill-cli/src/supplement/mod.rs:179:            assert_eq!(current_root_anchors(), ["pkg:github/o/a@1", "pkg:github/o/b@1"]);
+waybill-cli/src/supplement/mod.rs:181:        assert!(current_root_anchors().is_empty(), "the guard clears the cell");
+waybill-cli/src/supplement/mod.rs:186:        let _r = install_reader_root_anchors(vec!["pkg:generic/b@1".into(), "pkg:generic/a@1".into()]);
+waybill-cli/src/supplement/mod.rs:188:        assert_eq!(current_root_anchors(), ["pkg:generic/a@1", "pkg:generic/b@1", "pkg:generic/c@1"]);
+waybill-cli/src/generate/mod.rs:168:    pub git_submodule_coverage: Option<&'a str>,
+waybill-cli/src/generate/mod.rs:191:    pub declared_downloads: Option<&'a str>,
+waybill-cli/src/generate/mod.rs:366:    pub pants_resolve_summary:
+waybill-cli/src/generate/mod.rs:386:    pub haskell_parse_summary:
+waybill-cli/src/generate/mod.rs:396:    pub gradle_scan_summary: Option<
+waybill-cli/src/generate/openvex/mod.rs:652:            pants_resolve_summary: None,
+waybill-cli/src/generate/openvex/mod.rs:654:            haskell_parse_summary: None,
+waybill-cli/src/generate/openvex/mod.rs:655:            gradle_scan_summary: None,
+waybill-cli/src/generate/openvex/mod.rs:679:            git_submodule_coverage: None,
+waybill-cli/src/generate/openvex/mod.rs:688:            declared_downloads: None,
+waybill-cli/src/generate/spdx/mod.rs:413:            pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/mod.rs:415:            haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/mod.rs:416:            gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/mod.rs:441:            git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/mod.rs:450:            declared_downloads: None,
+waybill-cli/src/generate/spdx/packages.rs:908:            pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/packages.rs:910:            haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/packages.rs:911:            gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/packages.rs:935:            git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/packages.rs:944:            declared_downloads: None,
+waybill-cli/src/generate/spdx/annotations.rs:701:    if let Some(record) = artifacts.git_submodule_coverage {
+waybill-cli/src/generate/spdx/annotations.rs:741:    if let Some(record) = artifacts.declared_downloads {
+waybill-cli/src/generate/spdx/annotations.rs:1029:    if let Some(summary) = artifacts.pants_resolve_summary.as_ref() {
+waybill-cli/src/generate/spdx/annotations.rs:1050:    if let Some(summary) = artifacts.haskell_parse_summary.as_ref() {
+waybill-cli/src/generate/spdx/annotations.rs:1184:    if let Some(summary) = artifacts.gradle_scan_summary {
+waybill-cli/src/generate/spdx/relationships.rs:677:            pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/relationships.rs:679:            haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/relationships.rs:680:            gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/relationships.rs:704:            git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/relationships.rs:713:            declared_downloads: None,
+waybill-cli/src/generate/spdx/v3_annotations.rs:714:    if let Some(record) = scan.git_submodule_coverage {
+waybill-cli/src/generate/spdx/v3_annotations.rs:754:    if let Some(record) = scan.declared_downloads {
+waybill-cli/src/generate/spdx/v3_annotations.rs:1001:    if let Some(summary) = scan.pants_resolve_summary.as_ref() {
+waybill-cli/src/generate/spdx/v3_annotations.rs:1018:    if let Some(summary) = scan.haskell_parse_summary.as_ref() {
+waybill-cli/src/generate/spdx/v3_annotations.rs:1128:    if let Some(summary) = scan.gradle_scan_summary {
+waybill-cli/src/generate/spdx/document.rs:715:        .haskell_parse_summary
+waybill-cli/src/generate/spdx/document.rs:746:        let anchors = crate::supplement::current_root_anchors();
+waybill-cli/src/generate/spdx/document.rs:1203:            pants_resolve_summary: None,
+waybill-cli/src/generate/spdx/document.rs:1204:            haskell_parse_summary: None,
+waybill-cli/src/generate/spdx/document.rs:1205:            gradle_scan_summary: None,
+waybill-cli/src/generate/spdx/document.rs:1229:            git_submodule_coverage: None,
+waybill-cli/src/generate/spdx/document.rs:1238:            declared_downloads: None,
+waybill-cli/src/generate/cyclonedx/metadata.rs:99:    pub pants_resolve_summary: Option<&'a crate::scan_fs::package_db::pants::PantsResolveSummary>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:105:    pub haskell_parse_summary: Option<&'a crate::scan_fs::package_db::haskell::HaskellParseSummary>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:148:    pub gradle_scan_summary: Option<&'a crate::scan_fs::package_db::gradle::ladder::GradleScanSummary>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:208:    pub git_submodule_coverage: Option<&'a str>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:228:    pub declared_downloads: Option<&'a str>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:309:        pants_resolve_summary,
+waybill-cli/src/generate/cyclonedx/metadata.rs:310:        haskell_parse_summary,
+waybill-cli/src/generate/cyclonedx/metadata.rs:315:        gradle_scan_summary,
+waybill-cli/src/generate/cyclonedx/metadata.rs:329:        git_submodule_coverage,
+waybill-cli/src/generate/cyclonedx/metadata.rs:339:        declared_downloads,
+waybill-cli/src/generate/cyclonedx/metadata.rs:565:    if let Some(record) = git_submodule_coverage {
+waybill-cli/src/generate/cyclonedx/metadata.rs:618:    if let Some(record) = declared_downloads {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1205:    if let Some(summary) = pants_resolve_summary {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1231:    if let Some(summary) = haskell_parse_summary {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1378:    // annotation. Emitted iff `gradle_scan_summary` is `Some(_)` (m235
+waybill-cli/src/generate/cyclonedx/metadata.rs:1383:    if let Some(summary) = gradle_scan_summary {
+waybill-cli/src/generate/cyclonedx/mod.rs:103:            .with_pants_resolve_summary(scan.pants_resolve_summary.clone())
+waybill-cli/src/generate/cyclonedx/mod.rs:105:            .with_haskell_parse_summary(scan.haskell_parse_summary.clone())
+waybill-cli/src/generate/cyclonedx/mod.rs:135:            .with_gradle_scan_summary(scan.gradle_scan_summary.cloned())
+waybill-cli/src/generate/cyclonedx/mod.rs:211:            .with_git_submodule_coverage(scan.git_submodule_coverage.map(str::to_string))
+waybill-cli/src/generate/cyclonedx/mod.rs:220:            .with_declared_downloads(scan.declared_downloads.map(str::to_string))
+waybill-cli/src/generate/spdx/v3_document.rs:682:        .haskell_parse_summary
+waybill-cli/src/generate/spdx/v3_document.rs:754:        let anchors = crate::supplement::current_root_anchors();
+waybill-cli/src/generate/cyclonedx/builder.rs:87:    pants_resolve_summary: Option<crate::scan_fs::package_db::pants::PantsResolveSummary>,
+waybill-cli/src/generate/cyclonedx/builder.rs:91:    haskell_parse_summary: Option<crate::scan_fs::package_db::haskell::HaskellParseSummary>,
+waybill-cli/src/generate/cyclonedx/builder.rs:135:    gradle_scan_summary:
+waybill-cli/src/generate/cyclonedx/builder.rs:210:    git_submodule_coverage: Option<String>,
+waybill-cli/src/generate/cyclonedx/builder.rs:227:    declared_downloads: Option<String>,
+waybill-cli/src/generate/cyclonedx/builder.rs:305:            pants_resolve_summary: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:307:            haskell_parse_summary: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:315:            gradle_scan_summary: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:331:            git_submodule_coverage: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:340:            declared_downloads: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:496:    pub fn with_git_submodule_coverage(mut self, value: Option<String>) -> Self {
+waybill-cli/src/generate/cyclonedx/builder.rs:497:        self.git_submodule_coverage = value;
+waybill-cli/src/generate/cyclonedx/builder.rs:552:    pub fn with_declared_downloads(mut self, value: Option<String>) -> Self {
+waybill-cli/src/generate/cyclonedx/builder.rs:553:        self.declared_downloads = value;
+waybill-cli/src/generate/cyclonedx/builder.rs:761:    pub fn with_pants_resolve_summary(
+waybill-cli/src/generate/cyclonedx/builder.rs:765:        self.pants_resolve_summary = summary;
+waybill-cli/src/generate/cyclonedx/builder.rs:777:    pub fn with_haskell_parse_summary(
+waybill-cli/src/generate/cyclonedx/builder.rs:781:        self.haskell_parse_summary = summary;
+waybill-cli/src/generate/cyclonedx/builder.rs:882:    pub fn with_gradle_scan_summary(
+waybill-cli/src/generate/cyclonedx/builder.rs:886:        self.gradle_scan_summary = summary;
+waybill-cli/src/generate/cyclonedx/builder.rs:961:            .haskell_parse_summary
+waybill-cli/src/generate/cyclonedx/builder.rs:1053:                pants_resolve_summary: self.pants_resolve_summary.as_ref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1054:                haskell_parse_summary: self.haskell_parse_summary.as_ref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1059:                gradle_scan_summary: self.gradle_scan_summary.as_ref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1075:                git_submodule_coverage: self.git_submodule_coverage.as_deref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1085:                declared_downloads: self.declared_downloads.as_deref(),
+waybill-cli/src/generate/graph_completeness/mod.rs:293:        let anchors = crate::supplement::current_root_anchors();
+waybill-cli/src/generate/graph_completeness/mod.rs:1373:        let _guard = crate::supplement::install_reader_root_anchors(
+waybill-cli/src/generate/cyclonedx/dependencies.rs:81:    let anchors = crate::supplement::current_root_anchors();
+waybill-cli/src/scan_fs/mod.rs:153:    pub git_submodule_coverage: Option<String>,
+waybill-cli/src/scan_fs/mod.rs:164:    pub declared_downloads: Option<String>,
+waybill-cli/src/scan_fs/mod.rs:221:    pub pants_resolve_summary:
+waybill-cli/src/scan_fs/mod.rs:226:    pub haskell_parse_summary:
+waybill-cli/src/scan_fs/mod.rs:232:    /// Mirrored from `scan_result.diagnostics.gradle_scan_summary`.
+waybill-cli/src/scan_fs/mod.rs:233:    pub gradle_scan_summary: Option<
+waybill-cli/src/scan_fs/mod.rs:250:    pub divergence_records:
+waybill-cli/src/scan_fs/mod.rs:638:    let mut git_submodule_coverage: Option<String> = None;
+waybill-cli/src/scan_fs/mod.rs:643:    let mut declared_downloads: Option<String> = None;
+waybill-cli/src/scan_fs/mod.rs:685:    let mut pants_resolve_summary: Option<
+waybill-cli/src/scan_fs/mod.rs:688:    let mut haskell_parse_summary: Option<
+waybill-cli/src/scan_fs/mod.rs:692:    let mut gradle_scan_summary:
+waybill-cli/src/scan_fs/mod.rs:696:    // per-ecosystem dedup. Routed into ScanResult.divergence_records
+waybill-cli/src/scan_fs/mod.rs:698:    let mut divergence_records: Vec<waybill_common::divergence::DivergenceRecord> =
+waybill-cli/src/scan_fs/mod.rs:783:        git_submodule_coverage = scan_result.diagnostics.git_submodule_coverage.as_ref().map(|c| c.wire());
+waybill-cli/src/scan_fs/mod.rs:787:        declared_downloads = scan_result.diagnostics.cmake_declared_downloads.clone();
+waybill-cli/src/scan_fs/mod.rs:808:        pants_resolve_summary = scan_result.diagnostics.pants_resolve_summary;
+waybill-cli/src/scan_fs/mod.rs:809:        haskell_parse_summary = scan_result.diagnostics.haskell_parse_summary;
+waybill-cli/src/scan_fs/mod.rs:812:        gradle_scan_summary = scan_result.diagnostics.gradle_scan_summary.clone();
+waybill-cli/src/scan_fs/mod.rs:814:        divergence_records = scan_result.diagnostics.divergence_records.clone();
+waybill-cli/src/scan_fs/mod.rs:1750:        git_submodule_coverage,
+waybill-cli/src/scan_fs/mod.rs:1751:        declared_downloads,
+waybill-cli/src/scan_fs/mod.rs:1764:        pants_resolve_summary,
+waybill-cli/src/scan_fs/mod.rs:1765:        haskell_parse_summary,
+waybill-cli/src/scan_fs/mod.rs:1766:        gradle_scan_summary,
+waybill-cli/src/scan_fs/mod.rs:1768:        divergence_records,
+waybill-cli/src/scan_fs/package_db/mod.rs:460:    pub cmake_declared_downloads: Option<String>,
+waybill-cli/src/scan_fs/package_db/mod.rs:470:    pub git_submodule_coverage: Option<git_submodule::SubmoduleCoverage>,
+waybill-cli/src/scan_fs/package_db/mod.rs:591:    pub divergence_records: Vec<waybill_common::divergence::DivergenceRecord>,
+waybill-cli/src/scan_fs/package_db/mod.rs:615:    pub gradle_scan_summary: Option<gradle::ladder::GradleScanSummary>,
+waybill-cli/src/scan_fs/package_db/mod.rs:622:    pub pants_resolve_summary: Option<pants::PantsResolveSummary>,
+waybill-cli/src/scan_fs/package_db/mod.rs:627:    pub haskell_parse_summary: Option<haskell::HaskellParseSummary>,
+waybill-cli/src/scan_fs/package_db/mod.rs:1904:    diagnostics.pants_resolve_summary = pants::PantsResolveSummary::merge(
+waybill-cli/src/scan_fs/package_db/mod.rs:2153:    // `DivergenceRecord`s. They land in `diagnostics.divergence_records`
+waybill-cli/src/scan_fs/package_db/mod.rs:2162:        .divergence_records
+waybill-cli/src/scan_fs/package_db/mod.rs:2175:    diagnostics.cmake_declared_downloads = shared_pilot.catalog.resolve(&cmake_download::DECLARED_DOWNLOADS);
+waybill-cli/src/scan_fs/package_db/mod.rs:2182:    diagnostics.git_submodule_coverage = shared_pilot.catalog.resolve(&git_submodule::COVERAGE);
+waybill-cli/src/scan_fs/package_db/mod.rs:2746:    diagnostics.haskell_parse_summary = catalog.resolve(&haskell::PARSE_SUMMARY);
+waybill-cli/src/scan_fs/package_db/mod.rs:2749:    diagnostics.gradle_scan_summary = catalog.resolve(&gradle::SCAN_SUMMARY);
+waybill-cli/src/scan_fs/package_db/mod.rs:4660:        assert!(r.diagnostics.pants_resolve_summary.is_some());
+waybill-cli/src/scan_fs/package_db/mod.rs:4804:        let haskell = r.diagnostics.haskell_parse_summary.as_ref().expect("haskell summary");
+waybill-cli/src/scan_fs/package_db/mod.rs:4806:        let pants = r.diagnostics.pants_resolve_summary.as_ref().expect("pants summary");
+waybill-cli/src/scan_fs/package_db/mod.rs:4808:        let gradle = r.diagnostics.gradle_scan_summary.as_ref().expect("gradle summary");
+waybill-cli/src/scan_fs/package_db/mod.rs:4816:        assert!(r.diagnostics.haskell_parse_summary.is_none());
+waybill-cli/src/scan_fs/package_db/mod.rs:4817:        assert!(r.diagnostics.pants_resolve_summary.is_none());
+waybill-cli/src/scan_fs/package_db/mod.rs:4818:        assert!(r.diagnostics.gradle_scan_summary.is_none());
+waybill-cli/src/scan_fs/package_db/mod.rs:4852:        assert!(r.diagnostics.haskell_parse_summary.is_some());
+waybill-cli/src/scan_fs/package_db/mod.rs:4872:        assert_eq!(r.diagnostics.pants_resolve_summary, baseline.diagnostics.pants_resolve_summary);
+waybill-cli/src/scan_fs/package_db/gradle/mod.rs:22:// `ScanDiagnostics.gradle_scan_summary` (m235 US4) references
+waybill-cli/src/scan_fs/archive/merge.rs:184:        git_submodule_coverage,
+waybill-cli/src/scan_fs/archive/merge.rs:187:        declared_downloads,
+waybill-cli/src/scan_fs/archive/merge.rs:200:        pants_resolve_summary,
+waybill-cli/src/scan_fs/archive/merge.rs:201:        haskell_parse_summary,
+waybill-cli/src/scan_fs/archive/merge.rs:202:        gradle_scan_summary,
+waybill-cli/src/scan_fs/archive/merge.rs:204:        divergence_records,
+waybill-cli/src/scan_fs/archive/merge.rs:266:    counts(&mut parent.git_submodule_coverage, git_submodule_coverage, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:267:    counts(&mut parent.declared_downloads, declared_downloads, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:288:    parent_only("pants_resolve_summary", pants_resolve_summary, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:289:    parent_only("haskell_parse_summary", haskell_parse_summary, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:290:    parent_only("gradle_scan_summary", gradle_scan_summary, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:292:    parent_only("divergence_records", (!divergence_records.is_empty()).then_some(()), &mut not_merged);
+waybill-cli/src/scan_fs/catalog/passes.rs:255:    ReaderAnchorGuard,
+waybill-cli/tests/cataloger_reachability.rs:851:    "install_reader_root_anchors(",
+waybill-cli/tests/cataloger_reachability.rs:913:        "            (!anchors.is_empty()).then(|| crate::supplement::install_reader_root_anchors(anchors)),",

@@ -421,6 +421,17 @@ fn divergences_json(records: &Vec<DivergenceRecord>) -> serde_json::Value {
     serde_json::to_value(records).unwrap_or(serde_json::Value::Null)
 }
 
+/// Spec 1722: the divergences as a document fact. No row of its own: the
+/// scan command builds `waybill:purl-collisions-detected` from them. Present
+/// only when there is at least one; an archive member's are dropped and
+/// counted (spec 1683's rule).
+pub(crate) static DIVERGENCES_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<DivergenceRecord>> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "cargo-divergences",
+        rows: |_| Vec::new(),
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+    };
+
 /// Spec 1692: the reader's divergent same-PURL collisions (milestone 134)
 /// as a document fact. Present only when there is at least one.
 pub(crate) static DIVERGENCES: crate::scan_fs::catalog::facts::FactDecl<Vec<DivergenceRecord>> =

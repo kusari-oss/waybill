@@ -177,6 +177,27 @@ pub(crate) static PARSE_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<Haskel
         to_json: Some(parse_summary_json),
     };
 
+/// Spec 1722: the parse summary as a document fact. Its rows: C162 (the
+/// skipped entries), then C200 when a `package.yaml` was seen. The
+/// project-discovery pass amends C200, and each format's graph completeness
+/// reads `hpack_unread`, both through the set. An archive member's is
+/// dropped and counted (spec 1683's rule).
+pub(crate) static PARSE_SUMMARY_DOC: crate::scan_fs::catalog::facts::DocumentFact<HaskellParseSummary> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "haskell-parse-summary",
+        rows: parse_summary_rows,
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+    };
+
+fn parse_summary_rows(summary: &HaskellParseSummary) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    use crate::scan_fs::catalog::facts::Row;
+    let mut rows = vec![Row::new("waybill:cabal-entries-skipped", serde_json::json!(summary.skipped_entries.to_string()))];
+    if let Some(v) = summary.hpack_read.as_ref() {
+        rows.push(Row::new("waybill:hpack-read-outcome", serde_json::json!(v.to_string())));
+    }
+    rows
+}
+
 /// Spec 1689: this reader as a cataloger. The one way it is run.
 pub(crate) struct HaskellCataloger;
 

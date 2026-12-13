@@ -27,6 +27,9 @@ pub struct DocumentSubject<'a> {
     pub scan_target_coord: Option<&'a ScanTargetCoord>,
     pub target_name: &'a str,
     pub target_kind: ScanTargetKind,
+    /// Spec 1722: what the root must depend on, the supplement's and the
+    /// reader's (`supplement::root_anchors`).
+    pub root_anchors: &'a [String],
 }
 
 /// The document's graph, prepared once.
@@ -119,6 +122,7 @@ pub fn for_document(
                 &selection,
                 &target_ref,
                 unread_manifests,
+                subject.root_anchors,
             ),
             scope_drop,
         ),

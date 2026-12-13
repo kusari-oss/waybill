@@ -679,10 +679,13 @@ pub fn build_document(
     // CycloneDX `compositions[]` uses.
     // Milestone 1273 FR-005 — see the CycloneDX builder.
     let m1273_unread: Vec<(&str, usize)> = scan
-        .haskell_parse_summary
-        .as_ref()
+        .document_facts
+        .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
         .map(|s| vec![("haskell", s.hpack_unread)])
         .unwrap_or_default();
+    // Spec 1722: the root's anchors, from the document facts and the
+    // supplement, once for both their readers.
+    let root_anchors = crate::supplement::root_anchors(scan.document_facts);
     let m158_graph_completeness = crate::generate::graph_completeness::for_document(
         unfiltered_components,
         scan.relationships,
@@ -691,6 +694,7 @@ pub fn build_document(
             scan_target_coord: scan.scan_target_coord,
             target_name: scan.target_name,
             target_kind: scan.scan_target_kind,
+            root_anchors: &root_anchors,
         },
         &m1273_unread,
         scan.project_discovery_dropped,
@@ -751,7 +755,7 @@ pub fn build_document(
     // #1566's requirements. Each target the root does not already reach
     // gets a `dependsOn`, carrying the target's lifecycle scope (#1000).
     if let Some(root_iri) = root_iris.first() {
-        let anchors = crate::supplement::current_root_anchors();
+        let anchors = root_anchors.clone();
         let targets = crate::generate::root_edges::root_targets(
             scan.components,
             &m158_augmented_relationships,

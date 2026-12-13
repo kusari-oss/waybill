@@ -698,8 +698,8 @@ pub fn annotate_document(
         );
     }
     // C222 (spec 1530 FR-011).
-    if let Some(record) = artifacts.git_submodule_coverage {
-        push(&mut out, crate::scan_fs::package_db::git_submodule::ANN_GIT_SUBMODULE_COVERAGE, json!(record));
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::git_submodule::COVERAGE_DOC) {
+        push(&mut out, row.key, row.value);
     }
     // C223 (#1524): absent at zero.
     if artifacts.binary_test_inputs_skipped > 0 {
@@ -738,8 +738,8 @@ pub fn annotate_document(
         push(&mut out, crate::generate::bsi::PROFILE_KEY, json!(profile.as_str()));
     }
     // C229 (spec 1535).
-    if let Some(record) = artifacts.declared_downloads {
-        push(&mut out, crate::scan_fs::package_db::cmake_download::ANN_DECLARED_DOWNLOADS, json!(record));
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC) {
+        push(&mut out, row.key, row.value);
     }
     // C231 (spec 1538).
     if let Some(record) = artifacts.cmake_fetch_coverage {
@@ -1026,12 +1026,8 @@ pub fn annotate_document(
     // Absent on every scan that discovered no Pex lockfile (contract A-7);
     // present with BOTH counts otherwise, zero included, so "nothing needed
     // guessing" stays distinguishable from "the field is missing" (FR-003c).
-    if let Some(summary) = artifacts.pants_resolve_summary.as_ref() {
-        push(
-            &mut out,
-            "waybill:resolve-ownership",
-            summary.as_wire_value(),
-        );
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::pants::RESOLVE_SUMMARY_DOC) {
+        push(&mut out, row.key, row.value);
     }
 
     // Issue #914 (m912) — C163 doc-scope resolve identity: WHICH RESOLVE
@@ -1047,16 +1043,8 @@ pub fn annotate_document(
     // Milestone 895 (#891) — C162 doc-scope count of `.cabal` dependency
     // entries that were not valid package names and were skipped. Absent iff
     // no `.cabal` file was read; present including zero otherwise.
-    if let Some(summary) = artifacts.haskell_parse_summary.as_ref() {
-        push(
-            &mut out,
-            "waybill:cabal-entries-skipped",
-            json!(summary.skipped_entries.to_string()),
-        );
-        // Milestone 1273 (#1278) — C200 hpack read outcome.
-        if let Some(v) = summary.hpack_read.as_ref() {
-            push(&mut out, "waybill:hpack-read-outcome", json!(v.to_string()));
-        }
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC) {
+        push(&mut out, row.key, row.value);
     }
 
     // Milestone 161 (T044): doc-scope Go-workspace-mode annotation
@@ -1181,27 +1169,8 @@ pub fn annotate_document(
     // annotation. Emitted iff any Gradle project was touched.
     // Value: `"mixed"` when subprojects resolved via different tiers,
     // else the aggregate tier's wire string.
-    if let Some(summary) = artifacts.gradle_scan_summary {
-        let value = if summary.aggregate_mixed {
-            "mixed"
-        } else {
-            summary.aggregate_tier.as_annotation_str()
-        };
-        push(
-            &mut out,
-            "waybill:gradle-resolution-tier",
-            json!(value),
-        );
-        // m235 US4 (C147): doc-scope Gradle fallback-reason annotation.
-        // See CDX-side emission at
-        // `generate/cyclonedx/metadata.rs::C147` for shape + rationale.
-        if let Some(reason) = &summary.fallback_summary {
-            push(
-                &mut out,
-                "waybill:gradle-fallback-reason",
-                json!(reason),
-            );
-        }
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::gradle::SCAN_SUMMARY_DOC) {
+        push(&mut out, row.key, row.value);
     }
 
     // Milestone 665 T022: doc-scope `waybill:binary-scan-suppressed`

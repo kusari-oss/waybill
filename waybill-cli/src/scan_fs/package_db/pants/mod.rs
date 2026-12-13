@@ -425,6 +425,25 @@ pub(crate) static RESOLVE_PART: crate::scan_fs::catalog::facts::FactDecl<Resolve
         to_json: Some(resolve_part_json),
     };
 
+/// Spec 1722: the merged summary as a document fact. `read_all` derives it
+/// from every [`RESOLVE_PART`]; its one row is `waybill:resolve-ownership`,
+/// an object. SPDX 2.3 and 3 carry it as a real object in their envelopes;
+/// CycloneDX, whose `properties[].value` holds only a string, carries its
+/// compact form (`Row::cdx_value`). Membership (C143) is carried the same
+/// way, and C161 matching it is the point: two structured doc-scope values
+/// should not be encoded differently. An archive member's is dropped and
+/// counted (spec 1683's rule).
+pub(crate) static RESOLVE_SUMMARY_DOC: crate::scan_fs::catalog::facts::DocumentFact<PantsResolveSummary> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "pants-resolve-summary",
+        rows: resolve_summary_rows,
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+    };
+
+fn resolve_summary_rows(summary: &PantsResolveSummary) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    vec![crate::scan_fs::catalog::facts::Row::new("waybill:resolve-ownership", summary.as_wire_value())]
+}
+
 impl PantsResolveSummary {
     /// Milestone 1064 (#924) — one statement for the whole repository.
     ///
@@ -471,16 +490,6 @@ impl PantsResolveSummary {
             "weak_classification": self.weak_classification_count,
             "unanchored_lockfiles": self.unanchored_lockfile_count,
         })
-    }
-
-    /// Serialized form, for carriers that can only hold a string —
-    /// CycloneDX spec'es `properties[].value` that way. SPDX 2.3 and SPDX 3
-    /// take [`Self::as_wire_value`] directly, so their annotation envelopes
-    /// carry a real object rather than a string containing one. Membership
-    /// (C143) is carried the same way, and C161 matching it is the point:
-    /// two structured doc-scope values should not be encoded differently.
-    pub fn as_wire_str(&self) -> String {
-        self.as_wire_value().to_string()
     }
 }
 

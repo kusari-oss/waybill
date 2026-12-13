@@ -1,0 +1,213 @@
+subset: kind(bin) | binary(/^(archives|catalog_facts_byte_identity|cataloger_errors|cataloger_inputs|cataloger_reachability|cdx_regression|cmake_declared_datasets|divergent_purl_deps_differ|divergent_purl_hashes_differ|divergent_purl_summary|document_facts|git_submodule_reader|gradle_ladder|gradle_options_context|haskell_1273_closeout|haskell_cabal_parsing_m895|haskell_hpack_us1|haskell_path_shapes|hpack_include_merge|hpack_project_membership|last_four_readers|pants_coursier_jvm_reader|pants_namespace_split|pants_pex_reader|pants_resolve_anchoring_m868|pants_resolve_ownership|pants_split_identity|pants_split_identity_absence|project_discovery_haskell|spdx3_regression|spdx_regression|supplement_cdx_integration)$/)
+(a-c222) C222's sum keeps the parent's value: killed; Summary [  20.070s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(a-c229) C229's sum keeps the parent's value: killed; Summary [  20.657s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(a-gradle) gradle's parent-only rule made a union: killed; Summary [  20.554s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(a-haskell) haskell's parent-only rule made a union: killed; Summary [  20.594s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(a-pants) pants's parent-only rule made a union: killed; Summary [  20.322s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(a-divergences) divergences's parent-only rule made a union: killed; Summary [  20.291s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(m1) the merge's count not added: killed; Summary [  20.228s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(p1) an empty divergence list inserted when cargo returned none: killed; Summary [  19.356s] 6646 tests run: 6577 passed, 69 failed, 9 skipped
+      waybill::bin/waybill scan_fs::package_db::catalog_tests::migrated_facts_reach_the_document_facts
+      waybill::catalog_facts_byte_identity gradle_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_declared_member_is_kept_as_before
+      waybill::catalog_facts_byte_identity haskell_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::catalog_facts_byte_identity malformed_inputs_give_the_document_and_warnings_they_gave_before
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::catalog_facts_byte_identity pants_documents_are_unchanged
+      waybill::cataloger_errors a_readable_cargo_and_npm_tree_is_unchanged
+      waybill::cataloger_errors a_v1_package_lock_is_recorded_and_lowers_the_claims
+      waybill::cataloger_errors an_unsupported_cargo_lock_inside_an_archive_behaves_as_before
+      waybill::cataloger_errors malformed_cargo_and_npm_manifests_are_unchanged
+      waybill::cataloger_inputs a_scan_with_a_failing_git_is_unchanged
+      waybill::cataloger_inputs a_scan_without_git_is_unchanged
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+(e1) project-discovery's C200 edit dropped: killed; Summary [  20.068s] 6646 tests run: 6643 passed, 3 failed, 9 skipped
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::project_discovery_haskell us3_f1_positive_control_records_drop
+      waybill::project_discovery_haskell us3_symlinked_root_c200_matches
+(e2) CycloneDX's hpack_unread read dropped: killed; Summary [  20.000s] 6646 tests run: 6642 passed, 4 failed, 9 skipped
+      waybill::catalog_facts_byte_identity malformed_inputs_give_the_document_and_warnings_they_gave_before
+      waybill::haskell_1273_closeout m1273_every_signal_is_readable_from_the_document_alone
+      waybill::haskell_hpack_us1 m1273_us1_unparseable_manifest_is_announced
+      waybill::haskell_hpack_us1 m1273_us1_unread_manifest_defeats_completeness
+(e3) the collision check's read dropped: killed; Summary [  20.050s] 6646 tests run: 6644 passed, 2 failed, 9 skipped
+      waybill::cataloger_errors divergent_crates_give_the_collision_record_they_gave_before
+      waybill::divergent_purl_summary three_divergent_collisions_emit_sorted_summary
+(n1) the anchors dropped in CycloneDX: killed; Summary [  19.984s] 6646 tests run: 6643 passed, 3 failed, 9 skipped
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::git_submodule_reader root_with_other_edges_still_depends_on_the_submodule
+      waybill::supplement_cdx_integration m1009_subject_rooted_supplement_components_are_anchored_in_all_three_formats
+(n2) the anchors dropped for the orphan classifier: killed; Summary [  20.293s] 6646 tests run: 6645 passed, 1 failed, 9 skipped
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+(n3) the reader's anchors not written into the set: killed; Summary [  20.106s] 6646 tests run: 6643 passed, 3 failed, 9 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_guards_live_in_the_state
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::git_submodule_reader root_with_other_edges_still_depends_on_the_submodule
+(r-c229-cdx) c229's rows not written in CycloneDX: killed; Summary [  20.001s] 6646 tests run: 6639 passed, 7 failed, 9 skipped
+      waybill::cataloger_inputs a_scan_with_a_failing_git_is_unchanged
+      waybill::cataloger_inputs a_scan_without_git_is_unchanged
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::cataloger_inputs the_tree_without_a_submodule_is_unchanged
+      waybill::cmake_declared_datasets unequal_lists_are_counted_not_emitted
+      waybill::cmake_declared_datasets us1_declared_download_lists_become_datasets
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(r-c229-spdx23) c229's rows not written in SPDX 2.3: killed; Summary [  20.022s] 6646 tests run: 6639 passed, 7 failed, 9 skipped
+      waybill::cataloger_inputs a_scan_with_a_failing_git_is_unchanged
+      waybill::cataloger_inputs a_scan_without_git_is_unchanged
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::cataloger_inputs the_tree_without_a_submodule_is_unchanged
+      waybill::cmake_declared_datasets unequal_lists_are_counted_not_emitted
+      waybill::cmake_declared_datasets us1_declared_download_lists_become_datasets
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(r-c229-spdx3) c229's rows not written in SPDX 3: killed; Summary [  20.115s] 6646 tests run: 6639 passed, 7 failed, 9 skipped
+      waybill::cataloger_inputs a_scan_with_a_failing_git_is_unchanged
+      waybill::cataloger_inputs a_scan_without_git_is_unchanged
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::cataloger_inputs the_tree_without_a_submodule_is_unchanged
+      waybill::cmake_declared_datasets unequal_lists_are_counted_not_emitted
+      waybill::cmake_declared_datasets us1_declared_download_lists_become_datasets
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+(r-c222-cdx) c222's rows not written in CycloneDX: killed; Summary [  20.229s] 6646 tests run: 6635 passed, 11 failed, 9 skipped
+      waybill::cataloger_inputs a_scan_with_a_failing_git_is_unchanged
+      waybill::cataloger_inputs a_scan_without_git_is_unchanged
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::document_facts s1722_reader_and_supplement_anchors_both_reach_the_root
+      waybill::git_submodule_reader git_refused_and_git_unavailable
+      waybill::git_submodule_reader gitlink_without_declaration
+      waybill::git_submodule_reader sc002_declarations_without_gitlinks_are_skipped
+      waybill::git_submodule_reader sc006_cross_format_parity
+      waybill::git_submodule_reader sc009_no_repository_data
+(r-c222-spdx23) c222's rows not written in SPDX 2.3: killed; Summary [  20.299s] 6646 tests run: 6638 passed, 8 failed, 9 skipped
+      waybill::cataloger_inputs a_scan_with_a_failing_git_is_unchanged
+      waybill::cataloger_inputs a_scan_without_git_is_unchanged
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::document_facts s1722_reader_and_supplement_anchors_both_reach_the_root
+      waybill::git_submodule_reader sc006_cross_format_parity
+      waybill::git_submodule_reader sc009_no_repository_data
+(r-c222-spdx3) c222's rows not written in SPDX 3: killed; Summary [  20.014s] 6646 tests run: 6638 passed, 8 failed, 9 skipped
+      waybill::cataloger_inputs a_scan_with_a_failing_git_is_unchanged
+      waybill::cataloger_inputs a_scan_without_git_is_unchanged
+      waybill::cataloger_inputs the_tree_with_a_submodule_is_unchanged_and_exercises_all_four_readers
+      waybill::document_facts s1722_archive_members_combine_by_their_rules
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::document_facts s1722_reader_and_supplement_anchors_both_reach_the_root
+      waybill::git_submodule_reader sc006_cross_format_parity
+      waybill::git_submodule_reader sc009_no_repository_data
+(r-gradle-cdx) gradle's rows not written in CycloneDX: killed; Summary [  19.793s] 6646 tests run: 6629 passed, 17 failed, 9 skipped
+      waybill::catalog_facts_byte_identity gradle_documents_are_unchanged
+      waybill::catalog_facts_byte_identity malformed_inputs_give_the_document_and_warnings_they_gave_before
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::gradle_ladder c147_aggregates_multi_subproject_fallbacks_and_filters_opt_out
+      waybill::gradle_ladder c147_subprocess_timeout_emits_fallback_reason_annotation
+      waybill::gradle_ladder mixed_tier_fixture_produces_mixed_tier_annotation
+      waybill::gradle_ladder no_wrapper_with_lockfile_emits_lockfile_only_tier
+      waybill::gradle_ladder us2_warm_cache_produces_transitive_edge_and_cache_tier
+      waybill::gradle_ladder us3_cold_clone_static_emits_direct_components_and_static_tier
+      waybill::gradle_ladder us4_tier_annotation_present_on_subprocess_scan
+      waybill::gradle_options_context daemon
+      waybill::gradle_options_context extra_configurations
+      waybill::gradle_options_context no_option_never_runs_the_wrapper
+      waybill::gradle_options_context resolve
+(r-gradle-spdx23) gradle's rows not written in SPDX 2.3: killed; Summary [  20.262s] 6646 tests run: 6643 passed, 3 failed, 9 skipped
+      waybill::catalog_facts_byte_identity gradle_documents_are_unchanged
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+(r-gradle-spdx3) gradle's rows not written in SPDX 3: killed; Summary [  20.162s] 6646 tests run: 6643 passed, 3 failed, 9 skipped
+      waybill::catalog_facts_byte_identity gradle_documents_are_unchanged
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+(r-pants-cdx) pants's rows not written in CycloneDX: killed; Summary [  19.931s] 6646 tests run: 6621 passed, 25 failed, 9 skipped
+      waybill::catalog_facts_byte_identity malformed_inputs_give_the_document_and_warnings_they_gave_before
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::catalog_facts_byte_identity pants_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::last_four_readers a_pants_repository_is_unchanged
+      waybill::pants_coursier_jvm_reader an_empty_top_level_list_still_gets_an_anchor
+      waybill::pants_coursier_jvm_reader explicit_resolves_table_disables_the_builtin_default
+      waybill::pants_coursier_jvm_reader jvm_only_repository_carries_an_ownership_statement
+      waybill::pants_coursier_jvm_reader tool_lockfile_is_declared_development_scope
+      waybill::pants_coursier_jvm_reader unconfigured_jvm_default_is_named_jvm_default_and_declared
+      waybill::pants_namespace_split ownership_statement_lists_both_defaults
+      waybill::pants_namespace_split split_documents_are_rooted_in_their_own_namespace
+      waybill::pants_pex_reader no_pants_toml_keeps_stem_names
+      waybill::pants_pex_reader unconfigured_python_default_is_named_python_default_and_declared
+      waybill::pants_resolve_anchoring_m868 t026_the_counts_are_emitted_even_when_both_are_zero
+(r-pants-spdx23) pants's rows not written in SPDX 2.3: killed; Summary [  20.121s] 6646 tests run: 6639 passed, 7 failed, 9 skipped
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::catalog_facts_byte_identity pants_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::last_four_readers a_pants_repository_is_unchanged
+      waybill::pants_resolve_anchoring_m868 t026_the_counts_are_emitted_even_when_both_are_zero
+      waybill::pants_resolve_anchoring_m868 t030_undeclared_resolves_are_counted_as_weakly_classified
+      waybill::pants_resolve_anchoring_m868 t034_a_glob_discovered_lockfile_nobody_declares_is_counted_unanchored
+(r-pants-spdx3) pants's rows not written in SPDX 3: killed; Summary [  20.179s] 6646 tests run: 6639 passed, 7 failed, 9 skipped
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::catalog_facts_byte_identity pants_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::last_four_readers a_pants_repository_is_unchanged
+      waybill::pants_resolve_anchoring_m868 t026_the_counts_are_emitted_even_when_both_are_zero
+      waybill::pants_resolve_anchoring_m868 t030_undeclared_resolves_are_counted_as_weakly_classified
+      waybill::pants_resolve_anchoring_m868 t034_a_glob_discovered_lockfile_nobody_declares_is_counted_unanchored
+(r-haskell-cdx) haskell's rows not written in CycloneDX: killed; Summary [  19.959s] 6646 tests run: 6592 passed, 54 failed, 9 skipped
+      waybill::catalog_facts_byte_identity haskell_declared_member_is_kept_as_before
+      waybill::catalog_facts_byte_identity haskell_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::catalog_facts_byte_identity malformed_inputs_give_the_document_and_warnings_they_gave_before
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::haskell_1273_closeout m1273_defaults_behaves_identically_with_and_without_offline
+      waybill::haskell_1273_closeout m1273_every_signal_is_readable_from_the_document_alone
+      waybill::haskell_cabal_parsing_m895 t042_one_unreadable_entry_costs_one_component_not_the_list
+      waybill::haskell_cabal_parsing_m895 t043_the_skip_count_is_reported_even_when_zero
+      waybill::haskell_hpack_us1 m1273_us1_an_unquoted_numeric_version_is_accepted
+      waybill::haskell_hpack_us1 m1273_us1_defaults_performs_no_network_request
+      waybill::haskell_hpack_us1 m1273_us1_generated_cabal_warning_fires_when_the_manifest_is_unreadable
+      waybill::haskell_hpack_us1 m1273_us1_manifest_wins_over_generated_cabal
+      waybill::haskell_hpack_us1 m1273_us1_unmodelled_construct_is_announced
+(r-haskell-spdx23) haskell's rows not written in SPDX 2.3: killed; Summary [  19.962s] 6646 tests run: 6605 passed, 41 failed, 9 skipped
+      waybill::catalog_facts_byte_identity haskell_declared_member_is_kept_as_before
+      waybill::catalog_facts_byte_identity haskell_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::haskell_path_shapes c200_has_no_host_path
+      waybill::hpack_include_merge i1_anchor_from_an_included_file
+      waybill::hpack_include_merge i2_nested_include_resolves_relative_to_the_including_file
+      waybill::hpack_include_merge i3_included_file_uses_the_includers_anchor
+      waybill::hpack_include_merge i4_later_anchor_definition_from_an_include_wins
+      waybill::hpack_include_merge i5_slash_key_and_parent_path
+      waybill::hpack_include_merge i6_unquoted_include_path
+      waybill::hpack_include_merge l1_names_keep_their_declared_spelling
+      waybill::hpack_include_merge l2_qualified_names_name_the_package
+      waybill::hpack_include_merge l3_when_as_one_mapping
+(r-haskell-spdx3) haskell's rows not written in SPDX 3: killed; Summary [  19.981s] 6646 tests run: 6605 passed, 41 failed, 9 skipped
+      waybill::catalog_facts_byte_identity haskell_declared_member_is_kept_as_before
+      waybill::catalog_facts_byte_identity haskell_documents_are_unchanged
+      waybill::catalog_facts_byte_identity haskell_summary_amended_after_the_reader_is_unchanged
+      waybill::catalog_facts_byte_identity merged_archive_documents_are_unchanged
+      waybill::document_facts s1722_every_split_document_carries_the_document_rows
+      waybill::haskell_path_shapes c200_has_no_host_path
+      waybill::hpack_include_merge i1_anchor_from_an_included_file
+      waybill::hpack_include_merge i2_nested_include_resolves_relative_to_the_including_file
+      waybill::hpack_include_merge i3_included_file_uses_the_includers_anchor
+      waybill::hpack_include_merge i4_later_anchor_definition_from_an_include_wins
+      waybill::hpack_include_merge i5_slash_key_and_parent_path
+      waybill::hpack_include_merge i6_unquoted_include_path
+      waybill::hpack_include_merge l1_names_keep_their_declared_spelling
+      waybill::hpack_include_merge l2_qualified_names_name_the_package
+      waybill::hpack_include_merge l3_when_as_one_mapping
+restored tree: Summary [  20.054s] 6646 tests run: 6646 passed, 9 skipped (failed 0)
+29 of 29 mutations killed

@@ -75,32 +75,29 @@ thread_local! {
     /// dependencies. Each emitter anchors them to the root it selects.
     static ACTIVE_ROOT_ANCHORS: std::cell::RefCell<Option<Vec<String>>> =
         const { std::cell::RefCell::new(None) };
-    /// Spec 1530 (#1515), research R5 — PURLs a *reader* needs anchored to
-    /// the chosen root whatever other edges it has: top-level git
-    /// submodules. Separate from the supplement's cell so either can be
-    /// active without the other.
-    static READER_ROOT_ANCHORS: std::cell::RefCell<Option<Vec<String>>> =
-        const { std::cell::RefCell::new(None) };
 }
 
-/// Clears the reader root anchors on drop (spec 1530).
-pub(crate) struct ReaderAnchorGuard;
+/// Spec 1530 (#1515), research R5 — PURLs a *reader* needs anchored to the
+/// chosen root whatever other edges it has: top-level git submodules, and
+/// requirements declared at the scan root. Spec 1722: a document fact,
+/// written by `pass:reader-root-anchors`, where it was a thread-local cell.
+/// No row of its own; the emitters and graph completeness read it through
+/// [`root_anchors`]. Separate from the supplement's cell, so either can be
+/// present without the other.
+pub(crate) static READER_ROOT_ANCHORS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<String>> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "reader-root-anchors",
+        rows: |_| Vec::new(),
+        across: crate::scan_fs::catalog::facts::Across::Union(union_anchors),
+    };
 
-impl Drop for ReaderAnchorGuard {
-    fn drop(&mut self) {
-        READER_ROOT_ANCHORS.with(|cell| {
-            *cell.borrow_mut() = None;
-        });
-    }
-}
-
-/// Install the PURLs a reader needs anchored to the document root (spec
-/// 1530, research R5). Hold the guard for as long as emission runs.
-pub(crate) fn install_reader_root_anchors(anchors: Vec<String>) -> ReaderAnchorGuard {
-    READER_ROOT_ANCHORS.with(|cell| {
-        *cell.borrow_mut() = Some(anchors);
-    });
-    ReaderAnchorGuard
+// `&Vec`: `Across::Union` over `Vec<String>` fixes the signature.
+#[allow(clippy::ptr_arg)]
+fn union_anchors(a: &Vec<String>, b: &Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = a.iter().chain(b).cloned().collect();
+    out.sort();
+    out.dedup();
+    out
 }
 
 pub(crate) struct InstalledSupplementGuard;
@@ -145,14 +142,14 @@ pub(crate) fn current_provenance() -> Option<SupplementProvenance> {
 /// Empty/None when no supplement is active, so the default path is
 /// byte-identical.
 ///
-/// Spec 1530: also the reader-contributed anchors (top-level git
-/// submodules). The union is sorted and deduplicated; empty when neither a
-/// supplement nor a reader installed any, so the default path stays
-/// byte-identical.
-pub(crate) fn current_root_anchors() -> Vec<String> {
+/// Spec 1530: also the reader-contributed anchors, which spec 1722 carries
+/// in the document facts ([`READER_ROOT_ANCHORS_DOC`]). The union is sorted
+/// and deduplicated; empty when neither a supplement nor a reader gave any,
+/// so the default path stays byte-identical.
+pub(crate) fn root_anchors(facts: &crate::scan_fs::catalog::facts::DocumentFacts) -> Vec<String> {
     let mut all: Vec<String> =
         ACTIVE_ROOT_ANCHORS.with(|cell| cell.borrow().clone()).unwrap_or_default();
-    all.extend(READER_ROOT_ANCHORS.with(|cell| cell.borrow().clone()).unwrap_or_default());
+    all.extend(facts.get(&READER_ROOT_ANCHORS_DOC).into_iter().flatten().cloned());
     all.sort();
     all.dedup();
     all
@@ -166,26 +163,33 @@ pub(crate) fn current_services() -> Option<Vec<SupplementService>> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod s1530_reader_anchor_tests {
     use super::*;
+    use crate::scan_fs::catalog::facts::DocumentFacts;
 
-    #[test]
-    fn empty_when_nothing_installed() {
-        assert!(current_root_anchors().is_empty());
+    fn with_reader(anchors: &[&str]) -> DocumentFacts {
+        let mut facts = DocumentFacts::default();
+        facts.insert(&READER_ROOT_ANCHORS_DOC, anchors.iter().map(|a| a.to_string()).collect());
+        facts
     }
 
     #[test]
-    fn reader_anchors_alone_and_cleared_on_drop() {
-        {
-            let _g = install_reader_root_anchors(vec!["pkg:github/o/b@1".into(), "pkg:github/o/a@1".into()]);
-            assert_eq!(current_root_anchors(), ["pkg:github/o/a@1", "pkg:github/o/b@1"]);
-        }
-        assert!(current_root_anchors().is_empty(), "the guard clears the cell");
+    fn empty_when_nothing_is_anchored() {
+        assert!(root_anchors(&DocumentFacts::default()).is_empty());
+    }
+
+    /// Spec 1722: the reader's anchors come from the document facts.
+    #[test]
+    fn reader_anchors_alone() {
+        assert_eq!(root_anchors(&with_reader(&["pkg:github/o/b@1", "pkg:github/o/a@1"])), ["pkg:github/o/a@1", "pkg:github/o/b@1"]);
     }
 
     #[test]
-    fn union_with_supplement_anchors_is_sorted_and_deduplicated() {
-        let _r = install_reader_root_anchors(vec!["pkg:generic/b@1".into(), "pkg:generic/a@1".into()]);
-        ACTIVE_ROOT_ANCHORS.with(|cell| *cell.borrow_mut() = Some(vec!["pkg:generic/a@1".into(), "pkg:generic/c@1".into()]));
-        assert_eq!(current_root_anchors(), ["pkg:generic/a@1", "pkg:generic/b@1", "pkg:generic/c@1"]);
+    fn supplement_anchors_alone_and_the_union_is_sorted_and_deduplicated() {
+        ACTIVE_ROOT_ANCHORS.with(|cell| *cell.borrow_mut() = Some(vec!["pkg:generic/c@1".into(), "pkg:generic/a@1".into()]));
+        assert_eq!(root_anchors(&DocumentFacts::default()), ["pkg:generic/a@1", "pkg:generic/c@1"]);
+        assert_eq!(
+            root_anchors(&with_reader(&["pkg:generic/b@1", "pkg:generic/a@1"])),
+            ["pkg:generic/a@1", "pkg:generic/b@1", "pkg:generic/c@1"]
+        );
         ACTIVE_ROOT_ANCHORS.with(|cell| *cell.borrow_mut() = None);
     }
 }

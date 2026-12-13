@@ -4166,10 +4166,8 @@ pub async fn execute(
         go_transitive_fallback_count,
         go_cache_warming,
         go_mod_why,
-        git_submodule_coverage,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
         cmake_find_coverage,
@@ -4182,17 +4180,14 @@ pub async fn execute(
         go_toolchains_detected,
         cross_ecosystem_edges_report,
         helm_extraction_mode,
-        pants_resolve_summary,
-        haskell_parse_summary,
-        gradle_scan_summary,
         scan_target_coord,
-        divergence_records,
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
         archives: archive_findings,
         nix_closure: closure_read,
         nix_closure_status,
+        document_facts,
     } = scan_result;
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
@@ -4324,8 +4319,8 @@ pub async fn execute(
     // are async (the deps.dev and ClearlyDefined enrichments). Five can end
     // the scan with the error the step returned before it was a pass, cause
     // chain included: alias map, source SBOM, user metadata, supplement,
-    // `--nix-eval-system`. The supplement and reader-anchor passes return
-    // their thread-local guards, held below until this function returns.
+    // `--nix-eval-system`. The supplement pass returns its thread-local
+    // guard, held below until this function returns.
     //
     // Spec 1721 (part 3b-2): the closure join's eight steps follow them in
     // the same list, ending where part 3a's starts.
@@ -4385,7 +4380,6 @@ pub async fn execute(
         declared_root_anchors,
         non_runtime_declared_anchors,
         project_discovery: args.project_discovery,
-        haskell_parse_summary,
         conclude_licenses: args.conclude_licenses,
         nix_eval_flags: super::pre_join_passes::NixEvalFlags {
             allow_ifd: args.nix_allow_ifd,
@@ -4404,6 +4398,7 @@ pub async fn execute(
         closure_system,
         hackage: super::pre_join_passes::HackageConfig { lookup_disabled: args.no_hackage_lookup },
         nix_closure_status,
+        document_facts,
         enrichment_degraded: None,
         m776_skips: crate::enrich::depsdev_source::LinkMappingSkips::default(),
         graph_added: 0,
@@ -4412,7 +4407,6 @@ pub async fn execute(
         identifiers: Vec::new(),
         user_metadata: None,
         supplement_guard: None,
-        reader_anchor_guard: None,
         anchor_seed_candidates: Vec::new(),
         submodule_anchors: std::collections::BTreeSet::new(),
         project_discovery_mode: None,
@@ -4440,7 +4434,6 @@ pub async fn execute(
         failures: mut cataloger_failures,
         extracted_image: _extracted,
         exclude_set,
-        haskell_parse_summary,
         nix_closure,
         enrichment_degraded,
         m776_skips,
@@ -4448,7 +4441,6 @@ pub async fn execute(
         identifiers,
         user_metadata,
         supplement_guard: _supplement_guard,
-        reader_anchor_guard: _reader_anchor_guard,
         anchor_seed_candidates,
         submodule_anchors,
         project_discovery_mode: project_discovery_mode_for_artifacts,
@@ -4460,6 +4452,7 @@ pub async fn execute(
         closure_package_set_available,
         closure_ecosystem_identity,
         closure_contents,
+        document_facts,
         ..
     } = state;
     cataloger_failures.extend(recorded);
@@ -4491,6 +4484,7 @@ pub async fn execute(
     let mut state = super::command_passes::CommandState {
         components,
         relationships,
+        document_facts,
         nix_closure,
         closure_contents,
         closure_compilers,
@@ -4549,6 +4543,7 @@ pub async fn execute(
     let super::command_passes::CommandState {
         components,
         relationships,
+        document_facts,
         nix_closure,
         closure_contents,
         closure_compilers,
@@ -4669,14 +4664,10 @@ pub async fn execute(
     // into a `CollisionsSummary` when at least one was detected.
     // `None` when empty so the document-scope annotation is
     // omitted entirely (FR-009).
-    let collisions_summary: Option<waybill_common::divergence::CollisionsSummary> =
-        if divergence_records.is_empty() {
-            None
-        } else {
-            Some(waybill_common::divergence::CollisionsSummary::from_records(
-                divergence_records.clone(),
-            ))
-        };
+    // Spec 1722: the records travel in the document facts.
+    let collisions_summary: Option<waybill_common::divergence::CollisionsSummary> = document_facts
+        .get(&scan_fs::package_db::cargo::DIVERGENCES_DOC)
+        .map(|records| waybill_common::divergence::CollisionsSummary::from_records(records.clone()));
 
     // #1445 — C184's component and edge counts, taken from the set the
     // document is written from. Here, below the last pass that removes a
@@ -4873,11 +4864,11 @@ pub async fn execute(
     let cpe_coverage_json = cpe_coverage.wire();
 
     let artifacts = ScanArtifacts {
+        document_facts: &document_facts,
         nix_eval_tier: nix_eval_tier_json.as_deref(),
         nix_eval_system,
         nix_eval_degraded,
         nix_closure_degraded,
-        git_submodule_coverage: git_submodule_coverage.as_deref(),
         binary_test_inputs_skipped: binary_test_inputs_skipped.len(),
         installed_library_coverage: installed_library_coverage.as_deref(),
         test_scope_coverage: test_scope_coverage.as_deref(),
@@ -4886,7 +4877,6 @@ pub async fn execute(
         licence_coverage: licence_coverage.as_deref(),
         cataloger_failures: &cataloger_failures,
         catalogers_selected: catalogers_selected.as_deref(),
-        declared_downloads: declared_downloads.as_deref(),
         cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
         cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),
         cmake_find_coverage: cmake_find_coverage.as_deref(),
@@ -4964,13 +4954,10 @@ pub async fn execute(
         helm_extraction_mode: helm_extraction_mode.as_ref(),
         nix_closure_summary: nix_closure_summary.as_ref(),
         nixpkgs_security_summary: nixpkgs_security_summary.as_ref(),
-        pants_resolve_summary,
         // The unsplit document represents every resolve rather than one, so
         // it has no identity to state (FR-008). The split sets this per
         // projection; everything else here is repository-wide.
         resolve_identity: None,
-        haskell_parse_summary,
-        gradle_scan_summary: gradle_scan_summary.as_ref(),
         // Milestone 665: propagate the operator's `--no-binary-scan=<MODE>`
         // choice so every emitter can attach the doc-scope
         // `waybill:binary-scan-suppressed=<mode>` annotation. `None` on
@@ -5067,7 +5054,7 @@ pub async fn execute(
         // reversed-direction emission).
         spdx2_relationship_compat: args.spdx2_relationship_compat,
         // Milestone 134 — document-scope collisions summary built
-        // from `divergence_records`. `None` when no divergence
+        // from the divergence records. `None` when no divergence
         // detected (FR-009: no annotation emitted on clean scans).
         collisions_summary: collisions_summary.as_ref(),
         // Milestone 210 — scan-mode never populates the compiler-

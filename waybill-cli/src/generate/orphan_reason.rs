@@ -862,6 +862,8 @@ pub fn classify_orphans_pre_emit(
     scan_target_coord: Option<&ScanTargetCoord>,
     target_name: &str,
     target_kind: crate::generate::root_selector::ScanTargetKind,
+    // Spec 1722: the document root's anchors (`supplement::root_anchors`).
+    root_anchors: &[String],
 ) -> OrphanReasonCounts {
     // Spec 1541 (#1593): the reachable set every emitter computes, from the
     // same preparation and the scan's own root override. The unread-manifest
@@ -874,6 +876,7 @@ pub fn classify_orphans_pre_emit(
             scan_target_coord,
             target_name,
             target_kind,
+            root_anchors,
         },
         &[],
         // Spec 1652: a scope drop changes reason codes, never the reachable

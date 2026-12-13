@@ -1,0 +1,46 @@
+{
+  "$schema": "https://waybill.dev/schema/split-manifest/v1.json",
+  "entries": [
+    {
+      "component_count": 1,
+      "files": {
+        "cyclonedx-json": "waybill-fixture-a.cargo.cdx.json",
+        "spdx-2.3-json": "waybill-fixture-a.cargo.spdx.json",
+        "spdx-3-json": "waybill-fixture-a.cargo.spdx3.json"
+      },
+      "root_purl": "pkg:cargo/waybill-fixture-a@0.1.0",
+      "shared_deps_count": 0,
+      "source_dir": "a",
+      "subproject_id": "waybill-fixture-a.cargo"
+    },
+    {
+      "component_count": 1,
+      "files": {
+        "cyclonedx-json": "waybill-fixture-b.cargo.cdx.json",
+        "spdx-2.3-json": "waybill-fixture-b.cargo.spdx.json",
+        "spdx-3-json": "waybill-fixture-b.cargo.spdx3.json"
+      },
+      "root_purl": "pkg:cargo/waybill-fixture-b@0.1.0",
+      "shared_deps_count": 0,
+      "source_dir": "b",
+      "subproject_id": "waybill-fixture-b.cargo"
+    },
+    {
+      "component_count": 3,
+      "files": {
+        "cyclonedx-json": "waybill-fixture-hs.hackage.cdx.json",
+        "spdx-2.3-json": "waybill-fixture-hs.hackage.spdx.json",
+        "spdx-3-json": "waybill-fixture-hs.hackage.spdx3.json"
+      },
+      "root_purl": "pkg:hackage/waybill-fixture-hs@0.1.0",
+      "shared_deps_count": 0,
+      "source_dir": "hs",
+      "subproject_id": "waybill-fixture-hs.hackage"
+    }
+  ],
+  "generated_at": "2026-01-01T00:00:00Z",
+  "scan_root": "<root>",
+  "shared_dep_count": 0,
+  "total_unique_components": 5,
+  "waybill_version": "0.0.0-placeholder"
+}

@@ -16,8 +16,9 @@
 //!   returned before it was a pass, cause chain included
 //!   (`PassError::fatal_from`): `pkg-alias`, `bind-to-source`,
 //!   `user-metadata`, `supplement`, `nix-eval-config`.
-//! - **Two write thread-local guards** into the state (`supplement`,
-//!   `reader-root-anchors`); `execute` holds them until it returns (FR-006).
+//! - **One writes a thread-local guard** into the state (`supplement`);
+//!   `execute` holds it until it returns (FR-006). Spec 1722:
+//!   `reader-root-anchors` writes its anchors into the document facts.
 //!
 //! - **Spec 1721: two more are async** (`closure-ecosystem-identity`,
 //!   `closure-contents`, deps.dev confirmation), and `closure-identity` is a
@@ -155,7 +156,6 @@ pub(crate) struct PreJoinState {
     pub(crate) declared_root_anchors: Vec<String>,
     pub(crate) non_runtime_declared_anchors: Vec<String>,
     pub(crate) project_discovery: ProjectDiscoveryMode,
-    pub(crate) haskell_parse_summary: Option<scan_fs::package_db::haskell::HaskellParseSummary>,
     pub(crate) conclude_licenses: bool,
     pub(crate) nix_eval_flags: NixEvalFlags,
     pub(crate) nixpkgs: NixpkgsConfig,
@@ -166,6 +166,9 @@ pub(crate) struct PreJoinState {
     /// What the dispatcher decided for the closure read (spec 1721), read
     /// through `PassState::status` by the pass that declares it.
     pub(crate) nix_closure_status: Option<CatalogerStatus>,
+    /// Spec 1722: the scan's document facts, carried through the list and
+    /// taken back for the emitters.
+    pub(crate) document_facts: scan_fs::catalog::facts::DocumentFacts,
     // Written by the passes.
     pub(crate) enrichment_degraded: Option<String>,
     pub(crate) m776_skips: LinkMappingSkips,
@@ -175,7 +178,6 @@ pub(crate) struct PreJoinState {
     pub(crate) identifiers: Vec<waybill::binding::identifiers::Identifier>,
     pub(crate) user_metadata: Option<waybill::binding::user_metadata::UserMetadata>,
     pub(crate) supplement_guard: Option<crate::supplement::InstalledSupplementGuard>,
-    pub(crate) reader_anchor_guard: Option<crate::supplement::ReaderAnchorGuard>,
     pub(crate) anchor_seed_candidates: Vec<String>,
     pub(crate) submodule_anchors: BTreeSet<String>,
     pub(crate) project_discovery_mode: Option<ProjectDiscoveryMode>,
@@ -198,10 +200,10 @@ use Resource::{
     ClosureCompilers as ClosureCompilersRes, ClosureConfig as ClosureConfigRes, ClosureContents,
     ClosureEcosystemIdentity, ClosurePackageSetAvailable, ClosureSystem, Components, ConcludeLicenses, Enrichment,
     EnrichmentOutcome, Exclusions, ExtractedImage, Failures, GraphAdded, HackageConfig as HackageConfigRes,
-    HaskellParseSummary, IdentifierInputs as IdentifierInputsRes,
+    DocumentFacts as DocumentFactsRes, IdentifierInputs as IdentifierInputsRes,
     Identifiers, MetadataInputs as MetadataInputsRes, NixClosure, NixEvalConfig, NixEvalFlags as NixEvalFlagsRes,
     NixpkgsConfig as NixpkgsConfigRes, NixpkgsHaskellSummary, Offline, PkgAliasMap, ProjectDiscovery,
-    ProjectDiscoveryConfig, ReaderAnchorGuard, Relationships, Root, RootAnchors, RootConfig as RootConfigRes,
+    ProjectDiscoveryConfig, Relationships, Root, RootAnchors, RootConfig as RootConfigRes,
     ScanMode, ScanTarget, StackApplied, SubmoduleAnchors, SupplementGuard, SupplementPath, TierConfig,
     UserMetadata,
 };
@@ -228,7 +230,7 @@ impl PassState for PreJoinState {
         SupplementPath,
         RootAnchors,
         ProjectDiscoveryConfig,
-        HaskellParseSummary,
+        DocumentFactsRes,
         ConcludeLicenses,
         NixEvalFlagsRes,
         NixpkgsConfigRes,
@@ -854,12 +856,13 @@ static SUPPLEMENT: Simple = Simple {
 /// Spec 1530 (#1515) FR-010, research R5: every top-level git submodule is a
 /// dependency of the document root. "Top-level" = no other submodule
 /// component depends on it. Spec 1537 (#1566) adds the requirements declared
-/// at the scan root; spec 1642 the seed candidates. The anchors go on a
-/// thread-local; the guard is held by `execute` until emission ends.
+/// at the scan root; spec 1642 the seed candidates. Spec 1722: the anchors
+/// go into the document facts, where the emitters and graph completeness
+/// read them (`supplement::root_anchors`).
 static READER_ROOT_ANCHORS: Simple = Simple {
     id: "pass:reader-root-anchors",
     reads: &[Components, Relationships, RootAnchors],
-    writes: &[ReaderAnchorGuard, AnchorSeedCandidates, SubmoduleAnchors],
+    writes: &[DocumentFactsRes, AnchorSeedCandidates, SubmoduleAnchors],
     after: &[],
     before: &[],
     run: |s| {
@@ -895,8 +898,9 @@ static READER_ROOT_ANCHORS: Simple = Simple {
         let non_runtime: BTreeSet<&str> = s.non_runtime_declared_anchors.iter().map(String::as_str).collect();
         let seed_candidates: Vec<String> =
             anchors.iter().filter(|a| !non_runtime.contains(a.as_str())).cloned().collect();
-        s.reader_anchor_guard =
-            (!anchors.is_empty()).then(|| crate::supplement::install_reader_root_anchors(anchors));
+        if !anchors.is_empty() {
+            s.document_facts.insert(&crate::supplement::READER_ROOT_ANCHORS_DOC, anchors);
+        }
         s.anchor_seed_candidates = seed_candidates;
         s.submodule_anchors = submodule_anchors;
         Ok(())
@@ -944,8 +948,8 @@ static WORKSPACE_MEMBER: Simple = Simple {
 /// Spec 1652: C200 records which manifests belong to a dropped package.
 static PROJECT_DISCOVERY: Simple = Simple {
     id: "pass:project-discovery",
-    reads: &[Components, Relationships, Root, ProjectDiscoveryConfig, HaskellParseSummary],
-    writes: &[Components, Relationships, ProjectDiscovery, HaskellParseSummary],
+    reads: &[Components, Relationships, Root, ProjectDiscoveryConfig, DocumentFactsRes],
+    writes: &[Components, Relationships, ProjectDiscovery, DocumentFactsRes],
     after: &[],
     before: &[],
     run: |s| {
@@ -963,7 +967,10 @@ static PROJECT_DISCOVERY: Simple = Simple {
                 &canonical_root,
                 // Spec 1652 (FR-003): a root `cabal.project` / `stack.yaml`
                 // `packages:` list, as directories.
-                s.haskell_parse_summary.as_ref().map(|h| h.root_declared_member_dirs.as_slice()).unwrap_or(&[]),
+                s.document_facts
+                    .get(&scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
+                    .map(|h| h.root_declared_member_dirs.as_slice())
+                    .unwrap_or(&[]),
             );
             if report.root_main_modules == 0 {
                 // FR-008 fallback: `out_c`/`out_r` are the full-scope slices,
@@ -995,7 +1002,7 @@ static PROJECT_DISCOVERY: Simple = Simple {
                 report.dropped_evidence_paths.iter().map(PathBuf::from).collect()
             }
         };
-        if let Some(summary) = s.haskell_parse_summary.as_mut() {
+        if let Some(summary) = s.document_facts.get_mut(&scan_fs::package_db::haskell::PARSE_SUMMARY_DOC) {
             summary.amend_scope_dropped(&dropped_manifest_candidates);
         }
         Ok(())
@@ -1829,7 +1836,6 @@ mod tests {
             declared_root_anchors: Vec::new(),
             non_runtime_declared_anchors: Vec::new(),
             project_discovery: ProjectDiscoveryMode::All,
-            haskell_parse_summary: None,
             conclude_licenses: false,
             nix_eval_flags: NixEvalFlags {
                 allow_ifd: false,
@@ -1851,7 +1857,6 @@ mod tests {
             identifiers: Vec::new(),
             user_metadata: None,
             supplement_guard: None,
-            reader_anchor_guard: None,
             anchor_seed_candidates: Vec::new(),
             submodule_anchors: BTreeSet::new(),
             project_discovery_mode: None,
@@ -1865,6 +1870,7 @@ mod tests {
             closure_ecosystem_identity: None,
             closure_contents: None,
             nix_closure_status: None,
+            document_facts: Default::default(),
         }
     }
 
@@ -2411,9 +2417,10 @@ mod tests {
         assert_eq!(control.graph_added, 99, "control: the marker runs when nothing fails");
     }
 
-    /// FR-006: the supplement and reader-anchor passes install their
-    /// thread-local state on this thread and hand the guard to the state;
-    /// dropping the state clears it, as the early return always has.
+    /// FR-006: the supplement pass installs its thread-local state on this
+    /// thread and hands the guard to the state; dropping the state clears
+    /// it, as the early return always has. Spec 1722: the reader-anchor pass
+    /// writes the anchors into the document facts instead.
     #[test]
     fn s1720_the_guards_live_in_the_state() {
         let inputs = tempfile::tempdir().unwrap();
@@ -2429,12 +2436,15 @@ mod tests {
         assert!(crate::supplement::current_services().is_none(), "control: nothing installed yet");
         SUPPLEMENT.run(&mut state).unwrap();
         READER_ROOT_ANCHORS.run(&mut state).unwrap();
-        assert!(state.supplement_guard.is_some() && state.reader_anchor_guard.is_some());
+        assert!(state.supplement_guard.is_some());
         assert_eq!(crate::supplement::current_services().map(|s| s.len()), Some(1));
-        assert!(crate::supplement::current_root_anchors().contains(&"pkg:generic/waybill-fixture-anchor@1".to_string()));
+        assert_eq!(
+            state.document_facts.get(&crate::supplement::READER_ROOT_ANCHORS_DOC),
+            Some(&vec!["pkg:generic/waybill-fixture-anchor@1".to_string()])
+        );
+        assert!(crate::supplement::root_anchors(&state.document_facts).contains(&"pkg:generic/waybill-fixture-anchor@1".to_string()));
         drop(state);
         assert!(crate::supplement::current_services().is_none(), "the supplement's state outlived its guard");
-        assert!(crate::supplement::current_root_anchors().is_empty(), "the anchors outlived their guard");
     }
 
     // ---- T016 (US2, SC-004): the network passes against mock servers ----
