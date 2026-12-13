@@ -21,7 +21,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Write `specs/1955-annotation-key-audit/measurements/keys.tsv`. Columns: `key`, `class`, `writer (file:line)`, `emitted_by_committed_document (y/n)`, `scope`.
+- [X] T001 Write `specs/1955-annotation-key-audit/measurements/keys.tsv`. Columns: `key`, `class`, `writer (file:line)`, `emitted_by_committed_document (y/n)`, `scope`.
   - **Rows:** every production `waybill:` literal with no catalog row (the 91), and every emitted key with no row (research R1's 30; they overlap).
   - **Classes:** `internal` (on `is_internal_emission_key`'s list, or withheld otherwise), `component`, `document`, `read-only` (checked here, written by another key's writer), or `not-a-key`.
   - **Method:** read each key's writer. Include the keys a scan can emit that no committed document carries; they need rows too.
@@ -29,7 +29,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - **Two re-measurements:**
     - R1's count of emitted keys without a row, over R6's corpus: waybill's outputs, with input documents excluded by directory (U1);
     - where the four relationship-scope rows' keys appear (U4).
-- [ ] T002 Write `specs/1955-annotation-key-audit/measurements/predictions.md`:
+- [X] T002 Write `specs/1955-annotation-key-audit/measurements/predictions.md`:
   - **documents:** none change;
   - **tests that change:** the internal-filter tests in `generate/root_selector.rs`;
   - **parity:** the new rows join the ten `holistic_parity` tests. Predict, per new row, whether every format emits it on each ecosystem golden. A parity failure on a new row is a finding.

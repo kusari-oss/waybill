@@ -106,3 +106,27 @@ If the parity extractor registry cannot take a patterned row, the row is written
 - **Step 5, the refusal.**
 
 Targeted test subset per step, full suite after steps 2, 3 and 5, gate before the PR, and the corpus on the branch head (`-f branch=`).
+
+## Implementation-time amendments (T001)
+
+**What "catalogued" means.** A row's keys are the backticked `waybill:[a-z0-9-]+` tokens in its label column; a trailing `*` makes the token a prefix (C23 `waybill:trace-integrity-*`). By that rule the catalog holds 254 keys: 169 component, 85 document, and none of relationship scope (B1 to B4 carry no `waybill:` key, so U4 is moot). The parser's `extract_cdx_property_names_from_catalog_row` yields only 137 `waybill:` names, because many CycloneDX cells name no property; it is not the key list.
+
+**Why 60 keys went uncatalogued.** `mapping_doc_bidirectional`'s forward check is the existing guard, but it reads only the nine ecosystem fixtures' CycloneDX output.
+
+**R1 re-measured over R6's corpus.** The fixture tree holds 1,165 SBOM-shaped documents (400 CycloneDX, 383 SPDX 2.3, 382 SPDX 3), selected by shape (`bomFormat`, `spdxVersion`, `@graph`); that excludes lockfiles, manifests, schemas and closure JSON. `cataloger_inputs` is spec 1693's feature name, not input documents: the analyze-time `*input*` count was wrong. No SBOM-shaped document carries a key waybill does not write, so the exclusion list starts empty; the test keeps it and reports its counts. Of the 30 emitted keys with no exact-label row, 5 are catalogued (`waybill:source-tier` by C65's label `waybill:source-tier = "declared"`, the four trace counters by C23's prefix), leaving **25 component keys**.
+
+**Classification** (`measurements/keys.tsv`, 92 rows: the 91 literals and the dynamic key):
+
+| Class | Count | Disposition |
+|---|---|---|
+| component, emitted by a committed document | 25 | catalog row |
+| component, written by a reader no fixture exercises | 35 | catalog row |
+| internal, on `is_internal_emission_key` | 19 | on the list as `Internal` |
+| internal, removed before emission by the pass that reads it (`depends-pending`, `nested-licenses`) | 2 | on the list as `Internal` |
+| dead read (`requirement-range`, `source-manifest`: no production writer; the reconciler reads and strips the pre-milestone-199 singular) | 2 | the reads are removed; the reconciler's test helper writes the plural |
+| outside the component map | 4 | a named list (below) |
+| already catalogued | 5 | none |
+
+**R7 revised.** `waybill:enrichment-patch[N]`, `waybill:vex-binding-status` and `waybill:vex-propagation-refusals` are written only by `sbom enrich`, into a CycloneDX document's top-level properties or a vulnerability's properties; `waybill:vex-subcomponent` only by the CycloneDX VEX output, on a vulnerability (catalog F1 describes it). None is a scan key in three formats, so a catalog row would claim SPDX locations that do not exist. They go on one named list, "outside the component map", in the source scan and the document check, each with where it is documented (F1, `docs/user-guide/cli-reference.md`). R7's catalog row is not written.
+
+**A gap found.** `waybill:service-endpoints` and the service form of `waybill:description` are written on SPDX 2.3 packages for a supplement's `services[]` (CycloneDX carries both natively); the SPDX 3 writer (`v3_annotations.rs`) writes neither. Fixing it would change committed SPDX 3 documents (`pre_join_passes`), so it is recorded and filed, not fixed here.
