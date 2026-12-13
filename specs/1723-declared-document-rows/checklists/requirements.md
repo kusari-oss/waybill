@@ -32,4 +32,4 @@
 ## Notes
 
 - **Code names:** as in specs 1689–1722, the spec names the code structures it changes (`ScanDiagnostics`, `DocumentFact`, the catalog file). This is an internal refactor whose users are maintainers, and its requirements are only testable in those terms.
-- **No clarification markers:** the one open choice, `os_release_missing_fields`' archive rule (FR-003), has a stated default (today's behaviour) and is left for `/speckit-clarify` to confirm. So are the scope column's form (a plan decision) and the disposition of the write-only fields (out of scope; Assumptions).
+- **Clarified 2026-12-13:** `os_release_missing_fields` gets `Across::Drop` (today's behaviour), and `waybill:scan-ambiguity` stays out of scope, filed as an issue. The scope column's form is a plan decision.

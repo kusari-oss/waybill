@@ -47,6 +47,13 @@ Spec 1722 moved six reader document facts into one set. The rest still travel fi
    - **Where scope lives today:** the catalog has 254 `C` rows and no scope column. Scope exists only as the parity extractors' macro argument (`component` or `document`), on the macro-generated extractors; others are hand-written.
    - **The existing key gate is a sample.** `tests/mapping_doc_bidirectional.rs` checks the CycloneDX keys of 9 ecosystem fixtures against the catalog, so keys only other trees emit are unchecked.
 
+## Clarifications
+
+### Session 2026-12-13
+
+- Q: What happens to `os_release_missing_fields` when an archive member has it (FR-003)? → A: A fourth archive rule, `Across::Drop`: the member's value is discarded and not counted in `summaries_not_merged`, as the merge does today. Nothing changes, the archives INFO line included.
+- Q: Should this part also emit `waybill:scan-ambiguity`, the reader fact that `docs/ecosystems.md` documents and nothing emits? → A: No. It is out of scope; an issue is filed for the missing row, confirmed by a scan that shows it absent. This part stays byte-identical.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Every reader document fact travels in the set (Priority: P1)
@@ -78,7 +85,7 @@ An operator scanning a tree that holds archives gets the same combined rows, and
 1. **Given** members whose CMake coverages sum with the parent's, **When** the merge runs, **Then** the summed rows are the base's.
 2. **Given** a member whose value is kept from the parent only, **When** the merge runs, **Then** the member's value is dropped and counted in `summaries_not_merged`, as today.
 3. **Given** a member with Go toolchains, **When** the merge runs, **Then** they are unioned with the parent's, as today.
-4. **Given** a member with missing os-release fields, **When** the merge runs, **Then** the outcome is the clarified rule's (FR-003).
+4. **Given** a member with missing os-release fields, **When** the merge runs, **Then** the member's value is discarded and not counted, as today (FR-003).
 
 ---
 
@@ -128,12 +135,12 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 - **FR-001**: Every reader-origin document fact that reaches a document (Context item 1, re-derived at plan) MUST travel in the `DocumentFacts` set as a `DocumentFact`. Its per-fact fields MUST go from `ScanDiagnostics`, `ScanResult`, `ScanArtifacts` and the CycloneDX builder's carriers.
 - **FR-002**: Each emitter MUST write a moved fact's rows by calling its declaration, at the position those rows have today in that format, as spec 1722 FR-003 does.
 - **FR-003**: Each moved fact MUST declare its within-scan rule and its archive rule, each as the code behaves for that fact today (spec 1722 FR-004).
-  - **`os_release_missing_fields`:** the merge drops a member's value without counting it. A fourth archive rule that drops without counting keeps that behaviour (default, to be confirmed at clarify). The alternative is parent-only counted, which changes `summaries_not_merged` on such archive scans; the documents would not change.
+  - **`os_release_missing_fields`:** the merge drops a member's value without counting it. It gets a fourth archive rule, `Across::Drop`, that does the same: the member's value is discarded and not counted (clarification 2026-12-13).
 - **FR-004**: A pass that writes or edits a moved fact MUST do so through the set, and its value MUST reach the rows. This covers `pass:go-mod-why`, and the component pass that adds the compile-edge counts.
 - **FR-005**: The catalog MUST record each row's scope: component, document or relationship. A test MUST fail when the catalog's scope for a row disagrees with its extractor's, for every row whose extractor states one. For the rest, the plan derives the scope and records how.
 - **FR-006**: A test MUST fail when a declared document fact has a row key with no catalog row of document scope. The test MUST enumerate every declared document fact, spec 1722's and this part's, from one list. Adding a document fact without adding it to that list MUST fail too.
 - **FR-007**: Every document change MUST be predicted per file before the code changes. None is expected.
-- **FR-008**: `summaries_not_merged` MUST be unchanged on every archive scan, unless clarify chooses to count `os_release_missing_fields` (FR-003).
+- **FR-008**: `summaries_not_merged` MUST be unchanged on every archive scan.
 - **FR-009**: For each moved fact that no committed document pins byte for byte, a baseline MUST be saved at the base commit, before any code change. If no test can produce the value, the plan MUST record why, and the declaration's rows MUST be checked from a constructed value. Synthetic `waybill-fixture-*` trees only.
 - **FR-010**: Test roots that reach an archive MUST be canonicalized (#1977).
 - **FR-011**: Order and testing as spec 1722: mutations on targeted subsets, each new test case scanning once, no adjacent-swap sweep. Zero new Cargo dependencies.
@@ -162,7 +169,7 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 ## Assumptions
 
 - The inventory is re-derived at plan time; this spec's counts are a starting point.
-- The three write-only fields (Context item 4) are not document facts, and this part does not move or remove them. That `waybill:scan-ambiguity` is documented but never emitted is reported separately, after a scan confirms it. Emitting it would change documents.
+- The three write-only fields (Context item 4) are not document facts, and this part does not move or remove them. That `waybill:scan-ambiguity` is documented but never emitted is filed as an issue, confirmed by a scan that shows the row absent (clarification 2026-12-13). Emitting it would change documents.
 - The scope column's form (a new column, or a marker in an existing one) is a plan decision. The catalog's narrative text is unchanged.
 - The existing sample-based key gate (`mapping_doc_bidirectional.rs`) stays. The audit adds a declaration-level check for document rows.
 - Out of scope:
