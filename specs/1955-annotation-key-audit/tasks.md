@@ -53,21 +53,23 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run -p waybill -E 'test(/s1955_.*(scan|document)/)'`. The two audits pass on the branch, and each control fails as designed.
 
-- [ ] T005 [US1] Add a catalog row in `docs/reference/sbom-format-mapping.md` for every `component` row of `keys.tsv` that is emitted, by a committed document or by a scan. Each row gives:
+- [X] T005 [US1] Add a catalog row in `docs/reference/sbom-format-mapping.md` for every `component` row of `keys.tsv` that is emitted, by a committed document or by a scan. Each row gives:
   - its label;
   - its CycloneDX, SPDX 2.3 and SPDX 3 locations, written as the emitters write them;
   - scope `component`.
 
   Use the next free C ids.
-- [ ] T006 [US1] Add each new row's extractors in `waybill-cli/src/parity/extractors/{cdx,spdx2,spdx3}.rs` (one `*_anno!` line each) and its `ParityExtractor` entry in `mod.rs`. Use `SymmetricEqual` unless the emitters differ by design.
+- [X] T006 [US1] Add each new row's extractors in `waybill-cli/src/parity/extractors/{cdx,spdx2,spdx3}.rs` (one `*_anno!` line each) and its `ParityExtractor` entry in `mod.rs`. Use `SymmetricEqual` unless the emitters differ by design.
   - Run `mapping_doc_bidirectional`, the extractor tests, spec 1723's scope tests and the ten `holistic_parity` tests.
   - A parity failure is a finding: fix it if it is an emitter gap within this spec's no-document-change rule, otherwise record it in `predictions.md` with an issue.
-- [ ] T007 [US1] Add document-scope rows, with their extractors:
+- [X] T007 [US1] Add document-scope rows, with their extractors:
   - the four `trace-integrity-*` keys;
   - `waybill:enrichment-patch[N]`, as research R7 describes (a patterned label, or a registry exemption, recorded);
   - any other `document` row of `keys.tsv`.
 
   Run the same suites. Full suite. Commit.
+
+  *Done at implementation:* no document-scope row was needed. The four trace counters are C23's (`waybill:trace-integrity-*`), and `waybill:enrichment-patch[N]` is not a three-format key (research, "R7 revised"): it goes on the outside-component list in T008/T009.
 - [ ] T008 [US1] Write the source scan in a new `waybill-cli/src/scan_fs/annotation_key_audit.rs`, declared `#[cfg(test)]` at the end of `scan_fs/mod.rs` (spec 1954's lesson). The test `s1955_every_waybill_literal_is_listed_or_catalogued`:
   - reads the production part of each file under `src`, excluding `parity/extractors`;
   - checks each `"waybill:[a-z0-9-]+"` literal against `key_kind` or a catalogued document- or relationship-scope key;
