@@ -17,7 +17,7 @@ use waybill_common::resolution::{IdentityMethod, ResolutionTechnique};
 /// 1646 and 1648), whatever its stored technique, and the stored technique
 /// otherwise (spec 1646 data-model "Absorb rule").
 pub(crate) fn effective_technique(c: &ResolvedComponent) -> ResolutionTechnique {
-    if c.evidence_kind.as_deref().and_then(crate::scan_fs::binary::binary_kind_technique)
+    if c.evidence_kind.and_then(crate::scan_fs::binary::binary_kind_technique)
         == Some(ResolutionTechnique::BinaryAnalysis)
     {
         ResolutionTechnique::BinaryAnalysis
@@ -2194,9 +2194,9 @@ mod tests {
         assert!(!out[0].extra_annotations.contains_key("waybill:also-detected-via"));
     }
 
-    fn binary(purl: &str, kind: &str) -> ResolvedComponent {
+    fn binary(purl: &str, kind: waybill_common::types::vocab::EvidenceKind) -> ResolvedComponent {
         let mut c = make_component(purl, ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["/t/lib.so"]);
-        c.evidence_kind = Some(kind.to_string());
+        c.evidence_kind = Some(kind);
         c
     }
 
@@ -2215,7 +2215,7 @@ mod tests {
         let rec = record("pkg:generic/gmp@6.3.0", "pkg-config");
         // The log-only state: the banner's stored technique is still
         // PackageDatabase, and its evidence kind makes it a binary side.
-        let ban = binary("pkg:generic/gmp@6.3.0", "embedded-version-string");
+        let ban = binary("pkg:generic/gmp@6.3.0", waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString);
         let m = absorb_methods(&rec, &ban);
         assert_eq!(techniques(&m), [ResolutionTechnique::BinaryAnalysis]);
         assert_eq!(m[0].confidence, 0.85);
@@ -2224,7 +2224,7 @@ mod tests {
         wired.evidence.technique = ResolutionTechnique::BinaryAnalysis;
         assert_eq!(techniques(&absorb_methods(&rec, &wired)), [ResolutionTechnique::BinaryAnalysis]);
         // A fingerprint is a binary side too.
-        let fp = binary("pkg:generic/zlib@1.3.2", "symbol-fingerprint");
+        let fp = binary("pkg:generic/zlib@1.3.2", waybill_common::types::vocab::EvidenceKind::SymbolFingerprint);
         assert_eq!(techniques(&absorb_methods(&record("pkg:generic/zlib@1.3.2", "pkg-config"), &fp)), [ResolutionTechnique::BinaryAnalysis]);
     }
 
@@ -2232,13 +2232,13 @@ mod tests {
     /// kinds spec 1648 decides binary, and nothing from an embedded manifest.
     #[test]
     fn s1648_a_record_absorbs_the_newly_binary_kinds() {
-        for kind in ["dynamic-linkage", "embedded-source-path"] {
+        for kind in [waybill_common::types::vocab::EvidenceKind::DynamicLinkage, waybill_common::types::vocab::EvidenceKind::EmbeddedSourcePath] {
             let rec = record("pkg:generic/waybill-fixture-x@1.0", "pkg-config");
             let b = binary("pkg:generic/waybill-fixture-x@1.0", kind);
             assert_eq!(techniques(&absorb_methods(&rec, &b)), [ResolutionTechnique::BinaryAnalysis], "{kind}");
             assert_eq!(techniques(&absorb_methods(&b, &rec)), [ResolutionTechnique::PackageDatabase], "{kind} winning");
         }
-        for kind in ["cargo-auditable", "elf-note-package", "jdk-runtime-collapsed", "python-stdlib-collapsed"] {
+        for kind in [waybill_common::types::vocab::EvidenceKind::CargoAuditable, waybill_common::types::vocab::EvidenceKind::ElfNotePackage, waybill_common::types::vocab::EvidenceKind::JdkRuntimeCollapsed, waybill_common::types::vocab::EvidenceKind::PythonStdlibCollapsed] {
             let rec = record("pkg:generic/waybill-fixture-x@1.0", "pkg-config");
             let b = binary("pkg:generic/waybill-fixture-x@1.0", kind);
             assert!(absorb_methods(&rec, &b).is_empty(), "{kind}");
@@ -2257,7 +2257,7 @@ mod tests {
 
     #[test]
     fn s1646_a_binary_winner_absorbs_the_record() {
-        let ban = binary("pkg:generic/gmp@6.3.0", "embedded-version-string");
+        let ban = binary("pkg:generic/gmp@6.3.0", waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString);
         let rec = record("pkg:generic/gmp@6.3.0", "pkg-config");
         assert_eq!(techniques(&absorb_methods(&ban, &rec)), [ResolutionTechnique::PackageDatabase]);
     }
@@ -2265,8 +2265,8 @@ mod tests {
     #[test]
     fn s1646_one_method_per_technique_and_chains_carry() {
         let mut rec = record("pkg:generic/zlib@1.3.2", "pkg-config");
-        let a = binary("pkg:generic/zlib@1.3.2", "embedded-version-string");
-        let b = binary("pkg:generic/zlib@1.3.2", "symbol-fingerprint");
+        let a = binary("pkg:generic/zlib@1.3.2", waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString);
+        let b = binary("pkg:generic/zlib@1.3.2", waybill_common::types::vocab::EvidenceKind::SymbolFingerprint);
         let m = absorb_methods(&rec, &a);
         apply_absorbed(&mut rec, m);
         assert_eq!(techniques(&rec.evidence.also), [ResolutionTechnique::BinaryAnalysis]);

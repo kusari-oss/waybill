@@ -347,7 +347,7 @@ fn build_entry(
         // Milestone 169 T019 (FR-015): opkg installed-DB is the sibling
         // evidence-kind to rpm's `rpmdb-sqlite`. Distinguishes from
         // archive-file emissions (`ipk-file` per FR-009).
-        evidence_kind: Some("opkg-status-db".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -705,8 +705,8 @@ mod tests {
         let (entries, _ctx) = read(tmp.path());
         assert_eq!(entries.len(), 1);
         assert_eq!(
-            entries[0].evidence_kind.as_deref(),
-            Some("opkg-status-db"),
+            entries[0].evidence_kind,
+            Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
             "installed-DB emissions MUST carry evidence-kind opkg-status-db per FR-015"
         );
     }
@@ -754,8 +754,8 @@ mod tests {
                 "fallback emissions must carry waybill:opkg-status-fallback annotation"
             );
             assert_eq!(
-                e.evidence_kind.as_deref(),
-                Some("opkg-status-db"),
+                e.evidence_kind,
+                Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
                 "fallback emissions still use opkg-status-db evidence-kind"
             );
         }

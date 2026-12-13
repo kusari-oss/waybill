@@ -760,7 +760,7 @@ fn assemble_entry(
         buildinfo_status: None,
         sbom_tier: Some("deployed".to_string()),
         shade_relocation: None,
-        evidence_kind: Some("rpmdb-sqlite".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::RpmdbSqlite),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,

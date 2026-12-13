@@ -660,7 +660,7 @@ fn parse_rpm_file(
         sbom_tier: Some("source".to_string()),
         shade_relocation: None,
         buildinfo_status: None,
-        evidence_kind: Some("rpm-file".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::RpmFile),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1172,7 +1172,7 @@ mod tests {
         assert_eq!(e.arch.as_deref(), Some("x86_64"));
         assert_eq!(e.source_path, rpm_path.to_string_lossy());
         assert_eq!(e.sbom_tier.as_deref(), Some("source"));
-        assert_eq!(e.evidence_kind.as_deref(), Some("rpm-file"));
+        assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::RpmFile));
         assert_eq!(e.maintainer.as_deref(), Some("Red Hat, Inc."));
 
         // Canonical PURL — Red Hat vendor slug, no epoch, qualifier arch.

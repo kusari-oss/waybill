@@ -185,7 +185,6 @@ pub struct ScanResult {
 pub(crate) fn entry_technique(entry: &package_db::PackageDbEntry) -> ResolutionTechnique {
     entry
         .evidence_kind
-        .as_deref()
         .and_then(crate::scan_fs::binary::binary_kind_technique)
         .unwrap_or(ResolutionTechnique::PackageDatabase)
 }
@@ -197,15 +196,22 @@ pub(crate) fn census_entry_technique(entry: &package_db::PackageDbEntry) {
     if !tracing::enabled!(target: "waybill::version_census", tracing::Level::DEBUG) {
         return;
     }
-    let kind = entry.evidence_kind.as_deref();
+    let kind = entry.evidence_kind;
     let now = entry_technique(entry);
     // Spec 1648 (research R3): `detected_go` is set on a Go binary's
     // file-level component and on a Go source-tree main module, not on the
     // components read from BuildInfo, so it is reported as what it is,
     // `detected-go`. BuildInfo is counted where `go_binary.rs` emits it.
     let other = match kind {
-        Some(k @ ("dynamic-linkage" | "embedded-source-path" | "cargo-auditable" | "elf-note-package")) => Some(k),
+        Some(
+            k @ (waybill_common::types::vocab::EvidenceKind::DynamicLinkage
+            | waybill_common::types::vocab::EvidenceKind::EmbeddedSourcePath
+            | waybill_common::types::vocab::EvidenceKind::CargoAuditable
+            | waybill_common::types::vocab::EvidenceKind::ElfNotePackage),
+        ) => Some(k.as_str()),
         _ if entry.detected_go == Some(true) => Some("detected-go"),
+        // Intended default: the census counts only the kinds above and
+        // Go's `detected-go`.
         _ => None,
     };
     if let Some(k) = other {
@@ -1189,7 +1195,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 source_type: entry.source_type.clone(),
                 sbom_tier: entry.sbom_tier.clone(),
                 buildinfo_status: entry.buildinfo_status,
-                evidence_kind: entry.evidence_kind.clone(),
+                evidence_kind: entry.evidence_kind,
                 binary_class: entry.binary_class,
                 binary_stripped: entry.binary_stripped,
                 linkage_kind: entry.linkage_kind,
@@ -1821,7 +1827,7 @@ pub fn tag_components_with_workspace_member(
         // surfaced as `t759_binary_tier_components_are_not_workspace_members`
         // failing on the Linux lane for every commit, including commits that
         // had passed the day before.
-        if crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref()) {
+        if crate::scan_fs::binary::is_binary_derived(c.evidence_kind) {
             continue;
         }
         let workspaces: std::collections::BTreeSet<String> = c
@@ -4031,7 +4037,7 @@ mod workspace_member_tagging_759 {
     /// checks the property on every platform.
     fn tag_one(
         tier: Option<&str>,
-        evidence_kind: Option<&str>,
+        evidence_kind: Option<waybill_common::types::vocab::EvidenceKind>,
         source_file: &str,
     ) -> Option<String> {
         let purl = Purl::new("pkg:generic/stub@0.1.0").unwrap();
@@ -4079,7 +4085,7 @@ mod workspace_member_tagging_759 {
             binary_role: None,
         };
         c.sbom_tier = tier.map(str::to_string);
-        c.evidence_kind = evidence_kind.map(str::to_string);
+        c.evidence_kind = evidence_kind;
         c.evidence.source_file_paths = vec![source_file.to_string()];
         let mut components = vec![c];
         tag_components_with_workspace_member(
@@ -4105,7 +4111,7 @@ mod workspace_member_tagging_759 {
     /// applies verbatim.
     #[test]
     fn a_component_read_from_a_binary_is_never_a_workspace_member() {
-        for kind in super::binary::BINARY_EVIDENCE_KINDS {
+        for &kind in waybill_common::types::vocab::EvidenceKind::ALL.iter().filter(|k| k.is_binary()) {
             for tier in [Some("source"), Some("analyzed"), None] {
                 let tagged = tag_one(tier, Some(kind), ".venv/bin/python3");
                 assert!(
@@ -4139,9 +4145,9 @@ mod workspace_member_tagging_759 {
             "the two tiers differ, which is why a rule keyed on `analyzed` \
              alone let the `source`-tier binary component through"
         );
-        assert!(super::binary::is_binary_derived(Some("elf-note-package")));
+        assert!(super::binary::is_binary_derived(Some(waybill_common::types::vocab::EvidenceKind::ElfNotePackage)));
         assert!(!super::binary::is_binary_derived(None));
-        assert!(!super::binary::is_binary_derived(Some("requirements-txt")));
+        assert!(!super::binary::is_binary_derived(Some(waybill_common::types::vocab::EvidenceKind::PubspecLock)));
     }
 }
 

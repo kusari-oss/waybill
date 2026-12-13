@@ -1096,7 +1096,7 @@ fn build_entry_from_control(
         requirement_ranges: Vec::new(),
         source_type: None,
         buildinfo_status: None,
-        evidence_kind: Some("ipk-file".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::IpkFile),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1173,7 +1173,7 @@ fn filename_fallback_entry(
         requirement_ranges: Vec::new(),
         source_type: None,
         buildinfo_status: None,
-        evidence_kind: Some("ipk-file".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::IpkFile),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1450,7 +1450,7 @@ mod tests {
 
         // Every emission carries the canonical evidence-kind + tier.
         for e in &entries {
-            assert_eq!(e.evidence_kind.as_deref(), Some("ipk-file"));
+            assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::IpkFile));
             assert_eq!(e.sbom_tier.as_deref(), Some("analyzed"));
             assert!(e.purl.as_str().starts_with("pkg:opkg/"));
         }

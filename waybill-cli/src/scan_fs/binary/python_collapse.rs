@@ -145,7 +145,7 @@ impl PythonStdlibCollapser {
                     buildinfo_status: None,
                     // New evidence-kind — see `generate/cyclonedx/builder.rs`
                     // enum update.
-                    evidence_kind: Some("python-stdlib-collapsed".to_string()),
+                    evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::PythonStdlibCollapsed),
                     binary_class: None,
                     binary_stripped: None,
                     linkage_kind: None,
@@ -471,7 +471,7 @@ mod tests {
         assert!(purls.contains(&"pkg:generic/cpython@3.9".to_string()));
         // Evidence-kind and tier are set correctly.
         for e in &entries {
-            assert_eq!(e.evidence_kind.as_deref(), Some("python-stdlib-collapsed"));
+            assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::PythonStdlibCollapsed));
             assert_eq!(e.sbom_tier.as_deref(), Some("analyzed"));
             assert_eq!(e.confidence, Some(waybill_common::types::vocab::Confidence::Heuristic));
         }

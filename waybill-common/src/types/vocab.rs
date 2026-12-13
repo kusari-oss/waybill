@@ -180,6 +180,52 @@ impl EvidenceKind {
             | EvidenceKind::StackYamlLock => false,
         }
     }
+
+    /// Whether the component came from a package archive sitting in the
+    /// tree (an `.rpm` or `.ipk` file), which loses to an installed
+    /// database's entry for the same PURL (milestone 169 FR-016). Every kind
+    /// is decided here, so a new archive-file reader cannot be missed.
+    pub const fn is_archive_file(self) -> bool {
+        match self {
+            EvidenceKind::RpmFile | EvidenceKind::IpkFile => true,
+            EvidenceKind::CargoAuditable
+            | EvidenceKind::DynamicLinkage
+            | EvidenceKind::ElfNotePackage
+            | EvidenceKind::EmbeddedSourcePath
+            | EvidenceKind::EmbeddedVersionString
+            | EvidenceKind::JdkRuntimeCollapsed
+            | EvidenceKind::PythonStdlibCollapsed
+            | EvidenceKind::SymbolFingerprint
+            | EvidenceKind::AlpmLocalDb
+            | EvidenceKind::AppSrc
+            | EvidenceKind::BrewCaskMetadata
+            | EvidenceKind::BrewInstallReceipt
+            | EvidenceKind::CabalFreeze
+            | EvidenceKind::CabalPkgDescriptor
+            | EvidenceKind::CocoapodsManifestLock
+            | EvidenceKind::CocoapodsPodfileLock
+            | EvidenceKind::CocoapodsPodfile
+            | EvidenceKind::ComposerInstalledJson
+            | EvidenceKind::ComposerJson
+            | EvidenceKind::ComposerLock
+            | EvidenceKind::HelmChartLock
+            | EvidenceKind::HelmChartYaml
+            | EvidenceKind::HelmTemplateImageRef
+            | EvidenceKind::HpackManifest
+            | EvidenceKind::MixExs
+            | EvidenceKind::MixLock
+            | EvidenceKind::NixFlakeLock
+            | EvidenceKind::OpkgStatusDb
+            | EvidenceKind::PubspecLock
+            | EvidenceKind::PubspecYaml
+            | EvidenceKind::RebarConfig
+            | EvidenceKind::RebarLock
+            | EvidenceKind::RpmdbSqlite
+            | EvidenceKind::SbtBuild
+            | EvidenceKind::SbtLock
+            | EvidenceKind::StackYamlLock => false,
+        }
+    }
 }
 
 vocabulary! {

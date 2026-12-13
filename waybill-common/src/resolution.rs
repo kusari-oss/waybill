@@ -141,7 +141,7 @@ pub struct ResolvedComponent {
     /// keep their existing serialization unchanged). Drives the
     /// `waybill:evidence-kind` property at CycloneDX serialization time.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub evidence_kind: Option<String>,
+    pub evidence_kind: Option<crate::types::vocab::EvidenceKind>,
     /// Milestone 004 US2 — binary-format classifier for file-level
     /// binary components. `"elf"` / `"macho"` / `"pe"`; `None` for
     /// non-binary components. Drives `waybill:binary-class`.
@@ -1278,6 +1278,7 @@ mod s1954_boundary_tests {
         ("binary_packed", "waybill:binary-packed"),
         ("confidence", "waybill:confidence"),
         ("buildinfo_status", "waybill:buildinfo-status"),
+        ("evidence_kind", "waybill:evidence-kind"),
     ];
 
     #[test]

@@ -786,7 +786,7 @@ pub fn classify_orphans(
                     OrphanReasonCode::ReachableOnlyThroughUnemittedPackage
                 } else if c.parent_purl.is_some()
                     && !((c.sbom_tier.as_deref() == Some("analyzed")
-                        || crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref()))
+                        || crate::scan_fs::binary::is_binary_derived(c.evidence_kind))
                         && all_under_test_data_dirs(&c.evidence.source_file_paths))
                 {
                     // Spec 1714 FR-017: unreachable only because its container
@@ -801,7 +801,7 @@ pub fn classify_orphans(
                     // no installed record to contain it (US3).
                     OrphanReasonCode::UnrecordedVendoringProject
                 } else if c.sbom_tier.as_deref() == Some("analyzed")
-                    || crate::scan_fs::binary::is_binary_derived(c.evidence_kind.as_deref())
+                    || crate::scan_fs::binary::is_binary_derived(c.evidence_kind)
                 {
                     // Spec 1541 (#1593), FR-004 — produced by reading a
                     // binary. The tier alone misses a distro package named by
@@ -1909,7 +1909,7 @@ mod tests {
     fn s1541_an_elf_note_package_takes_a_binary_code() {
         let mut c = analyzed("pkg:deb/debian/glibc@2.41?arch=amd64", &["kpack/test_assets/a.exe"]);
         c.sbom_tier = Some("source".to_string());
-        c.evidence_kind = Some("elf-note-package".to_string());
+        c.evidence_kind = Some(waybill_common::types::vocab::EvidenceKind::ElfNotePackage);
         assert_eq!(code_for(c).as_deref(), Some("test-data-binary"));
     }
 

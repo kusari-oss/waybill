@@ -77,14 +77,14 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - Write `.as_str()` in the SPDX emitters too (`waybill-cli/src/generate/spdx/*.rs`).
 
   Run the targeted subset, plus `binary_role_parity`, `binary_role_disambiguation`, `shipped_binaries_complete` and `gpu_device_code`, if present. Then the full suite. All committed documents unchanged. Commit.
-- [ ] T008 [US1] **Batch 2, evidence kind.**
+- [x] T008 [US1] **Batch 2, evidence kind.**
   - Type `evidence_kind` on both forms. Fix every compiler error, including:
     - the Helm, Haskell, Composer and CocoaPods parameters;
     - `library_identity.rs`'s two constants, which become variants;
     - `deduplicator.rs`'s test helper, which takes the type.
   - Replace `BINARY_EVIDENCE_KINDS` with `EvidenceKind::is_binary` at every use.
   - Make `binary_kind_technique` an exhaustive match.
-- [ ] T009 [US1] **Batch 2, part 2.**
+- [x] T009 [US1] **Batch 2, part 2.**
   - In `builder.rs`, remove the evidence-kind `debug_assert!` and its hand list, and change `every_binary_evidence_kind_survives_cyclonedx_emission` to iterate `EvidenceKind::ALL`.
   - Remove or keep each drift test in `binary/mod.rs` (research R7), recording each decision in `inventory.md`.
 

@@ -1317,76 +1317,13 @@ impl CycloneDxBuilder {
             }));
         }
         // `waybill:evidence-kind` — milestone 004 (spec FR-004,
-        // contracts/schema.md). Canonical enum identifying how the
-        // component was discovered. Consumers filter by this.
-        // Valid values enforced by `debug_assert!` per data-model.md
-        // §Validation rules.
-        //
-        // Binary-reader kinds come from `BINARY_EVIDENCE_KINDS` rather
-        // than a copy here: a copy omitted `cargo-auditable` and panicked
-        // debug builds on every cargo-auditable binary (#1399). That
-        // constant is checked against the readers' source by
-        // `binary_evidence_kind_drift`. Package-database kinds are still
-        // listed by hand below.
-        if let Some(ref kind) = component.evidence_kind {
-            debug_assert!(
-                crate::scan_fs::binary::BINARY_EVIDENCE_KINDS.contains(&kind.as_str())
-                    || matches!(
-                        kind.as_str(),
-                        "rpm-file"
-                            | "rpmdb-sqlite"
-                            | "rpmdb-bdb"
-                            | "alpm-local-db"
-                            | "brew-install-receipt"
-                            | "brew-cask-metadata"
-                            | "pubspec-lock"
-                            | "pubspec-yaml"
-                            | "composer-lock"
-                            | "composer-json"
-                            | "composer-installed-json"
-                            | "cocoapods-podfile-lock"
-                            | "cocoapods-podfile"
-                            | "cocoapods-manifest-lock"
-                            | "mix-lock"
-                            | "mix-exs"
-                            | "rebar-lock"
-                            | "rebar-config"
-                            | "app-src"
-                            | "sbt-lock"
-                            | "sbt-build"
-                            | "cabal-freeze"
-                            | "stack-yaml-lock"
-                            | "cabal-pkg-descriptor"
-                            // Milestone 1273 (#1278) — the hpack reader. A
-                            // component described from a `package.yaml` is
-                            // distinguishable from one described from a
-                            // `*.cabal`, which is how FR-002's "the document
-                            // MUST record which" is satisfied per component.
-                            | "hpack-manifest"
-                            // Milestone 925 (#946) — Nix flake.lock reader.
-                            | "nix-flake-lock"
-                            // Milestone 169 (T013, closes #500) — ipk
-                            // archive-file reader + opkg installed-DB
-                            // hardening. See spec.md FR-009 + FR-015.
-                            | "ipk-file"
-                            | "opkg-status-db"
-                            // Milestone 188 (#455) — Helm chart reader.
-                            // Chart-level components carry
-                            // `helm-chart-yaml` or `helm-chart-lock`;
-                            // image-ref components extracted from
-                            // `templates/*.yaml` carry
-                            // `helm-template-image-ref`.
-                            | "helm-chart-yaml"
-                            | "helm-chart-lock"
-                            | "helm-template-image-ref"
-                    ),
-                "waybill:evidence-kind value '{kind}' is neither a binary evidence \
-                 kind (`BINARY_EVIDENCE_KINDS`, scan_fs/binary/mod.rs) nor a \
-                 package-database kind listed at this assertion"
-            );
+        // contracts/schema.md): how the component was discovered.
+        // Spec 1954: an `EvidenceKind`, so an unknown one cannot reach here;
+        // the debug-only allowlist that stood in for that (#1399) is gone.
+        if let Some(kind) = component.evidence_kind {
             properties.push(json!({
                 "name": "waybill:evidence-kind",
-                "value": kind
+                "value": kind.as_str()
             }));
         }
         // Milestone 004 US2 binary-component properties. Each is
@@ -2342,13 +2279,13 @@ mod tests {
     /// assertions on, so a stale allowlist fails here rather than in a scan.
     #[test]
     fn every_binary_evidence_kind_survives_cyclonedx_emission() {
-        let kinds = crate::scan_fs::binary::BINARY_EVIDENCE_KINDS;
+        let kinds: Vec<waybill_common::types::vocab::EvidenceKind> = waybill_common::types::vocab::EvidenceKind::ALL.iter().copied().filter(|k| k.is_binary()).collect();
         assert!(!kinds.is_empty(), "control: an empty list makes this vacuous");
         let builder = CycloneDxBuilder::new(CycloneDxConfig::default());
         let integrity = clean_integrity();
         for kind in kinds {
             let mut component = make_component("bin-dep", "1.0.0");
-            component.evidence_kind = Some((*kind).to_string());
+            component.evidence_kind = Some(kind);
             let bom = builder
                 .build(&[component], &[], &integrity, "myapp", &[], None)
                 .expect("build bom");
@@ -2362,7 +2299,7 @@ mod tests {
             assert!(
                 props
                     .iter()
-                    .any(|p| p["name"] == "waybill:evidence-kind" && p["value"] == *kind),
+                    .any(|p| p["name"] == "waybill:evidence-kind" && p["value"] == kind.as_str()),
                 "waybill:evidence-kind = {kind} must be emitted unchanged: {props:?}"
             );
         }
@@ -3403,7 +3340,7 @@ mod tests {
     fn s1654_promoted_main_module_keeps_its_component_properties() {
         let mut root = make_main_module_component("hackage", "waybill-fixture-app", "0.1.0");
         root.source_type = Some("manifest".to_string());
-        root.evidence_kind = Some("cabal-pkg-descriptor".to_string());
+        root.evidence_kind = Some(waybill_common::types::vocab::EvidenceKind::CabalPkgDescriptor);
         root.scope_evidence = Some(waybill_common::resolution::ScopeEvidence::RuntimeClosure);
         root.extra_annotations.insert(
             crate::resolve::closure_role_scope::CLOSURE_ROLE.to_string(),

@@ -241,7 +241,7 @@ fn emit_for_lockfile(path: &Path, doc: &FlakeLockDocument) -> Vec<PackageDbEntry
             // than a declared range, weaker than an observation of a built
             // artefact.
             sbom_tier: Some("source".to_string()),
-            evidence_kind: Some("nix-flake-lock".to_string()),
+            evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::NixFlakeLock),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,

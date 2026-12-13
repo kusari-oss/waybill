@@ -358,7 +358,7 @@ fn finalize(
             &lockfile_path,
             &doc,
             "source",
-            "cocoapods-podfile-lock",
+            waybill_common::types::vocab::EvidenceKind::CocoapodsPodfileLock,
         );
         emitted_lockfile += entries.len();
         for entry in entries {
@@ -423,7 +423,7 @@ fn finalize(
             &manifest_path,
             &doc,
             "deployed",
-            "cocoapods-manifest-lock",
+            waybill_common::types::vocab::EvidenceKind::CocoapodsManifestLock,
         );
         emitted_manifest += entries.len();
         for entry in entries {
@@ -724,7 +724,7 @@ fn emit_main_module(
         source_type: Some("cocoapods-main-module".to_string()),
         buildinfo_status: None,
         sbom_tier: Some(sbom_tier.to_string()),
-        evidence_kind: Some("cocoapods-podfile".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CocoapodsPodfile),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -747,7 +747,7 @@ fn emit_lockfile_components(
     source_path_buf: &Path,
     doc: &PodfileLockDoc,
     sbom_tier: &str,
-    evidence_kind: &str,
+    evidence_kind: waybill_common::types::vocab::EvidenceKind,
 ) -> Vec<PackageDbEntry> {
     let mut out = Vec::new();
     let source_path = source_path_buf.to_string_lossy().into_owned();
@@ -821,7 +821,7 @@ fn emit_lockfile_components(
             source_type: Some(source_type_value.to_string()),
             buildinfo_status: None,
             sbom_tier: Some(sbom_tier.to_string()),
-            evidence_kind: Some(evidence_kind.to_string()),
+            evidence_kind: Some(evidence_kind),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,
@@ -897,7 +897,7 @@ fn emit_design_tier_components(
             source_type: Some("cocoapods-trunk".to_string()),
             buildinfo_status: None,
             sbom_tier: Some("design".to_string()),
-            evidence_kind: Some("cocoapods-podfile".to_string()),
+            evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CocoapodsPodfile),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,

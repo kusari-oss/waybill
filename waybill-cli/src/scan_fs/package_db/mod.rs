@@ -219,7 +219,7 @@ pub struct PackageDbEntry {
     /// ecosystems). Drives the `waybill:evidence-kind` property at
     /// serialization; value space is enforced by a `debug_assert!` gate
     /// in `generate/cyclonedx/builder.rs`.
-    pub evidence_kind: Option<String>,
+    pub evidence_kind: Option<waybill_common::types::vocab::EvidenceKind>,
     /// Milestone 004 US2 — file-level binary classifier (`"elf"` /
     /// `"macho"` / `"pe"`). Set only on file-level binary components
     /// emitted by the new `scan_fs::binary` reader.
@@ -2680,16 +2680,15 @@ fn run_shared_walker_pilot(
 /// values like `pubspec-lock`, `composer-json`, etc.) is treated as
 /// installed-DB for precedence purposes — those readers don't have
 /// an archive-file sibling, so misclassification wouldn't cause a
-/// false drop. Adding a NEW installed-DB kind after m169 falls in
-/// this bucket automatically; adding a NEW archive-file kind
-/// requires extending the match arm below.
+/// false drop. Spec 1954: `EvidenceKind::is_archive_file` decides every
+/// kind, so a new one cannot be added without a decision.
 fn dedup_installed_db_over_archive_file(
     entries: Vec<PackageDbEntry>,
 ) -> Vec<PackageDbEntry> {
     // Build a PURL set from installed-DB emissions (non-archive-file).
     let installed_purls: std::collections::HashSet<String> = entries
         .iter()
-        .filter(|e| !is_archive_file_evidence_kind(e.evidence_kind.as_deref()))
+        .filter(|e| !is_archive_file_evidence_kind(e.evidence_kind))
         .map(|e| e.purl.as_str().to_string())
         .collect();
 
@@ -2699,7 +2698,7 @@ fn dedup_installed_db_over_archive_file(
         .filter(|e| {
             // Drop only archive-file entries whose PURL collides with
             // an installed-DB entry from the same scan.
-            if is_archive_file_evidence_kind(e.evidence_kind.as_deref()) {
+            if is_archive_file_evidence_kind(e.evidence_kind) {
                 !installed_purls.contains(e.purl.as_str())
             } else {
                 true
@@ -2722,8 +2721,8 @@ fn dedup_installed_db_over_archive_file(
 ///
 /// Extend this match arm when a new archive-file reader lands (e.g. a
 /// future `.deb` file reader).
-fn is_archive_file_evidence_kind(kind: Option<&str>) -> bool {
-    matches!(kind, Some("rpm-file") | Some("ipk-file"))
+fn is_archive_file_evidence_kind(kind: Option<waybill_common::types::vocab::EvidenceKind>) -> bool {
+    kind.is_some_and(waybill_common::types::vocab::EvidenceKind::is_archive_file)
 }
 
 /// Map an `/etc/os-release::ID` value to the PURL vendor segment used
@@ -4066,7 +4065,7 @@ A:x86_64
     // updating the archive-file matcher).
     // ------------------------------------------------------------
 
-    fn make_pkg(purl_str: &str, evidence_kind: Option<&str>) -> PackageDbEntry {
+    fn make_pkg(purl_str: &str, evidence_kind: Option<waybill_common::types::vocab::EvidenceKind>) -> PackageDbEntry {
         let purl = waybill_common::types::purl::Purl::new(purl_str).unwrap();
         PackageDbEntry {
             extra_source_paths: Vec::new(),
@@ -4084,7 +4083,7 @@ A:x86_64
             requirement_ranges: Vec::new(),
             source_type: None,
             buildinfo_status: None,
-            evidence_kind: evidence_kind.map(str::to_string),
+            evidence_kind,
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,
@@ -4110,16 +4109,16 @@ A:x86_64
         // (ipk-file). Dedup should preserve the installed-DB entry
         // and drop the archive-file peer.
         let purl = "pkg:opkg/busybox@1.36.1-r0?arch=core2-64";
-        let installed = make_pkg(purl, Some("opkg-status-db"));
-        let archive = make_pkg(purl, Some("ipk-file"));
+        let installed = make_pkg(purl, Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb));
+        let archive = make_pkg(purl, Some(waybill_common::types::vocab::EvidenceKind::IpkFile));
         let inp = vec![installed.clone(), archive];
 
         let out = dedup_installed_db_over_archive_file(inp);
 
         assert_eq!(out.len(), 1, "collision must resolve to a single entry");
         assert_eq!(
-            out[0].evidence_kind.as_deref(),
-            Some("opkg-status-db"),
+            out[0].evidence_kind,
+            Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
             "installed-DB entry must win"
         );
     }
@@ -4137,19 +4136,19 @@ A:x86_64
         // Every currently-known installed-DB evidence-kind literal
         // (per m169 T030 pre-step grep 2026-07-06):
         for installed_kind in &[
-            "rpmdb-sqlite",
-            "opkg-status-db",
-            "alpm-local-db",
-            "brew-install-receipt",
-            "brew-cask-metadata",
+            waybill_common::types::vocab::EvidenceKind::RpmdbSqlite,
+            waybill_common::types::vocab::EvidenceKind::OpkgStatusDb,
+            waybill_common::types::vocab::EvidenceKind::AlpmLocalDb,
+            waybill_common::types::vocab::EvidenceKind::BrewInstallReceipt,
+            waybill_common::types::vocab::EvidenceKind::BrewCaskMetadata,
         ] {
             // Same PURL emitted by an installed-DB source vs the
             // archive-file source (rpm-file OR ipk-file — pick one
             // based on ecosystem for realism, but the classifier
             // shouldn't care).
             let purl = "pkg:generic/collision-test@1.0";
-            let installed = make_pkg(purl, Some(installed_kind));
-            let archive = make_pkg(purl, Some("ipk-file")); // any archive-file kind
+            let installed = make_pkg(purl, Some(*installed_kind));
+            let archive = make_pkg(purl, Some(waybill_common::types::vocab::EvidenceKind::IpkFile)); // any archive-file kind
             let out = dedup_installed_db_over_archive_file(vec![
                 installed,
                 archive,
@@ -4160,7 +4159,7 @@ A:x86_64
                 "installed-DB kind {installed_kind} must be recognized by the partition classifier"
             );
             assert_eq!(
-                out[0].evidence_kind.as_deref(),
+                out[0].evidence_kind,
                 Some(*installed_kind),
                 "installed-DB entry ({installed_kind}) must win over archive-file peer"
             );
@@ -4172,11 +4171,11 @@ A:x86_64
     fn t032c_no_collision_preserves_both_entries() {
         let installed = make_pkg(
             "pkg:opkg/foo@1.0?arch=all",
-            Some("opkg-status-db"),
+            Some(waybill_common::types::vocab::EvidenceKind::OpkgStatusDb),
         );
         let archive = make_pkg(
             "pkg:opkg/bar@2.0?arch=all",
-            Some("ipk-file"),
+            Some(waybill_common::types::vocab::EvidenceKind::IpkFile),
         );
         let out = dedup_installed_db_over_archive_file(vec![installed, archive]);
         assert_eq!(out.len(), 2, "non-colliding entries must both survive");

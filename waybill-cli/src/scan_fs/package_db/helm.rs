@@ -1008,7 +1008,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                         name,
                         version,
                         source_file,
-                        "helm-chart-yaml".to_string(),
+                        waybill_common::types::vocab::EvidenceKind::HelmChartYaml,
                         extra,
                     ));
                 }
@@ -1025,9 +1025,9 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                 if let Some(purl) = build_helm_purl(&name, &version, repo_opt) {
                     let mut extra: BTreeMap<String, serde_json::Value> = Default::default();
                     let (evidence_kind, mechanism) = match source_kind {
-                        ChartDepSource::ChartYaml => ("helm-chart-yaml", "helm-chart-yaml"),
-                        ChartDepSource::ChartLock => ("helm-chart-lock", "helm-chart-lock"),
-                        ChartDepSource::ChartsTarball => ("helm-chart-yaml", "helm-charts-tgz"),
+                        ChartDepSource::ChartYaml => (waybill_common::types::vocab::EvidenceKind::HelmChartYaml, "helm-chart-yaml"),
+                        ChartDepSource::ChartLock => (waybill_common::types::vocab::EvidenceKind::HelmChartLock, "helm-chart-lock"),
+                        ChartDepSource::ChartsTarball => (waybill_common::types::vocab::EvidenceKind::HelmChartYaml, "helm-charts-tgz"),
                     };
                     extra.insert(
                         "waybill:source-mechanism".to_string(),
@@ -1044,7 +1044,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                         name,
                         version,
                         String::new(),
-                        evidence_kind.to_string(),
+                        evidence_kind,
                         extra,
                     ));
                 }
@@ -1059,7 +1059,7 @@ fn components_to_package_db_entries(components: Vec<HelmComponent>) -> Vec<Packa
                         name,
                         version,
                         image_ref.source_path,
-                        "helm-template-image-ref".to_string(),
+                        waybill_common::types::vocab::EvidenceKind::HelmTemplateImageRef,
                         extra,
                     ));
                 }
@@ -1127,7 +1127,7 @@ fn build_helm_entry(
     name: String,
     version: String,
     source_path: String,
-    evidence_kind: String,
+    evidence_kind: waybill_common::types::vocab::EvidenceKind,
     mut extra_annotations: BTreeMap<String, serde_json::Value>,
 ) -> PackageDbEntry {
     // Milestone 236 (C151): helm components always emit design-tier
@@ -1425,7 +1425,7 @@ dependencies:
             "waybill-fixture-chart".to_string(),
             "1.0.0".to_string(),
             "/tmp/Chart.yaml".to_string(),
-            "chart-yaml".to_string(),
+            waybill_common::types::vocab::EvidenceKind::HelmChartYaml,
             BTreeMap::new(),
         );
         assert_eq!(entry.sbom_tier.as_deref(), Some("design"));

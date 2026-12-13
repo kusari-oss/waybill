@@ -352,7 +352,7 @@ fn stanza_to_entry(
         licenses,
         buildinfo_status: None,
         sbom_tier: Some("deployed".to_string()),
-        evidence_kind: Some("alpm-local-db".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::AlpmLocalDb),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -816,7 +816,7 @@ libcurl.so=4-64
         assert_eq!(entry.depends, vec!["glibc".to_string(), "readline".to_string()]);
         assert_eq!(entry.source_type.as_deref(), Some("alpm"));
         assert_eq!(entry.sbom_tier.as_deref(), Some("deployed"));
-        assert_eq!(entry.evidence_kind.as_deref(), Some("alpm-local-db"));
+        assert_eq!(entry.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::AlpmLocalDb));
         assert_eq!(entry.maintainer.as_deref(), Some("Levente <l@arch>"));
         assert_eq!(entry.licenses.len(), 1);
     }

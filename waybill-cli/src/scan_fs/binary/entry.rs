@@ -64,7 +64,7 @@ pub(super) fn bundled_tree_to_entry(
         sbom_tier: Some("analyzed".to_string()),
         shade_relocation: None,
         buildinfo_status: None,
-        evidence_kind: Some("embedded-source-path".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::EmbeddedSourcePath),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -170,7 +170,7 @@ pub(super) fn symbol_match_to_entry(
         sbom_tier: Some("analyzed".to_string()),
         shade_relocation: None,
         buildinfo_status: None,
-        evidence_kind: Some("symbol-fingerprint".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -249,7 +249,7 @@ pub(super) fn v2_match_to_entry(m: &MatchResult, path: &Path) -> PackageDbEntry 
         sbom_tier: Some("analyzed".to_string()),
         shade_relocation: None,
         buildinfo_status: None,
-        evidence_kind: Some("symbol-fingerprint".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -304,7 +304,7 @@ pub(super) fn version_match_to_entry(
         sbom_tier: Some("analyzed".to_string()),
         shade_relocation: None,
         buildinfo_status: None,
-        evidence_kind: Some("embedded-version-string".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -459,7 +459,7 @@ pub(super) fn cargo_auditable_packages_to_entries(
                 sbom_tier: Some("analyzed".to_string()),
                 shade_relocation: None,
                 buildinfo_status: None,
-                evidence_kind: Some("cargo-auditable".to_string()),
+                evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CargoAuditable),
                 binary_class: None,
                 binary_stripped: None,
                 linkage_kind: None,
@@ -1345,7 +1345,7 @@ pub(super) fn note_package_to_entry(
         sbom_tier: Some("source".to_string()),
         shade_relocation: None,
         buildinfo_status: None,
-        evidence_kind: Some("elf-note-package".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::ElfNotePackage),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -1474,7 +1474,7 @@ mod tests {
             entry.purl.as_str(),
             "pkg:rpm/fedora/curl@8.2.1?arch=x86_64"
         );
-        assert_eq!(entry.evidence_kind.as_deref(), Some("elf-note-package"));
+        assert_eq!(entry.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::ElfNotePackage));
         assert_eq!(entry.sbom_tier.as_deref(), Some("source"));
     }
 
@@ -2020,7 +2020,7 @@ mod tests {
 
         // Every entry shares the contracted evidence-kind + confidence.
         for e in &entries {
-            assert_eq!(e.evidence_kind.as_deref(), Some("cargo-auditable"));
+            assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::CargoAuditable));
             assert_eq!(e.confidence, Some(waybill_common::types::vocab::Confidence::High));
             assert_eq!(
                 e.parent_purl.as_deref(),

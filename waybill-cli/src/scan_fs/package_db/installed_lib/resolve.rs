@@ -535,7 +535,7 @@ pub(crate) fn join_bundled(entries: &mut Vec<PackageDbEntry>, scan_root: &Path) 
     let mut join_into: Vec<(usize, usize)> = Vec::new();
     let mut candidate: Vec<(usize, serde_json::Value)> = Vec::new();
     for (i, e) in entries.iter().enumerate() {
-        if e.evidence_kind.as_deref() != Some("embedded-source-path") || e.parent_purl.is_none() {
+        if e.evidence_kind != Some(waybill_common::types::vocab::EvidenceKind::EmbeddedSourcePath) || e.parent_purl.is_none() {
             continue;
         }
         let Some(recs) = records.get(e.name.as_str()) else { continue };

@@ -627,7 +627,7 @@ fn emit_main_module(
         source_type: Some("composer-main-module".to_string()),
         buildinfo_status: None,
         sbom_tier: Some("source".to_string()),
-        evidence_kind: Some("composer-json".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::ComposerJson),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -660,7 +660,7 @@ fn emit_lockfile_packages(
             pkg,
             &source_path,
             LifecycleScope::Runtime,
-            "composer-lock",
+            waybill_common::types::vocab::EvidenceKind::ComposerLock,
             "source",
             None, // not orphan; this is the lockfile itself
         ) {
@@ -673,7 +673,7 @@ fn emit_lockfile_packages(
                 pkg,
                 &source_path,
                 LifecycleScope::Development,
-                "composer-lock",
+                waybill_common::types::vocab::EvidenceKind::ComposerLock,
                 "source",
                 None,
             ) {
@@ -714,7 +714,7 @@ fn emit_installed_json_components(
             pkg,
             &source_path,
             lifecycle,
-            "composer-installed-json",
+            waybill_common::types::vocab::EvidenceKind::ComposerInstalledJson,
             "deployed",
             sibling_lockfile_purls,
         ) else {
@@ -733,7 +733,7 @@ fn build_entry_from_lockfile_package(
     pkg: &LockfilePackage,
     source_path: &str,
     lifecycle: LifecycleScope,
-    evidence_kind: &str,
+    evidence_kind: waybill_common::types::vocab::EvidenceKind,
     sbom_tier: &str,
     orphan_check_against: Option<&HashSet<String>>,
 ) -> Option<PackageDbEntry> {
@@ -794,7 +794,7 @@ fn build_entry_from_lockfile_package(
         source_type: Some(source_type_value.to_string()),
         buildinfo_status: None,
         sbom_tier: Some(sbom_tier.to_string()),
-        evidence_kind: Some(evidence_kind.to_string()),
+        evidence_kind: Some(evidence_kind),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -881,7 +881,7 @@ fn emit_design_tier_components(
             source_type: Some("composer-packagist".to_string()),
             buildinfo_status: None,
             sbom_tier: Some("design".to_string()),
-            evidence_kind: Some("composer-json".to_string()),
+            evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::ComposerJson),
             binary_class: None,
             binary_stripped: None,
             linkage_kind: None,

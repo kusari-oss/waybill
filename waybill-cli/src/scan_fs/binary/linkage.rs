@@ -310,7 +310,7 @@ impl LinkageAggregator {
                 sbom_tier: Some("analyzed".to_string()),
                 shade_relocation: None,
                 buildinfo_status: None,
-                evidence_kind: Some("dynamic-linkage".to_string()),
+                evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::DynamicLinkage),
                 binary_class: None,
                 binary_stripped: None,
                 linkage_kind: None,
@@ -423,7 +423,7 @@ mod tests {
             .find(|e| e.name == "libssl.so.3")
             .expect("libssl.so.3 component missing");
         assert_eq!(libssl.purl.as_str(), "pkg:generic/libssl.so.3");
-        assert_eq!(libssl.evidence_kind.as_deref(), Some("dynamic-linkage"));
+        assert_eq!(libssl.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::DynamicLinkage));
         assert_eq!(libssl.sbom_tier.as_deref(), Some("analyzed"));
         // All three parent paths preserved, each as its own path (#1060).
         assert_eq!(libssl.source_path, "/bin/app1");

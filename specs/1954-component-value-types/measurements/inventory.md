@@ -35,6 +35,15 @@ All counts are `grep` over `waybill-cli/src` and `waybill-common/src`, and are *
 | the confidence half of `the_drift_scan_actually_finds_something` | 1 | It was the control for the test above. |
 | the builder's `debug_assert!`s on confidence, binary class, linkage, packing | 1 | The types make them true by construction. |
 | `PackerKind::as_str` (`scan_fs/binary/packer.rs`) | 1 | It wrote `"upx"` a second time. `PackerKind::vocabulary()` now gives the C15 value, and the text is written once, in `vocab.rs`. |
+| `BINARY_EVIDENCE_KINDS` (`scan_fs/binary/mod.rs`) | 2 | `EvidenceKind::is_binary`, an exhaustive match in `vocab.rs`. Its rationale (#759) moved to `is_binary_derived`'s doc. |
+| drift test `every_evidence_kind_in_this_module_is_listed`, and `the_drift_scan_actually_finds_something` | 2 | They scanned reader source for `evidence_kind: Some("…")` literals, of which none can exist any more. |
+| the builder's evidence-kind `debug_assert!` and its hand list of 31 kinds | 2 | The type replaces both. `rpmdb-bdb` left with it (research R6). |
+| kept: `s1648_every_binary_kind_has_a_technique`, `s1648_each_kind_has_its_decided_technique` | 2 | They still check something the type does not: that each binary kind has a technique. They now iterate `EvidenceKind::ALL`. |
+
+**Also in batch 2:**
+- **The archive-file categoriser** (`package_db/mod.rs::is_archive_file_evidence_kind`) delegates to a new exhaustive `EvidenceKind::is_archive_file` in `vocab.rs`, so a new kind needs a decision there. Not in the plan; added for FR-005.
+- **`binary_kind_technique` takes `EvidenceKind`.** It returns `None` early for non-binary kinds and matches the 8 binary kinds; its `_` arm carries the comment the task rule requires.
+- **Not this field:** `"go-buildinfo"` in `go_binary.rs` is a census log label, not an evidence kind, and stays text.
 
 **Also typed in batch 1:**
 - `BinaryScan.binary_class` (`binary/entry.rs`), `&'static str` before: its comparisons in `binary/scan.rs` (19) and `binary/mod.rs` (3) are matches or equality on `BinaryClass`.

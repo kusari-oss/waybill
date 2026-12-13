@@ -2731,7 +2731,7 @@ fn build_freeze_component(entry: &CabalFreezeEntry) -> PackageDbEntry {
                 source_type: Some("hackage-freeze".to_string()),
                 buildinfo_status: None,
                 sbom_tier: Some("source".to_string()),
-                evidence_kind: Some("cabal-freeze".to_string()),
+                evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CabalFreeze),
                 binary_class: None,
                 binary_stripped: None,
                 linkage_kind: None,
@@ -2794,7 +2794,7 @@ fn build_freeze_component(entry: &CabalFreezeEntry) -> PackageDbEntry {
                 source_type: Some("hackage-freeze".to_string()),
                 buildinfo_status: None,
                 sbom_tier: Some("design".to_string()),
-                evidence_kind: Some("cabal-freeze".to_string()),
+                evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CabalFreeze),
                 binary_class: None,
                 binary_stripped: None,
                 linkage_kind: None,
@@ -2836,7 +2836,7 @@ fn build_stack_lock_component(entry: &StackLockEntry) -> PackageDbEntry {
         source_type: Some("hackage-stack-lock".to_string()),
         buildinfo_status: None,
         sbom_tier: Some("source".to_string()),
-        evidence_kind: Some("stack-yaml-lock".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::StackYamlLock),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -2902,7 +2902,7 @@ fn build_snapshot_placeholder(snapshot: &StackSnapshot) -> PackageDbEntry {
         source_type: Some("hackage-snapshot".to_string()),
         buildinfo_status: None,
         sbom_tier: Some(sbom_tier.to_string()),
-        evidence_kind: Some("stack-yaml-lock".to_string()),
+        evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::StackYamlLock),
         binary_class: None,
         binary_stripped: None,
         linkage_kind: None,
@@ -3004,10 +3004,9 @@ fn build_main_module(
         // whole point of resolving the two-sources question in one direction.
         evidence_kind: Some(
             match manifest.origin {
-                ManifestOrigin::Hpack => "hpack-manifest",
-                ManifestOrigin::Cabal => "cabal-pkg-descriptor",
-            }
-            .to_string(),
+                ManifestOrigin::Hpack => waybill_common::types::vocab::EvidenceKind::HpackManifest,
+                ManifestOrigin::Cabal => waybill_common::types::vocab::EvidenceKind::CabalPkgDescriptor,
+            },
         ),
         binary_class: None,
         binary_stripped: None,
@@ -3248,10 +3247,9 @@ fn build_design_tier_components(
             // FR-002, as above: the evidence names the file kind it came from.
             evidence_kind: Some(
                 match manifest.origin {
-                    ManifestOrigin::Hpack => "hpack-manifest",
-                    ManifestOrigin::Cabal => "cabal-pkg-descriptor",
-                }
-                .to_string(),
+                    ManifestOrigin::Hpack => waybill_common::types::vocab::EvidenceKind::HpackManifest,
+                    ManifestOrigin::Cabal => waybill_common::types::vocab::EvidenceKind::CabalPkgDescriptor,
+                },
             ),
             binary_class: None,
             binary_stripped: None,

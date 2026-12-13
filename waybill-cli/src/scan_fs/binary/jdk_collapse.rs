@@ -109,7 +109,7 @@ impl JdkCollapser {
                     sbom_tier: Some("analyzed".to_string()),
                     shade_relocation: None,
                     buildinfo_status: None,
-                    evidence_kind: Some("jdk-runtime-collapsed".to_string()),
+                    evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::JdkRuntimeCollapsed),
                     binary_class: None,
                     binary_stripped: None,
                     linkage_kind: None,
