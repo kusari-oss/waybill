@@ -125,8 +125,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run -p waybill -E 'test(/s1954_.*catalog/)'`.
 
-- [ ] T015 [US3] Write the test first, in `waybill-cli/src/parity/catalog.rs` beside spec 1723's tests: `s1954_each_vocabulary_equals_its_catalog_row`. For each of the eight types, the row's `**Values:**` list equals `T::ALL`'s texts as a set. A failure names the row and each value found on one side only. Add the helper `catalog_values(row) -> Option<Vec<String>>`, which parses the clause.
-- [ ] T016 [US3] Edit `docs/reference/sbom-format-mapping.md`:
+- [x] T015 [US3] Write the test first, in `waybill-cli/src/parity/catalog.rs` beside spec 1723's tests: `s1954_each_vocabulary_equals_its_catalog_row`. For each of the eight types, the row's `**Values:**` list equals `T::ALL`'s texts as a set. A failure names the row and each value found on one side only. Add the helper `catalog_values(row) -> Option<Vec<String>>`, which parses the clause.
+- [x] T016 [US3] Edit `docs/reference/sbom-format-mapping.md`:
   - **C4:** rewrite the value sentence as a `**Values:**` clause listing the 38. The five values the builder rejected go: `deb-status-file`, `rpm-status-file`, `apk-status-file`, `dpkg-info-fallback`, `pacman-desc`. Keep the prose on installed-database versus archive-file kinds.
   - **C5, C12, C13, C15 and C16:** add a clause each.
   - **C10 and C55:** restate their lists as a clause, keeping the history prose.
