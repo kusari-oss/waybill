@@ -164,7 +164,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - `specs/1690-catalog-document-facts/contracts/facts.md`'s "Not in this contract": point it at this spec's contract.
 - [ ] T021 Dispatch `public-corpus.yml` on the branch and confirm 45 of 45. On a `corpus-infra` failure, dispatch again before reading it as a result. The result goes in the PR description, not in a commit.
 - [x] T022 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
-- [ ] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-011: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
+- [x] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-011: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
 - [ ] T024 Open the PR (`Refs #1834`):
   - predictions against results;
   - the field counts;
