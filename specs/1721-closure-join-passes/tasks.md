@@ -142,7 +142,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 - [ ] T020 Dispatch `public-corpus.yml` on the branch and confirm 45 of 45, the five nix-closure targets included. On a `corpus-infra` failure, dispatch again before reading it as a result. The result goes in the PR description, not in a commit.
 - [x] T021 Timing (SC-006), with spec 1720's `timing.sh` adapted: 3 alternating rounds on the SDK and a stub closure scan. If the sides differ, run a second set with the order reversed, and write `measurements/sdk-after.md`.
 - [x] T022 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
-- [ ] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-012: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
+- [x] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-012: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
 - [ ] T024 Open the PR (`Refs #1483`): predictions against results, the order check, the network tests, mutations, timing, the corpus result, and the attribution line. After the land: sync main, delete the branch, update the project memory, and tell the user #1483 item 5 is done.
 
 ## Dependencies
