@@ -378,15 +378,29 @@ pub fn source_mechanism(annotations: &BTreeMap<String, serde_json::Value>) -> Op
     annotations.get(SourceMechanism::KEY)?.as_str()?.parse().ok()
 }
 
-/// Deserialise a component's annotation map, refusing a source mechanism that
-/// is not a known string. Every other key and value passes unchanged (spec
-/// FR-011): a plugin's own keys are not this vocabulary's business.
+/// Deserialise a component's annotation map, refusing a `waybill:` key the
+/// catalog does not list with component scope, an internal key included
+/// (spec 1955), and a source mechanism that is not a known string. A key
+/// outside the `waybill:` namespace passes with its value (spec 1954
+/// FR-011): a plugin's own keys are not waybill's business.
 pub fn deserialize_annotations<'de, D>(deserializer: D) -> Result<BTreeMap<String, serde_json::Value>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
+    use crate::types::annotation_keys::{key_kind, KeyKind, UnknownKey};
     use serde::Deserialize as _;
     let map = BTreeMap::<String, serde_json::Value>::deserialize(deserializer)?;
+    for key in map.keys().filter(|k| k.starts_with("waybill:")) {
+        match key_kind(key) {
+            Some(KeyKind::Component) => {}
+            kind => {
+                return Err(serde::de::Error::custom(UnknownKey {
+                    key: key.clone(),
+                    internal: kind == Some(KeyKind::Internal),
+                }))
+            }
+        }
+    }
     if let Some(value) = map.get(SourceMechanism::KEY) {
         let text = value.as_str().ok_or_else(|| {
             serde::de::Error::custom(UnknownValue {

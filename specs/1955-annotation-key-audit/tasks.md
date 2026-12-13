@@ -99,14 +99,14 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run -p waybill-common -E 'test(/s1955_/)'`, and the same under `cargo test --release -p waybill-common s1955`.
 
-- [ ] T010 [US2] Write the boundary tests in `waybill-common/src/resolution.rs`'s `s1954_boundary_tests` module, reusing its `base()`/`with()`:
+- [X] T010 [US2] Write the boundary tests in `waybill-common/src/resolution.rs`'s `s1954_boundary_tests` module, reusing its `base()`/`with()`:
   - `waybill:waybill-fixture-unknown` is refused, the error naming it;
   - an internal key is refused as internal;
   - a component carrying every `Component` key deserialises. Each key's value may be any JSON value, except `waybill:source-mechanism`, which takes a C55 value (A1);
   - `acme_corp_owner` passes.
 
   The `waybill:source-mechanism` case needs a C55 value.
-- [ ] T011 [US2] Implement:
+- [X] T011 [US2] Implement:
   - `UnknownKey` in `annotation_keys.rs`;
   - the key check in `vocab::deserialize_annotations` (`waybill-common/src/types/vocab.rs`), as research R4 describes.
 
