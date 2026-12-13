@@ -72,6 +72,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **Values no reader produces were dropped from the vocabularies:** the evidence kind `rpmdb-bdb` and the mechanisms `cpm-cmake`, `zephyr-west`, `idf-component`, `idf-component-local` and `vcpkg-classic`.
   - **Documents:** byte-identical on every committed baseline and the corpus goldens.
   - **Found, filed separately:** `--tier=source-and-binary` drops every binary component, because it looks for a tier no reader produces (#1982).
+- **Every `waybill:` annotation key is catalogued, and an unknown one is refused (#1835 item 2; spec 1955).**
+  - **The catalog was missing 60 component keys that scans emit,** among them `waybill:image-name`, `waybill:requires-python`, `waybill:vcs-ref`, the supplement's `waybill:copyright` and the .NET assembly versions. Rows C265 to C324 describe each as its reader writes it. The existing check read only the nine ecosystem fixtures.
+  - **One list** in `waybill-common` names every `waybill:` component key, catalogued or internal. A test keeps it equal to the catalog, and the emitters withhold the internal keys through it.
+  - **Deserialising a component refuses** a `waybill:` key the catalog does not list with component scope, internal keys included, naming the key. Keys outside the namespace still pass (`"acme_corp_owner": "Bill"`).
+  - **Two audits:** every `waybill:` literal in production code is listed or catalogued, and every key in the 1,165 committed SBOMs is catalogued at the scope where it sits, in all three formats.
+  - **Documents:** byte-identical.
+  - **Found, filed separately:** SPDX 3 drops a supplement service's endpoints and description, which CycloneDX and SPDX 2.3 carry (#1984).
 
 ## [0.21.0] - 2026-12-10
 
