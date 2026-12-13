@@ -1202,3 +1202,113 @@ mod m776_normalize_tests {
         }
     }
 }
+
+/// Spec 1954: the serialised component is the boundary a plugin's or an
+/// imported document's components cross. Components are built from JSON, so
+/// these cases do not depend on how the fields are typed.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod s1954_boundary_tests {
+    use super::*;
+
+    /// A component with every optional field absent, as JSON.
+    fn base() -> serde_json::Value {
+        let c = ResolvedComponent {
+            purl: Purl::new("pkg:generic/waybill-fixture-boundary@1.0.0").unwrap(),
+            name: "waybill-fixture-boundary".to_string(),
+            version: "1.0.0".to_string(),
+            evidence: ResolutionEvidence {
+                technique: ResolutionTechnique::PackageDatabase,
+                confidence: 0.85,
+                source_connection_ids: vec![],
+                source_file_paths: vec![],
+                deps_dev_match: None,
+                also: Vec::new(),
+            },
+            licenses: vec![],
+            concluded_licenses: Vec::new(),
+            hashes: vec![],
+            supplier: None,
+            cpes: vec![],
+            advisories: vec![],
+            occurrences: vec![],
+            lifecycle_scope: None,
+            build_inclusion: None,
+            artifact_presence: None,
+            scope_evidence: None,
+            requirement_ranges: Vec::new(),
+            source_type: None,
+            sbom_tier: None,
+            buildinfo_status: None,
+            evidence_kind: None,
+            binary_class: None,
+            binary_stripped: None,
+            linkage_kind: None,
+            detected_go: None,
+            confidence: None,
+            binary_packed: None,
+            npm_role: None,
+            raw_version: None,
+            parent_purl: None,
+            co_owned_by: None,
+            shade_relocation: None,
+            external_references: Vec::new(),
+            extra_annotations: Default::default(),
+            binary_role: None,
+        };
+        serde_json::to_value(&c).unwrap()
+    }
+
+    fn with(field: &str, value: serde_json::Value) -> serde_json::Value {
+        let mut v = base();
+        v[field] = value;
+        v
+    }
+
+    fn round_trip(v: &serde_json::Value) -> serde_json::Value {
+        let c: ResolvedComponent = serde_json::from_value(v.clone()).unwrap();
+        serde_json::to_value(&c).unwrap()
+    }
+
+    /// The fields whose values are closed, with their catalog keys. Each
+    /// batch adds its fields once they are typed (tasks T006–T013).
+    const REFUSED: &[(&str, &str)] = &[];
+
+    #[test]
+    fn s1954_known_values_round_trip_unchanged() {
+        let mut v = base();
+        for (field, text) in [
+            ("evidence_kind", "rpm-file"),
+            ("sbom_tier", "deployed"),
+            ("binary_class", "elf"),
+            ("linkage_kind", "dynamic"),
+            ("binary_packed", "none"),
+            ("confidence", "high"),
+            ("buildinfo_status", "missing"),
+        ] {
+            v[field] = serde_json::json!(text);
+        }
+        v["extra_annotations"] = serde_json::json!({"waybill:source-mechanism": "pkg-config"});
+        let back = round_trip(&v);
+        for field in ["evidence_kind", "sbom_tier", "binary_class", "linkage_kind", "binary_packed", "confidence", "buildinfo_status", "extra_annotations"] {
+            assert_eq!(back[field], v[field], "{field}");
+        }
+    }
+
+    #[test]
+    fn s1954_an_unknown_value_is_refused_naming_its_key() {
+        for (field, key) in REFUSED {
+            let err = serde_json::from_value::<ResolvedComponent>(with(field, serde_json::json!("waybill-fixture-unknown")))
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains(key) && err.contains("waybill-fixture-unknown"), "{field}: {err}");
+        }
+    }
+
+    /// FR-011: a key waybill does not define passes through, with its value.
+    #[test]
+    fn s1954_a_custom_annotation_key_is_kept() {
+        let v = with("extra_annotations", serde_json::json!({"acme_corp_owner": "Bill"}));
+        assert_eq!(round_trip(&v)["extra_annotations"], serde_json::json!({"acme_corp_owner": "Bill"}));
+    }
+}

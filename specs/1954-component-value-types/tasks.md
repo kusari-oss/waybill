@@ -58,7 +58,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run -p waybill-common -E 'test(/vocab/)'`. One refusal case per value, one round trip, and the custom-key case.
 
-- [ ] T005 [US1] Write the component-boundary tests in `waybill-common/src/types/vocab.rs` (they fail until T013):
+- [x] T005 [US1] Write the component-boundary tests (they fail until T013). *(Done in `waybill-common/src/resolution.rs`'s `s1954_boundary_tests`, where a component is built. Components are built from JSON, so the cases compile before and after typing. The refusal table `REFUSED` starts empty, and each batch adds its fields, so the full suite stays green between batches. T013 adds the annotation cases and checks the table holds all seven.)*
   - **refusals:** for each of the seven fields, a serialised `ResolvedComponent` holding an unknown value is refused. The error names the field's key and the value. An eighth case puts an unknown `waybill:source-mechanism` value in `extra_annotations`; a ninth puts a non-string value there.
   - **round trip:** a component with known values in all eight round-trips to identical text.
   - **custom key:** a component whose `extra_annotations` holds `"acme_corp_owner": "Bill"` deserialises, and serialises back unchanged (FR-011).
