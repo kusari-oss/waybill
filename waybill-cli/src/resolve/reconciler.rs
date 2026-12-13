@@ -134,12 +134,10 @@ pub fn reconcile_design_source_tiers(
             continue; // standalone design-tier — no source match; leave as-is.
         };
         // Extract the design-tier's manifest path once — used for accumulator entries.
-        // Milestone 199: check both plural (post-m199 shape) and singular
-        // (legacy) forms; treat scalar OR array values equivalently.
+        // Milestone 199: scalar OR array values are treated equivalently.
         let design_manifest = design
             .extra_annotations
             .get("waybill:source-manifests")
-            .or_else(|| design.extra_annotations.get("waybill:source-manifest"))
             .and_then(|v| match v {
                 serde_json::Value::String(s) => Some(s.clone()),
                 serde_json::Value::Array(a) => a
@@ -220,13 +218,6 @@ pub fn reconcile_design_source_tiers(
                 .extra_annotations
                 .insert("waybill:declared-as".to_string(), serde_json::json!(sorted));
         }
-        // Strip m191 singular scalars — supersede-by-pluralization.
-        components[src_idx]
-            .extra_annotations
-            .remove("waybill:requirement-range");
-        components[src_idx]
-            .extra_annotations
-            .remove("waybill:source-manifest");
         // Also clear the ResolvedComponent's requirement_ranges field
         // to avoid double-emission by the CDX/SPDX emitters (which read
         // the struct field). The extra_annotations bag is the m199
@@ -364,7 +355,6 @@ fn source_manifest_dir(c: &ResolvedComponent) -> Option<PathBuf> {
         })
     };
     let raw = extract("waybill:source-manifests")
-        .or_else(|| extract("waybill:source-manifest"))
         .or_else(|| {
             // Fallback: pick first source-file-path.
             c.evidence.source_file_paths.first().cloned()
@@ -399,8 +389,8 @@ mod tests {
         let mut extra = BTreeMap::new();
         if let Some(m) = manifest {
             extra.insert(
-                "waybill:source-manifest".to_string(),
-                serde_json::Value::String(m.to_string()),
+                "waybill:source-manifests".to_string(),
+                serde_json::json!([m]),
             );
         }
         ResolvedComponent {
@@ -536,19 +526,6 @@ mod tests {
             manifests,
             &serde_json::json!(["package.json"]),
             "source-manifests must be 1-element array in single-manifest case"
-        );
-        // Singular scalars MUST NOT appear on m199 reconciler survivors.
-        assert!(
-            !out[0]
-                .extra_annotations
-                .contains_key("waybill:requirement-range"),
-            "m191 singular scalar must be stripped from reconciler survivor"
-        );
-        assert!(
-            !out[0]
-                .extra_annotations
-                .contains_key("waybill:source-manifest"),
-            "m191 singular scalar must be stripped from reconciler survivor"
         );
     }
 

@@ -324,6 +324,53 @@ fn push_unique(out: &mut Vec<String>, item: String) {
     }
 }
 
+/// Spec 1955: a `waybill:` key a catalog row lists.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogKey {
+    /// The key; for a prefix row, the text before the `*`.
+    pub key: String,
+    /// The row covers every key starting with `key` (C23's
+    /// `waybill:trace-integrity-*`).
+    pub prefix: bool,
+    /// The row's id.
+    pub row: String,
+    /// The row's scope.
+    pub scope: Option<Scope>,
+}
+
+impl CatalogKey {
+    /// Whether this entry covers `key`.
+    pub fn covers(&self, key: &str) -> bool {
+        if self.prefix {
+            key.len() > self.key.len() && key.starts_with(&self.key)
+        } else {
+            key == self.key
+        }
+    }
+}
+
+/// Spec 1955: every `waybill:` key the catalog lists. A row's keys are the
+/// backticked `waybill:` tokens in its label, the second cell; a trailing `*`
+/// makes the token a prefix. The CycloneDX cell does not name the key on every
+/// row, so [`extract_cdx_property_names_from_catalog_row`] is not the key list.
+pub fn catalog_keys(raw: &str) -> Vec<CatalogKey> {
+    let token = regex::Regex::new(r"`(waybill:[a-z0-9-]+)(\*?)").expect("compile catalog-key regex");
+    parse_mapping_doc_str(raw)
+        .iter()
+        .flat_map(|row| {
+            token
+                .captures_iter(&row.label)
+                .map(|c| CatalogKey {
+                    key: c[1].to_string(),
+                    prefix: !c[2].is_empty(),
+                    row: row.id.clone(),
+                    scope: row.scope,
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 /// Spec 1954: the values a catalog row's `**Values:**` clause lists, in
 /// order, or `None` when the row has no such clause. The clause is the
 /// backticked values after `**Values:**`, up to the clause's full stop; it may

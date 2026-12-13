@@ -70,18 +70,26 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   Run the same suites. Full suite. Commit.
 
   *Done at implementation:* no document-scope row was needed. The four trace counters are C23's (`waybill:trace-integrity-*`), and `waybill:enrichment-patch[N]` is not a three-format key (research, "R7 revised"): it goes on the outside-component list in T008/T009.
-- [ ] T008 [US1] Write the source scan in a new `waybill-cli/src/scan_fs/annotation_key_audit.rs`, declared `#[cfg(test)]` at the end of `scan_fs/mod.rs` (spec 1954's lesson). The test `s1955_every_waybill_literal_is_listed_or_catalogued`:
+- [X] T008 [US1] Write the source scan in a new `waybill-cli/src/scan_fs/annotation_key_audit.rs`, declared `#[cfg(test)]` at the end of `scan_fs/mod.rs` (spec 1954's lesson). The test `s1955_every_waybill_literal_is_listed_or_catalogued`:
   - reads the production part of each file under `src`, excluding `parity/extractors`;
   - checks each `"waybill:[a-z0-9-]+"` literal against `key_kind` or a catalogued document- or relationship-scope key;
   - fails naming the key and the file;
   - exempts a short named allowlist of `not-a-key` literals from `keys.tsv`, each with a reason (U2).
 
   Its control parses a synthetic source: it finds an unknown literal, ignores comments and test modules, and fails on an allowlisted literal that is no longer present. Dead reads are removed or recorded as T001 marked them.
-- [ ] T009 [US1] Write the document check in the same file, as research R6 describes. The test `s1955_every_emitted_key_is_catalogued_at_its_scope` reads the documents waybill wrote under `waybill-cli/tests/fixtures`. Input documents are excluded by a named directory list with reasons, and the test reports how many it read and skipped (U1). Relationship-scope keys are accepted where their row places them (U4). It checks that each `waybill:` key a document carries is:
+- [X] T009 [US1] Write the document check in the same file, as research R6 describes. The test `s1955_every_emitted_key_is_catalogued_at_its_scope` reads the documents waybill wrote under `waybill-cli/tests/fixtures`. Input documents are excluded by a named directory list with reasons, and the test reports how many it read and skipped (U1). Relationship-scope keys are accepted where their row places them (U4). It checks that each `waybill:` key a document carries is:
   - catalogued, at its scope for CycloneDX and SPDX 2.3;
   - not `Internal`.
 
   Its control is a synthetic document with an uncatalogued key, a key at the wrong scope and an internal key; it fails, naming all three. Full suite. Commit.
+
+  *Done at implementation (T008, T009):*
+  - **No not-a-key allowlist:** T001 found no literal of that class. The keys outside the component map (`enrichment-patch[N]`, `vex-binding-status`, `vex-propagation-refusals`, `vex-subcomponent`) are a named list instead, with the place each may sit; `s1955_each_outside_key_is_written_and_documented` fails when production stops writing one or its named document stops mentioning it.
+  - **Dead reads removed:** the reconciler no longer reads or strips the singular `waybill:source-manifest` and `waybill:requirement-range`; its test helpers write the plural.
+  - **No exclusion list:** SBOM shape selects 1,165 documents and leaves out 252 other JSON files; none of the 1,165 carries a key waybill does not write. The test asserts it read over a thousand documents and a hundred thousand keys.
+  - **Scope in all three formats:** SPDX 3 scope is decided as the parity extractors decide it (an annotation on the `SpdxDocument` is the document's), so it is checked too, not only catalogued.
+  - **Found by the first run:** SPDX envelopes also carry `compositions`, `evidence.identity` and `evidence.occurrences`; they are not `waybill:` keys and are skipped, as research R1 noted.
+  - **Spec 1954's guard** now lists its test-only modules by name: it read this audit's controls as production writes of `waybill:source-mechanism`.
 
 **Checkpoint:** the catalog is complete, and both audits hold it so.
 

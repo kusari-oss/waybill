@@ -4168,3 +4168,8 @@ mod s1530_exact_purl_depends_tests {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod source_mechanism_guard;
+
+// Spec 1955: every `waybill:` key is listed or catalogued, where it sits.
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod annotation_key_audit;
