@@ -191,7 +191,6 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
 #[cfg(test)]
 pub(crate) trait Declared: Sync {
     fn id(&self) -> &'static str;
-    #[allow(dead_code, reason = "spec 1723 T024's key audit is the caller")]
     fn keys(&self) -> &'static [&'static str];
 }
 
@@ -597,6 +596,29 @@ mod tests {
         listed.sort();
         assert_eq!(declared, listed, "left: declared in the source, right: listed");
         assert!(declared.len() >= 7, "the search found {} declarations", declared.len());
+    }
+
+    /// FR-006 (spec 1723 US4): every key a declared document fact can
+    /// write has a catalog row of document scope, whatever tree would emit
+    /// it.
+    #[test]
+    fn s1723_every_declared_document_key_has_a_document_catalog_row() {
+        use waybill::parity::catalog::{parse_mapping_doc, Scope};
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("docs/reference/sbom-format-mapping.md");
+        let rows = parse_mapping_doc(&path);
+        let mut audited = 0;
+        let mut missing = Vec::new();
+        for fact in DECLARED_DOCUMENT_FACTS {
+            for key in fact.keys() {
+                audited += 1;
+                let catalogued = rows.iter().any(|r| r.label.contains(&format!("`{key}`")) && r.scope == Some(Scope::Document));
+                if !catalogued {
+                    missing.push(format!("{}: {key}", fact.id()));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "declared document keys with no catalog row of document scope: {missing:?}");
+        assert!(audited >= 20, "the audit saw {audited} keys");
     }
 
     /// The search's control: a declaration outside a test module is found,

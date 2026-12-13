@@ -166,7 +166,7 @@ Each move, in order:
 **Goal:** a declared document fact's key without a catalog row of document scope fails a test, with no scan.
 **Independent test:** the audit passes on the branch's declarations and fails on each mutation in T027.
 
-- [ ] T024 [US4] The audit, a unit test in `waybill-cli/src/scan_fs/catalog/facts.rs`. Every key of every fact in `DECLARED_DOCUMENT_FACTS` has a catalog row (`parity::catalog::parse_mapping_doc`) whose label is that key and whose scope is `document`. On failure it names the fact and the key. Run it: it passes for the 19 facts. If a key fails, the catalog is fixed (it describes what is emitted today), not the key.
+- [x] T024 [US4] The audit, a unit test in `waybill-cli/src/scan_fs/catalog/facts.rs`. Every key of every fact in `DECLARED_DOCUMENT_FACTS` has a catalog row (`parity::catalog::parse_mapping_doc`) whose label is that key and whose scope is `document`. On failure it names the fact and the key. Run it: it passes for the 19 facts. If a key fails, the catalog is fixed (it describes what is emitted today), not the key.
 
 ## Phase 7: Polish and cross-cutting
 

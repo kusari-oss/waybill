@@ -8,7 +8,7 @@ Each is marked held or failed when its run happens.
 | P2 | The archives INFO line and `summaries_not_merged` (8 in `archive-members`) are unchanged; no log line changes | T020 | **held**: `archive-members` (INFO line, `summaries_not_merged`=8), spec 1722's suite and `tests/archives.rs` pass unchanged |
 | P3 | Field counts after: ScanDiagnostics 6, DbScanResult 18, ScanResult 19, ComponentPassState 14, EntryPassState 13, PreJoinState 50, CommandState 39, ScanArtifacts 65, CycloneDxBuilder 50, MetadataExtras 51; 64 moved-fact fields removed | T025 | |
 | P4 | Catalog scope counts: from `scope.tsv` (T021), predicted there before the column is written | T023 | **held**: every row parses with its `scope.tsv` scope, the registry agrees, and the behaviour probe reads 250 of the 252 single-key rows only at their scope (C185 and C263 are native fields in CycloneDX: `pedigree.patches`, the licence `url`). Predicted from `scope.tsv` (T021): 188 component, 91 document, 4 relationship; sources 251 `cdx_anno!` arguments (C194's through the `_raw` extractor its projection wraps; C208's call spans lines), 28 by section, 4 read (C23, C185, C263, H1) |
-| P5 | The key audit passes for all 19 facts with no catalog change: every key the twelve facts write has a document-scope row (R1); spec 1722's keys are to be checked | T024 | |
+| P5 | The key audit passes for all 19 facts with no catalog change: every key the twelve facts write has a document-scope row (R1); spec 1722's keys are to be checked | T024 | **held**: all 22 keys of the 19 facts have a document-scope row; no catalog change |
 
 ## Test changes, named before the code changes
 
