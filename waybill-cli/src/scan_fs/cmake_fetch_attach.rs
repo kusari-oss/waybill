@@ -164,6 +164,28 @@ mod tests {
         c
     }
 
+    /// Spec 1954: the mechanisms that mark a CMake declaration. It was a prefix
+    /// check (`cmake-fetchcontent*`), so the plain `cmake-fetchcontent` a
+    /// build tree records (spec 1653) counted; the variant list keeps it.
+    #[test]
+    fn s1954_the_cmake_declarations_are_these_six() {
+        use waybill_common::types::vocab::SourceMechanism;
+        let declared = [
+            SourceMechanism::CmakeFetchcontent,
+            SourceMechanism::CmakeFetchcontentGit,
+            SourceMechanism::CmakeFetchcontentUrl,
+            SourceMechanism::CmakeExternalproject,
+            SourceMechanism::CmakeFindPackage,
+            SourceMechanism::CmakePkgCheckModules,
+        ];
+        for &m in SourceMechanism::ALL {
+            let mut c = mk_component("pkg:generic/waybill-fixture-decl@1.0");
+            waybill_common::types::vocab::set_source_mechanism(&mut c.extra_annotations, m);
+            assert_eq!(is_cmake_declaration(&c), declared.contains(&m), "{m}");
+        }
+        assert!(!is_cmake_declaration(&mk_component("pkg:generic/waybill-fixture-none@1.0")));
+    }
+
     #[test]
     fn a_submodule_owns_the_fetches_in_its_tree_and_the_rest_are_root_anchors() {
         let sub = "pkg:github/waybill-fixture/x@abc";

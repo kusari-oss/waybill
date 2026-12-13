@@ -1,0 +1,69 @@
+subset: kind(bin) | kind(lib) | binary(/^(binary_source_binding_cmake|cargo_workspace_root_lifecycle_m200|cdx_regression|closure_tier_filter|cmake_build_tree|cmake_compile_edges|cmake_conditional_scope|cmake_declared_datasets|cmake_fetch_wrappers|cmake_find_package_dedup_integration|cmake_find_package_kamailio_shape_integration|cmake_nested_fetches|cmake_project_components|cmake_unresolved_github_fetch|cmake_walker_depth_cross_depth_version|cmake_walker_depth_deep_emission|cmake_walker_depth_exclude_path|cmake_walker_depth_symlink_cycle|cmake_walker_depth_third_party_opt_in|installed_lib_cmake_reader_inert|installed_lib_embedded_paths|installed_lib_image|installed_lib_targets|installed_lib_us1|installed_lib_us2|installed_lib_us3|installed_test_scope|library_identity|listed_binary_ownership|llvm_runtime_ownership|mapping_doc_bidirectional|sbom_edit_chain|sbom_edit_filter|sbom_edit_parity|sbom_edit_redact|sbom_edit_retier|scan_bazel|scan_cmake|scan_cmake_findpackage_negative|scan_cmake_tree_finds|scan_cmake_vendored|scan_therock_last_orphans|spdx3_regression|spdx_regression|tier_filter_flag)$/)
+(f1) FromStr accepts any unknown text as the first value: killed; Summary [  52.645s] 7428 tests run: 7422 passed, 6 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1954_an_unknown_source_mechanism_is_refused
+      waybill-common resolution::s1954_boundary_tests::s1954_an_unknown_value_is_refused_naming_its_key
+      waybill-common types::vocab::tests::s1954_an_unknown_value_is_refused_naming_its_key
+      waybill-common types::vocab::tests::s1954_the_mechanism_accessors
+      waybill::bin/waybill generate::lifecycle_phases::tests::tier_to_phase_returns_none_for_unknown
+      waybill::bin/waybill generate::lifecycle_phases::tests::tier_to_spdx3_sbomtype_iri_returns_none_for_unknown_tier
+(f2) one value's text changed (C16 `high`): killed; Summary [  51.980s] 7428 tests run: 7426 passed, 2 failed, 8 skipped
+      waybill parity::catalog::tests::s1954_each_vocabulary_equals_its_catalog_row
+      waybill-common resolution::s1954_boundary_tests::s1954_known_values_round_trip_unchanged
+(m1) extra_annotations deserialised without the check: killed; Summary [  52.328s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1954_an_unknown_source_mechanism_is_refused
+(m2) a non-string mechanism passes: killed; Summary [  51.397s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1954_an_unknown_source_mechanism_is_refused
+(m3) a custom key is refused: killed; Summary [  51.183s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1954_a_custom_annotation_key_is_kept
+(c1) is_binary: cargo-auditable moved to non-binary: killed; Summary [  50.810s] 7428 tests run: 7426 passed, 2 failed, 8 skipped
+      waybill-common types::vocab::tests::s1954_the_binary_evidence_kinds
+      waybill::bin/waybill scan_fs::binary::binary_evidence_kind_drift::s1648_each_kind_has_its_decided_technique
+(c2) is_archive_file: ipk-file moved to installed: killed; Summary [  50.616s] 7428 tests run: 7426 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::tests::t032_dispatcher_dedup_installed_db_wins_over_archive_file
+      waybill::bin/waybill scan_fs::package_db::tests::t032b_dedup_partition_catches_every_installed_db_reader_evidence_kind
+(c3) binary_kind_technique: dynamic-linkage given manifest analysis: killed; Summary [  52.350s] 7428 tests run: 7426 passed, 2 failed, 8 skipped
+      waybill::bin/waybill resolve::deduplicator::tests::s1648_a_record_absorbs_the_newly_binary_kinds
+      waybill::bin/waybill scan_fs::binary::binary_evidence_kind_drift::s1648_each_kind_has_its_decided_technique
+(c4) cdx_phase: deployed gives post-build: killed; Summary [  51.814s] 7428 tests run: 7397 passed, 31 failed, 8 skipped
+      waybill-common types::vocab::tests::s1954_each_tier_keeps_its_phases
+      waybill::bin/waybill generate::cyclonedx::metadata::tests::metadata_aggregates_lifecycles_from_component_tiers
+      waybill::bin/waybill generate::lifecycle_phases::tests::tier_to_phase_maps_known_tiers
+      waybill::bin/waybill generate::spdx::document::tests::build_scope_comment_emits_artifact_mode_with_phases
+      waybill::cdx_regression cdx_regression_apk
+      waybill::cdx_regression cdx_regression_deb
+      waybill::cdx_regression cdx_regression_npm
+      waybill::cdx_regression cdx_regression_pip
+      waybill::listed_binary_ownership s1714_listed_by_record_tree
+      waybill::listed_binary_ownership s1714_listed_twice_tree
+      waybill::listed_binary_ownership s1714_no_inputs_tree_is_unchanged
+      waybill::listed_binary_ownership s1714_pc_link_names_tree
+      waybill::listed_binary_ownership s1714_vendored_tree
+      waybill::llvm_runtime_ownership s1710_config_versionless_tree
+      waybill::llvm_runtime_ownership s1710_config_with_version_tree
+(c5) spdx3_sbom_type: build gives none: killed; Summary [  51.992s] 7428 tests run: 7425 passed, 3 failed, 8 skipped
+      waybill-common types::vocab::tests::s1954_each_tier_keeps_its_phases
+      waybill::bin/waybill generate::lifecycle_phases::tests::aggregate_spdx3_sbom_types_without_override_aggregates_lex_sorted
+      waybill::bin/waybill generate::lifecycle_phases::tests::tier_to_spdx3_sbomtype_iri_returns_correct_iri_for_each_tier
+(c6) sbom edit's text form loses its runtime arm: killed; Summary [  51.263s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill::bin/waybill generate::lifecycle_phases::tests::tier_to_spdx3_sbomtype_iri_returns_correct_iri_for_each_tier
+(t1) --tier=source-and-binary also keeps analyzed: killed; Summary [  51.519s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill::bin/waybill cli::scan_cmd::tests::apply_tier_filter_source_and_binary_keeps_source_only
+(k1) a value added to a type alone: killed; Summary [  51.713s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill parity::catalog::tests::s1954_each_vocabulary_equals_its_catalog_row
+(k2) a value removed from a row alone (C15 `none`): killed; Summary [  52.096s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill parity::catalog::tests::s1954_each_vocabulary_equals_its_catalog_row
+(g1) a reader writes the key raw: killed; Summary [  51.903s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::source_mechanism_guard::s1954_production_writes_the_mechanism_only_through_its_setter
+(s1) compile candidates: externalproject ranked with fetchcontent: killed; Summary [  51.835s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::cmake::tests::compile_candidates_follow_the_rule_kind
+(s2) survived the subset; running the whole workspace
+(s2) fetch attach: plain cmake-fetchcontent not a declaration: SURVIVED; Summary [ 217.126s] 11205 tests run: 11205 passed, 62 skipped
+(s3) CMake fetches: externalproject not a fetch: killed; Summary [  52.339s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill::cmake_fetch_wrappers w23_a_wrapped_fallback_merges_into_the_submodule
+(s4) test scope: a package config is not an installed library: killed; Summary [  50.911s] 7428 tests run: 7426 passed, 2 failed, 8 skipped
+      waybill::llvm_runtime_ownership s1710_test_package_versionless_tree
+      waybill::llvm_runtime_ownership s1710_us1_a_versionless_test_package_and_its_files_are_test_scoped
+(s5) library identity: the record mechanism no longer filtered: killed; Summary [  51.990s] 7428 tests run: 7427 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::library_identity::tests::s1645_what_is_not_a_finding
+restored tree: Summary [  52.544s] 7428 tests run: 7428 passed, 8 skipped (failed 0)
+19 of 20 mutations killed
