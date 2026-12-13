@@ -82,7 +82,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 **Goal:** the six facts reach the emitters through the set, and their per-fact fields are gone.
 **Independent test:** the full suite and every baseline are byte-identical, and the fields are gone (`fields.md`).
 
-- [ ] T006 [US1] Carry an empty set end to end, with no fact in it yet:
+- [x] T006 [US1] Carry an empty set end to end, with no fact in it yet:
   - `DbScanResult.document_facts` (`waybill-cli/src/scan_fs/package_db/mod.rs`);
   - `ScanResult.document_facts` (`waybill-cli/src/scan_fs/mod.rs`), and `archive::merge` calling `merge_member` and adding its count to `not_merged`;
   - `PreJoinState.document_facts` (`waybill-cli/src/cli/pre_join_passes.rs`), taken back in `execute`;

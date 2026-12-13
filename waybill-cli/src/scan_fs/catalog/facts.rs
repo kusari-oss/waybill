@@ -194,6 +194,11 @@ pub(crate) struct DocumentFacts {
     entries: BTreeMap<&'static str, Entry>,
 }
 
+/// An empty set, for a borrower with nothing to carry (`sbom generate`, the
+/// emitters' test helpers).
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+pub(crate) static NO_DOCUMENT_FACTS: DocumentFacts = DocumentFacts { entries: BTreeMap::new() };
+
 impl std::fmt::Debug for DocumentFacts {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_set().entries(self.entries.keys()).finish()

@@ -4193,6 +4193,7 @@ pub async fn execute(
         archives: archive_findings,
         nix_closure: closure_read,
         nix_closure_status,
+        document_facts,
     } = scan_result;
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
@@ -4404,6 +4405,7 @@ pub async fn execute(
         closure_system,
         hackage: super::pre_join_passes::HackageConfig { lookup_disabled: args.no_hackage_lookup },
         nix_closure_status,
+        document_facts,
         enrichment_degraded: None,
         m776_skips: crate::enrich::depsdev_source::LinkMappingSkips::default(),
         graph_added: 0,
@@ -4460,6 +4462,7 @@ pub async fn execute(
         closure_package_set_available,
         closure_ecosystem_identity,
         closure_contents,
+        document_facts,
         ..
     } = state;
     cataloger_failures.extend(recorded);
@@ -4873,6 +4876,7 @@ pub async fn execute(
     let cpe_coverage_json = cpe_coverage.wire();
 
     let artifacts = ScanArtifacts {
+        document_facts: &document_facts,
         nix_eval_tier: nix_eval_tier_json.as_deref(),
         nix_eval_system,
         nix_eval_degraded,

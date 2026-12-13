@@ -166,6 +166,9 @@ pub(crate) struct PreJoinState {
     /// What the dispatcher decided for the closure read (spec 1721), read
     /// through `PassState::status` by the pass that declares it.
     pub(crate) nix_closure_status: Option<CatalogerStatus>,
+    /// Spec 1722: the scan's document facts, carried through the list and
+    /// taken back for the emitters.
+    pub(crate) document_facts: scan_fs::catalog::facts::DocumentFacts,
     // Written by the passes.
     pub(crate) enrichment_degraded: Option<String>,
     pub(crate) m776_skips: LinkMappingSkips,
@@ -1865,6 +1868,7 @@ mod tests {
             closure_ecosystem_identity: None,
             closure_contents: None,
             nix_closure_status: None,
+            document_facts: Default::default(),
         }
     }
 

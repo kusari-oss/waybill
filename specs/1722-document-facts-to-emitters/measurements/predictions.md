@@ -6,7 +6,7 @@ Each prediction is marked **held** or **failed** at its run.
 
 | # | Prediction | Checked at | Result |
 |---|---|---|---|
-| P1 | After T006 (the empty set carried end to end), no document, log line or baseline changes | T006 | |
+| P1 | After T006 (the empty set carried end to end), no document, log line or baseline changes | T006 | **held**: the whole suite passed, 11,155 tests |
 | P2 | After each move (T008–T013), no document, log line or baseline changes, `tests/document_facts.rs`' three cases included | T008–T013 | |
 | P3 | `archive-members`: the archives INFO line unchanged, `summaries_not_merged=4` | T015 | |
 | P4 | After the anchors move (T017), no document changes, `anchors-with-supplement` included | T017 | |

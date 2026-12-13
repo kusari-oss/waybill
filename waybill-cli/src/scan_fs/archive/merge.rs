@@ -211,12 +211,15 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         // `Ran` and says nothing; the parent's stands, and it is not counted
         // as a value not merged (spec 1721).
         nix_closure_status: _,
+        document_facts,
     } = child;
     let mut not_merged = 0usize;
     // Spec 1701: a member's scan does not read the closure
     // (`ScanRequest::for_member`), so this is always `None`; were it not, it
     // would be counted, not merged: the parent's is the scan's.
     parent_only("nix_closure", nix_closure.map(|_| ()), &mut not_merged);
+    // Spec 1722: each document fact by its declared rule.
+    not_merged += parent.document_facts.merge_member(document_facts);
 
     // Append, paths rewritten.
     for c in &mut components {

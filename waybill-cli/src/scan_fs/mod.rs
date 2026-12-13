@@ -272,6 +272,9 @@ pub struct ScanResult {
     /// Spec 1721: what the dispatcher decided for the closure read, for the
     /// pass that declares it as an input (`pass:closure-compilers`).
     pub nix_closure_status: Option<catalog::inputs::CatalogerStatus>,
+    /// Spec 1722: the document facts, in place of a field per fact. The
+    /// archive merge combines a member's by each fact's declared rule.
+    pub document_facts: catalog::facts::DocumentFacts,
 }
 
 // Issue #910's `DEPENDS_SCOPE_ANNOTATION` constant moved to
@@ -699,6 +702,8 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         Vec::new();
     // Spec 1692: catalogers whose results are not in the document.
     let mut cataloger_failures: Vec<catalog::failures::CatalogFailure> = Vec::new();
+    // Spec 1722: empty when the package readers did not run.
+    let mut document_facts = catalog::facts::DocumentFacts::default();
     // Spec 1717: what became of each cataloger, for the component passes.
     // Empty when nothing was dispatched (`--no-package-db`). Kept to this
     // call: an opened archive member's scan runs its own passes on its own.
@@ -813,6 +818,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         scan_target_coord = scan_result.scan_target_coord.clone();
         divergence_records = scan_result.diagnostics.divergence_records.clone();
         cataloger_failures = scan_result.cataloger_failures.clone();
+        document_facts = std::mem::take(&mut scan_result.document_facts);
         cataloger_statuses = std::mem::take(&mut scan_result.cataloger_statuses);
         // Milestone 664 US2 T047: capture the pilot-collected BUILD
         // file list before `scan_result.entries` is moved. Threaded to
@@ -1775,6 +1781,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         archives,
         nix_closure,
         nix_closure_status,
+        document_facts,
     })
 }
 

@@ -66,6 +66,8 @@ impl Default for CycloneDxConfig {
 /// Builder that assembles a complete CycloneDX BOM document (1.6 or 1.7).
 pub struct CycloneDxBuilder {
     config: CycloneDxConfig,
+    /// Spec 1722: the scan's document facts (a clone shares their values).
+    document_facts: crate::scan_fs::catalog::facts::DocumentFacts,
     /// Feature 005 SC-009 — names of `/etc/os-release` fields that were
     /// missing during the scan. Populated by the caller via
     /// `set_os_release_missing_fields`; emitted into the SBOM's
@@ -298,6 +300,7 @@ impl CycloneDxBuilder {
     pub fn new(config: CycloneDxConfig) -> Self {
         Self {
             config,
+            document_facts: Default::default(),
             os_release_missing_fields: Vec::new(),
             go_transitive_coverage: None,
             go_transitive_fallback_count: None,
@@ -756,6 +759,12 @@ impl CycloneDxBuilder {
         self
     }
 
+    /// Spec 1722: the scan's document facts, whose rows the metadata writes.
+    pub(crate) fn with_document_facts(mut self, facts: crate::scan_fs::catalog::facts::DocumentFacts) -> Self {
+        self.document_facts = facts;
+        self
+    }
+
     /// Milestone 868 (#887) — document-scope Pants resolve-ownership counts.
     /// `None` iff no Pex lockfile was discovered (annotation absent).
     pub fn with_pants_resolve_summary(
@@ -1051,6 +1060,7 @@ impl CycloneDxBuilder {
                 go_transitive_fallback_count: self.go_transitive_fallback_count,
                 unresolved_declared_dep_count: self.unresolved_declared_dep_count,
                 pants_resolve_summary: self.pants_resolve_summary.as_ref(),
+                document_facts: Some(&self.document_facts),
                 haskell_parse_summary: self.haskell_parse_summary.as_ref(),
                 go_cache_warming: self.go_cache_warming.as_ref(),
                 go_toolchains_detected: self.go_toolchains_detected.as_deref(),

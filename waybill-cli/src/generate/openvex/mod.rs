@@ -632,6 +632,7 @@ pub(crate) mod tests {
         integ: &'a TraceIntegrity,
     ) -> ScanArtifacts<'a> {
         ScanArtifacts {
+            document_facts: &crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS,
             target_name: "demo",
             nixpkgs_security_summary: None,
             components: comps,

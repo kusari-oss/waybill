@@ -62,6 +62,9 @@ pub struct ScanArtifacts<'a> {
     pub target_name: &'a str,
     pub components: &'a [ResolvedComponent],
     pub relationships: &'a [Relationship],
+    /// Spec 1722: the scan's document facts. Each emitter writes a fact's
+    /// rows where they belong (`DocumentFacts::rows`).
+    pub document_facts: &'a crate::scan_fs::catalog::facts::DocumentFacts,
     pub integrity: &'a TraceIntegrity,
     /// Spec 1677 — `ScanResult::inventory_evidence`; read through
     /// [`ScanArtifacts::coverage`] and the CycloneDX builder.

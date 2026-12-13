@@ -41,6 +41,8 @@ pub struct MetadataSubject<'a> {
 #[derive(Default)]
 pub struct MetadataExtras<'a> {
     pub components: &'a [ResolvedComponent],
+    /// Spec 1722: the scan's document facts; `None` reads as an empty set.
+    pub document_facts: Option<&'a crate::scan_fs::catalog::facts::DocumentFacts>,
     /// #1170: see `ScanArtifacts::scan_target_kind`. Drives the root
     /// selector's explicit-target rung.
     pub scan_target_kind: crate::generate::root_selector::ScanTargetKind,
@@ -289,6 +291,7 @@ pub fn build_metadata(
     } = subject;
     let MetadataExtras {
         components,
+        document_facts: _document_facts, // spec 1722: read from T008 on
         scan_roots,
         nixpkgs_security_summary,
         nix_closure_summary,

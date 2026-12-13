@@ -360,6 +360,9 @@ pub struct DbScanResult {
     /// Spec 1690: facts no consumer took, as (cataloger, fact, serialised
     /// value). Empty for every built-in cataloger.
     pub catalog_facts: Vec<(&'static str, &'static str, serde_json::Value)>,
+    /// Spec 1722: the document facts, carried to the emitters in place of a
+    /// field per fact.
+    pub document_facts: crate::scan_fs::catalog::facts::DocumentFacts,
     /// Spec 1692: catalogers whose results are not in the document.
     pub cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     /// Spec 1717: what became of each cataloger, for the passes after the
@@ -2309,11 +2312,14 @@ fn read_all_with(
     diagnostics.cmake_find_coverage = (finds.read > 0).then_some(finds);
     diagnostics.cmake_links = std::mem::take(&mut cmake_fetches.links);
     diagnostics.cmake_compile_edges = std::mem::take(&mut cmake_fetches.compile_edges);
+    // Spec 1722: the document facts, filled by the moves that follow.
+    let document_facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
     Ok(DbScanResult {
         entries: out,
         catalog_components: catalog_rest.components,
         catalog_relationships: catalog_rest.relationships,
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
+        document_facts,
         cataloger_failures,
         cataloger_statuses,
         claimed_paths: claimed,
