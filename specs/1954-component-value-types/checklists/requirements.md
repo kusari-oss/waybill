@@ -32,9 +32,9 @@
 ## Notes
 
 - **Code names:** as in specs 1689–1723, the spec names the structures it changes: the two component forms, the builder's checks, the catalog rows. Its users are maintainers and plugin authors, and its requirements are only testable in those terms.
-- **Two questions are left for clarify, with defaults written in.** No `[NEEDS CLARIFICATION]` markers are used.
-  - FR-008: refuse an unknown value, or accept it under a namespaced form.
-  - Assumptions: whether the five other string fields (`confidence`, `buildinfo_status`, `source_type`, `npm_role`, `co_owned_by`) join the scope.
+- **Clarified 2026-12-13:**
+  - an unknown value is refused, but custom annotation keys are not (FR-008, FR-011);
+  - `confidence` and `buildinfo_status` join, making eight values; `source_type`, `npm_role` and `co_owned_by` stay out.
 - **Corrections to the input, from measurement:**
   - five values are checked in debug builds, not one;
   - C4's value list is stale (5 values the builder rejects, most of the 39 it accepts missing);
