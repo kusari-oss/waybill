@@ -22,8 +22,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Write `specs/1954-component-value-types/measurements/inventory.md`. Record the grep counts before the change (research R1: lines that are neither `field: None` nor the declaration, for each of the seven fields, and lines naming `waybill:source-mechanism`). Label them approximate. Also record the readers of tier text outside the component: `sbom edit` (`waybill-cli/src/edit/mod.rs`) and `tier_matches` (`waybill-cli/src/cli/scan_cmd.rs`).
-- [ ] T002 Write `specs/1954-component-value-types/measurements/predictions.md` before any code change:
+- [x] T001 Write `specs/1954-component-value-types/measurements/inventory.md`. Record the grep counts before the change (research R1: lines that are neither `field: None` nor the declaration, for each of the seven fields, and lines naming `waybill:source-mechanism`). Label them approximate. Also record the readers of tier text outside the component: `sbom edit` (`waybill-cli/src/edit/mod.rs`) and `tier_matches` (`waybill-cli/src/cli/scan_cmd.rs`).
+- [x] T002 Write `specs/1954-component-value-types/measurements/predictions.md` before any code change:
   - **documents:** none change; every committed document holding the eight rows passes unchanged;
   - **tests that change:**
     - the `nonsense-tier` test (`waybill-cli/src/generate/cyclonedx/metadata.rs`): it becomes a refusal test in `vocab.rs`, or goes;
