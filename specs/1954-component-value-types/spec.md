@@ -22,7 +22,7 @@ A component's provenance values are strings: how it was found, its SBOM tier, it
    - **Evidence kind:** the builder accepts 39 values, the 8 binary kinds in `BINARY_EVIDENCE_KINDS` and 31 package-database kinds listed by hand.
      - 30 distinct literals are set directly. About 8 more sites set the value from constants or variables (library identity, Helm, Haskell, Composer, CocoaPods).
      - One accepted value is produced nowhere: `rpmdb-bdb`, whose reader was removed in spec 1697.
-   - **SBOM tier:** `analyzed`, `build`, `declared`, `deployed`, `design`, `image`, `source`. About 20 sites set it from variables. Two of the values, `build` and `image`, map to no lifecycle phase (#1835).
+   - **SBOM tier:** `analyzed`, `build`, `declared`, `deployed`, `design`, `image`, `source`. About 20 sites set it from variables. Two of the values, `declared` and `image`, map to no lifecycle phase. *(Corrected at plan, research R8: #1835 named `build` and `image`, but `build` maps to the `build` phase.)*
    - **Binary class:** `elf`, `macho`, `pe`, `llvm-bitcode`, `clang-offload-bundle`, `archive`, `ar`.
    - **Linkage kind:** `dynamic`, `static`, `mixed`.
    - **Packing:** `upx`, `none`.
@@ -113,7 +113,7 @@ A maintainer adding a value is told by the compiler every place that branches on
 - **A value accepted but never produced** (`rpmdb-bdb`): whether the type keeps it is decided at plan. Either way no document changes, because nothing produces it.
 - **A value set from a variable** (Helm, Haskell, Composer, CocoaPods): the variable becomes the type, or is converted once where it is produced. A conversion that can fail is an error at that point, not a silent default.
 - **Tests that build invalid values on purpose** (a test sets the tier to `nonsense-tier`): they change to exercise the refusal instead, or are removed if the type makes them impossible.
-- **`build` and `image` tiers:** kept as values, with no lifecycle phase, as today.
+- **`declared` and `image` tiers:** kept as values, with no lifecycle phase, as today.
 - **An annotation map that holds `waybill:source-mechanism`:** the annotation stays a string on the wire. Its value is typed where readers set it and where passes read it.
 - **A plugin's own keys** in the annotation map (`"acme_corp_owner": "Bill"`) are accepted and emitted as today (FR-011). A custom field outside the map, at the component's top level, is ignored on deserialisation, as today; plugins carry their own data in the map.
 
@@ -129,7 +129,7 @@ A maintainer adding a value is told by the compiler every place that branches on
 - **FR-006**: The builder's debug-only checks of these values are replaced by the type. `BINARY_EVIDENCE_KINDS` becomes part of it, or is removed. A drift test that still checks something stays.
 - **FR-007**: Catalog rows C4, C5, C10, C12, C13, C15, C16 and C55 each list their type's values exactly, and a test fails when a row and its type differ. Catalog edits are documentation; no document changes.
 - **FR-008**: A value outside the vocabulary is refused, not accepted under another name such as `other:<name>` (clarified). A later spec may add a namespaced form if a real plugin needs one.
-- **FR-009**: No value is renamed, added or dropped from any document. The `build` and `image` tiers keep having no lifecycle phase.
+- **FR-009**: No value is renamed, added or dropped from any document. The `declared` and `image` tiers keep having no lifecycle phase.
 - **FR-010**: Zero new Cargo dependencies. Test trees use synthetic `waybill-fixture-*` names.
 - **FR-011**: Custom data is not refused (clarified). A component whose annotation map holds keys waybill does not define (for example `"acme_corp_owner": "Bill"`) deserialises, and those keys are emitted exactly as today. Only the eight values are checked; the source mechanism's check applies to the value of `waybill:source-mechanism` alone.
 
