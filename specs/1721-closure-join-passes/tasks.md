@@ -67,31 +67,33 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 **Goal:** the join as 8 passes in the pre-join list; `execute` calls no cross-reader step by name.
 **Independent test:** the full suite and every baseline are byte-identical. That includes `closure-deselected`, since nothing declares the input in this phase. The reachability search finds the base's join calls in its control, and none on the branch.
 
-- [ ] T007 [US1] Tests first, in `waybill-cli/src/cli/pre_join_passes.rs` (`tests`), updating spec 1720's as predicted:
+- [x] T007 [US1] Tests first, in `waybill-cli/src/cli/pre_join_passes.rs` (`tests`), updating spec 1720's as predicted:
   - the list is admitted in its order: spec 1720's 24, R1's 8, then `Point(ClosureJoin)`;
   - the async passes are exactly six (spec 1720's four, `closure-ecosystem-identity`, `closure-contents`), and `closure-identity` is a network pass that is not async;
   - no pass is `may_fail`;
   - **each join pass listed before its data predecessor** (R6's table) is refused (`Unprovided` or `Cycle`) or moved back after it. This replaces `s1720_the_last_haskell_pass_precedes_the_join`;
+    *As measured:* refused only where the predecessor is the sole writer (3 rows) or an anchor contradicts it (1 row, the new anchor on `closure-merge`); otherwise admitted as listed. The test pins each row's outcome (`order.md`).
   - each join pass leaves a state whose closure is `None` unchanged. `closure-merge` on `Some(Err(_))` changes nothing either (its WARN is checked in the baselines). `closure-root-heuristic-warning` keeps its own condition, `--nix-closure` and online, and changes no state.
-- [ ] T008 [US1] In `waybill-cli/src/scan_fs/catalog/passes.rs`, add `HackageConfig`, `AppendedIdentities` and `ClosureEcosystemIdentity`. In `waybill-cli/src/cli/scan_cmd.rs`, make `merge_closure_components`, `run_closure_ecosystem_identity`, `run_closure_contents` and the types they return `pub(super)`.
-- [ ] T009 [US1] In `waybill-cli/src/cli/pre_join_passes.rs`:
+    *Not written as a unit test:* five of the join passes can act only through the resolved closure's value, so their guards cannot be removed. The backport pass's guard is unobservable without a closure: `qualify_backport_identities` finds nothing, and the census logs only when it counts some. The warning's condition is pinned instead by `tests/pre_join_passes.rs::s1721_the_deferred_root_warning_fires_once`: one online `--nix-closure` scan with two projects and no root name, giving exactly one warning, as the base binary does (`steps.md`).
+- [x] T008 [US1] In `waybill-cli/src/scan_fs/catalog/passes.rs`, add `HackageConfig`, `AppendedIdentities` and `ClosureEcosystemIdentity`. In `waybill-cli/src/cli/scan_cmd.rs`, make `merge_closure_components`, `run_closure_ecosystem_identity`, `run_closure_contents` and the types they return `pub(super)`.
+- [x] T009 [US1] In `waybill-cli/src/cli/pre_join_passes.rs`:
   - `Runner` (`Async`, `Blocking`), and `Network` built on it (data-model);
   - the new `PreJoinState` fields;
   - R1's 8 passes, with each body moved unchanged and each log target kept;
   - spec 1720's four `before: [ClosureJoin]` anchors removed (R3);
   - `PRE_JOIN_PASSES` extended.
-- [ ] T010 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, replace the join with the take-back:
+- [x] T010 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, replace the join with the take-back:
   - fill the new state fields;
   - after `run_passes_async`, take back the scan-target kind, `nix_closure`, the closure contents, ecosystem identity and package-set availability, and the nixpkgs-haskell summary;
   - derive the boot-library set as before, then part 3a.
 
   **Run the full suite and `tests/pre_join_passes.rs`.** Expect only the test changes `predictions.md` names, and every baseline identical, `closure-deselected` included. Any other failure is a bug: stop, never refresh. Mark predictions. Commit.
-- [ ] T011 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
+- [x] T011 [US1] Extend `waybill-cli/tests/cataloger_reachability.rs`:
   - `SPEC_1721_PASS_CALLS`: R1's calls (`closure::emit::components(`, `merge_closure_components(`, `load_package_set(`, `boot_set(`, `closure_identity::reclassify(`, `twin_merge::merge(`, `run_closure_ecosystem_identity(`, `run_closure_contents(`, `qualify_backport_identities(`, `log_backport_census(`, `closure::graph::relationships(`, `warn_if_root_heuristic_outranked(`);
   - `s1721_execute_calls_no_join_step_by_name`, expecting 0;
   - `s1721_the_join_search_finds_every_call_there_was`, with the base's lines copied in;
   - spec 1720's `s1720_execute_calls_no_pre_join_pass_by_name`, now expecting 0, and spec 1701's `the_nix_passes_and_joins_keep_their_order`, following the join into the list. Each change is shown to still fail under a reordering.
-- [ ] T012 [US1] Write `specs/1721-closure-join-passes/measurements/order.md` (FR-008): R6's table checked against the code, each constraint expressed as data flow or an anchor, and the removed anchors with the data flow that replaces each.
+- [x] T012 [US1] Write `specs/1721-closure-join-passes/measurements/order.md` (FR-008): R6's table checked against the code, each constraint expressed as data flow or an anchor, and the removed anchors with the data flow that replaces each.
 
 ## Phase 4: User Story 2, what happened to the closure is said where it is used (P1)
 

@@ -65,3 +65,18 @@ Found by `find_suites.sh`; the full lists are in `sites/`.
 - **Added:** `closure-hackage-online` and `closure-hackage-opted-out` (`s1721_the_closure_join_with_hackage_asked_and_opted_out`), run as `closure_haskell_overlay.rs` runs them, with three formats, the log lines, the `nix` calls and the Hackage requests (3 and 0) saved at the base.
   - **Found while saving:** `NixStub` does not set `NO_COLOR`, so its log lines carry ANSI escape codes and the first save captured none. The suite now strips escape codes, and the case asserts that it read a join log line.
 - **Dropped: `closure-degraded`.** `nix_closure_cataloger.rs` already pins degraded closures byte for byte: `closure-eval-error`, `closure-no-nix`, and `closure-ifd-refused`, warnings included.
+
+## The deferred root warning (T007)
+
+No committed test exercised pass 32 where it fires. The warning fires only when the heuristic chose between main modules, and every closure baseline either names its root or resolves its closure (its subject is then the root).
+
+**Measured on the base binary** (`target/release/waybill-base-1721`) on `closure_role_scope/project` with a second project (a synthetic crate in `sub/`), counting `operator override recommended` in stderr:
+
+| Flags | Warnings | Site |
+|---|---|---|
+| `--nix-closure --catalogers=-nix_closure` (online) | 1 | deferred |
+| none | 1 | first |
+| `--nix-closure --catalogers=-nix_closure --offline` | 1 | first |
+| `--nix-closure --catalogers=-nix_closure --root-name x --root-version 1` | 0 | — |
+
+The first row is `s1721_the_deferred_root_warning_fires_once`.

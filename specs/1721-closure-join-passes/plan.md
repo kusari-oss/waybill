@@ -16,7 +16,7 @@ Three changes, in this order.
    - `closure-backport-identities`, `closure-graph-edges`;
    - `closure-root-heuristic-warning`, log only.
 
-   Spec 1720's four `before: [ClosureJoin]` anchors give way to data flow. `Network` gains a blocking runner (R5). This step changes no document.
+   Spec 1720's four `before: [ClosureJoin]` anchors give way to data flow and one `after` anchor on `closure-merge` *(amended at T007; `measurements/order.md`)*. `Network` gains a blocking runner (R5). This step changes no document.
 3. **`nix_closure` is declared at `pass:closure-compilers`** (clarification 2, R4). `PreJoinState::INPUTS` names it, and `status()` returns the carried status. On a deselected closure, C255 gains one `input-deselected` entry, and C105 does not change. This is the one document change, in a commit of its own.
 
 **Documents:** byte-identical everywhere, except scans with `--nix-closure --catalogers=-nix_closure` (R7).

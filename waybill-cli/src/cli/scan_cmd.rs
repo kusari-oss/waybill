@@ -3923,7 +3923,7 @@ pub async fn execute(
     // `selected_image_source` because the latter stays None for
     // `--image <local-archive>`: no `--image-src` dispatch runs for a
     // tarball, yet a tarball is just as explicitly named.
-    let mut scan_target_kind = if args.image.is_some() {
+    let scan_target_kind = if args.image.is_some() {
         crate::generate::root_selector::ScanTargetKind::ExplicitImage
     } else {
         crate::generate::root_selector::ScanTargetKind::Path
@@ -4327,6 +4327,9 @@ pub async fn execute(
     // chain included: alias map, source SBOM, user metadata, supplement,
     // `--nix-eval-system`. The supplement and reader-anchor passes return
     // their thread-local guards, held below until this function returns.
+    //
+    // Spec 1721 (part 3b-2): the closure join's eight steps follow them in
+    // the same list, ending where part 3a's starts.
     let root_config = super::command_passes::RootConfig {
         root_name: args.root_name.clone(),
         root_version: args.root_version.clone(),
@@ -4344,7 +4347,7 @@ pub async fn execute(
         scan_target_coord: scan_target_coord.clone(),
         target_name: target_name.clone(),
         scan_target_kind,
-        root_config: root_config.clone(),
+        root_config,
         closure: super::command_passes::ClosureConfig {
             nix_closure: args.nix_closure,
             require_root_contents: args.nix_closure_require_root_contents,
@@ -4400,6 +4403,7 @@ pub async fn execute(
         exclude_set,
         nix_closure,
         closure_system,
+        hackage: super::pre_join_passes::HackageConfig { lookup_disabled: args.no_hackage_lookup },
         enrichment_degraded: None,
         m776_skips: crate::enrich::depsdev_source::LinkMappingSkips::default(),
         graph_added: 0,
@@ -4417,6 +4421,10 @@ pub async fn execute(
         closure_compilers: None,
         stack_applied: Default::default(),
         nixpkgs_haskell_summary: None,
+        appended_identities: std::collections::HashSet::new(),
+        closure_package_set_available: false,
+        closure_ecosystem_identity: None,
+        closure_contents: None,
     };
     let order = scan_fs::catalog::passes::admit(&super::pre_join_passes::list())
         .unwrap_or_else(|e| panic!("the built-in pre-join passes are refused (a test guards this): {e}"));
@@ -4427,10 +4435,9 @@ pub async fn execute(
         .await
         .map_err(scan_fs::catalog::passes::PassError::into_anyhow)?;
     let super::pre_join_passes::PreJoinState {
-        mut components,
-        mut relationships,
+        components,
+        relationships,
         failures: mut cataloger_failures,
-        enrichment: super::pre_join_passes::EnrichmentInputs { deps_dev_source, .. },
         extracted_image: _extracted,
         exclude_set,
         haskell_parse_summary,
@@ -4448,7 +4455,11 @@ pub async fn execute(
         project_discovery_dropped,
         closure_compilers,
         stack_applied,
-        mut nixpkgs_haskell_summary,
+        nixpkgs_haskell_summary,
+        scan_target_kind,
+        closure_package_set_available,
+        closure_ecosystem_identity,
+        closure_contents,
         ..
     } = state;
     cataloger_failures.extend(recorded);
@@ -4460,287 +4471,6 @@ pub async fn execute(
         eval: nixpkgs_haskell_summary.as_ref().and_then(|s| s.project_compiler.clone()),
         stack: stack_applied.outcomes.clone(),
     };
-
-    // Milestone 1035 (#1034, #1040) — insert the closure's contribution.
-    //
-    // Deliberately after the nixpkgs-haskell enrichment rather than beside
-    // the closure query above. That enrichment assigns versions and rewrites
-    // dependency-edge endpoints, and running before it meant the closure's
-    // components were present, versionless-adjacent and name-matchable while
-    // it worked. Measured: 41 components that a flag-off scan emitted as
-    // `pkg:hackage/QuickCheck@2.15.0.1` came out of a flag-on scan as
-    // `pkg:generic/QuickCheck@2.15.0.1` -- enabling the closure *downgraded*
-    // precise PURLs to the generic fallback the closure uses because
-    // `pkg:nix` is not a purl-spec type. More information, emphatically not
-    // less, is the whole point of the tier.
-    // Milestone 1366 (#1365) — C208, the document-scope record of what the
-    // ecosystem identity pass did. `None` when no closure was produced, which
-    // is what makes its presence alone say the pass was reached.
-    let mut closure_ecosystem_identity: Option<
-        scan_fs::package_db::nix::closure::ecosystem_identity::ConfirmationRecord,
-    > = None;
-    // Milestone 1378 (#1396; C213) — what the contents pass read. Hoisted for
-    // the same reason the record above is: its presence says the pass ran.
-    let mut closure_contents: Option<ClosureContentsSummary> = None;
-    // Milestone 1423 (#1423) — whether the milestone-1275 identity pass had
-    // the pinned package set, which decides whether its declared edges can
-    // say which Haskell libraries are statically linked. (C216 is decided by
-    // `pass:role-scope`, spec 1719.)
-    let mut closure_package_set_available = false;
-    match &nix_closure {
-        // #1446 — WARN, for every reason including `offline-requested`:
-        // `nix_closure` is `Some` only when the operator passed
-        // `--nix-closure`, and a scan that exits 0 without the closure they
-        // asked for must say so above INFO.
-        Some(Err(reason)) => tracing::warn!(
-            reason = reason.wire(),
-            detail = %reason,
-            "nix-closure: degrading; --nix-closure was requested but no Nix closure \
-             components were added; the document contains only manifest-derived \
-             components.{}",
-            reason.explanation().map(|e| format!(" {e}")).unwrap_or_default()
-        ),
-        Some(Ok(classified)) => {
-            let added = scan_fs::package_db::nix::closure::emit::components(classified);
-            let (merged, appended, appended_identities) =
-                merge_closure_components(&mut components, added);
-            // Milestone 1377 (#1398) — a resolved closure names the subject:
-            // the derivation the evaluated attribute built, which
-            // `emit::components` tagged. Set only here, so a degraded or
-            // unrequested closure leaves the scan exactly as it was.
-            // `--image` is unaffected: the closure tier never runs on one.
-            if scan_target_kind == crate::generate::root_selector::ScanTargetKind::Path {
-                scan_target_kind = crate::generate::root_selector::ScanTargetKind::NixClosure;
-            }
-            tracing::info!(
-                appended,
-                merged,
-                existing = components.len() - appended,
-                "nix-closure: supplementing the manifest-derived set"
-            );
-
-            // Milestone 1275 (#1282) — give a closure-appended member the
-            // identity the pinned package set already holds for it.
-            //
-            // HERE, after the merge, and that placement is measured rather
-            // than preferred. Milestone 1035 tried the obvious alternative --
-            // moving the merge above `haskell_packages::enrich` so the
-            // existing pass would reach these components -- and measured 41
-            // PURLs DOWNGRADED from `pkg:hackage/QuickCheck@2.15.0.1` to
-            // `pkg:generic/...`; see the comment above. And `is_enrichable`
-            // accepts only versionless components, while a closure member
-            // always carries the version nix recorded, so that pass would
-            // skip them whatever the order.
-            //
-            // The package set comes from `enrich` when it ran, which costs
-            // nothing: re-parsing the 16 MB file measures 1,121 ms (T005).
-            // When `enrich` declined -- a repository whose only Haskell
-            // content arrives through the closure, which research R2 says is
-            // the scan #1282 is about -- the set is loaded from the
-            // per-revision cache WITHOUT a network fetch, so FR-010 holds and
-            // a cold cache degrades through `PackageSetUnavailable` rather
-            // than reaching for the network (findings F3).
-            use scan_fs::package_db::nix::haskell_packages as nhp;
-            let loaded_set: Option<nhp::package_set::PackageSet> =
-                match nixpkgs_haskell_summary.as_ref().and_then(|s| s.package_set.clone()) {
-                    Some(set) => Some(set),
-                    None => match nhp::load_package_set(&root_path, true, &nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs)) {
-                        nhp::PackageSetLoad::Loaded(l) => Some(l.packages),
-                        nhp::PackageSetLoad::NoLockfile => None,
-                        nhp::PackageSetLoad::Degraded(reason) => {
-                            tracing::info!(
-                                reason = reason.as_str(),
-                                "nix-closure: identity pass degrading, package set unavailable"
-                            );
-                            None
-                        }
-                    },
-                };
-            // FR-012c's targets are GHC boot libraries, identified from the
-            // revision's own configuration rather than from a maintained list
-            // (m926). Cache-only, like the package set above.
-            //
-            // Milestone 966 (FR-006, T022) — with the project compiler in the
-            // boot-library table, the set is that release's libraries, the
-            // same set `enrich` classified with; computed from the table
-            // directly so a closure-only scan, where `enrich` declined, gets
-            // it too. Otherwise the union, as before.
-            let exact_boot = closure_compilers.as_ref().and_then(|cc| {
-                let g = cc.project_in_table()?;
-                nhp::boot_table::table().names(&g.version)
-            });
-            let boot = match exact_boot {
-                Some(b) => b,
-                None => match nhp::load_package_set(&root_path, true, &nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs)) {
-                    nhp::PackageSetLoad::Loaded(l) => nhp::boot_set(
-                        &nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs),
-                        &l.location,
-                        &l.pinned.revision,
-                        &root_path,
-                        true,
-                    )
-                    .map(|b| b.boot)
-                    .unwrap_or_default(),
-                    _ => Default::default(),
-                },
-            };
-            closure_package_set_available = loaded_set.is_some();
-            // #1046 — the Hackage publication check, gated like every other
-            // network source: refused under `--offline`, and by its own flag.
-            let hackage_http = nhp::hackage::HttpHackage::new(args.nixpkgs_timeout_secs);
-            let hackage = if offline {
-                nhp::closure_identity::HackageLookup::Offline
-            } else if args.no_hackage_lookup {
-                nhp::closure_identity::HackageLookup::OptedOut
-            } else {
-                nhp::closure_identity::HackageLookup::Source(&hackage_http)
-            };
-            let identity = nhp::closure_identity::reclassify(
-                &mut components,
-                &mut relationships,
-                classified,
-                loaded_set.as_ref(),
-                &boot,
-                closure_compilers.as_ref(),
-                &hackage,
-            );
-            tracing::info!(
-                confirmed = identity.confirmed(),
-                outcomes = %identity.to_document_value(),
-                "nix-closure: identity pass"
-            );
-
-            // #1046 — one component per Haskell dependency the manifest
-            // declares and the closure built. HERE: after the identity pass,
-            // so the build-tier identity the twin folds into is final; before
-            // `qualify_backport_identities` and the edge build below, so both
-            // see the survivor and no edge is built against the removed twin.
-            // Not in `merge_closure_components`, which runs before the
-            // identity pass (m1035 measured that reordering it downgrades
-            // PURLs).
-            let twins = nhp::twin_merge::merge(&mut components, &mut relationships, &classified.raw);
-            tracing::info!(
-                merged = twins.merged,
-                out_of_range = twins.out_of_range,
-                declined = ?twins.declined,
-                c172_removed = twins.c172_removed,
-                "nix-closure: design/build twins merged"
-            );
-            // Spec 1666 (R5): C174 counts the C172 annotations that remain.
-            if let Some(s) = nixpkgs_haskell_summary.as_mut() {
-                twins.adjust_disagreements(&mut s.disagreements);
-            }
-
-            // Milestone 1366 (#1365) — an ecosystem identity for the
-            // closure's PyPI components.
-            //
-            // HERE: after the m1275 identity pass, and strictly BEFORE the
-            // edge build below. The edge join reads `c.purl` from the live
-            // component slice at call time, so a correction made here flows
-            // into the edges for free; made after, it would orphan every
-            // component this pass fixes, because relationship endpoints are
-            // PURL strings.
-            //
-            // `--no-deps-dev` means no deps.dev. The one corpus target that
-            // runs a closure passes it, so a corpus run never confirms
-            // anything and always records why — see the spec's R7.
-            closure_ecosystem_identity = Some(run_closure_ecosystem_identity(
-                classified,
-                &mut components,
-                &appended_identities,
-                (enrich_cfg.deps_dev && !offline).then_some(&deps_dev_source),
-            )
-            .await);
-
-            // Milestone 1378 (#1396) — what is compiled into each member's
-            // output, for the outputs already present in the store.
-            //
-            // HERE, between the identity pass and the edges, for the reason
-            // that pass is here: this one may promote a member's identifier
-            // (a binary names its own module; the registry confirms it), and
-            // the edge join below reads `c.purl` from the live slice.
-            let contents = run_closure_contents(
-                classified,
-                &mut components,
-                &scan_fs::package_db::nix::closure::contents::store_dir(),
-                (enrich_cfg.deps_dev && !offline).then_some(&deps_dev_source),
-            )
-            .await;
-            relationships.extend(contents.relationships);
-            closure_contents = Some(contents.summary);
-
-            // Milestone 1280 (#1346) — the closure's dependency edges.
-            //
-            // HERE, after the identity pass, because the identity -> PURL join
-            // reads whatever PURL the document finally gave each component and
-            // that pass rewrites 104 of 381 of them. It is NOT because an
-            // earlier placement would dangle: `apply_renames` moves
-            // relationship endpoints alongside identities (#980/#981), which
-            // this milestone's research R1 got wrong and has retracted.
-            //
-            // Before this, the tier emitted components and no dependency edges
-            // at all, so every closure component was an orphan by
-            // construction -- measured, 352 of 406 on the pinned golden.
-            //
-            // #1436 (FR-001, research R6) — restore the `nix_drv` qualifier on
-            // every CVE-resolving backport first. `emit::components` applied
-            // it, but the three identity passes above rebuild a PURL from its
-            // parts, and a member merged into another reader's component
-            // takes that component's PURL. Done here, the closure edges below
-            // are built from the qualified PURL; edges that already name the
-            // old one (the manifest's, the contents pass's) are moved with it.
-            let qualified =
-                scan_fs::package_db::nix::closure::emit::qualify_backport_identities(
-                    &mut components,
-                );
-            if !qualified.is_empty() {
-                let moved = scan_fs::package_db::nix::haskell_packages::apply_renames(
-                    &qualified,
-                    &mut relationships,
-                );
-                tracing::info!(
-                    components = qualified.len(),
-                    rewritten_endpoints = moved,
-                    "nix-closure: build identity restored on backported components"
-                );
-            }
-            scan_fs::package_db::nix::closure::emit::log_backport_census(&components);
-            let (edges, unanchored) = scan_fs::package_db::nix::closure::graph::relationships(
-                &classified.graph,
-                &classified.raw,
-                &components,
-            );
-            tracing::info!(
-                edges = edges.len(),
-                unanchored_root_edges = unanchored,
-                "nix-closure: contributing dependency edges"
-            );
-            if unanchored > 0 {
-                // The closure root resolved to no component, so its direct
-                // dependencies lost their anchor. Per-emitter anchoring onto
-                // `target_ref` is the proper fix and cannot be done from here
-                // -- see `closure::graph::relationships`.
-                tracing::warn!(
-                    unanchored,
-                    "nix-closure: the closure root is not a component, so its \
-                     direct dependencies are not anchored to the subject"
-                );
-            }
-            relationships.extend(edges);
-        }
-        None => {}
-    }
-    // Milestone 127 FR-007, deferred from above for a closure that could
-    // resolve: the kind is now final, NixClosure or not.
-    if args.nix_closure && !offline {
-        warn_if_root_heuristic_outranked(
-            &root_config,
-            &components,
-            scan_target_coord.as_ref(),
-            &target_name,
-            scan_target_kind,
-        );
-    }
 
     // Spec 1719 (#1483 item 5, part 3a): the passes after the closure join,
     // declared in `command_passes` and run in their base order. Three can
@@ -5938,7 +5668,7 @@ impl AdvisoryContext {
 /// inline at the call site is wiring no test can reach. The m923 CLI tests
 /// asserted on clap's parse of a flag while a mutation of the inline wiring
 /// left all three green and every scan taking the wrong path.
-async fn run_closure_ecosystem_identity(
+pub(super) async fn run_closure_ecosystem_identity(
     classified: &scan_fs::package_db::nix::closure::ClassifiedClosure,
     components: &mut [waybill_common::resolution::ResolvedComponent],
     appended_identities: &std::collections::HashSet<(String, String)>,
@@ -6042,9 +5772,9 @@ pub(crate) struct ClosureContentsSummary {
     root_label: Option<String>,
 }
 
-struct ClosureContentsRun {
-    relationships: Vec<waybill_common::resolution::Relationship>,
-    summary: ClosureContentsSummary,
+pub(super) struct ClosureContentsRun {
+    pub(super) relationships: Vec<waybill_common::resolution::Relationship>,
+    pub(super) summary: ClosureContentsSummary,
 }
 
 /// Milestone 1378 (#1396) — read present outputs, settle the identities
@@ -6057,7 +5787,7 @@ struct ClosureContentsRun {
 /// recorded `unchecked: disabled` and nothing is promoted — an identifier
 /// built by joining a binary's module path to a closure's version is an
 /// inference until a registry has seen it (FR-012b).
-async fn run_closure_contents(
+pub(super) async fn run_closure_contents(
     classified: &scan_fs::package_db::nix::closure::ClassifiedClosure,
     components: &mut Vec<waybill_common::resolution::ResolvedComponent>,
     store: &std::path::Path,
@@ -6916,7 +6646,7 @@ pub(super) fn warn_if_root_heuristic_outranked(
 /// fact — a merged component carries the closure's annotations too, because
 /// the merge folds them in — so the merge is the only place that knows, and
 /// it says so rather than leaving the caller to infer it.
-fn merge_closure_components(
+pub(super) fn merge_closure_components(
     components: &mut Vec<waybill_common::resolution::ResolvedComponent>,
     added: Vec<waybill_common::resolution::ResolvedComponent>,
 ) -> (usize, usize, std::collections::HashSet<(String, String)>) {

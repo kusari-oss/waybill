@@ -46,7 +46,7 @@ The join's passes follow `nixpkgs-haskell-edges` in `PRE_JOIN_PASSES`, and `Poin
 - the nixpkgs-haskell summary, adjusted by the twin merge;
 - `nix_closure`.
 
-**Spec 1720's four `before: [ClosureJoin]` anchors are removed.** They stood for "the join, which cannot declare reads, reads what each writes". The join's passes now declare those reads, so the order is data flow. One test changes: `s1720_the_last_haskell_pass_precedes_the_join` is replaced by the data-flow check in R6.
+**Spec 1720's four `before: [ClosureJoin]` anchors are removed.** They stood for "the join, which cannot declare reads, reads what each writes". The join's passes now declare those reads, so the order is data flow. *(Amended at T007: data flow does not hold `closure-merge` after the Haskell passes; one anchor on it does. See R6.)* One test changes: `s1720_the_last_haskell_pass_precedes_the_join` is replaced by the data-flow check in R6.
 
 ## R4. Declaring the input (clarification 2)
 
@@ -91,6 +91,8 @@ The admitted order equals the list (spec 1720 R8). Constraints:
 | `closure-root-heuristic-warning` after `closure-merge` | data: ScanTarget (the kind is final only after the merge) |
 
 No anchors are needed in the join. The old ones (R3) are replaced by data flow, and a unit test lists each join pass before its predecessor to show the data refuses the order or moves it back.
+
+**Amended at T007 (measured):** false as written. `admit` adds edges only from earlier-listed writers, so a join pass listed before its predecessor is refused only where that predecessor is the sole writer of something it reads (`Unprovided`, 3 of R6's rows). Elsewhere it is admitted as listed: the list is the data flow (spec 1704), and the order test is the guard. Without an anchor, `closure-merge` listed before the Haskell passes would be admitted there, which is milestone 1035's measured hazard. So one anchor replaces the four removed ones: `closure-merge` `after: [pass:nixpkgs-haskell-edges]`. See `measurements/order.md`.
 
 ## R7. Predictions (FR-004)
 

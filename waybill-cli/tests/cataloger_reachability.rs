@@ -755,52 +755,74 @@ fn the_1701_search_finds_the_calls_there_were() {
 }
 
 /// Spec 1701 (US2, FR-008): the evaluation (inside the Haskell pass) and
-/// the closure's join keep their order in the scan command. Control: the
-/// base commit's order, the same.
+/// the closure's join keep their order. Since spec 1721 both are passes in
+/// the pre-join list, before the point where part 3a's list starts: the
+/// list holds them in order, and each named pass runs its step. Control:
+/// the base commit's order, the same, and a reordering of either is caught.
 #[test]
 fn the_nix_passes_and_joins_keep_their_order() {
-    // Spec 1720: the Haskell pass is `pass:nixpkgs-haskell`, in the pre-join
-    // list, which ends at the closure join; `execute` runs that list where
-    // it called `nhp::enrich(`, and the join inline after it.
-    let pre = std::fs::read_to_string(src().join("cli/pre_join_passes.rs")).unwrap();
-    let pass = pre.split("static NIXPKGS_HASKELL:").nth(1).unwrap().split("\n};\n").next().unwrap();
-    assert!(pass.contains("nhp::enrich("), "pass:nixpkgs-haskell does not run the Haskell pass");
-    let list = pre.split("pub(crate) static PRE_JOIN_PASSES").nth(1).unwrap();
-    let (haskell, join) = (list.find("Step::Pass(&NIXPKGS_HASKELL)").unwrap(), list.find("Step::Point(FixedPoint::ClosureJoin)").unwrap());
-    assert!(haskell < join, "pass:nixpkgs-haskell is not before the closure join's point");
-    const ORDER: &[&str] = &[
-        "passes::run_passes_async(",
-        "closure::emit::components(",
-        "nhp::closure_identity::reclassify(",
-        "nhp::twin_merge::merge(",
-        "run_closure_contents(",
-        "closure::graph::relationships(",
+    const ORDER: &[(&str, &str)] = &[
+        ("NIXPKGS_HASKELL", "nhp::enrich("),
+        ("CLOSURE_MERGE", "closure::emit::components("),
+        ("CLOSURE_IDENTITY", "nhp::closure_identity::reclassify("),
+        ("CLOSURE_TWIN_MERGE", "twin_merge::merge("),
+        ("CLOSURE_CONTENTS", "run_closure_contents("),
+        ("CLOSURE_GRAPH_EDGES", "closure::graph::relationships("),
     ];
-    let positions_of = |order: &[&str], text: &str| -> Vec<usize> {
-        order.iter().map(|n| text.find(n).unwrap_or_else(|| panic!("{n} not found"))).collect()
+    let pre = std::fs::read_to_string(src().join("cli/pre_join_passes.rs")).unwrap();
+    let positions_of = |names: &[String], text: &str| -> Vec<usize> {
+        names.iter().map(|n| text.find(n.as_str()).unwrap_or_else(|| panic!("{n} not found"))).collect()
     };
-    let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
-    let at = positions_of(ORDER, production(&text));
-    assert!(at.windows(2).all(|w| w[0] < w[1]), "the Nix passes and joins changed order: {at:?}");
-    // Control: the base commit's lines (4985, 5212, 5306, 5329, 5370,
-    // 5416), in order; and the same lines reordered are caught.
+    let in_order = |at: &[usize]| at.windows(2).all(|w| w[0] < w[1]);
+    let mut steps: Vec<String> = ORDER.iter().map(|(name, _)| format!("Step::Pass(&{name})")).collect();
+    steps.push("Step::Point(FixedPoint::ClosureJoin)".to_string());
+    let list = pre.split("pub(crate) static PRE_JOIN_PASSES").nth(1).unwrap().split("\n];\n").next().unwrap();
+    assert!(in_order(&positions_of(&steps, list)), "the Nix passes and joins changed order in the list");
+    for (name, call) in ORDER {
+        assert!(runs(&pre, name).contains(call), "{name} does not run {call}");
+    }
+    // Control: a reordering of the list is caught.
+    let swapped = list.replace("Step::Pass(&CLOSURE_IDENTITY)", "Step::Pass(&@)").replace(
+        "Step::Pass(&CLOSURE_TWIN_MERGE)",
+        "Step::Pass(&CLOSURE_IDENTITY)",
+    ).replace("Step::Pass(&@)", "Step::Pass(&CLOSURE_TWIN_MERGE)");
+    assert!(!in_order(&positions_of(&steps, &swapped)), "control: a reordering is not caught");
+    // Control: the base commit's lines (`7aa8cc3`, `cli/scan_cmd.rs`), in
+    // order, before the join moved into the list; the same lines
+    // reordered are caught.
     let base = [
-        "        nhp::enrich(",
+        "    scan_fs::catalog::passes::run_passes_async(&order, &mut state, &mut recorded)",
         "            let added = scan_fs::package_db::nix::closure::emit::components(classified);",
         "            let identity = nhp::closure_identity::reclassify(",
         "            let twins = nhp::twin_merge::merge(&mut components, &mut relationships, &classified.raw);",
         "            let contents = run_closure_contents(",
         "            let (edges, unanchored) = scan_fs::package_db::nix::closure::graph::relationships(",
     ];
-    // The base called `nhp::enrich(` where `execute` now runs the list.
-    let base_order: Vec<&str> =
-        std::iter::once("nhp::enrich(").chain(ORDER.iter().skip(1).copied()).collect();
-    let at = positions_of(&base_order, &base.join("\n"));
-    assert!(at.windows(2).all(|w| w[0] < w[1]));
+    // The base ran `nhp::enrich(` inside the list `run_passes_async` ran.
+    let base_order: Vec<String> =
+        std::iter::once("run_passes_async(").chain(ORDER.iter().skip(1).map(|(_, c)| *c)).map(String::from).collect();
+    assert!(in_order(&positions_of(&base_order, &base.join("\n"))));
     let mut swapped = base;
     swapped.swap(2, 3);
-    let at = positions_of(&base_order, &swapped.join("\n"));
-    assert!(!at.windows(2).all(|w| w[0] < w[1]), "control: a reordering is not caught");
+    assert!(!in_order(&positions_of(&base_order, &swapped.join("\n"))), "control: a reordering is not caught");
+}
+
+/// The text a pre-join pass runs: its `static`, and the function its `run`
+/// names, if any.
+fn runs(pre: &str, name: &str) -> String {
+    let pass = pre.split(&format!("static {name}:")).nth(1).unwrap_or_else(|| panic!("no {name}"));
+    let pass = pass.split("\n};\n").next().unwrap();
+    let named = pass
+        .lines()
+        .find_map(|l| {
+            let l = l.trim();
+            let f = l.strip_prefix("run: Runner::Async(").or_else(|| l.strip_prefix("run: Runner::Blocking("));
+            f.map(|f| f.trim_end_matches("),").to_string())
+                .or_else(|| l.strip_prefix("run: ").filter(|f| !f.starts_with('|')).map(|f| f.trim_end_matches(',').to_string()))
+        })
+        .map(|f| function_body(pre, &f).to_string())
+        .unwrap_or_default();
+    format!("{pass}\n{named}")
 }
 
 /// Spec 1720: what each of the 24 passes before the closure join was called
@@ -850,21 +872,14 @@ fn pre_join_pass_calls(body: &str) -> Vec<String> {
 }
 
 /// Spec 1720 (FR-008, SC-001): `execute` calls none of the 24 passes before
-/// the closure join by name. Two matches remain, both the join's (spec 1721
-/// moves it): the root-heuristic warning deferred to after a closure, and
-/// the endpoint renames for backported identities.
+/// the closure join by name. Since spec 1721 that includes the two matches
+/// the join made (the deferred root-heuristic warning, and the endpoint
+/// renames for backported identities).
 #[test]
 fn s1720_execute_calls_no_pre_join_pass_by_name() {
     let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
     let calls = pre_join_pass_calls(function_body(&text, "execute"));
-    assert_eq!(
-        calls,
-        [
-            "let moved = scan_fs::package_db::nix::haskell_packages::apply_renames(",
-            "warn_if_root_heuristic_outranked(",
-        ],
-        "execute calls a pre-join pass by name"
-    );
+    assert!(calls.is_empty(), "execute calls a pre-join pass by name:\n{}", calls.join("\n"));
 }
 
 /// Control: the search finds each of the 36 calls the group before the
@@ -912,6 +927,66 @@ fn s1720_the_pre_join_search_finds_every_call_there_was() {
     ];
     assert_eq!(pre_join_pass_calls(&base.join("\n")).len(), 36, "the search misses a call the base made");
     for needle in SPEC_1720_PASS_CALLS {
+        assert!(base.iter().any(|l| l.contains(needle)), "{needle} matches no base line");
+    }
+}
+
+/// Spec 1721: what each of the closure join's eight steps was called by, at
+/// the base commit `7aa8cc3` (`cli/scan_cmd.rs`).
+const SPEC_1721_PASS_CALLS: &[&str] = &[
+    "closure::emit::components(",
+    "merge_closure_components(",
+    "load_package_set(",
+    "boot_set(",
+    "closure_identity::reclassify(",
+    "twin_merge::merge(",
+    "run_closure_ecosystem_identity(",
+    "run_closure_contents(",
+    "qualify_backport_identities(",
+    "log_backport_census(",
+    "closure::graph::relationships(",
+    "warn_if_root_heuristic_outranked(",
+];
+
+fn join_calls(body: &str) -> Vec<String> {
+    body.lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .filter(|l| SPEC_1721_PASS_CALLS.iter().any(|needle| l.contains(needle)))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+/// Spec 1721 (FR-007, SC-001): `execute` calls none of the closure join's
+/// steps by name; they run as passes in the pre-join list.
+#[test]
+fn s1721_execute_calls_no_join_step_by_name() {
+    let text = std::fs::read_to_string(src().join("cli/scan_cmd.rs")).unwrap();
+    let calls = join_calls(function_body(&text, "execute"));
+    assert!(calls.is_empty(), "execute calls a join step by name:\n{}", calls.join("\n"));
+}
+
+/// Control: the search finds each of the 13 calls the join made in
+/// `execute` at the base commit (`7aa8cc3`; the lines below are copied from
+/// it, lines 4502-4735).
+#[test]
+fn s1721_the_join_search_finds_every_call_there_was() {
+    let base = [
+        "            let added = scan_fs::package_db::nix::closure::emit::components(classified);",
+        "                merge_closure_components(&mut components, added);",
+        "                    None => match nhp::load_package_set(&root_path, true, &nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs)) {",
+        "                None => match nhp::load_package_set(&root_path, true, &nhp::fetch::HttpSource::new(args.nixpkgs_timeout_secs)) {",
+        "                    nhp::PackageSetLoad::Loaded(l) => nhp::boot_set(",
+        "            let identity = nhp::closure_identity::reclassify(",
+        "            let twins = nhp::twin_merge::merge(&mut components, &mut relationships, &classified.raw);",
+        "            closure_ecosystem_identity = Some(run_closure_ecosystem_identity(",
+        "            let contents = run_closure_contents(",
+        "                scan_fs::package_db::nix::closure::emit::qualify_backport_identities(",
+        "            scan_fs::package_db::nix::closure::emit::log_backport_census(&components);",
+        "            let (edges, unanchored) = scan_fs::package_db::nix::closure::graph::relationships(",
+        "        warn_if_root_heuristic_outranked(",
+    ];
+    assert_eq!(join_calls(&base.join("\n")).len(), 13, "the search misses a call the base made");
+    for needle in SPEC_1721_PASS_CALLS {
         assert!(base.iter().any(|l| l.contains(needle)), "{needle} matches no base line");
     }
 }

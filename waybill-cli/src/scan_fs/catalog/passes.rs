@@ -237,6 +237,8 @@ pub(crate) enum Resource {
     Exclusions,
     /// The host's Nix system, from the closure read.
     ClosureSystem,
+    /// `--no-hackage-lookup` (spec 1721).
+    HackageConfig,
     // Written by its passes:
     /// The enrichment degradation record and C228-adjacent link skips.
     EnrichmentOutcome,
@@ -259,6 +261,10 @@ pub(crate) enum Resource {
     StackApplied,
     /// The nixpkgs-haskell pass's summary.
     NixpkgsHaskellSummary,
+    /// The identities the closure appended rather than merged (spec 1721).
+    AppendedIdentities,
+    /// What the closure's ecosystem identity pass did (C208; spec 1721).
+    ClosureEcosystemIdentity,
 }
 
 /// Something a pass is ordered after.

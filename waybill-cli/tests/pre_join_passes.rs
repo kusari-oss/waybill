@@ -637,6 +637,26 @@ async fn s1721_the_closure_join_with_hackage_asked_and_opted_out() {
     }
 }
 
+/// Spec 1721: the root-heuristic warning deferred to the closure join
+/// (`pass:closure-root-heuristic-warning`), on an online `--nix-closure`
+/// scan whose root the heuristic chose between two projects. Exactly one
+/// warning, from the deferred site: the first site does not run for an
+/// online closure scan. The base binary gives the same count, and none with
+/// a named root (`specs/1721-closure-join-passes/measurements/steps.md`).
+#[test]
+fn s1721_the_deferred_root_warning_fires_once() {
+    let (_d, root) = tree(|r| {
+        closure_tree(r);
+        put(r, "sub/Cargo.toml", b"[package]\nname = \"waybill-fixture-sub\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
+        put(r, "sub/src/main.rs", b"fn main() {}\n");
+    });
+    let inputs = tempfile::tempdir().unwrap();
+    let run = scan(Target::Path(&root), true, inputs.path(), &["--nix-closure", "--catalogers=-nix_closure"]);
+    assert_eq!(run.status, 0, "{}", run.stderr);
+    let warnings: Vec<&String> = run.log.iter().filter(|l| l.contains("operator override recommended")).collect();
+    assert_eq!(warnings.len(), 1, "{:?}", run.log);
+}
+
 /// Spec 1721's prediction point, unchanged here: with the closure read
 /// deselected, nothing declares it (FR-002). And `--nix-eval` calls the
 /// stub from the nixpkgs-haskell pass (pass 23).
