@@ -175,9 +175,6 @@ pub struct CycloneDxBuilder {
     cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     /// C256 (spec 1703).
     catalogers_selected: Option<String>,
-    cmake_fetch_coverage: Option<String>,
-    cmake_build_tree_coverage: Option<String>,
-    cmake_find_coverage: Option<String>,
     /// C230 (spec 1536).
     python_owned_binaries: Option<String>,
     /// C208 (m1366) — the closure ecosystem identity record, pre-rendered.
@@ -195,8 +192,6 @@ pub struct CycloneDxBuilder {
     /// whether it has unread members.
     nix_closure_contents: Option<String>,
     nix_closure_contents_unread: Option<crate::generate::graph_completeness::ContentsUnread>,
-    /// C195/C196 (#1154) — the `go mod why` pass's outcome.
-    go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
     /// C192 (m1067) — the deps.dev pass ran online.
     deps_dev_online: bool,
     /// m1068 (#1039) — the scan's VEX statements, the same ones the OpenVEX
@@ -277,9 +272,6 @@ impl CycloneDxBuilder {
             licence_coverage: None,
             cataloger_failures: Vec::new(),
             catalogers_selected: None,
-            cmake_fetch_coverage: None,
-            cmake_build_tree_coverage: None,
-            cmake_find_coverage: None,
             python_owned_binaries: None,
             closure_ecosystem_identity: None,
             cpe_coverage: None,
@@ -289,7 +281,6 @@ impl CycloneDxBuilder {
             compiler_advisory_identity: None,
             nix_closure_contents: None,
             nix_closure_contents_unread: None,
-            go_mod_why: None,
             deps_dev_online: false,
             vex_statements: Vec::new(),
             nix_eval_system: None,
@@ -466,22 +457,6 @@ impl CycloneDxBuilder {
         self.catalogers_selected = value;
         self
     }
-    /// C229 (spec 1535).
-    pub fn with_cmake_find_coverage(mut self, value: Option<String>) -> Self {
-        self.cmake_find_coverage = value;
-        self
-    }
-
-    pub fn with_cmake_fetch_coverage(mut self, value: Option<String>) -> Self {
-        self.cmake_fetch_coverage = value;
-        self
-    }
-
-    /// C246 (spec 1653).
-    pub fn with_cmake_build_tree_coverage(mut self, value: Option<String>) -> Self {
-        self.cmake_build_tree_coverage = value;
-        self
-    }
 
     /// C230 (spec 1536).
     pub fn with_python_owned_binaries(mut self, value: Option<String>) -> Self {
@@ -492,12 +467,6 @@ impl CycloneDxBuilder {
     /// C223 (#1524).
     pub fn with_binary_test_inputs_skipped(mut self, count: usize) -> Self {
         self.binary_test_inputs_skipped = count;
-        self
-    }
-
-    /// C195/C196 (#1154) — the `go mod why` pass's outcome.
-    pub fn with_go_mod_why(mut self, value: Option<crate::scan_fs::package_db::GoModWhyStatus>) -> Self {
-        self.go_mod_why = value;
         self
     }
 
@@ -900,9 +869,6 @@ impl CycloneDxBuilder {
                 cataloger_failures: crate::scan_fs::catalog::failures::wire(&self.cataloger_failures).as_deref(),
                 catalogers_selected: self.catalogers_selected.as_deref(),
                 profile: self.config.bsi.then(|| crate::generate::bsi::Profile::BsiTr03183.as_str()),
-                cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
-                cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),
-                cmake_find_coverage: self.cmake_find_coverage.as_deref(),
                 python_owned_binaries: self.python_owned_binaries.as_deref(),
                 closure_ecosystem_identity: self.closure_ecosystem_identity.as_deref(),
                 cpe_coverage: self.cpe_coverage.as_deref(),
@@ -911,7 +877,6 @@ impl CycloneDxBuilder {
                 ghc_boot_libraries: self.ghc_boot_libraries.as_deref(),
                 compiler_advisory_identity: self.compiler_advisory_identity.as_deref(),
                 nix_closure_contents: self.nix_closure_contents.as_deref(),
-                go_mod_why: self.go_mod_why,
                 deps_dev_outcomes: deps_dev_outcomes.as_deref(),
                 vex_claims_omitted: vex_claims_omitted.as_deref(),
                 nix_eval_system: self.nix_eval_system.as_deref(),

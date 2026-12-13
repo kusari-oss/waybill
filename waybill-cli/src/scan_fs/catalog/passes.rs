@@ -110,10 +110,6 @@ pub(crate) enum Resource {
     SubmoduleDirs,
     /// The CMake reader's link declarations and compile edges.
     CmakeLinks,
-    /// C247's package-search coverage.
-    CmakeFindCoverage,
-    /// C246's build-tree coverage.
-    CmakeBuildTreeCoverage,
     /// The package searches paired with what absorbed them, and the
     /// rewrites that follow.
     SearchPairing,
@@ -225,7 +221,7 @@ pub(crate) enum Resource {
     SupplementPath,
     /// `--project-discovery`.
     ProjectDiscoveryConfig,
-    /// The Haskell reader's parse summary (C200).
+    /// The scan's document facts (specs 1722, 1723).
     DocumentFacts,
     /// `--conclude-licenses`.
     ConcludeLicenses,

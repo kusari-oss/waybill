@@ -111,10 +111,10 @@ Each move, in order:
 - [x] T013 [US1] The Go toolchains (`TOOLCHAINS_DOC`: C136; `Union`, sorted and deduplicated; `rebase` maps each path).
   - **Test first:** a `merge_member` test with a member path under the scratch directory: the union lists it in the parent's terms.
   - Commit the Go signals and the non-Go facts (T007–T013).
-- [ ] T014 [US1] `go mod why`'s status (`GO_MOD_WHY_DOC`: C195, and C196 when a reason is set; `ParentOnly`). `EntryPassState` (`package_db/entry_passes.rs`) carries the set: `read_all` moves it in and takes it back, as `execute` does with `PreJoinState`. `pass:go-mod-why` inserts when the status is `Some`; its resource writes change accordingly.
-- [ ] T015 [US1] The CMake fetch coverage (`FETCH_COVERAGE_DOC`: C231; `Sum(sum_counts)`). `read_all` inserts after the entry passes, where it sets the field today.
-- [ ] T016 [US1] The CMake build-tree coverage (`BUILD_TREE_COVERAGE_DOC`: C246; `Sum(sum_counts)`). `ComponentPassState` (`waybill-cli/src/scan_fs/component_passes.rs`) carries the set, moved in and taken back in `scan_path_with`. The compile-edge edit goes through `get_mut`.
-- [ ] T017 [US1] The CMake find coverage (`FIND_COVERAGE_DOC`: typed `FindCoverage`; C237 from `wire()`, none when `wire()` is `None`; `Sum(typed)`).
+- [x] T014 [US1] `go mod why`'s status (`GO_MOD_WHY_DOC`: C195, and C196 when a reason is set; `ParentOnly`). `EntryPassState` (`package_db/entry_passes.rs`) carries the set: `read_all` moves it in and takes it back, as `execute` does with `PreJoinState`. `pass:go-mod-why` inserts when the status is `Some`; its resource writes change accordingly.
+- [x] T015 [US1] The CMake fetch coverage (`FETCH_COVERAGE_DOC`: C231; `Sum(sum_counts)`). `read_all` inserts after the entry passes, where it sets the field today.
+- [x] T016 [US1] The CMake build-tree coverage (`BUILD_TREE_COVERAGE_DOC`: C246; `Sum(sum_counts)`). `ComponentPassState` (`waybill-cli/src/scan_fs/component_passes.rs`) carries the set, moved in and taken back in `scan_path_with`. The compile-edge edit goes through `get_mut`.
+- [x] T017 [US1] The CMake find coverage (`FIND_COVERAGE_DOC`: typed `FindCoverage`; C237 from `wire()`, none when `wire()` is `None`; `Sum(typed)`).
   - **Test first,** beside `FindCoverage`: the typed field-wise sum (checked addition) against `archive::merge::sum_counts` over the two `wire()` strings, including zeros and large counts.
   - `cmake_search_pair::pair` edits it through `get_mut`.
   - Commit CMake (T014–T017).

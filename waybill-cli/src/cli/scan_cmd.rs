@@ -4161,12 +4161,8 @@ pub async fn execute(
         relationships,
         unresolved_declared_dep_count,
         inventory_evidence,
-        go_mod_why,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        cmake_fetch_coverage,
-        cmake_build_tree_coverage,
-        cmake_find_coverage,
         python_owned_binaries,
         installed_library_coverage,
         licence_coverage,
@@ -4870,9 +4866,6 @@ pub async fn execute(
         licence_coverage: licence_coverage.as_deref(),
         cataloger_failures: &cataloger_failures,
         catalogers_selected: catalogers_selected.as_deref(),
-        cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
-        cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),
-        cmake_find_coverage: cmake_find_coverage.as_deref(),
         python_owned_binaries: python_owned_binaries.as_deref(),
         closure_ecosystem_identity: closure_ecosystem_identity_value,
         cpe_coverage: Some(cpe_coverage_json.as_str()),
@@ -4927,7 +4920,6 @@ pub async fn execute(
         // Milestone 173: doc-scope Go cache-warming outcome for the
         // C118 (mode) + C119 (failed) annotations. Sibling of
         // coverage; Go-gated per FR-011.
-        go_mod_why,
         // Milestone 161 (T014): doc-scope Go-workspace-mode signal
         // for the C112 annotation.
         // Milestone 217 (waybill#631): doc-scope Go-toolchain-detected

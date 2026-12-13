@@ -106,9 +106,6 @@ pub struct ScanResult {
     /// (`inventory_evidence.rs`). CycloneDX `compositions` marks an
     /// ecosystem's `assemblies` `complete` only with it. Sorted.
     pub inventory_evidence: Vec<String>,
-    /// #1154: the `go mod why` pass's outcome (C195/C196). `None` iff no
-    /// Go main module was found.
-    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
     /// Spec 1537 (research R4): PURLs declared by a requirements file at the
     /// scan root, or with no owning project below it. `scan_cmd` installs
     /// them as reader root anchors.
@@ -118,11 +115,6 @@ pub struct ScanResult {
     /// the like). They anchor to the root but protect nothing from
     /// transitive non-runtime scope.
     pub non_runtime_declared_anchors: Vec<String>,
-    /// Spec 1538 (C231): CMake fetch-declaration counts, as their wire value.
-    pub cmake_fetch_coverage: Option<String>,
-    pub cmake_build_tree_coverage: Option<String>,
-    /// Spec 1614 (C237): package-search counts, as their wire value.
-    pub cmake_find_coverage: Option<String>,
     /// Spec 1536 (C230): binaries a Python package owns, analysed and
     /// identified, as the wire value. `None` when none was analysed.
     pub python_owned_binaries: Option<String>,
@@ -521,14 +513,10 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // source of the dependency graph.
     let mut relationships: Vec<Relationship> = Vec::new();
     let mut inventory_evidence: Vec<String> = Vec::new();
-    let mut go_mod_why: Option<package_db::GoModWhyStatus> = None;
     // Spec 1537: submodule directories, for the declared-requirements pass.
     let mut git_submodule_dirs = package_db::git_submodule::SubmoduleDirs::new();
     let mut cmake_links: Vec<package_db::cmake::links::LinkDeclaration> = Vec::new();
     let mut cmake_compile_edges: Vec<(std::path::PathBuf, String)> = Vec::new();
-    let mut cmake_fetch_coverage: Option<String> = None;
-    let mut cmake_build_tree_coverage: Option<String> = None;
-    let mut cmake_find_coverage: Option<package_db::cmake::searches::FindCoverage> = None;
     let mut python_owned_binaries: Option<String> = None;
     let mut installed_library_coverage: Option<String> = None;
     // Spec 1713 (C264): licence files attached and not, and Homebrew's counts.
@@ -638,20 +626,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         git_submodule_dirs = std::mem::take(&mut scan_result.diagnostics.git_submodule_dirs);
         cmake_links = std::mem::take(&mut scan_result.diagnostics.cmake_links);
         cmake_compile_edges = std::mem::take(&mut scan_result.diagnostics.cmake_compile_edges);
-        cmake_fetch_coverage = scan_result.diagnostics.cmake_fetch_coverage.clone();
-        cmake_build_tree_coverage = scan_result.diagnostics.cmake_build_tree_coverage.clone();
-        cmake_find_coverage = scan_result.diagnostics.cmake_find_coverage.clone();
-        // Milestone 172: mirror gosum_fallback_count from
-        // ScanDiagnostics into the local for the ScanResult return.
-        // `usize` is `Copy` — no clone needed.
-        // Milestone 173: mirror cache-warming outcome from
-        // ScanDiagnostics into the local for the ScanResult return.
-        go_mod_why = scan_result.diagnostics.go_mod_why;
-        // Milestone 217 (waybill#631): mirror go-toolchain-detected
-        // from ScanDiagnostics into the local for the ScanResult return.
-        // Milestone 204 (#554): mirror helm-extraction-mode from
-        // ScanDiagnostics into the local for the ScanResult return.
-        // `HelmExtractionMode` is `Copy` — no clone needed.
         scan_target_coord = scan_result.scan_target_coord.clone();
         cataloger_failures = scan_result.cataloger_failures.clone();
         document_facts = std::mem::take(&mut scan_result.document_facts);
@@ -1508,8 +1482,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         submodule_dirs: git_submodule_dirs,
         cmake_links,
         cmake_compile_edges,
-        cmake_find_coverage,
-        cmake_build_tree_coverage,
+        document_facts,
         search_pairings: Vec::new(),
         search_rewrites: Default::default(),
         pants_go_build_files,
@@ -1524,8 +1497,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     let component_passes::ComponentPassState {
         components,
         relationships,
-        cmake_find_coverage,
-        cmake_build_tree_coverage,
+        document_facts,
         scan_target_coord,
         root_anchors: declared_root_anchors,
         non_runtime_root_anchors: non_runtime_declared_anchors,
@@ -1584,10 +1556,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         components,
         relationships,
         inventory_evidence,
-        go_mod_why,
-        cmake_fetch_coverage,
-        cmake_build_tree_coverage,
-        cmake_find_coverage: cmake_find_coverage.as_ref().and_then(|c| c.wire()),
         python_owned_binaries,
         installed_library_coverage,
         licence_coverage,

@@ -176,12 +176,8 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         unresolved_declared_dep_count,
         relationships,
         inventory_evidence,
-        go_mod_why,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        cmake_fetch_coverage,
-        cmake_build_tree_coverage,
-        cmake_find_coverage,
         python_owned_binaries,
         installed_library_coverage,
         mut licence_coverage,
@@ -247,9 +243,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent.unresolved_declared_dep_count += unresolved_declared_dep_count;
 
     // Count objects.
-    counts(&mut parent.cmake_fetch_coverage, cmake_fetch_coverage, &mut not_merged);
-    counts(&mut parent.cmake_build_tree_coverage, cmake_build_tree_coverage, &mut not_merged);
-    counts(&mut parent.cmake_find_coverage, cmake_find_coverage, &mut not_merged);
     counts(&mut parent.python_owned_binaries, python_owned_binaries, &mut not_merged);
     counts(&mut parent.installed_library_coverage, installed_library_coverage, &mut not_merged);
     // Spec 1713: counts add; a member's licence-file paths are moved.
@@ -260,7 +253,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     counts(&mut parent.bundled_source_trees, bundled_source_trees, &mut not_merged);
 
     // Parent only: these describe the scan or its root.
-    parent_only("go_mod_why", go_mod_why, &mut not_merged);
     parent_only("cross_ecosystem_edges_report", cross_ecosystem_edges_report, &mut not_merged);
     parent_only("scan_target_coord", scan_target_coord, &mut not_merged);
     // Not a loss, so not counted: the operator's flag, echoed by every scan

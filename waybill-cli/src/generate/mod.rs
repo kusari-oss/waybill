@@ -186,11 +186,6 @@ pub struct ScanArtifacts<'a> {
     pub cataloger_failures: &'a [crate::scan_fs::catalog::failures::CatalogFailure],
     /// Spec 1703 (C256): which catalogers ran, when not the default set.
     pub catalogers_selected: Option<&'a str>,
-    /// Spec 1538 (C231): CMake fetch-declaration counts.
-    pub cmake_fetch_coverage: Option<&'a str>,
-    pub cmake_build_tree_coverage: Option<&'a str>,
-    /// Spec 1614 (C237): CMake package-search counts.
-    pub cmake_find_coverage: Option<&'a str>,
     /// Spec 1536 (C230): binaries a Python package owns.
     pub python_owned_binaries: Option<&'a str>,
     /// Milestone 1366 (#1365; C208) — what the closure's ecosystem identity
@@ -269,20 +264,6 @@ pub struct ScanArtifacts<'a> {
     /// an absent count is indistinguishable from a document that had no
     /// declarations to resolve, which is the distinction this exists to make.
     pub unresolved_declared_dep_count: usize,
-    /// Milestone 173: doc-scope Go cache-warming outcome. `None` iff
-    /// no Go scan happened (annotation absent for non-Go scans, per
-    /// FR-011). `Some(_)` on Go-containing scans, with `mode`
-    /// reflecting the effective `--warm-go-cache` setting and
-    /// `failures` naming any workspaces where `go mod download`
-    /// failed. Consumed by the C118
-    /// (`waybill:go-cache-warming-mode`) emission code
-    /// unconditionally when populated + C119
-    /// (`waybill:go-cache-warming-failed`) conditionally when
-    /// `failures` is non-empty. Reference lifetime matches the other
-    /// borrowed `ScanArtifacts` fields.
-    /// #1154 — C195 `waybill:go-mod-why` and C196 `waybill:go-mod-why-reason`.
-    /// `None` iff no Go main module was found (annotations absent).
-    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
     /// Milestone 218 (waybill#633): scan-scoped cross-ecosystem
     /// dep-name edge resolution report. `None` when the
     /// FR-000 `--experimental-cross-ecosystem-edges` flag is OFF

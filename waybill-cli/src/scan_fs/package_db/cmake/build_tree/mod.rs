@@ -26,6 +26,19 @@ use redact::{RedactedPath, Redactor};
 pub(crate) const ANN_CMAKE_BUILD_SETTLEMENT: &str = "waybill:cmake-build-settlement";
 /// C246 `waybill:cmake-build-tree-coverage`.
 pub(crate) const ANN_CMAKE_BUILD_TREE_COVERAGE: &str = "waybill:cmake-build-tree-coverage";
+
+/// Spec 1723 (C246): the build-tree counts, as their wire value. Present
+/// only when `--cmake-build-tree` named a tree. The owner-edge pass adds the
+/// compile-edge counts once owners are known. An archive member's counts are
+/// added to the parent's.
+pub(crate) static BUILD_TREE_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "cmake-build-tree-coverage",
+        keys: &[ANN_CMAKE_BUILD_TREE_COVERAGE],
+        rows: |wire| vec![crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_BUILD_TREE_COVERAGE, serde_json::json!(wire))],
+        across: crate::scan_fs::catalog::facts::Across::Sum(super::fetches::sum_wire_counts),
+        rebase: None,
+    };
 /// The side channel `--cmake-build-tree` sets (contracts/cli.md).
 pub(crate) const ENV_BUILD_TREES: &str = "WAYBILL_CMAKE_BUILD_TREES";
 
@@ -421,6 +434,19 @@ pub(crate) fn merge_settlement(a: &serde_json::Value, b: &serde_json::Value) -> 
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+
+    /// Spec 1723: C246's text, as the three emitters wrote it.
+    #[test]
+    fn s1723_build_tree_coverage_rows() {
+        use super::{ANN_CMAKE_BUILD_TREE_COVERAGE, BUILD_TREE_COVERAGE_DOC};
+        let wire = r#"{"build-dirs":1,"build-trees":1}"#.to_string();
+        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        facts.insert(&BUILD_TREE_COVERAGE_DOC, wire.clone());
+        assert_eq!(
+            facts.rows(&BUILD_TREE_COVERAGE_DOC),
+            [crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_BUILD_TREE_COVERAGE, serde_json::json!(wire))]
+        );
+    }
     use super::*;
 
     /// #1717 review: only `find_package`'s own entries are package

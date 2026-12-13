@@ -34,6 +34,9 @@ pub(crate) struct EntryPassState {
     pub(crate) cmake_fetches: FetchCoverage,
     /// Written by Part C, read by Part B.
     pub(crate) go_mod_why: GoModWhyOutcome,
+    /// Spec 1723: the scan's document facts, which `pass:go-mod-why` adds
+    /// its outcome to.
+    pub(crate) document_facts: crate::scan_fs::catalog::facts::DocumentFacts,
 }
 
 /// The written resources a failing pass is restored from.
@@ -43,6 +46,7 @@ pub(crate) struct Saved {
     diagnostics: Option<ScanDiagnostics>,
     cmake_fetches: Option<FetchCoverage>,
     go_mod_why: Option<GoModWhyOutcome>,
+    document_facts: Option<crate::scan_fs::catalog::facts::DocumentFacts>,
 }
 
 impl PassState for EntryPassState {
@@ -58,6 +62,7 @@ impl PassState for EntryPassState {
         Resource::ScanMode,
         Resource::Root,
         Resource::CmakeFetches,
+        Resource::DocumentFacts,
     ];
     type Saved = Saved;
 
@@ -68,6 +73,7 @@ impl PassState for EntryPassState {
             diagnostics: has(Resource::Diagnostics).then(|| self.diagnostics.clone()),
             cmake_fetches: has(Resource::CmakeFetches).then(|| self.cmake_fetches.clone()),
             go_mod_why: has(Resource::GoModWhy).then(|| self.go_mod_why.clone()),
+            document_facts: has(Resource::DocumentFacts).then(|| self.document_facts.clone()),
         }
     }
 
@@ -84,11 +90,14 @@ impl PassState for EntryPassState {
         if let Some(v) = saved.go_mod_why {
             self.go_mod_why = v;
         }
+        if let Some(v) = saved.document_facts {
+            self.document_facts = v;
+        }
     }
 }
 
 use Resource::{
-    CmakeFetches, Diagnostics, Entries, GoBinaryCount, GoBinaryMainModules, GoModWhy, GoSignals, IncludeDev, Root,
+    CmakeFetches, DocumentFacts, Entries, GoBinaryCount, GoBinaryMainModules, GoModWhy, GoSignals, IncludeDev, Root,
     ScanMode as Mode,
 };
 
@@ -167,8 +176,8 @@ const AFTER_GO_FILTERS: &[Anchor] = &[
 
 /// Part C (milestone 112): `go mod why -m -vendor` build-graph
 /// classification over the entries G3 to G5 left. Runs when `go` is on
-/// `PATH`; every failure degrades to Part B and is recorded in
-/// `diagnostics.go_mod_why`. Its dependence on G3 to G5 cannot be checked
+/// `PATH`; every failure degrades to Part B and is recorded in its
+/// document fact (`GO_MOD_WHY_DOC`). Its dependence on G3 to G5 cannot be checked
 /// by a hermetic scan (no `go`), so it is declared.
 pub(crate) struct GoModWhyPass;
 impl Pass<EntryPassState> for GoModWhyPass {
@@ -179,14 +188,16 @@ impl Pass<EntryPassState> for GoModWhyPass {
         &[Entries]
     }
     fn writes(&self) -> &'static [Resource] {
-        &[Entries, Diagnostics, GoModWhy]
+        &[Entries, DocumentFacts, GoModWhy]
     }
     fn after(&self) -> &'static [Anchor] {
         AFTER_GO_FILTERS
     }
     fn run(&self, s: &mut EntryPassState) -> Result<(), PassError> {
         s.go_mod_why = super::apply_go_mod_why_classification(&mut s.entries);
-        s.diagnostics.go_mod_why = s.go_mod_why.status();
+        if let Some(status) = s.go_mod_why.status() {
+            s.document_facts.insert(&super::GO_MOD_WHY_DOC, status);
+        }
         Ok(())
     }
 }

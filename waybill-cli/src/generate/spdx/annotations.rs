@@ -742,16 +742,16 @@ pub fn annotate_document(
         push(&mut out, row.key, row.value);
     }
     // C231 (spec 1538).
-    if let Some(record) = artifacts.cmake_fetch_coverage {
-        push(&mut out, crate::scan_fs::package_db::cmake::fetches::ANN_CMAKE_FETCH_COVERAGE, json!(record));
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::cmake::fetches::FETCH_COVERAGE_DOC) {
+        push(&mut out, row.key, row.value);
     }
     // C246 (spec 1653).
-    if let Some(record) = artifacts.cmake_build_tree_coverage {
-        push(&mut out, crate::scan_fs::package_db::cmake::build_tree::ANN_CMAKE_BUILD_TREE_COVERAGE, json!(record));
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC) {
+        push(&mut out, row.key, row.value);
     }
     // C237 (spec 1614).
-    if let Some(record) = artifacts.cmake_find_coverage {
-        push(&mut out, crate::scan_fs::package_db::cmake::searches::ANN_CMAKE_FIND_COVERAGE, json!(record));
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC) {
+        push(&mut out, row.key, row.value);
     }
     // C230 (spec 1536).
     if let Some(record) = artifacts.python_owned_binaries {
@@ -759,11 +759,8 @@ pub fn annotate_document(
     }
 
     // C195/C196 (#1154) — whether the `go mod why` build-inclusion pass ran.
-    if let Some(g) = artifacts.go_mod_why {
-        push(&mut out, "waybill:go-mod-why", json!(g.status));
-        if let Some(reason) = g.reason {
-            push(&mut out, "waybill:go-mod-why-reason", json!(reason));
-        }
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::GO_MOD_WHY_DOC) {
+        push(&mut out, row.key, row.value);
     }
 
     // C178 (#971 part A) — what the tier did. Present whenever it ran,

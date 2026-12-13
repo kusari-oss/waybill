@@ -207,9 +207,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_licence_coverage(scan.licence_coverage.map(str::to_string))
             .with_cataloger_failures(scan.cataloger_failures.to_vec())
             .with_catalogers_selected(scan.catalogers_selected.map(str::to_string))
-            .with_cmake_fetch_coverage(scan.cmake_fetch_coverage.map(str::to_string))
-            .with_cmake_build_tree_coverage(scan.cmake_build_tree_coverage.map(str::to_string))
-            .with_cmake_find_coverage(scan.cmake_find_coverage.map(str::to_string))
             .with_python_owned_binaries(scan.python_owned_binaries.map(str::to_string))
             .with_closure_ecosystem_identity(
                 scan.closure_ecosystem_identity.map(str::to_string),
@@ -223,7 +220,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
                 scan.nix_closure_contents.map(str::to_string),
                 scan.nix_closure_contents_unread,
             )
-            .with_go_mod_why(scan.go_mod_why)
             .with_deps_dev_online(scan.deps_dev_online)
             .with_vex_statements(crate::generate::openvex::vex_statements(scan))
             .with_nix_eval_system(scan.nix_eval_system.map(str::to_string))

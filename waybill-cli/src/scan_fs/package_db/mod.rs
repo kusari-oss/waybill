@@ -458,15 +458,6 @@ pub struct DbScanResult {
 /// cross-module signatures.
 #[derive(Default, Debug, Clone)]
 pub struct ScanDiagnostics {
-    /// Spec 1535 (C229): the CMake reader's declared-download counts, as
-    /// their wire value. `None` when no `file(DOWNLOAD)` was read.
-    /// Spec 1538 (C231): the CMake reader's fetch-declaration counts, as
-    /// their wire value. `None` when no fetch declaration was read.
-    pub cmake_fetch_coverage: Option<String>,
-    pub cmake_build_tree_coverage: Option<String>,
-    /// Spec 1614 (C237): the CMake reader's package-search counts, finished
-    /// in `scan_fs` after the pairing pass. `None` when no search was read.
-    pub(crate) cmake_find_coverage: Option<cmake::searches::FindCoverage>,
     /// Spec 1537 (research R3): each emitted submodule's directory and PURL,
     /// for the declared-requirements pass. Empty without `.gitmodules`.
     pub git_submodule_dirs: git_submodule::SubmoduleDirs,
@@ -475,9 +466,6 @@ pub struct ScanDiagnostics {
     /// Spec 1653 US3: (a build's `CMakeLists.txt`, PURL it compiled
     /// against). Absolute; not a wire field.
     pub cmake_compile_edges: Vec<(PathBuf, String)>,
-    /// #1154: the `go mod why` pass's outcome (C195/C196). `None` when no
-    /// Go main module was found.
-    pub go_mod_why: Option<GoModWhyStatus>,
 
     /// Milestone 061 (closes #119): document-level graph-completeness
     /// signal for the Go ecosystem. Aggregated from the milestone 058
@@ -1458,6 +1446,29 @@ pub struct GoModWhyStatus {
     pub reason: Option<&'static str>,
 }
 
+/// Spec 1723 (C195, C196): the `go mod why` pass's outcome, as document
+/// rows. Present iff the scan found a Go main module; `pass:go-mod-why`
+/// inserts it. It describes the scan, so an archive member's is dropped and
+/// counted.
+pub(crate) const ANN_GO_MOD_WHY: &str = "waybill:go-mod-why";
+pub(crate) const ANN_GO_MOD_WHY_REASON: &str = "waybill:go-mod-why-reason";
+
+pub(crate) static GO_MOD_WHY_DOC: crate::scan_fs::catalog::facts::DocumentFact<GoModWhyStatus> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-mod-why",
+        keys: &[ANN_GO_MOD_WHY, ANN_GO_MOD_WHY_REASON],
+        rows: |g| {
+            use crate::scan_fs::catalog::facts::Row;
+            let mut rows = vec![Row::new(ANN_GO_MOD_WHY, serde_json::json!(g.status))];
+            if let Some(reason) = g.reason {
+                rows.push(Row::new(ANN_GO_MOD_WHY_REASON, serde_json::json!(reason)));
+            }
+            rows
+        },
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 impl GoModWhyOutcome {
     /// `None` when the scan found no Go main module (no annotation).
     fn status(&self) -> Option<GoModWhyStatus> {
@@ -2208,16 +2219,23 @@ fn read_all_with(
         root: rootfs.to_path_buf(),
         cmake_fetches,
         go_mod_why: GoModWhyOutcome::default(),
+        document_facts,
     };
     let order = crate::scan_fs::catalog::passes::admit(&entry_passes::list())
         .unwrap_or_else(|e| panic!("the built-in entry passes are refused (a test guards this): {e}"));
     crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures)?;
-    let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, .. } = pass_state;
-    diagnostics.cmake_fetch_coverage = cmake_fetches.wire();
+    let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, mut document_facts, .. } = pass_state;
+    if let Some(wire) = cmake_fetches.wire() {
+        document_facts.insert(&cmake::fetches::FETCH_COVERAGE_DOC, wire);
+    }
     // Spec 1653 (C246): only when `--cmake-build-tree` named a tree.
-    diagnostics.cmake_build_tree_coverage = cmake_fetches.build_tree.as_ref().map(|c| c.wire());
+    if let Some(c) = cmake_fetches.build_tree.as_ref() {
+        document_facts.insert(&cmake::build_tree::BUILD_TREE_COVERAGE_DOC, c.wire());
+    }
     let finds = std::mem::take(&mut cmake_fetches.finds);
-    diagnostics.cmake_find_coverage = (finds.read > 0).then_some(finds);
+    if finds.read > 0 {
+        document_facts.insert(&cmake::searches::FIND_COVERAGE_DOC, finds);
+    }
     diagnostics.cmake_links = std::mem::take(&mut cmake_fetches.links);
     diagnostics.cmake_compile_edges = std::mem::take(&mut cmake_fetches.compile_edges);
     Ok(DbScanResult {
@@ -2758,6 +2776,23 @@ pub fn rpm_vendor_from_id(id: &str) -> String {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+
+    /// Spec 1723: C195 and C196's text, as the three emitters wrote them.
+    #[test]
+    fn s1723_go_mod_why_rows() {
+        use super::{GoModWhyStatus, ANN_GO_MOD_WHY, ANN_GO_MOD_WHY_REASON, GO_MOD_WHY_DOC};
+        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        let rows = |g: GoModWhyStatus| {
+            let mut facts = DocumentFacts::default();
+            facts.insert(&GO_MOD_WHY_DOC, g);
+            facts.rows(&GO_MOD_WHY_DOC)
+        };
+        assert_eq!(rows(GoModWhyStatus { status: "complete", reason: None }), [Row::new(ANN_GO_MOD_WHY, serde_json::json!("complete"))]);
+        assert_eq!(
+            rows(GoModWhyStatus { status: "skipped", reason: Some("go-unavailable") }),
+            [Row::new(ANN_GO_MOD_WHY, serde_json::json!("skipped")), Row::new(ANN_GO_MOD_WHY_REASON, serde_json::json!("go-unavailable"))]
+        );
+    }
 
     /// #1154: the pass's outcome as C195/C196 report it.
     #[test]
@@ -4993,7 +5028,7 @@ mod catalog_tests {
         assert!(fetched(&healthy), "control: the CMake reader emits the fetch: {:?}", purls(&healthy));
         assert!(healthy.cataloger_failures.is_empty());
         assert!(healthy.catalog_facts.is_empty(), "an internal fact was listed: {:?}", healthy.catalog_facts);
-        assert!(healthy.diagnostics.cmake_fetch_coverage.is_some(), "control: the fetch accounting reached the result");
+        assert!(healthy.document_facts.get(&cmake::fetches::FETCH_COVERAGE_DOC).is_some(), "control: the fetch accounting reached the result");
 
         let lost = Synthetic::new(ReaderId::GIT_SUBMODULE, Behaviour::Fail);
         let list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS

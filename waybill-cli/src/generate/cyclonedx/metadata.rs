@@ -171,9 +171,6 @@ pub struct MetadataExtras<'a> {
     pub catalogers_selected: Option<&'a str>,
     /// Spec 1712 (C262): the profile requested, when one was.
     pub profile: Option<&'a str>,
-    pub cmake_fetch_coverage: Option<&'a str>,
-    pub cmake_build_tree_coverage: Option<&'a str>,
-    pub cmake_find_coverage: Option<&'a str>,
     /// C230 (spec 1536) — binaries a Python package owns.
     pub python_owned_binaries: Option<&'a str>,
     /// C208 (m1366, #1365) — the closure ecosystem identity pass's record.
@@ -189,8 +186,6 @@ pub struct MetadataExtras<'a> {
     pub compiler_advisory_identity: Option<&'a str>,
     /// C213 (m1378, #1396) — the closure contents read record.
     pub nix_closure_contents: Option<&'a str>,
-    /// C195/C196 (#1154) — the `go mod why` pass's outcome.
-    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
     /// C192 (m1067) — deps.dev outcome counts, pre-rendered JSON.
     pub deps_dev_outcomes: Option<&'a str>,
     /// C193 (m1068) — VEX claims this document cannot carry.
@@ -271,9 +266,6 @@ pub fn build_metadata(
         cataloger_failures,
         catalogers_selected,
         profile,
-        cmake_fetch_coverage,
-        cmake_build_tree_coverage,
-        cmake_find_coverage,
         python_owned_binaries,
         closure_ecosystem_identity,
         cpe_coverage,
@@ -282,7 +274,6 @@ pub fn build_metadata(
         ghc_boot_libraries,
         compiler_advisory_identity,
         nix_closure_contents,
-        go_mod_why,
         deps_dev_outcomes,
         vex_claims_omitted,
         nix_eval_system,
@@ -551,17 +542,11 @@ pub fn build_metadata(
         document_facts.rows(&crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC),
     );
     // C231 (spec 1538): present only when a CMake fetch declaration was read.
-    if let Some(record) = cmake_fetch_coverage {
-        properties.push(json!({ "name": crate::scan_fs::package_db::cmake::fetches::ANN_CMAKE_FETCH_COVERAGE, "value": record }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::cmake::fetches::FETCH_COVERAGE_DOC));
     // C246 (spec 1653): present only when `--cmake-build-tree` was given.
-    if let Some(record) = cmake_build_tree_coverage {
-        properties.push(json!({ "name": crate::scan_fs::package_db::cmake::build_tree::ANN_CMAKE_BUILD_TREE_COVERAGE, "value": record }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC));
     // C237 (spec 1614): present only when a CMake package search was read.
-    if let Some(record) = cmake_find_coverage {
-        properties.push(json!({ "name": crate::scan_fs::package_db::cmake::searches::ANN_CMAKE_FIND_COVERAGE, "value": record }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC));
     // C230 (spec 1536): present only when a binary a Python package owns
     // was analysed.
     if let Some(record) = python_owned_binaries {
@@ -570,12 +555,7 @@ pub fn build_metadata(
 
     // C195/C196 (#1154) — whether the `go mod why` build-inclusion pass ran,
     // so "classified, all needed" and "never classified" read differently.
-    if let Some(g) = go_mod_why {
-        properties.push(json!({ "name": "waybill:go-mod-why", "value": g.status }));
-        if let Some(reason) = g.reason {
-            properties.push(json!({ "name": "waybill:go-mod-why-reason", "value": reason }));
-        }
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::GO_MOD_WHY_DOC));
 
     // C178 (#971 part A) — what the tier did. Present whenever the tier ran,
     // including when it degraded, because "it ran and got nothing" and "it

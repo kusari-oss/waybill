@@ -180,6 +180,10 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC,
     &crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC,
     &crate::scan_fs::package_db::golang::legacy::TOOLCHAINS_DOC,
+    &crate::scan_fs::package_db::GO_MOD_WHY_DOC,
+    &crate::scan_fs::package_db::cmake::fetches::FETCH_COVERAGE_DOC,
+    &crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC,
+    &crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC,
 ];
 
 /// A document fact without its type, for the declared list and its audits.
