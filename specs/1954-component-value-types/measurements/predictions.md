@@ -4,9 +4,9 @@ Each is marked held or failed when its run happens (T014).
 
 | # | Prediction | When | Result |
 |---|---|---|---|
-| P1 | No committed document changes, in any suite, after any batch. That covers the format goldens, every baseline holding the eight rows (4 to 368 files each, research R12), and the corpus. | after T007, T009, T011, T013, T016; corpus at T023 | |
-| P2 | No log line changes. | each batch | |
-| P3 | Only the tests listed below change, plus tests that build components with string values (type changes only, same meaning). | each batch | |
+| P1 | No committed document changes, in any suite, after any batch. That covers the format goldens, every baseline holding the eight rows (4 to 368 files each, research R12), and the corpus. | after T007, T009, T011, T013, T016; corpus at T023 | **held** through all four batches: every committed document passed unchanged in each batch's full suite (11201, 11199, 11197 + 2 test fixes, 11202 + 1 test fix). Corpus at T023. |
+| P2 | No log line changes. | each batch | **held**: no log assertion failed. The Go reader's BuildInfo status logs keep their text through `as_str()`. |
+| P3 | Only the tests listed below change, plus tests that build components with string values (type changes only, same meaning). | each batch | **held, with additions:** the listed tests changed as predicted, except T1 (kept and moved to `image`). Four more changed, each recorded below; none changed what a scan writes. |
 
 ## Tests that change, named before the code changes
 

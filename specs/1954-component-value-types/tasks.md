@@ -117,7 +117,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** the gate and the corpus, with every committed document unchanged.
 
-- [ ] T014 [US2] Mark each prediction in `predictions.md` held or failed, from batches 1–4: documents unchanged after each, and the tests that changed against those predicted. Explain any test changed that was not predicted.
+- [x] T014 [US2] Mark each prediction in `predictions.md` held or failed, from batches 1–4: documents unchanged after each, and the tests that changed against those predicted. Explain any test changed that was not predicted.
 
 ## Phase 5: User Story 3 — the catalog states each vocabulary (P2)
 
