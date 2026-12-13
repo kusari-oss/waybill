@@ -181,10 +181,8 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         go_transitive_fallback_count,
         go_cache_warming,
         go_mod_why,
-        git_submodule_coverage,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
         cmake_find_coverage,
@@ -199,7 +197,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         helm_extraction_mode,
         pants_resolve_summary,
         haskell_parse_summary,
-        gradle_scan_summary,
         scan_target_coord,
         divergence_records,
         cataloger_failures,
@@ -266,8 +263,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent.unresolved_declared_dep_count += unresolved_declared_dep_count;
 
     // Count objects.
-    counts(&mut parent.git_submodule_coverage, git_submodule_coverage, &mut not_merged);
-    counts(&mut parent.declared_downloads, declared_downloads, &mut not_merged);
     counts(&mut parent.cmake_fetch_coverage, cmake_fetch_coverage, &mut not_merged);
     counts(&mut parent.cmake_build_tree_coverage, cmake_build_tree_coverage, &mut not_merged);
     counts(&mut parent.cmake_find_coverage, cmake_find_coverage, &mut not_merged);
@@ -290,7 +285,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent_only("helm_extraction_mode", helm_extraction_mode, &mut not_merged);
     parent_only("pants_resolve_summary", pants_resolve_summary, &mut not_merged);
     parent_only("haskell_parse_summary", haskell_parse_summary, &mut not_merged);
-    parent_only("gradle_scan_summary", gradle_scan_summary, &mut not_merged);
     parent_only("scan_target_coord", scan_target_coord, &mut not_merged);
     parent_only("divergence_records", (!divergence_records.is_empty()).then_some(()), &mut not_merged);
     // Not losses, so not counted: the operator's flag, echoed by every scan

@@ -460,7 +460,6 @@ pub struct DbScanResult {
 pub struct ScanDiagnostics {
     /// Spec 1535 (C229): the CMake reader's declared-download counts, as
     /// their wire value. `None` when no `file(DOWNLOAD)` was read.
-    pub cmake_declared_downloads: Option<String>,
     /// Spec 1538 (C231): the CMake reader's fetch-declaration counts, as
     /// their wire value. `None` when no fetch declaration was read.
     pub cmake_fetch_coverage: Option<String>,
@@ -468,9 +467,6 @@ pub struct ScanDiagnostics {
     /// Spec 1614 (C237): the CMake reader's package-search counts, finished
     /// in `scan_fs` after the pairing pass. `None` when no search was read.
     pub(crate) cmake_find_coverage: Option<cmake::searches::FindCoverage>,
-    /// Spec 1530 FR-011 (C222): the git-submodule reader's coverage.
-    /// `None` when no `.gitmodules` file was seen.
-    pub git_submodule_coverage: Option<git_submodule::SubmoduleCoverage>,
     /// Spec 1537 (research R3): each emitted submodule's directory and PURL,
     /// for the declared-requirements pass. Empty without `.gitmodules`.
     pub git_submodule_dirs: git_submodule::SubmoduleDirs,
@@ -606,16 +602,6 @@ pub struct ScanDiagnostics {
     /// 2.3), and `generate/spdx/v3_*` (SPDX 3).
     pub helm_extraction_mode: Option<HelmExtractionMode>,
 
-    /// Milestone 235 (Phase 6 US4): aggregate Gradle-resolution tier
-    /// summary for the doc-scope `waybill:gradle-resolution-tier`
-    /// annotation. `None` iff no Gradle project was touched
-    /// (byte-identity per FR-006 for non-Gradle scans).
-    /// `Some(summary)` when at least one Gradle project directory was
-    /// discovered by the m235 walker; `aggregate_tier` names the
-    /// winning tier (`subprocess` / `cache` / `static` / `lockfile-only`).
-    /// `aggregate_mixed == true` when subprojects resolved via
-    /// different tiers — the emitter surfaces `"mixed"` in that case.
-    pub gradle_scan_summary: Option<gradle::ladder::GradleScanSummary>,
 
     /// Milestone 868 (#887) — what this scan learned about Pants resolve
     /// OWNERSHIP: how many resolves were classified from something weaker
@@ -1782,6 +1768,8 @@ fn read_all_with(
     let mut os_claimed_inodes: std::collections::HashSet<(u64, u64)> =
         std::collections::HashSet::new();
     let mut diagnostics = ScanDiagnostics::default();
+    // Spec 1722: the document facts, inserted where each was resolved.
+    let mut document_facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
 
     // Feature 005 US2/US3: read os-release once per scan. `ID`
     // drives the deb/rpm/apk PURL namespace + distro-qualifier prefix
@@ -1855,6 +1843,10 @@ fn read_all_with(
         exclude_set,
         &mut diagnostics,
     )?;
+    // Spec 1722: the gradle reader's summary (spec 1690's fact).
+    if let Some(v) = shared_pilot.catalog.resolve(&gradle::SCAN_SUMMARY) {
+        document_facts.insert(&gradle::SCAN_SUMMARY_DOC, v);
+    }
 
     // Spec 1696: the entries of the five OS-package readers that ran
     // before the walk, in the order they ran.
@@ -2175,14 +2167,18 @@ fn read_all_with(
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::BAZEL));
     // Milestone 664 US2 T056: cmake splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CMAKE));
-    diagnostics.cmake_declared_downloads = shared_pilot.catalog.resolve(&cmake_download::DECLARED_DOWNLOADS);
+    if let Some(v) = shared_pilot.catalog.resolve(&cmake_download::DECLARED_DOWNLOADS) {
+        document_facts.insert(&cmake_download::DECLARED_DOWNLOADS_DOC, v);
+    }
     // Milestone 664 US2 T053: vcpkg splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::VCPKG));
     // Milestone 664 US2 T054: conan splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CONAN));
     // Spec 1530 (#1515): git submodules, and their C222 coverage.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GIT_SUBMODULE));
-    diagnostics.git_submodule_coverage = shared_pilot.catalog.resolve(&git_submodule::COVERAGE);
+    if let Some(v) = shared_pilot.catalog.resolve(&git_submodule::COVERAGE) {
+        document_facts.insert(&git_submodule::COVERAGE_DOC, v);
+    }
     diagnostics.git_submodule_dirs = shared_pilot.catalog.resolve(&git_submodule::DIRS).unwrap_or_default();
     // Spec 1693: taken here, before the catalog's remainder is closed.
     let installed_lib_records = shared_pilot.catalog.resolve(&installed_lib::RECORDS).unwrap_or_default();
@@ -2312,8 +2308,6 @@ fn read_all_with(
     diagnostics.cmake_find_coverage = (finds.read > 0).then_some(finds);
     diagnostics.cmake_links = std::mem::take(&mut cmake_fetches.links);
     diagnostics.cmake_compile_edges = std::mem::take(&mut cmake_fetches.compile_edges);
-    // Spec 1722: the document facts, filled by the moves that follow.
-    let document_facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
     Ok(DbScanResult {
         entries: out,
         catalog_components: catalog_rest.components,
@@ -2750,9 +2744,6 @@ fn run_shared_walker_pilot(
     // Haskell reader could not read. `None` when no `.cabal` file was read.
     // Spec 1690: the reader returns it as a fact.
     diagnostics.haskell_parse_summary = catalog.resolve(&haskell::PARSE_SUMMARY);
-
-    // Spec 1690: the gradle reader returns its summary as a fact.
-    diagnostics.gradle_scan_summary = catalog.resolve(&gradle::SCAN_SUMMARY);
 
     Ok(SharedPilotOutput { catalog })
 }
@@ -4805,13 +4796,28 @@ mod catalog_tests {
     #[test]
     fn migrated_facts_reach_the_diagnostics_fields() {
         let dir = tree_with_haskell();
+        // Spec 1722: the other document facts' inputs.
+        write(
+            dir.path(),
+            ".gitmodules",
+            "[submodule \"waybill-fixture-sub\"]\n\tpath = waybill-fixture-sub\n\turl = https://example.invalid/waybill-fixture-sub.git\n",
+        );
+        write(
+            dir.path(),
+            "CMakeLists.txt",
+            "cmake_minimum_required(VERSION 3.20)\nproject(waybill-fixture-cm)\nfile(DOWNLOAD https://example.invalid/waybill-fixture.tar.gz ${CMAKE_BINARY_DIR}/waybill-fixture.tar.gz)\n",
+        );
         let exclude = exclude_path::ExclusionSet::default();
         let r = read_all(&ctx(dir.path(), &exclude, false)).unwrap();
+        // Spec 1722: each document fact is in the set exactly when produced.
+        let downloads = r.document_facts.get(&cmake_download::DECLARED_DOWNLOADS_DOC).expect("C229");
+        assert!(r.document_facts.get(&git_submodule::COVERAGE_DOC).is_some(), "C222");
+        assert!(downloads.contains("\"read\":1"), "{downloads}");
         let haskell = r.diagnostics.haskell_parse_summary.as_ref().expect("haskell summary");
         assert_eq!(haskell.skipped_entries, 1, "the one unreadable build-depends entry");
         let pants = r.diagnostics.pants_resolve_summary.as_ref().expect("pants summary");
         assert!(pants.discovered_resolves.iter().any(|n| n.starts_with("jvm:")), "{pants:?}");
-        let gradle = r.diagnostics.gradle_scan_summary.as_ref().expect("gradle summary");
+        let gradle = r.document_facts.get(&gradle::SCAN_SUMMARY_DOC).expect("gradle summary");
         assert_eq!(gradle.aggregate_tier.as_annotation_str(), "lockfile-only");
         // Taken by `read_all`, so none is left over.
         assert!(r.catalog_facts.is_empty(), "{:?}", r.catalog_facts);
@@ -4819,9 +4825,11 @@ mod catalog_tests {
         let empty = tempfile::tempdir().unwrap();
         write(empty.path(), "unrelated.txt", "waybill-fixture");
         let r = read_all(&ctx(empty.path(), &exclude, false)).unwrap();
+        assert!(r.document_facts.get(&cmake_download::DECLARED_DOWNLOADS_DOC).is_none());
+        assert!(r.document_facts.get(&git_submodule::COVERAGE_DOC).is_none());
         assert!(r.diagnostics.haskell_parse_summary.is_none());
         assert!(r.diagnostics.pants_resolve_summary.is_none());
-        assert!(r.diagnostics.gradle_scan_summary.is_none());
+        assert!(r.document_facts.get(&gradle::SCAN_SUMMARY_DOC).is_none());
     }
 
     /// Spec 1690 (US2): a cataloger's fact reaches the result with its

@@ -143,11 +143,6 @@ pub struct MetadataExtras<'a> {
     // `--nix-closure` was absent or the pass degraded.
     pub nixpkgs_security_summary:
         Option<&'a crate::scan_fs::package_db::nix::declarations::NixpkgsSecuritySummary>,
-    // Milestone 235 US4 — aggregate Gradle-resolution tier signal.
-    // Drives the C146 `waybill:gradle-resolution-tier` doc-scope
-    // annotation. `None` iff no Gradle project was touched
-    // (byte-identity per FR-006 for non-Gradle scans).
-    pub gradle_scan_summary: Option<&'a crate::scan_fs::package_db::gradle::ladder::GradleScanSummary>,
     // Milestone 665 — operator's `--no-binary-scan=<MODE>` choice.
     // Drives the doc-scope `waybill:binary-scan-suppressed=<mode>`
     // annotation. `None` iff the flag was absent (annotation absent
@@ -206,8 +201,6 @@ pub struct MetadataExtras<'a> {
     pub nix_eval_degraded: Option<&'a str>,
     /// C190 (m1066) — why a requested `--nix-closure` recorded no closure.
     pub nix_closure_degraded: Option<&'a str>,
-    /// C222 (spec 1530) — the git-submodule coverage record.
-    pub git_submodule_coverage: Option<&'a str>,
     /// C223 (#1524) — binaries skipped under test-input directories.
     pub binary_test_inputs_skipped: usize,
     /// C225 (spec 1531) — the installed-library coverage record.
@@ -226,8 +219,6 @@ pub struct MetadataExtras<'a> {
     pub catalogers_selected: Option<&'a str>,
     /// Spec 1712 (C262): the profile requested, when one was.
     pub profile: Option<&'a str>,
-    /// C229 (spec 1535) — declared CMake downloads.
-    pub declared_downloads: Option<&'a str>,
     pub cmake_fetch_coverage: Option<&'a str>,
     pub cmake_build_tree_coverage: Option<&'a str>,
     pub cmake_find_coverage: Option<&'a str>,
@@ -291,7 +282,7 @@ pub fn build_metadata(
     } = subject;
     let MetadataExtras {
         components,
-        document_facts: _document_facts, // spec 1722: read from T008 on
+        document_facts,
         scan_roots,
         nixpkgs_security_summary,
         nix_closure_summary,
@@ -315,7 +306,6 @@ pub fn build_metadata(
         go_toolchains_detected,
         cross_ecosystem_edges_report,
         helm_extraction_mode,
-        gradle_scan_summary,
         no_binary_scan_mode,
         image_source,
         scan_target_kind,
@@ -329,7 +319,6 @@ pub fn build_metadata(
         nix_eval_tier,
         nix_eval_degraded,
         nix_closure_degraded,
-        git_submodule_coverage,
         binary_test_inputs_skipped,
         installed_library_coverage,
         test_scope_coverage,
@@ -339,7 +328,6 @@ pub fn build_metadata(
         cataloger_failures,
         catalogers_selected,
         profile,
-        declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
         cmake_find_coverage,
@@ -359,6 +347,8 @@ pub fn build_metadata(
         scope_exemptions,
         vex_claims_unscoped,
     } = extras;
+    // Spec 1722: absent reads as an empty set (`sbom generate`, tests).
+    let document_facts = document_facts.unwrap_or(&crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS);
 
     let version = crate::version::stated();
     // Determinism: honor `WAYBILL_FIXED_TIMESTAMP` (same env-var
@@ -565,12 +555,7 @@ pub fn build_metadata(
         }));
     }
     // C222 (spec 1530 FR-011): present only when a `.gitmodules` was seen.
-    if let Some(record) = git_submodule_coverage {
-        properties.push(json!({
-            "name": crate::scan_fs::package_db::git_submodule::ANN_GIT_SUBMODULE_COVERAGE,
-            "value": record,
-        }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::git_submodule::COVERAGE_DOC));
     // C223 (#1524): absent at zero, as C168 is.
     if binary_test_inputs_skipped > 0 {
         properties.push(json!({
@@ -618,9 +603,10 @@ pub fn build_metadata(
         properties.push(json!({ "name": crate::generate::bsi::PROFILE_KEY, "value": name }));
     }
     // C229 (spec 1535): present only when a `file(DOWNLOAD)` was read.
-    if let Some(record) = declared_downloads {
-        properties.push(json!({ "name": crate::scan_fs::package_db::cmake_download::ANN_DECLARED_DOWNLOADS, "value": record }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(
+        &mut properties,
+        document_facts.rows(&crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC),
+    );
     // C231 (spec 1538): present only when a CMake fetch declaration was read.
     if let Some(record) = cmake_fetch_coverage {
         properties.push(json!({ "name": crate::scan_fs::package_db::cmake::fetches::ANN_CMAKE_FETCH_COVERAGE, "value": record }));
@@ -1378,34 +1364,10 @@ pub fn build_metadata(
     }
 
     // Milestone 235 US4: C146 doc-scope Gradle-resolution-tier
-    // annotation. Emitted iff `gradle_scan_summary` is `Some(_)` (m235
-    // walker discovered ≥1 Gradle project). Value: `"mixed"` when
-    // subprojects resolved via different tiers, else the aggregate
-    // tier's wire string (`subprocess`/`cache`/`static`/`lockfile-only`).
-    // Byte-identity preserved for non-Gradle scans per FR-006.
-    if let Some(summary) = gradle_scan_summary {
-        let value = if summary.aggregate_mixed {
-            "mixed"
-        } else {
-            summary.aggregate_tier.as_annotation_str()
-        };
-        properties.push(json!({
-            "name": "waybill:gradle-resolution-tier",
-            "value": value,
-        }));
-        // m235 US4 (C147): doc-scope Gradle fallback-reason annotation.
-        // Emitted iff at least one ladder tier was tried and failed
-        // BEFORE the winner won (pure `operator-opt-out` is filtered
-        // upstream). Value: sorted comma-joined `<tier>:<reason>` pairs.
-        // Absent when no failed attempts (default no-flag path or clean
-        // subprocess success) — byte-identity preserved per FR-006.
-        if let Some(reason) = &summary.fallback_summary {
-            properties.push(json!({
-                "name": "waybill:gradle-fallback-reason",
-                "value": reason,
-            }));
-        }
-    }
+    // annotation, and C147's fallback reason. Present iff the Gradle summary
+    // fact is (the m235 walker discovered ≥1 Gradle project); its rows are
+    // declared with the fact (spec 1722, `gradle::SCAN_SUMMARY_DOC`).
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::gradle::SCAN_SUMMARY_DOC));
 
     // Milestone 206 (#440): C124 doc-scope image-source annotation.
     // Emitted iff `image_source` is `Some(Podman)` — conditional

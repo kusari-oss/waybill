@@ -108,6 +108,23 @@ impl DownloadCoverage {
 /// C229: the document-scope declared-download record.
 pub(crate) const ANN_DECLARED_DOWNLOADS: &str = "waybill:declared-downloads";
 
+/// Spec 1722: C229 as a document fact. One row; an archive member's counts
+/// are added to the parent's (spec 1683's rule for this row).
+pub(crate) static DECLARED_DOWNLOADS_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "cmake-declared-downloads",
+        rows: declared_downloads_rows,
+        across: crate::scan_fs::catalog::facts::Across::Sum(sum_declared_downloads),
+    };
+
+fn declared_downloads_rows(wire: &String) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    vec![crate::scan_fs::catalog::facts::Row::new(ANN_DECLARED_DOWNLOADS, serde_json::json!(wire))]
+}
+
+fn sum_declared_downloads(a: &String, b: &String) -> Option<String> {
+    crate::scan_fs::archive::merge::sum_counts(a, b)
+}
+
 fn hash_algorithm(word: &str) -> Option<HashAlgorithm> {
     match word.to_ascii_uppercase().as_str() {
         "MD5" => Some(HashAlgorithm::Md5),

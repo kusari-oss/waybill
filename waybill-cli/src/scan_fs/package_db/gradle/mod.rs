@@ -18,11 +18,10 @@
 //! emit `tracing::warn!` and yield zero components for that file (FR-015).
 
 pub(super) mod cache_reader;
-// `ladder` + `tier` are `pub` (not `pub(super)`) because
-// `ScanDiagnostics.gradle_scan_summary` (m235 US4) references
-// `GradleScanSummary` from outside the module tree — the format
-// emitters at `generate/*` read it to emit
-// `waybill:gradle-resolution-tier`.
+// `ladder` + `tier` are `pub` (not `pub(super)`) because the scan's
+// document facts (spec 1722, [`SCAN_SUMMARY_DOC`]) carry
+// `GradleScanSummary` outside the module tree to the format emitters,
+// which write `waybill:gradle-resolution-tier`.
 pub mod ladder;
 pub(super) mod lockfile;
 pub(super) mod static_parser;
@@ -98,6 +97,26 @@ pub(crate) static SCAN_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<ladder:
         rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
         to_json: Some(scan_summary_json),
     };
+
+/// Spec 1722: the Gradle summary as a document fact. Its rows: the tier
+/// (`mixed` when subprojects differ), then the fallback reason when one was
+/// recorded. An archive member's is dropped and counted (spec 1683's rule).
+pub(crate) static SCAN_SUMMARY_DOC: crate::scan_fs::catalog::facts::DocumentFact<ladder::GradleScanSummary> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "gradle-scan-summary",
+        rows: scan_summary_rows,
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+    };
+
+fn scan_summary_rows(summary: &ladder::GradleScanSummary) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    use crate::scan_fs::catalog::facts::Row;
+    let tier = if summary.aggregate_mixed { "mixed" } else { summary.aggregate_tier.as_annotation_str() };
+    let mut rows = vec![Row::new("waybill:gradle-resolution-tier", serde_json::json!(tier))];
+    if let Some(reason) = &summary.fallback_summary {
+        rows.push(Row::new("waybill:gradle-fallback-reason", serde_json::json!(reason)));
+    }
+    rows
+}
 
 /// Spec 1689: this reader as a cataloger. The one way it is run.
 pub(crate) struct GradleCataloger;

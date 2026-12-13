@@ -133,7 +133,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             // Milestone 235 US4 — propagate the doc-scope
             // Gradle-resolution-tier signal from ScanArtifacts for the
             // C146 `waybill:gradle-resolution-tier` metadata property.
-            .with_gradle_scan_summary(scan.gradle_scan_summary.cloned())
             // Milestone 665 T021 — propagate the operator's
             // `--no-binary-scan=<MODE>` choice from ScanArtifacts to the
             // builder for the C-row `waybill:binary-scan-suppressed=<mode>`
@@ -209,7 +208,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_nix_eval_tier(scan.nix_eval_tier.map(str::to_string))
             .with_nix_eval_degraded(scan.nix_eval_degraded.map(str::to_string))
             .with_nix_closure_degraded(scan.nix_closure_degraded.map(str::to_string))
-            .with_git_submodule_coverage(scan.git_submodule_coverage.map(str::to_string))
             .with_binary_test_inputs_skipped(scan.binary_test_inputs_skipped)
             .with_installed_library_coverage(scan.installed_library_coverage.map(str::to_string))
             .with_test_scope_coverage(scan.test_scope_coverage.map(str::to_string))
@@ -218,7 +216,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_licence_coverage(scan.licence_coverage.map(str::to_string))
             .with_cataloger_failures(scan.cataloger_failures.to_vec())
             .with_catalogers_selected(scan.catalogers_selected.map(str::to_string))
-            .with_declared_downloads(scan.declared_downloads.map(str::to_string))
             .with_cmake_fetch_coverage(scan.cmake_fetch_coverage.map(str::to_string))
             .with_cmake_build_tree_coverage(scan.cmake_build_tree_coverage.map(str::to_string))
             .with_cmake_find_coverage(scan.cmake_find_coverage.map(str::to_string))

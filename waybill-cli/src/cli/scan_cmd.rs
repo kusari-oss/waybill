@@ -4166,10 +4166,8 @@ pub async fn execute(
         go_transitive_fallback_count,
         go_cache_warming,
         go_mod_why,
-        git_submodule_coverage,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
         cmake_find_coverage,
@@ -4184,7 +4182,6 @@ pub async fn execute(
         helm_extraction_mode,
         pants_resolve_summary,
         haskell_parse_summary,
-        gradle_scan_summary,
         scan_target_coord,
         divergence_records,
         cataloger_failures,
@@ -4881,7 +4878,6 @@ pub async fn execute(
         nix_eval_system,
         nix_eval_degraded,
         nix_closure_degraded,
-        git_submodule_coverage: git_submodule_coverage.as_deref(),
         binary_test_inputs_skipped: binary_test_inputs_skipped.len(),
         installed_library_coverage: installed_library_coverage.as_deref(),
         test_scope_coverage: test_scope_coverage.as_deref(),
@@ -4890,7 +4886,6 @@ pub async fn execute(
         licence_coverage: licence_coverage.as_deref(),
         cataloger_failures: &cataloger_failures,
         catalogers_selected: catalogers_selected.as_deref(),
-        declared_downloads: declared_downloads.as_deref(),
         cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
         cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),
         cmake_find_coverage: cmake_find_coverage.as_deref(),
@@ -4974,7 +4969,6 @@ pub async fn execute(
         // projection; everything else here is repository-wide.
         resolve_identity: None,
         haskell_parse_summary,
-        gradle_scan_summary: gradle_scan_summary.as_ref(),
         // Milestone 665: propagate the operator's `--no-binary-scan=<MODE>`
         // choice so every emitter can attach the doc-scope
         // `waybill:binary-scan-suppressed=<mode>` annotation. `None` on

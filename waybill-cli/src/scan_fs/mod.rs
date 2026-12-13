@@ -148,9 +148,6 @@ pub struct ScanResult {
     /// #1154: the `go mod why` pass's outcome (C195/C196). `None` iff no
     /// Go main module was found.
     pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
-    /// Spec 1530 FR-011 (C222): the git-submodule reader's coverage, as its
-    /// wire value. `None` when no `.gitmodules` file was seen.
-    pub git_submodule_coverage: Option<String>,
     /// Spec 1537 (research R4): PURLs declared by a requirements file at the
     /// scan root, or with no owning project below it. `scan_cmd` installs
     /// them as reader root anchors.
@@ -160,8 +157,6 @@ pub struct ScanResult {
     /// the like). They anchor to the root but protect nothing from
     /// transitive non-runtime scope.
     pub non_runtime_declared_anchors: Vec<String>,
-    /// Spec 1535 (C229): declared CMake downloads, as their wire value.
-    pub declared_downloads: Option<String>,
     /// Spec 1538 (C231): CMake fetch-declaration counts, as their wire value.
     pub cmake_fetch_coverage: Option<String>,
     pub cmake_build_tree_coverage: Option<String>,
@@ -225,14 +220,6 @@ pub struct ScanResult {
     /// annotation. `None` iff no `.cabal` file was read.
     pub haskell_parse_summary:
         Option<crate::scan_fs::package_db::haskell::HaskellParseSummary>,
-    /// Milestone 235 Phase 6 US4: aggregate Gradle-resolution tier
-    /// signal for the doc-scope `waybill:gradle-resolution-tier`
-    /// annotation. `None` iff no Gradle project was touched; otherwise
-    /// carries the tier + mixed-flag for the emitter to consume.
-    /// Mirrored from `scan_result.diagnostics.gradle_scan_summary`.
-    pub gradle_scan_summary: Option<
-        crate::scan_fs::package_db::gradle::ladder::GradleScanSummary,
-    >,
     /// M3 — Maven scan-subject coord identified during the JAR walk,
     /// promoted from the `PackageDbEntry` layer to drive CDX
     /// `metadata.component`. `None` when no Maven fat-jar matched
@@ -638,12 +625,10 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     let mut go_cache_warming:
         Option<package_db::golang::CacheWarmingResult> = None;
     let mut go_mod_why: Option<package_db::GoModWhyStatus> = None;
-    let mut git_submodule_coverage: Option<String> = None;
     // Spec 1537: submodule directories, for the declared-requirements pass.
     let mut git_submodule_dirs = package_db::git_submodule::SubmoduleDirs::new();
     let mut cmake_links: Vec<package_db::cmake::links::LinkDeclaration> = Vec::new();
     let mut cmake_compile_edges: Vec<(std::path::PathBuf, String)> = Vec::new();
-    let mut declared_downloads: Option<String> = None;
     let mut cmake_fetch_coverage: Option<String> = None;
     let mut cmake_build_tree_coverage: Option<String> = None;
     let mut cmake_find_coverage: Option<package_db::cmake::searches::FindCoverage> = None;
@@ -691,9 +676,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     let mut haskell_parse_summary: Option<
         crate::scan_fs::package_db::haskell::HaskellParseSummary,
     > = None;
-    // Milestone 235 US4: aggregate Gradle-resolution tier signal.
-    let mut gradle_scan_summary:
-        Option<package_db::gradle::ladder::GradleScanSummary> = None;
     let mut scan_target_coord: Option<package_db::maven::ScanTargetCoord> = None;
     // Milestone 134 — divergent-PURL collision records collected by
     // per-ecosystem dedup. Routed into ScanResult.divergence_records
@@ -785,11 +767,9 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             "a cataloger returned resolved components, which scan_path does not consume yet (#1483)"
         );
         os_release_missing_fields = scan_result.diagnostics.os_release_missing_fields.clone();
-        git_submodule_coverage = scan_result.diagnostics.git_submodule_coverage.as_ref().map(|c| c.wire());
         git_submodule_dirs = std::mem::take(&mut scan_result.diagnostics.git_submodule_dirs);
         cmake_links = std::mem::take(&mut scan_result.diagnostics.cmake_links);
         cmake_compile_edges = std::mem::take(&mut scan_result.diagnostics.cmake_compile_edges);
-        declared_downloads = scan_result.diagnostics.cmake_declared_downloads.clone();
         cmake_fetch_coverage = scan_result.diagnostics.cmake_fetch_coverage.clone();
         cmake_build_tree_coverage = scan_result.diagnostics.cmake_build_tree_coverage.clone();
         cmake_find_coverage = scan_result.diagnostics.cmake_find_coverage.clone();
@@ -812,9 +792,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         helm_extraction_mode = scan_result.diagnostics.helm_extraction_mode;
         pants_resolve_summary = scan_result.diagnostics.pants_resolve_summary;
         haskell_parse_summary = scan_result.diagnostics.haskell_parse_summary;
-        // m235 US4: same clone-copy pattern — `GradleScanSummary` is
-        // `Clone` but not `Copy`, so we `.clone()`.
-        gradle_scan_summary = scan_result.diagnostics.gradle_scan_summary.clone();
         scan_target_coord = scan_result.scan_target_coord.clone();
         divergence_records = scan_result.diagnostics.divergence_records.clone();
         cataloger_failures = scan_result.cataloger_failures.clone();
@@ -1753,8 +1730,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         go_transitive_fallback_count,
         go_cache_warming,
         go_mod_why,
-        git_submodule_coverage,
-        declared_downloads,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
         cmake_find_coverage: cmake_find_coverage.as_ref().and_then(|c| c.wire()),
@@ -1769,7 +1744,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         helm_extraction_mode,
         pants_resolve_summary,
         haskell_parse_summary,
-        gradle_scan_summary,
         scan_target_coord,
         divergence_records,
         cataloger_failures,

@@ -131,11 +131,6 @@ pub struct CycloneDxBuilder {
     /// annotation. `None` ⇒ no helm reader ran (C123 absent).
     helm_extraction_mode:
         Option<crate::scan_fs::package_db::HelmExtractionMode>,
-    /// Milestone 235 US4: doc-scope Gradle-resolution-tier signal for
-    /// the C146 `waybill:gradle-resolution-tier` annotation. `None` ⇒
-    /// no Gradle project touched (C146 absent).
-    gradle_scan_summary:
-        Option<crate::scan_fs::package_db::gradle::ladder::GradleScanSummary>,
     /// Milestone 665: doc-scope `--no-binary-scan=<MODE>` suppression
     /// signal for the C-row `waybill:binary-scan-suppressed=<mode>`
     /// annotation. `None` ⇒ flag unset ⇒ annotation absent per FR-003.
@@ -208,8 +203,6 @@ pub struct CycloneDxBuilder {
     nix_eval_tier: Option<String>,
     nix_eval_degraded: Option<String>,
     nix_closure_degraded: Option<String>,
-    /// C222 (spec 1530) — the git-submodule coverage record, pre-rendered.
-    git_submodule_coverage: Option<String>,
     /// C223 (#1524) — binaries skipped under test-input directories.
     binary_test_inputs_skipped: usize,
     installed_library_coverage: Option<String>,
@@ -225,8 +218,6 @@ pub struct CycloneDxBuilder {
     cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     /// C256 (spec 1703).
     catalogers_selected: Option<String>,
-    /// C229 (spec 1535).
-    declared_downloads: Option<String>,
     cmake_fetch_coverage: Option<String>,
     cmake_build_tree_coverage: Option<String>,
     cmake_find_coverage: Option<String>,
@@ -315,7 +306,6 @@ impl CycloneDxBuilder {
             nixpkgs_security_summary: None,
             nix_closure_summary: None,
             helm_extraction_mode: None,
-            gradle_scan_summary: None,
             no_binary_scan_mode: None,
             image_source: None,
             source_document_binding: None,
@@ -331,7 +321,6 @@ impl CycloneDxBuilder {
             nix_eval_tier: None,
             nix_eval_degraded: None,
             nix_closure_degraded: None,
-            git_submodule_coverage: None,
             binary_test_inputs_skipped: 0,
             installed_library_coverage: None,
             test_scope_coverage: None,
@@ -340,7 +329,6 @@ impl CycloneDxBuilder {
             licence_coverage: None,
             cataloger_failures: Vec::new(),
             catalogers_selected: None,
-            declared_downloads: None,
             cmake_fetch_coverage: None,
             cmake_build_tree_coverage: None,
             cmake_find_coverage: None,
@@ -495,11 +483,6 @@ impl CycloneDxBuilder {
         self
     }
 
-    /// C222 (spec 1530 FR-011).
-    pub fn with_git_submodule_coverage(mut self, value: Option<String>) -> Self {
-        self.git_submodule_coverage = value;
-        self
-    }
     /// C225 (spec 1531 FR-008).
     pub fn with_installed_library_coverage(mut self, value: Option<String>) -> Self {
         self.installed_library_coverage = value;
@@ -552,10 +535,6 @@ impl CycloneDxBuilder {
         self
     }
 
-    pub fn with_declared_downloads(mut self, value: Option<String>) -> Self {
-        self.declared_downloads = value;
-        self
-    }
     /// C230 (spec 1536).
     pub fn with_python_owned_binaries(mut self, value: Option<String>) -> Self {
         self.python_owned_binaries = value;
@@ -884,17 +863,6 @@ impl CycloneDxBuilder {
         self
     }
 
-    /// Milestone 235 US4 — record the doc-scope Gradle-resolution tier
-    /// summary. Drives the C146 `waybill:gradle-resolution-tier`
-    /// document-scope annotation. `None` ⇒ no Gradle project touched
-    /// (annotation absent per FR-006 byte-identity for non-Gradle scans).
-    pub fn with_gradle_scan_summary(
-        mut self,
-        summary: Option<crate::scan_fs::package_db::gradle::ladder::GradleScanSummary>,
-    ) -> Self {
-        self.gradle_scan_summary = summary;
-        self
-    }
 
     /// Milestone 665 — record the operator's `--no-binary-scan=<MODE>`
     /// choice. Drives the doc-scope `waybill:binary-scan-suppressed=<mode>`
@@ -1066,7 +1034,6 @@ impl CycloneDxBuilder {
                 go_toolchains_detected: self.go_toolchains_detected.as_deref(),
                 cross_ecosystem_edges_report: self.cross_ecosystem_edges_report.as_ref(),
                 helm_extraction_mode: self.helm_extraction_mode.as_ref(),
-                gradle_scan_summary: self.gradle_scan_summary.as_ref(),
                 no_binary_scan_mode: self.no_binary_scan_mode,
                 image_source: self.image_source.as_ref(),
                 compiler_pipeline: self.compiler_pipeline.as_ref(),
@@ -1082,7 +1049,6 @@ impl CycloneDxBuilder {
                 nix_eval_tier: self.nix_eval_tier.as_deref(),
                 nix_eval_degraded: self.nix_eval_degraded.as_deref(),
                 nix_closure_degraded: self.nix_closure_degraded.as_deref(),
-                git_submodule_coverage: self.git_submodule_coverage.as_deref(),
                 binary_test_inputs_skipped: self.binary_test_inputs_skipped,
                 installed_library_coverage: self.installed_library_coverage.as_deref(),
                 test_scope_coverage: self.test_scope_coverage.as_deref(),
@@ -1092,7 +1058,6 @@ impl CycloneDxBuilder {
                 cataloger_failures: crate::scan_fs::catalog::failures::wire(&self.cataloger_failures).as_deref(),
                 catalogers_selected: self.catalogers_selected.as_deref(),
                 profile: self.config.bsi.then(|| crate::generate::bsi::Profile::BsiTr03183.as_str()),
-                declared_downloads: self.declared_downloads.as_deref(),
                 cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
                 cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),
                 cmake_find_coverage: self.cmake_find_coverage.as_deref(),

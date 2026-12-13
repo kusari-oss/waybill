@@ -711,8 +711,8 @@ fn push_document_fields(
         );
     }
     // C222 (spec 1530 FR-011).
-    if let Some(record) = scan.git_submodule_coverage {
-        push(out, crate::scan_fs::package_db::git_submodule::ANN_GIT_SUBMODULE_COVERAGE, json!(record));
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::git_submodule::COVERAGE_DOC) {
+        push(out, row.key, row.value);
     }
     // C223 (#1524): absent at zero.
     if scan.binary_test_inputs_skipped > 0 {
@@ -751,8 +751,8 @@ fn push_document_fields(
         push(out, crate::generate::bsi::PROFILE_KEY, json!(profile.as_str()));
     }
     // C229 (spec 1535).
-    if let Some(record) = scan.declared_downloads {
-        push(out, crate::scan_fs::package_db::cmake_download::ANN_DECLARED_DOWNLOADS, json!(record));
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC) {
+        push(out, row.key, row.value);
     }
     // C231 (spec 1538).
     if let Some(record) = scan.cmake_fetch_coverage {
@@ -1125,18 +1125,8 @@ fn push_document_fields(
 
     // Milestone 235 US4: C146 doc-scope Gradle-resolution-tier
     // annotation (SPDX 3). Same emission semantics as CDX + SPDX 2.3.
-    if let Some(summary) = scan.gradle_scan_summary {
-        let value = if summary.aggregate_mixed {
-            "mixed"
-        } else {
-            summary.aggregate_tier.as_annotation_str()
-        };
-        push(out, "waybill:gradle-resolution-tier", json!(value));
-        // m235 US4 (C147): doc-scope Gradle fallback-reason annotation
-        // (SPDX 3). See CDX + SPDX 2.3 emission sites for rationale.
-        if let Some(reason) = &summary.fallback_summary {
-            push(out, "waybill:gradle-fallback-reason", json!(reason));
-        }
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::gradle::SCAN_SUMMARY_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 665 T023: doc-scope `waybill:binary-scan-suppressed`

@@ -166,9 +166,6 @@ pub struct ScanArtifacts<'a> {
     /// recorded. Constitution XII.3: degraded enrichment is disclosed in the
     /// document, not only logged.
     pub nix_closure_degraded: Option<&'a str>,
-    /// Spec 1530 FR-011 (C222): the git-submodule coverage record, as its
-    /// wire value. `None` when no `.gitmodules` file was seen.
-    pub git_submodule_coverage: Option<&'a str>,
     /// #1524 (C223): binaries a directory scan did not read because they sit
     /// under a test-input directory. Zero on image scans and under
     /// `--include-test-binaries`; the annotation is absent at zero.
@@ -190,8 +187,6 @@ pub struct ScanArtifacts<'a> {
     pub cataloger_failures: &'a [crate::scan_fs::catalog::failures::CatalogFailure],
     /// Spec 1703 (C256): which catalogers ran, when not the default set.
     pub catalogers_selected: Option<&'a str>,
-    /// Spec 1535 (C229): declared CMake downloads.
-    pub declared_downloads: Option<&'a str>,
     /// Spec 1538 (C231): CMake fetch-declaration counts.
     pub cmake_fetch_coverage: Option<&'a str>,
     pub cmake_build_tree_coverage: Option<&'a str>,
@@ -388,17 +383,6 @@ pub struct ScanArtifacts<'a> {
     /// Milestone 895 (#891) — doc-scope Haskell skipped-entry count.
     pub haskell_parse_summary:
         Option<crate::scan_fs::package_db::haskell::HaskellParseSummary>,
-    /// Milestone 235 US4: aggregate Gradle-resolution tier summary
-    /// driving the C146 `waybill:gradle-resolution-tier` doc-scope
-    /// annotation. `None` iff no Gradle project was touched
-    /// (byte-identity for non-Gradle scans per FR-006). `Some(_)`
-    /// when the m235 walker discovered at least one Gradle project.
-    /// Consumed by each format's document-scope emit code (CDX
-    /// `metadata.properties[]`, SPDX 2.3 doc-scope `Annotation`,
-    /// SPDX 3 `Annotation` element).
-    pub gradle_scan_summary: Option<
-        &'a crate::scan_fs::package_db::gradle::ladder::GradleScanSummary,
-    >,
     /// Milestone 665: the operator's `--no-binary-scan=<MODE>` choice
     /// driving the C-row `waybill:binary-scan-suppressed=<mode>`
     /// document-scope annotation across CDX, SPDX 2.3, and SPDX 3.

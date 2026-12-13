@@ -119,6 +119,13 @@ impl Row {
             other => other.to_string(),
         }
     }
+
+    /// Appends rows as CycloneDX properties, in order.
+    pub(crate) fn push_cdx(properties: &mut Vec<serde_json::Value>, rows: Vec<Row>) {
+        for row in rows {
+            properties.push(serde_json::json!({ "name": row.key, "value": row.cdx_value() }));
+        }
+    }
 }
 
 /// How the parent scan's value and an archive member's combine (spec 1683's

@@ -131,6 +131,32 @@ pub(crate) static COVERAGE: crate::scan_fs::catalog::facts::FactDecl<SubmoduleCo
         to_json: Some(coverage_json),
     };
 
+/// Spec 1722: C222 as a document fact. One row; an archive member's counts
+/// are added to the parent's (spec 1683's rule for this row), here on the
+/// typed value, which gives the wire value the string sum gave (research R6).
+pub(crate) static COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<SubmoduleCoverage> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "git-submodule-coverage",
+        rows: coverage_rows,
+        across: crate::scan_fs::catalog::facts::Across::Sum(sum_coverage),
+    };
+
+fn coverage_rows(coverage: &SubmoduleCoverage) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    vec![crate::scan_fs::catalog::facts::Row::new(ANN_GIT_SUBMODULE_COVERAGE, serde_json::json!(coverage.wire()))]
+}
+
+/// Field-wise addition, `None` on overflow, as `sum_counts` declines it.
+fn sum_coverage(a: &SubmoduleCoverage, b: &SubmoduleCoverage) -> Option<SubmoduleCoverage> {
+    let mut out = SubmoduleCoverage { pinned: a.pinned.checked_add(b.pinned)?, ..Default::default() };
+    for r in SkipReason::ALL {
+        let n = a.skipped(r).checked_add(b.skipped(r))?;
+        if n > 0 {
+            out.skipped.insert(r, n);
+        }
+    }
+    Some(out)
+}
+
 /// The identifier of [`DIRS`], for a cataloger that declares it as an input.
 pub(crate) const DIRS_ID: &str = "git-submodule-dirs";
 
@@ -463,6 +489,38 @@ fn entry(id: &identity::Identity, commit: &str, source_path: &Path, build_refere
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+
+    /// Spec 1722 (research R6): C222's typed sum gives the wire value the
+    /// archive merge's `sum_counts` gave over the two wire strings, for
+    /// zeros, single reasons, several reasons and large counts; and both
+    /// decline the same overflow.
+    #[test]
+    fn s1722_the_typed_sum_matches_sum_counts_over_the_wire() {
+        let cov = |pinned: usize, skips: &[(SkipReason, usize)]| {
+            let mut c = SubmoduleCoverage { pinned, ..Default::default() };
+            for (r, n) in skips {
+                c.skip(*r, *n);
+            }
+            c
+        };
+        let values = [
+            cov(0, &[]),
+            cov(1, &[]),
+            cov(0, &[(SkipReason::NoRepositoryData, 2)]),
+            cov(3, &[(SkipReason::NoUrl, 1), (SkipReason::GitUnavailable, 4)]),
+            cov(1 << 40, &[(SkipReason::UnsafePathOrUrl, 1 << 33)]),
+            cov(usize::MAX, &[]),
+        ];
+        for a in &values {
+            for b in &values {
+                let typed = sum_coverage(a, b).map(|c| c.wire());
+                let wire = crate::scan_fs::archive::merge::sum_counts(&a.wire(), &b.wire());
+                assert_eq!(typed, wire, "{a:?} + {b:?}");
+            }
+        }
+        // Control: the overflow case is exercised.
+        assert!(sum_coverage(&values[5], &values[1]).is_none());
+    }
     use super::*;
 
     #[test]
