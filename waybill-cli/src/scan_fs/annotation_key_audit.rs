@@ -426,17 +426,16 @@ fn s1955_the_document_check_refuses_what_does_not_belong() {
         "vulnerabilities": [{"properties": [{"name": "waybill:vex-subcomponent", "value": "x"}]}]
     });
     let got = refusals_of(&doc);
-    let keys: Vec<&str> = got.iter().map(|r| r.split(": ").next().unwrap()).collect();
-    assert_eq!(
-        keys,
-        vec![
-            "waybill:waybill-fixture-unlisted",
-            "waybill:licence-coverage",
-            "waybill:is-workspace-root",
-            "waybill:trace-integrity-events-dropped",
-        ],
-        "{got:#?}"
-    );
+    let expected = [
+        ("waybill:waybill-fixture-unlisted", "not catalogued"),
+        ("waybill:licence-coverage", "with scope Some(Document), found at Component scope"),
+        ("waybill:is-workspace-root", "an internal key"),
+        ("waybill:trace-integrity-events-dropped", "in C23 with scope Some(Document), found at Component scope"),
+    ];
+    assert_eq!(got.len(), expected.len(), "{got:#?}");
+    for (r, (key, why)) in got.iter().zip(expected) {
+        assert!(r.starts_with(&format!("{key}: ")) && r.contains(why), "expected {key} refused for `{why}`: {got:#?}");
+    }
 }
 
 /// The control, SPDX: scope is read in both SPDX formats, a key outside the
