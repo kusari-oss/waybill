@@ -31,6 +31,33 @@ pub struct CatalogRow {
     /// Section letter, derived from id's first character (A, B,
     /// …, H). Used for grouping in the US3 diagnostic output.
     pub section: char,
+    /// Spec 1723: the last cell, where the row's value lives. `None` when
+    /// it is missing or not one of the three; a test requires every row to
+    /// have one, so the parse itself never fails.
+    pub scope: Option<Scope>,
+}
+
+/// Spec 1723: where a catalog row's value lives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// On a component.
+    Component,
+    /// On the document itself.
+    Document,
+    /// On an edge.
+    Relationship,
+}
+
+impl Scope {
+    /// The catalog's spelling: `component`, `document` or `relationship`.
+    pub fn parse(cell: &str) -> Option<Self> {
+        match cell {
+            "component" => Some(Self::Component),
+            "document" => Some(Self::Document),
+            "relationship" => Some(Self::Relationship),
+            _ => None,
+        }
+    }
 }
 
 impl CatalogRow {
@@ -181,6 +208,11 @@ pub fn parse_mapping_doc_str(raw: &str) -> Vec<CatalogRow> {
             spdx23_location: parts[4].trim().to_string(),
             spdx3_location: parts[5].trim().to_string(),
             section,
+            scope: line
+                .trim_end()
+                .strip_suffix('|')
+                .and_then(|rest| rest.rsplit('|').next())
+                .and_then(|cell| Scope::parse(cell.trim())),
         });
     }
     rows
@@ -363,6 +395,7 @@ mod tests {
             spdx23_location: "/packages/{i}/bar".into(),
             spdx3_location: "software_Package/baz".into(),
             section: 'A',
+            scope: None,
         };
         assert!(row.classification().is_universal_parity());
 
@@ -373,6 +406,7 @@ mod tests {
             spdx23_location: "omitted — no analogue".into(),
             spdx3_location: "software_Package/baz".into(),
             section: 'A',
+            scope: None,
         };
         assert!(!row_restricted.classification().is_universal_parity());
         assert!(row_restricted.classification().is_checked(Format::Cdx));
@@ -389,6 +423,7 @@ mod tests {
             spdx23_location: "Annotation `waybill:source-type`".into(),
             spdx3_location: "Annotation `waybill:source-type`".into(),
             section: 'C',
+            scope: None,
         };
         assert_eq!(
             extract_cdx_property_name_from_catalog_row(&row).as_deref(),
@@ -405,6 +440,7 @@ mod tests {
             spdx23_location: "...".into(),
             spdx3_location: "...".into(),
             section: 'A',
+            scope: None,
         };
         assert_eq!(
             extract_cdx_property_name_from_catalog_row(&row).as_deref(),
@@ -464,6 +500,7 @@ mod tests {
             spdx23_location: "Annotation `waybill:cpe-candidates`".into(),
             spdx3_location: "Annotation `waybill:cpe-candidates`".into(),
             section: 'C',
+            scope: None,
         };
         assert_eq!(
             extract_cdx_property_name_from_catalog_row(&row).as_deref(),
@@ -480,6 +517,7 @@ mod tests {
             spdx23_location: "...".into(),
             spdx3_location: "...".into(),
             section: 'A',
+            scope: None,
         };
         assert_eq!(extract_cdx_property_name_from_catalog_row(&row), None);
     }

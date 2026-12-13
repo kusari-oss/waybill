@@ -133,28 +133,28 @@ Each move, in order:
 
 **`--split` (spec edge case):** no case of this suite. Spec 1722's `split` case pins the mechanism (`ScanArtifacts::narrow` shares the set), and a moved fact needs nothing of its own there (research R10). Its baselines must stay identical after each move.
 
-- [ ] T019 [US2] Confirm that `waybill-cli/src/scan_fs/archive/merge.rs` names none of the twelve facts, and that its exhaustive `ScanResult` destructure no longer binds them. Each removed rule is covered by a `DocumentFact` rule and a test:
+- [x] T019 [US2] Confirm that `waybill-cli/src/scan_fs/archive/merge.rs` names none of the twelve facts, and that its exhaustive `ScanResult` destructure no longer binds them. Each removed rule is covered by a `DocumentFact` rule and a test:
   - `Drop`: T004, T007;
   - `rebase` and `Union`: T004, T013;
   - the typed sum: T017.
-- [ ] T020 [US2] Run `tests/declared_document_rows.rs::archive-members`, spec 1722's `tests/document_facts.rs` and `tests/archives.rs`: byte-identical, with `summaries_not_merged` unchanged in the INFO line. Mark the predictions.
+- [x] T020 [US2] Run `tests/declared_document_rows.rs::archive-members`, spec 1722's `tests/document_facts.rs` and `tests/archives.rs`: byte-identical, with `summaries_not_merged` unchanged in the INFO line. Mark the predictions.
 
 ## Phase 5: User Story 3, the catalog says each row's scope (P2)
 
 **Goal:** every catalog row has one scope, equal to its extractor's declared scope and to what that extractor reads.
 **Independent test:** the scope tests pass, and fail when any one row's catalog scope is changed alone.
 
-- [ ] T021 [US3] Write `specs/1723-declared-document-rows/measurements/scope.tsv`: each of the 283 row ids, its scope, and the source of that scope:
+- [x] T021 [US3] Write `specs/1723-declared-document-rows/measurements/scope.tsv`: each of the 283 row ids, its scope, and the source of that scope:
   - the `cdx_anno!` argument, for 250 C rows;
   - the section, for A and D (component), B (relationship), and E, F and G (document);
   - read from the extractor, for C23, C185, C208, C263 and H1.
 
   Record the counts by scope, and the predictions in T003's file.
-- [ ] T022 [US3] Tests first, in `waybill-cli/src/parity/` (`tests`):
+- [x] T022 [US3] Tests first, in `waybill-cli/src/parity/` (`tests`):
   - **Parsing:** every catalog row parses with a scope; a row with a missing or unknown scope fails parsing (a synthetic table).
   - **Catalog against registry:** each row's catalog scope equals its `ParityExtractor.scope`.
   - **Behaviour:** for every row whose label is one exact backticked `waybill:` key (C23's prefix label is probed with each sub-key, or excluded with its reason in `scope.tsv`), a document with the key once in `metadata.properties` and once on a component yields a value only at the registry scope.
-- [ ] T023 [US3] Implement:
+- [x] T023 [US3] Implement:
   - **The catalog:** a last column, `Scope`, on every table holding catalog rows in `docs/reference/sbom-format-mapping.md`, filled from `scope.tsv`. The "Maintenance contract" section says a new row states its scope.
   - **The parser:** `Scope` and `CatalogRow.scope` in `waybill-cli/src/parity/catalog.rs`. Check every other parser of the catalog still reads its columns (search for `parse_mapping_doc` and for direct reads of the file).
   - **The registry:** `ParityExtractor.scope` in `waybill-cli/src/parity/extractors/mod.rs`, filled by a script from `scope.tsv` and checked by T022.

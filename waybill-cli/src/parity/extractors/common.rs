@@ -45,6 +45,9 @@ pub struct ParityExtractor {
     /// deps-dev-match, npm-role, sbom-tier, lifecycle-scope) are
     /// unordered and use the default.
     pub order_sensitive: bool,
+    /// Spec 1723: where the row's value lives; equal to the catalog's
+    /// scope for the row, and to where `cdx` reads it (tests in `mod.rs`).
+    pub scope: crate::parity::catalog::Scope,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
