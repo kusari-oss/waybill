@@ -38,13 +38,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T003 Write the unit tests first, in a new `waybill-common/src/types/vocab.rs`, with the `#[cfg(test)]` module and the `allow(clippy::unwrap_used)` guard. They cover:
+- [x] T003 Write the unit tests first, in a new `waybill-common/src/types/vocab.rs`, with the `#[cfg(test)]` module and the `allow(clippy::unwrap_used)` guard. They cover:
   - each type's every value round-trips through `FromStr`, `as_str`, `Display` and serde;
   - an unknown value is refused with `UnknownValue { vocabulary: T::KEY, value }`, and the serde error message holds both;
   - `ALL` has no duplicate text;
   - `SbomTier::cdx_phase` and `spdx3_sbom_type` give today's mappings for all seven tiers (data model);
   - `EvidenceKind::is_binary` holds exactly the 8 binary kinds.
-- [ ] T004 Implement `vocab.rs` (data model):
+- [x] T004 Implement `vocab.rs` (data model):
   - the `vocabulary!` macro;
   - `UnknownValue`, implementing `std::error::Error`;
   - `EvidenceKind` (38, research R4; `rpmdb-bdb` dropped, R6), `SbomTier`, `BinaryClass`, `LinkageKind`, `BuildinfoStatus`, `BinaryPacked`, `Confidence`;

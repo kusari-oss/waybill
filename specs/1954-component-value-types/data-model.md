@@ -16,6 +16,7 @@ It generates:
 | `enum T { … }` | `Copy`, `Clone`, `Debug`, `PartialEq`, `Eq`, `Hash`, `PartialOrd`, `Ord` |
 | `T::KEY: &'static str` | the catalog key, for example `"waybill:evidence-kind"` |
 | `T::ALL: &'static [T]` | every variant, in declaration order |
+| `T::TEXTS: &'static [&'static str]` | every variant's text, in declaration order |
 | `T::as_str(self) -> &'static str` | the only place each value's text is written |
 | `impl FromStr for T` | an exact text match; any other text is `Err(UnknownValue { vocabulary: T::KEY, value })` |
 | `impl Display for T` | `as_str` |
@@ -28,6 +29,7 @@ It generates:
 |---|---|---|
 | `vocabulary` | `&'static str` | the catalog key |
 | `value` | `String` | the text that matched no value |
+| `expected` | `&'static [&'static str]` | the vocabulary's values, for the message (`T::TEXTS`, added at implementation) |
 
 Its message is ``unknown value `<value>` for <vocabulary>; expected one of `a`, `b`, …``.
 
@@ -40,7 +42,7 @@ Its message is ``unknown value `<value>` for <vocabulary>; expected one of `a`, 
 | `BinaryClass` | `waybill:binary-class` (C10) | `elf`, `macho`, `pe`, `llvm-bitcode`, `clang-offload-bundle`, `archive`, `ar` | — |
 | `LinkageKind` | `waybill:linkage-kind` (C12) | `dynamic`, `static`, `mixed` | — |
 | `BuildinfoStatus` | `waybill:buildinfo-status` (C13) | `missing`, `unsupported` | — |
-| `BinaryPacked` | `waybill:binary-packed` (C15) | `upx`, `none` | — |
+| `BinaryPacked` | `waybill:binary-packed` (C15) | `upx`, `none` (variant `NotPacked`, not `None`, which would read as `Option::None`) | — |
 | `Confidence` | `waybill:confidence` (C16) | `heuristic`, `high` | — |
 | `SourceMechanism` | `waybill:source-mechanism` (C55) | every value the code sets (research R5; listed in `inventory.md`) | — |
 
