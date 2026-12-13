@@ -154,8 +154,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - the catalog test, in both directions.
 
   Each survivor is explained as equivalent, recorded as unexercised with its reason, or gets a test.
-- [ ] T020 File the `--tier=source-and-binary` issue (research R9). First, scan a synthetic tree holding a binary with `--tier=source-and-binary`. Then a positive control: the same tree with `--tier=all` keeps the binary component.
-- [ ] T021 Write the CHANGELOG entry (`Unreleased`, `Changed`) and the `CLAUDE.md` "Recent Changes" entry by hand; `update-agent-context.sh` is not run. Add a short paragraph to `docs/architecture/scanning.md` naming `vocab.rs` and the boundary rule.
+- [x] T020 File the `--tier=source-and-binary` issue (research R9). First, scan a synthetic tree holding a binary with `--tier=source-and-binary`. Then a positive control: the same tree with `--tier=all` keeps the binary component.
+- [x] T021 Write the CHANGELOG entry (`Unreleased`, `Changed`) and the `CLAUDE.md` "Recent Changes" entry by hand; `update-agent-context.sh` is not run. Add a short paragraph to `docs/architecture/scanning.md` naming `vocab.rs` and the boundary rule.
 - [ ] T022 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Confirm no Cargo file changed against `main`.
 - [ ] T023 Push. Dispatch the corpus with `-f branch=1954-component-value-types`, and confirm its `scanned commit:` line names the branch head. Open the PR (`Refs #1835`; not "fixes", since item 2 remains), ending with the attribution line. Put the corpus result in the description. After the land: sync `main`, update memory, and comment on #1835 that item 1 is done and item 2 remains.
 

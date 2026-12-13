@@ -62,6 +62,16 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
     - in archive scans, C246 counts the operator's build tree once per member, and C237 is never summed (#1979);
     - a scan root given through a symbolic link drops `waybill:workspace-member` inside archives (#1977);
     - a scan rooted at a Maven scan-target JAR names the coordinate in CycloneDX's `metadata.component` but a placeholder in its dependency graph and in both SPDX documents (#1980).
+- **A component's closed values are typed (#1835 item 1; spec 1954).**
+  - **The values:** evidence kind, SBOM tier, binary class, linkage, packing, confidence, Go BuildInfo status, and the source mechanism (C55) each have a type with exactly the values waybill produces. Their text in documents is unchanged.
+  - **Unknown values are refused** when a component is deserialised, the boundary a plugin's or an imported document's components cross. Before, the CycloneDX builder checked four of them in debug builds only. Custom annotation keys still pass.
+  - **The catalog lists each vocabulary** in a `**Values:**` clause, and a test keeps it equal to the code.
+    - C4's list held five values the builder rejected; it now lists the 38 evidence kinds.
+    - C55 now lists the 33 mechanisms readers produce, 15 of which it was missing.
+    - C5, C12, C13, C15 and C16 gained lists.
+  - **Values no reader produces were dropped from the vocabularies:** the evidence kind `rpmdb-bdb` and the mechanisms `cpm-cmake`, `zephyr-west`, `idf-component`, `idf-component-local` and `vcpkg-classic`.
+  - **Documents:** byte-identical on every committed baseline and the corpus goldens.
+  - **Found, filed separately:** `--tier=source-and-binary` drops every binary component, because it looks for a tier no reader produces (#1982).
 
 ## [0.21.0] - 2026-12-10
 
