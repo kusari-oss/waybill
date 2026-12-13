@@ -270,6 +270,11 @@ fn s1722_archive_members_combine_by_their_rules() {
     let root = dir.path().join("waybill-fixture-root");
     std::fs::create_dir_all(&root).unwrap();
     archive_tree(&root);
+    // Scanned by its canonical path. Through a symlink (macOS's temp
+    // directory is under `/var`, a link to `/private/var`) the member's twin
+    // crate loses `waybill:workspace-member`, so the document would differ
+    // between hosts. That predates this spec (#1977).
+    let root = std::fs::canonicalize(&root).unwrap();
     let debug = Path::new("info,waybill::scan_fs::archive::merge=debug");
     let run = scan(&root, &[], &[("RUST_LOG", debug)], false);
     let m = masks(&[(&root, "<root>")]);

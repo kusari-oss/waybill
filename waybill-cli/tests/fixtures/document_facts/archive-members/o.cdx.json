@@ -45,6 +45,10 @@
         {
           "name": "waybill:duplicate-purl-divergent",
           "value": "{\"dep_sets_by_path\":{\"crates/waybill-fixture-twin/Cargo.toml\":[\"waybill-fixture-dep\"],\"mirrors/waybill-fixture-twin/Cargo.toml\":[\"waybill-fixture-dep\",\"waybill-fixture-other\"]},\"paths\":[\"crates/waybill-fixture-twin/Cargo.toml\",\"mirrors/waybill-fixture-twin/Cargo.toml\"],\"purl\":\"pkg:cargo/waybill-fixture-twin@1.0.0\",\"reason\":\"deps-differ\",\"v\":1}"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!/crates/waybill-fixture-twin\"]"
         }
       ],
       "purl": "pkg:cargo/waybill-fixture-twin@1.0.0",

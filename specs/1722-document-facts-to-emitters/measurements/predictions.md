@@ -24,3 +24,13 @@ Each prediction is marked **held** or **failed** at its run.
 | T5 | `graph_completeness/mod.rs`' test that installs reader anchors (1373) puts them in a set instead | T017 | **held** |
 | T6 | `tests/cataloger_reachability.rs`: unchanged (its hits are a needle and a base line) | T017 | **held** |
 | T7 | No other test changes | T013, T017 | **held**. *Not predicted:* a fifth anchor reader, the orphan classifier, whose tests did not need to change |
+
+## Found in CI after the PR opened
+
+The archive case failed on Linux, and passed on macOS. The macOS baseline lacked the twin crate's `waybill:workspace-member`; the Linux document had it. Cause, measured on a base build (`ef567b5b`):
+- **Root given through a link:** the test's root was under macOS's temp directory, `/var`, a link to `/private/var`.
+- **Two spellings of the root:** the archive merge moves a member's `path+file://` marker under the root as given, while `pass:workspace-member` strips the canonical root. So through a link the row is lost. `/tmp` is canonical on Linux.
+
+This predates this spec and is filed as #1977. The archive case now scans the canonical root, and its three documents were re-saved at the base. Predicted before re-saving, held:
+- each document gains only that row (CycloneDX property, SPDX 2.3 and SPDX 3 annotations), and the INFO line is unchanged;
+- the new CycloneDX baseline equals the Linux CI document (21,975 bytes) byte for byte.
