@@ -1876,7 +1876,7 @@ mod tests {
         // Populate rich non-default values across the field surface.
         main_module.lifecycle_scope =
             Some(waybill_common::resolution::LifecycleScope::Runtime);
-        main_module.sbom_tier = Some("source".to_string());
+        main_module.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         main_module.evidence.confidence = 0.9;
         main_module.evidence.source_connection_ids = vec!["conn-42".to_string()];
         // Keep a snapshot of the non-annotation fields for assertion.
@@ -1884,7 +1884,7 @@ mod tests {
         let snapshot_version = main_module.version.clone();
         let snapshot_parent_purl = main_module.parent_purl.clone();
         let snapshot_lifecycle = main_module.lifecycle_scope;
-        let snapshot_sbom_tier = main_module.sbom_tier.clone();
+        let snapshot_sbom_tier = main_module.sbom_tier;
         let snapshot_hashes = main_module.hashes.clone();
         let snapshot_confidence = main_module.evidence.confidence;
         let snapshot_technique = main_module.evidence.technique.clone();

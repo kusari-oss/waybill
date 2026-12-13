@@ -2730,7 +2730,7 @@ fn build_freeze_component(entry: &CabalFreezeEntry) -> PackageDbEntry {
                 requirement_ranges: Vec::new(),
                 source_type: Some("hackage-freeze".to_string()),
                 buildinfo_status: None,
-                sbom_tier: Some("source".to_string()),
+                sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
                 evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CabalFreeze),
                 binary_class: None,
                 binary_stripped: None,
@@ -2793,7 +2793,7 @@ fn build_freeze_component(entry: &CabalFreezeEntry) -> PackageDbEntry {
                 requirement_ranges: vec![range.clone()],
                 source_type: Some("hackage-freeze".to_string()),
                 buildinfo_status: None,
-                sbom_tier: Some("design".to_string()),
+                sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
                 evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CabalFreeze),
                 binary_class: None,
                 binary_stripped: None,
@@ -2835,7 +2835,7 @@ fn build_stack_lock_component(entry: &StackLockEntry) -> PackageDbEntry {
         requirement_ranges: Vec::new(),
         source_type: Some("hackage-stack-lock".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::StackYamlLock),
         binary_class: None,
         binary_stripped: None,
@@ -2882,9 +2882,9 @@ fn build_snapshot_placeholder(snapshot: &StackSnapshot) -> PackageDbEntry {
         extra_annotations.insert("waybill:stackage-resolver".to_string(), serde_json::Value::String(r.clone()));
     }
     let sbom_tier = if snapshot.sha256.is_some() {
-        "source"
+        waybill_common::types::vocab::SbomTier::Source
     } else {
-        "design"
+        waybill_common::types::vocab::SbomTier::Design
     };
     PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -2901,7 +2901,7 @@ fn build_snapshot_placeholder(snapshot: &StackSnapshot) -> PackageDbEntry {
         requirement_ranges: Vec::new(),
         source_type: Some("hackage-snapshot".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some(sbom_tier.to_string()),
+        sbom_tier: Some(sbom_tier),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::StackYamlLock),
         binary_class: None,
         binary_stripped: None,
@@ -2976,7 +2976,7 @@ fn build_main_module(
     // #1786 — the project's own manifest establishes its version, with or
     // without a lockfile, as Cargo, pip and npm main modules are `source`.
     // Its dependencies keep their own tier.
-    let sbom_tier = "source";
+    let sbom_tier = waybill_common::types::vocab::SbomTier::Source;
 
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
@@ -2997,7 +2997,7 @@ fn build_main_module(
         requirement_ranges: Vec::new(),
         source_type: Some("hackage-main-module".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some(sbom_tier.to_string()),
+        sbom_tier: Some(sbom_tier),
         // FR-002 — the document records WHICH file was the source of truth.
         // An operator filtering on evidence can tell a project described from
         // its hpack manifest from one described from a `*.cabal`, which is the
@@ -3243,7 +3243,7 @@ fn build_design_tier_components(
             },
             source_type: Some("hackage-cabal-design".to_string()),
             buildinfo_status: None,
-            sbom_tier: Some("design".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
             // FR-002, as above: the evidence names the file kind it came from.
             evidence_kind: Some(
                 match manifest.origin {

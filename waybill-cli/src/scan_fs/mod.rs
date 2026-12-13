@@ -482,7 +482,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             scope_evidence: None,
             requirement_ranges: Vec::new(),
             source_type: None,
-            sbom_tier: Some("analyzed".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,
@@ -1193,7 +1193,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                     .map(|r| waybill::identifiers::sanitize::sanitize_declared_text(r, &entry.source_path).into_owned())
                     .collect(),
                 source_type: entry.source_type.clone(),
-                sbom_tier: entry.sbom_tier.clone(),
+                sbom_tier: entry.sbom_tier,
                 buildinfo_status: entry.buildinfo_status,
                 evidence_kind: entry.evidence_kind,
                 binary_class: entry.binary_class,
@@ -1806,7 +1806,7 @@ pub fn tag_components_with_workspace_member(
         // `usr/local/bin` — is not a workspace. A component detected in
         // both tiers survives dedup with the manifest tier, so it is
         // still tagged.
-        if c.sbom_tier.as_deref() == Some("analyzed") {
+        if c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed) {
             continue;
         }
         // ...and the same holds when the binary reader produced a component
@@ -2034,7 +2034,7 @@ fn apply_go_cache_zip_filter(components: &mut Vec<waybill_common::resolution::Re
         .iter()
         .filter(|c| {
             c.purl.ecosystem() == "golang"
-                && c.sbom_tier.as_deref() == Some("analyzed")
+                && c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
                 && !c
                     .evidence
                     .source_file_paths
@@ -4084,7 +4084,7 @@ mod workspace_member_tagging_759 {
             extra_annotations: Default::default(),
             binary_role: None,
         };
-        c.sbom_tier = tier.map(str::to_string);
+        c.sbom_tier = tier.map(|t| t.parse().unwrap());
         c.evidence_kind = evidence_kind;
         c.evidence.source_file_paths = vec![source_file.to_string()];
         let mut components = vec![c];

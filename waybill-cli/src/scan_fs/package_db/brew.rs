@@ -296,7 +296,7 @@ fn receipt_to_entry(
         source_type: Some("brew".to_string()),
         licenses: Vec::new(),
         buildinfo_status: None,
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::BrewInstallReceipt),
         binary_class: None,
         binary_stripped: None,
@@ -341,7 +341,7 @@ fn cask_to_entry(
         source_type: Some("brew".to_string()),
         licenses: Vec::new(),
         buildinfo_status: None,
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::BrewCaskMetadata),
         binary_class: None,
         binary_stripped: None,
@@ -949,7 +949,7 @@ mod tests {
         assert_eq!(entry.version, "8.5.0");
         assert_eq!(entry.source_type.as_deref(), Some("brew"));
         assert_eq!(entry.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::BrewInstallReceipt));
-        assert_eq!(entry.sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
         assert_eq!(entry.depends, vec!["brotli".to_string(), "openssl@3".to_string()]);
         // The receipt carries no licence; spec 1713 reads the formula's
         // `license` stanza from `.brew/<formula>.rb` in `read_formulae`.

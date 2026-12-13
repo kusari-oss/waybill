@@ -626,7 +626,7 @@ fn emit_main_module(
         requirement_ranges: Vec::new(),
         source_type: Some("composer-main-module".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::ComposerJson),
         binary_class: None,
         binary_stripped: None,
@@ -661,7 +661,7 @@ fn emit_lockfile_packages(
             &source_path,
             LifecycleScope::Runtime,
             waybill_common::types::vocab::EvidenceKind::ComposerLock,
-            "source",
+            waybill_common::types::vocab::SbomTier::Source,
             None, // not orphan; this is the lockfile itself
         ) {
             out.push(entry);
@@ -674,7 +674,7 @@ fn emit_lockfile_packages(
                 &source_path,
                 LifecycleScope::Development,
                 waybill_common::types::vocab::EvidenceKind::ComposerLock,
-                "source",
+                waybill_common::types::vocab::SbomTier::Source,
                 None,
             ) {
                 out.push(entry);
@@ -715,7 +715,7 @@ fn emit_installed_json_components(
             &source_path,
             lifecycle,
             waybill_common::types::vocab::EvidenceKind::ComposerInstalledJson,
-            "deployed",
+            waybill_common::types::vocab::SbomTier::Deployed,
             sibling_lockfile_purls,
         ) else {
             continue;
@@ -734,7 +734,7 @@ fn build_entry_from_lockfile_package(
     source_path: &str,
     lifecycle: LifecycleScope,
     evidence_kind: waybill_common::types::vocab::EvidenceKind,
-    sbom_tier: &str,
+    sbom_tier: waybill_common::types::vocab::SbomTier,
     orphan_check_against: Option<&HashSet<String>>,
 ) -> Option<PackageDbEntry> {
     let purl = match build_purl_for_package(pkg, source_path) {
@@ -793,7 +793,7 @@ fn build_entry_from_lockfile_package(
         requirement_ranges: Vec::new(),
         source_type: Some(source_type_value.to_string()),
         buildinfo_status: None,
-        sbom_tier: Some(sbom_tier.to_string()),
+        sbom_tier: Some(sbom_tier),
         evidence_kind: Some(evidence_kind),
         binary_class: None,
         binary_stripped: None,
@@ -880,7 +880,7 @@ fn emit_design_tier_components(
             requirement_ranges: vec![constraint.clone()],
             source_type: Some("composer-packagist".to_string()),
             buildinfo_status: None,
-            sbom_tier: Some("design".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
             evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::ComposerJson),
             binary_class: None,
             binary_stripped: None,

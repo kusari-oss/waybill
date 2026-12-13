@@ -140,7 +140,7 @@ impl PythonStdlibCollapser {
                     lifecycle_scope: None,
                     requirement_ranges: Vec::new(),
                     source_type: None,
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     buildinfo_status: None,
                     // New evidence-kind — see `generate/cyclonedx/builder.rs`
@@ -472,7 +472,7 @@ mod tests {
         // Evidence-kind and tier are set correctly.
         for e in &entries {
             assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::PythonStdlibCollapsed));
-            assert_eq!(e.sbom_tier.as_deref(), Some("analyzed"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
             assert_eq!(e.confidence, Some(waybill_common::types::vocab::Confidence::Heuristic));
         }
     }

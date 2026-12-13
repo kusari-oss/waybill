@@ -758,7 +758,7 @@ fn assemble_entry(
         requirement_ranges: Vec::new(),
         source_type: None,
         buildinfo_status: None,
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         shade_relocation: None,
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::RpmdbSqlite),
         binary_class: None,

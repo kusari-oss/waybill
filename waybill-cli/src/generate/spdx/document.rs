@@ -1340,7 +1340,7 @@ mod tests {
         tier: Option<&str>,
     ) -> ResolvedComponent {
         let mut c = mk_component(purl, "x", "1");
-        c.sbom_tier = tier.map(|s| s.to_string());
+        c.sbom_tier = tier.map(|s| s.parse().unwrap());
         c
     }
 
@@ -1389,7 +1389,8 @@ mod tests {
         let integ = empty_integrity();
         let comps = vec![
             mk_component_with_tier("pkg:cargo/a@1", None),
-            mk_component_with_tier("pkg:cargo/b@1", Some("not-a-known-tier")),
+            // Spec 1954: `image` is a real tier with no lifecycle phase.
+            mk_component_with_tier("pkg:cargo/b@1", Some("image")),
         ];
         let arts = mk_artifacts("demo", &comps, &[], &integ);
         let comment = build_scope_comment(&arts);

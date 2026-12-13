@@ -1291,7 +1291,7 @@ fn build_lockfile_component(entry: &SbtLockEntry) -> PackageDbEntry {
         requirement_ranges: Vec::new(),
         source_type: Some("scala-sbt-lock".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SbtLock),
         binary_class: None,
         binary_stripped: None,
@@ -1375,10 +1375,10 @@ fn build_main_module_component(
         serde_json::Value::String(source.to_annotation_value().to_string()),
     );
 
-    let sbom_tier = if doc_has_lockfile { "source" } else { "design" };
+    let sbom_tier = if doc_has_lockfile { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design };
     // Milestone 236 (C151): tag design-tier main-module with the
     // reader-specific resolution boundary.
-    if sbom_tier == "design" {
+    if sbom_tier == waybill_common::types::vocab::SbomTier::Design {
         extra_annotations.insert(
             "waybill:unresolved-reason".to_string(),
             serde_json::Value::String(
@@ -1411,7 +1411,7 @@ fn build_main_module_component(
         requirement_ranges: Vec::new(),
         source_type: Some("scala-main-module".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some(sbom_tier.to_string()),
+        sbom_tier: Some(sbom_tier),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SbtBuild),
         binary_class: None,
         binary_stripped: None,
@@ -1507,7 +1507,7 @@ fn build_design_tier_component(
         requirement_ranges: vec![dep.version.clone()],
         source_type: Some("scala-sbt-design".to_string()),
         buildinfo_status: None,
-        sbom_tier: Some("design".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SbtBuild),
         binary_class: None,
         binary_stripped: None,
@@ -1844,7 +1844,7 @@ libraryDependencies += "com.example.waybillfixture" %% "scala-dep" % "1.0.0"
         let entries = read(tmp.path(), false, &Default::default());
         let design_entries: Vec<_> = entries
             .iter()
-            .filter(|e| e.sbom_tier.as_deref() == Some("design"))
+            .filter(|e| e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design))
             .collect();
         assert!(!design_entries.is_empty(), "expected ≥1 scala design-tier component");
         for e in design_entries {

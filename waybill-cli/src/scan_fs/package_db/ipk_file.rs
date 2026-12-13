@@ -1108,7 +1108,7 @@ fn build_entry_from_control(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1185,7 +1185,7 @@ fn filename_fallback_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1451,7 +1451,7 @@ mod tests {
         // Every emission carries the canonical evidence-kind + tier.
         for e in &entries {
             assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::IpkFile));
-            assert_eq!(e.sbom_tier.as_deref(), Some("analyzed"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
             assert!(e.purl.as_str().starts_with("pkg:opkg/"));
         }
 

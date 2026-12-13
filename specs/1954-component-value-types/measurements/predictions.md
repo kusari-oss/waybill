@@ -25,3 +25,11 @@ Found by searching for every changed name: the seven fields, `BINARY_EVIDENCE_KI
 | T9 | `resolve/scope_propagation.rs`, synthetic mechanism `waybill-fixture-declared` | If its test reaches a branch on the mechanism, it moves to a real variant; otherwise unchanged. Decided at T012 from the compiler and the test. |
 | T10 | `generate/lifecycle_phases.rs`, the `tier_to_phase` string tests | Unchanged: the string functions stay for `sbom edit`. |
 | T11 | Every integration test | Unchanged. Integration tests build no components; they scan and read documents. |
+
+## Unpredicted test changes (recorded as found)
+
+| Batch | Test | Why |
+|---|---|---|
+| 3 | `metadata_unknown_tier_is_dropped_from_lifecycles` (T1) | **T1 failed:** predicted to go, it was kept and moved to `image`, a real tier with no lifecycle phase, and renamed `metadata_tier_without_a_phase_is_dropped_from_lifecycles`. The no-phase case still matters with real tiers. |
+| 3 | `apply_tier_filter_analyzed_and_file_dropped_under_source_only` (`scan_cmd.rs`) | It built a component tiered `file`, a value no reader produces (milestone 232's spec assumed it). File-tier components carry no tier, so it now builds one with none. Caught by the refusal: the test helper parses its text. |
+| 3 | `build_scope_comment_handles_empty_phases` (`spdx/document.rs`) | It used `not-a-known-tier` for "no phase"; it now uses `image`. Caught the same way. |

@@ -276,7 +276,7 @@ pub async fn enrich_dep_graph(
                             scope_evidence: None,
                             requirement_ranges: Vec::new(),
                             source_type: Some("declared-not-cached".to_string()),
-                            sbom_tier: Some("source".to_string()),
+                            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
                             buildinfo_status: None,
                             evidence_kind: None,
                             binary_class: None,

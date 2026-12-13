@@ -257,7 +257,7 @@ fn read_one_deps_json(rootfs: &Path, path: &Path) -> Vec<PackageDbEntry> {
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("image".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Image),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -364,7 +364,7 @@ mod tests {
         let logging = entries.iter().find(|e| e.name == "Microsoft.Extensions.Logging").unwrap();
         assert_eq!(logging.purl.as_str(), "pkg:nuget/Microsoft.Extensions.Logging@8.0.0");
         // sbom-tier = "image" per FR-001.
-        assert_eq!(logging.sbom_tier.as_deref(), Some("image"));
+        assert_eq!(logging.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Image));
         // source-mechanism annotation per FR-002.
         let mech = logging.extra_annotations.get("waybill:source-mechanism").unwrap();
         assert_eq!(mech.as_str(), Some("dotnet-deps-json"));
@@ -505,7 +505,7 @@ mod tests {
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].name, "Humanizer.Core");
         assert_eq!(entries[0].version, "2.14.1");
-        assert_eq!(entries[0].sbom_tier.as_deref(), Some("image"));
+        assert_eq!(entries[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Image));
     }
 
     #[test]

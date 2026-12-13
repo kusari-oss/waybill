@@ -88,7 +88,7 @@ impl TwinMergeSummary {
 /// A versionless design-tier Hackage component: the twin's manifest half.
 fn is_design_twin(c: &ResolvedComponent) -> bool {
     c.version.is_empty()
-        && c.sbom_tier.as_deref() == Some("design")
+        && c.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Design)
         && c.purl.as_str().starts_with("pkg:hackage/")
 }
 
@@ -290,7 +290,7 @@ mod tests {
 
     fn design(name: &str, ranges: &[&str]) -> ResolvedComponent {
         let mut c = super::super::enrich_tests::comp(name);
-        c.sbom_tier = Some("design".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
         c.requirement_ranges = ranges.iter().map(|r| r.to_string()).collect();
         c.evidence.source_file_paths = vec!["waybill-fixture-proj.cabal".to_string()];
         c.extra_annotations.insert(
@@ -316,7 +316,7 @@ mod tests {
         let mut c = super::super::enrich_tests::comp(name);
         c.version = version.to_string();
         c.purl = waybill_common::types::purl::Purl::new(&format!("pkg:{purl_type}/{name}@{version}")).unwrap();
-        c.sbom_tier = Some("build".to_string());
+        c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Build);
         c.extra_annotations
             .insert(ANN_CLOSURE_ROLE.to_string(), serde_json::json!("artifact-input"));
         c
@@ -435,7 +435,7 @@ mod tests {
         let c = named(&cs, "waybill-fixture-a")[0];
         assert_eq!(c.purl.as_str(), "pkg:generic/waybill-fixture-a@2.1");
         assert_eq!(c.version, "2.1");
-        assert_eq!(c.sbom_tier.as_deref(), Some("build"));
+        assert_eq!(c.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Build));
         assert_eq!(c.requirement_ranges, vec![">= 2.0"]);
         assert_eq!(c.evidence.source_file_paths, vec!["waybill-fixture-proj.cabal"]);
         assert!(!c.extra_annotations.contains_key(super::super::ANN_UNRESOLVED_REASON));

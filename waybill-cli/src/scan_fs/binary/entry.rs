@@ -61,7 +61,7 @@ pub(super) fn bundled_tree_to_entry(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::EmbeddedSourcePath),
@@ -167,7 +167,7 @@ pub(super) fn symbol_match_to_entry(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint),
@@ -246,7 +246,7 @@ pub(super) fn v2_match_to_entry(m: &MatchResult, path: &Path) -> PackageDbEntry 
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::SymbolFingerprint),
@@ -301,7 +301,7 @@ pub(super) fn version_match_to_entry(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::EmbeddedVersionString),
@@ -456,7 +456,7 @@ pub(super) fn cargo_auditable_packages_to_entries(
                 lifecycle_scope: None,
                 requirement_ranges: Vec::new(),
                 source_type: None,
-                sbom_tier: Some("analyzed".to_string()),
+                sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                 shade_relocation: None,
                 buildinfo_status: None,
                 evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::CargoAuditable),
@@ -812,7 +812,7 @@ pub(super) fn make_file_level_component_hashed(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
@@ -900,7 +900,7 @@ pub(super) fn make_device_code_component(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
@@ -946,7 +946,7 @@ pub(crate) fn make_static_library_component(path: &Path, digests: &FileDigests) 
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
@@ -993,7 +993,7 @@ pub(crate) fn make_archive_component(path: &Path, digests: &FileDigests) -> Pack
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: None,
@@ -1342,7 +1342,7 @@ pub(super) fn note_package_to_entry(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::ElfNotePackage),
@@ -1475,7 +1475,7 @@ mod tests {
             "pkg:rpm/fedora/curl@8.2.1?arch=x86_64"
         );
         assert_eq!(entry.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::ElfNotePackage));
-        assert_eq!(entry.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
     }
 
     #[test]

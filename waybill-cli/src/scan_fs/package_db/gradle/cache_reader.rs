@@ -397,7 +397,7 @@ fn build_entry(
         co_owned_by: None,
         hashes: Vec::new(),
         // "source" tier — same as m106 lockfile + m235 subprocess.
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: std::collections::BTreeMap::new(),
         binary_role: None,

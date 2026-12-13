@@ -1082,7 +1082,7 @@ fn emit_entries_from_info_inner(
                     npm_role: None,
                     co_owned_by: None,
                     hashes: Vec::new(),
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     // Milestone 025 — main-module entries carry the
                     // VCS state recorded in the binary's BuildInfo.
@@ -1128,7 +1128,7 @@ fn emit_entries_from_info_inner(
                     npm_role: None,
                     co_owned_by: None,
                     hashes: Vec::new(),
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     extra_annotations: Default::default(),
                     binary_role: None,
@@ -1167,7 +1167,7 @@ fn emit_entries_from_info_inner(
                     npm_role: None,
                     co_owned_by: None,
                     hashes: Vec::new(),
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     extra_annotations: Default::default(),
                     binary_role: None,
@@ -1240,7 +1240,7 @@ fn emit_file_level_diagnostic(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("analyzed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
@@ -1738,7 +1738,7 @@ mod tests {
             .find(|e| e.name == "stdlib")
             .expect("stdlib emitted");
         assert_eq!(stdlib.purl.as_str(), "pkg:golang/stdlib@v1.25.7");
-        assert_eq!(stdlib.sbom_tier.as_deref(), Some("analyzed"));
+        assert_eq!(stdlib.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Analyzed));
         let main = out.iter().find(|e| e.name == "example.com/app").unwrap();
         assert!(main.depends.contains(&"stdlib v1.25.7".to_string()), "{:?}", main.depends);
     }

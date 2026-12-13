@@ -313,7 +313,7 @@ fn parse_poetry_lock_seeded(
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -397,7 +397,7 @@ lock-version = "1.1"
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "requests");
         assert_eq!(out[0].lifecycle_scope, Some(waybill_common::resolution::LifecycleScope::Runtime));
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
     }
 
     #[test]

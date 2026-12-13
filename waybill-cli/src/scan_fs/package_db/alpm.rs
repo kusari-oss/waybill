@@ -351,7 +351,7 @@ fn stanza_to_entry(
         source_type: Some("alpm".to_string()),
         licenses,
         buildinfo_status: None,
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::AlpmLocalDb),
         binary_class: None,
         binary_stripped: None,
@@ -815,7 +815,7 @@ libcurl.so=4-64
         // depends stripped + deduped: BTreeSet sorts lex
         assert_eq!(entry.depends, vec!["glibc".to_string(), "readline".to_string()]);
         assert_eq!(entry.source_type.as_deref(), Some("alpm"));
-        assert_eq!(entry.sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
         assert_eq!(entry.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::AlpmLocalDb));
         assert_eq!(entry.maintainer.as_deref(), Some("Levente <l@arch>"));
         assert_eq!(entry.licenses.len(), 1);

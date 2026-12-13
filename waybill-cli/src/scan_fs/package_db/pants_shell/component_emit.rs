@@ -127,7 +127,7 @@ pub(crate) fn script_to_package_db_entry(
         npm_role: None,
         co_owned_by: None,
         hashes,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -213,7 +213,7 @@ pub(crate) fn tool_to_package_db_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("design".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -255,7 +255,7 @@ mod tests {
             algs,
             [waybill_common::types::hash::HashAlgorithm::Sha256, waybill_common::types::hash::HashAlgorithm::Sha512]
         );
-        assert_eq!(out.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(out.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(out.lifecycle_scope, Some(LifecycleScope::Runtime));
         assert_eq!(
             out.extra_annotations
@@ -346,7 +346,7 @@ mod tests {
         let out = tool_to_package_db_entry("shellcheck", "v0.9.0", &pants_toml, dir.path())
             .expect("emit ok");
         assert_eq!(out.purl.as_str(), "pkg:generic/shellcheck@v0.9.0");
-        assert_eq!(out.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(out.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert_eq!(out.lifecycle_scope, Some(LifecycleScope::Development));
         assert_eq!(
             out.extra_annotations
@@ -374,7 +374,7 @@ mod tests {
         std::fs::write(&pants_toml, "").unwrap();
         let out = tool_to_package_db_entry("shellcheck", "v0.9.0", &pants_toml, dir.path())
             .expect("emit ok");
-        assert_eq!(out.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(out.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         let reason = out
             .extra_annotations
             .get("waybill:unresolved-reason")

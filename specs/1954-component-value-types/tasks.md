@@ -89,8 +89,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - Remove or keep each drift test in `binary/mod.rs` (research R7), recording each decision in `inventory.md`.
 
   Run the targeted subset, plus every `package_db` reader suite the compiler touched. Then the full suite. Commit.
-- [ ] T010 [US1] **Batch 3, tier, part 1.** Type `sbom_tier` on both forms. Fix every compiler error (about 400 lines, mostly tests' `Some("source".to_string())`, which become `Some(SbomTier::Source)`). The `nonsense-tier` test in `metadata.rs` goes; its case is covered by T003's refusal test (record this in `predictions.md`).
-- [ ] T011 [US1] **Batch 3, part 2.**
+- [x] T010 [US1] **Batch 3, tier, part 1.** Type `sbom_tier` on both forms. Fix every compiler error (about 400 lines, mostly tests' `Some("source".to_string())`, which become `Some(SbomTier::Source)`). The `nonsense-tier` test in `metadata.rs` goes; its case is covered by T003's refusal test (record this in `predictions.md`).
+- [x] T011 [US1] **Batch 3, part 2.**
   - In `waybill-cli/src/generate/lifecycle_phases.rs`:
     - `aggregate_phases` and `aggregate_spdx3_sbom_types` use `SbomTier`'s methods;
     - `tier_to_phase` and `tier_to_spdx3_sbomtype_value` stay for `sbom edit` as "parse, then map", the SPDX 3 one keeping its explicit `runtime` arm (research R8). Their tests stay.

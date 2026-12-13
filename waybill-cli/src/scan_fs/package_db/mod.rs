@@ -205,7 +205,7 @@ pub struct PackageDbEntry {
     /// with any PackageDbEntry construction site that hasn't been
     /// retrofitted yet. Trace-mode components carry `"build"` but
     /// don't flow through PackageDbEntry.
-    pub sbom_tier: Option<String>,
+    pub sbom_tier: Option<waybill_common::types::vocab::SbomTier>,
     /// Milestone 004: canonical `waybill:evidence-kind` value per
     /// `contracts/schema.md`. One of:
     /// - `rpm-file` — `.rpm` artefact reader
@@ -719,7 +719,7 @@ fn apply_go_production_set_filter(
         if e.purl.ecosystem() != "golang" {
             continue;
         }
-        if e.sbom_tier.as_deref() != Some("source") {
+        if e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             // Analyzed-tier (BuildInfo) entries pass through; G3 is
             // their authority.
             continue;
@@ -757,7 +757,7 @@ fn apply_go_production_set_filter(
             if e.purl.ecosystem() != "golang" {
                 return true;
             }
-            if e.sbom_tier.as_deref() != Some("source") {
+            if e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
                 return true;
             }
             !waybill_common::resolution::lifecycle_scope_is_legacy_dev(&e.lifecycle_scope)
@@ -813,7 +813,7 @@ fn compute_go_test_only_closure(
     let mut edges: HashMap<&str, &[String]> = HashMap::new();
     let mut prod_roots: HashSet<&str> = HashSet::new();
     for e in entries {
-        if e.purl.ecosystem() != "golang" || e.sbom_tier.as_deref() != Some("source") {
+        if e.purl.ecosystem() != "golang" || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         edges.insert(e.name.as_str(), e.depends.as_slice());
@@ -937,7 +937,7 @@ fn apply_go_linked_filter(entries: &mut [PackageDbEntry]) {
         .iter()
         .filter(|e| {
             e.purl.ecosystem() == "golang"
-                && e.sbom_tier.as_deref() == Some("analyzed")
+                && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
         })
         .map(|e| (e.name.clone(), e.version.clone()))
         .collect();
@@ -951,7 +951,7 @@ fn apply_go_linked_filter(entries: &mut [PackageDbEntry]) {
         if e.purl.ecosystem() != "golang" {
             continue;
         }
-        if e.sbom_tier.as_deref() != Some("source") {
+        if e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         // Milestone 053 FR-010: the synthetic main-module component
@@ -1022,12 +1022,12 @@ fn apply_go_build_inclusion_unknown_markers(
     use waybill_common::resolution::{BuildInclusion, LifecycleScope};
 
     let buildinfo_present = entries.iter().any(|e| {
-        e.purl.ecosystem() == "golang" && e.sbom_tier.as_deref() == Some("analyzed")
+        e.purl.ecosystem() == "golang" && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
     });
 
     let mut marked = 0usize;
     for e in entries.iter_mut() {
-        if e.purl.ecosystem() != "golang" || e.sbom_tier.as_deref() != Some("source") {
+        if e.purl.ecosystem() != "golang" || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         if e.extra_annotations
@@ -1124,7 +1124,7 @@ fn apply_go_mod_why_classification(entries: &mut [PackageDbEntry]) -> GoModWhyOu
     let mut workspaces: Vec<std::path::PathBuf> = Vec::new();
     for e in entries.iter() {
         if e.purl.ecosystem() == "golang"
-            && e.sbom_tier.as_deref() == Some("source")
+            && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source)
             && is_main_module(e)
         {
             if let Some(dir) = std::path::Path::new(&e.source_path).parent() {
@@ -1160,7 +1160,7 @@ fn apply_go_mod_why_classification(entries: &mut [PackageDbEntry]) -> GoModWhyOu
 
     let offline = std::env::var("WAYBILL_OFFLINE").is_ok();
     let buildinfo_present = entries.iter().any(|e| {
-        e.purl.ecosystem() == "golang" && e.sbom_tier.as_deref() == Some("analyzed")
+        e.purl.ecosystem() == "golang" && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Analyzed)
     });
 
     // Query set: the UNION of eligible golang source-tier module names
@@ -1177,7 +1177,7 @@ fn apply_go_mod_why_classification(entries: &mut [PackageDbEntry]) -> GoModWhyOu
     let mut seen: HashSet<&str> = HashSet::new();
     for e in entries.iter() {
         if e.purl.ecosystem() != "golang"
-            || e.sbom_tier.as_deref() != Some("source")
+            || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source)
             || is_main_module(e)
             || e.build_inclusion.is_some()
             || e.lifecycle_scope == Some(LifecycleScope::Test)
@@ -1524,7 +1524,7 @@ fn apply_go_mod_why_verdicts(
 
     let mut classified: HashSet<String> = HashSet::new();
     for e in entries.iter_mut() {
-        if e.purl.ecosystem() != "golang" || e.sbom_tier.as_deref() != Some("source") {
+        if e.purl.ecosystem() != "golang" || e.sbom_tier != Some(waybill_common::types::vocab::SbomTier::Source) {
             continue;
         }
         if e.extra_annotations
@@ -3214,7 +3214,7 @@ A:x86_64
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: sbom_tier.map(String::from),
+            sbom_tier: sbom_tier.map(|t| t.parse().unwrap()),
             shade_relocation: None,
             extra_annotations: Default::default(),
             binary_role: None,
@@ -3475,7 +3475,7 @@ A:x86_64
 
         let lookup = |name: &str, tier: &str| -> Option<&PackageDbEntry> {
             entries.iter().find(|e| {
-                e.name == name && e.sbom_tier.as_deref() == Some(tier)
+                e.name == name && e.sbom_tier.map(|t| t.as_str()) == Some(tier)
             })
         };
 
@@ -3768,7 +3768,7 @@ A:x86_64
         apply_go_build_inclusion_unknown_markers(&mut entries, &Default::default());
         let confirmed_source = entries
             .iter()
-            .find(|e| e.name == "example.com/confirmed" && e.sbom_tier.as_deref() == Some("source"))
+            .find(|e| e.name == "example.com/confirmed" && e.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Source))
             .expect("source-tier entry present");
         assert_eq!(
             confirmed_source.build_inclusion, None,

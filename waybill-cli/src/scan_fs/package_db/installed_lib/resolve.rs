@@ -1425,7 +1425,7 @@ fn entry(l: &Live, depends: Vec<String>, private_only: Vec<String>, binaries: Ve
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1577,7 +1577,7 @@ mod tests {
         assert_eq!(e[1].extra_annotations["waybill:source-mechanism"], "cmake-package-version");
         assert_eq!(e[1].extra_annotations[CMAKE_DECLARED_NAME], "Foo");
         assert!(!e[0].extra_annotations.contains_key(CMAKE_DECLARED_NAME));
-        assert_eq!(e[0].sbom_tier.as_deref(), Some("deployed"));
+        assert_eq!(e[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Deployed));
         assert_eq!((cov.pkg_config_emitted, cov.cmake_emitted), (1, 1));
     }
 

@@ -106,7 +106,7 @@ impl JdkCollapser {
                     lifecycle_scope: None,
                     requirement_ranges: Vec::new(),
                     source_type: None,
-                    sbom_tier: Some("analyzed".to_string()),
+                    sbom_tier: Some(waybill_common::types::vocab::SbomTier::Analyzed),
                     shade_relocation: None,
                     buildinfo_status: None,
                     evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::JdkRuntimeCollapsed),

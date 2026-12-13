@@ -246,7 +246,7 @@ fn project_to_package_db_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -458,7 +458,7 @@ mod tests {
         );
         assert_eq!(entries[0].version, "1.5.4");
         assert_eq!(entries[0].source_type, None);
-        assert_eq!(entries[0].sbom_tier.as_deref(), Some("source"));
+        assert_eq!(entries[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
     }
 
     #[test]

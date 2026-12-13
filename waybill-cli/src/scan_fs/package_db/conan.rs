@@ -389,7 +389,7 @@ fn parse_dep_token(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: {
             // C/C++ provenance: explicit source-mechanism annotation

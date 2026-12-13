@@ -657,7 +657,7 @@ fn parse_rpm_file(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         buildinfo_status: None,
         evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::RpmFile),
@@ -1171,7 +1171,7 @@ mod tests {
         assert_eq!(e.version, "1.0-1.el9");
         assert_eq!(e.arch.as_deref(), Some("x86_64"));
         assert_eq!(e.source_path, rpm_path.to_string_lossy());
-        assert_eq!(e.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(e.evidence_kind, Some(waybill_common::types::vocab::EvidenceKind::RpmFile));
         assert_eq!(e.maintainer.as_deref(), Some("Red Hat, Inc."));
 

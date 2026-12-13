@@ -91,7 +91,7 @@ pub(crate) fn parse_pipfile_lock(
                 npm_role: None,
                 co_owned_by: None,
                 hashes: Vec::new(),
-                sbom_tier: Some("source".to_string()),
+                sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
                 shade_relocation: None,
                 extra_annotations: Default::default(),
                 binary_role: None,
@@ -138,7 +138,7 @@ mod tests {
         assert_eq!(out.len(), 2);
         let pyt = out.iter().find(|e| e.name == "pytest").unwrap();
         assert_eq!(pyt.lifecycle_scope, Some(waybill_common::resolution::LifecycleScope::Development));
-        assert_eq!(pyt.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(pyt.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
     }
 
     #[test]

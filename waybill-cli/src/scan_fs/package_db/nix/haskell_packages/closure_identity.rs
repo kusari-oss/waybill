@@ -1375,7 +1375,7 @@ pub(crate) fn compiler_supplied_component(
         lifecycle_scope: None,
         requirement_ranges: Vec::new(),
         source_type: None,
-        sbom_tier: Some("build".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Build),
         buildinfo_status: None,
         evidence_kind: None,
         binary_class: None,

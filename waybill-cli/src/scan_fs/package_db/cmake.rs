@@ -727,7 +727,7 @@ fn dataset_entry(d: &super::cmake_download::DatasetDecl) -> Option<PackageDbEntr
     let hash = d.digest.as_ref().and_then(|(alg, hex)| ContentHash::with_algorithm(*alg, hex).ok());
     let mut e = build_cmake_entry(name, "", &first, purl, Some(&url), hash, false, "cmake-file-download");
     e.extra_source_paths = files.cloned().collect();
-    e.sbom_tier = Some(if d.digest.is_some() { "source" } else { "design" }.to_string());
+    e.sbom_tier = Some(if d.digest.is_some() { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design });
     e.extra_annotations.insert("waybill:component-kind".to_string(), serde_json::json!("dataset"));
     Some(e)
 }
@@ -933,7 +933,7 @@ fn emit_find_package_entries(hits: Vec<FindPackageHit>) -> Vec<PackageDbEntry> {
                 "cmake-find-package",
             );
             entry.requirement_ranges = ranges.clone();
-            entry.sbom_tier = Some("design".to_string());
+            entry.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
             entry.extra_annotations.insert(
                 "waybill:unresolved-reason".to_string(),
                 serde_json::Value::String(CMAKE_FIND_PACKAGE_REASON.to_string()),
@@ -1479,7 +1479,7 @@ fn fetch_entry(
             };
             let mut entry =
                 build_cmake_entry(name, "", source_path, purl, literal_repo, url_hash, false, source_mechanism);
-            entry.sbom_tier = Some("design".to_string());
+            entry.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Design);
             entry.extra_annotations.insert(
                 "waybill:unresolved-reason".to_string(),
                 serde_json::Value::String(CMAKE_UNRESOLVED_VARIABLE_REASON.to_string()),
@@ -1725,7 +1725,7 @@ fn build_cmake_entry(
         npm_role: None,
         co_owned_by: None,
         hashes,
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -2641,7 +2641,7 @@ add_subdirectory(tests)"#,
             var.extra_annotations.get("waybill:download-url").and_then(|v| v.as_str()),
             Some("https://example.invalid/waybill-fixture-var-4.5.6.tar.gz"),
         );
-        assert_eq!(var.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(var.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
     }
 
     /// #1517: quoted `set()` values, a variable built from another, a
@@ -2678,7 +2678,7 @@ add_subdirectory(tests)"#,
         let e = &out[0];
         assert_eq!(e.purl.as_str(), "pkg:generic/waybill-fixture-unset");
         assert_eq!(e.version, "");
-        assert_eq!(e.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert_eq!(
             e.extra_annotations.get("waybill:unresolved-reason").and_then(|v| v.as_str()),
             Some(CMAKE_UNRESOLVED_VARIABLE_REASON),
@@ -2699,7 +2699,7 @@ add_subdirectory(tests)"#,
         );
         let purls: Vec<&str> = out.iter().map(|e| e.purl.as_str()).collect();
         assert_eq!(purls, ["pkg:generic/waybill-fixture-branchy", "pkg:generic/waybill-fixture-same@3.0.0"]);
-        assert_eq!(out[0].sbom_tier.as_deref(), Some("design"));
+        assert_eq!(out[0].sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
     }
 
     /// Spec 1638 (#1595): one entry per unresolved shape (data-model.md).
@@ -2718,7 +2718,7 @@ add_subdirectory(tests)"#,
             let e = entry(rule, &format!("GIT_REPOSITORY {gh} GIT_TAG ${{FX_UNSET}}")).unwrap();
             assert_eq!(e.purl.as_str(), "pkg:github/waybill-org/waybill-fixture-dep", "{rule}");
             assert_eq!((e.name.as_str(), e.version.as_str()), ("waybill-fixture-x", ""));
-            assert_eq!(e.sbom_tier.as_deref(), Some("design"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
             assert_eq!(url(&e).as_deref(), Some(gh));
             assert_eq!(mech(&e).as_deref(), Some(m));
             assert_eq!(reason(&e).as_deref(), Some(CMAKE_UNRESOLVED_VARIABLE_REASON));
@@ -2762,7 +2762,7 @@ add_subdirectory(tests)"#,
         );
         let got: Vec<(&str, Vec<String>, Option<&str>)> = out
             .iter()
-            .map(|e| (e.purl.as_str(), e.requirement_ranges.clone(), e.sbom_tier.as_deref()))
+            .map(|e| (e.purl.as_str(), e.requirement_ranges.clone(), e.sbom_tier.map(|t| t.as_str())))
             .collect();
         let design = Some("design");
         assert_eq!(

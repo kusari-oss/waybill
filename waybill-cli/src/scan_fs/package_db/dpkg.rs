@@ -362,7 +362,7 @@ fn parse_stanza_inner(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("deployed".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Deployed),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,

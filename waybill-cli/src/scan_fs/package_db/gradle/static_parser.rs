@@ -348,7 +348,7 @@ fn build_entry(
         // "design" tier — US3 static-parse output is manifest-only
         // (no resolution took place); mirrors m106 lockfile-tier
         // semantics for the design/source distinction.
-        sbom_tier: Some("design".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
         shade_relocation: None,
         // Milestone 236 (C151): US3 static parser emits design-tier
         // when the m235 US2 cache reader didn't hit for these seeds.
@@ -564,7 +564,7 @@ dependencies {
         let graph = resolve_via_static_parse(td.path()).expect("static parse");
         assert!(!graph.components.is_empty());
         for entry in &graph.components {
-            assert_eq!(entry.sbom_tier.as_deref(), Some("design"));
+            assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
             let reason = entry
                 .extra_annotations
                 .get("waybill:unresolved-reason")

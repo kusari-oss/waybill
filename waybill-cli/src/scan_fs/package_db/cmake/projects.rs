@@ -484,7 +484,7 @@ mod tests {
         for e in &es {
             assert_eq!(e.extra_annotations.get("waybill:component-role"), Some(&serde_json::json!("main-module")));
             assert_eq!(e.extra_annotations.get("waybill:source-mechanism"), Some(&serde_json::json!("cmake-project")));
-            assert_eq!(e.sbom_tier.as_deref(), Some("source"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         }
     }
 

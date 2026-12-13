@@ -282,7 +282,7 @@ fn name_sysdeps(entries: &mut Vec<PackageDbEntry>, findings: &BTreeMap<String, E
                     Vec::new(),
                     BTreeMap::from([("waybill:source-mechanism".to_string(), serde_json::json!(SYSDEPS_MECHANISM))]),
                 );
-                c.sbom_tier = Some("analyzed".to_string());
+                c.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Analyzed);
                 new_entries.push(c);
                 added.insert(name.clone(), new_entries.len() - 1);
                 new_entries.len() - 1

@@ -450,7 +450,7 @@ mod tests {
             scope_evidence: None,
             requirement_ranges: range.map(|r| vec![r.to_string()]).unwrap_or_default(),
             source_type: None,
-            sbom_tier: Some(tier.to_string()),
+            sbom_tier: Some(tier.parse().unwrap()),
             buildinfo_status: None,
             evidence_kind: None,
             binary_class: None,

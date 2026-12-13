@@ -478,7 +478,7 @@ mod tests {
         // A resolved component: one with only a declaration is `unknown`
         // with or without a loss (spec 1677's ladder).
         let mut lib = mk_component("pkg:npm/waybill-fixture-lib@1.0.0", vec![]);
-        lib.sbom_tier = Some("source".to_string());
+        lib.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         let comps = [lib];
         let evidence = ["npm".to_string()];
         let lost = |reason: Reason| {

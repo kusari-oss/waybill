@@ -240,7 +240,7 @@ fn emit_for_lockfile(path: &Path, doc: &FlakeLockDocument) -> Vec<PackageDbEntry
             // The lockfile states what the build resolves to: a stronger claim
             // than a declared range, weaker than an observation of a built
             // artefact.
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             evidence_kind: Some(waybill_common::types::vocab::EvidenceKind::NixFlakeLock),
             binary_class: None,
             binary_stripped: None,

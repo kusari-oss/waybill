@@ -726,7 +726,7 @@ fn package_to_entry(pkg: &CargoPackage, source_path: &str) -> Option<PackageDbEn
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations: Default::default(),
         binary_role: None,
@@ -1161,7 +1161,7 @@ fn build_cargo_main_module_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -2521,7 +2521,7 @@ fn finalize(
                     .or_insert_with(|| v.clone());
             }
             if existing.sbom_tier.is_none() {
-                existing.sbom_tier = synthesized.sbom_tier.clone();
+                existing.sbom_tier = synthesized.sbom_tier;
             }
             // Merge workspace-root deps into existing entry. Dedup
             // against existing depends — lockfile-resolved transitive
@@ -2987,7 +2987,7 @@ checksum = "0000000000000000000000000000000000000000000000000000000000000001"
         assert!(entries.iter().any(|e| e.name == "serde"));
         let serde = entries.iter().find(|e| e.name == "serde").unwrap();
         assert_eq!(serde.depends, vec!["serde_derive".to_string()]);
-        assert_eq!(serde.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(serde.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(serde.source_type, None); // registry source
     }
 
@@ -4016,7 +4016,7 @@ edition = "2021"
         assert_eq!(entry.name, "foo");
         assert_eq!(entry.version, "1.2.3");
         assert_eq!(entry.parent_purl, None);
-        assert_eq!(entry.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         // Issue #954 (FR-006): this manifest declares no license, so empty is
         // the correct outcome and absence is not an error. The positive cases
         // live in the m954_* tests below — before #954 there was no positive
@@ -4231,7 +4231,7 @@ version = "0.1.0"
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations: extra,
             binary_role: None,

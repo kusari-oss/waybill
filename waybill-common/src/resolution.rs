@@ -123,7 +123,7 @@ pub struct ResolvedComponent {
     /// fallback). Drives the `waybill:sbom-tier` property and the
     /// envelope-level `metadata.lifecycles[]` aggregation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sbom_tier: Option<String>,
+    pub sbom_tier: Option<crate::types::vocab::SbomTier>,
     /// Milestone 003 diagnostic for Go binaries: `"missing"` when a
     /// file was detected as a Go binary but `runtime/debug.BuildInfo`
     /// extraction failed (stripped binary, external `strip` run),
@@ -1279,6 +1279,7 @@ mod s1954_boundary_tests {
         ("confidence", "waybill:confidence"),
         ("buildinfo_status", "waybill:buildinfo-status"),
         ("evidence_kind", "waybill:evidence-kind"),
+        ("sbom_tier", "waybill:sbom-tier"),
     ];
 
     #[test]

@@ -487,9 +487,9 @@ impl RequirementsTxtEntry {
         // pins its deps is authoritative for the pypi ecosystem —
         // `complete_ecosystems` keys off this.
         let tier = if self.version.is_empty() {
-            "design"
+            waybill_common::types::vocab::SbomTier::Design
         } else {
-            "source"
+            waybill_common::types::vocab::SbomTier::Source
         };
         // Milestone 236 (C151): on the design-tier branch, tag with
         // `waybill:unresolved-reason` naming the resolution boundary.
@@ -518,7 +518,7 @@ impl RequirementsTxtEntry {
             "waybill:source-mechanism".to_string(),
             serde_json::json!("pip-requirements-txt"),
         );
-        if tier == "design" {
+        if tier == waybill_common::types::vocab::SbomTier::Design {
             // Milestone 670 T012: differentiate the m236 reason for PEP
             // 508 direct-URL entries — the resolution boundary is "URL
             // present but no rev extractable," which is diagnostically
@@ -606,7 +606,7 @@ impl RequirementsTxtEntry {
             npm_role: None,
             co_owned_by: None,
             hashes: self.hashes,
-            sbom_tier: Some(tier.to_string()),
+            sbom_tier: Some(tier),
             shade_relocation: None,
             extra_annotations,
             binary_role: None,
@@ -1108,7 +1108,7 @@ urllib3>=2 \\
             direct_url: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
-        assert_eq!(pdb.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(pdb.requirement_ranges.as_slice(), &["requests==2.31.0".to_string()]);
     }
 
@@ -1126,7 +1126,7 @@ urllib3>=2 \\
             direct_url: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
-        assert_eq!(pdb.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
     }
 
     #[test]
@@ -1143,7 +1143,7 @@ urllib3>=2 \\
             direct_url: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
-        assert_eq!(pdb.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         let reason = pdb
             .extra_annotations
             .get("waybill:unresolved-reason")
@@ -1167,7 +1167,7 @@ urllib3>=2 \\
             direct_url: None,
         };
         let pdb = entry.into_package_db_entry("/req.txt", RequirementsScope::Main).expect("converts");
-        assert_eq!(pdb.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert!(
             !pdb.extra_annotations.contains_key("waybill:unresolved-reason"),
             "source-tier components MUST NOT carry C151 annotation",
@@ -1288,7 +1288,7 @@ urllib3>=2 \\
             .clone()
             .into_package_db_entry("/req.txt", RequirementsScope::Main)
             .expect("converts");
-        assert_eq!(pdb.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(pdb.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         assert_eq!(
             pdb.extra_annotations
                 .get("waybill:unresolved-reason")

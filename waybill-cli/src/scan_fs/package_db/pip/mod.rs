@@ -516,7 +516,7 @@ fn finalize(
             // lockfile "source" wins); only fall back to synthesized's
             // "source" when existing is None.
             if existing.sbom_tier.is_none() {
-                existing.sbom_tier = synthesized.sbom_tier.clone();
+                existing.sbom_tier = synthesized.sbom_tier;
             }
             // Issue #954 — carry the manifest-declared license across. This
             // branch copies only the fields it names from the synthesized
@@ -1194,7 +1194,7 @@ pub(crate) fn build_pip_main_module_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        sbom_tier: Some("source".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1438,7 +1438,7 @@ pub(crate) fn pyproject_declared_deps(project_root: &Path) -> Vec<PackageDbEntry
                 hashes: Vec::new(),
                 // `source` when pinned, as requirements.txt does: the manifest
                 // states the version exactly.
-                sbom_tier: Some(if pinned.is_some() { "source" } else { "design" }.to_string()),
+                sbom_tier: Some(if pinned.is_some() { waybill_common::types::vocab::SbomTier::Source } else { waybill_common::types::vocab::SbomTier::Design }),
                 shade_relocation: None,
                 extra_annotations,
                 binary_role: None,
@@ -1639,7 +1639,7 @@ fn poetry_dep_to_pep508(name: &str, spec: &toml::Value) -> String {
 /// `waybill:layer-digest` is stamped from the first source path. Returns
 /// whether the entry was reordered.
 fn keep_manifest_dir_first(existing: &mut PackageDbEntry, synthesized: &PackageDbEntry) -> bool {
-    if existing.sbom_tier.as_deref() == Some("deployed") || existing.source_path == synthesized.source_path {
+    if existing.sbom_tier == Some(waybill_common::types::vocab::SbomTier::Deployed) || existing.source_path == synthesized.source_path {
         return false;
     }
     let old = std::mem::replace(&mut existing.source_path, synthesized.source_path.clone());
@@ -2137,7 +2137,7 @@ version = "1.0.0"
         assert_eq!(entry.name, "my_pkg"); // verbatim manifest value
         assert_eq!(entry.version, "1.0.0");
         assert_eq!(entry.parent_purl, None);
-        assert_eq!(entry.sbom_tier.as_deref(), Some("source"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source));
         assert_eq!(
             entry
                 .extra_annotations
@@ -2479,7 +2479,7 @@ dependencies = [
             npm_role: None,
             co_owned_by: None,
             hashes: Vec::new(),
-            sbom_tier: Some("source".to_string()),
+            sbom_tier: Some(waybill_common::types::vocab::SbomTier::Source),
             shade_relocation: None,
             extra_annotations: extra,
             binary_role: None,
@@ -2790,7 +2790,7 @@ dependencies = [
         assert_eq!(entries.len(), 3);
         for e in &entries {
             assert_eq!(e.version, "unresolved");
-            assert_eq!(e.sbom_tier.as_deref(), Some("design"));
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
             assert_eq!(
                 e.lifecycle_scope,
                 Some(waybill_common::resolution::LifecycleScope::Runtime)
@@ -2854,7 +2854,7 @@ test = ["waybill-fixture-h==3.0.1"]
             let e = m670_find_entry(&entries, name);
             assert_eq!(e.version, want, "{name}");
             assert_eq!(e.purl.as_str(), format!("pkg:pypi/{name}@{want}"), "{name}");
-            assert_eq!(e.sbom_tier.as_deref(), Some("source"), "{name}");
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source), "{name}");
             assert!(!e.extra_annotations.contains_key("waybill:unresolved-reason"), "{name}");
             // The declared requirement is still recorded.
             assert!(!e.requirement_ranges.is_empty(), "{name}");
@@ -2862,7 +2862,7 @@ test = ["waybill-fixture-h==3.0.1"]
         for name in ["waybill-fixture-d", "waybill-fixture-e", "waybill-fixture-f"] {
             let e = m670_find_entry(&entries, name);
             assert_eq!(e.version, "unresolved", "{name}");
-            assert_eq!(e.sbom_tier.as_deref(), Some("design"), "{name}");
+            assert_eq!(e.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design), "{name}");
             assert_eq!(
                 e.extra_annotations.get("waybill:unresolved-reason").and_then(|v| v.as_str()),
                 Some(MANIFEST_UNRESOLVED_REASON),
@@ -3176,7 +3176,7 @@ dependencies = ["requests"]
         let synthesized = s1642_project(&tmp.path().join("tool/devtool"));
         let mut existing = synthesized.clone();
         existing.source_path = tmp.path().join("tool/uv.lock").to_string_lossy().into_owned();
-        existing.sbom_tier = Some("source".to_string());
+        existing.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
         assert!(keep_manifest_dir_first(&mut existing, &synthesized));
         assert_eq!(existing.source_path, synthesized.source_path);
         assert_eq!(existing.extra_source_paths, vec![tmp.path().join("tool/uv.lock").to_string_lossy().into_owned()]);
@@ -3189,7 +3189,7 @@ dependencies = ["requests"]
         let synthesized = s1642_project(&tmp.path().join("app"));
         let mut existing = synthesized.clone();
         existing.source_path = ".venv/lib/python3.12/site-packages/x.dist-info/METADATA".to_string();
-        existing.sbom_tier = Some("deployed".to_string());
+        existing.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Deployed);
         let before = existing.source_path.clone();
         assert!(!keep_manifest_dir_first(&mut existing, &synthesized));
         assert_eq!(existing.source_path, before);

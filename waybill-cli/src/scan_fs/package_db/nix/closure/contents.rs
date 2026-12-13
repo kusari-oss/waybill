@@ -492,7 +492,7 @@ fn component_from_entry(entry: &PackageDbEntry) -> ResolvedComponent {
         build_inclusion: entry.build_inclusion,
         requirement_ranges: entry.requirement_ranges.clone(),
         source_type: entry.source_type.clone(),
-        sbom_tier: entry.sbom_tier.clone(),
+        sbom_tier: entry.sbom_tier,
         buildinfo_status: entry.buildinfo_status,
         evidence_kind: entry.evidence_kind,
         binary_class: entry.binary_class,

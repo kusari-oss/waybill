@@ -382,11 +382,11 @@ pub(crate) mod emitted {
                 for e in &output.entries {
                     let main = e.extra_annotations.get("waybill:component-role").and_then(|v| v.as_str())
                         == Some("main-module");
-                    log.push((id, e.purl.ecosystem().to_string(), e.sbom_tier.clone(), main));
+                    log.push((id, e.purl.ecosystem().to_string(), e.sbom_tier.map(|t| t.as_str().to_string()), main));
                 }
                 for c in &output.components {
                     let main = crate::generate::root_selector::is_main_module(c);
-                    log.push((id, c.purl.ecosystem().to_string(), c.sbom_tier.clone(), main));
+                    log.push((id, c.purl.ecosystem().to_string(), c.sbom_tier.map(|t| t.as_str().to_string()), main));
                 }
             }
         });

@@ -1168,7 +1168,7 @@ fn build_helm_entry(
         hashes: Vec::new(),
         // Helm charts are declarative deployment manifests, not build
         // products. Design-tier per m122 convention.
-        sbom_tier: Some("design".to_string()),
+        sbom_tier: Some(waybill_common::types::vocab::SbomTier::Design),
         shade_relocation: None,
         extra_annotations,
         binary_role: None,
@@ -1428,7 +1428,7 @@ dependencies:
             waybill_common::types::vocab::EvidenceKind::HelmChartYaml,
             BTreeMap::new(),
         );
-        assert_eq!(entry.sbom_tier.as_deref(), Some("design"));
+        assert_eq!(entry.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design));
         let reason = entry
             .extra_annotations
             .get("waybill:unresolved-reason")
