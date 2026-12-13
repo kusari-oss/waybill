@@ -36,6 +36,30 @@ const DERIVATION_CMAKE_CONDITIONAL: &str = "cmake-conditional";
 /// C237 `waybill:cmake-find-coverage`.
 pub(crate) const ANN_CMAKE_FIND_COVERAGE: &str = "waybill:cmake-find-coverage";
 
+/// Spec 1723 (C237): the package-search counts, typed, so the pairing pass
+/// edits them before they become their wire value. Present only when a
+/// package search was read.
+pub(crate) static FIND_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<FindCoverage> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "cmake-find-coverage",
+        keys: &[ANN_CMAKE_FIND_COVERAGE],
+        rows: |cov| {
+            cov.wire()
+                .map(|wire| vec![crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_FIND_COVERAGE, serde_json::json!(wire))])
+                .unwrap_or_default()
+        },
+        across: crate::scan_fs::catalog::facts::Across::Sum(sum_find_coverage),
+        rebase: None,
+    };
+
+/// The archive merge's rule, kept (spec 1723, measured at T002): it added
+/// two find coverages with `sum_counts` over their wire forms, which never
+/// adds them, because the wire form holds an array (`in-tree`). So the
+/// parent's value is kept and the member's counted as not merged.
+fn sum_find_coverage(_parent: &FindCoverage, _member: &FindCoverage) -> Option<FindCoverage> {
+    None
+}
+
 /// What C237 accounts for (data-model "FindCoverage"). Counts by
 /// declaration: `read`, `unresolved`, `tools`, `paired_*`,
 /// `in_tree_declarations`. By component: `components`, `conditional`,
@@ -425,6 +449,37 @@ pub(crate) fn read_file(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C237's text, as the three emitters wrote it; none when
+    /// nothing was read.
+    #[test]
+    fn s1723_find_coverage_rows() {
+        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        let cov = FindCoverage { read: 1, components: 1, ..Default::default() };
+        let mut facts = DocumentFacts::default();
+        facts.insert(&FIND_COVERAGE_DOC, cov.clone());
+        assert_eq!(facts.rows(&FIND_COVERAGE_DOC), [Row::new(ANN_CMAKE_FIND_COVERAGE, serde_json::json!(cov.wire().unwrap()))]);
+        facts.insert(&FIND_COVERAGE_DOC, FindCoverage::default());
+        assert!(facts.rows(&FIND_COVERAGE_DOC).is_empty());
+    }
+
+    /// Spec 1723: the typed sum gives what the merge's `sum_counts` gave
+    /// over the wire forms: nothing, for any two coverages, in-tree names or
+    /// none.
+    #[test]
+    fn s1723_the_find_coverage_sum_matches_sum_counts_over_the_wire() {
+        let cov = |read: usize, in_tree: &[&str]| FindCoverage {
+            read,
+            components: read,
+            paired_fetch: read / 2,
+            in_tree: in_tree.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        for (a, b) in [(cov(1, &[]), cov(2, &[])), (cov(3, &["x"]), cov(1, &[])), (cov(5, &["x"]), cov(5, &["x", "y"]))] {
+            assert_eq!(crate::scan_fs::archive::merge::sum_counts(&a.wire().unwrap(), &b.wire().unwrap()), None);
+            assert_eq!(sum_find_coverage(&a, &b), None);
+        }
+    }
     use crate::scan_fs::package_db::installed_lib::cmake_version::{commands_checked, strip_comments};
 
     fn read(text: &str, seed: &[&str]) -> FileSearches {

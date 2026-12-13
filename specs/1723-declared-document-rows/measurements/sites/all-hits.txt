@@ -1,0 +1,503 @@
+waybill-cli/src/cli/command_passes.rs:1004:            scan_target_coord: None,
+waybill-cli/src/cli/command_passes.rs:253:            s.scan_target_coord.as_ref(),
+waybill-cli/src/cli/command_passes.rs:298:            s.scan_target_coord.as_ref(),
+waybill-cli/src/cli/command_passes.rs:77:    pub(crate) scan_target_coord: Option<ScanTargetCoord>,
+waybill-cli/src/cli/command_passes.rs:927:            s.scan_target_coord.as_ref(),
+waybill-cli/src/cli/pre_join_passes.rs:140:    pub(crate) scan_target_coord: Option<ScanTargetCoord>,
+waybill-cli/src/cli/pre_join_passes.rs:1737:                s.scan_target_coord.as_ref(),
+waybill-cli/src/cli/pre_join_passes.rs:1816:            scan_target_coord: None,
+waybill-cli/src/cli/pre_join_passes.rs:427:                s.scan_target_coord.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:4164:        os_release_missing_fields,
+waybill-cli/src/cli/scan_cmd.rs:4165:        go_transitive_coverage,
+waybill-cli/src/cli/scan_cmd.rs:4166:        go_transitive_fallback_count,
+waybill-cli/src/cli/scan_cmd.rs:4167:        go_cache_warming,
+waybill-cli/src/cli/scan_cmd.rs:4168:        go_mod_why,
+waybill-cli/src/cli/scan_cmd.rs:4171:        cmake_fetch_coverage,
+waybill-cli/src/cli/scan_cmd.rs:4172:        cmake_build_tree_coverage,
+waybill-cli/src/cli/scan_cmd.rs:4173:        cmake_find_coverage,
+waybill-cli/src/cli/scan_cmd.rs:4179:        go_workspace_mode,
+waybill-cli/src/cli/scan_cmd.rs:4180:        go_toolchains_detected,
+waybill-cli/src/cli/scan_cmd.rs:4182:        helm_extraction_mode,
+waybill-cli/src/cli/scan_cmd.rs:4183:        scan_target_coord,
+waybill-cli/src/cli/scan_cmd.rs:4341:        scan_target_coord: scan_target_coord.clone(),
+waybill-cli/src/cli/scan_cmd.rs:4508:        scan_target_coord,
+waybill-cli/src/cli/scan_cmd.rs:4551:        scan_target_coord,
+waybill-cli/src/cli/scan_cmd.rs:4880:        cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
+waybill-cli/src/cli/scan_cmd.rs:4881:        cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),
+waybill-cli/src/cli/scan_cmd.rs:4882:        cmake_find_coverage: cmake_find_coverage.as_deref(),
+waybill-cli/src/cli/scan_cmd.rs:4904:        os_release_missing_fields: &os_release_missing_fields,
+waybill-cli/src/cli/scan_cmd.rs:4905:        scan_target_coord: scan_target_coord.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:4933:        go_transitive_coverage: go_transitive_coverage.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:4936:        go_transitive_fallback_count,
+waybill-cli/src/cli/scan_cmd.rs:4940:        go_cache_warming: go_cache_warming.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:4941:        go_mod_why,
+waybill-cli/src/cli/scan_cmd.rs:4944:        go_workspace_mode: go_workspace_mode.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:4950:        go_toolchains_detected: go_toolchains_detected.as_deref(),
+waybill-cli/src/cli/scan_cmd.rs:4954:        helm_extraction_mode: helm_extraction_mode.as_ref(),
+waybill-cli/src/cli/scan_cmd.rs:5458:        fallback_count: go_transitive_fallback_count,
+waybill-cli/src/cli/scan_cmd.rs:6372:    scan_target_coord: Option<&crate::scan_fs::package_db::maven::ScanTargetCoord>,
+waybill-cli/src/cli/scan_cmd.rs:6401:        scan_target_coord,
+waybill-cli/src/cli/scan_cmd.rs:6556:    scan_target_coord: Option<&crate::scan_fs::package_db::maven::ScanTargetCoord>,
+waybill-cli/src/cli/scan_cmd.rs:6577:        scan_target_coord,
+waybill-cli/src/cli/scan_cmd.rs:6597:                    scan_target_coord
+waybill-cli/src/generate/cyclonedx/builder.rs:100:    go_workspace_mode:
+waybill-cli/src/generate/cyclonedx/builder.rs:1007:                go_transitive_coverage: self.go_transitive_coverage.as_ref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1008:                go_workspace_mode: self.go_workspace_mode.as_ref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1009:                go_transitive_fallback_count: self.go_transitive_fallback_count,
+waybill-cli/src/generate/cyclonedx/builder.rs:1012:                go_cache_warming: self.go_cache_warming.as_ref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1013:                go_toolchains_detected: self.go_toolchains_detected.as_deref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1015:                helm_extraction_mode: self.helm_extraction_mode.as_ref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1040:                cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1041:                cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1042:                cmake_find_coverage: self.cmake_find_coverage.as_deref(),
+waybill-cli/src/generate/cyclonedx/builder.rs:1051:                go_mod_why: self.go_mod_why,
+waybill-cli/src/generate/cyclonedx/builder.rs:107:    go_toolchains_detected: Option<Vec<std::path::PathBuf>>,
+waybill-cli/src/generate/cyclonedx/builder.rs:128:    helm_extraction_mode:
+waybill-cli/src/generate/cyclonedx/builder.rs:217:    cmake_fetch_coverage: Option<String>,
+waybill-cli/src/generate/cyclonedx/builder.rs:218:    cmake_build_tree_coverage: Option<String>,
+waybill-cli/src/generate/cyclonedx/builder.rs:219:    cmake_find_coverage: Option<String>,
+waybill-cli/src/generate/cyclonedx/builder.rs:238:    go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
+waybill-cli/src/generate/cyclonedx/builder.rs:291:            os_release_missing_fields: Vec::new(),
+waybill-cli/src/generate/cyclonedx/builder.rs:292:            go_transitive_coverage: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:293:            go_transitive_fallback_count: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:296:            go_cache_warming: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:297:            go_workspace_mode: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:298:            go_toolchains_detected: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:302:            helm_extraction_mode: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:326:            cmake_fetch_coverage: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:327:            cmake_build_tree_coverage: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:328:            cmake_find_coverage: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:338:            go_mod_why: None,
+waybill-cli/src/generate/cyclonedx/builder.rs:516:    pub fn with_cmake_find_coverage(mut self, value: Option<String>) -> Self {
+waybill-cli/src/generate/cyclonedx/builder.rs:517:        self.cmake_find_coverage = value;
+waybill-cli/src/generate/cyclonedx/builder.rs:521:    pub fn with_cmake_fetch_coverage(mut self, value: Option<String>) -> Self {
+waybill-cli/src/generate/cyclonedx/builder.rs:522:        self.cmake_fetch_coverage = value;
+waybill-cli/src/generate/cyclonedx/builder.rs:527:    pub fn with_cmake_build_tree_coverage(mut self, value: Option<String>) -> Self {
+waybill-cli/src/generate/cyclonedx/builder.rs:528:        self.cmake_build_tree_coverage = value;
+waybill-cli/src/generate/cyclonedx/builder.rs:545:    pub fn with_go_mod_why(mut self, value: Option<crate::scan_fs::package_db::GoModWhyStatus>) -> Self {
+waybill-cli/src/generate/cyclonedx/builder.rs:546:        self.go_mod_why = value;
+waybill-cli/src/generate/cyclonedx/builder.rs:706:    pub fn with_os_release_missing_fields(mut self, fields: Vec<String>) -> Self {
+waybill-cli/src/generate/cyclonedx/builder.rs:707:        self.os_release_missing_fields = fields;
+waybill-cli/src/generate/cyclonedx/builder.rs:715:    pub fn with_go_transitive_coverage(
+waybill-cli/src/generate/cyclonedx/builder.rs:719:        self.go_transitive_coverage = coverage;
+waybill-cli/src/generate/cyclonedx/builder.rs:750:    pub fn with_go_transitive_fallback_count(
+waybill-cli/src/generate/cyclonedx/builder.rs:754:        self.go_transitive_fallback_count = count;
+waybill-cli/src/generate/cyclonedx/builder.rs:76:    os_release_missing_fields: Vec<String>,
+waybill-cli/src/generate/cyclonedx/builder.rs:762:    pub fn with_go_cache_warming(
+waybill-cli/src/generate/cyclonedx/builder.rs:766:        self.go_cache_warming = warming;
+waybill-cli/src/generate/cyclonedx/builder.rs:774:    pub fn with_go_workspace_mode(
+waybill-cli/src/generate/cyclonedx/builder.rs:778:        self.go_workspace_mode = mode;
+waybill-cli/src/generate/cyclonedx/builder.rs:786:    pub fn with_go_toolchains_detected(
+waybill-cli/src/generate/cyclonedx/builder.rs:790:        self.go_toolchains_detected = detected;
+waybill-cli/src/generate/cyclonedx/builder.rs:80:    go_transitive_coverage:
+waybill-cli/src/generate/cyclonedx/builder.rs:835:    pub fn with_helm_extraction_mode(
+waybill-cli/src/generate/cyclonedx/builder.rs:839:        self.helm_extraction_mode = mode;
+waybill-cli/src/generate/cyclonedx/builder.rs:84:    /// `go_transitive_coverage`; both are Go-gated. `None` iff no Go
+waybill-cli/src/generate/cyclonedx/builder.rs:86:    go_transitive_fallback_count: Option<usize>,
+waybill-cli/src/generate/cyclonedx/builder.rs:879:        scan_target_coord: Option<&crate::scan_fs::package_db::maven::ScanTargetCoord>,
+waybill-cli/src/generate/cyclonedx/builder.rs:93:    /// `go_transitive_coverage`; both are Go-gated. `None` iff no Go
+waybill-cli/src/generate/cyclonedx/builder.rs:930:                scan_target_coord,
+waybill-cli/src/generate/cyclonedx/builder.rs:95:    go_cache_warming:
+waybill-cli/src/generate/cyclonedx/builder.rs:98:    /// Distinct from `go_transitive_coverage` per research.md R1.
+waybill-cli/src/generate/cyclonedx/builder.rs:997:                os_release_missing_fields: &self.os_release_missing_fields,
+waybill-cli/src/generate/cyclonedx/builder.rs:998:                scan_target_coord,
+waybill-cli/src/generate/cyclonedx/metadata.rs:103:    pub go_cache_warming: Option<&'a crate::scan_fs::package_db::golang::CacheWarmingResult>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:1038:    if let Some(cw) = go_cache_warming {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1075:    if let Some(toolchains) = go_toolchains_detected {
+waybill-cli/src/generate/cyclonedx/metadata.rs:110:    pub go_toolchains_detected: Option<&'a [std::path::PathBuf]>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:1131:    if let Some(cw) = go_cache_warming {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1139:    // C110 emitted iff the scan had ≥1 Go component (`go_transitive_coverage`
+waybill-cli/src/generate/cyclonedx/metadata.rs:1142:    if let Some(coverage) = go_transitive_coverage {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1156:    // Emitted iff `go_transitive_fallback_count` is `Some(_)` (Go was
+waybill-cli/src/generate/cyclonedx/metadata.rs:1160:    if let Some(count) = go_transitive_fallback_count {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1205:    // (i.e. `go_workspace_mode` is `Some` and the variant is
+waybill-cli/src/generate/cyclonedx/metadata.rs:1208:    if let Some(mode) = go_workspace_mode {
+waybill-cli/src/generate/cyclonedx/metadata.rs:1219:    // completeness annotation. Emitted iff `helm_extraction_mode` is
+waybill-cli/src/generate/cyclonedx/metadata.rs:1224:    if let Some(mode) = helm_extraction_mode {
+waybill-cli/src/generate/cyclonedx/metadata.rs:123:    pub helm_extraction_mode: Option<&'a crate::scan_fs::package_db::HelmExtractionMode>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:1455:            "name": if !override_active && user_metadata.scan_target_name.is_some() && main_module.is_none() && scan_target_coord.is_none() {
+waybill-cli/src/generate/cyclonedx/metadata.rs:210:    pub cmake_fetch_coverage: Option<&'a str>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:211:    pub cmake_build_tree_coverage: Option<&'a str>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:212:    pub cmake_find_coverage: Option<&'a str>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:2129:                os_release_missing_fields: &["ID".to_string(), "VERSION_ID".to_string()],
+waybill-cli/src/generate/cyclonedx/metadata.rs:229:    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:2329:        // SC-005: doc-scope C110 present iff `go_transitive_coverage` is Some.
+waybill-cli/src/generate/cyclonedx/metadata.rs:2343:                go_transitive_coverage: Some(&coverage),
+waybill-cli/src/generate/cyclonedx/metadata.rs:2400:                go_transitive_coverage: Some(&coverage),
+waybill-cli/src/generate/cyclonedx/metadata.rs:2432:                go_transitive_coverage: Some(&coverage),
+waybill-cli/src/generate/cyclonedx/metadata.rs:2454:        // SC-004: doc-scope C112 present iff `go_workspace_mode` is Some
+waybill-cli/src/generate/cyclonedx/metadata.rs:2469:                go_workspace_mode: Some(&mode),
+waybill-cli/src/generate/cyclonedx/metadata.rs:2482:        // Even when `go_workspace_mode` is Some(Absent), the annotation
+waybill-cli/src/generate/cyclonedx/metadata.rs:2497:                go_workspace_mode: Some(&mode),
+waybill-cli/src/generate/cyclonedx/metadata.rs:2526:            "SC-003: C112 must be absent when go_workspace_mode is None"
+waybill-cli/src/generate/cyclonedx/metadata.rs:2548:                go_workspace_mode: Some(&mode),
+waybill-cli/src/generate/cyclonedx/metadata.rs:277:        os_release_missing_fields,
+waybill-cli/src/generate/cyclonedx/metadata.rs:278:        scan_target_coord,
+waybill-cli/src/generate/cyclonedx/metadata.rs:287:        go_transitive_coverage,
+waybill-cli/src/generate/cyclonedx/metadata.rs:288:        go_workspace_mode,
+waybill-cli/src/generate/cyclonedx/metadata.rs:289:        go_transitive_fallback_count,
+waybill-cli/src/generate/cyclonedx/metadata.rs:291:        go_cache_warming,
+waybill-cli/src/generate/cyclonedx/metadata.rs:292:        go_toolchains_detected,
+waybill-cli/src/generate/cyclonedx/metadata.rs:294:        helm_extraction_mode,
+waybill-cli/src/generate/cyclonedx/metadata.rs:317:        cmake_fetch_coverage,
+waybill-cli/src/generate/cyclonedx/metadata.rs:318:        cmake_build_tree_coverage,
+waybill-cli/src/generate/cyclonedx/metadata.rs:319:        cmake_find_coverage,
+waybill-cli/src/generate/cyclonedx/metadata.rs:328:        go_mod_why,
+waybill-cli/src/generate/cyclonedx/metadata.rs:51:    pub os_release_missing_fields: &'a [String],
+waybill-cli/src/generate/cyclonedx/metadata.rs:52:    pub scan_target_coord: Option<&'a crate::scan_fs::package_db::maven::ScanTargetCoord>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:597:    if let Some(record) = cmake_fetch_coverage {
+waybill-cli/src/generate/cyclonedx/metadata.rs:601:    if let Some(record) = cmake_build_tree_coverage {
+waybill-cli/src/generate/cyclonedx/metadata.rs:605:    if let Some(record) = cmake_find_coverage {
+waybill-cli/src/generate/cyclonedx/metadata.rs:616:    if let Some(g) = go_mod_why {
+waybill-cli/src/generate/cyclonedx/metadata.rs:710:    if !os_release_missing_fields.is_empty() {
+waybill-cli/src/generate/cyclonedx/metadata.rs:716:            "value": serde_json::to_string(&os_release_missing_fields).unwrap_or_default(),
+waybill-cli/src/generate/cyclonedx/metadata.rs:84:    pub go_transitive_coverage: Option<&'a crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:867:        scan_target_coord,
+waybill-cli/src/generate/cyclonedx/metadata.rs:88:    pub go_workspace_mode: Option<&'a crate::scan_fs::package_db::golang::gowork::WorkspaceMode>,
+waybill-cli/src/generate/cyclonedx/metadata.rs:932:            // Selector returns MavenCoord only when scan_target_coord is
+waybill-cli/src/generate/cyclonedx/metadata.rs:935:            match scan_target_coord {
+waybill-cli/src/generate/cyclonedx/metadata.rs:94:    pub go_transitive_fallback_count: Option<usize>,
+waybill-cli/src/generate/cyclonedx/mod.rs:101:            .with_go_transitive_fallback_count(scan.go_transitive_fallback_count)
+waybill-cli/src/generate/cyclonedx/mod.rs:108:            .with_go_cache_warming(scan.go_cache_warming.cloned())
+waybill-cli/src/generate/cyclonedx/mod.rs:112:            .with_go_workspace_mode(scan.go_workspace_mode.cloned())
+waybill-cli/src/generate/cyclonedx/mod.rs:117:            .with_go_toolchains_detected(scan.go_toolchains_detected.map(|s| s.to_vec()))
+waybill-cli/src/generate/cyclonedx/mod.rs:130:            .with_helm_extraction_mode(scan.helm_extraction_mode.copied())
+waybill-cli/src/generate/cyclonedx/mod.rs:217:            .with_cmake_fetch_coverage(scan.cmake_fetch_coverage.map(str::to_string))
+waybill-cli/src/generate/cyclonedx/mod.rs:218:            .with_cmake_build_tree_coverage(scan.cmake_build_tree_coverage.map(str::to_string))
+waybill-cli/src/generate/cyclonedx/mod.rs:219:            .with_cmake_find_coverage(scan.cmake_find_coverage.map(str::to_string))
+waybill-cli/src/generate/cyclonedx/mod.rs:233:            .with_go_mod_why(scan.go_mod_why)
+waybill-cli/src/generate/cyclonedx/mod.rs:277:            scan.scan_target_coord,
+waybill-cli/src/generate/cyclonedx/mod.rs:93:            .with_os_release_missing_fields(scan.os_release_missing_fields.to_vec())
+waybill-cli/src/generate/cyclonedx/mod.rs:97:            .with_go_transitive_coverage(scan.go_transitive_coverage.cloned())
+waybill-cli/src/generate/graph_completeness/document.rs:27:    pub scan_target_coord: Option<&'a ScanTargetCoord>,
+waybill-cli/src/generate/graph_completeness/document.rs:86:        subject.scan_target_coord,
+waybill-cli/src/generate/mod.rs:191:    pub cmake_fetch_coverage: Option<&'a str>,
+waybill-cli/src/generate/mod.rs:192:    pub cmake_build_tree_coverage: Option<&'a str>,
+waybill-cli/src/generate/mod.rs:194:    pub cmake_find_coverage: Option<&'a str>,
+waybill-cli/src/generate/mod.rs:273:    pub go_transitive_coverage: Option<
+waybill-cli/src/generate/mod.rs:278:    /// Sibling of `go_transitive_coverage`; both are Go-gated (`None`
+waybill-cli/src/generate/mod.rs:284:    pub go_transitive_fallback_count: Option<usize>,
+waybill-cli/src/generate/mod.rs:303:    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
+waybill-cli/src/generate/mod.rs:304:    pub go_cache_warming: Option<
+waybill-cli/src/generate/mod.rs:309:    /// `go_transitive_coverage` per research.md R1. `None` iff no
+waybill-cli/src/generate/mod.rs:311:    pub go_workspace_mode: Option<
+waybill-cli/src/generate/mod.rs:322:    /// borrowed-slice pattern of `go_cache_warming` above.
+waybill-cli/src/generate/mod.rs:323:    pub go_toolchains_detected: Option<&'a [PathBuf]>,
+waybill-cli/src/generate/mod.rs:358:    pub helm_extraction_mode: Option<
+waybill-cli/src/generate/mod.rs:72:    pub os_release_missing_fields: &'a [String],
+waybill-cli/src/generate/mod.rs:73:    pub scan_target_coord:
+waybill-cli/src/generate/openvex/mod.rs:172:        artifacts.scan_target_coord,
+waybill-cli/src/generate/openvex/mod.rs:642:            os_release_missing_fields: &[],
+waybill-cli/src/generate/openvex/mod.rs:643:            go_transitive_coverage: None,
+waybill-cli/src/generate/openvex/mod.rs:644:            go_transitive_fallback_count: None,
+waybill-cli/src/generate/openvex/mod.rs:646:            go_cache_warming: None,
+waybill-cli/src/generate/openvex/mod.rs:647:            go_mod_why: None,
+waybill-cli/src/generate/openvex/mod.rs:648:            go_workspace_mode: None,
+waybill-cli/src/generate/openvex/mod.rs:649:            go_toolchains_detected: None,
+waybill-cli/src/generate/openvex/mod.rs:652:            helm_extraction_mode: None,
+waybill-cli/src/generate/openvex/mod.rs:657:            scan_target_coord: None,
+waybill-cli/src/generate/openvex/mod.rs:685:            cmake_fetch_coverage: None,
+waybill-cli/src/generate/openvex/mod.rs:686:            cmake_build_tree_coverage: None,
+waybill-cli/src/generate/openvex/mod.rs:687:            cmake_find_coverage: None,
+waybill-cli/src/generate/orphan_reason.rs:862:    scan_target_coord: Option<&ScanTargetCoord>,
+waybill-cli/src/generate/orphan_reason.rs:876:            scan_target_coord,
+waybill-cli/src/generate/root_selector.rs:13://! Maven `scan_target_coord` branch or a `pkg:generic/<target>@0.0.0`
+waybill-cli/src/generate/root_selector.rs:136:    /// the actual coord from `scan_target_coord` (it's identical to
+waybill-cli/src/generate/root_selector.rs:17://!   today the Maven `scan_target_coord` wins over the Go main-module.
+waybill-cli/src/generate/root_selector.rs:245:/// 7. **Maven `scan_target_coord` branch** — fall through with
+waybill-cli/src/generate/root_selector.rs:246:///    `scan_target_coord.is_some()` → heuristic =
+waybill-cli/src/generate/root_selector.rs:259:    scan_target_coord: Option<&ScanTargetCoord>,
+waybill-cli/src/generate/root_selector.rs:366:    let inferred = infer_root(components, &main_modules, scan_target_coord, target_name, target_version);
+waybill-cli/src/generate/root_selector.rs:375:    if scan_target_coord.is_some() {
+waybill-cli/src/generate/root_selector.rs:402:    scan_target_coord: Option<&ScanTargetCoord>,
+waybill-cli/src/generate/root_selector.rs:418:        return if scan_target_coord.is_some() {
+waybill-cli/src/generate/root_selector.rs:501:    if scan_target_coord.is_some() {
+waybill-cli/src/generate/root_selector.rs:89:    /// Fallback to the existing Maven JAR-walker `scan_target_coord`.
+waybill-cli/src/generate/spdx/annotations.rs:1003:    // count` annotation. Emitted iff `go_transitive_fallback_count` is
+waybill-cli/src/generate/spdx/annotations.rs:1006:    if let Some(count) = artifacts.go_transitive_fallback_count {
+waybill-cli/src/generate/spdx/annotations.rs:1055:    if let Some(mode) = artifacts.go_workspace_mode {
+waybill-cli/src/generate/spdx/annotations.rs:1074:    if let Some(toolchains) = artifacts.go_toolchains_detected {
+waybill-cli/src/generate/spdx/annotations.rs:1116:    if let Some(mode) = artifacts.helm_extraction_mode {
+waybill-cli/src/generate/spdx/annotations.rs:745:    if let Some(record) = artifacts.cmake_fetch_coverage {
+waybill-cli/src/generate/spdx/annotations.rs:749:    if let Some(record) = artifacts.cmake_build_tree_coverage {
+waybill-cli/src/generate/spdx/annotations.rs:753:    if let Some(record) = artifacts.cmake_find_coverage {
+waybill-cli/src/generate/spdx/annotations.rs:762:    if let Some(g) = artifacts.go_mod_why {
+waybill-cli/src/generate/spdx/annotations.rs:853:    if !artifacts.os_release_missing_fields.is_empty() {
+waybill-cli/src/generate/spdx/annotations.rs:855:            serde_json::to_string(&artifacts.os_release_missing_fields).unwrap_or_default();
+waybill-cli/src/generate/spdx/annotations.rs:904:            artifacts.scan_target_coord,
+waybill-cli/src/generate/spdx/annotations.rs:939:    // component (`go_transitive_coverage` is `Some`). C111 conditionally
+waybill-cli/src/generate/spdx/annotations.rs:945:    if let Some(cw) = artifacts.go_cache_warming {
+waybill-cli/src/generate/spdx/annotations.rs:979:    if let Some(cw) = artifacts.go_cache_warming {
+waybill-cli/src/generate/spdx/annotations.rs:987:    if let Some(coverage) = artifacts.go_transitive_coverage {
+waybill-cli/src/generate/spdx/document.rs:1196:            os_release_missing_fields: &[],
+waybill-cli/src/generate/spdx/document.rs:1197:            go_transitive_coverage: None,
+waybill-cli/src/generate/spdx/document.rs:1198:            go_transitive_fallback_count: None,
+waybill-cli/src/generate/spdx/document.rs:1200:            go_cache_warming: None,
+waybill-cli/src/generate/spdx/document.rs:1201:            go_mod_why: None,
+waybill-cli/src/generate/spdx/document.rs:1202:            go_workspace_mode: None,
+waybill-cli/src/generate/spdx/document.rs:1203:            go_toolchains_detected: None,
+waybill-cli/src/generate/spdx/document.rs:1207:            helm_extraction_mode: None,
+waybill-cli/src/generate/spdx/document.rs:1211:            scan_target_coord: None,
+waybill-cli/src/generate/spdx/document.rs:1239:            cmake_fetch_coverage: None,
+waybill-cli/src/generate/spdx/document.rs:1240:            cmake_build_tree_coverage: None,
+waybill-cli/src/generate/spdx/document.rs:1241:            cmake_find_coverage: None,
+waybill-cli/src/generate/spdx/document.rs:515:        artifacts.scan_target_coord,
+waybill-cli/src/generate/spdx/document.rs:679:            .scan_target_coord
+waybill-cli/src/generate/spdx/document.rs:727:            scan_target_coord: artifacts.scan_target_coord,
+waybill-cli/src/generate/spdx/mod.rs:402:            os_release_missing_fields: &[],
+waybill-cli/src/generate/spdx/mod.rs:403:            go_transitive_coverage: None,
+waybill-cli/src/generate/spdx/mod.rs:404:            go_transitive_fallback_count: None,
+waybill-cli/src/generate/spdx/mod.rs:406:            go_cache_warming: None,
+waybill-cli/src/generate/spdx/mod.rs:407:            go_mod_why: None,
+waybill-cli/src/generate/spdx/mod.rs:408:            go_workspace_mode: None,
+waybill-cli/src/generate/spdx/mod.rs:409:            go_toolchains_detected: None,
+waybill-cli/src/generate/spdx/mod.rs:413:            helm_extraction_mode: None,
+waybill-cli/src/generate/spdx/mod.rs:418:            scan_target_coord: None,
+waybill-cli/src/generate/spdx/mod.rs:447:            cmake_fetch_coverage: None,
+waybill-cli/src/generate/spdx/mod.rs:448:            cmake_build_tree_coverage: None,
+waybill-cli/src/generate/spdx/mod.rs:449:            cmake_find_coverage: None,
+waybill-cli/src/generate/spdx/packages.rs:897:            os_release_missing_fields: &[],
+waybill-cli/src/generate/spdx/packages.rs:898:            go_transitive_coverage: None,
+waybill-cli/src/generate/spdx/packages.rs:899:            go_transitive_fallback_count: None,
+waybill-cli/src/generate/spdx/packages.rs:901:            go_cache_warming: None,
+waybill-cli/src/generate/spdx/packages.rs:902:            go_mod_why: None,
+waybill-cli/src/generate/spdx/packages.rs:903:            go_workspace_mode: None,
+waybill-cli/src/generate/spdx/packages.rs:904:            go_toolchains_detected: None,
+waybill-cli/src/generate/spdx/packages.rs:908:            helm_extraction_mode: None,
+waybill-cli/src/generate/spdx/packages.rs:913:            scan_target_coord: None,
+waybill-cli/src/generate/spdx/packages.rs:941:            cmake_fetch_coverage: None,
+waybill-cli/src/generate/spdx/packages.rs:942:            cmake_build_tree_coverage: None,
+waybill-cli/src/generate/spdx/packages.rs:943:            cmake_find_coverage: None,
+waybill-cli/src/generate/spdx/relationships.rs:666:            os_release_missing_fields: &[],
+waybill-cli/src/generate/spdx/relationships.rs:667:            go_transitive_coverage: None,
+waybill-cli/src/generate/spdx/relationships.rs:668:            go_transitive_fallback_count: None,
+waybill-cli/src/generate/spdx/relationships.rs:670:            go_cache_warming: None,
+waybill-cli/src/generate/spdx/relationships.rs:671:            go_mod_why: None,
+waybill-cli/src/generate/spdx/relationships.rs:672:            go_workspace_mode: None,
+waybill-cli/src/generate/spdx/relationships.rs:673:            go_toolchains_detected: None,
+waybill-cli/src/generate/spdx/relationships.rs:677:            helm_extraction_mode: None,
+waybill-cli/src/generate/spdx/relationships.rs:682:            scan_target_coord: None,
+waybill-cli/src/generate/spdx/relationships.rs:710:            cmake_fetch_coverage: None,
+waybill-cli/src/generate/spdx/relationships.rs:711:            cmake_build_tree_coverage: None,
+waybill-cli/src/generate/spdx/relationships.rs:712:            cmake_find_coverage: None,
+waybill-cli/src/generate/spdx/v3_annotations.rs:1027:    if let Some(mode) = scan.go_workspace_mode {
+waybill-cli/src/generate/spdx/v3_annotations.rs:1037:    if let Some(toolchains) = scan.go_toolchains_detected {
+waybill-cli/src/generate/spdx/v3_annotations.rs:1078:    if let Some(mode) = scan.helm_extraction_mode {
+waybill-cli/src/generate/spdx/v3_annotations.rs:758:    if let Some(record) = scan.cmake_fetch_coverage {
+waybill-cli/src/generate/spdx/v3_annotations.rs:762:    if let Some(record) = scan.cmake_build_tree_coverage {
+waybill-cli/src/generate/spdx/v3_annotations.rs:766:    if let Some(record) = scan.cmake_find_coverage {
+waybill-cli/src/generate/spdx/v3_annotations.rs:775:    if let Some(g) = scan.go_mod_why {
+waybill-cli/src/generate/spdx/v3_annotations.rs:861:    if !scan.os_release_missing_fields.is_empty() {
+waybill-cli/src/generate/spdx/v3_annotations.rs:862:        let value = serde_json::to_string(&scan.os_release_missing_fields).unwrap_or_default();
+waybill-cli/src/generate/spdx/v3_annotations.rs:909:            scan.scan_target_coord,
+waybill-cli/src/generate/spdx/v3_annotations.rs:922:    if let Some(cw) = scan.go_cache_warming {
+waybill-cli/src/generate/spdx/v3_annotations.rs:948:    if let Some(cw) = scan.go_cache_warming {
+waybill-cli/src/generate/spdx/v3_annotations.rs:959:    if let Some(coverage) = scan.go_transitive_coverage {
+waybill-cli/src/generate/spdx/v3_annotations.rs:975:    // count` annotation. Emitted iff `go_transitive_fallback_count` is
+waybill-cli/src/generate/spdx/v3_annotations.rs:978:    if let Some(count) = scan.go_transitive_fallback_count {
+waybill-cli/src/generate/spdx/v3_document.rs:1088:        scan.scan_target_coord,
+waybill-cli/src/generate/spdx/v3_document.rs:594:        scan.scan_target_coord,
+waybill-cli/src/generate/spdx/v3_document.rs:617:            .scan_target_coord
+waybill-cli/src/generate/spdx/v3_document.rs:694:            scan_target_coord: scan.scan_target_coord,
+waybill-cli/src/scan_fs/archive/merge.rs:179:        os_release_missing_fields,
+waybill-cli/src/scan_fs/archive/merge.rs:180:        go_transitive_coverage,
+waybill-cli/src/scan_fs/archive/merge.rs:181:        go_transitive_fallback_count,
+waybill-cli/src/scan_fs/archive/merge.rs:182:        go_cache_warming,
+waybill-cli/src/scan_fs/archive/merge.rs:183:        go_mod_why,
+waybill-cli/src/scan_fs/archive/merge.rs:186:        cmake_fetch_coverage,
+waybill-cli/src/scan_fs/archive/merge.rs:187:        cmake_build_tree_coverage,
+waybill-cli/src/scan_fs/archive/merge.rs:188:        cmake_find_coverage,
+waybill-cli/src/scan_fs/archive/merge.rs:194:        go_workspace_mode,
+waybill-cli/src/scan_fs/archive/merge.rs:195:        go_toolchains_detected,
+waybill-cli/src/scan_fs/archive/merge.rs:197:        helm_extraction_mode,
+waybill-cli/src/scan_fs/archive/merge.rs:198:        scan_target_coord,
+waybill-cli/src/scan_fs/archive/merge.rs:227:    if let Some(found) = go_toolchains_detected {
+waybill-cli/src/scan_fs/archive/merge.rs:228:        let all = parent.go_toolchains_detected.get_or_insert_with(Vec::new);
+waybill-cli/src/scan_fs/archive/merge.rs:263:    counts(&mut parent.cmake_fetch_coverage, cmake_fetch_coverage, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:264:    counts(&mut parent.cmake_build_tree_coverage, cmake_build_tree_coverage, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:265:    counts(&mut parent.cmake_find_coverage, cmake_find_coverage, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:276:    parent_only("go_transitive_coverage", go_transitive_coverage, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:277:    parent_only("go_transitive_fallback_count", go_transitive_fallback_count, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:278:    parent_only("go_cache_warming", go_cache_warming, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:279:    parent_only("go_mod_why", go_mod_why, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:280:    parent_only("go_workspace_mode", go_workspace_mode, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:282:    parent_only("helm_extraction_mode", helm_extraction_mode, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:283:    parent_only("scan_target_coord", scan_target_coord, &mut not_merged);
+waybill-cli/src/scan_fs/archive/merge.rs:288:    let _ = (no_binary_scan_mode, os_release_missing_fields);
+waybill-cli/src/scan_fs/component_passes.rs:129:            cmake_search_pair::pair(&mut s.components, &s.submodule_dirs, s.cmake_find_coverage.as_mut());
+waybill-cli/src/scan_fs/component_passes.rs:177:    if let Some(cov) = s.cmake_build_tree_coverage.as_mut() {
+waybill-cli/src/scan_fs/component_passes.rs:291:    run: |s| s.scan_target_coord = super::maybe_suppress_scan_target_coord(&s.components, s.scan_target_coord.take()),
+waybill-cli/src/scan_fs/component_passes.rs:35:    pub(crate) cmake_find_coverage: Option<package_db::cmake::searches::FindCoverage>,
+waybill-cli/src/scan_fs/component_passes.rs:36:    pub(crate) cmake_build_tree_coverage: Option<String>,
+waybill-cli/src/scan_fs/component_passes.rs:41:    pub(crate) scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
+waybill-cli/src/scan_fs/component_passes.rs:475:            cmake_find_coverage: None,
+waybill-cli/src/scan_fs/component_passes.rs:476:            cmake_build_tree_coverage: None,
+waybill-cli/src/scan_fs/component_passes.rs:480:            scan_target_coord: None,
+waybill-cli/src/scan_fs/mod.rs:113:    pub os_release_missing_fields: Vec<String>,
+waybill-cli/src/scan_fs/mod.rs:121:    pub go_transitive_coverage:
+waybill-cli/src/scan_fs/mod.rs:131:    /// Source: `scan_result.diagnostics.gosum_fallback_count` (bare
+waybill-cli/src/scan_fs/mod.rs:133:    pub go_transitive_fallback_count: Option<usize>,
+waybill-cli/src/scan_fs/mod.rs:144:    /// `scan_result.diagnostics.go_cache_warming`.
+waybill-cli/src/scan_fs/mod.rs:145:    pub go_cache_warming: Option<
+waybill-cli/src/scan_fs/mod.rs:150:    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
+waybill-cli/src/scan_fs/mod.rs:161:    pub cmake_fetch_coverage: Option<String>,
+waybill-cli/src/scan_fs/mod.rs:1619:        cmake_find_coverage,
+waybill-cli/src/scan_fs/mod.rs:162:    pub cmake_build_tree_coverage: Option<String>,
+waybill-cli/src/scan_fs/mod.rs:1620:        cmake_build_tree_coverage,
+waybill-cli/src/scan_fs/mod.rs:1624:        scan_target_coord,
+waybill-cli/src/scan_fs/mod.rs:1635:        cmake_find_coverage,
+waybill-cli/src/scan_fs/mod.rs:1636:        cmake_build_tree_coverage,
+waybill-cli/src/scan_fs/mod.rs:1637:        scan_target_coord,
+waybill-cli/src/scan_fs/mod.rs:164:    pub cmake_find_coverage: Option<String>,
+waybill-cli/src/scan_fs/mod.rs:1695:        os_release_missing_fields,
+waybill-cli/src/scan_fs/mod.rs:1696:        go_transitive_coverage,
+waybill-cli/src/scan_fs/mod.rs:1697:        go_transitive_fallback_count,
+waybill-cli/src/scan_fs/mod.rs:1698:        go_cache_warming,
+waybill-cli/src/scan_fs/mod.rs:1699:        go_mod_why,
+waybill-cli/src/scan_fs/mod.rs:1700:        cmake_fetch_coverage,
+waybill-cli/src/scan_fs/mod.rs:1701:        cmake_build_tree_coverage,
+waybill-cli/src/scan_fs/mod.rs:1702:        cmake_find_coverage: cmake_find_coverage.as_ref().and_then(|c| c.wire()),
+waybill-cli/src/scan_fs/mod.rs:1708:        go_workspace_mode,
+waybill-cli/src/scan_fs/mod.rs:1709:        go_toolchains_detected,
+waybill-cli/src/scan_fs/mod.rs:1711:        helm_extraction_mode,
+waybill-cli/src/scan_fs/mod.rs:1712:        scan_target_coord,
+waybill-cli/src/scan_fs/mod.rs:183:    /// `go_transitive_coverage` and `go_graph_completeness` per
+waybill-cli/src/scan_fs/mod.rs:186:    pub go_workspace_mode:
+waybill-cli/src/scan_fs/mod.rs:194:    pub go_toolchains_detected: Option<Vec<std::path::PathBuf>>,
+waybill-cli/src/scan_fs/mod.rs:209:    /// `scan_result.diagnostics.helm_extraction_mode` below.
+waybill-cli/src/scan_fs/mod.rs:210:    pub helm_extraction_mode:
+waybill-cli/src/scan_fs/mod.rs:2116:/// `scan_target_coord`, return `None` (suppress the duplicate
+waybill-cli/src/scan_fs/mod.rs:2120:    scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
+waybill-cli/src/scan_fs/mod.rs:2122:    let coord = scan_target_coord.as_ref()?;
+waybill-cli/src/scan_fs/mod.rs:2139:            "Milestone 127 FR-012: suppressed JAR-walker scan_target_coord (covered by Maven main-module)"
+waybill-cli/src/scan_fs/mod.rs:2143:        scan_target_coord
+waybill-cli/src/scan_fs/mod.rs:219:    pub scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
+waybill-cli/src/scan_fs/mod.rs:590:    let mut os_release_missing_fields: Vec<String> = Vec::new();
+waybill-cli/src/scan_fs/mod.rs:595:    let mut go_transitive_coverage:
+waybill-cli/src/scan_fs/mod.rs:598:    // go_transitive_coverage; both are Go-gated (`None` iff no Go scan
+waybill-cli/src/scan_fs/mod.rs:600:    // `scan_result.diagnostics.gosum_fallback_count`.
+waybill-cli/src/scan_fs/mod.rs:601:    let mut go_transitive_fallback_count: Option<usize> = None;
+waybill-cli/src/scan_fs/mod.rs:603:    // go_transitive_coverage; both are Go-gated (`None` iff no Go
+waybill-cli/src/scan_fs/mod.rs:605:    // `scan_result.diagnostics.go_cache_warming`.
+waybill-cli/src/scan_fs/mod.rs:606:    let mut go_cache_warming:
+waybill-cli/src/scan_fs/mod.rs:608:    let mut go_mod_why: Option<package_db::GoModWhyStatus> = None;
+waybill-cli/src/scan_fs/mod.rs:613:    let mut cmake_fetch_coverage: Option<String> = None;
+waybill-cli/src/scan_fs/mod.rs:614:    let mut cmake_build_tree_coverage: Option<String> = None;
+waybill-cli/src/scan_fs/mod.rs:615:    let mut cmake_find_coverage: Option<package_db::cmake::searches::FindCoverage> = None;
+waybill-cli/src/scan_fs/mod.rs:623:    // Distinct from `go_transitive_coverage` per research.md R1.
+waybill-cli/src/scan_fs/mod.rs:626:    let mut go_workspace_mode:
+waybill-cli/src/scan_fs/mod.rs:633:    let mut go_toolchains_detected: Option<Vec<std::path::PathBuf>> = None;
+waybill-cli/src/scan_fs/mod.rs:652:    let mut helm_extraction_mode:
+waybill-cli/src/scan_fs/mod.rs:654:    let mut scan_target_coord: Option<package_db::maven::ScanTargetCoord> = None;
+waybill-cli/src/scan_fs/mod.rs:739:        os_release_missing_fields = scan_result.diagnostics.os_release_missing_fields.clone();
+waybill-cli/src/scan_fs/mod.rs:743:        cmake_fetch_coverage = scan_result.diagnostics.cmake_fetch_coverage.clone();
+waybill-cli/src/scan_fs/mod.rs:744:        cmake_build_tree_coverage = scan_result.diagnostics.cmake_build_tree_coverage.clone();
+waybill-cli/src/scan_fs/mod.rs:745:        cmake_find_coverage = scan_result.diagnostics.cmake_find_coverage.clone();
+waybill-cli/src/scan_fs/mod.rs:746:        go_transitive_coverage = scan_result.diagnostics.go_transitive_coverage.clone();
+waybill-cli/src/scan_fs/mod.rs:747:        // Milestone 172: mirror gosum_fallback_count from
+waybill-cli/src/scan_fs/mod.rs:750:        go_transitive_fallback_count = scan_result.diagnostics.gosum_fallback_count;
+waybill-cli/src/scan_fs/mod.rs:753:        go_cache_warming = scan_result.diagnostics.go_cache_warming.clone();
+waybill-cli/src/scan_fs/mod.rs:754:        go_mod_why = scan_result.diagnostics.go_mod_why;
+waybill-cli/src/scan_fs/mod.rs:755:        go_workspace_mode = scan_result.diagnostics.go_workspace_mode.clone();
+waybill-cli/src/scan_fs/mod.rs:758:        go_toolchains_detected = scan_result.diagnostics.go_toolchains_detected.clone();
+waybill-cli/src/scan_fs/mod.rs:762:        helm_extraction_mode = scan_result.diagnostics.helm_extraction_mode;
+waybill-cli/src/scan_fs/mod.rs:763:        scan_target_coord = scan_result.scan_target_coord.clone();
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:171:/// `diagnostics.go_mod_why`. Its dependence on G3 to G5 cannot be checked
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:188:        s.go_mod_why = super::apply_go_mod_why_classification(&mut s.entries);
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:189:        s.diagnostics.go_mod_why = s.go_mod_why.status();
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:212:        let unknown_marked = super::apply_go_build_inclusion_unknown_markers(&mut s.entries, &s.go_mod_why.classified);
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:213:        let outcome = &s.go_mod_why;
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:36:    pub(crate) go_mod_why: GoModWhyOutcome,
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:45:    go_mod_why: Option<GoModWhyOutcome>,
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:70:            go_mod_why: has(Resource::GoModWhy).then(|| self.go_mod_why.clone()),
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:84:        if let Some(v) = saved.go_mod_why {
+waybill-cli/src/scan_fs/package_db/entry_passes.rs:85:            self.go_mod_why = v;
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1253:            gosum_fallback_count: 5,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1265:        // Milestone 172 T005: sanity-gate that `LadderSummary.gosum_fallback_count`
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1271:            gosum_fallback_count: 5,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1274:        assert_eq!(s.gosum_fallback_count, 5);
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1919:        // 404s on now land in gosum_fallback_count (step 5 claims them
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1923:            summary.gosum_fallback_count > 0,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1924:            "FR-009: expected gosum_fallback_count > 0 when every proxy fetch 404s (post-milestone-091); got summary={summary:?}",
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1968:            gosum_fallback_count: 0,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:1983:            gosum_fallback_count: 0,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:2003:            gosum_fallback_count: 300,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:2215:            summary.gosum_fallback_count > 0,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:2245:            summary.gosum_fallback_count > 0,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:399:    pub gosum_fallback_count: usize,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:415:            + self.gosum_fallback_count
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:428:            self.gosum_fallback_count,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:742:            gosum_fallback_count = s.gosum_fallback_count,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:758:            gosum_count = map.summary().gosum_fallback_count,
+waybill-cli/src/scan_fs/package_db/golang/graph_resolver.rs:988:            map.summary_mut().gosum_fallback_count += 1;
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1539:    pub go_transitive_coverage: Option<
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1544:    /// Sum across every workspace's `LadderSummary.gosum_fallback_count`.
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1546:    /// `ScanDiagnostics.gosum_fallback_count`; wrapped in `Some(...)`
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1548:    pub gosum_fallback_count: usize,
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1563:    /// `ScanDiagnostics.go_workspace_mode` for the C112 doc-scope
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1593:    /// `ScanDiagnostics.go_toolchains_detected` for downstream
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1594:    /// `ScanArtifacts.go_toolchains_detected` threading.
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1944:            signals.go_transitive_coverage =
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1945:                Some(match (signals.go_transitive_coverage.take(), cov) {
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1953:        // .gosum_fallback_count` (populated at graph_resolver.rs:916).
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:1954:        signals.gosum_fallback_count += graph_map.summary().gosum_fallback_count;
+waybill-cli/src/scan_fs/package_db/golang/legacy.rs:2363:        signals.go_transitive_coverage = Some(match signals.go_transitive_coverage.take() {
+waybill-cli/src/scan_fs/package_db/helm.rs:30://! scope, plumbed via `ScanDiagnostics.helm_extraction_mode`). No native
+waybill-cli/src/scan_fs/package_db/maven.rs:120:        let (entries, scan_target_coord) = finalize(
+waybill-cli/src/scan_fs/package_db/maven.rs:132:        Ok(match scan_target_coord {
+waybill-cli/src/scan_fs/package_db/maven.rs:3229:    let mut scan_target_coord: Option<ScanTargetCoord> = None;
+waybill-cli/src/scan_fs/package_db/maven.rs:3747:            // `scan_target_coord` back to the caller for
+waybill-cli/src/scan_fs/package_db/maven.rs:3834:                    if scan_target_coord.is_none() {
+waybill-cli/src/scan_fs/package_db/maven.rs:3835:                        scan_target_coord = Some(ScanTargetCoord {
+waybill-cli/src/scan_fs/package_db/maven.rs:4142:    (out, scan_target_coord)
+waybill-cli/src/scan_fs/package_db/maven.rs:6898:        // still emit. Surfaced scan_target_coord carries the
+waybill-cli/src/scan_fs/package_db/maven.rs:6942:        let coord = scan_target.expect("scan_target_coord must be surfaced");
+waybill-cli/src/scan_fs/package_db/maven.rs:6950:        // Neither heuristic fires — primary emits, scan_target_coord
+waybill-cli/src/scan_fs/package_db/maven.rs:6981:            "plain-JAR primary must not populate scan_target_coord: {scan_target:?}",
+waybill-cli/src/scan_fs/package_db/maven.rs:6995:        // `co_owned_by = Some("rpm")`, and `scan_target_coord`
+waybill-cli/src/scan_fs/package_db/mod.rs:1776:        diagnostics.record_missing_os_release_field("ID");
+waybill-cli/src/scan_fs/package_db/mod.rs:1779:        diagnostics.record_missing_os_release_field("VERSION_ID");
+waybill-cli/src/scan_fs/package_db/mod.rs:2004:    diagnostics.go_transitive_coverage = go_signals.go_transitive_coverage;
+waybill-cli/src/scan_fs/package_db/mod.rs:2011:    if diagnostics.go_transitive_coverage.is_some() {
+waybill-cli/src/scan_fs/package_db/mod.rs:2012:        diagnostics.gosum_fallback_count = Some(go_signals.gosum_fallback_count);
+waybill-cli/src/scan_fs/package_db/mod.rs:2019:    diagnostics.go_cache_warming = go_signals.cache_warming.clone();
+waybill-cli/src/scan_fs/package_db/mod.rs:2022:    diagnostics.go_workspace_mode = go_signals.workspace_mode;
+waybill-cli/src/scan_fs/package_db/mod.rs:2028:        diagnostics.go_toolchains_detected =
+waybill-cli/src/scan_fs/package_db/mod.rs:2091:    diagnostics.helm_extraction_mode = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE);
+waybill-cli/src/scan_fs/package_db/mod.rs:2095:    let scan_target_coord = shared_pilot.catalog.resolve(&maven::SCAN_TARGET_COORD);
+waybill-cli/src/scan_fs/package_db/mod.rs:2286:        go_mod_why: GoModWhyOutcome::default(),
+waybill-cli/src/scan_fs/package_db/mod.rs:2292:    diagnostics.cmake_fetch_coverage = cmake_fetches.wire();
+waybill-cli/src/scan_fs/package_db/mod.rs:2294:    diagnostics.cmake_build_tree_coverage = cmake_fetches.build_tree.as_ref().map(|c| c.wire());
+waybill-cli/src/scan_fs/package_db/mod.rs:2296:    diagnostics.cmake_find_coverage = (finds.read > 0).then_some(finds);
+waybill-cli/src/scan_fs/package_db/mod.rs:2315:        scan_target_coord,
+waybill-cli/src/scan_fs/package_db/mod.rs:3053:                .os_release_missing_fields
+waybill-cli/src/scan_fs/package_db/mod.rs:3061:                .os_release_missing_fields
+waybill-cli/src/scan_fs/package_db/mod.rs:3222:                .os_release_missing_fields
+waybill-cli/src/scan_fs/package_db/mod.rs:426:    pub scan_target_coord: Option<maven::ScanTargetCoord>,
+waybill-cli/src/scan_fs/package_db/mod.rs:4593:        let coord = r.scan_target_coord.as_ref().expect("the scan-target coordinate did not reach the result");
+waybill-cli/src/scan_fs/package_db/mod.rs:4638:        assert_eq!(r.diagnostics.helm_extraction_mode, Some(HelmExtractionMode::Unrendered));
+waybill-cli/src/scan_fs/package_db/mod.rs:465:    pub cmake_fetch_coverage: Option<String>,
+waybill-cli/src/scan_fs/package_db/mod.rs:466:    pub cmake_build_tree_coverage: Option<String>,
+waybill-cli/src/scan_fs/package_db/mod.rs:469:    pub(crate) cmake_find_coverage: Option<cmake::searches::FindCoverage>,
+waybill-cli/src/scan_fs/package_db/mod.rs:480:    pub go_mod_why: Option<GoModWhyStatus>,
+waybill-cli/src/scan_fs/package_db/mod.rs:485:    pub os_release_missing_fields: Vec<String>,
+waybill-cli/src/scan_fs/package_db/mod.rs:5069:        assert!(healthy.diagnostics.cmake_fetch_coverage.is_some(), "control: the fetch accounting reached the result");
+waybill-cli/src/scan_fs/package_db/mod.rs:519:    pub go_transitive_coverage:
+waybill-cli/src/scan_fs/package_db/mod.rs:531:    /// `GoScanSignals.gosum_fallback_count` (aggregated across every
+waybill-cli/src/scan_fs/package_db/mod.rs:532:    /// workspace's `LadderSummary.gosum_fallback_count` in legacy.rs).
+waybill-cli/src/scan_fs/package_db/mod.rs:533:    pub gosum_fallback_count: Option<usize>,
+waybill-cli/src/scan_fs/package_db/mod.rs:542:    pub go_cache_warming: Option<golang::CacheWarmingResult>,
+waybill-cli/src/scan_fs/package_db/mod.rs:546:    /// `go_transitive_coverage` (C110) and `go_graph_completeness`
+waybill-cli/src/scan_fs/package_db/mod.rs:553:    pub go_workspace_mode:
+waybill-cli/src/scan_fs/package_db/mod.rs:562:    /// `ScanArtifacts.go_toolchains_detected` field for the C136
+waybill-cli/src/scan_fs/package_db/mod.rs:564:    pub go_toolchains_detected: Option<Vec<std::path::PathBuf>>,
+waybill-cli/src/scan_fs/package_db/mod.rs:592:    pub helm_extraction_mode: Option<HelmExtractionMode>,
+waybill-cli/src/scan_fs/package_db/mod.rs:652:    pub fn record_missing_os_release_field(&mut self, field: &str) {
+waybill-cli/src/scan_fs/package_db/mod.rs:653:        if !self.os_release_missing_fields.iter().any(|f| f == field) {
+waybill-cli/src/scan_fs/package_db/mod.rs:654:            self.os_release_missing_fields.push(field.to_string());
+waybill-cli/tests/cataloger_reachability.rs:1097:        "        cmake_search_pair::pair(&mut components, &git_submodule_dirs, cmake_find_coverage.as_mut());",
+waybill-cli/tests/cataloger_reachability.rs:1106:        "        maybe_suppress_scan_target_coord(&components, scan_target_coord);",
+waybill-cli/tests/cataloger_reachability.rs:313:        "    diagnostics.helm_extraction_mode = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE);",
+waybill-cli/tests/go_fallback_count.rs:42:/// resolve modules and drive `gosum_fallback_count` back to 0, matching
+waybill-cli/tests/helm_reader.rs:854:    // BinaryNotFound fallback. m203's ScanDiagnostics.helm_extraction_mode
+waybill-cli/tests/root_selection_integration.rs:290:/// root wins, NOT the Maven `scan_target_coord` or the npm

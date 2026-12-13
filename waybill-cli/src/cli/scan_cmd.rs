@@ -4161,26 +4161,14 @@ pub async fn execute(
         relationships,
         unresolved_declared_dep_count,
         inventory_evidence,
-        os_release_missing_fields,
-        go_transitive_coverage,
-        go_transitive_fallback_count,
-        go_cache_warming,
-        go_mod_why,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        cmake_fetch_coverage,
-        cmake_build_tree_coverage,
-        cmake_find_coverage,
         python_owned_binaries,
         installed_library_coverage,
         licence_coverage,
         test_scope_inputs,
         bundled_source_trees,
-        go_workspace_mode,
-        go_toolchains_detected,
         cross_ecosystem_edges_report,
-        helm_extraction_mode,
-        scan_target_coord,
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
@@ -4338,7 +4326,6 @@ pub async fn execute(
         failures: cataloger_failures,
         root_path: root_path.clone(),
         scan_mode,
-        scan_target_coord: scan_target_coord.clone(),
         target_name: target_name.clone(),
         scan_target_kind,
         root_config,
@@ -4505,7 +4492,6 @@ pub async fn execute(
             root_purl: args.root_purl.clone(),
             root_cpe: args.root_cpe.clone(),
         },
-        scan_target_coord,
         target_name,
         scan_target_kind,
         root_path,
@@ -4548,7 +4534,6 @@ pub async fn execute(
         closure_contents,
         closure_compilers,
         boot_libraries,
-        scan_target_coord,
         target_name,
         scan_target_kind,
         root_path,
@@ -4877,9 +4862,6 @@ pub async fn execute(
         licence_coverage: licence_coverage.as_deref(),
         cataloger_failures: &cataloger_failures,
         catalogers_selected: catalogers_selected.as_deref(),
-        cmake_fetch_coverage: cmake_fetch_coverage.as_deref(),
-        cmake_build_tree_coverage: cmake_build_tree_coverage.as_deref(),
-        cmake_find_coverage: cmake_find_coverage.as_deref(),
         python_owned_binaries: python_owned_binaries.as_deref(),
         closure_ecosystem_identity: closure_ecosystem_identity_value,
         cpe_coverage: Some(cpe_coverage_json.as_str()),
@@ -4901,8 +4883,6 @@ pub async fn execute(
         relationships: &relationships,
         integrity: &integrity,
         inventory_evidence: &inventory_evidence,
-        os_release_missing_fields: &os_release_missing_fields,
-        scan_target_coord: scan_target_coord.as_ref(),
         generation_context: generation_context.clone(),
         include_dev: true,
         include_hashes: !args.no_hashes,
@@ -4930,28 +4910,21 @@ pub async fn execute(
         // Milestone 160 (T034/T035): doc-scope Go-transitive coverage
         // signal for the C110/C111 annotations. Distinct from
         // graph-completeness per research.md R1.
-        go_transitive_coverage: go_transitive_coverage.as_ref(),
         // Milestone 172: doc-scope Go step-5 fallback counter for the
         // C117 annotation. Sibling of coverage; Go-gated per FR-002.
-        go_transitive_fallback_count,
         // Milestone 173: doc-scope Go cache-warming outcome for the
         // C118 (mode) + C119 (failed) annotations. Sibling of
         // coverage; Go-gated per FR-011.
-        go_cache_warming: go_cache_warming.as_ref(),
-        go_mod_why,
         // Milestone 161 (T014): doc-scope Go-workspace-mode signal
         // for the C112 annotation.
-        go_workspace_mode: go_workspace_mode.as_ref(),
         // Milestone 217 (waybill#631): doc-scope Go-toolchain-detected
         // signal for the C136 `waybill:go-toolchain-detected`
         // annotation. `None` when no Go toolchain was observed in the
         // scanned rootfs (byte-identity for non-Go and Go-project-only
         // scans; annotation absent).
-        go_toolchains_detected: go_toolchains_detected.as_deref(),
         cross_ecosystem_edges_report: cross_ecosystem_edges_report.as_ref(),
         // Milestone 204 (#554): doc-scope helm image-extraction-mode
         // signal for the C123 annotation.
-        helm_extraction_mode: helm_extraction_mode.as_ref(),
         nix_closure_summary: nix_closure_summary.as_ref(),
         nixpkgs_security_summary: nixpkgs_security_summary.as_ref(),
         // The unsplit document represents every resolve rather than one, so
@@ -5455,7 +5428,7 @@ pub async fn execute(
     // contracts/cli-surface.md verbatim so consumers can grep with a
     // stable substring.
     let advisory_ctx = AdvisoryContext {
-        fallback_count: go_transitive_fallback_count,
+        fallback_count: document_facts.get(&crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC).copied(),
         warm_flag_was_default: !std::env::args()
             .any(|a| a.starts_with("--warm-go-cache=")),
         offline,

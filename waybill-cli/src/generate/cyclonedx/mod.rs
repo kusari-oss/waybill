@@ -90,31 +90,25 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             bsi: scan.profile == Some(crate::generate::bsi::Profile::BsiTr03183),
         };
         let builder = CycloneDxBuilder::new(cdx_config)
-            .with_os_release_missing_fields(scan.os_release_missing_fields.to_vec())
             // Milestone 160 (T034/T035) — propagate the doc-scope
             // Go-transitive coverage signal from ScanArtifacts into
             // the builder for the C110/C111 metadata properties.
-            .with_go_transitive_coverage(scan.go_transitive_coverage.cloned())
             // Milestone 172 — propagate the doc-scope Go step-5 fallback
             // count from ScanArtifacts into the builder for the C117
             // `waybill:go-transitive-fallback-count` metadata property.
-            .with_go_transitive_fallback_count(scan.go_transitive_fallback_count)
             .with_unresolved_declared_dep_count(scan.unresolved_declared_dep_count)
             .with_document_facts(scan.document_facts.clone())
             .with_resolve_identity(scan.resolve_identity.clone())
             // Milestone 173 — propagate the doc-scope Go cache-warming
             // outcome from ScanArtifacts into the builder for the
             // C118 (mode) + C119 (failed) metadata properties.
-            .with_go_cache_warming(scan.go_cache_warming.cloned())
             // Milestone 161 (T043) — propagate the doc-scope
             // Go-workspace-mode signal from ScanArtifacts into the
             // builder for the C112 metadata property.
-            .with_go_workspace_mode(scan.go_workspace_mode.cloned())
             // Milestone 217 (waybill#631) — propagate the doc-scope
             // Go-toolchain-detected signal from ScanArtifacts into the
             // builder for the C136 `waybill:go-toolchain-detected`
             // metadata property.
-            .with_go_toolchains_detected(scan.go_toolchains_detected.map(|s| s.to_vec()))
             // Milestone 218 (waybill#633) — propagate the cross-ecosystem
             // edges report from ScanArtifacts into the builder for the
             // C137/C138 per-edge annotations (emitted by dependencies.rs)
@@ -127,7 +121,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             // `waybill:image-extraction-completeness` metadata property.
             .with_nixpkgs_security_summary(scan.nixpkgs_security_summary.cloned())
             .with_nix_closure_summary(scan.nix_closure_summary.cloned())
-            .with_helm_extraction_mode(scan.helm_extraction_mode.copied())
             // Milestone 235 US4 — propagate the doc-scope
             // Gradle-resolution-tier signal from ScanArtifacts for the
             // C146 `waybill:gradle-resolution-tier` metadata property.
@@ -214,9 +207,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_licence_coverage(scan.licence_coverage.map(str::to_string))
             .with_cataloger_failures(scan.cataloger_failures.to_vec())
             .with_catalogers_selected(scan.catalogers_selected.map(str::to_string))
-            .with_cmake_fetch_coverage(scan.cmake_fetch_coverage.map(str::to_string))
-            .with_cmake_build_tree_coverage(scan.cmake_build_tree_coverage.map(str::to_string))
-            .with_cmake_find_coverage(scan.cmake_find_coverage.map(str::to_string))
             .with_python_owned_binaries(scan.python_owned_binaries.map(str::to_string))
             .with_closure_ecosystem_identity(
                 scan.closure_ecosystem_identity.map(str::to_string),
@@ -230,7 +220,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
                 scan.nix_closure_contents.map(str::to_string),
                 scan.nix_closure_contents_unread,
             )
-            .with_go_mod_why(scan.go_mod_why)
             .with_deps_dev_online(scan.deps_dev_online)
             .with_vex_statements(crate::generate::openvex::vex_statements(scan))
             .with_nix_eval_system(scan.nix_eval_system.map(str::to_string))
@@ -274,7 +263,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             scan.integrity,
             scan.target_name,
             scan.inventory_evidence,
-            scan.scan_target_coord,
+            scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
         )?;
         let json_str = serde_json::to_string_pretty(&bom)
             .context("serializing CycloneDX BOM to JSON")?;

@@ -69,9 +69,6 @@ pub struct ScanArtifacts<'a> {
     /// Spec 1677 — `ScanResult::inventory_evidence`; read through
     /// [`ScanArtifacts::coverage`] and the CycloneDX builder.
     pub inventory_evidence: &'a [String],
-    pub os_release_missing_fields: &'a [String],
-    pub scan_target_coord:
-        Option<&'a crate::scan_fs::package_db::maven::ScanTargetCoord>,
     pub generation_context: GenerationContext,
     pub include_dev: bool,
     pub include_hashes: bool,
@@ -187,11 +184,6 @@ pub struct ScanArtifacts<'a> {
     pub cataloger_failures: &'a [crate::scan_fs::catalog::failures::CatalogFailure],
     /// Spec 1703 (C256): which catalogers ran, when not the default set.
     pub catalogers_selected: Option<&'a str>,
-    /// Spec 1538 (C231): CMake fetch-declaration counts.
-    pub cmake_fetch_coverage: Option<&'a str>,
-    pub cmake_build_tree_coverage: Option<&'a str>,
-    /// Spec 1614 (C237): CMake package-search counts.
-    pub cmake_find_coverage: Option<&'a str>,
     /// Spec 1536 (C230): binaries a Python package owns.
     pub python_owned_binaries: Option<&'a str>,
     /// Milestone 1366 (#1365; C208) — what the closure's ecosystem identity
@@ -265,62 +257,11 @@ pub struct ScanArtifacts<'a> {
     /// `creationInfo.comment` / `SpdxDocument.comment` (direct).
     /// Milestone 047.
     pub scope_mode: ScopeMode,
-    /// Milestone 160 (T034/T035): doc-scope Go-transitive coverage
-    /// signal. Distinct from `go_graph_completeness` per research.md R1
-    /// — this reports what fraction of Go modules had per-module
-    /// TRANSITIVE requires resolved via the milestone-055/091 ladder.
-    /// `None` when no Go scan happened (C110 annotation absent).
-    pub go_transitive_coverage: Option<
-        &'a crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage,
-    >,
-    /// Milestone 172: doc-scope count of Go modules whose FINAL
-    /// resolution step was the m091 step-5 go.sum flat fallback.
-    /// Sibling of `go_transitive_coverage`; both are Go-gated (`None`
-    /// iff no Go scan happened). `Some(0)` on healthy Go scans (per Q1
-    /// clarification, annotation is emitted with value `"0"`).
-    /// `Some(N > 0)` on degraded scans. Consumed by
-    /// `waybill:go-transitive-fallback-count` annotation emitters in
-    /// CDX 1.6, SPDX 2.3, and SPDX 3.0.1.
-    pub go_transitive_fallback_count: Option<usize>,
     /// Milestone 867 (#886) — how many declared dependency names resolved to
     /// no component in this scan. Always emitted, including zero (FR-005a):
     /// an absent count is indistinguishable from a document that had no
     /// declarations to resolve, which is the distinction this exists to make.
     pub unresolved_declared_dep_count: usize,
-    /// Milestone 173: doc-scope Go cache-warming outcome. `None` iff
-    /// no Go scan happened (annotation absent for non-Go scans, per
-    /// FR-011). `Some(_)` on Go-containing scans, with `mode`
-    /// reflecting the effective `--warm-go-cache` setting and
-    /// `failures` naming any workspaces where `go mod download`
-    /// failed. Consumed by the C118
-    /// (`waybill:go-cache-warming-mode`) emission code
-    /// unconditionally when populated + C119
-    /// (`waybill:go-cache-warming-failed`) conditionally when
-    /// `failures` is non-empty. Reference lifetime matches the other
-    /// borrowed `ScanArtifacts` fields.
-    /// #1154 — C195 `waybill:go-mod-why` and C196 `waybill:go-mod-why-reason`.
-    /// `None` iff no Go main module was found (annotations absent).
-    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
-    pub go_cache_warming: Option<
-        &'a crate::scan_fs::package_db::golang::CacheWarmingResult,
-    >,
-    /// Milestone 161 (T013): workspace-mode detection outcome for the
-    /// C112 doc-scope annotation. Distinct from
-    /// `go_transitive_coverage` per research.md R1. `None` iff no
-    /// `go.work` at scanned root (C112 absent per SC-003).
-    pub go_workspace_mode: Option<
-        &'a crate::scan_fs::package_db::golang::gowork::WorkspaceMode,
-    >,
-    /// Milestone 217 (waybill#631): document-scope Go-toolchain-detected
-    /// signal driving the C136 `waybill:go-toolchain-detected` annotation.
-    /// `Some(&[<path>, ...])` when the Go walker skipped one or more
-    /// `module std` / `module cmd` `go.mod` files during scan (i.e., the
-    /// scanned rootfs contains a Go toolchain install at those paths).
-    /// Values are toolchain-root paths (parent-of-src, i.e., `$GOROOT`),
-    /// sorted lex + deduplicated. `None` when no toolchain was observed
-    /// (byte-identity for non-Go and Go-project-only scans). Mirrors the
-    /// borrowed-slice pattern of `go_cache_warming` above.
-    pub go_toolchains_detected: Option<&'a [PathBuf]>,
     /// Milestone 218 (waybill#633): scan-scoped cross-ecosystem
     /// dep-name edge resolution report. `None` when the
     /// FR-000 `--experimental-cross-ecosystem-edges` flag is OFF
@@ -346,17 +287,6 @@ pub struct ScanArtifacts<'a> {
     /// output is byte-identical to a scan without the flag.
     pub nix_closure_summary: Option<
         &'a crate::scan_fs::package_db::nix::closure::summary::NixClosureSummary,
-    >,
-    /// Milestone 204 (#554): document-scope Helm image-extraction-mode
-    /// signal driving the C123 `waybill:image-extraction-completeness`
-    /// annotation. `None` when no helm reader ran during the scan
-    /// (byte-identity per FR-004). `Some(Unrendered)` → wire value
-    /// `"partial"`. `Some(Rendered)` → wire value `"full"`. Consumed by
-    /// each format's document-scope emit code (CDX
-    /// `metadata.properties[]`, SPDX 2.3 doc-scope `Annotation`, SPDX 3
-    /// `Annotation` element).
-    pub helm_extraction_mode: Option<
-        &'a crate::scan_fs::package_db::HelmExtractionMode,
     >,
     /// Issue #914 (m912) — **which resolve this document is**, as
     /// namespace-qualified identities (`python:default`).

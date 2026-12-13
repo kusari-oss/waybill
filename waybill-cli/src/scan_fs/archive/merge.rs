@@ -176,26 +176,14 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         unresolved_declared_dep_count,
         relationships,
         inventory_evidence,
-        os_release_missing_fields,
-        go_transitive_coverage,
-        go_transitive_fallback_count,
-        go_cache_warming,
-        go_mod_why,
         declared_root_anchors,
         non_runtime_declared_anchors,
-        cmake_fetch_coverage,
-        cmake_build_tree_coverage,
-        cmake_find_coverage,
         python_owned_binaries,
         installed_library_coverage,
         mut licence_coverage,
         test_scope_inputs,
         bundled_source_trees,
-        go_workspace_mode,
-        go_toolchains_detected,
         cross_ecosystem_edges_report,
-        helm_extraction_mode,
-        scan_target_coord,
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
@@ -213,7 +201,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     // would be counted, not merged: the parent's is the scan's.
     parent_only("nix_closure", nix_closure.map(|_| ()), &mut not_merged);
     // Spec 1722: each document fact by its declared rule.
-    not_merged += parent.document_facts.merge_member(document_facts);
+    not_merged += parent.document_facts.merge_member(document_facts, &|p| mount.path(p));
 
     // Append, paths rewritten.
     for c in &mut components {
@@ -224,12 +212,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent
         .binary_test_inputs_skipped
         .extend(binary_test_inputs_skipped.iter().map(|p| mount.path(p)));
-    if let Some(found) = go_toolchains_detected {
-        let all = parent.go_toolchains_detected.get_or_insert_with(Vec::new);
-        all.extend(found.iter().map(|p| mount.path(p)));
-        all.sort();
-        all.dedup();
-    }
     {
         let into = &mut parent.test_scope_inputs;
         for (path, rule) in test_scope_inputs.declarations.paths {
@@ -260,9 +242,6 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent.unresolved_declared_dep_count += unresolved_declared_dep_count;
 
     // Count objects.
-    counts(&mut parent.cmake_fetch_coverage, cmake_fetch_coverage, &mut not_merged);
-    counts(&mut parent.cmake_build_tree_coverage, cmake_build_tree_coverage, &mut not_merged);
-    counts(&mut parent.cmake_find_coverage, cmake_find_coverage, &mut not_merged);
     counts(&mut parent.python_owned_binaries, python_owned_binaries, &mut not_merged);
     counts(&mut parent.installed_library_coverage, installed_library_coverage, &mut not_merged);
     // Spec 1713: counts add; a member's licence-file paths are moved.
@@ -273,19 +252,11 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     counts(&mut parent.bundled_source_trees, bundled_source_trees, &mut not_merged);
 
     // Parent only: these describe the scan or its root.
-    parent_only("go_transitive_coverage", go_transitive_coverage, &mut not_merged);
-    parent_only("go_transitive_fallback_count", go_transitive_fallback_count, &mut not_merged);
-    parent_only("go_cache_warming", go_cache_warming, &mut not_merged);
-    parent_only("go_mod_why", go_mod_why, &mut not_merged);
-    parent_only("go_workspace_mode", go_workspace_mode, &mut not_merged);
     parent_only("cross_ecosystem_edges_report", cross_ecosystem_edges_report, &mut not_merged);
-    parent_only("helm_extraction_mode", helm_extraction_mode, &mut not_merged);
-    parent_only("scan_target_coord", scan_target_coord, &mut not_merged);
-    // Not losses, so not counted: the operator's flag, echoed by every scan
-    // alike; and `/etc/os-release`, which a scan reads at its root only, so
-    // a scan of the tree with the archive extracted would never read one
-    // inside it (every directory scan without one reports its fields missing).
-    let _ = (no_binary_scan_mode, os_release_missing_fields);
+    // Not a loss, so not counted: the operator's flag, echoed by every scan
+    // alike. (The os-release fields are not counted either; their fact's
+    // `Across::Drop` says why.)
+    let _ = no_binary_scan_mode;
 
     // Spec 1692: a cataloger that failed inside the archive, with its file
     // in the parent's terms.

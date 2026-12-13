@@ -32,13 +32,13 @@ pub(crate) struct ComponentPassState {
     pub(crate) submodule_dirs: package_db::git_submodule::SubmoduleDirs,
     pub(crate) cmake_links: Vec<package_db::cmake::links::LinkDeclaration>,
     pub(crate) cmake_compile_edges: Vec<(PathBuf, String)>,
-    pub(crate) cmake_find_coverage: Option<package_db::cmake::searches::FindCoverage>,
-    pub(crate) cmake_build_tree_coverage: Option<String>,
+    /// Spec 1723: the scan's document facts, which the owner-edge pass edits
+    /// (C246's compile-edge counts).
+    pub(crate) document_facts: crate::scan_fs::catalog::facts::DocumentFacts,
     pub(crate) search_pairings: Vec<cmake_search_pair::Pairing>,
     pub(crate) search_rewrites: cmake_search_pair::SearchRewrites,
     /// `pants_go`'s BUILD files, `None` when it returned none.
     pub(crate) pants_go_build_files: Option<Vec<PathBuf>>,
-    pub(crate) scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
     pub(crate) root_anchors: Vec<String>,
     pub(crate) non_runtime_root_anchors: Vec<String>,
     /// What became of each cataloger in this scan's dispatch (empty when
@@ -55,10 +55,8 @@ impl PassState for ComponentPassState {
         Resource::ScanMode,
         Resource::SubmoduleDirs,
         Resource::CmakeLinks,
-        Resource::CmakeFindCoverage,
-        Resource::CmakeBuildTreeCoverage,
+        Resource::DocumentFacts,
         Resource::PantsGoBuildFiles,
-        Resource::ScanTargetCoord,
     ];
     const INPUTS: &'static [CatalogerId] = &[ReaderId::PANTS_GO];
     /// No component pass may fail (FR-009, `measurements/steps.md`): none
@@ -96,8 +94,8 @@ impl Pass<ComponentPassState> for Simple {
 }
 
 use Resource::{
-    CmakeBuildTreeCoverage, CmakeFindCoverage, CmakeLinks, Components, PantsGoBuildFiles, Relationships, Root,
-    RootAnchors, ScanTargetCoord, SearchPairing, SubmoduleDirs,
+    CmakeLinks, Components, DocumentFacts, PantsGoBuildFiles, Relationships, Root, RootAnchors, SearchPairing,
+    SubmoduleDirs,
 };
 
 /// Feature 008 US2 (G6): cache-ZIP Go components the BuildInfo does not
@@ -122,11 +120,15 @@ static NIX_FLAKE_INPUTS: Simple = Simple {
 /// a second component. Before dedup, one entry per call site.
 static CMAKE_SEARCH_PAIR: Simple = Simple {
     id: "pass:cmake-search-pair",
-    reads: &[Components, SubmoduleDirs, CmakeFindCoverage],
-    writes: &[Components, SearchPairing, CmakeFindCoverage],
+    reads: &[Components, SubmoduleDirs, DocumentFacts],
+    writes: &[Components, SearchPairing, DocumentFacts],
     run: |s| {
         let (pairings, rewrites) =
-            cmake_search_pair::pair(&mut s.components, &s.submodule_dirs, s.cmake_find_coverage.as_mut());
+            cmake_search_pair::pair(
+                &mut s.components,
+                &s.submodule_dirs,
+                s.document_facts.get_mut(&package_db::cmake::searches::FIND_COVERAGE_DOC),
+            );
         s.search_pairings = pairings;
         s.search_rewrites = rewrites;
     },
@@ -146,8 +148,8 @@ static CMAKE_MARK_VENDORED: Simple = Simple {
 /// first edge, so their order is data flow inside it.
 static OWNER_EDGES: Simple = Simple {
     id: "pass:owner-edges",
-    reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode, CmakeLinks, SearchPairing, CmakeBuildTreeCoverage],
-    writes: &[Components, Relationships, CmakeBuildTreeCoverage],
+    reads: &[Components, Relationships, SubmoduleDirs, Root, Resource::ScanMode, CmakeLinks, SearchPairing, DocumentFacts],
+    writes: &[Components, Relationships, DocumentFacts],
     run: owner_edges,
 };
 
@@ -174,7 +176,7 @@ fn owner_edges(s: &mut ComponentPassState) {
     s.relationships.extend(compiled.edges);
     // C246 `compile-edges` is the edges compile evidence supports, known
     // only once owners are resolved here (#1717 review).
-    if let Some(cov) = s.cmake_build_tree_coverage.as_mut() {
+    if let Some(cov) = s.document_facts.get_mut(&package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC) {
         if let Ok(mut v) = serde_json::from_str::<serde_json::Value>(cov) {
             v["compile-edges"] = serde_json::json!(compiled.supported);
             v["compile-edges-dropped"] = serde_json::json!(compiled.dropped);
@@ -286,9 +288,14 @@ static CPE_SYNTHESIS: Simple = Simple {
 /// coordinate suppresses it.
 static SCAN_TARGET_COORD: Simple = Simple {
     id: "pass:scan-target-coord",
-    reads: &[Components, ScanTargetCoord],
-    writes: &[ScanTargetCoord],
-    run: |s| s.scan_target_coord = super::maybe_suppress_scan_target_coord(&s.components, s.scan_target_coord.take()),
+    reads: &[Components, DocumentFacts],
+    writes: &[DocumentFacts],
+    run: |s| {
+        let coord = s.document_facts.remove(&package_db::maven::SCAN_TARGET_COORD_DOC);
+        if let Some(kept) = super::maybe_suppress_scan_target_coord(&s.components, coord) {
+            s.document_facts.insert(&package_db::maven::SCAN_TARGET_COORD_DOC, kept);
+        }
+    },
 };
 
 /// Milestone 127 FR-001: main modules tagged with whether they are a
@@ -472,12 +479,10 @@ mod tests {
             submodule_dirs: Default::default(),
             cmake_links: Vec::new(),
             cmake_compile_edges: Vec::new(),
-            cmake_find_coverage: None,
-            cmake_build_tree_coverage: None,
+            document_facts: Default::default(),
             search_pairings: Vec::new(),
             search_rewrites: Default::default(),
             pants_go_build_files: None,
-            scan_target_coord: None,
             root_anchors: Vec::new(),
             non_runtime_root_anchors: Vec::new(),
             statuses: BTreeMap::new(),

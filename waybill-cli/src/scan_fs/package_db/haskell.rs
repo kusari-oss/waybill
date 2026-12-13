@@ -185,8 +185,10 @@ pub(crate) static PARSE_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<Haskel
 pub(crate) static PARSE_SUMMARY_DOC: crate::scan_fs::catalog::facts::DocumentFact<HaskellParseSummary> =
     crate::scan_fs::catalog::facts::DocumentFact {
         id: "haskell-parse-summary",
+        keys: &["waybill:cabal-entries-skipped", "waybill:hpack-read-outcome"],
         rows: parse_summary_rows,
         across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
     };
 
 fn parse_summary_rows(summary: &HaskellParseSummary) -> Vec<crate::scan_fs::catalog::facts::Row> {

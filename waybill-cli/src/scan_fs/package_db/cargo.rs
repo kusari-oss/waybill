@@ -428,8 +428,10 @@ fn divergences_json(records: &Vec<DivergenceRecord>) -> serde_json::Value {
 pub(crate) static DIVERGENCES_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<DivergenceRecord>> =
     crate::scan_fs::catalog::facts::DocumentFact {
         id: "cargo-divergences",
+        keys: &[],
         rows: |_| Vec::new(),
         across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
     };
 
 /// Spec 1692: the reader's divergent same-PURL collisions (milestone 134)

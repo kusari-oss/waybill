@@ -80,6 +80,20 @@ pub(crate) static SCAN_TARGET_COORD: crate::scan_fs::catalog::facts::FactDecl<Sc
         to_json: None,
     };
 
+/// Spec 1723: the scan target's own coordinate, as a document fact. It has
+/// no row of its own; root selection, the orphan classifier and OpenVEX
+/// read it, and `pass:scan-target-coord` removes it when a Maven main
+/// module covers it. It names the scan's subject, so an archive member's is
+/// dropped and counted.
+pub(crate) static SCAN_TARGET_COORD_DOC: crate::scan_fs::catalog::facts::DocumentFact<ScanTargetCoord> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "maven-scan-target-coord",
+        keys: &[],
+        rows: |_| Vec::new(),
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 /// Spec 1696: this reader as a cataloger. The one way a scan runs it.
 ///
 /// It reads the claimed paths of the catalogers before it: a jar on a

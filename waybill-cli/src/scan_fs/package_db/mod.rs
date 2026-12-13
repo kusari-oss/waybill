@@ -414,16 +414,6 @@ pub struct DbScanResult {
     /// Surfaced into the SBOM's `metadata.properties` so consumers can
     /// detect degraded output without needing the scanner's log stream.
     pub diagnostics: ScanDiagnostics,
-    /// M3 — Maven scan-subject coord identified during the JAR walk,
-    /// either by `target_name` artifactId match or by the fat-jar
-    /// heuristic (≥2 embedded `META-INF/maven/` entries in a
-    /// non-OS-claimed JAR). Populated when waybill suppresses the
-    /// primary coord from `components[]` because it represents the
-    /// SBOM subject, not a dependency. `None` when no Maven scan
-    /// subject was identified (non-Java target or plain-JAR layout).
-    /// The orchestrator uses this to promote the real Maven PURL
-    /// into `metadata.component` instead of the generic placeholder.
-    pub scan_target_coord: Option<maven::ScanTargetCoord>,
     /// Milestone 664 US2 T047: BUILD file paths collected during the
     /// shared-walker pilot's single-pass descent. Threaded to
     /// `pants_go::enrich` (called from `scan_fs/mod.rs` outside
@@ -458,15 +448,6 @@ pub struct DbScanResult {
 /// cross-module signatures.
 #[derive(Default, Debug, Clone)]
 pub struct ScanDiagnostics {
-    /// Spec 1535 (C229): the CMake reader's declared-download counts, as
-    /// their wire value. `None` when no `file(DOWNLOAD)` was read.
-    /// Spec 1538 (C231): the CMake reader's fetch-declaration counts, as
-    /// their wire value. `None` when no fetch declaration was read.
-    pub cmake_fetch_coverage: Option<String>,
-    pub cmake_build_tree_coverage: Option<String>,
-    /// Spec 1614 (C237): the CMake reader's package-search counts, finished
-    /// in `scan_fs` after the pairing pass. `None` when no search was read.
-    pub(crate) cmake_find_coverage: Option<cmake::searches::FindCoverage>,
     /// Spec 1537 (research R3): each emitted submodule's directory and PURL,
     /// for the declared-requirements pass. Empty without `.gitmodules`.
     pub git_submodule_dirs: git_submodule::SubmoduleDirs,
@@ -475,14 +456,6 @@ pub struct ScanDiagnostics {
     /// Spec 1653 US3: (a build's `CMakeLists.txt`, PURL it compiled
     /// against). Absolute; not a wire field.
     pub cmake_compile_edges: Vec<(PathBuf, String)>,
-    /// #1154: the `go mod why` pass's outcome (C195/C196). `None` when no
-    /// Go main module was found.
-    pub go_mod_why: Option<GoModWhyStatus>,
-    /// Fields from `/etc/os-release` that were absent or empty when the
-    /// dpkg/apk/rpm readers tried to read them. Each entry is a string
-    /// naming the missing field (e.g. `"ID"`, `"VERSION_ID"`).
-    /// Deduplicated; insertion order preserved for determinism.
-    pub os_release_missing_fields: Vec<String>,
 
     /// Milestone 061 (closes #119): document-level graph-completeness
     /// signal for the Go ecosystem. Aggregated from the milestone 058
@@ -505,63 +478,6 @@ pub struct ScanDiagnostics {
     /// joined with `,` when multiple classes contributed.
     pub go_graph_completeness_reason: Option<String>,
 
-    /// Milestone 160 (T009): document-scope Go-transitive coverage
-    /// signal produced by the milestone-055/091 ladder resolver via
-    /// `compute_coverage()`. Distinct from `go_graph_completeness`
-    /// (milestone 061) per research.md R1 — C104 signals whether we
-    /// built a top-level component graph at all; C110 signals what
-    /// fraction of Go modules had per-module transitive requires
-    /// resolved via the ladder. Q1 reason-code-driven: `Unknown` when
-    /// we couldn't measure (offline / GOPROXY off / go mod graph
-    /// degraded); `Partial` when ≥1 module fell through to unresolved;
-    /// `Complete` when every module resolved via steps 1–4. `None`
-    /// ⇒ no Go scan happened (C110 annotation absent in output).
-    pub go_transitive_coverage:
-        Option<golang::graph_resolver::GoTransitiveCoverage>,
-
-    /// Milestone 172: doc-scope count of Go modules whose FINAL
-    /// resolution step was the m091 step-5 go.sum flat fallback (steps
-    /// 1-3 of the m055/m091 ladder failed and go.sum was consulted for
-    /// flat root→transitive edges). Emitted as the
-    /// `waybill:go-transitive-fallback-count` annotation across CDX 1.6,
-    /// SPDX 2.3, SPDX 3.0.1. `None` iff no Go scan happened (annotation
-    /// absent per FR-002). `Some(0)` on healthy Go scans (annotation
-    /// emitted with value `"0"` per Q1 clarification). `Some(N > 0)` on
-    /// degraded scans. Source:
-    /// `GoScanSignals.gosum_fallback_count` (aggregated across every
-    /// workspace's `LadderSummary.gosum_fallback_count` in legacy.rs).
-    pub gosum_fallback_count: Option<usize>,
-
-    /// Milestone 173: doc-scope Go cache-warming outcome. Mirror of
-    /// `GoScanSignals.cache_warming` propagated through the
-    /// aggregator. `None` iff no Go workspace was discovered (matches
-    /// the FR-011 emission gate — annotation absent for non-Go scans).
-    /// `Some(_)` with mode `Off` / `PerWorkspace` / `OfflineInhibited`
-    /// on Go-containing scans. Feeds the C118 + C119 doc-scope
-    /// annotations.
-    pub go_cache_warming: Option<golang::CacheWarmingResult>,
-
-    /// Milestone 161 (T010): workspace-mode detection outcome for the
-    /// C112 document-scope annotation. Distinct from
-    /// `go_transitive_coverage` (C110) and `go_graph_completeness`
-    /// (C104) per research.md R1 — this reports whether the scanned
-    /// repo used `go.work` workspace mode and how many `use`d modules
-    /// were discovered. `None` ⇒ no `go.work` at scanned root OR
-    /// `GOWORK=off` (C112 annotation absent). `Some(Detected)` /
-    /// `Some(Malformed)` both emit the C112 annotation at document
-    /// scope with the appropriate value.
-    pub go_workspace_mode:
-        Option<golang::gowork::WorkspaceMode>,
-
-    /// Milestone 217 (waybill#631): Go-toolchain root paths detected
-    /// during the walker's scan. Each entry is the parent-of-src path
-    /// (i.e., `$GOROOT`) of a skipped `module std` / `module cmd`
-    /// `go.mod`. Sorted lex + deduplicated. `None` when no toolchain
-    /// was observed (byte-identity for non-Go and Go-project-only
-    /// scans — C136 annotation absent). Feeds the
-    /// `ScanArtifacts.go_toolchains_detected` field for the C136
-    /// `waybill:go-toolchain-detected` document-scope annotation.
-    pub go_toolchains_detected: Option<Vec<std::path::PathBuf>>,
     // Milestone 218 (waybill#633): the scan-scoped cross-ecosystem
     // edges report is built inside `scan_fs::scan_path`'s resolver
     // loop (not inside `read_all`), so it does NOT live on this
@@ -576,21 +492,6 @@ pub struct ScanDiagnostics {
     /// ambiguity` properties on SBOM metadata when populated.
     /// Deduplicated; insertion order preserved.
     pub scan_ambiguities: Vec<String>,
-
-
-    /// Milestone 188 (#455) — Helm image-extraction mode signal for
-    /// document-scope `waybill:image-extraction-completeness`
-    /// annotation. `None` when the scan didn't touch a Helm chart
-    /// (byte-identity per FR-016 / SC-005). `Some(Unrendered)` when
-    /// waybill parsed a chart with default US2 line-based regex
-    /// extraction. `Some(Rendered)` when `--helm-render` succeeded and
-    /// waybill extracted from `helm template`-rendered output.
-    ///
-    /// Drives the document-scope `partial`/`full` annotation emitted
-    /// at `generate/cyclonedx/metadata.rs`, `generate/spdx/*` (SPDX
-    /// 2.3), and `generate/spdx/v3_*` (SPDX 3).
-    pub helm_extraction_mode: Option<HelmExtractionMode>,
-
 
 
 }
@@ -646,15 +547,6 @@ pub enum GraphCompleteness {
 }
 
 impl ScanDiagnostics {
-    /// Record a missing os-release field. No-op if the same field was
-    /// already recorded — preserves idempotency for readers that check
-    /// the same field multiple times within a single scan.
-    pub fn record_missing_os_release_field(&mut self, field: &str) {
-        if !self.os_release_missing_fields.iter().any(|f| f == field) {
-            self.os_release_missing_fields.push(field.to_string());
-        }
-    }
-
     /// Record a scan-context ambiguity (milestone 107 FR-005a). The
     /// reason string is preserved verbatim for downstream emission as
     /// a `waybill:scan-ambiguity` SBOM-metadata property.
@@ -1544,6 +1436,29 @@ pub struct GoModWhyStatus {
     pub reason: Option<&'static str>,
 }
 
+/// Spec 1723 (C195, C196): the `go mod why` pass's outcome, as document
+/// rows. Present iff the scan found a Go main module; `pass:go-mod-why`
+/// inserts it. It describes the scan, so an archive member's is dropped and
+/// counted.
+pub(crate) const ANN_GO_MOD_WHY: &str = "waybill:go-mod-why";
+pub(crate) const ANN_GO_MOD_WHY_REASON: &str = "waybill:go-mod-why-reason";
+
+pub(crate) static GO_MOD_WHY_DOC: crate::scan_fs::catalog::facts::DocumentFact<GoModWhyStatus> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-mod-why",
+        keys: &[ANN_GO_MOD_WHY, ANN_GO_MOD_WHY_REASON],
+        rows: |g| {
+            use crate::scan_fs::catalog::facts::Row;
+            let mut rows = vec![Row::new(ANN_GO_MOD_WHY, serde_json::json!(g.status))];
+            if let Some(reason) = g.reason {
+                rows.push(Row::new(ANN_GO_MOD_WHY_REASON, serde_json::json!(reason)));
+            }
+            rows
+        },
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 impl GoModWhyOutcome {
     /// `None` when the scan found no Go main module (no annotation).
     fn status(&self) -> Option<GoModWhyStatus> {
@@ -1772,11 +1687,13 @@ fn read_all_with(
     // `arch`), verbatim and with no allowlist, so a derivative
     // distribution needs no code change (m135 FR-010, #1253).
     let os_id: Option<String> = id_raw.as_deref().filter(|id| !id.is_empty()).map(str::to_ascii_lowercase);
-    if os_id.is_none() {
-        diagnostics.record_missing_os_release_field("ID");
-    }
-    if distro_version.is_none() {
-        diagnostics.record_missing_os_release_field("VERSION_ID");
+    let missing_os_release_fields: Vec<String> = [("ID", os_id.is_none()), ("VERSION_ID", distro_version.is_none())]
+        .into_iter()
+        .filter(|&(_, missing)| missing)
+        .map(|(field, _)| field.to_string())
+        .collect();
+    if !missing_os_release_fields.is_empty() {
+        document_facts.insert(&crate::scan_fs::os_release::MISSING_FIELDS_DOC, missing_os_release_fields);
     }
 
     // Spec 1696: the dpkg, apk, pacman, Homebrew and opkg readers ran
@@ -2001,32 +1918,38 @@ fn read_all_with(
     // `GoTransitiveCoverage` signal into the doc-level ScanDiagnostics,
     // which flows through ScanResult into the format emitters for the
     // C110/C111 doc-scope annotations.
-    diagnostics.go_transitive_coverage = go_signals.go_transitive_coverage;
+    let go_scanned = go_signals.go_transitive_coverage.is_some();
+    if let Some(coverage) = go_signals.go_transitive_coverage {
+        document_facts.insert(&golang::graph_resolver::TRANSITIVE_COVERAGE_DOC, coverage);
+    }
     // Milestone 172: propagate the ecosystem-wide step-5 fallback count
     // to the doc-scope `waybill:go-transitive-fallback-count` annotation
     // channel. Gate on coverage-presence: `None` iff no Go workspace was
     // scanned (annotation absent per FR-002); `Some(N)` iff Go was
     // scanned (annotation emitted with value `"N"`, including `"0"` on
     // healthy scans per Q1 clarification).
-    if diagnostics.go_transitive_coverage.is_some() {
-        diagnostics.gosum_fallback_count = Some(go_signals.gosum_fallback_count);
+    if go_scanned {
+        document_facts.insert(&golang::legacy::FALLBACK_COUNT_DOC, go_signals.gosum_fallback_count);
     }
     // Milestone 173: propagate cache-warming outcome from the Go
     // signals aggregator into the doc-level ScanDiagnostics for the
     // C118/C119 annotations. Clone required because `go_signals` is
     // read-only after the aggregation loop; `CacheWarmingResult` is
     // small (mode enum + Vec<WorkspaceFailure>).
-    diagnostics.go_cache_warming = go_signals.cache_warming.clone();
+    if let Some(cw) = go_signals.cache_warming.clone() {
+        document_facts.insert(&golang::warm_cache::CACHE_WARMING_DOC, cw);
+    }
     // Milestone 161 (T011): propagate workspace-mode detection outcome
     // into the doc-level ScanDiagnostics for the C112 annotation.
-    diagnostics.go_workspace_mode = go_signals.workspace_mode;
+    if let Some(mode) = go_signals.workspace_mode {
+        document_facts.insert(&golang::gowork::WORKSPACE_MODE_DOC, mode);
+    }
     // Milestone 217 (waybill#631): propagate the Go-toolchain-detected
     // observation into the doc-level ScanDiagnostics for the C136
     // annotation. Empty vec → None (annotation absent); non-empty vec
     // → Some(vec) (annotation emitted).
     if !go_signals.toolchain_roots_detected.is_empty() {
-        diagnostics.go_toolchains_detected =
-            Some(go_signals.toolchain_roots_detected.clone());
+        document_facts.insert(&golang::legacy::TOOLCHAINS_DOC, go_signals.toolchain_roots_detected.clone());
     }
     // Spec 1696: the sqlite rpm database reader's entries, where
     // `rpm::read` was called. Its file claims arrive with every other
@@ -2088,11 +2011,15 @@ fn read_all_with(
     // Spec 1697: Helm is a cataloger; its options come from the context,
     // and how the chart was extracted comes back as a fact.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::HELM));
-    diagnostics.helm_extraction_mode = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE);
+    if let Some(mode) = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE) {
+        document_facts.insert(&helm::EXTRACTION_MODE_DOC, mode);
+    }
     // Spec 1696: maven is a cataloger that reads the claims of the
     // catalogers listed before it.
     let maven_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::MAVEN);
-    let scan_target_coord = shared_pilot.catalog.resolve(&maven::SCAN_TARGET_COORD);
+    if let Some(coord) = shared_pilot.catalog.resolve(&maven::SCAN_TARGET_COORD) {
+        document_facts.insert(&maven::SCAN_TARGET_COORD_DOC, coord);
+    }
     out.extend(maven_entries);
     // Milestone 106 US3 (closes #277): Gradle source-tree readers
     // (`gradle.lockfile` + `buildscript-gradle.lockfile`). Emits
@@ -2284,16 +2211,23 @@ fn read_all_with(
         root: rootfs.to_path_buf(),
         cmake_fetches,
         go_mod_why: GoModWhyOutcome::default(),
+        document_facts,
     };
     let order = crate::scan_fs::catalog::passes::admit(&entry_passes::list())
         .unwrap_or_else(|e| panic!("the built-in entry passes are refused (a test guards this): {e}"));
     crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures)?;
-    let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, .. } = pass_state;
-    diagnostics.cmake_fetch_coverage = cmake_fetches.wire();
+    let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, mut document_facts, .. } = pass_state;
+    if let Some(wire) = cmake_fetches.wire() {
+        document_facts.insert(&cmake::fetches::FETCH_COVERAGE_DOC, wire);
+    }
     // Spec 1653 (C246): only when `--cmake-build-tree` named a tree.
-    diagnostics.cmake_build_tree_coverage = cmake_fetches.build_tree.as_ref().map(|c| c.wire());
+    if let Some(c) = cmake_fetches.build_tree.as_ref() {
+        document_facts.insert(&cmake::build_tree::BUILD_TREE_COVERAGE_DOC, c.wire());
+    }
     let finds = std::mem::take(&mut cmake_fetches.finds);
-    diagnostics.cmake_find_coverage = (finds.read > 0).then_some(finds);
+    if finds.read > 0 {
+        document_facts.insert(&cmake::searches::FIND_COVERAGE_DOC, finds);
+    }
     diagnostics.cmake_links = std::mem::take(&mut cmake_fetches.links);
     diagnostics.cmake_compile_edges = std::mem::take(&mut cmake_fetches.compile_edges);
     Ok(DbScanResult {
@@ -2312,7 +2246,6 @@ fn read_all_with(
         os_claimed_inodes,
         record_owners,
         diagnostics,
-        scan_target_coord,
         // Milestone 664 US2 T047: BUILD files collected by the pilot for
         // `pants_go::enrich` (called from `scan_fs/mod.rs` outside
         // `read_all`).
@@ -2835,6 +2768,23 @@ pub fn rpm_vendor_from_id(id: &str) -> String {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
 
+    /// Spec 1723: C195 and C196's text, as the three emitters wrote them.
+    #[test]
+    fn s1723_go_mod_why_rows() {
+        use super::{GoModWhyStatus, ANN_GO_MOD_WHY, ANN_GO_MOD_WHY_REASON, GO_MOD_WHY_DOC};
+        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        let rows = |g: GoModWhyStatus| {
+            let mut facts = DocumentFacts::default();
+            facts.insert(&GO_MOD_WHY_DOC, g);
+            facts.rows(&GO_MOD_WHY_DOC)
+        };
+        assert_eq!(rows(GoModWhyStatus { status: "complete", reason: None }), [Row::new(ANN_GO_MOD_WHY, serde_json::json!("complete"))]);
+        assert_eq!(
+            rows(GoModWhyStatus { status: "skipped", reason: Some("go-unavailable") }),
+            [Row::new(ANN_GO_MOD_WHY, serde_json::json!("skipped")), Row::new(ANN_GO_MOD_WHY_REASON, serde_json::json!("go-unavailable"))]
+        );
+    }
+
     /// #1154: the pass's outcome as C195/C196 report it.
     #[test]
     fn go_mod_why_status_tells_skipped_partial_and_complete_apart() {
@@ -3049,17 +2999,19 @@ Architecture: arm64
         }
         assert!(
             result
-                .diagnostics
-                .os_release_missing_fields
-                .iter()
+                .document_facts
+                .get(&crate::scan_fs::os_release::MISSING_FIELDS_DOC)
+                .into_iter()
+                .flatten()
                 .any(|f| f == "ID"),
             "expected diagnostics to record missing ID"
         );
         assert!(
             result
-                .diagnostics
-                .os_release_missing_fields
-                .iter()
+                .document_facts
+                .get(&crate::scan_fs::os_release::MISSING_FIELDS_DOC)
+                .into_iter()
+                .flatten()
                 .any(|f| f == "VERSION_ID"),
             "expected diagnostics to record missing VERSION_ID"
         );
@@ -3218,9 +3170,10 @@ A:x86_64
         );
         assert!(
             result
-                .diagnostics
-                .os_release_missing_fields
-                .iter()
+                .document_facts
+                .get(&crate::scan_fs::os_release::MISSING_FIELDS_DOC)
+                .into_iter()
+                .flatten()
                 .any(|f| f == "ID"),
             "expected diagnostics to record missing ID"
         );
@@ -4590,7 +4543,7 @@ mod catalog_tests {
         let exclude = exclude_path::ExclusionSet::default();
         let r = read_all(&ctx(root, &exclude, false)).unwrap();
         assert_eq!(r.diagnostics.scan_ambiguities.len(), 1, "{:?}", r.diagnostics.scan_ambiguities);
-        let coord = r.scan_target_coord.as_ref().expect("the scan-target coordinate did not reach the result");
+        let coord = r.document_facts.get(&maven::SCAN_TARGET_COORD_DOC).expect("the scan-target coordinate did not reach the result");
         assert_eq!(coord.artifact, "waybill-fixture-app");
     }
 
@@ -4635,7 +4588,7 @@ mod catalog_tests {
             at("maven", by_mechanism("waybill-fixture-free.jar", "maven")),
         ];
         assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} in {:?}", purls(&r));
-        assert_eq!(r.diagnostics.helm_extraction_mode, Some(HelmExtractionMode::Unrendered));
+        assert_eq!(r.document_facts.get(&helm::EXTRACTION_MODE_DOC), Some(&HelmExtractionMode::Unrendered));
         assert!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).is_some());
     }
 
@@ -5066,7 +5019,7 @@ mod catalog_tests {
         assert!(fetched(&healthy), "control: the CMake reader emits the fetch: {:?}", purls(&healthy));
         assert!(healthy.cataloger_failures.is_empty());
         assert!(healthy.catalog_facts.is_empty(), "an internal fact was listed: {:?}", healthy.catalog_facts);
-        assert!(healthy.diagnostics.cmake_fetch_coverage.is_some(), "control: the fetch accounting reached the result");
+        assert!(healthy.document_facts.get(&cmake::fetches::FETCH_COVERAGE_DOC).is_some(), "control: the fetch accounting reached the result");
 
         let lost = Synthetic::new(ReaderId::GIT_SUBMODULE, Behaviour::Fail);
         let list: Vec<&dyn Cataloger> = BUILTIN_CATALOGERS

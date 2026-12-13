@@ -31,7 +31,6 @@ use crate::scan_fs::catalog::passes::{
 use crate::scan_fs::catalog::selection::FlagState;
 use crate::scan_fs::catalog::CatalogerId;
 use crate::scan_fs::package_db::exclude_path::ExclusionSet;
-use crate::scan_fs::package_db::maven::ScanTargetCoord;
 use crate::scan_fs::package_db::nix::closure::ClassifiedClosure;
 use crate::scan_fs::package_db::nix::eval::reason::DegradationReason;
 
@@ -74,7 +73,6 @@ pub(crate) struct CommandState {
     pub(crate) boot_libraries: HashSet<String>,
     pub(crate) cpe_map: Option<crate::generate::cpe_table::CpeTable>,
     pub(crate) root_config: RootConfig,
-    pub(crate) scan_target_coord: Option<ScanTargetCoord>,
     pub(crate) target_name: String,
     pub(crate) scan_target_kind: ScanTargetKind,
     pub(crate) root_path: PathBuf,
@@ -242,7 +240,7 @@ static CPE_MAP: Simple = Simple {
 /// scan has no named subject to give it to.
 static ROOT_CPES: Simple = Simple {
     id: "pass:root-cpes",
-    reads: &[Components, RootConfigRes, ScanTarget],
+    reads: &[Components, RootConfigRes, ScanTarget, DocumentFactsRes],
     writes: &[Components, SubjectCpes],
     after: &[],
     before: &[],
@@ -250,7 +248,7 @@ static ROOT_CPES: Simple = Simple {
         s.subject_cpes = apply_root_cpes(
             &s.root_config,
             &mut s.components,
-            s.scan_target_coord.as_ref(),
+            s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
             &s.target_name,
             s.scan_target_kind,
         )
@@ -277,7 +275,7 @@ static CLOSURE_CPE_SOURCES: Simple = Simple {
 /// derivation.
 static SCOPE_SEEDS: Simple = Simple {
     id: "pass:scope-seeds",
-    reads: &[Components, RootConfigRes, ScanTarget],
+    reads: &[Components, RootConfigRes, ScanTarget, DocumentFactsRes],
     writes: &[Selection, Seeds, EcosystemsWithRoot],
     after: &[],
     before: &[],
@@ -295,7 +293,7 @@ static SCOPE_SEEDS: Simple = Simple {
         let selection = crate::generate::root_selector::select_root(
             &s.components,
             &root_override_for_seeds,
-            s.scan_target_coord.as_ref(),
+            s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
             &s.target_name,
             "0.0.0",
             s.scan_target_kind,
@@ -924,7 +922,7 @@ static ORPHAN_REASONS: Simple = Simple {
             &mut s.components,
             &s.relationships,
             &root_override,
-            s.scan_target_coord.as_ref(),
+            s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
             &s.target_name,
             s.scan_target_kind,
             &crate::supplement::root_anchors(&s.document_facts),
@@ -1001,7 +999,6 @@ mod tests {
             boot_libraries: HashSet::new(),
             cpe_map: None,
             root_config: RootConfig::default(),
-            scan_target_coord: None,
             target_name: "waybill-fixture-target".to_string(),
             scan_target_kind: ScanTargetKind::default(),
             root_path: PathBuf::from("/waybill-fixture-root"),

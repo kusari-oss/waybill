@@ -177,6 +177,31 @@ impl GoTransitiveCoverage {
     }
 }
 
+/// Spec 1723 (C110, C111): the Go transitive coverage, as document rows.
+/// Present iff the scan had a Go workspace. It describes the scan, so an
+/// archive member's is dropped and counted.
+pub(crate) const ANN_GO_TRANSITIVE_COVERAGE: &str = "waybill:go-transitive-coverage";
+pub(crate) const ANN_GO_TRANSITIVE_COVERAGE_REASON: &str = "waybill:go-transitive-coverage-reason";
+
+pub(crate) static TRANSITIVE_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<GoTransitiveCoverage> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-transitive-coverage",
+        keys: &[ANN_GO_TRANSITIVE_COVERAGE, ANN_GO_TRANSITIVE_COVERAGE_REASON],
+        rows: transitive_coverage_rows,
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
+/// C110, then C111 when the coverage is not complete.
+fn transitive_coverage_rows(coverage: &GoTransitiveCoverage) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    use crate::scan_fs::catalog::facts::Row;
+    let mut rows = vec![Row::new(ANN_GO_TRANSITIVE_COVERAGE, serde_json::json!(coverage.value_wire_str()))];
+    if let Some(reason) = coverage.reason() {
+        rows.push(Row::new(ANN_GO_TRANSITIVE_COVERAGE_REASON, serde_json::json!(reason)));
+    }
+    rows
+}
+
 /// Per-module record after resolution. `requires` is post-replace, post-
 /// intersection-with-go.sum.
 #[derive(Clone, Debug)]
@@ -1241,6 +1266,25 @@ impl WorkspaceContext {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C110 and C111's text, as the three emitters wrote it.
+    #[test]
+    fn s1723_transitive_coverage_rows() {
+        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        let rows = |c: GoTransitiveCoverage| {
+            let mut facts = DocumentFacts::default();
+            facts.insert(&TRANSITIVE_COVERAGE_DOC, c);
+            facts.rows(&TRANSITIVE_COVERAGE_DOC)
+        };
+        assert_eq!(rows(GoTransitiveCoverage::Complete), [Row::new(ANN_GO_TRANSITIVE_COVERAGE, serde_json::json!("complete"))]);
+        assert_eq!(
+            rows(GoTransitiveCoverage::Unknown("go-binary-absent".to_string())),
+            [
+                Row::new(ANN_GO_TRANSITIVE_COVERAGE, serde_json::json!("unknown")),
+                Row::new(ANN_GO_TRANSITIVE_COVERAGE_REASON, serde_json::json!("go-binary-absent")),
+            ]
+        );
+    }
 
     #[test]
     fn ladder_summary_renders_canonical_format() {

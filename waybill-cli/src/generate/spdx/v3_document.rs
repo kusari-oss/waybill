@@ -591,7 +591,7 @@ pub fn build_document(
     let m158_selection = crate::generate::root_selector::select_root(
         scan.components,
         &scan.root_override,
-        scan.scan_target_coord,
+        scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
         scan.target_name,
         "0.0.0",
         scan.scan_target_kind,
@@ -614,7 +614,8 @@ pub fn build_document(
             .map(|c| c.purl.as_str().to_string())
             .unwrap_or_default(),
         crate::generate::root_selector::ResolvedRootSubject::MavenCoord => scan
-            .scan_target_coord
+            .document_facts
+            .get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC)
             .map(|c| format!("pkg:maven/{}/{}@{}", c.group, c.artifact, c.version))
             .unwrap_or_default(),
         crate::generate::root_selector::ResolvedRootSubject::SyntheticPlaceholder { name, version } => {
@@ -691,7 +692,7 @@ pub fn build_document(
         scan.relationships,
         &crate::generate::graph_completeness::DocumentSubject {
             root_override: &scan.root_override,
-            scan_target_coord: scan.scan_target_coord,
+            scan_target_coord: scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
             target_name: scan.target_name,
             target_kind: scan.scan_target_kind,
             root_anchors: &root_anchors,
@@ -1085,7 +1086,7 @@ fn pick_root_iri(
     let selection = crate::generate::root_selector::select_root(
         components,
         &scan.root_override,
-        scan.scan_target_coord,
+        scan.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
         scan.target_name,
         "0.0.0",
         scan.scan_target_kind,

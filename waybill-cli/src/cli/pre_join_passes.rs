@@ -56,7 +56,6 @@ use crate::scan_fs::catalog::passes::{
     Anchor, FixedPoint, Pass, PassError, PassFuture, PassId, PassState, Place, Resource, Step,
 };
 use crate::scan_fs::package_db::exclude_path::ExclusionSet;
-use crate::scan_fs::package_db::maven::ScanTargetCoord;
 use crate::scan_fs::package_db::nix::closure::ClassifiedClosure;
 use crate::scan_fs::package_db::nix::eval::reason::DegradationReason;
 
@@ -137,7 +136,6 @@ pub(crate) struct PreJoinState {
     pub(crate) failures: Vec<CatalogFailure>,
     pub(crate) root_path: PathBuf,
     pub(crate) scan_mode: scan_fs::ScanMode,
-    pub(crate) scan_target_coord: Option<ScanTargetCoord>,
     pub(crate) target_name: String,
     pub(crate) scan_target_kind: ScanTargetKind,
     pub(crate) root_config: RootConfig,
@@ -415,7 +413,7 @@ static MARK_UNCONTAINED: Simple = Simple {
 /// enrichment changes them; it writes nothing.
 static ROOT_HEURISTIC_WARNING: Simple = Simple {
     id: "pass:root-heuristic-warning",
-    reads: &[Components, ScanTarget, RootConfigRes, ClosureConfigRes, Offline],
+    reads: &[Components, ScanTarget, DocumentFactsRes, RootConfigRes, ClosureConfigRes, Offline],
     writes: &[],
     after: &[],
     before: &[],
@@ -424,7 +422,7 @@ static ROOT_HEURISTIC_WARNING: Simple = Simple {
             warn_if_root_heuristic_outranked(
                 &s.root_config,
                 &s.components,
-                s.scan_target_coord.as_ref(),
+                s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
                 &s.target_name,
                 s.scan_target_kind,
             );
@@ -1725,7 +1723,7 @@ static CLOSURE_GRAPH_EDGES: Simple = Simple {
 /// It writes nothing.
 static CLOSURE_ROOT_HEURISTIC_WARNING: Simple = Simple {
     id: "pass:closure-root-heuristic-warning",
-    reads: &[Components, ScanTarget, RootConfigRes, ClosureConfigRes, Offline],
+    reads: &[Components, ScanTarget, DocumentFactsRes, RootConfigRes, ClosureConfigRes, Offline],
     writes: &[],
     after: &[],
     before: &[],
@@ -1734,7 +1732,7 @@ static CLOSURE_ROOT_HEURISTIC_WARNING: Simple = Simple {
             warn_if_root_heuristic_outranked(
                 &s.root_config,
                 &s.components,
-                s.scan_target_coord.as_ref(),
+                s.document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC),
                 &s.target_name,
                 s.scan_target_kind,
             );
@@ -1813,7 +1811,6 @@ mod tests {
             failures: Vec::new(),
             root_path: PathBuf::from("/waybill-fixture-root"),
             scan_mode: scan_fs::ScanMode::Path,
-            scan_target_coord: None,
             target_name: "waybill-fixture-target".to_string(),
             scan_target_kind: ScanTargetKind::default(),
             root_config: RootConfig::default(),

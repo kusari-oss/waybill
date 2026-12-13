@@ -110,17 +110,11 @@ pub(crate) enum Resource {
     SubmoduleDirs,
     /// The CMake reader's link declarations and compile edges.
     CmakeLinks,
-    /// C247's package-search coverage.
-    CmakeFindCoverage,
-    /// C246's build-tree coverage.
-    CmakeBuildTreeCoverage,
     /// The package searches paired with what absorbed them, and the
     /// rewrites that follow.
     SearchPairing,
     /// The BUILD files `pants_go` found.
     PantsGoBuildFiles,
-    /// The JAR walker's scan-target coordinate.
-    ScanTargetCoord,
     /// The root anchors and the non-runtime ones.
     RootAnchors,
     // Spec 1718: the joined-entries stage (data-model.md).
@@ -168,7 +162,8 @@ pub(crate) enum Resource {
     /// The root flags (`--root-name`, `--root-version`, `--root-purl-type`,
     /// `--no-root-purl`, `--root-purl`, `--root-cpe`).
     RootConfig,
-    /// The scan target's coordinate, name and kind.
+    /// The scan target's name and kind (its Maven coordinate is a document
+    /// fact, spec 1723).
     ScanTarget,
     /// The root anchors' seeds, and which are submodules.
     AnchorSeedCandidates,
@@ -225,7 +220,7 @@ pub(crate) enum Resource {
     SupplementPath,
     /// `--project-discovery`.
     ProjectDiscoveryConfig,
-    /// The Haskell reader's parse summary (C200).
+    /// The scan's document facts (specs 1722, 1723).
     DocumentFacts,
     /// `--conclude-licenses`.
     ConcludeLicenses,

@@ -48,8 +48,6 @@ pub struct MetadataExtras<'a> {
     pub scan_target_kind: crate::generate::root_selector::ScanTargetKind,
     /// #1084: see `ScanArtifacts::scan_roots`.
     pub scan_roots: &'a [std::path::PathBuf],
-    pub os_release_missing_fields: &'a [String],
-    pub scan_target_coord: Option<&'a crate::scan_fs::package_db::maven::ScanTargetCoord>,
     pub source_document_binding: Option<&'a waybill::binding::SourceDocumentId>,
     pub identifiers: &'a [waybill::binding::identifiers::Identifier],
     // Milestone 081 — when the operator passed `--sbom-type
@@ -78,36 +76,7 @@ pub struct MetadataExtras<'a> {
     // divergent-PURL collision detected in the scan. `None` ⇒ no
     // collisions ⇒ omit the annotation entirely (FR-009).
     pub collisions_summary: Option<&'a waybill_common::divergence::CollisionsSummary>,
-    // Milestone 160 (T034/T035) — doc-scope Go-transitive coverage
-    // signal. Drives the C110/C111 document-scope annotations per
-    // FR-004/FR-005. `None` ⇒ no Go scan happened (annotations absent).
-    pub go_transitive_coverage: Option<&'a crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage>,
-    // Milestone 161 (T042) — doc-scope Go-workspace-mode signal.
-    // Drives the C112 document-scope annotation per FR-004. `None`
-    // ⇒ no `go.work` at scanned root (annotation absent per SC-003).
-    pub go_workspace_mode: Option<&'a crate::scan_fs::package_db::golang::gowork::WorkspaceMode>,
-    // Milestone 172 — doc-scope Go step-5 fallback count. Drives the
-    // C117 `waybill:go-transitive-fallback-count` annotation per FR-002
-    // + Q1 clarification. `None` iff no Go scan happened (annotation
-    // absent); `Some(N)` else — including `Some(0)` on healthy scans,
-    // where the annotation is emitted with value `"0"` explicitly.
-    pub go_transitive_fallback_count: Option<usize>,
     pub unresolved_declared_dep_count: usize,
-    // Milestone 173 — doc-scope Go cache-warming outcome. Drives the
-    // C118 (`waybill:go-cache-warming-mode`) unconditional annotation
-    // AND the C119 (`waybill:go-cache-warming-failed`) conditional
-    // annotation. `None` iff no Go scan happened. When `Some(_)`, the
-    // mode is emitted verbatim; failures (if non-empty) emit C119
-    // with a JSON-encoded array value per contracts/annotation-wire-
-    // shapes.md.
-    pub go_cache_warming: Option<&'a crate::scan_fs::package_db::golang::CacheWarmingResult>,
-    // Milestone 217 (waybill#631) — doc-scope Go-toolchain-detected
-    // signal. Drives the C136 `waybill:go-toolchain-detected` annotation.
-    // `None` iff no Go toolchain observed in the scanned rootfs
-    // (annotation absent — byte-identity for non-Go and Go-project-only
-    // scans). `Some(&[<path>, ...])` iff `module std` / `module cmd`
-    // `go.mod` files were skipped by the walker.
-    pub go_toolchains_detected: Option<&'a [std::path::PathBuf]>,
     // Milestone 218 (waybill#633) — cross-ecosystem edges report.
     // Drives the C139 doc-scope
     // `waybill:cross-ecosystem-inference-unresolved` annotation
@@ -115,12 +84,6 @@ pub struct MetadataExtras<'a> {
     // `None` iff FR-000 flag OFF (all three annotations absent —
     // byte-identity for pre-m218 output).
     pub cross_ecosystem_edges_report: Option<&'a crate::generate::cross_ecosystem_edges::CrossEcosystemEdgesReport>,
-    // Milestone 204 (#554) — doc-scope Helm image-extraction-mode
-    // signal. Drives the C123 `waybill:image-extraction-completeness`
-    // annotation. `None` iff no helm reader ran (annotation absent
-    // per FR-004 / SC-004 byte-identity for non-Helm scans).
-    // `Some(Unrendered)` → `"partial"`. `Some(Rendered)` → `"full"`.
-    pub helm_extraction_mode: Option<&'a crate::scan_fs::package_db::HelmExtractionMode>,
     // Milestone 1035 (#1034, #1040) — doc-scope record of a `--nix-closure`
     // query. Drives C184 `waybill:nix-closure` and C183
     // `waybill:patch-evidence-grade`. `None` iff the flag was absent or the
@@ -207,9 +170,6 @@ pub struct MetadataExtras<'a> {
     pub catalogers_selected: Option<&'a str>,
     /// Spec 1712 (C262): the profile requested, when one was.
     pub profile: Option<&'a str>,
-    pub cmake_fetch_coverage: Option<&'a str>,
-    pub cmake_build_tree_coverage: Option<&'a str>,
-    pub cmake_find_coverage: Option<&'a str>,
     /// C230 (spec 1536) — binaries a Python package owns.
     pub python_owned_binaries: Option<&'a str>,
     /// C208 (m1366, #1365) — the closure ecosystem identity pass's record.
@@ -225,8 +185,6 @@ pub struct MetadataExtras<'a> {
     pub compiler_advisory_identity: Option<&'a str>,
     /// C213 (m1378, #1396) — the closure contents read record.
     pub nix_closure_contents: Option<&'a str>,
-    /// C195/C196 (#1154) — the `go mod why` pass's outcome.
-    pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
     /// C192 (m1067) — deps.dev outcome counts, pre-rendered JSON.
     pub deps_dev_outcomes: Option<&'a str>,
     /// C193 (m1068) — VEX claims this document cannot carry.
@@ -274,8 +232,6 @@ pub fn build_metadata(
         scan_roots,
         nixpkgs_security_summary,
         nix_closure_summary,
-        os_release_missing_fields,
-        scan_target_coord,
         source_document_binding,
         identifiers,
         sbom_type_override,
@@ -284,14 +240,8 @@ pub fn build_metadata(
         file_inventory_mode,
         file_inventory_source_shapes,
         collisions_summary,
-        go_transitive_coverage,
-        go_workspace_mode,
-        go_transitive_fallback_count,
         unresolved_declared_dep_count,
-        go_cache_warming,
-        go_toolchains_detected,
         cross_ecosystem_edges_report,
-        helm_extraction_mode,
         no_binary_scan_mode,
         image_source,
         scan_target_kind,
@@ -314,9 +264,6 @@ pub fn build_metadata(
         cataloger_failures,
         catalogers_selected,
         profile,
-        cmake_fetch_coverage,
-        cmake_build_tree_coverage,
-        cmake_find_coverage,
         python_owned_binaries,
         closure_ecosystem_identity,
         cpe_coverage,
@@ -325,7 +272,6 @@ pub fn build_metadata(
         ghc_boot_libraries,
         compiler_advisory_identity,
         nix_closure_contents,
-        go_mod_why,
         deps_dev_outcomes,
         vex_claims_omitted,
         nix_eval_system,
@@ -335,6 +281,7 @@ pub fn build_metadata(
     } = extras;
     // Spec 1722: absent reads as an empty set (`sbom generate`, tests).
     let document_facts = document_facts.unwrap_or(&crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS);
+    let scan_target_coord = document_facts.get(&crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC);
 
     let version = crate::version::stated();
     // Determinism: honor `WAYBILL_FIXED_TIMESTAMP` (same env-var
@@ -594,17 +541,11 @@ pub fn build_metadata(
         document_facts.rows(&crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC),
     );
     // C231 (spec 1538): present only when a CMake fetch declaration was read.
-    if let Some(record) = cmake_fetch_coverage {
-        properties.push(json!({ "name": crate::scan_fs::package_db::cmake::fetches::ANN_CMAKE_FETCH_COVERAGE, "value": record }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::cmake::fetches::FETCH_COVERAGE_DOC));
     // C246 (spec 1653): present only when `--cmake-build-tree` was given.
-    if let Some(record) = cmake_build_tree_coverage {
-        properties.push(json!({ "name": crate::scan_fs::package_db::cmake::build_tree::ANN_CMAKE_BUILD_TREE_COVERAGE, "value": record }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC));
     // C237 (spec 1614): present only when a CMake package search was read.
-    if let Some(record) = cmake_find_coverage {
-        properties.push(json!({ "name": crate::scan_fs::package_db::cmake::searches::ANN_CMAKE_FIND_COVERAGE, "value": record }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC));
     // C230 (spec 1536): present only when a binary a Python package owns
     // was analysed.
     if let Some(record) = python_owned_binaries {
@@ -613,12 +554,7 @@ pub fn build_metadata(
 
     // C195/C196 (#1154) — whether the `go mod why` build-inclusion pass ran,
     // so "classified, all needed" and "never classified" read differently.
-    if let Some(g) = go_mod_why {
-        properties.push(json!({ "name": "waybill:go-mod-why", "value": g.status }));
-        if let Some(reason) = g.reason {
-            properties.push(json!({ "name": "waybill:go-mod-why-reason", "value": reason }));
-        }
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::GO_MOD_WHY_DOC));
 
     // C178 (#971 part A) — what the tier did. Present whenever the tier ran,
     // including when it degraded, because "it ran and got nothing" and "it
@@ -707,15 +643,7 @@ pub fn build_metadata(
     // were missing during scan, record the names here so SBOM consumers
     // can detect degraded PURL output without parsing the scanner log.
     // Omitted entirely when the list is empty (clean scan).
-    if !os_release_missing_fields.is_empty() {
-        // #992 (C22): JSON-array-in-string, the shape every other
-        // list-valued property uses (see `waybill:workspaces-detected`
-        // below). Was `join(",")`, which no SPDX emitter matched.
-        properties.push(json!({
-            "name": "waybill:os-release-missing-fields",
-            "value": serde_json::to_string(&os_release_missing_fields).unwrap_or_default(),
-        }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::os_release::MISSING_FIELDS_DOC));
 
     // Milestone 113 FR-014 / Constitution Principle X: when the scan
     // applied user-supplied directory exclusions, list the entries
@@ -1035,15 +963,7 @@ pub fn build_metadata(
     // `waybill:go-cache-warming-mode`. Emission gated on Go presence
     // (Some) AND at least one failing workspace. Value is a JSON-
     // encoded array per contracts/annotation-wire-shapes.md.
-    if let Some(cw) = go_cache_warming {
-        if !cw.failures.is_empty() {
-            let value = serde_json::to_string(&cw.failures).unwrap_or_default();
-            properties.push(json!({
-                "name": "waybill:go-cache-warming-failed",
-                "value": value,
-            }));
-        }
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows_keyed(&crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC, crate::scan_fs::package_db::golang::warm_cache::ANN_GO_CACHE_WARMING_FAILED));
 
     // Milestone 176 — C121 doc-scope `waybill:workspaces-detected`
     // annotation. Value is a JSON-encoded array of the sorted-
@@ -1072,19 +992,7 @@ pub fn build_metadata(
     // Precedent: matches the m176 C121 workspaces-detected shape
     // (JSON-array-in-string with single-detection scans emitting a
     // 1-element array).
-    if let Some(toolchains) = go_toolchains_detected {
-        if !toolchains.is_empty() {
-            let paths: Vec<String> = toolchains
-                .iter()
-                .map(|p| p.display().to_string())
-                .collect();
-            let value = serde_json::to_string(&paths).unwrap_or_default();
-            properties.push(json!({
-                "name": "waybill:go-toolchain-detected",
-                "value": value,
-            }));
-        }
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::golang::legacy::TOOLCHAINS_DOC));
 
     // Milestone 220 — C140 doc-scope `waybill:project-discovery-mode`
     // annotation. Silence-on-default: emitted iff the scan ran under
@@ -1128,41 +1036,20 @@ pub fn build_metadata(
     // Emitted BEFORE C110 for alphabetic sort. Value is one of `"off"`
     // / `"per-workspace"` / `"offline-inhibited"`. Emission gated on
     // Go presence (Some).
-    if let Some(cw) = go_cache_warming {
-        properties.push(json!({
-            "name": "waybill:go-cache-warming-mode",
-            "value": cw.mode.as_wire_str(),
-        }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows_keyed(&crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC, crate::scan_fs::package_db::golang::warm_cache::ANN_GO_CACHE_WARMING_MODE));
 
     // Milestone 160 (T034/T035) — doc-scope Go-transitive coverage.
     // C110 emitted iff the scan had ≥1 Go component (`go_transitive_coverage`
     // is `Some`). C111 conditionally emitted iff coverage != Complete.
     // Per FR-004/FR-005 + Q1 reason-code-driven decision rule.
-    if let Some(coverage) = go_transitive_coverage {
-        properties.push(json!({
-            "name": "waybill:go-transitive-coverage",
-            "value": coverage.value_wire_str(),
-        }));
-        if let Some(reason) = coverage.reason() {
-            properties.push(json!({
-                "name": "waybill:go-transitive-coverage-reason",
-                "value": reason,
-            }));
-        }
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC));
 
     // Milestone 172 — C117 doc-scope Go step-5 fallback count.
     // Emitted iff `go_transitive_fallback_count` is `Some(_)` (Go was
     // scanned). Value `"0"` explicit on healthy scans per Q1
     // clarification — consumers rely on presence-with-value to
     // differentiate "no Go here" from "Go scanned, no degradation".
-    if let Some(count) = go_transitive_fallback_count {
-        properties.push(json!({
-            "name": "waybill:go-transitive-fallback-count",
-            "value": count.to_string(),
-        }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC));
 
     // Milestone 867 (#886) — C159 doc-scope count of declared dependency
     // names that resolved to no component in this scan. ALWAYS emitted,
@@ -1205,15 +1092,7 @@ pub fn build_metadata(
     // (i.e. `go_workspace_mode` is `Some` and the variant is
     // `Detected` or `Malformed`; `Absent` is treated as unpopulated
     // to preserve SC-003 byte-identity on non-workspace scans).
-    if let Some(mode) = go_workspace_mode {
-        use crate::scan_fs::package_db::golang::gowork::WorkspaceMode;
-        if !matches!(mode, WorkspaceMode::Absent) {
-            properties.push(json!({
-                "name": "waybill:go-workspace-mode",
-                "value": mode.as_wire_str(),
-            }));
-        }
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC));
 
     // Milestone 204 (#554): C123 doc-scope helm image-extraction
     // completeness annotation. Emitted iff `helm_extraction_mode` is
@@ -1221,12 +1100,7 @@ pub fn build_metadata(
     // Unrendered (default US2 line-based extraction) and `"full"` for
     // Rendered (m203 `--helm-render` success). Byte-identity preserved
     // for non-Helm scans per FR-004 (annotation absent when `None`).
-    if let Some(mode) = helm_extraction_mode {
-        properties.push(json!({
-            "name": "waybill:image-extraction-completeness",
-            "value": mode.as_wire_str(),
-        }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC));
 
     // Milestone 1050 (#1039, #1040): what the declaration pass saw (C188),
     // whether the build accepted a package nixpkgs marks insecure (C187),
@@ -2064,6 +1938,16 @@ pub fn build_user_annotations(
 mod tests {
     use super::*;
 
+    /// Spec 1723: a fact set holding one value, for a test's `MetadataExtras`.
+    fn facts_with<T: Send + Sync + 'static>(
+        decl: &'static crate::scan_fs::catalog::facts::DocumentFact<T>,
+        value: T,
+    ) -> crate::scan_fs::catalog::facts::DocumentFacts {
+        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        facts.insert(decl, value);
+        facts
+    }
+
     /// #993 (C23): the attach-failures subkeys must carry the failed
     /// probe NAMES as JSON-array-in-string, not a count. A count is
     /// information a consumer cannot recover. The empty case is
@@ -2115,6 +1999,8 @@ mod tests {
     #[test]
     fn os_release_missing_fields_is_json_array_in_string() {
         let integ = TraceIntegrity::default();
+        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        facts.insert(&crate::scan_fs::os_release::MISSING_FIELDS_DOC, vec!["ID".to_string(), "VERSION_ID".to_string()]);
         let meta = build_metadata(
             MetadataSubject {
                 target_name: "myapp",
@@ -2125,10 +2011,7 @@ mod tests {
                 user_metadata: &waybill::binding::user_metadata::UserMetadata::default(),
                 graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete(),
             },
-            MetadataExtras {
-                os_release_missing_fields: &["ID".to_string(), "VERSION_ID".to_string()],
-                ..Default::default()
-            },
+            MetadataExtras { document_facts: Some(&facts), ..Default::default() },
         );
         let value = meta["properties"]
             .as_array()
@@ -2340,7 +2223,7 @@ mod tests {
                 graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete(),
             },
             MetadataExtras {
-                go_transitive_coverage: Some(&coverage),
+                document_facts: Some(&facts_with(&crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC, coverage.clone())),
                 ..Default::default()
             },
         );
@@ -2397,7 +2280,7 @@ mod tests {
                 graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete(),
             },
             MetadataExtras {
-                go_transitive_coverage: Some(&coverage),
+                document_facts: Some(&facts_with(&crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC, coverage.clone())),
                 ..Default::default()
             },
         );
@@ -2429,7 +2312,7 @@ mod tests {
                 graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete(),
             },
             MetadataExtras {
-                go_transitive_coverage: Some(&coverage),
+                document_facts: Some(&facts_with(&crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC, coverage.clone())),
                 ..Default::default()
             },
         );
@@ -2466,7 +2349,7 @@ mod tests {
                 graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete(),
             },
             MetadataExtras {
-                go_workspace_mode: Some(&mode),
+                document_facts: Some(&facts_with(&crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC, mode.clone())),
                 ..Default::default()
             },
         );
@@ -2494,7 +2377,7 @@ mod tests {
                 graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete(),
             },
             MetadataExtras {
-                go_workspace_mode: Some(&mode),
+                document_facts: Some(&facts_with(&crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC, mode.clone())),
                 ..Default::default()
             },
         );
@@ -2545,7 +2428,7 @@ mod tests {
                 graph_completeness: &crate::generate::graph_completeness::GraphCompletenessResult::trivially_complete(),
             },
             MetadataExtras {
-                go_workspace_mode: Some(&mode),
+                document_facts: Some(&facts_with(&crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC, mode.clone())),
                 ..Default::default()
             },
         );

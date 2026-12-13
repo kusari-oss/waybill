@@ -52,6 +52,16 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **What each declares:** its rows (one declaration for all three formats) and how an archive member's value combines with the parent scan's. Adding a document-scope row from a reader no longer needs a new field or a new archive-merge rule.
   - **The reader root anchors** (top-level git submodules, requirements declared at the scan root) travel the same way instead of in thread-local state.
   - **Documents:** byte-identical on every committed baseline and the corpus goldens. Archive scans report the same `summaries_not_merged`.
+- **Every reader document row is declared, and the catalog records each row's scope (#1834, #1835; spec 1723).**
+  - **The rest of the facts:** the CMake fetch, build-tree and find coverages, `go mod why`'s status, the Go transitive coverage, fallback count, cache warming, workspace mode and toolchains, the os-release missing fields, Helm's extraction mode, and the Maven scan-target coordinate now travel in the same set. They no longer have a field on each struct between the readers and the emitters.
+  - **Declared keys:** each document fact lists the keys its rows can use. A test fails when a key has no catalog row of document scope, or when a fact is missing from the declared list. A new reader row is checked at declaration, whatever tree would emit it.
+  - **Scope in the catalog:** every row of `docs/reference/sbom-format-mapping.md` states in a new last column whether its value lives on a component, the document or an edge. Each parity extractor declares the same scope, and a test checks that it reads its key only there.
+  - **Documents:** byte-identical on every committed baseline and the corpus goldens. Archive scans report the same `summaries_not_merged`.
+  - **Found, filed separately:**
+    - `waybill:scan-ambiguity` is documented but never emitted (#1978);
+    - in archive scans, C246 counts the operator's build tree once per member, and C237 is never summed (#1979);
+    - a scan root given through a symbolic link drops `waybill:workspace-member` inside archives (#1977);
+    - a scan rooted at a Maven scan-target JAR names the coordinate in CycloneDX's `metadata.component` but a placeholder in its dependency graph and in both SPDX documents (#1980).
 
 ## [0.21.0] - 2026-12-10
 

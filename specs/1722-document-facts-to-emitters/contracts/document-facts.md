@@ -2,6 +2,8 @@
 
 This extends `specs/1690-catalog-document-facts/contracts/facts.md` and fills its "Not in this contract" section. It is internal, with no stability promise.
 
+**Extended by spec 1723** (`specs/1723-declared-document-rows/contracts/document-facts.md`): every reader-origin document fact is in the set, a fact declares its keys and is listed, `Across::Drop` and `rebase` join the archive rules, and the catalog records each row's scope.
+
 ## Two declarations
 
 - **`FactDecl<T>` (spec 1690):** how a cataloger returns a value, and how values from several catalogers combine within one scan. Unchanged.

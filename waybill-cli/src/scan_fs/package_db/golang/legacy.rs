@@ -1514,6 +1514,71 @@ pub static GO_OPTIONS_OFF: GoOptions = GoOptions {
     warm_cache_concurrency: 4,
 };
 
+/// Spec 1723 (C117): how many Go modules the transitive resolver could only
+/// read from `go.sum` (step 5), as a document row. Present iff Go was
+/// scanned, zero included. It describes the scan, so an archive member's is
+/// dropped and counted.
+pub(crate) const ANN_GO_TRANSITIVE_FALLBACK_COUNT: &str = "waybill:go-transitive-fallback-count";
+
+pub(crate) static FALLBACK_COUNT_DOC: crate::scan_fs::catalog::facts::DocumentFact<usize> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-transitive-fallback-count",
+        keys: &[ANN_GO_TRANSITIVE_FALLBACK_COUNT],
+        rows: |count| {
+            vec![crate::scan_fs::catalog::facts::Row::new(ANN_GO_TRANSITIVE_FALLBACK_COUNT, serde_json::json!(count.to_string()))]
+        },
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
+/// Spec 1723 (C136): the Go toolchain roots (`$GOROOT`, the parent of a
+/// skipped `module std` or `module cmd` `go.mod`), sorted and deduplicated,
+/// as a document row. Present only when one was observed. An archive
+/// member's roots are moved under the archive's path and unioned, as the
+/// merge did.
+pub(crate) const ANN_GO_TOOLCHAIN_DETECTED: &str = "waybill:go-toolchain-detected";
+
+pub(crate) static TOOLCHAINS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<std::path::PathBuf>> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-toolchains-detected",
+        keys: &[ANN_GO_TOOLCHAIN_DETECTED],
+        rows: toolchains_rows,
+        across: crate::scan_fs::catalog::facts::Across::Union(union_toolchains),
+        rebase: Some(rebase_toolchains),
+    };
+
+/// A JSON array in a string, each root as `Path::display` writes it.
+#[allow(clippy::ptr_arg, reason = "DocumentFact::rows is fn(&T)")]
+fn toolchains_rows(roots: &Vec<std::path::PathBuf>) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    if roots.is_empty() {
+        return Vec::new();
+    }
+    let paths: Vec<String> = roots.iter().map(|p| p.display().to_string()).collect();
+    vec![crate::scan_fs::catalog::facts::Row::new(
+        ANN_GO_TOOLCHAIN_DETECTED,
+        serde_json::json!(serde_json::to_string(&paths).unwrap_or_default()),
+    )]
+}
+
+#[allow(clippy::ptr_arg, reason = "Across::Union is fn(&T, &T) -> T")]
+fn union_toolchains(a: &Vec<std::path::PathBuf>, b: &Vec<std::path::PathBuf>) -> Vec<std::path::PathBuf> {
+    let mut all: Vec<std::path::PathBuf> = a.iter().chain(b).cloned().collect();
+    all.sort();
+    all.dedup();
+    all
+}
+
+/// Moved, then sorted and deduplicated: the merge sorted a member's roots
+/// even when the parent had none.
+#[allow(clippy::ptr_arg, reason = "Rebase is fn(&mut T, ..)")]
+fn rebase_toolchains(roots: &mut Vec<std::path::PathBuf>, map: &dyn Fn(&std::path::Path) -> std::path::PathBuf) {
+    for p in roots.iter_mut() {
+        *p = map(p);
+    }
+    roots.sort();
+    roots.dedup();
+}
+
 #[derive(Debug, Default)]
 pub struct GoScanSignals {
     pub main_modules: HashSet<String>,
@@ -3282,6 +3347,49 @@ fn should_skip_descent(path: &std::path::Path) -> bool {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C136's text, as the three emitters wrote it.
+    #[test]
+    fn s1723_toolchains_rows() {
+        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        facts.insert(&TOOLCHAINS_DOC, vec![std::path::PathBuf::from("goroot")]);
+        assert_eq!(
+            facts.rows(&TOOLCHAINS_DOC),
+            [crate::scan_fs::catalog::facts::Row::new(ANN_GO_TOOLCHAIN_DETECTED, serde_json::json!(r#"["goroot"]"#))]
+        );
+    }
+
+    /// Spec 1723: a member's roots are moved under the archive's path,
+    /// sorted and unioned, whether or not the parent has any.
+    #[test]
+    fn s1723_a_members_toolchains_are_moved_and_unioned() {
+        use crate::scan_fs::catalog::facts::DocumentFacts;
+        let under = |p: &std::path::Path| std::path::Path::new("m.tar!").join(p);
+        let member = |roots: &[&str]| {
+            let mut m = DocumentFacts::default();
+            m.insert(&TOOLCHAINS_DOC, roots.iter().map(std::path::PathBuf::from).collect());
+            m
+        };
+        let mut parent = DocumentFacts::default();
+        assert_eq!(parent.merge_member(member(&["z", "a", "a"]), &under), 0);
+        assert_eq!(parent.get(&TOOLCHAINS_DOC), Some(&vec![std::path::PathBuf::from("m.tar!/a"), std::path::PathBuf::from("m.tar!/z")]));
+        parent.insert(&TOOLCHAINS_DOC, vec![std::path::PathBuf::from("goroot")]);
+        assert_eq!(parent.merge_member(member(&["b"]), &under), 0);
+        assert_eq!(parent.get(&TOOLCHAINS_DOC), Some(&vec![std::path::PathBuf::from("goroot"), std::path::PathBuf::from("m.tar!/b")]));
+    }
+
+    /// Spec 1723: C117's text, as the three emitters wrote it, zero included.
+    #[test]
+    fn s1723_fallback_count_rows() {
+        for n in [0usize, 3] {
+            let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+            facts.insert(&FALLBACK_COUNT_DOC, n);
+            assert_eq!(
+                facts.rows(&FALLBACK_COUNT_DOC),
+                [crate::scan_fs::catalog::facts::Row::new(ANN_GO_TRANSITIVE_FALLBACK_COUNT, serde_json::json!(n.to_string()))]
+            );
+        }
+    }
 
     // --- go.mod parser -----------------------------------------------------
 

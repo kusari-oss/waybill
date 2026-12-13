@@ -39,7 +39,7 @@ pub mod gowork;
 // mode/failure-reason enums exposed to CLI + emitters.
 pub mod warm_cache;
 
-pub use warm_cache::{CacheWarmingMode, CacheWarmingResult};
+pub use warm_cache::CacheWarmingMode;
 
 // Preserve the pre-T008 import surface — callers say
 // `crate::scan_fs::package_db::golang::read(...)`,

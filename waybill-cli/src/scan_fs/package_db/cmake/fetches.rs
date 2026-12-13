@@ -30,6 +30,24 @@ use super::wrappers::{Bound, Definitions, Unbound};
 
 /// C231 `waybill:cmake-fetch-coverage`.
 pub(crate) const ANN_CMAKE_FETCH_COVERAGE: &str = "waybill:cmake-fetch-coverage";
+
+/// Spec 1723 (C231): the fetch-declaration counts, as their wire value.
+/// Present only when a fetch declaration was read. An archive member's
+/// counts are added to the parent's (`sum_counts`); counts of different
+/// shapes keep the parent's and are counted as not merged.
+pub(crate) static FETCH_COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "cmake-fetch-coverage",
+        keys: &[ANN_CMAKE_FETCH_COVERAGE],
+        rows: |wire| vec![crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_FETCH_COVERAGE, serde_json::json!(wire))],
+        across: crate::scan_fs::catalog::facts::Across::Sum(sum_wire_counts),
+        rebase: None,
+    };
+
+#[allow(clippy::ptr_arg, reason = "Across::Sum is fn(&T, &T) -> Option<T>")]
+pub(crate) fn sum_wire_counts(a: &String, b: &String) -> Option<String> {
+    crate::scan_fs::archive::merge::sum_counts(a, b)
+}
 /// C232 `waybill:cmake-fetch-conditions`.
 pub(crate) const ANN_CMAKE_FETCH_CONDITIONS: &str = "waybill:cmake-fetch-conditions";
 /// C233 `waybill:superseded-declarations`.
@@ -873,6 +891,18 @@ pub(crate) fn merge_into_existing(entries: &mut Vec<PackageDbEntry>, cov: &mut F
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C231's text, as the three emitters wrote it.
+    #[test]
+    fn s1723_fetch_coverage_rows() {
+        let wire = r#"{"components":1,"read":1}"#.to_string();
+        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        facts.insert(&FETCH_COVERAGE_DOC, wire.clone());
+        assert_eq!(
+            facts.rows(&FETCH_COVERAGE_DOC),
+            [crate::scan_fs::catalog::facts::Row::new(ANN_CMAKE_FETCH_COVERAGE, serde_json::json!(wire))]
+        );
+    }
 
     #[test]
     fn repository_urls_normalise_to_one_identity() {

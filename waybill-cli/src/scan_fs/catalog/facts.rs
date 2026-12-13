@@ -16,6 +16,7 @@
 
 use std::any::Any;
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// The declaration of one fact.
@@ -135,16 +136,72 @@ pub(crate) enum Across<T> {
     Sum(fn(&T, &T) -> Option<T>),
     /// Combined; nothing is counted.
     Union(fn(&T, &T) -> T),
+    /// The member's value is dropped, and not counted (spec 1723: the
+    /// os-release fields, which a scan reads at its root only).
+    Drop,
 }
 
 /// How a value reaches documents (spec 1722). Declared beside the value's
 /// type; where a channel [`FactDecl`] exists, with the same id.
 pub(crate) struct DocumentFact<T> {
     pub(crate) id: &'static str,
+    /// Every key [`DocumentFact::rows`] can produce (spec 1723), each with
+    /// a catalog row of document scope. Empty for a fact with no row.
+    pub(crate) keys: &'static [&'static str],
     /// The rows, in the order every format writes them. Empty for a fact
     /// with no row of its own.
     pub(crate) rows: fn(&T) -> Vec<Row>,
     pub(crate) across: Across<T>,
+    /// Moves an archive member's paths under the archive's mount before
+    /// [`DocumentFact::across`] applies (spec 1723). For a value holding
+    /// paths a member could produce.
+    pub(crate) rebase: Option<Rebase<T>>,
+}
+
+/// Moves a value's paths with the given mapping (an archive's mount).
+pub(crate) type Rebase<T> = fn(&mut T, &dyn Fn(&Path) -> PathBuf);
+
+/// Every document fact the code declares (spec 1723), for the audits: each
+/// key has a catalog row of document scope, and a declaration missing from
+/// this list fails a test.
+#[cfg(test)]
+pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
+    &crate::supplement::READER_ROOT_ANCHORS_DOC,
+    &crate::scan_fs::package_db::cargo::DIVERGENCES_DOC,
+    &crate::scan_fs::package_db::cmake_download::DECLARED_DOWNLOADS_DOC,
+    &crate::scan_fs::package_db::git_submodule::COVERAGE_DOC,
+    &crate::scan_fs::package_db::gradle::SCAN_SUMMARY_DOC,
+    &crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC,
+    &crate::scan_fs::package_db::pants::RESOLVE_SUMMARY_DOC,
+    &crate::scan_fs::os_release::MISSING_FIELDS_DOC,
+    &crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC,
+    &crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC,
+    &crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC,
+    &crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC,
+    &crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC,
+    &crate::scan_fs::package_db::golang::legacy::TOOLCHAINS_DOC,
+    &crate::scan_fs::package_db::GO_MOD_WHY_DOC,
+    &crate::scan_fs::package_db::cmake::fetches::FETCH_COVERAGE_DOC,
+    &crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC,
+    &crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC,
+    &crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC,
+];
+
+/// A document fact without its type, for the declared list and its audits.
+#[cfg(test)]
+pub(crate) trait Declared: Sync {
+    fn id(&self) -> &'static str;
+    fn keys(&self) -> &'static [&'static str];
+}
+
+#[cfg(test)]
+impl<T: Sync> Declared for DocumentFact<T> {
+    fn id(&self) -> &'static str {
+        self.id
+    }
+    fn keys(&self) -> &'static [&'static str] {
+        self.keys
+    }
 }
 
 type Value = Arc<dyn Any + Send + Sync>;
@@ -155,6 +212,8 @@ trait Erased: Send + Sync {
     /// The parent's new value, if it changes, and how many member values
     /// were not merged.
     fn combine(&self, parent: Option<&Value>, member: &Value) -> (Option<Value>, usize);
+    /// Applies the declaration's `rebase`, if any, to a member's value.
+    fn rebase(&self, member: &mut Value, map: &dyn Fn(&Path) -> PathBuf);
 }
 
 impl<T: Send + Sync + 'static> Erased for DocumentFact<T> {
@@ -163,6 +222,7 @@ impl<T: Send + Sync + 'static> Erased for DocumentFact<T> {
             v.downcast_ref::<T>()
         }
         match (&self.across, parent) {
+            (Across::Drop, _) => (None, 0),
             (Across::ParentOnly, _) => (None, 1),
             (_, None) => (Some(Arc::clone(member)), 0),
             (Across::Sum(sum), Some(p)) => match (typed::<T>(p), typed::<T>(member)) {
@@ -176,6 +236,16 @@ impl<T: Send + Sync + 'static> Erased for DocumentFact<T> {
                 (Some(a), Some(b)) => (Some(Arc::new(union(a, b))), 0),
                 _ => (None, 1),
             },
+        }
+    }
+
+    fn rebase(&self, member: &mut Value, map: &dyn Fn(&Path) -> PathBuf) {
+        let Some(rebase) = self.rebase else { return };
+        // A member's set comes straight from its scan, so its values are
+        // not shared.
+        match Arc::get_mut(member).and_then(|v| v.downcast_mut::<T>()) {
+            Some(v) => rebase(v, map),
+            None => debug_assert!(false, "{}: a member's value is shared or of another type", self.id),
         }
     }
 }
@@ -219,16 +289,38 @@ impl DocumentFacts {
         Arc::get_mut(&mut self.entries.get_mut(decl.id)?.value)?.downcast_mut::<T>()
     }
 
-    /// The fact's rows; none when it is absent.
+    /// The fact's rows; none when it is absent. Each row's key is one of
+    /// the declaration's keys.
     pub(crate) fn rows<T: 'static>(&self, decl: &DocumentFact<T>) -> Vec<Row> {
-        self.get(decl).map(decl.rows).unwrap_or_default()
+        let rows = self.get(decl).map(decl.rows).unwrap_or_default();
+        for row in &rows {
+            debug_assert!(decl.keys.contains(&row.key), "{}: row key {} is not one of its declared keys", decl.id, row.key);
+        }
+        rows
     }
 
-    /// Combines an archive member's facts into this set by each fact's
-    /// [`Across`] rule. Returns how many member values were not merged.
-    pub(crate) fn merge_member(&mut self, member: DocumentFacts) -> usize {
+    /// The fact's rows with `key`, for an emitter that writes one fact's
+    /// rows at more than one position (spec 1723: cache warming).
+    pub(crate) fn rows_keyed<T: 'static>(&self, decl: &DocumentFact<T>, key: &str) -> Vec<Row> {
+        self.rows(decl).into_iter().filter(|r| r.key == key).collect()
+    }
+
+    /// Removes the fact and returns its value. `None` when absent, and once
+    /// the set has been cloned, as [`DocumentFacts::get_mut`].
+    pub(crate) fn remove<T: Send + Sync + 'static>(&mut self, decl: &DocumentFact<T>) -> Option<T> {
+        Arc::get_mut(&mut self.entries.get_mut(decl.id)?.value)?;
+        let entry = self.entries.remove(decl.id)?;
+        Arc::try_unwrap(entry.value.downcast::<T>().ok()?).ok()
+    }
+
+    /// Combines an archive member's facts into this set: each fact's
+    /// `rebase` moves its paths with `rebase` (the archive's mount), then its
+    /// [`Across`] rule applies. Returns how many member values were not
+    /// merged.
+    pub(crate) fn merge_member(&mut self, member: DocumentFacts, rebase: &dyn Fn(&Path) -> PathBuf) -> usize {
         let mut not_merged = 0;
-        for (id, entry) in member.entries {
+        for (id, mut entry) in member.entries {
+            entry.decl.rebase(&mut entry.value, rebase);
             let (value, counted) = entry.decl.combine(self.entries.get(id).map(|e| &e.value), &entry.value);
             not_merged += counted;
             if let Some(value) = value {
@@ -258,12 +350,31 @@ mod tests {
     fn larger(a: &u64, b: &u64) -> u64 {
         *a.max(b)
     }
-    static PARENT_ONLY: DocumentFact<u64> =
-        DocumentFact { id: "waybill-fixture-parent-only", rows: count_rows, across: Across::ParentOnly };
-    static SUMMED: DocumentFact<u64> =
-        DocumentFact { id: "waybill-fixture-summed", rows: count_rows, across: Across::Sum(sum_below_ten) };
-    static UNIONED: DocumentFact<u64> =
-        DocumentFact { id: "waybill-fixture-unioned", rows: object_rows, across: Across::Union(larger) };
+    static PARENT_ONLY: DocumentFact<u64> = DocumentFact {
+        id: "waybill-fixture-parent-only",
+        keys: &["waybill-fixture:count"],
+        rows: count_rows,
+        across: Across::ParentOnly,
+        rebase: None,
+    };
+    static SUMMED: DocumentFact<u64> = DocumentFact {
+        id: "waybill-fixture-summed",
+        keys: &["waybill-fixture:count"],
+        rows: count_rows,
+        across: Across::Sum(sum_below_ten),
+        rebase: None,
+    };
+    static UNIONED: DocumentFact<u64> = DocumentFact {
+        id: "waybill-fixture-unioned",
+        keys: &["waybill-fixture:object"],
+        rows: object_rows,
+        across: Across::Union(larger),
+        rebase: None,
+    };
+    /// No path moves, for facts that hold none.
+    fn unmoved(p: &Path) -> PathBuf {
+        p.to_path_buf()
+    }
 
     #[test]
     fn s1722_a_fact_is_read_and_edited_by_its_declaration() {
@@ -292,24 +403,230 @@ mod tests {
         // The parent lacks all three: Sum and Union take the member's;
         // ParentOnly drops it and counts it.
         let mut parent = DocumentFacts::default();
-        assert_eq!(parent.merge_member(member()), 1);
+        assert_eq!(parent.merge_member(member(), &unmoved), 1);
         assert_eq!((parent.get(&PARENT_ONLY), parent.get(&SUMMED), parent.get(&UNIONED)), (None, Some(&2), Some(&5)));
         // The parent has all three: kept, summed, unioned; one count.
         let mut parent = DocumentFacts::default();
         parent.insert(&PARENT_ONLY, 1);
         parent.insert(&SUMMED, 3);
         parent.insert(&UNIONED, 9);
-        assert_eq!(parent.merge_member(member()), 1);
+        assert_eq!(parent.merge_member(member(), &unmoved), 1);
         assert_eq!((parent.get(&PARENT_ONLY), parent.get(&SUMMED), parent.get(&UNIONED)), (Some(&1), Some(&5), Some(&9)));
         // A sum that cannot combine keeps the parent's value and counts it.
         let mut parent = DocumentFacts::default();
         parent.insert(&SUMMED, 9);
         let mut m = DocumentFacts::default();
         m.insert(&SUMMED, 2);
-        assert_eq!(parent.merge_member(m), 1);
+        assert_eq!(parent.merge_member(m, &unmoved), 1);
         assert_eq!(parent.get(&SUMMED), Some(&9));
         // A member with nothing counts nothing.
-        assert_eq!(parent.merge_member(DocumentFacts::default()), 0);
+        assert_eq!(parent.merge_member(DocumentFacts::default(), &unmoved), 0);
+    }
+
+    // ---- Spec 1723 (T004): Drop, rebase, rows_keyed, remove, keys ----
+
+    fn two_rows(v: &u64) -> Vec<Row> {
+        vec![
+            Row::new("waybill-fixture:first", serde_json::json!(v.to_string())),
+            Row::new("waybill-fixture:second", serde_json::json!((v + 1).to_string())),
+        ]
+    }
+    fn undeclared_row(_: &u64) -> Vec<Row> {
+        vec![Row::new("waybill-fixture:undeclared", serde_json::json!("x"))]
+    }
+    #[allow(clippy::ptr_arg, reason = "Across::Union's signature is fn(&T, &T) -> T")]
+    fn union_paths(a: &Vec<PathBuf>, b: &Vec<PathBuf>) -> Vec<PathBuf> {
+        let mut all: Vec<PathBuf> = a.iter().chain(b).cloned().collect();
+        all.sort();
+        all.dedup();
+        all
+    }
+    #[allow(clippy::ptr_arg, reason = "Rebase's signature is fn(&mut T, ..)")]
+    fn rebase_paths(v: &mut Vec<PathBuf>, map: &dyn Fn(&Path) -> PathBuf) {
+        for p in v.iter_mut() {
+            *p = map(p);
+        }
+    }
+    static DROPPED: DocumentFact<u64> = DocumentFact {
+        id: "waybill-fixture-dropped",
+        keys: &["waybill-fixture:count"],
+        rows: count_rows,
+        across: Across::Drop,
+        rebase: None,
+    };
+    static TWO_ROWS: DocumentFact<u64> = DocumentFact {
+        id: "waybill-fixture-two-rows",
+        keys: &["waybill-fixture:first", "waybill-fixture:second"],
+        rows: two_rows,
+        across: Across::ParentOnly,
+        rebase: None,
+    };
+    static UNDECLARED: DocumentFact<u64> = DocumentFact {
+        id: "waybill-fixture-undeclared",
+        keys: &["waybill-fixture:declared"],
+        rows: undeclared_row,
+        across: Across::ParentOnly,
+        rebase: None,
+    };
+    static PATHS: DocumentFact<Vec<PathBuf>> = DocumentFact {
+        id: "waybill-fixture-paths",
+        keys: &[],
+        rows: |_| Vec::new(),
+        across: Across::Union(union_paths),
+        rebase: Some(rebase_paths),
+    };
+
+    fn under_mount(p: &Path) -> PathBuf {
+        Path::new("/parent/member.tar!").join(p.strip_prefix("/scratch").unwrap_or(p))
+    }
+
+    #[test]
+    fn s1723_drop_keeps_the_parent_and_counts_nothing() {
+        let member = || {
+            let mut m = DocumentFacts::default();
+            m.insert(&DROPPED, 7);
+            m
+        };
+        let mut parent = DocumentFacts::default();
+        assert_eq!(parent.merge_member(member(), &under_mount), 0);
+        assert_eq!(parent.get(&DROPPED), None, "the member's value is not taken");
+        parent.insert(&DROPPED, 1);
+        assert_eq!(parent.merge_member(member(), &under_mount), 0);
+        assert_eq!(parent.get(&DROPPED), Some(&1));
+    }
+
+    #[test]
+    fn s1723_rebase_moves_a_members_paths_before_its_rule() {
+        let member = |paths: &[&str]| {
+            let mut m = DocumentFacts::default();
+            m.insert(&PATHS, paths.iter().map(PathBuf::from).collect());
+            m
+        };
+        // The parent has none: the member's value is taken, moved.
+        let mut parent = DocumentFacts::default();
+        assert_eq!(parent.merge_member(member(&["/scratch/goroot"]), &under_mount), 0);
+        assert_eq!(parent.get(&PATHS), Some(&vec![PathBuf::from("/parent/member.tar!/goroot")]));
+        // The parent has one: the union holds both, the member's moved.
+        assert_eq!(parent.merge_member(member(&["/scratch/other"]), &under_mount), 0);
+        assert_eq!(
+            parent.get(&PATHS),
+            Some(&vec![PathBuf::from("/parent/member.tar!/goroot"), PathBuf::from("/parent/member.tar!/other")])
+        );
+    }
+
+    #[test]
+    fn s1723_rows_keyed_selects_one_key() {
+        let mut facts = DocumentFacts::default();
+        assert!(facts.rows_keyed(&TWO_ROWS, "waybill-fixture:second").is_empty(), "absent: no rows");
+        facts.insert(&TWO_ROWS, 3);
+        assert_eq!(facts.rows_keyed(&TWO_ROWS, "waybill-fixture:second"), [Row::new("waybill-fixture:second", serde_json::json!("4"))]);
+        assert_eq!(facts.rows_keyed(&TWO_ROWS, "waybill-fixture:first"), [Row::new("waybill-fixture:first", serde_json::json!("3"))]);
+        assert_eq!(facts.rows(&TWO_ROWS).len(), 2);
+    }
+
+    #[test]
+    fn s1723_remove_takes_the_value_unless_shared() {
+        let mut facts = DocumentFacts::default();
+        assert_eq!(facts.remove(&TWO_ROWS), None);
+        facts.insert(&TWO_ROWS, 3);
+        assert_eq!(facts.remove(&TWO_ROWS), Some(3));
+        assert_eq!(facts.get(&TWO_ROWS), None, "removed");
+        facts.insert(&TWO_ROWS, 5);
+        let shared = facts.clone();
+        assert_eq!(facts.remove(&TWO_ROWS), None, "shared: not removed");
+        assert_eq!(facts.get(&TWO_ROWS), Some(&5));
+        assert_eq!(shared.get(&TWO_ROWS), Some(&5));
+    }
+
+    #[test]
+    #[should_panic(expected = "not one of its declared keys")]
+    fn s1723_a_row_with_an_undeclared_key_is_refused() {
+        let mut facts = DocumentFacts::default();
+        facts.insert(&UNDECLARED, 1);
+        let _ = facts.rows(&UNDECLARED);
+    }
+
+    /// The ids of the `DocumentFact` statics in a source file, outside its
+    /// test module: the first `#[cfg(test)]` that opens a `mod`.
+    fn declared_ids_in(source: &str) -> Vec<String> {
+        let lines: Vec<&str> = source.lines().collect();
+        let end = (0..lines.len())
+            .find(|&i| {
+                lines[i].trim() == "#[cfg(test)]"
+                    && lines[i + 1..].iter().take(3).any(|l| l.trim_start().starts_with("mod ") || l.contains(" mod "))
+            })
+            .unwrap_or(lines.len());
+        let mut ids = Vec::new();
+        let mut in_decl = false;
+        for line in &lines[..end] {
+            if line.contains("static ") && line.contains("DocumentFact<") {
+                in_decl = true;
+            }
+            if in_decl {
+                if let Some(rest) = line.trim().strip_prefix("id: \"") {
+                    ids.push(rest.trim_end_matches("\",").to_string());
+                    in_decl = false;
+                }
+            }
+        }
+        ids
+    }
+
+    fn source_files(dir: &Path, out: &mut Vec<PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                source_files(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+
+    /// FR-006: every `DocumentFact` declared outside a test module is in
+    /// [`DECLARED_DOCUMENT_FACTS`], so the key audit sees it.
+    #[test]
+    fn s1723_every_document_fact_is_listed() {
+        let mut files = Vec::new();
+        source_files(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        let mut declared: Vec<String> =
+            files.iter().flat_map(|f| declared_ids_in(&std::fs::read_to_string(f).unwrap())).collect();
+        declared.sort();
+        let mut listed: Vec<String> = DECLARED_DOCUMENT_FACTS.iter().map(|d| d.id().to_string()).collect();
+        listed.sort();
+        assert_eq!(declared, listed, "left: declared in the source, right: listed");
+        assert!(declared.len() >= 7, "the search found {} declarations", declared.len());
+    }
+
+    /// FR-006 (spec 1723 US4): every key a declared document fact can
+    /// write has a catalog row of document scope, whatever tree would emit
+    /// it.
+    #[test]
+    fn s1723_every_declared_document_key_has_a_document_catalog_row() {
+        use waybill::parity::catalog::{parse_mapping_doc, Scope};
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("docs/reference/sbom-format-mapping.md");
+        let rows = parse_mapping_doc(&path);
+        let mut audited = 0;
+        let mut missing = Vec::new();
+        for fact in DECLARED_DOCUMENT_FACTS {
+            for key in fact.keys() {
+                audited += 1;
+                let catalogued = rows.iter().any(|r| r.label.contains(&format!("`{key}`")) && r.scope == Some(Scope::Document));
+                if !catalogued {
+                    missing.push(format!("{}: {key}", fact.id()));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "declared document keys with no catalog row of document scope: {missing:?}");
+        assert!(audited >= 20, "the audit saw {audited} keys");
+    }
+
+    /// The search's control: a declaration outside a test module is found,
+    /// and one inside is not.
+    #[test]
+    fn s1723_the_declaration_search_finds_an_unlisted_one() {
+        let source = "pub(crate) static X_DOC: crate::scan_fs::catalog::facts::DocumentFact<u64> =\n    DocumentFact {\n        id: \"waybill-fixture-x\",\n        keys: &[],\n    };\n\n#[cfg(test)]\nmod tests {\n    static Y: DocumentFact<u64> = DocumentFact {\n        id: \"waybill-fixture-y\",\n    };\n}\n";
+        assert_eq!(declared_ids_in(source), ["waybill-fixture-x"]);
     }
 
     /// Research R2: SPDX writes a row's value as it is; CycloneDX writes a

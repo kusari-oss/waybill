@@ -68,43 +68,9 @@ pub struct CycloneDxBuilder {
     config: CycloneDxConfig,
     /// Spec 1722: the scan's document facts (a clone shares their values).
     document_facts: crate::scan_fs::catalog::facts::DocumentFacts,
-    /// Feature 005 SC-009 — names of `/etc/os-release` fields that were
-    /// missing during the scan. Populated by the caller via
-    /// `set_os_release_missing_fields`; emitted into the SBOM's
-    /// `metadata.properties` as `waybill:os-release-missing-fields`
-    /// when non-empty.
-    os_release_missing_fields: Vec<String>,
-    /// Milestone 160 (T034/T035): doc-scope Go-transitive coverage
-    /// signal. Distinct from `go_graph_completeness` per research.md R1.
-    /// `None` ⇒ no Go scan (annotation absent).
-    go_transitive_coverage:
-        Option<crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage>,
-    /// Milestone 172: doc-scope Go step-5 fallback count for the C117
-    /// `waybill:go-transitive-fallback-count` annotation. Sibling of
-    /// `go_transitive_coverage`; both are Go-gated. `None` iff no Go
-    /// scan happened.
-    go_transitive_fallback_count: Option<usize>,
     unresolved_declared_dep_count: usize,
     /// Issue #914 (m912) — C163 per-document resolve identity.
     resolve_identity: Option<Vec<String>>,
-    /// Milestone 173: doc-scope Go cache-warming outcome for the C118
-    /// (`waybill:go-cache-warming-mode`) + C119
-    /// (`waybill:go-cache-warming-failed`) annotations. Sibling of
-    /// `go_transitive_coverage`; both are Go-gated. `None` iff no Go
-    /// scan happened.
-    go_cache_warming:
-        Option<crate::scan_fs::package_db::golang::CacheWarmingResult>,
-    /// Milestone 161 (T041): doc-scope Go-workspace-mode signal.
-    /// Distinct from `go_transitive_coverage` per research.md R1.
-    /// `None` ⇒ no `go.work` at scanned root (C112 absent).
-    go_workspace_mode:
-        Option<crate::scan_fs::package_db::golang::gowork::WorkspaceMode>,
-    /// Milestone 217 (waybill#631): doc-scope Go-toolchain-detected
-    /// signal for the C136 `waybill:go-toolchain-detected` annotation.
-    /// `None` ⇒ no Go toolchain observed in the scanned rootfs
-    /// (C136 absent — byte-identity for non-Go and Go-project-only
-    /// scans).
-    go_toolchains_detected: Option<Vec<std::path::PathBuf>>,
     /// Milestone 218 (waybill#633): cross-ecosystem edges report
     /// for C137/C138 per-edge annotations + C139 doc-scope
     /// unresolved annotation. `None` when FR-000 flag OFF.
@@ -122,11 +88,6 @@ pub struct CycloneDxBuilder {
     nixpkgs_security_summary: Option<
         crate::scan_fs::package_db::nix::declarations::NixpkgsSecuritySummary,
     >,
-    /// Milestone 204 (#554): doc-scope helm image-extraction-mode
-    /// signal for the C123 `waybill:image-extraction-completeness`
-    /// annotation. `None` ⇒ no helm reader ran (C123 absent).
-    helm_extraction_mode:
-        Option<crate::scan_fs::package_db::HelmExtractionMode>,
     /// Milestone 665: doc-scope `--no-binary-scan=<MODE>` suppression
     /// signal for the C-row `waybill:binary-scan-suppressed=<mode>`
     /// annotation. `None` ⇒ flag unset ⇒ annotation absent per FR-003.
@@ -214,9 +175,6 @@ pub struct CycloneDxBuilder {
     cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
     /// C256 (spec 1703).
     catalogers_selected: Option<String>,
-    cmake_fetch_coverage: Option<String>,
-    cmake_build_tree_coverage: Option<String>,
-    cmake_find_coverage: Option<String>,
     /// C230 (spec 1536).
     python_owned_binaries: Option<String>,
     /// C208 (m1366) — the closure ecosystem identity record, pre-rendered.
@@ -234,8 +192,6 @@ pub struct CycloneDxBuilder {
     /// whether it has unread members.
     nix_closure_contents: Option<String>,
     nix_closure_contents_unread: Option<crate::generate::graph_completeness::ContentsUnread>,
-    /// C195/C196 (#1154) — the `go mod why` pass's outcome.
-    go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
     /// C192 (m1067) — the deps.dev pass ran online.
     deps_dev_online: bool,
     /// m1068 (#1039) — the scan's VEX statements, the same ones the OpenVEX
@@ -288,18 +244,11 @@ impl CycloneDxBuilder {
         Self {
             config,
             document_facts: Default::default(),
-            os_release_missing_fields: Vec::new(),
-            go_transitive_coverage: None,
-            go_transitive_fallback_count: None,
             unresolved_declared_dep_count: 0,
             resolve_identity: None,
-            go_cache_warming: None,
-            go_workspace_mode: None,
-            go_toolchains_detected: None,
             cross_ecosystem_edges_report: None,
             nixpkgs_security_summary: None,
             nix_closure_summary: None,
-            helm_extraction_mode: None,
             no_binary_scan_mode: None,
             image_source: None,
             source_document_binding: None,
@@ -323,9 +272,6 @@ impl CycloneDxBuilder {
             licence_coverage: None,
             cataloger_failures: Vec::new(),
             catalogers_selected: None,
-            cmake_fetch_coverage: None,
-            cmake_build_tree_coverage: None,
-            cmake_find_coverage: None,
             python_owned_binaries: None,
             closure_ecosystem_identity: None,
             cpe_coverage: None,
@@ -335,7 +281,6 @@ impl CycloneDxBuilder {
             compiler_advisory_identity: None,
             nix_closure_contents: None,
             nix_closure_contents_unread: None,
-            go_mod_why: None,
             deps_dev_online: false,
             vex_statements: Vec::new(),
             nix_eval_system: None,
@@ -512,22 +457,6 @@ impl CycloneDxBuilder {
         self.catalogers_selected = value;
         self
     }
-    /// C229 (spec 1535).
-    pub fn with_cmake_find_coverage(mut self, value: Option<String>) -> Self {
-        self.cmake_find_coverage = value;
-        self
-    }
-
-    pub fn with_cmake_fetch_coverage(mut self, value: Option<String>) -> Self {
-        self.cmake_fetch_coverage = value;
-        self
-    }
-
-    /// C246 (spec 1653).
-    pub fn with_cmake_build_tree_coverage(mut self, value: Option<String>) -> Self {
-        self.cmake_build_tree_coverage = value;
-        self
-    }
 
     /// C230 (spec 1536).
     pub fn with_python_owned_binaries(mut self, value: Option<String>) -> Self {
@@ -538,12 +467,6 @@ impl CycloneDxBuilder {
     /// C223 (#1524).
     pub fn with_binary_test_inputs_skipped(mut self, count: usize) -> Self {
         self.binary_test_inputs_skipped = count;
-        self
-    }
-
-    /// C195/C196 (#1154) — the `go mod why` pass's outcome.
-    pub fn with_go_mod_why(mut self, value: Option<crate::scan_fs::package_db::GoModWhyStatus>) -> Self {
-        self.go_mod_why = value;
         self
     }
 
@@ -700,31 +623,6 @@ impl CycloneDxBuilder {
         self
     }
 
-    /// Feature 005 — record diagnostic fields observed during the scan.
-    /// When non-empty, they drive the `waybill:os-release-missing-fields`
-    /// CycloneDX metadata property.
-    pub fn with_os_release_missing_fields(mut self, fields: Vec<String>) -> Self {
-        self.os_release_missing_fields = fields;
-        self
-    }
-
-    /// Milestone 160 (T034/T035) — record the doc-scope Go-transitive
-    /// coverage signal per FR-004/FR-005. Drives the C110/C111
-    /// document-scope annotations. `None` ⇒ no Go scan happened
-    /// (annotations absent per SC-003).
-    pub fn with_go_transitive_coverage(
-        mut self,
-        coverage: Option<crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage>,
-    ) -> Self {
-        self.go_transitive_coverage = coverage;
-        self
-    }
-
-    /// Milestone 172 — record the doc-scope Go step-5 fallback count
-    /// per FR-002 + Q1. Drives the C117
-    /// `waybill:go-transitive-fallback-count` annotation. `None` iff no
-    /// Go scan happened (annotation absent). `Some(0)` on healthy scans
-    /// (annotation emitted with `"0"`).
     /// Milestone 867 (#886) — document-scope count of declared dependency
     /// names that resolved to no component. Always emitted, including zero.
     pub fn with_unresolved_declared_dep_count(mut self, count: usize) -> Self {
@@ -743,51 +641,6 @@ impl CycloneDxBuilder {
     /// any document that is not a per-resolve split (FR-008).
     pub fn with_resolve_identity(mut self, identity: Option<Vec<String>>) -> Self {
         self.resolve_identity = identity;
-        self
-    }
-
-
-    pub fn with_go_transitive_fallback_count(
-        mut self,
-        count: Option<usize>,
-    ) -> Self {
-        self.go_transitive_fallback_count = count;
-        self
-    }
-
-    /// Milestone 173 — record the doc-scope Go cache-warming outcome.
-    /// Drives the C118 (`waybill:go-cache-warming-mode`) unconditional
-    /// annotation + C119 (`waybill:go-cache-warming-failed`) conditional
-    /// annotation. `None` iff no Go scan happened.
-    pub fn with_go_cache_warming(
-        mut self,
-        warming: Option<crate::scan_fs::package_db::golang::CacheWarmingResult>,
-    ) -> Self {
-        self.go_cache_warming = warming;
-        self
-    }
-
-    /// Milestone 161 (T041) — record the doc-scope Go-workspace-mode
-    /// signal per FR-004. Drives the C112 document-scope annotation.
-    /// `None` ⇒ no `go.work` at scanned root (annotation absent per
-    /// SC-003).
-    pub fn with_go_workspace_mode(
-        mut self,
-        mode: Option<crate::scan_fs::package_db::golang::gowork::WorkspaceMode>,
-    ) -> Self {
-        self.go_workspace_mode = mode;
-        self
-    }
-
-    /// Milestone 217 (waybill#631) — record the doc-scope
-    /// Go-toolchain-detected signal. Drives the C136 document-scope
-    /// `waybill:go-toolchain-detected` annotation. `None` ⇒ no Go
-    /// toolchain observed (annotation absent — byte-identity).
-    pub fn with_go_toolchains_detected(
-        mut self,
-        detected: Option<Vec<std::path::PathBuf>>,
-    ) -> Self {
-        self.go_toolchains_detected = detected;
         self
     }
 
@@ -826,20 +679,6 @@ impl CycloneDxBuilder {
         self.nix_closure_summary = summary;
         self
     }
-
-    /// Milestone 204 (#554) — record the doc-scope helm image-extraction
-    /// mode signal per FR-005. Drives the C123
-    /// `waybill:image-extraction-completeness` document-scope
-    /// annotation. `None` ⇒ no helm reader ran (annotation absent per
-    /// FR-004 / SC-004 byte-identity for non-Helm scans).
-    pub fn with_helm_extraction_mode(
-        mut self,
-        mode: Option<crate::scan_fs::package_db::HelmExtractionMode>,
-    ) -> Self {
-        self.helm_extraction_mode = mode;
-        self
-    }
-
 
     /// Milestone 665 — record the operator's `--no-binary-scan=<MODE>`
     /// choice. Drives the doc-scope `waybill:binary-scan-suppressed=<mode>`
@@ -994,8 +833,6 @@ impl CycloneDxBuilder {
                 scan_roots: &self.config.scan_roots,
                 nix_closure_summary: self.nix_closure_summary.as_ref(),
                 nixpkgs_security_summary: self.nixpkgs_security_summary.as_ref(),
-                os_release_missing_fields: &self.os_release_missing_fields,
-                scan_target_coord,
                 source_document_binding: self.source_document_binding.as_ref(),
                 identifiers: &self.identifiers,
                 sbom_type_override: self.sbom_type_override,
@@ -1004,15 +841,9 @@ impl CycloneDxBuilder {
                 file_inventory_mode: self.file_inventory_mode.as_deref(),
                 file_inventory_source_shapes: self.file_inventory_source_shapes.as_deref(),
                 collisions_summary: self.collisions_summary.as_ref(),
-                go_transitive_coverage: self.go_transitive_coverage.as_ref(),
-                go_workspace_mode: self.go_workspace_mode.as_ref(),
-                go_transitive_fallback_count: self.go_transitive_fallback_count,
                 unresolved_declared_dep_count: self.unresolved_declared_dep_count,
                 document_facts: Some(&self.document_facts),
-                go_cache_warming: self.go_cache_warming.as_ref(),
-                go_toolchains_detected: self.go_toolchains_detected.as_deref(),
                 cross_ecosystem_edges_report: self.cross_ecosystem_edges_report.as_ref(),
-                helm_extraction_mode: self.helm_extraction_mode.as_ref(),
                 no_binary_scan_mode: self.no_binary_scan_mode,
                 image_source: self.image_source.as_ref(),
                 compiler_pipeline: self.compiler_pipeline.as_ref(),
@@ -1037,9 +868,6 @@ impl CycloneDxBuilder {
                 cataloger_failures: crate::scan_fs::catalog::failures::wire(&self.cataloger_failures).as_deref(),
                 catalogers_selected: self.catalogers_selected.as_deref(),
                 profile: self.config.bsi.then(|| crate::generate::bsi::Profile::BsiTr03183.as_str()),
-                cmake_fetch_coverage: self.cmake_fetch_coverage.as_deref(),
-                cmake_build_tree_coverage: self.cmake_build_tree_coverage.as_deref(),
-                cmake_find_coverage: self.cmake_find_coverage.as_deref(),
                 python_owned_binaries: self.python_owned_binaries.as_deref(),
                 closure_ecosystem_identity: self.closure_ecosystem_identity.as_deref(),
                 cpe_coverage: self.cpe_coverage.as_deref(),
@@ -1048,7 +876,6 @@ impl CycloneDxBuilder {
                 ghc_boot_libraries: self.ghc_boot_libraries.as_deref(),
                 compiler_advisory_identity: self.compiler_advisory_identity.as_deref(),
                 nix_closure_contents: self.nix_closure_contents.as_deref(),
-                go_mod_why: self.go_mod_why,
                 deps_dev_outcomes: deps_dev_outcomes.as_deref(),
                 vex_claims_omitted: vex_claims_omitted.as_deref(),
                 nix_eval_system: self.nix_eval_system.as_deref(),

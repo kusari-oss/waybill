@@ -1,0 +1,805 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/ExtMixed",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "ExtMixed",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[\"download-stamp\"],\"build-only\":false,\"builds\":[\"build:.\"],\"state\":\"taken\"}"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-externalproject"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/ExtMixed",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/MixedCase",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "MixedCase",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[\"cache-source-dir\",\"deps-src-dir\",\"fetchcontent-source-dir-entry\"],\"build-only\":false,\"builds\":[\"build:.\"],\"state\":\"taken\"}"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-fetchcontent-url"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/MixedCase",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/bdep",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "bdep",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "optional"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[],\"build-only\":false,\"state\":\"no-evidence\"}"
+        },
+        {
+          "name": "waybill:cmake-fetch-conditions",
+          "value": "[\"BACKEND STREQUAL B\"]"
+        },
+        {
+          "name": "waybill:optional-derivation",
+          "value": "cmake-conditional"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-fetchcontent-url"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/bdep",
+      "scope": "excluded",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/extgit",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "extgit",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[\"download-stamp\"],\"build-only\":false,\"builds\":[\"build:.\"],\"state\":\"taken\"}"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-externalproject"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/extgit",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/extproj",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "extproj",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[\"download-stamp\"],\"build-only\":false,\"builds\":[\"build:.\"],\"state\":\"taken\"}"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-externalproject"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/extproj",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/extra",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "extra",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:lifecycle-scope",
+          "value": "optional"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[],\"build-only\":false,\"state\":\"no-evidence\"}"
+        },
+        {
+          "name": "waybill:cmake-fetch-conditions",
+          "value": "[\"WITH_EXTRA\"]"
+        },
+        {
+          "name": "waybill:optional-derivation",
+          "value": "cmake-conditional"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-fetchcontent-url"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/extra",
+      "scope": "excluded",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/hdronly",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "hdronly",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[\"cache-source-dir\",\"compile-include\",\"deps-src-dir\",\"fetchcontent-source-dir-entry\"],\"build-only\":false,\"builds\":[\"build:.\"],\"state\":\"taken\"}"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-fetchcontent-git"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/hdronly",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/neverused",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "neverused",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[],\"build-only\":false,\"state\":\"no-evidence\"}"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-fetchcontent-url"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/neverused",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/urldep",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "urldep",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:cmake-build-settlement",
+          "value": "{\"basis\":[\"cache-source-dir\",\"compile-include\",\"deps-src-dir\",\"fetchcontent-source-dir-entry\"],\"build-only\":false,\"builds\":[\"build:.\"],\"state\":\"taken\"}"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-fetchcontent-url"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "URL or GIT_TAG uses a CMake variable with no literal set() in the same file"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/urldep",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-found",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "waybill-fixture-found",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-find-package"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "find_package() states a requirement; the version found at build time is not in source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-found",
+      "type": "library"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/ExtMixed",
+        "pkg:generic/MixedCase",
+        "pkg:generic/bdep",
+        "pkg:generic/extgit",
+        "pkg:generic/extproj",
+        "pkg:generic/extra",
+        "pkg:generic/hdronly",
+        "pkg:generic/neverused",
+        "pkg:generic/probe",
+        "pkg:generic/urldep",
+        "pkg:generic/waybill-fixture-found"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/ExtMixed",
+        "pkg:generic/MixedCase",
+        "pkg:generic/bdep",
+        "pkg:generic/extgit",
+        "pkg:generic/extproj",
+        "pkg:generic/extra",
+        "pkg:generic/hdronly",
+        "pkg:generic/neverused",
+        "pkg:generic/probe",
+        "pkg:generic/urldep",
+        "pkg:generic/waybill-fixture-found"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "pkg:generic/probe"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "pkg:generic/probe"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/ExtMixed"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/MixedCase"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/bdep"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/extgit"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/extproj"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/extra"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/hdronly"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/neverused"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/ExtMixed",
+        "pkg:generic/MixedCase",
+        "pkg:generic/bdep",
+        "pkg:generic/extgit",
+        "pkg:generic/extproj",
+        "pkg:generic/extra",
+        "pkg:generic/hdronly",
+        "pkg:generic/neverused",
+        "pkg:generic/urldep",
+        "pkg:generic/waybill-fixture-found"
+      ],
+      "ref": "pkg:generic/probe"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/urldep"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-found"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:generic/probe",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "probe",
+      "properties": [
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-project"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "not-declared"
+        }
+      ],
+      "purl": "pkg:generic/probe",
+      "type": "application",
+      "version": ""
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":11,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:cmake-fetch-coverage",
+        "value": "{\"components\":9,\"conditional\":2,\"emitted\":9,\"merged\":{\"existing-component\":0,\"first-declaration-wins\":0},\"read\":9,\"test\":0,\"unparseable-files\":0,\"unresolved\":{\"identity\":0}}"
+      },
+      {
+        "name": "waybill:cmake-build-tree-coverage",
+        "value": "{\"build-dirs\":1,\"build-only\":0,\"build-root-prefixes-skipped\":0,\"build-trees\":1,\"compile-edges\":2,\"compile-edges-dropped\":0,\"configured-values-applied\":1,\"conflicts\":0,\"declarations\":{\"incomplete\":0,\"no-evidence\":3,\"not-taken\":0,\"taken\":6},\"file-api-replies\":0,\"file-api-stale-replies\":0,\"include-dirs-unresolved\":0,\"signal-disagreements\":0,\"source-mismatch\":0,\"unreadable-files\":0}"
+      },
+      {
+        "name": "waybill:cmake-find-coverage",
+        "value": "{\"components\":1,\"conditional\":0,\"in-tree\":[],\"in-tree-declarations\":0,\"paired\":{\"fetch\":0,\"installed\":0,\"submodule\":0},\"read\":1,\"test\":0,\"tools\":0,\"unresolved\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "transitive-edges-unresolvable: generic"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>",
+    "tools": {
+      "components": [
+        {
+          "name": "waybill",
+          "publisher": "waybill contributors",
+          "type": "application",
+          "version": "<masked-tool-version>"
+        }
+      ]
+    }
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

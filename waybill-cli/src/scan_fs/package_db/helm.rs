@@ -480,6 +480,23 @@ pub(crate) static EXTRACTION_MODE: crate::scan_fs::catalog::facts::FactDecl<Helm
         to_json: None,
     };
 
+/// Spec 1723 (C123): how the chart's image references were extracted, as
+/// the document's `partial`/`full` completeness row. Present iff the Helm
+/// reader ran. It describes the scan's chart, so an archive member's is
+/// dropped and counted.
+pub(crate) const ANN_IMAGE_EXTRACTION_COMPLETENESS: &str = "waybill:image-extraction-completeness";
+
+pub(crate) static EXTRACTION_MODE_DOC: crate::scan_fs::catalog::facts::DocumentFact<HelmExtractionMode> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "helm-extraction-mode",
+        keys: &[ANN_IMAGE_EXTRACTION_COMPLETENESS],
+        rows: |mode| {
+            vec![crate::scan_fs::catalog::facts::Row::new(ANN_IMAGE_EXTRACTION_COMPLETENESS, serde_json::json!(mode.as_wire_str()))]
+        },
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 /// Spec 1697: this reader as a cataloger. The one way a scan runs it.
 pub(crate) struct HelmCataloger;
 
@@ -1162,6 +1179,19 @@ fn build_helm_entry(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C123's text, as the three emitters wrote it.
+    #[test]
+    fn s1723_extraction_mode_rows() {
+        for (mode, wire) in [(HelmExtractionMode::Unrendered, "partial"), (HelmExtractionMode::Rendered, "full")] {
+            let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+            facts.insert(&EXTRACTION_MODE_DOC, mode);
+            assert_eq!(
+                facts.rows(&EXTRACTION_MODE_DOC),
+                [crate::scan_fs::catalog::facts::Row::new(ANN_IMAGE_EXTRACTION_COMPLETENESS, serde_json::json!(wire))]
+            );
+        }
+    }
 
     // ── T007 US1 — chart-yaml + chart-lock unit tests ──
 
