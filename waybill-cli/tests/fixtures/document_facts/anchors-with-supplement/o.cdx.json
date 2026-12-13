@@ -1,0 +1,225 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:github/waybill-org/waybill-fixture-dep@b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": ".gitmodules"
+          }
+        ]
+      },
+      "name": "waybill-fixture-dep",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\".gitmodules\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:build-reference",
+          "value": "declared-only"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "git-submodule"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:github/waybill-org/waybill-fixture-dep@b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa",
+      "type": "library",
+      "version": "b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa"
+    },
+    {
+      "bom-ref": "pkg:github/waybill-fixture/vendored@v2.3.4",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "filename"
+              }
+            ]
+          }
+        ]
+      },
+      "name": "waybill-fixture-vendored",
+      "properties": [
+        {
+          "name": "waybill:sbom-tier",
+          "value": "declared"
+        },
+        {
+          "name": "waybill:source-tier",
+          "value": "declared"
+        }
+      ],
+      "purl": "pkg:github/waybill-fixture/vendored@v2.3.4",
+      "type": "library",
+      "version": "2.3.4"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:github/waybill-org/waybill-fixture-dep@b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa",
+        "pkg:github/waybill-fixture/vendored@v2.3.4"
+      ],
+      "dependencies": [
+        "pkg:github/waybill-org/waybill-fixture-dep@b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa",
+        "pkg:github/waybill-fixture/vendored@v2.3.4"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "app@0.0.0"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "app@0.0.0"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "pkg:github/waybill-fixture/vendored@v2.3.4",
+        "pkg:github/waybill-org/waybill-fixture-dep@b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa"
+      ],
+      "ref": "app@0.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:github/waybill-fixture/vendored@v2.3.4"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:github/waybill-org/waybill-fixture-dep@b1271fa1edc7a2106b0287d0fbfe15d8fe53d7aa"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "app@0.0.0",
+      "name": "app",
+      "purl": "pkg:generic/app@0.0.0",
+      "type": "application",
+      "version": "0.0.0"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":0}"
+      },
+      {
+        "name": "waybill:git-submodule-coverage",
+        "value": "{\"pinned\":1,\"skipped\":{\"git-refused\":0,\"git-unavailable\":0,\"no-gitlink\":0,\"no-repository-data\":0,\"no-url\":0,\"unsafe-path-or-url\":0}}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:supplement-cdx",
+        "value": "<home>/waybill-fixture-supplement.cdx.json@sha256:1defbb462f575562427d7748a02512e5b231a8dd3e9344b0dc68ab7929c0add0"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "complete"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>",
+    "tools": {
+      "components": [
+        {
+          "name": "waybill",
+          "publisher": "waybill contributors",
+          "type": "application",
+          "version": "<masked-tool-version>"
+        }
+      ]
+    }
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}
