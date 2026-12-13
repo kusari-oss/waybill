@@ -1,11 +1,12 @@
 //! Spec 1720 (#1483 item 5, part 3b-1): the scan command's passes before the
 //! closure join, as declared passes at `Place::Command`.
 //!
-//! The list ends at `FixedPoint::ClosureJoin`; the join itself stays inline
-//! in `execute` until spec 1721, between this list and part 3a's
-//! (`command_passes`). Each pass runs the step `execute` ran by name at the
-//! base commit (`9620aa56`), unchanged, with its log lines' text, payload,
-//! condition and target (`waybill::cli::scan_cmd`).
+//! The list ends at `FixedPoint::ClosureJoin`, where part 3a's
+//! (`command_passes`) starts. Spec 1721 (part 3b-2) appended the closure
+//! join's eight steps, which `execute` ran by name between the two lists
+//! until then. Each pass runs the step `execute` ran by name at its base
+//! commit (`9620aa56`, and `7aa8cc3` for the join), unchanged, with its log
+//! lines' text, payload, condition and target (`waybill::cli::scan_cmd`).
 //!
 //! - **Four passes are async** (clarification 1): the deps.dev and
 //!   ClearlyDefined enrichments, which await requests they spawn
@@ -18,10 +19,17 @@
 //! - **Two write thread-local guards** into the state (`supplement`,
 //!   `reader-root-anchors`); `execute` holds them until it returns (FR-006).
 //!
-//! None is `may_fail`, and none declares a cataloger input: the passes that
-//! read the closure read take it as a starting resource, as part 3a's do.
+//! - **Spec 1721: two more are async** (`closure-ecosystem-identity`,
+//!   `closure-contents`, deps.dev confirmation), and `closure-identity` is a
+//!   network pass that blocks (Hackage) rather than awaits.
+//!
+//! None is `may_fail`. One declares a cataloger input (spec 1721,
+//! clarification 2): `closure-compilers`, the closure read's first reader,
+//! where a deselected or lost closure is recorded (C255). The later readers
+//! take the read as a starting resource and declare nothing, as part 3a's
+//! do (spec 1718 clarification 1).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
 use anyhow::Context;
@@ -30,7 +38,8 @@ use waybill_common::resolution::{Relationship, ResolvedComponent};
 use super::command_passes::{ClosureConfig, RootConfig};
 use super::scan_cmd::{
     apply_tier_filter, attach_bindings_to_components, build_pkg_alias_map, image_auto_identifier,
-    log_unused_pkg_aliases, scan_created_timestamp, warn_if_root_heuristic_outranked, EnrichConfig, TierMode,
+    log_unused_pkg_aliases, merge_closure_components, run_closure_contents, run_closure_ecosystem_identity,
+    scan_created_timestamp, warn_if_root_heuristic_outranked, ClosureContentsSummary, EnrichConfig, TierMode,
 };
 use crate::enrich::clearly_defined_source::{enrich_components as cd_enrich_components, ClearlyDefinedSource};
 use crate::enrich::deps_dev_client::DepsDevClient;
@@ -39,6 +48,9 @@ use crate::generate::project_discovery::{ProjectDiscoveryDrop, ProjectDiscoveryM
 use crate::generate::root_selector::ScanTargetKind;
 use crate::scan_fs;
 use crate::scan_fs::catalog::failures::CatalogFailure;
+use crate::scan_fs::catalog::inputs::CatalogerStatus;
+use crate::scan_fs::catalog::CatalogerId;
+use crate::scan_fs::walk_registry::ReaderId;
 use crate::scan_fs::catalog::passes::{
     Anchor, FixedPoint, Pass, PassError, PassFuture, PassId, PassState, Place, Resource, Step,
 };
@@ -108,6 +120,13 @@ pub(crate) struct NixpkgsConfig {
     pub(crate) closure_disabled: bool,
 }
 
+/// `--no-hackage-lookup` (spec 1721). The lookup's timeout is the
+/// nixpkgs-haskell one, as before.
+#[derive(Default)]
+pub(crate) struct HackageConfig {
+    pub(crate) lookup_disabled: bool,
+}
+
 /// The scan command's state before the closure join. `execute` moves its
 /// values in, runs the list, and takes them back (data-model).
 pub(crate) struct PreJoinState {
@@ -143,6 +162,10 @@ pub(crate) struct PreJoinState {
     pub(crate) exclude_set: ExclusionSet,
     pub(crate) nix_closure: Option<Result<ClassifiedClosure, DegradationReason>>,
     pub(crate) closure_system: Option<String>,
+    pub(crate) hackage: HackageConfig,
+    /// What the dispatcher decided for the closure read (spec 1721), read
+    /// through `PassState::status` by the pass that declares it.
+    pub(crate) nix_closure_status: Option<CatalogerStatus>,
     // Written by the passes.
     pub(crate) enrichment_degraded: Option<String>,
     pub(crate) m776_skips: LinkMappingSkips,
@@ -162,12 +185,20 @@ pub(crate) struct PreJoinState {
         Option<scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers>,
     pub(crate) stack_applied: scan_fs::package_db::haskell::stack_compiler::StackApplied,
     pub(crate) nixpkgs_haskell_summary: Option<scan_fs::package_db::nix::haskell_packages::EnrichmentSummary>,
+    // Written by the closure join's passes (spec 1721).
+    pub(crate) appended_identities: HashSet<(String, String)>,
+    pub(crate) closure_package_set_available: bool,
+    pub(crate) closure_ecosystem_identity:
+        Option<scan_fs::package_db::nix::closure::ecosystem_identity::ConfirmationRecord>,
+    pub(crate) closure_contents: Option<ClosureContentsSummary>,
 }
 
 use Resource::{
-    AliasFlags, AnchorSeedCandidates, BindConfig as BindConfigRes, BindSource, ClosureCompilers as ClosureCompilersRes,
-    ClosureConfig as ClosureConfigRes, ClosureSystem, Components, ConcludeLicenses, Enrichment, EnrichmentOutcome,
-    Exclusions, ExtractedImage, Failures, GraphAdded, HaskellParseSummary, IdentifierInputs as IdentifierInputsRes,
+    AliasFlags, AnchorSeedCandidates, AppendedIdentities, BindConfig as BindConfigRes, BindSource,
+    ClosureCompilers as ClosureCompilersRes, ClosureConfig as ClosureConfigRes, ClosureContents,
+    ClosureEcosystemIdentity, ClosurePackageSetAvailable, ClosureSystem, Components, ConcludeLicenses, Enrichment,
+    EnrichmentOutcome, Exclusions, ExtractedImage, Failures, GraphAdded, HackageConfig as HackageConfigRes,
+    HaskellParseSummary, IdentifierInputs as IdentifierInputsRes,
     Identifiers, MetadataInputs as MetadataInputsRes, NixClosure, NixEvalConfig, NixEvalFlags as NixEvalFlagsRes,
     NixpkgsConfig as NixpkgsConfigRes, NixpkgsHaskellSummary, Offline, PkgAliasMap, ProjectDiscovery,
     ProjectDiscoveryConfig, ReaderAnchorGuard, Relationships, Root, RootAnchors, RootConfig as RootConfigRes,
@@ -204,12 +235,22 @@ impl PassState for PreJoinState {
         Exclusions,
         NixClosure,
         ClosureSystem,
+        HackageConfigRes,
     ];
     const ASYNC: bool = true;
+    /// Spec 1721: the closure read, declared at `pass:closure-compilers`.
+    const INPUTS: &'static [CatalogerId] = &[ReaderId::NIX_CLOSURE];
     /// No pass is `may_fail` (research R1, `measurements/steps.md`).
     type Saved = ();
     fn save(&self, _writes: &[Resource]) -> Self::Saved {}
     fn restore(&mut self, _saved: Self::Saved) {}
+    fn status(&self, producer: CatalogerId) -> Option<CatalogerStatus> {
+        if producer == ReaderId::NIX_CLOSURE {
+            self.nix_closure_status
+        } else {
+            None
+        }
+    }
 }
 
 struct Simple {
@@ -242,6 +283,37 @@ impl Pass<PreJoinState> for Simple {
     }
 }
 
+/// A pass that declares a cataloger input (spec 1721): a [`Simple`]'s
+/// declarations, plus the input.
+struct Reading {
+    pass: Simple,
+    inputs: &'static [CatalogerId],
+}
+
+impl Pass<PreJoinState> for Reading {
+    fn id(&self) -> PassId {
+        self.pass.id()
+    }
+    fn reads(&self) -> &'static [Resource] {
+        self.pass.reads
+    }
+    fn writes(&self) -> &'static [Resource] {
+        self.pass.writes
+    }
+    fn after(&self) -> &'static [Anchor] {
+        self.pass.after
+    }
+    fn before(&self) -> &'static [FixedPoint] {
+        self.pass.before
+    }
+    fn inputs(&self) -> &'static [CatalogerId] {
+        self.inputs
+    }
+    fn run(&self, state: &mut PreJoinState) -> Result<(), PassError> {
+        (self.pass.run)(state)
+    }
+}
+
 /// What a switch does to a network pass (FR-003a).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SwitchEffect {
@@ -262,14 +334,22 @@ pub(crate) struct Switch {
     pub(crate) effect: SwitchEffect,
 }
 
-/// A pass that awaits a service.
+/// How a network pass runs (spec 1721): awaiting a service, or blocking on
+/// one (the Hackage lookup, on its own thread).
+#[derive(Clone, Copy)]
+enum Runner {
+    Async(for<'a> fn(&'a mut PreJoinState) -> PassFuture<'a>),
+    Blocking(fn(&mut PreJoinState) -> Result<(), PassError>),
+}
+
+/// A pass that asks a service.
 struct Network {
     id: &'static str,
     reads: &'static [Resource],
     writes: &'static [Resource],
     #[cfg_attr(not(test), allow(dead_code))]
     switches: &'static [Switch],
-    run: for<'a> fn(&'a mut PreJoinState) -> PassFuture<'a>,
+    run: Runner,
 }
 
 impl Pass<PreJoinState> for Network {
@@ -283,15 +363,23 @@ impl Pass<PreJoinState> for Network {
         self.writes
     }
     fn is_async(&self) -> bool {
-        true
+        matches!(self.run, Runner::Async(_))
     }
-    /// Unreachable: `admit` refuses an async pass in a state that is not
-    /// async, and `run_passes_async` calls `run_async`.
-    fn run(&self, _state: &mut PreJoinState) -> Result<(), PassError> {
-        Err(PassError::fatal(format!("{} is async; it runs only through run_passes_async", self.id)))
+    /// For an async pass, unreachable: `admit` refuses an async pass in a
+    /// state that is not async, and `run_passes_async` calls `run_async`.
+    fn run(&self, state: &mut PreJoinState) -> Result<(), PassError> {
+        match self.run {
+            Runner::Blocking(run) => run(state),
+            Runner::Async(_) => {
+                Err(PassError::fatal(format!("{} is async; it runs only through run_passes_async", self.id)))
+            }
+        }
     }
     fn run_async<'a>(&'a self, state: &'a mut PreJoinState) -> PassFuture<'a> {
-        (self.run)(state)
+        match self.run {
+            Runner::Async(run) => run(state),
+            Runner::Blocking(run) => Box::pin(std::future::ready(run(state))),
+        }
     }
 }
 
@@ -362,7 +450,7 @@ static DEPS_DEV_LICENCES: Network = Network {
         Switch { flag: "--no-deps-dev-license", effect: SwitchEffect::Skips },
         ENRICH_SOURCES_SKIPS,
     ],
-    run: deps_dev_licences,
+    run: Runner::Async(deps_dev_licences),
 };
 
 fn deps_dev_licences(s: &mut PreJoinState) -> PassFuture<'_> {
@@ -400,7 +488,7 @@ static CLEARLY_DEFINED: Network = Network {
         Switch { flag: "--no-clearly-defined", effect: SwitchEffect::Skips },
         ENRICH_SOURCES_SKIPS,
     ],
-    run: clearly_defined,
+    run: Runner::Async(clearly_defined),
 };
 
 fn clearly_defined(s: &mut PreJoinState) -> PassFuture<'_> {
@@ -438,7 +526,7 @@ static DEPS_DEV_GRAPH: Network = Network {
         Switch { flag: "--no-deps-dev-graph", effect: SwitchEffect::Skips },
         ENRICH_SOURCES_SKIPS,
     ],
-    run: deps_dev_graph,
+    run: Runner::Async(deps_dev_graph),
 };
 
 fn deps_dev_graph(s: &mut PreJoinState) -> PassFuture<'_> {
@@ -503,7 +591,7 @@ static DEPS_DEV_LICENCES_POST_GRAPH: Network = Network {
         Switch { flag: "--no-deps-dev-license", effect: SwitchEffect::Skips },
         ENRICH_SOURCES_SKIPS,
     ],
-    run: deps_dev_licences_post_graph,
+    run: Runner::Async(deps_dev_licences_post_graph),
 };
 
 fn deps_dev_licences_post_graph(s: &mut PreJoinState) -> PassFuture<'_> {
@@ -976,40 +1064,50 @@ static NIX_EVAL_CONFIG: Simple = Simple {
 };
 
 /// Milestone 966 (#966): which GHC built what, read from the closure before
-/// the Haskell enrichment so it classifies with the exact compiler. Before
-/// the closure join, whose identity pass reads it (`before`).
-static CLOSURE_COMPILERS: Simple = Simple {
-    id: "pass:closure-compilers",
-    reads: &[NixClosure, ClosureSystem],
-    writes: &[ClosureCompilersRes],
-    after: &[],
-    before: &[FixedPoint::ClosureJoin],
-    run: |s| {
-        s.closure_compilers = match &s.nix_closure {
-            Some(Ok(c)) => {
-                let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
-                    c,
-                    s.closure_system.as_deref().unwrap_or_default(),
-                );
-                tracing::info!(
-                    target: "waybill::cli::scan_cmd",
-                    project = cc.project.as_ref().map(|g| g.label.as_str()).unwrap_or("none"),
-                    compilers = cc.seen.len(),
-                    system = %cc.system,
-                    "nix-closure: GHC compilers identified"
-                );
-                Some(cc)
-            }
-            _ => None,
-        };
-        Ok(())
+/// the Haskell enrichment so it classifies with the exact compiler, and
+/// before `pass:closure-identity`, which reads it (data).
+///
+/// Spec 1721 (clarification 2): the closure read's first reader, so the one
+/// pass that declares it. A deselected or lost read is recorded here by the
+/// rule every input follows (spec 1717); its value is then `None`, as it
+/// always was, and nothing below changes.
+static CLOSURE_COMPILERS: Reading = Reading {
+    inputs: &[ReaderId::NIX_CLOSURE],
+    pass: Simple {
+        id: "pass:closure-compilers",
+        reads: &[NixClosure, ClosureSystem],
+        writes: &[ClosureCompilersRes],
+        after: &[],
+        before: &[],
+        run: closure_compilers,
     },
 };
+
+fn closure_compilers(s: &mut PreJoinState) -> Result<(), PassError> {
+    s.closure_compilers = match &s.nix_closure {
+        Some(Ok(c)) => {
+            let cc = scan_fs::package_db::nix::haskell_packages::closure_compilers::ClosureCompilers::from_closure(
+                c,
+                s.closure_system.as_deref().unwrap_or_default(),
+            );
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                project = cc.project.as_ref().map(|g| g.label.as_str()).unwrap_or("none"),
+                compilers = cc.seen.len(),
+                system = %cc.system,
+                "nix-closure: GHC compilers identified"
+            );
+            Some(cc)
+        }
+        _ => None,
+    };
+    Ok(())
+}
 
 /// Spec 1678 (#1790): the Stack source of the project compiler, ahead of the
 /// nixpkgs pass so a Stack-versioned boot library is no longer enrichable
 /// there (FR-002). Not under a closure that resolved (FR-010). Before the
-/// closure join, which reads the components and edges it writes (`before`);
+/// closure join's passes, which read the components and edges it writes;
 /// the two never both act in one scan, since the join acts only on a
 /// resolved closure.
 static STACK_COMPILER: Simple = Simple {
@@ -1017,7 +1115,7 @@ static STACK_COMPILER: Simple = Simple {
     reads: &[Components, Relationships, NixClosure, Root, Exclusions, NixpkgsConfigRes, Offline],
     writes: &[Components, Relationships, StackApplied],
     after: &[],
-    before: &[FixedPoint::ClosureJoin],
+    before: &[],
     run: |s| {
         s.stack_applied = if matches!(s.nix_closure, Some(Ok(_))) {
             scan_fs::package_db::haskell::stack_compiler::StackApplied::default()
@@ -1052,13 +1150,14 @@ static STACK_COMPILER: Simple = Simple {
 /// Milestone 926 (#947): Haskell dependency versions through the nixpkgs
 /// revision pinned in `flake.lock`. Synchronous, but it blocks: HTTP, and
 /// `nix` under `--nix-eval`. It gates itself (SC-009). Before the closure
-/// join, which edits the components it versions (spec 1701; `before`).
+/// join, which edits the components it versions (spec 1701; the anchor on
+/// `pass:closure-merge`).
 static NIXPKGS_HASKELL: Simple = Simple {
     id: "pass:nixpkgs-haskell",
     reads: &[Components, Root, Exclusions, NixpkgsConfigRes, NixEvalConfig, ClosureCompilersRes, Offline],
     writes: &[Components, NixpkgsHaskellSummary],
     after: &[],
-    before: &[FixedPoint::ClosureJoin],
+    before: &[],
     run: |s| {
         use scan_fs::package_db::nix::haskell_packages as nhp;
         let source = nhp::fetch::HttpSource::new(s.nixpkgs.timeout_secs);
@@ -1090,13 +1189,14 @@ static NIXPKGS_HASKELL: Simple = Simple {
 /// assigned, applied to the edges. Endpoint renames first (a version
 /// changes a PURL, and edges key on PURLs); then the closure's edges, built
 /// from final identities; then the optional-mark report and the summary.
-/// Before the closure join, which reads the edges it writes (`before`).
+/// Before the closure join, which reads the edges it writes (the anchor on
+/// `pass:closure-merge`).
 static NIXPKGS_HASKELL_EDGES: Simple = Simple {
     id: "pass:nixpkgs-haskell-edges",
     reads: &[Components, Relationships, NixpkgsHaskellSummary],
     writes: &[Relationships],
     after: &[],
-    before: &[FixedPoint::ClosureJoin],
+    before: &[],
     run: nixpkgs_haskell_edges,
 };
 
@@ -1215,8 +1315,429 @@ fn nixpkgs_haskell_edges(state: &mut PreJoinState) -> Result<(), PassError> {
     Ok(())
 }
 
-/// The built-in list, in the base commit's order (research R1), ending
-/// where the closure join stands.
+// ---------------------------------------------------------------------
+// The closure join (spec 1721)
+// ---------------------------------------------------------------------
+
+/// Milestone 1035 (#1034, #1040) — insert the closure's contribution.
+///
+/// Deliberately after the nixpkgs-haskell enrichment rather than beside
+/// the closure query above. That enrichment assigns versions and rewrites
+/// dependency-edge endpoints, and running before it meant the closure's
+/// components were present, versionless-adjacent and name-matchable while
+/// it worked. Measured: 41 components that a flag-off scan emitted as
+/// `pkg:hackage/QuickCheck@2.15.0.1` came out of a flag-on scan as
+/// `pkg:generic/QuickCheck@2.15.0.1` -- enabling the closure *downgraded*
+/// precise PURLs to the generic fallback the closure uses because
+/// `pkg:nix` is not a purl-spec type. More information, emphatically not
+/// less, is the whole point of the tier.
+///
+/// Spec 1721: that order is the `after` anchor, on the last Haskell pass.
+/// It replaces spec 1720's four `before: [ClosureJoin]` anchors: listed
+/// before the Haskell passes, this pass is refused rather than admitted
+/// there (`measurements/order.md`).
+///
+/// #1446 — a degraded closure is a WARN, for every reason including
+/// `offline-requested`: `nix_closure` is `Some` only when the operator
+/// passed `--nix-closure`, and a scan that exits 0 without the closure they
+/// asked for must say so above INFO.
+static CLOSURE_MERGE: Simple = Simple {
+    id: "pass:closure-merge",
+    reads: &[NixClosure, Components, ScanTarget],
+    writes: &[Components, ScanTarget, AppendedIdentities],
+    after: &[Anchor::Pass(PassId::new("pass:nixpkgs-haskell-edges"))],
+    before: &[],
+    run: closure_merge,
+};
+
+fn closure_merge(s: &mut PreJoinState) -> Result<(), PassError> {
+    match &s.nix_closure {
+        Some(Err(reason)) => tracing::warn!(
+            target: "waybill::cli::scan_cmd",
+            reason = reason.wire(),
+            detail = %reason,
+            "nix-closure: degrading; --nix-closure was requested but no Nix closure \
+             components were added; the document contains only manifest-derived \
+             components.{}",
+            reason.explanation().map(|e| format!(" {e}")).unwrap_or_default()
+        ),
+        Some(Ok(classified)) => {
+            let added = scan_fs::package_db::nix::closure::emit::components(classified);
+            let (merged, appended, appended_identities) = merge_closure_components(&mut s.components, added);
+            // Milestone 1377 (#1398) — a resolved closure names the subject:
+            // the derivation the evaluated attribute built, which
+            // `emit::components` tagged. Set only here, so a degraded or
+            // unrequested closure leaves the scan exactly as it was.
+            // `--image` is unaffected: the closure tier never runs on one.
+            if s.scan_target_kind == ScanTargetKind::Path {
+                s.scan_target_kind = ScanTargetKind::NixClosure;
+            }
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                appended,
+                merged,
+                existing = s.components.len() - appended,
+                "nix-closure: supplementing the manifest-derived set"
+            );
+            s.appended_identities = appended_identities;
+        }
+        None => {}
+    }
+    Ok(())
+}
+
+/// Milestone 1275 (#1282) — give a closure-appended member the identity the
+/// pinned package set already holds for it.
+///
+/// HERE, after the merge, and that placement is measured rather than
+/// preferred. Milestone 1035 tried the obvious alternative -- moving the
+/// merge above `haskell_packages::enrich` so the existing pass would reach
+/// these components -- and measured 41 PURLs DOWNGRADED from
+/// `pkg:hackage/QuickCheck@2.15.0.1` to `pkg:generic/...`; see
+/// `pass:closure-merge`. And `is_enrichable` accepts only versionless
+/// components, while a closure member always carries the version nix
+/// recorded, so that pass would skip them whatever the order.
+///
+/// The package set comes from `enrich` when it ran, which costs nothing:
+/// re-parsing the 16 MB file measures 1,121 ms (T005). When `enrich`
+/// declined -- a repository whose only Haskell content arrives through the
+/// closure, which research R2 says is the scan #1282 is about -- the set is
+/// loaded from the per-revision cache WITHOUT a network fetch, so FR-010
+/// holds and a cold cache degrades through `PackageSetUnavailable` rather
+/// than reaching for the network (findings F3).
+///
+/// Milestone 1423 (#1423) — whether it had the pinned package set, which
+/// decides whether its declared edges can say which Haskell libraries are
+/// statically linked. (C216 is decided by `pass:role-scope`, spec 1719.)
+///
+/// Synchronous, but it blocks on Hackage (#1046), on its own thread; a
+/// network pass that is not async (spec 1721).
+static CLOSURE_IDENTITY: Network = Network {
+    id: "pass:closure-identity",
+    reads: &[
+        NixClosure,
+        Components,
+        Relationships,
+        Root,
+        ClosureCompilersRes,
+        NixpkgsHaskellSummary,
+        NixpkgsConfigRes,
+        HackageConfigRes,
+        Offline,
+    ],
+    writes: &[Components, Relationships, ClosurePackageSetAvailable],
+    switches: &[OFFLINE_STOPS_REQUESTS, Switch { flag: "--no-hackage-lookup", effect: SwitchEffect::StopsRequests }],
+    run: Runner::Blocking(closure_identity),
+};
+
+fn closure_identity(s: &mut PreJoinState) -> Result<(), PassError> {
+    let Some(Ok(classified)) = &s.nix_closure else {
+        return Ok(());
+    };
+    use scan_fs::package_db::nix::haskell_packages as nhp;
+    let loaded_set: Option<nhp::package_set::PackageSet> =
+        match s.nixpkgs_haskell_summary.as_ref().and_then(|summary| summary.package_set.clone()) {
+            Some(set) => Some(set),
+            None => match nhp::load_package_set(&s.root_path, true, &nhp::fetch::HttpSource::new(s.nixpkgs.timeout_secs)) {
+                nhp::PackageSetLoad::Loaded(l) => Some(l.packages),
+                nhp::PackageSetLoad::NoLockfile => None,
+                nhp::PackageSetLoad::Degraded(reason) => {
+                    tracing::info!(
+                        target: "waybill::cli::scan_cmd",
+                        reason = reason.as_str(),
+                        "nix-closure: identity pass degrading, package set unavailable"
+                    );
+                    None
+                }
+            },
+        };
+    // FR-012c's targets are GHC boot libraries, identified from the
+    // revision's own configuration rather than from a maintained list
+    // (m926). Cache-only, like the package set above.
+    //
+    // Milestone 966 (FR-006, T022) — with the project compiler in the
+    // boot-library table, the set is that release's libraries, the
+    // same set `enrich` classified with; computed from the table
+    // directly so a closure-only scan, where `enrich` declined, gets
+    // it too. Otherwise the union, as before.
+    let exact_boot = s.closure_compilers.as_ref().and_then(|cc| {
+        let g = cc.project_in_table()?;
+        nhp::boot_table::table().names(&g.version)
+    });
+    let boot = match exact_boot {
+        Some(b) => b,
+        None => match nhp::load_package_set(&s.root_path, true, &nhp::fetch::HttpSource::new(s.nixpkgs.timeout_secs)) {
+            nhp::PackageSetLoad::Loaded(l) => nhp::boot_set(
+                &nhp::fetch::HttpSource::new(s.nixpkgs.timeout_secs),
+                &l.location,
+                &l.pinned.revision,
+                &s.root_path,
+                true,
+            )
+            .map(|b| b.boot)
+            .unwrap_or_default(),
+            _ => Default::default(),
+        },
+    };
+    s.closure_package_set_available = loaded_set.is_some();
+    // #1046 — the Hackage publication check, gated like every other
+    // network source: refused under `--offline`, and by its own flag.
+    let hackage_http = nhp::hackage::HttpHackage::new(s.nixpkgs.timeout_secs);
+    let hackage = if s.offline {
+        nhp::closure_identity::HackageLookup::Offline
+    } else if s.hackage.lookup_disabled {
+        nhp::closure_identity::HackageLookup::OptedOut
+    } else {
+        nhp::closure_identity::HackageLookup::Source(&hackage_http)
+    };
+    let identity = nhp::closure_identity::reclassify(
+        &mut s.components,
+        &mut s.relationships,
+        classified,
+        loaded_set.as_ref(),
+        &boot,
+        s.closure_compilers.as_ref(),
+        &hackage,
+    );
+    tracing::info!(
+        target: "waybill::cli::scan_cmd",
+        confirmed = identity.confirmed(),
+        outcomes = %identity.to_document_value(),
+        "nix-closure: identity pass"
+    );
+    Ok(())
+}
+
+/// #1046 — one component per Haskell dependency the manifest declares and
+/// the closure built. HERE: after the identity pass, so the build-tier
+/// identity the twin folds into is final; before
+/// `qualify_backport_identities` and the edge build below, so both see the
+/// survivor and no edge is built against the removed twin. Not in
+/// `merge_closure_components`, which runs before the identity pass (m1035
+/// measured that reordering it downgrades PURLs).
+static CLOSURE_TWIN_MERGE: Simple = Simple {
+    id: "pass:closure-twin-merge",
+    reads: &[NixClosure, Components, Relationships, NixpkgsHaskellSummary],
+    writes: &[Components, Relationships, NixpkgsHaskellSummary],
+    after: &[],
+    before: &[],
+    run: |s| {
+        if let Some(Ok(classified)) = &s.nix_closure {
+            let twins = scan_fs::package_db::nix::haskell_packages::twin_merge::merge(
+                &mut s.components,
+                &mut s.relationships,
+                &classified.raw,
+            );
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                merged = twins.merged,
+                out_of_range = twins.out_of_range,
+                declined = ?twins.declined,
+                c172_removed = twins.c172_removed,
+                "nix-closure: design/build twins merged"
+            );
+            // Spec 1666 (R5): C174 counts the C172 annotations that remain.
+            if let Some(summary) = s.nixpkgs_haskell_summary.as_mut() {
+                twins.adjust_disagreements(&mut summary.disagreements);
+            }
+        }
+        Ok(())
+    },
+};
+
+/// The deps.dev switches of the join's two confirmation passes: each stops
+/// requests and leaves the pass running (spec 1721 R5). The source is
+/// passed only when `enrich_cfg.deps_dev && !offline`.
+const DEPS_DEV_CONFIRMATION: &[Switch] = &[
+    OFFLINE_STOPS_REQUESTS,
+    Switch { flag: "--no-deps-dev", effect: SwitchEffect::StopsRequests },
+    Switch { flag: "--no-deps-dev-license", effect: SwitchEffect::StopsRequests },
+    Switch { flag: "--enrich-sources", effect: SwitchEffect::StopsRequests },
+];
+
+/// Milestone 1366 (#1365) — an ecosystem identity for the closure's PyPI
+/// components.
+///
+/// HERE: after the m1275 identity pass, and strictly BEFORE the edge build
+/// below. The edge join reads `c.purl` from the live component slice at
+/// call time, so a correction made here flows into the edges for free;
+/// made after, it would orphan every component this pass fixes, because
+/// relationship endpoints are PURL strings.
+///
+/// `--no-deps-dev` means no deps.dev. The one corpus target that runs a
+/// closure passes it, so a corpus run never confirms anything and always
+/// records why — see the spec's R7.
+///
+/// C208, the document-scope record of what the pass did, is `None` when no
+/// closure was produced, which is what makes its presence alone say the
+/// pass was reached.
+static CLOSURE_ECOSYSTEM_IDENTITY: Network = Network {
+    id: "pass:closure-ecosystem-identity",
+    reads: &[NixClosure, Components, AppendedIdentities, Enrichment, Offline],
+    writes: &[Components, ClosureEcosystemIdentity],
+    switches: DEPS_DEV_CONFIRMATION,
+    run: Runner::Async(closure_ecosystem_identity),
+};
+
+fn closure_ecosystem_identity(s: &mut PreJoinState) -> PassFuture<'_> {
+    Box::pin(async move {
+        if let Some(Ok(classified)) = &s.nix_closure {
+            s.closure_ecosystem_identity = Some(
+                run_closure_ecosystem_identity(
+                    classified,
+                    &mut s.components,
+                    &s.appended_identities,
+                    (s.enrichment.cfg.deps_dev && !s.offline).then_some(&s.enrichment.deps_dev_source),
+                )
+                .await,
+            );
+        }
+        Ok(())
+    })
+}
+
+/// Milestone 1378 (#1396) — what is compiled into each member's output, for
+/// the outputs already present in the store.
+///
+/// HERE, between the identity pass and the edges, for the reason that pass
+/// is here: this one may promote a member's identifier (a binary names its
+/// own module; the registry confirms it), and the edge join below reads
+/// `c.purl` from the live slice.
+///
+/// C213, what it read, is `None` when no closure was produced, for the same
+/// reason C208 is: its presence says the pass ran.
+static CLOSURE_CONTENTS: Network = Network {
+    id: "pass:closure-contents",
+    reads: &[NixClosure, Components, Relationships, Enrichment, Offline],
+    writes: &[Components, Relationships, ClosureContents],
+    switches: DEPS_DEV_CONFIRMATION,
+    run: Runner::Async(closure_contents),
+};
+
+fn closure_contents(s: &mut PreJoinState) -> PassFuture<'_> {
+    Box::pin(async move {
+        if let Some(Ok(classified)) = &s.nix_closure {
+            let contents = run_closure_contents(
+                classified,
+                &mut s.components,
+                &scan_fs::package_db::nix::closure::contents::store_dir(),
+                (s.enrichment.cfg.deps_dev && !s.offline).then_some(&s.enrichment.deps_dev_source),
+            )
+            .await;
+            s.relationships.extend(contents.relationships);
+            s.closure_contents = Some(contents.summary);
+        }
+        Ok(())
+    })
+}
+
+/// Milestone 1280 (#1346) — the closure's dependency edges, in two passes:
+/// this one, then `pass:closure-graph-edges`.
+///
+/// HERE, after the identity pass, because the identity -> PURL join reads
+/// whatever PURL the document finally gave each component and that pass
+/// rewrites 104 of 381 of them. It is NOT because an earlier placement
+/// would dangle: `apply_renames` moves relationship endpoints alongside
+/// identities (#980/#981), which this milestone's research R1 got wrong and
+/// has retracted.
+///
+/// Before this, the tier emitted components and no dependency edges at
+/// all, so every closure component was an orphan by construction --
+/// measured, 352 of 406 on the pinned golden.
+///
+/// #1436 (FR-001, research R6) — restore the `nix_drv` qualifier on every
+/// CVE-resolving backport first. `emit::components` applied it, but the
+/// three identity passes above rebuild a PURL from its parts, and a member
+/// merged into another reader's component takes that component's PURL.
+/// Done here, the closure edges below are built from the qualified PURL;
+/// edges that already name the old one (the manifest's, the contents
+/// pass's) are moved with it.
+static CLOSURE_BACKPORT_IDENTITIES: Simple = Simple {
+    id: "pass:closure-backport-identities",
+    reads: &[Components, Relationships, NixClosure],
+    writes: &[Components, Relationships],
+    after: &[],
+    before: &[],
+    run: |s| {
+        if matches!(s.nix_closure, Some(Ok(_))) {
+            let qualified = scan_fs::package_db::nix::closure::emit::qualify_backport_identities(&mut s.components);
+            if !qualified.is_empty() {
+                let moved =
+                    scan_fs::package_db::nix::haskell_packages::apply_renames(&qualified, &mut s.relationships);
+                tracing::info!(
+                    target: "waybill::cli::scan_cmd",
+                    components = qualified.len(),
+                    rewritten_endpoints = moved,
+                    "nix-closure: build identity restored on backported components"
+                );
+            }
+            scan_fs::package_db::nix::closure::emit::log_backport_census(&s.components);
+        }
+        Ok(())
+    },
+};
+
+/// Milestone 1280 (#1346): the closure's dependency edges, built from the
+/// final PURLs (see `pass:closure-backport-identities`).
+static CLOSURE_GRAPH_EDGES: Simple = Simple {
+    id: "pass:closure-graph-edges",
+    reads: &[NixClosure, Components, Relationships],
+    writes: &[Relationships],
+    after: &[],
+    before: &[],
+    run: |s| {
+        if let Some(Ok(classified)) = &s.nix_closure {
+            let (edges, unanchored) =
+                scan_fs::package_db::nix::closure::graph::relationships(&classified.graph, &classified.raw, &s.components);
+            tracing::info!(
+                target: "waybill::cli::scan_cmd",
+                edges = edges.len(),
+                unanchored_root_edges = unanchored,
+                "nix-closure: contributing dependency edges"
+            );
+            if unanchored > 0 {
+                // The closure root resolved to no component, so its direct
+                // dependencies lost their anchor. Per-emitter anchoring onto
+                // `target_ref` is the proper fix and cannot be done from here
+                // -- see `closure::graph::relationships`.
+                tracing::warn!(
+                    target: "waybill::cli::scan_cmd",
+                    unanchored,
+                    "nix-closure: the closure root is not a component, so its \
+                     direct dependencies are not anchored to the subject"
+                );
+            }
+            s.relationships.extend(edges);
+        }
+        Ok(())
+    },
+};
+
+/// Milestone 127 FR-007, deferred from `pass:root-heuristic-warning` for a
+/// closure that could resolve: the kind is now final, NixClosure or not.
+/// It writes nothing.
+static CLOSURE_ROOT_HEURISTIC_WARNING: Simple = Simple {
+    id: "pass:closure-root-heuristic-warning",
+    reads: &[Components, ScanTarget, RootConfigRes, ClosureConfigRes, Offline],
+    writes: &[],
+    after: &[],
+    before: &[],
+    run: |s| {
+        if s.closure.nix_closure && !s.offline {
+            warn_if_root_heuristic_outranked(
+                &s.root_config,
+                &s.components,
+                s.scan_target_coord.as_ref(),
+                &s.target_name,
+                s.scan_target_kind,
+            );
+        }
+        Ok(())
+    },
+};
+
+/// The built-in list, in the base commit's order (research R1), then the
+/// closure join's (spec 1721), ending where part 3a's list starts.
 pub(crate) static PRE_JOIN_PASSES: &[Step<PreJoinState>] = &[
     Step::Pass(&MARK_UNCONTAINED),
     Step::Pass(&ROOT_HEURISTIC_WARNING),
@@ -1242,6 +1763,14 @@ pub(crate) static PRE_JOIN_PASSES: &[Step<PreJoinState>] = &[
     Step::Pass(&STACK_COMPILER),
     Step::Pass(&NIXPKGS_HASKELL),
     Step::Pass(&NIXPKGS_HASKELL_EDGES),
+    Step::Pass(&CLOSURE_MERGE),
+    Step::Pass(&CLOSURE_IDENTITY),
+    Step::Pass(&CLOSURE_TWIN_MERGE),
+    Step::Pass(&CLOSURE_ECOSYSTEM_IDENTITY),
+    Step::Pass(&CLOSURE_CONTENTS),
+    Step::Pass(&CLOSURE_BACKPORT_IDENTITIES),
+    Step::Pass(&CLOSURE_GRAPH_EDGES),
+    Step::Pass(&CLOSURE_ROOT_HEURISTIC_WARNING),
     Step::Point(FixedPoint::ClosureJoin),
 ];
 
@@ -1313,6 +1842,7 @@ mod tests {
             exclude_set: ExclusionSet::default(),
             nix_closure: None,
             closure_system: None,
+            hackage: HackageConfig::default(),
             enrichment_degraded: None,
             m776_skips: LinkMappingSkips::default(),
             graph_added: 0,
@@ -1330,6 +1860,11 @@ mod tests {
             closure_compilers: None,
             stack_applied: Default::default(),
             nixpkgs_haskell_summary: None,
+            appended_identities: HashSet::new(),
+            closure_package_set_available: false,
+            closure_ecosystem_identity: None,
+            closure_contents: None,
+            nix_closure_status: None,
         }
     }
 
@@ -1348,7 +1883,8 @@ mod tests {
         [&DEPS_DEV_LICENCES, &CLEARLY_DEFINED, &DEPS_DEV_GRAPH, &DEPS_DEV_LICENCES_POST_GRAPH];
 
     /// T010: the built-in list is admitted in exactly its order, research
-    /// R1's, ending where the closure join stands.
+    /// R1's, then (spec 1721) the closure join's, ending where part 3a's
+    /// list starts.
     #[test]
     fn s1720_the_list_is_admitted_in_its_order() {
         let order = admit(&list()).unwrap();
@@ -1379,27 +1915,74 @@ mod tests {
                 "pass:stack-compiler",
                 "pass:nixpkgs-haskell",
                 "pass:nixpkgs-haskell-edges",
+                "pass:closure-merge",
+                "pass:closure-identity",
+                "pass:closure-twin-merge",
+                "pass:closure-ecosystem-identity",
+                "pass:closure-contents",
+                "pass:closure-backport-identities",
+                "pass:closure-graph-edges",
+                "pass:closure-root-heuristic-warning",
                 "ClosureJoin",
             ]
         );
     }
 
-    /// T010: no pass may fail and continue (FR-010), and none declares a
-    /// cataloger input (FR-002); the state carries none.
+    /// T010: no pass may fail and continue (FR-010). Spec 1721 (T013,
+    /// clarification 2): one pass declares a cataloger input, the closure
+    /// read, at its first reader; the others read what it writes.
     #[test]
-    fn s1720_no_pass_may_fail_or_declares_an_input() {
-        assert!(PreJoinState::INPUTS.is_empty());
+    fn s1721_no_pass_may_fail_and_one_declares_the_closure() {
+        assert_eq!(PreJoinState::INPUTS, &[ReaderId::NIX_CLOSURE]);
+        let mut declaring = Vec::new();
         for step in PRE_JOIN_PASSES {
             if let Step::Pass(p) = step {
                 assert!(!p.may_fail(), "{} is may_fail", p.id().as_str());
-                assert!(p.inputs().is_empty(), "{} declares an input", p.id().as_str());
+                if !p.inputs().is_empty() {
+                    declaring.push((p.id().as_str(), p.inputs()));
+                }
+            }
+        }
+        assert_eq!(declaring, [("pass:closure-compilers", &[ReaderId::NIX_CLOSURE][..])]);
+    }
+
+    /// Spec 1721 (T013, US2): the closure read's status, as the dispatcher
+    /// decided it, recorded by the one rule (spec 1717) at the pass that
+    /// declares it. Every other status records nothing.
+    #[tokio::test]
+    async fn s1721_the_closure_reads_status_is_recorded_where_it_is_declared() {
+        use crate::scan_fs::catalog::inputs::CatalogerStatus::*;
+        use crate::scan_fs::catalog::Reason;
+        let order = admit(&list()).unwrap();
+        let cases: [(Option<CatalogerStatus>, Option<Reason>); 5] = [
+            (Some(Deselected), Some(Reason::InputDeselected)),
+            (Some(Lost), Some(Reason::InputUnavailable)),
+            (Some(Ran), None),
+            (Some(KeptOut), None),
+            (None, None),
+        ];
+        for (status, record) in cases {
+            let mut state = empty();
+            state.nix_closure_status = status;
+            let mut failures = Vec::new();
+            run_passes_async(&order, &mut state, &mut failures).await.unwrap();
+            let got: Vec<_> = failures.iter().map(|f| (f.cataloger, f.reason, f.input)).collect();
+            match record {
+                None => assert!(got.is_empty(), "{status:?}: {got:?}"),
+                Some(reason) => assert_eq!(
+                    got,
+                    [("pass:closure-compilers", reason, Some(ReaderId::NIX_CLOSURE.as_str()))],
+                    "{status:?}"
+                ),
             }
         }
     }
 
-    /// T010: the async passes are exactly the four network passes.
+    /// Spec 1721 (T007): the async passes are exactly the six network passes
+    /// that await: spec 1720's four and the join's two deps.dev passes.
+    /// `closure-identity`, a network pass too, blocks instead.
     #[test]
-    fn s1720_the_async_passes_are_the_four_network_passes() {
+    fn s1721_the_async_passes_are_the_six_that_await() {
         let asynchronous: Vec<&str> = PRE_JOIN_PASSES
             .iter()
             .filter_map(|s| match s {
@@ -1407,8 +1990,10 @@ mod tests {
                 _ => None,
             })
             .collect();
-        let network: Vec<&str> = NETWORK.iter().map(|n| n.id).collect();
-        assert_eq!(asynchronous, network);
+        let mut awaiting: Vec<&str> = NETWORK.iter().map(|n| n.id).collect();
+        awaiting.extend([CLOSURE_ECOSYSTEM_IDENTITY.id, CLOSURE_CONTENTS.id]);
+        assert_eq!(asynchronous, awaiting);
+        assert!(matches!(CLOSURE_IDENTITY.run, Runner::Blocking(_)));
     }
 
     /// T010 (research R8): C255 names a pass by id alone, so ids are unique
@@ -1446,12 +2031,16 @@ mod tests {
         }
     }
 
-    /// T010 (FR-003a): every switch a network pass declares is an option of
-    /// `waybill [--offline] sbom scan`, and only `--offline` stops requests
-    /// without skipping the pass.
+    /// T010 (FR-003a), table-driven since spec 1721 (T017, R5): every switch
+    /// a network pass declares is an option of `waybill [--offline] sbom
+    /// scan`, with that pass's own effect. Spec 1720's enrichments are
+    /// skipped by their source switches and stop requests under `--offline`;
+    /// the join's three keep running under every switch and only stop
+    /// asking.
     #[test]
-    fn s1720_each_switch_is_an_option_of_sbom_scan() {
+    fn s1721_each_switch_is_an_option_of_sbom_scan_with_its_effect() {
         use clap::CommandFactory;
+        use SwitchEffect::{Skips, StopsRequests};
         fn longs(cmd: &clap::Command, out: &mut std::collections::BTreeSet<String>) {
             out.extend(cmd.get_arguments().filter_map(|a| a.get_long()).map(|l| format!("--{l}")));
             for sub in cmd.get_subcommands() {
@@ -1463,14 +2052,36 @@ mod tests {
         let mut options = std::collections::BTreeSet::new();
         longs(&crate::Cli::command(), &mut options);
         assert!(options.contains("--path"), "control: `sbom scan`'s own options were read");
-        for n in NETWORK {
-            assert!(!n.switches.is_empty(), "{} declares no switch", n.id);
+        let enrichment = |flag: &str| if flag == "--offline" { StopsRequests } else { Skips };
+        let join = |_: &str| StopsRequests;
+        let deps_dev = ["--offline", "--no-deps-dev", "--no-deps-dev-license", "--enrich-sources"];
+        type Rule<'a> = &'a dyn Fn(&str) -> SwitchEffect;
+        let table: [(&Network, Rule<'_>, Option<&[&str]>); 7] = [
+            (&DEPS_DEV_LICENCES, &enrichment, None),
+            (&CLEARLY_DEFINED, &enrichment, None),
+            (&DEPS_DEV_GRAPH, &enrichment, None),
+            (&DEPS_DEV_LICENCES_POST_GRAPH, &enrichment, None),
+            (&CLOSURE_IDENTITY, &join, Some(&["--offline", "--no-hackage-lookup"])),
+            (&CLOSURE_ECOSYSTEM_IDENTITY, &join, Some(&deps_dev)),
+            (&CLOSURE_CONTENTS, &join, Some(&deps_dev)),
+        ];
+        let listed: Vec<&str> = PRE_JOIN_PASSES
+            .iter()
+            .filter_map(|s| match s {
+                Step::Pass(p) => Some(p.id().as_str()),
+                Step::Point(_) => None,
+            })
+            .collect();
+        for (n, rule, flags) in table {
+            assert!(listed.contains(&n.id), "{} is not in the list", n.id);
+            assert!(n.switches.iter().any(|s| s.flag == "--offline"), "{} does not declare --offline", n.id);
             for s in n.switches {
                 assert!(options.contains(s.flag), "{}: {} is not an option", n.id, s.flag);
-                let want = if s.flag == "--offline" { SwitchEffect::StopsRequests } else { SwitchEffect::Skips };
-                assert_eq!(s.effect, want, "{}: {}", n.id, s.flag);
+                assert_eq!(s.effect, rule(s.flag), "{}: {}", n.id, s.flag);
             }
-            assert!(n.switches.iter().any(|s| s.flag == "--offline"), "{} does not declare --offline", n.id);
+            if let Some(flags) = flags {
+                assert_eq!(n.switches.iter().map(|s| s.flag).collect::<Vec<_>>(), flags, "{}", n.id);
+            }
         }
     }
 
@@ -1520,25 +2131,66 @@ mod tests {
         }
     }
 
-    /// T010 (research R8): the last Haskell pass, listed after the closure
-    /// join's point, is admitted before it; without its `before` it stays
-    /// after. The three before it are held there by data flow as well.
+    /// Spec 1721 (T007, research R6 as measured): each join pass listed just
+    /// before its data predecessor. `admit` adds an edge only from an
+    /// earlier-listed writer, so such a list is refused only where the
+    /// predecessor is the sole writer of something the pass reads
+    /// (`Unprovided`), or where an anchor contradicts it (`Cycle`).
+    /// Otherwise it is admitted as listed: there the list is the data flow
+    /// (spec 1704), held by `s1720_the_list_is_admitted_in_its_order`.
     #[test]
-    fn s1720_the_last_haskell_pass_precedes_the_join() {
-        let at_end = |pass: &'static Simple| -> Vec<String> {
-            let mut steps: Vec<Step<PreJoinState>> =
-                PRE_JOIN_PASSES.iter().copied().filter(|s| label(s) != pass.id).collect();
-            steps.push(Step::Pass(pass));
-            ids(&admit(&steps).unwrap())
-        };
-        let order = at_end(&NIXPKGS_HASKELL_EDGES);
-        assert_eq!(order.last().map(String::as_str), Some("ClosureJoin"));
-        let loose: &'static Simple = Box::leak(Box::new(Simple {
-            before: &[],
-            ..Simple { id: NIXPKGS_HASKELL_EDGES.id, reads: NIXPKGS_HASKELL_EDGES.reads, writes: NIXPKGS_HASKELL_EDGES.writes, after: &[], before: &[], run: NIXPKGS_HASKELL_EDGES.run }
-        }));
-        let order = at_end(loose);
-        assert_eq!(order.last().map(String::as_str), Some(NIXPKGS_HASKELL_EDGES.id), "control: without `before` it stays after the point");
+    fn s1721_a_join_pass_listed_before_its_predecessor() {
+        #[derive(Debug, PartialEq)]
+        enum Outcome {
+            Unprovided(Resource),
+            Cycle,
+            AsListed,
+        }
+        fn listed_before(list: &[Step<PreJoinState>], pass: &str, predecessor: &str) -> Vec<Step<PreJoinState>> {
+            let moved = *list.iter().find(|s| label(s) == pass).unwrap();
+            let mut steps: Vec<Step<PreJoinState>> = list.iter().copied().filter(|s| label(s) != pass).collect();
+            let at = steps.iter().position(|s| label(s) == predecessor).unwrap();
+            steps.insert(at, moved);
+            steps
+        }
+        fn outcome(steps: &[Step<PreJoinState>], pass: &str) -> Outcome {
+            match admit(steps) {
+                Err(AdmissionError::Unprovided { pass: p, resource }) if p == pass => Outcome::Unprovided(resource),
+                Err(AdmissionError::Cycle(_)) => Outcome::Cycle,
+                Ok(order) => {
+                    assert_eq!(ids(&order), ids(steps), "{pass}: admitted, but not as listed");
+                    Outcome::AsListed
+                }
+                Err(e) => panic!("{pass}: {e}"),
+            }
+        }
+        use Outcome::{AsListed, Cycle, Unprovided};
+        let table = [
+            ("pass:closure-identity", "pass:closure-compilers", Unprovided(ClosureCompilersRes)),
+            ("pass:closure-identity", "pass:nixpkgs-haskell", Unprovided(NixpkgsHaskellSummary)),
+            // Milestone 1035's measured order, the one anchor in the join.
+            ("pass:closure-merge", "pass:nixpkgs-haskell-edges", Cycle),
+            ("pass:closure-identity", "pass:closure-merge", AsListed),
+            ("pass:closure-twin-merge", "pass:closure-identity", AsListed),
+            ("pass:closure-ecosystem-identity", "pass:closure-merge", Unprovided(AppendedIdentities)),
+            ("pass:closure-ecosystem-identity", "pass:closure-twin-merge", AsListed),
+            ("pass:closure-contents", "pass:closure-ecosystem-identity", AsListed),
+            ("pass:closure-backport-identities", "pass:closure-contents", AsListed),
+            ("pass:closure-graph-edges", "pass:closure-backport-identities", AsListed),
+            ("pass:closure-root-heuristic-warning", "pass:closure-merge", AsListed),
+        ];
+        for (pass, predecessor, want) in table {
+            assert_eq!(outcome(&listed_before(PRE_JOIN_PASSES, pass, predecessor), pass), want, "{pass} before {predecessor}");
+        }
+        // Control: without its anchor, the merge is admitted before the
+        // Haskell pass it must follow.
+        assert_eq!(CLOSURE_MERGE.after, &[Anchor::Pass(PassId::new("pass:nixpkgs-haskell-edges"))]);
+        let loose: Vec<Step<PreJoinState>> = PRE_JOIN_PASSES
+            .iter()
+            .map(|s| if label(s) == CLOSURE_MERGE.id { Step::Pass(without_after(&CLOSURE_MERGE)) } else { *s })
+            .collect();
+        let steps = listed_before(&loose, CLOSURE_MERGE.id, "pass:nixpkgs-haskell-edges");
+        assert_eq!(outcome(&steps, CLOSURE_MERGE.id), AsListed, "control: the anchor is what refuses it");
     }
 
     #[tokio::test]
@@ -1549,6 +2201,107 @@ mod tests {
         run_passes_async(&order, &mut state, &mut failures).await.unwrap();
         assert!(failures.is_empty());
         assert!(state.user_metadata.is_some(), "pass:user-metadata did not run");
+    }
+
+    // ---- Spec 1721 T016 (US3): the join's deps.dev passes ask as the base did ----
+
+    /// A fixture closure under `tests/fixtures`, classified as
+    /// `closure::resolve` classifies one.
+    fn classified(fixture: &str) -> ClassifiedClosure {
+        use crate::scan_fs::package_db::nix::closure::{classify::classify, derivation::RawClosure, emit, graph};
+        let json = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(fixture))
+            .unwrap();
+        let raw = RawClosure::parse(&json).unwrap();
+        let roles = classify(&raw);
+        let graph = graph::project(&raw, &emit::emitted_drv_keys(&raw, &roles));
+        ClassifiedClosure {
+            runtime: None,
+            attribute: "default".into(),
+            raw,
+            roles,
+            graph_admitted: Default::default(),
+            graph_admission: Default::default(),
+            read_outcome: Default::default(),
+            graph,
+            identifiers: Default::default(),
+            licenses: Default::default(),
+            degraded_licenses: None,
+            license_coverage: Default::default(),
+        }
+    }
+
+    /// The two passes that confirm identities with deps.dev ask it only when
+    /// it is enabled and the scan is online, as the base's
+    /// `(enrich_cfg.deps_dev && !offline).then_some(&deps_dev_source)` did.
+    /// Under either switch they still run and record (R5: the switches stop
+    /// requests, never the pass). Each case has its own mock, answering 404
+    /// to everything, and no disk cache. The closures are milestone 1366's
+    /// and 1378's fixtures; the contents pass reads a store holding the
+    /// fixture's Go program, its one askable member, through
+    /// `NIX_STORE_DIR` as a scan does. Positive control: the enabled online
+    /// case of each asks at least once.
+    #[test]
+    fn s1721_the_join_confirmation_passes_ask_only_when_enabled_and_online() {
+        use crate::scan_fs::binary::embedded::fixtures;
+        use wiremock::{matchers::any, Mock, MockServer, ResponseTemplate};
+        let store = tempfile::tempdir().unwrap();
+        let bin = store.path().join("h0-waybill-fixture-app-1.2.3/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let program = fixtures::go_binary(
+            "example.test/waybill-fixture-app",
+            "(devel)",
+            &[("example.test/waybill-fixture-goa", "v1.0.0")],
+        );
+        std::fs::write(bin.join("app"), program).unwrap();
+        let mut env = crate::testing::EnvGuard::acquire();
+        env.set("NIX_STORE_DIR", store.path());
+        let ran = |id: &str, s: &PreJoinState| match id {
+            "pass:closure-ecosystem-identity" => s.closure_ecosystem_identity.is_some(),
+            _ => s.closure_contents.is_some(),
+        };
+        // The base passed no source unless both held, which each pass
+        // records as `disabled`: an offline source would ask nothing either,
+        // and would not say so.
+        let given_no_source = |id: &str, s: &PreJoinState| match id {
+            "pass:closure-ecosystem-identity" => {
+                use crate::scan_fs::package_db::nix::closure::ecosystem_identity::UncheckedReason;
+                s.closure_ecosystem_identity.as_ref().and_then(|r| r.reason) == Some(UncheckedReason::Disabled)
+            }
+            _ => {
+                use crate::scan_fs::package_db::nix::closure::contents::ANN_BINARY_IDENTITY;
+                let app = s.components.iter().find(|c| c.name == "waybill-fixture-app").unwrap();
+                let identity: serde_json::Value =
+                    serde_json::from_str(app.extra_annotations[ANN_BINARY_IDENTITY].as_str().unwrap()).unwrap();
+                identity["reason"] == "disabled"
+            }
+        };
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        runtime.block_on(async {
+            for (pass, fixture) in [
+                (&CLOSURE_ECOSYSTEM_IDENTITY, "nix_closure_ecosystem/closure.json"),
+                (&CLOSURE_CONTENTS, "nix_closure_contents/app.json"),
+            ] {
+                for (deps_dev, offline, asks) in [(true, false, true), (true, true, false), (false, false, false)] {
+                    let server = MockServer::start().await;
+                    Mock::given(any()).respond_with(ResponseTemplate::new(404)).mount(&server).await;
+                    let client = DepsDevClient::new(std::time::Duration::from_secs(5))
+                        .with_base_url(format!("{}/v3", server.uri()));
+                    let mut s = empty();
+                    s.offline = offline;
+                    s.enrichment.cfg.deps_dev = deps_dev;
+                    s.enrichment.deps_dev_source =
+                        DepsDevSource::new(client, offline).with_batch(true).with_disk_cache(false, None);
+                    s.nix_closure = Some(Ok(classified(fixture)));
+                    closure_merge(&mut s).unwrap();
+                    pass.run_async(&mut s).await.unwrap();
+                    let requests = server.received_requests().await.unwrap_or_default().len();
+                    let case = format!("{} deps.dev {deps_dev}, offline {offline}: {requests} requests", pass.id);
+                    assert_eq!(requests > 0, asks, "{case}");
+                    assert!(ran(pass.id, &s), "{case}: the pass did not run");
+                    assert_eq!(given_no_source(pass.id, &s), !asks, "{case}");
+                }
+            }
+        });
     }
 
     // ---- T015 (US2): the fatal passes end the scan as the base did ----

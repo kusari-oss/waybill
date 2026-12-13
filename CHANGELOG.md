@@ -34,6 +34,19 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **Async passes:** the four enrichments await requests they spawn, so a pass may now be async. Only a place that declares it may hold one, and its list runs through `run_passes_async`, awaited in the scan's own future. Each enrichment declares the switches that change what it does. `--offline` stops its requests (deps.dev still serves its disk cache). `--no-deps-dev`, `--no-deps-dev-license`, `--no-deps-dev-graph`, `--clearly-defined` and `--enrich-sources` keep their meaning, and ClearlyDefined stays off by default.
   - **A fatal pass error can carry its cause.** Eight places where a bad operator input ends the scan are now passes. They end it with the error they returned before, so the four with a `Caused by:` chain keep it: `--bind-to-source`, `--metadata-file`, and the supplement's load and merge. Each still fails after the enrichment requests, as before. Compared release binary to release binary, the messages, chains, exit statuses and the files written are unchanged.
   - **Documents:** byte-identical on every committed baseline and the corpus goldens, with no C255 change. Log lines keep their text, payload, condition and target.
+- **The Nix closure join runs through the pass interface, and nothing in a scan calls a cross-reader step by name (#1483 item 5, part 3b-2; spec 1721).**
+  - **The passes:** the join's eight steps follow spec 1720's passes in the same list, in their old order:
+    - the closure's emission and merge;
+    - the identity pass (Hackage);
+    - the design/build twin merge;
+    - the ecosystem identity and store contents passes (deps.dev confirmation);
+    - the backport identities and the closure's dependency edges;
+    - the root-heuristic warning that a closure scan defers until the closure resolves.
+
+    Milestone 1035's measured order (the merge after the Haskell enrichment, which otherwise downgrades `pkg:hackage` PURLs) is now an anchor, so a list in the other order is refused.
+  - **Network switches:** the Hackage lookup still stops under `--offline` and `--no-hackage-lookup`. deps.dev confirmation still stops under `--offline`, `--no-deps-dev`, `--no-deps-dev-license` and `--enrich-sources`. In each case the pass still runs and records why it asked nothing.
+  - **A deselected closure read is recorded where it is used.** With `--nix-closure --catalogers=-nix_closure`, C255 gains `{"cataloger":"pass:closure-compilers","input":"nix_closure","reason":"input-deselected"}` after the read's own `deselected` entry. C105 does not change, since a choice is not a loss.
+  - **Documents:** otherwise byte-identical on every committed baseline and the corpus goldens. The `nix` call log is unchanged, and Hackage is asked the same requests.
 
 ## [0.21.0] - 2026-12-10
 

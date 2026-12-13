@@ -1,0 +1,151 @@
+subset: kind(bin) | binary(/^(boot_library_edges|bootstrap_boot_scope|bootstrap_only_reach|cataloger_errors|cataloger_reachability|cataloger_selection|cdx_compositions|cdx_regression|closure_binary_contents|closure_boot_namesake|closure_component_cpes|closure_declared_cpe|closure_dep_fields|closure_ecosystem_identity|closure_edges|closure_hackage_alias|closure_haskell_overlay|closure_licenses|closure_members|closure_overlapping_edges|closure_resolved_tier|closure_role_scope|closure_runtime_scope|closure_secondary_cpe|closure_structured_attrs|closure_subject|closure_tier_filter|closure_timeout|closure_vex_subject|command_passes|compiler_advisory_identity|haskell_compiler_without_closure|library_identity|nix_allow_ifd|nix_closure_backport_vex|nix_closure_boot_versions|nix_closure_cataloger|nix_closure_hackage_identity|nix_config_closure|nix_degradation_detail|nix_haskell_overlay_pins|nix_ifd_reason|nixpkgs_declarations|offline_mode_audit_ecosystem_108|openvex_sidecar_path|operator_cpe|pants_coursier_jvm_reader|pants_namespace_split|pants_resolve_anchoring_m868|pants_resolve_ownership|post_move_reader_fixes|pre_join_passes|public_corpus|root_selection_integration|sbom_edit_filter|scan_determinism|spdx3_regression|spdx_regression|stack_snapshot_identity|version_string_anchored|whole_boot_set)$/)
+(d1) the closure input not declared: killed; Summary [  60.979s] 7047 tests run: 7044 passed, 3 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_no_pass_may_fail_and_one_declares_the_closure
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_closure_reads_status_is_recorded_where_it_is_declared
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+(s1) execute does not carry the status into the state: killed; Summary [  58.914s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+(s2) the scan does not take the status from the scan-wide outputs: killed; Summary [  60.032s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+(s3) finalize_unwalked does not set a deselected cataloger's status: killed; Summary [  60.807s] 7047 tests run: 7045 passed, 2 failed, 44 skipped
+      waybill::bin/waybill scan_fs::catalog::dispatch::tests::s1721::s1721_a_deselected_unwalked_cataloger_has_a_status
+      waybill::pre_join_passes s1720_closure_deselected_and_nix_eval
+(r1) closure-identity reported async: killed; Summary [  57.247s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_async_passes_are_the_six_that_await
+(r2) closure-contents reported not async: killed; Summary [  57.948s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_async_passes_are_the_six_that_await
+(o1) closure-twin-merge listed before closure-identity: killed; Summary [  60.820s] 7047 tests run: 7044 passed, 3 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_list_is_admitted_in_its_order
+      waybill::cataloger_reachability the_nix_passes_and_joins_keep_their_order
+      waybill::pre_join_passes s1721_the_closure_join_with_hackage_asked_and_opted_out
+(o2) closure-merge listed before nixpkgs-haskell: killed; Summary [  33.980s] 7047 tests run: 6352 passed, 695 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_an_empty_state_runs_the_whole_list
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_each_anchor_holds
+      waybill::bin/waybill cli::pre_join_passes::tests::s1720_the_list_is_admitted_in_its_order
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_a_join_pass_listed_before_its_predecessor
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_closure_reads_status_is_recorded_where_it_is_declared
+      waybill::boot_library_edges a_present_store_output_changes_nothing
+      waybill::boot_library_edges added_libraries_have_their_peers_shape
+      waybill::boot_library_edges added_purls_match_the_measurement
+      waybill::boot_library_edges an_edge_reaches_the_version_its_release_ships
+      waybill::boot_library_edges base_depends_on_ghc_prim_in_every_format
+      waybill::boot_library_edges boot_library_edges_are_complete
+      waybill::boot_library_edges edges_into_excluded_members_are_build_dependencies_in_spdx23
+      waybill::boot_library_edges every_boot_library_carries_c245
+      waybill::boot_library_edges m1720_unread_contents_are_a_completeness_reason
+      waybill::boot_library_edges no_added_boot_library_is_an_orphan
+(a1) closure-merge's anchor removed: killed; Summary [  58.160s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_a_join_pass_listed_before_its_predecessor
+(c1) closure-ecosystem-identity asks offline: killed; Summary [  58.131s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_join_confirmation_passes_ask_only_when_enabled_and_online
+(c2) closure-contents asks offline: killed; Summary [  56.437s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_join_confirmation_passes_ask_only_when_enabled_and_online
+(h1) --no-hackage-lookup ignored: killed; Summary [  56.739s] 7047 tests run: 7045 passed, 2 failed, 44 skipped
+      waybill::closure_haskell_overlay m1046_us2_the_opt_out_asks_nothing
+      waybill::pre_join_passes s1721_the_closure_join_with_hackage_asked_and_opted_out
+(t1) execute does not take the scan-target kind back: killed; Summary [  55.935s] 7047 tests run: 7037 passed, 10 failed, 44 skipped
+      waybill::closure_binary_contents m1720_a_fully_read_closure_names_neither_gap
+      waybill::closure_declared_cpe the_subject_carries_its_declared_cpe
+      waybill::closure_edges m1280_t056_the_native_completeness_carriers_agree
+      waybill::closure_runtime_scope us4_drop_scope_excluded_yields_valid_runtime_document
+      waybill::closure_subject a_nixos_configurations_subject_is_its_toplevel
+      waybill::closure_subject an_evaluated_package_that_is_also_the_main_module_is_one_subject
+      waybill::closure_subject the_evaluated_package_is_the_subject_in_every_format
+      waybill::closure_vex_subject a_main_module_beside_the_evaluated_package_does_not_change_the_claim
+      waybill::closure_vex_subject a_wrapper_flake_gets_its_backport_claim
+      waybill::nix_closure_backport_vex a_declaration_withholds_the_fixed_claim
+(n-closure-merge) closure-merge made a no-op: killed; Summary [  48.110s] 7047 tests run: 6776 passed, 271 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_join_confirmation_passes_ask_only_when_enabled_and_online
+      waybill::boot_library_edges boot_library_edges_are_complete
+      waybill::boot_library_edges m1720_unread_contents_are_a_completeness_reason
+      waybill::bootstrap_only_reach m1672_a_build_only_the_bootstrap_compiler_built_is_not_statically_linked
+      waybill::closure_binary_contents m1720_a_fully_read_closure_names_neither_gap
+      waybill::closure_binary_contents us1_a_build_tools_modules_are_not_presented_as_shipped
+      waybill::closure_binary_contents us1_modules_compiled_into_present_outputs_are_the_members_dependencies
+      waybill::closure_binary_contents us2_a_member_with_only_some_outputs_present_is_partial
+      waybill::closure_binary_contents us2_an_empty_store_recovers_nothing_succeeds_and_says_so
+      waybill::closure_binary_contents us2_strict_fails_on_an_unread_root_and_writes_nothing
+      waybill::closure_binary_contents us2_strict_passes_on_a_root_that_was_read_and_embeds_nothing
+      waybill::closure_binary_contents us2_strict_passes_when_the_root_was_read
+      waybill::closure_binary_contents us2_the_read_record_explains_the_difference_between_two_machines
+      waybill::closure_binary_contents us3_an_unconfirmed_identity_is_recorded_and_not_promoted
+      waybill::closure_binary_contents us4_go_and_rust_contents_are_both_flat_top_level_dependencies
+(n-closure-identity) closure-identity made a no-op: killed; Summary [  59.759s] 7047 tests run: 6999 passed, 48 failed, 44 skipped
+      waybill::closure_boot_namesake a_boot_target_binds_to_the_compiler_supplied_library_not_a_nameless_namesake
+      waybill::closure_boot_namesake a_nameless_member_never_merges_into_the_manifest_component_of_its_name
+      waybill::closure_hackage_alias an_alias_beside_a_default_at_another_version_is_used
+      waybill::closure_hackage_alias an_alias_never_relaxes_the_version_or_ghc_rule
+      waybill::closure_hackage_alias an_alias_only_exact_pair_is_a_hackage_package
+      waybill::closure_hackage_alias the_default_attribute_wins_when_it_holds_the_version
+      waybill::closure_haskell_overlay m1046_us2_a_published_overlay_version_is_a_hackage_package
+      waybill::closure_haskell_overlay m1046_us2_an_unpublished_version_stays_generic
+      waybill::closure_haskell_overlay m1046_us2_an_unreachable_hackage_stays_generic
+      waybill::closure_haskell_overlay m1046_us2_only_ghc_built_members_the_set_carries_are_asked_about
+      waybill::closure_haskell_overlay m1046_us2_the_opt_out_asks_nothing
+      waybill::closure_haskell_overlay s1675_a_built_member_is_confirmed_against_an_overlay_pin
+      waybill::closure_runtime_scope a_mixed_static_link_source_is_reported_per_root
+      waybill::closure_runtime_scope us1_linux_static_build_seed_uses_declared_edges
+      waybill::closure_runtime_scope us1_static_haskell_library_with_c_namesake_is_runtime
+(n-closure-twin-merge) closure-twin-merge made a no-op: killed; Summary [  59.623s] 7047 tests run: 7039 passed, 8 failed, 44 skipped
+      waybill::closure_haskell_overlay m1046_us1_a_declared_and_built_dependency_is_one_component
+      waybill::closure_haskell_overlay m1046_us2_a_published_overlay_version_is_a_hackage_package
+      waybill::closure_haskell_overlay m1046_us2_an_unpublished_version_stays_generic
+      waybill::closure_haskell_overlay m1046_us2_an_unreachable_hackage_stays_generic
+      waybill::closure_haskell_overlay m1046_us2_the_opt_out_asks_nothing
+      waybill::closure_haskell_overlay m1046_us3_a_git_checkout_and_its_package_carry_a_vcs_reference
+      waybill::closure_haskell_overlay m1046_us4_an_out_of_range_build_records_c221_in_every_format
+      waybill::pre_join_passes s1721_the_closure_join_with_hackage_asked_and_opted_out
+(n-closure-ecosystem-identity) closure-ecosystem-identity made a no-op: killed; Summary [  57.652s] 7047 tests run: 7031 passed, 16 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_join_confirmation_passes_ask_only_when_enabled_and_online
+      waybill::closure_ecosystem_identity m1366_a_closure_with_no_candidates_differs_from_a_pass_that_did_not_run
+      waybill::closure_ecosystem_identity m1366_the_emitted_counts_are_consistent
+      waybill::closure_ecosystem_identity m1366_the_record_is_identical_in_all_three_formats
+      waybill::closure_ecosystem_identity m1442_a_closure_scan_carrying_c207_is_schema_valid_cyclonedx
+      waybill::closure_ecosystem_identity m1442_c207_is_still_carried_on_each_confirmed_component
+      waybill::closure_ecosystem_identity m1442_parity_check_reports_c207_present_in_every_format
+      waybill::command_passes closure_scans_with_and_without_the_security_declarations
+      waybill::compiler_advisory_identity component_identities_unchanged
+      waybill::nix_closure_cataloger tree_closure_ifd_allowed
+      waybill::nix_closure_cataloger tree_closure_only
+      waybill::nix_closure_cataloger tree_eval_and_closure
+      waybill::nix_closure_cataloger tree_flake_in_tar
+      waybill::nix_closure_cataloger tree_no_flake
+      waybill::nix_closure_cataloger tree_no_package_db_closure
+(n-closure-contents) closure-contents made a no-op: killed; Summary [  52.613s] 7047 tests run: 7017 passed, 30 failed, 44 skipped
+      waybill::bin/waybill cli::pre_join_passes::tests::s1721_the_join_confirmation_passes_ask_only_when_enabled_and_online
+      waybill::boot_library_edges boot_library_edges_are_complete
+      waybill::boot_library_edges m1720_unread_contents_are_a_completeness_reason
+      waybill::closure_binary_contents m1720_a_fully_read_closure_names_neither_gap
+      waybill::closure_binary_contents us1_a_build_tools_modules_are_not_presented_as_shipped
+      waybill::closure_binary_contents us1_modules_compiled_into_present_outputs_are_the_members_dependencies
+      waybill::closure_binary_contents us2_a_member_with_only_some_outputs_present_is_partial
+      waybill::closure_binary_contents us2_an_empty_store_recovers_nothing_succeeds_and_says_so
+      waybill::closure_binary_contents us2_strict_fails_on_an_unread_root_and_writes_nothing
+      waybill::closure_binary_contents us2_strict_passes_on_a_root_that_was_read_and_embeds_nothing
+      waybill::closure_binary_contents us2_strict_passes_when_the_root_was_read
+      waybill::closure_binary_contents us2_the_read_record_explains_the_difference_between_two_machines
+      waybill::closure_binary_contents us2_the_read_record_is_the_same_in_all_three_formats
+      waybill::closure_binary_contents us3_an_unconfirmed_identity_is_recorded_and_not_promoted
+      waybill::closure_binary_contents us4_go_and_rust_contents_are_both_flat_top_level_dependencies
+(n-closure-backport-identities) closure-backport-identities made a no-op: killed; Summary [  58.251s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::nix_closure_backport_vex a_patched_member_merged_into_a_manifest_component_is_qualified
+(n-closure-graph-edges) closure-graph-edges made a no-op: killed; Summary [  58.814s] 7047 tests run: 7027 passed, 20 failed, 44 skipped
+      waybill::closure_binary_contents m1720_a_fully_read_closure_names_neither_gap
+      waybill::closure_edges i1445_c184_counts_are_what_the_document_holds
+      waybill::closure_edges m1280_t017_the_closure_contributes_edges_that_reach_its_components
+      waybill::closure_edges m1280_t018_a_member_behind_a_fetch_is_reachable
+      waybill::closure_edges m1280_t020_variant_merged_components_emit_one_edge
+      waybill::closure_edges m1280_t038_both_endpoints_of_a_closure_edge_carry_their_role
+      waybill::closure_edges m1280_t056_the_native_completeness_carriers_agree
+      waybill::closure_members m1282_us3_a_source_behind_scaffolding_is_the_endpoint
+      waybill::closure_members s1492_a_listed_local_patch_is_an_edge_target_in_every_format
+      waybill::closure_members s1492_the_graph_gains_only_the_listed_bare_patch
+      waybill::closure_overlapping_edges the_closure_contributes_the_same_pairs_the_cargo_reader_does
+      waybill::command_passes closure_scans_with_and_without_the_security_declarations
+      waybill::compiler_advisory_identity component_identities_unchanged
+      waybill::nix_closure_cataloger tree_closure_ifd_allowed
+      waybill::nix_closure_cataloger tree_closure_only
+(n-closure-root-heuristic-warning) closure-root-heuristic-warning made a no-op: killed; Summary [  57.614s] 7047 tests run: 7046 passed, 1 failed, 44 skipped
+      waybill::pre_join_passes s1721_the_deferred_root_warning_fires_once
+restored tree: Summary [  56.218s] 7047 tests run: 7047 passed, 44 skipped (failed 0)
+21 of 21 mutations killed

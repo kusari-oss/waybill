@@ -1,0 +1,3 @@
+GET /package/waybill-fixture-overlaid-2.1.0.0/waybill-fixture-overlaid.cabal
+GET /package/waybill-fixture-variants-3.1/waybill-fixture-variants.cabal
+GET /package/waybill-fixture-variants-3.2/waybill-fixture-variants.cabal

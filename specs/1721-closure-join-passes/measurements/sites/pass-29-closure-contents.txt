@@ -1,0 +1,4 @@
+waybill-cli/tests/closure_binary_contents.rs
+waybill-cli/tests/closure_resolved_tier.rs
+waybill-cli/tests/corpus_harness_195/invariants/checks/closure_resolved_tier.rs
+waybill-cli/tests/corpus_harness_self_tests/invariants/checks/closure_resolved_tier/tests.rs
