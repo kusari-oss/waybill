@@ -33,5 +33,7 @@
 
 - **Code names:** as in specs 1689–1954, the spec names the structures it changes: the annotation map, the internal-key filter, the catalog. Its users are maintainers and plugin authors, and its requirements are only testable in those terms.
 - **Decisions already made** (the design chat, 2026-12-13): A–C, and refusing unknown `waybill:` keys.
-- **Left for clarify, with no marker:** how readers stay on the list (a source scan, or typed key constants).
+- **Clarified 2026-12-13:**
+  - the audit is a source scan plus a check over every committed document, with no typed key constants;
+  - internal keys are refused at deserialisation, so only catalogued component keys pass.
 - **Correction to the input, from measurement:** the 91 uncatalogued keys include document-level keys the emitters build themselves, not only component keys.

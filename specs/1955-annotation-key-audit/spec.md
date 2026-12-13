@@ -29,6 +29,13 @@ A component carries an open map of annotations. Waybill's own keys in it are nam
 - **C:** a plugin may not write `waybill:` keys.
 - **Where they are implemented:** A, B and C are built with the plugin boundary (#453, #1836), not here. This spec does the audit, and refuses unknown `waybill:` keys at deserialisation (decided).
 
+## Clarifications
+
+### Session 2026-12-13
+
+- Q: How is it enforced that every `waybill:` key the code writes is on the list? → A: Both checks. A source scan: every `waybill:` key literal in production code is catalogued or on the internal list. And a check over every committed document: each `waybill:` key it carries is catalogued, which catches keys the scan misses (built through a constant defined elsewhere, or with `format!`). No typed key constants.
+- Q: Should the internal keys (markers passes read and emission withholds, such as `waybill:is-workspace-root`) pass deserialisation? → A: No. Only catalogued component keys pass. An internal key in a serialised component is refused, naming it: internal keys are process state and must not cross a boundary, where one could steer root selection. How waybill's own per-cataloger document (#1485) carries internal state is designed with that document.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The catalog describes every key waybill emits (Priority: P1)
@@ -52,7 +59,7 @@ A consumer or plugin author reading the catalog finds a row for every `waybill:`
 
 ### User Story 2 - An unknown `waybill:` key is refused at the boundary (Priority: P1)
 
-A component that enters waybill through its serialised form is refused when its annotation map holds a `waybill:` key waybill does not define. The error names the key. Keys outside `waybill:` pass unchanged.
+A component that enters waybill through its serialised form is refused when its annotation map holds a `waybill:` key that is not a catalogued component key: an unknown key, or an internal one (clarified). The error names the key. Keys outside `waybill:` pass unchanged.
 
 **Why this priority**: it closes waybill's namespace before plugins exist (decision C needs it), in the same way spec 1954 closed the values.
 
@@ -64,8 +71,9 @@ A component that enters waybill through its serialised form is refused when its 
 **Acceptance Scenarios**:
 
 1. **Given** a serialised component with `waybill:waybill-fixture-unknown`, **When** it is deserialised, **Then** it is refused, and the error names the key.
-2. **Given** a serialised component with only catalogued component keys and internal keys, **When** it is deserialised, **Then** it is accepted and round-trips unchanged.
-3. **Given** a serialised component with `"acme_corp_owner": "Bill"`, **When** it is deserialised, **Then** it is accepted, as in spec 1954.
+2. **Given** a serialised component with only catalogued component keys, **When** it is deserialised, **Then** it is accepted and round-trips unchanged.
+3. **Given** a serialised component with an internal key (`waybill:is-workspace-root`), **When** it is deserialised, **Then** it is refused, and the error names the key.
+4. **Given** a serialised component with `"acme_corp_owner": "Bill"`, **When** it is deserialised, **Then** it is accepted, as in spec 1954.
 
 ---
 
@@ -88,16 +96,19 @@ A maintainer finds every `waybill:` component annotation key in one list, each m
 - **Document-level keys the emitters build themselves** (found among the 11): they get catalog rows with document scope. They are not on the component list, because the component boundary never sees them.
 - **A key written only in tests:** not part of the audit.
 - **Spec 1954's annotation-map check** (the source mechanism's value) stays; the new check adds the key check to the same place.
+- **An internal key in a serialised component** is refused (clarified). Internal keys are process state, never exchanged. A document-scope key in a component's map is refused too, since it is not a component key.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Every `waybill:` key production code writes into a component's annotation map is either a catalogued component key or a listed internal key. A test fails, naming the key and where it is written, when one is neither.
+- **FR-001**: Every `waybill:` key production code writes into a component's annotation map is either a catalogued component key or a listed internal key. Two tests enforce it (clarified):
+  - **a source scan:** every `waybill:` key literal in production code is catalogued (any scope) or listed internal; it fails naming the key and the file;
+  - **a check over every committed document** (the format goldens and the baselines under `tests/fixtures`): every `waybill:` key a document carries is catalogued, at the scope where it appears.
 - **FR-002**: The list of component annotation keys lives where component deserialisation is defined, with each key marked catalogued or internal. The emitters' internal-key filter reads it instead of keeping its own list.
 - **FR-003**: The list's catalogued keys equal the catalog's component-scope `waybill:` rows. A test fails in either direction.
 - **FR-004**: Every uncatalogued `waybill:` key that reaches a document gets a catalog row with its scope and its location in each format. Catalog edits are documentation; no document changes.
-- **FR-005**: Deserialising a component refuses an annotation key in the `waybill:` namespace that is not on the list, in every build profile, naming the key. Keys outside `waybill:` pass unchanged (spec 1954 FR-011).
+- **FR-005**: Deserialising a component refuses an annotation key in the `waybill:` namespace that is not a catalogued component key, in every build profile, naming the key. That includes internal keys (clarified). Keys outside `waybill:` pass unchanged (spec 1954 FR-011).
 - **FR-006**: No key is renamed or removed from any document. Built-in readers keep their keys.
 - **FR-007**: Zero new Cargo dependencies. Test trees use synthetic `waybill-fixture-*` names.
 
@@ -112,15 +123,15 @@ A maintainer finds every `waybill:` component annotation key in one list, each m
 ### Measurable Outcomes
 
 - **SC-001**: Each of the 91 uncatalogued keys measured in the Context is classified (internal, component or document), and every emitted one has a catalog row. The classification is recorded.
-- **SC-002**: The audit fails on a key written without a list entry. Shown by a control.
-- **SC-003**: In a release build, a component with an unknown `waybill:` key is refused, and one with only known keys round-trips unchanged.
+- **SC-002**: Both checks fail on a key written without a list entry. The source scan fails on an uncatalogued literal, and the document check on an uncatalogued key in a committed document. Each is shown by a control.
+- **SC-003**: In a release build, a component with an unknown or internal `waybill:` key is refused, and one with only catalogued component keys round-trips unchanged.
 - **SC-004**: Every committed baseline, the format goldens and the corpus goldens are byte-identical, apart from changes predicted per file (none expected).
 - **SC-005**: Mutations of the new logic each fail at least one test: the refusal, the list-against-catalog check, the audit, and the internal filter reading the list. Any survivor is explained as equivalent, recorded as unexercised with its reason, or gets a test.
 
 ## Assumptions
 
 - **Refusal is decided** (design chat). Nothing in the tree deserialises components today (spec 1954), so refusal breaks no existing input.
-- **How readers stay on the list** is to be settled at clarify: a source scan like spec 1954's guard (cheap, heuristic), or typed key constants every insert uses (exact, but it touches about 463 insert sites). The input leans towards the scan.
+- **How readers stay on the list:** settled at clarify. A source scan plus a check over every committed document; no typed key constants.
 - **Decisions A–C beyond the refusal** wait for the plugin boundary (#453, #1836), together with the migration guide.
 - **Out of scope:**
   - `source_type`, `npm_role` and `co_owned_by` (free text);
