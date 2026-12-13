@@ -126,7 +126,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T018 Write `specs/1721-closure-join-passes/measurements/mutate.py` (spec 1720's, adapted) and `mutations.md`. Each mutation runs on the targeted subset only:
+- [x] T018 Write `specs/1721-closure-join-passes/measurements/mutate.py` (spec 1720's, adapted) and `mutations.md`. Each mutation runs on the targeted subset only:
   - each of the 8 passes made a no-op;
   - the input declaration removed;
   - `nix_closure_status` not carried, by passing `None`;
@@ -135,13 +135,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - a join pass moved before its predecessor in the list (expected: refused).
 
   Each survivor is explained, recorded as unexercised with its reason, or gets a test.
-- [ ] T019 [P] Update `docs/architecture/scanning.md`:
+- [x] T019 [P] Update `docs/architecture/scanning.md`:
   - the pre-join list now holds the join and ends at `ClosureJoin`;
   - the closure is declared at `pass:closure-compilers`;
   - #1483 item 5 is complete.
 - [ ] T020 Dispatch `public-corpus.yml` on the branch and confirm 45 of 45, the five nix-closure targets included. On a `corpus-infra` failure, dispatch again before reading it as a result. The result goes in the PR description, not in a commit.
-- [ ] T021 Timing (SC-006), with spec 1720's `timing.sh` adapted: 3 alternating rounds on the SDK and a stub closure scan. If the sides differ, run a second set with the order reversed, and write `measurements/sdk-after.md`.
-- [ ] T022 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
+- [x] T021 Timing (SC-006), with spec 1720's `timing.sh` adapted: 3 alternating rounds on the SDK and a stub closure scan. If the sides differ, run a second set with the order reversed, and write `measurements/sdk-after.md`.
+- [x] T022 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
 - [ ] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-012: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
 - [ ] T024 Open the PR (`Refs #1483`): predictions against results, the order check, the network tests, mutations, timing, the corpus result, and the attribution line. After the land: sync main, delete the branch, update the project memory, and tell the user #1483 item 5 is done.
 
