@@ -29,7 +29,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 ## Phase 1: Setup (on the base commit's production code)
 
-- [ ] T001 Write `specs/1723-declared-document-rows/measurements/paths.md`, `fields.md` and `count_fields.py` (spec 1722's script, with this part's moved names) from `c0b2bb3d`:
+- [x] T001 Write `specs/1723-declared-document-rows/measurements/paths.md`, `fields.md` and `count_fields.py` (spec 1722's script, with this part's moved names) from `c0b2bb3d`:
   - **Each of the twelve facts' path** (research R1):
     - its writer, and the channel declaration it comes from, if any;
     - every field it occupies:
@@ -46,7 +46,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
   - **The fallback count's presence:** confirm `go_transitive_fallback_count` is set iff the Go reader ran (R6), so its fact is present exactly then.
   - **`fields.md` "before":** the counts of `ScanDiagnostics`, `DbScanResult`, `ScanResult`, `ScanArtifacts`, `CycloneDxBuilder`, `MetadataExtras`, `ComponentPassState`, `EntryPassState`, `PreJoinState` and `CommandState`.
   - **Every test naming a moved field, setter, function or resource,** searched by every name. Save the full output in `measurements/sites/`; it feeds T003.
-- [ ] T002 Write `waybill-cli/tests/declared_document_rows.rs` with research R10's three cases. Save their baselines in `waybill-cli/tests/fixtures/declared_document_rows/` at the base (`WAYBILL_UPDATE_DECLARED_DOCUMENT_ROWS`). Each case scans once and saves three formats; the archive case also saves the archives INFO line.
+- [x] T002 Write `waybill-cli/tests/declared_document_rows.rs` with research R10's three cases. Save their baselines in `waybill-cli/tests/fixtures/declared_document_rows/` at the base (`WAYBILL_UPDATE_DECLARED_DOCUMENT_ROWS`). Each case scans once and saves three formats; the archive case also saves the archives INFO line.
   - **`go-signals`:**
     - **The tree:** a `go.work` naming two modules (each with `go.mod` and `go.sum`), and a GOROOT-shaped directory (`src/go.mod` declaring `module std`).
     - **The scan:** `--warm-go-cache=per-workspace`, with `PATH` set to a directory holding no `go`, and **without `--offline`** (under it, warming is `offline-inhibited` and C119 never appears; research R10). Instead:
@@ -64,7 +64,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
   - **If a planned value does not appear at the base:** adjust the case before saving, or record in `paths.md` that only its constructed-value unit test (T007–T018) covers it.
   - **The build-tree coverage in a member:** T001 records whether `--cmake-build-tree` reaches a member's scan (`ScanRequest::for_member`). If it does, the member gets a build tree; if not, `paths.md` says why the case cannot hold one.
   - **A coordinate case,** if T001 found no committed document that depends on it.
-- [ ] T003 Write `specs/1723-declared-document-rows/measurements/predictions.md` before any code changes:
+- [x] T003 Write `specs/1723-declared-document-rows/measurements/predictions.md` before any code changes:
   - **Documents:** none change, in any suite, after any step. Nor do the archives INFO line, `summaries_not_merged`, or any log line.
   - **Test changes, named from T001's search:**
     - tests constructing `ScanArtifacts` (`generate/spdx/*`, `generate/openvex/mod.rs`), `ScanResult`, `MetadataExtras` or the builder with a moved field. These include C110's, C112's and C22's unit tests in `generate/cyclonedx/metadata.rs`.

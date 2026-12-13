@@ -1,0 +1,760 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/file-tier?content-sha256=3c4d71b903549cb35f5c76477e2939812a242f3d88fa4fbaac19f01bc02b2913",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 1.0,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 1.0,
+                "technique": "hash-comparison"
+              }
+            ]
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c4d71b903549cb35f5c76477e2939812a242f3d88fa4fbaac19f01bc02b2913"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "77ade1e4079edb395508669f761662e6581b41cde6fe8871ec7b627e32cf0bb75cce8dfd6577831f4cf577fa4a369e03d51863baa9c0241a8904f55e6839c097"
+        }
+      ],
+      "name": "go.mod",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar!/goroot/src/go.mod\"]"
+        },
+        {
+          "name": "waybill:component-tier",
+          "value": "file"
+        },
+        {
+          "name": "waybill:file-paths",
+          "value": "[\"goroot/src/go.mod\"]"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!/goroot/src\"]"
+        }
+      ],
+      "type": "file",
+      "version": ""
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-fetched@1.0.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "waybill-fixture-fetched",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\",\"waybill-fixture-member.tar!/CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:download-url",
+          "value": "https://example.invalid/waybill-fixture-fetched-1.0.0.tar.gz"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-fetchcontent-url"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\",\"waybill-fixture-member.tar!\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-fetched@1.0.0",
+      "type": "library",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-found",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          },
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "waybill-fixture-found",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\",\"waybill-fixture-member.tar!/CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-find-package"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "find_package() states a requirement; the version found at build time is not in source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\",\"waybill-fixture-member.tar!\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-found",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-member",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "waybill-fixture-member",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar!/CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-project"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "not-declared"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-member",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-member.tar?file-sha256=8a947f16f72427a31229d54408d3a7ab19274eaca605d603a566efca98228e1f",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a947f16f72427a31229d54408d3a7ab19274eaca605d603a566efca98228e1f"
+        },
+        {
+          "alg": "SHA-512",
+          "content": "51099b6aca73e37e344b966191b4f9170ed80a35ce67fd107779cc4914397af8983e21137e1b27665174bd3617b2dc9080c610566c87e097fef09665bbd84ea1"
+        }
+      ],
+      "name": "waybill-fixture-member.tar",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "analyzed"
+        },
+        {
+          "name": "waybill:binary-class",
+          "value": "archive"
+        },
+        {
+          "name": "waybill:orphan-reason",
+          "value": "unowned-archive"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "by-construction"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-member.tar?file-sha256=8a947f16f72427a31229d54408d3a7ab19274eaca605d603a566efca98228e1f",
+      "type": "file"
+    },
+    {
+      "bom-ref": "pkg:generic/waybill-fixture-parent",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "CMakeLists.txt"
+          }
+        ]
+      },
+      "name": "waybill-fixture-parent",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"CMakeLists.txt\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "cmake-project"
+        },
+        {
+          "name": "waybill:version-absence",
+          "value": "not-declared"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\".\"]"
+        }
+      ],
+      "purl": "pkg:generic/waybill-fixture-parent",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0",
+      "cpe": "cpe:2.3:a:example.invalid\\/waybill-fixture-dep:example.invalid\\/waybill-fixture-dep:v1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/mod-a/go.sum"
+          }
+        ]
+      },
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "name": "example.invalid/waybill-fixture-dep",
+      "properties": [
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.invalid\\\\/waybill-fixture-dep:example.invalid\\\\/waybill-fixture-dep:v1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.invalid:example.invalid\\\\/waybill-fixture-dep:v1.0.0:*:*:*:*:*:*:*\"]"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar!/mod-a/go.sum\"]"
+        },
+        {
+          "name": "waybill:build-inclusion",
+          "value": "unknown"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:go-transitive-source",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:resolver-step",
+          "value": "go-sum-fallback"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!/mod-a\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0",
+      "supplier": {
+        "name": "example.invalid"
+      },
+      "type": "library",
+      "version": "v1.0.0"
+    },
+    {
+      "bom-ref": "pkg:golang/stdlib@v1.22",
+      "cpe": "cpe:2.3:a:golang:go:1.22:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/mod-a/go.sum"
+          }
+        ]
+      },
+      "name": "stdlib",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar!/mod-a/go.sum\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!/mod-a\"]"
+        }
+      ],
+      "purl": "pkg:golang/stdlib@v1.22",
+      "type": "library",
+      "version": "v1.22"
+    },
+    {
+      "bom-ref": "pkg:helm/local/waybill-fixture-chart@0.1.0",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/Chart.yaml"
+          }
+        ]
+      },
+      "name": "waybill-fixture-chart",
+      "properties": [
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar!/Chart.yaml\"]"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "design"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:source-mechanism",
+          "value": "helm-chart-yaml"
+        },
+        {
+          "name": "waybill:unresolved-reason",
+          "value": "unrendered Chart.yaml dependency; --helm-render subprocess disabled or unavailable"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!\"]"
+        }
+      ],
+      "purl": "pkg:helm/local/waybill-fixture-chart@0.1.0",
+      "type": "library",
+      "version": "0.1.0"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:generic/file-tier?content-sha256=3c4d71b903549cb35f5c76477e2939812a242f3d88fa4fbaac19f01bc02b2913"
+      ]
+    },
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "pkg:generic/waybill-fixture-fetched@1.0.0",
+        "pkg:generic/waybill-fixture-found",
+        "pkg:generic/waybill-fixture-member",
+        "pkg:generic/waybill-fixture-member.tar?file-sha256=8a947f16f72427a31229d54408d3a7ab19274eaca605d603a566efca98228e1f",
+        "pkg:generic/waybill-fixture-parent"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown",
+        "pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0",
+        "pkg:golang/stdlib@v1.22"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "assemblies": [
+        "pkg:helm/local/waybill-fixture-chart@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:generic/file-tier?content-sha256=3c4d71b903549cb35f5c76477e2939812a242f3d88fa4fbaac19f01bc02b2913",
+        "pkg:generic/waybill-fixture-fetched@1.0.0",
+        "pkg:generic/waybill-fixture-found",
+        "pkg:generic/waybill-fixture-member",
+        "pkg:generic/waybill-fixture-member.tar?file-sha256=8a947f16f72427a31229d54408d3a7ab19274eaca605d603a566efca98228e1f",
+        "pkg:generic/waybill-fixture-parent",
+        "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown",
+        "pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0",
+        "pkg:golang/stdlib@v1.22",
+        "pkg:helm/local/waybill-fixture-chart@0.1.0"
+      ]
+    },
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown"
+      ]
+    },
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/file-tier?content-sha256=3c4d71b903549cb35f5c76477e2939812a242f3d88fa4fbaac19f01bc02b2913"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-fetched@1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-found"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-fetched@1.0.0",
+        "pkg:generic/waybill-fixture-found"
+      ],
+      "ref": "pkg:generic/waybill-fixture-member"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:generic/waybill-fixture-member.tar?file-sha256=8a947f16f72427a31229d54408d3a7ab19274eaca605d603a566efca98228e1f"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-fetched@1.0.0",
+        "pkg:generic/waybill-fixture-found"
+      ],
+      "ref": "pkg:generic/waybill-fixture-parent"
+    },
+    {
+      "dependsOn": [
+        "pkg:generic/waybill-fixture-member",
+        "pkg:generic/waybill-fixture-parent",
+        "pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0",
+        "pkg:golang/stdlib@v1.22"
+      ],
+      "ref": "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:golang/example.invalid/waybill-fixture-dep@v1.0.0"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:golang/stdlib@v1.22"
+    },
+    {
+      "dependsOn": [],
+      "ref": "pkg:helm/local/waybill-fixture-chart@0.1.0"
+    }
+  ],
+  "metadata": {
+    "authors": [
+      {
+        "name": "waybill"
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown",
+      "cpe": "cpe:2.3:a:example.invalid\\/waybill-fixture-a:example.invalid\\/waybill-fixture-a:v0.0.0-unknown:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
+            "location": "waybill-fixture-member.tar!/mod-a/go.mod"
+          }
+        ]
+      },
+      "name": "example.invalid/waybill-fixture-a",
+      "properties": [
+        {
+          "name": "waybill:component-role",
+          "value": "main-module"
+        },
+        {
+          "name": "waybill:sbom-tier",
+          "value": "source"
+        },
+        {
+          "name": "waybill:source-files",
+          "value": "[\"waybill-fixture-member.tar!/mod-a/go.mod\"]"
+        },
+        {
+          "name": "waybill:detected-go",
+          "value": "true"
+        },
+        {
+          "name": "waybill:workspace-member",
+          "value": "[\"waybill-fixture-member.tar!/mod-a\"]"
+        },
+        {
+          "name": "waybill:produces-binaries",
+          "value": "[\"mod-a\"]"
+        },
+        {
+          "name": "waybill:cpe-candidates",
+          "value": "[\"cpe:2.3:a:example.invalid\\\\/waybill-fixture-a:example.invalid\\\\/waybill-fixture-a:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.invalid:example.invalid\\\\/waybill-fixture-a:v0.0.0-unknown:*:*:*:*:*:*:*\"]"
+        }
+      ],
+      "purl": "pkg:golang/example.invalid/waybill-fixture-a@v0.0.0-unknown",
+      "supplier": {
+        "name": "example.invalid"
+      },
+      "type": "application",
+      "version": "v0.0.0-unknown"
+    },
+    "licenses": [
+      {
+        "license": {
+          "id": "CC0-1.0"
+        }
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      },
+      {
+        "phase": "post-build"
+      },
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "properties": [
+      {
+        "name": "waybill:generation-context",
+        "value": "filesystem-scan"
+      },
+      {
+        "name": "waybill:cisa-2026-lifecycle",
+        "value": "after-build"
+      },
+      {
+        "name": "waybill:cpe-coverage",
+        "value": "{\"addressable_without_cpe\":0,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":6,\"with_candidates\":3}"
+      },
+      {
+        "name": "waybill:cmake-fetch-coverage",
+        "value": "{\"components\":2,\"conditional\":0,\"emitted\":2,\"merged\":{\"existing-component\":0,\"first-declaration-wins\":0},\"read\":2,\"test\":0,\"unparseable-files\":0,\"unresolved\":{\"identity\":0}}"
+      },
+      {
+        "name": "waybill:cmake-find-coverage",
+        "value": "{\"components\":1,\"conditional\":0,\"in-tree\":[],\"in-tree-declarations\":0,\"paired\":{\"fetch\":0,\"installed\":0,\"submodule\":0},\"read\":1,\"test\":0,\"tools\":0,\"unresolved\":0}"
+      },
+      {
+        "name": "waybill:os-release-missing-fields",
+        "value": "[\"ID\",\"VERSION_ID\"]"
+      },
+      {
+        "name": "waybill:trace-integrity-ring-buffer-overflows",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-events-dropped",
+        "value": "0"
+      },
+      {
+        "name": "waybill:trace-integrity-uprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:trace-integrity-kprobe-attach-failures",
+        "value": "[]"
+      },
+      {
+        "name": "waybill:graph-completeness",
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "multi-ecosystem-partial-root: helm; orphaned-components-detected: 1 component(s) not reachable from root; transitive-edges-unresolvable: generic, helm; go-transitive-coverage-degraded: 1 transitive edge(s) not populated"
+      },
+      {
+        "name": "waybill:workspaces-detected",
+        "value": "[\".\",\"waybill-fixture-member.tar!\",\"waybill-fixture-member.tar!/goroot/src\",\"waybill-fixture-member.tar!/mod-a\"]"
+      },
+      {
+        "name": "waybill:go-toolchain-detected",
+        "value": "[\"<root>/waybill-fixture-member.tar!/goroot\"]"
+      },
+      {
+        "name": "waybill:unresolved-declared-dep-count",
+        "value": "0"
+      }
+    ],
+    "supplier": {
+      "name": "waybill contributors"
+    },
+    "timestamp": "<masked>",
+    "tools": {
+      "components": [
+        {
+          "name": "waybill",
+          "publisher": "waybill contributors",
+          "type": "application",
+          "version": "<masked-tool-version>"
+        }
+      ]
+    }
+  },
+  "serialNumber": "<masked>",
+  "specVersion": "1.6",
+  "version": 1,
+  "vulnerabilities": []
+}

@@ -1,0 +1,1 @@
+INFO waybill::archive: archives (spec 1683) seen=1 opened=1 unsupported_compression=0 not_supported_format=0 over_budget=0 nesting_depth=0 unreadable=0 members_scanned=10 bytes_read=<n> unsafe_name=0 special=0 link_outside=0 test_input_skipped=0 summaries_not_merged=8
