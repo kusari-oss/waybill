@@ -35,7 +35,7 @@ For each key in a component's annotation map:
 - on the list (`Component` or `Internal`);
 - a catalogued document- or relationship-scope key.
 
-**Document check.** For every committed document, every `waybill:` key it carries:
+**Document check.** For every committed document waybill wrote (the goldens and the baselines; input documents are excluded by a named list), every `waybill:` key it carries:
 - is catalogued, at the scope where it appears (CycloneDX and SPDX 2.3; SPDX 3 at any scope);
 - is not `Internal`.
 

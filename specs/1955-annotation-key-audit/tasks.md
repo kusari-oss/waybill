@@ -25,6 +25,10 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - **Rows:** every production `waybill:` literal with no catalog row (the 91), and every emitted key with no row (research R1's 30; they overlap).
   - **Classes:** `internal` (on `is_internal_emission_key`'s list, or withheld otherwise), `component`, `document`, `read-only` (checked here, written by another key's writer), or `not-a-key`.
   - **Method:** read each key's writer. Include the keys a scan can emit that no committed document carries; they need rows too.
+  - **Dead reads:** a `read-only` key that nothing writes any more is marked `dead-read`. T008 removes it (no document change) or records it with a reason (U3).
+  - **Two re-measurements:**
+    - R1's count of emitted keys without a row, over R6's corpus: waybill's outputs, with input documents excluded by directory (U1);
+    - where the four relationship-scope rows' keys appear (U4).
 - [ ] T002 Write `specs/1955-annotation-key-audit/measurements/predictions.md`:
   - **documents:** none change;
   - **tests that change:** the internal-filter tests in `generate/root_selector.rs`;
@@ -67,10 +71,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 - [ ] T008 [US1] Write the source scan in a new `waybill-cli/src/scan_fs/annotation_key_audit.rs`, declared `#[cfg(test)]` at the end of `scan_fs/mod.rs` (spec 1954's lesson). The test `s1955_every_waybill_literal_is_listed_or_catalogued`:
   - reads the production part of each file under `src`, excluding `parity/extractors`;
   - checks each `"waybill:[a-z0-9-]+"` literal against `key_kind` or a catalogued document- or relationship-scope key;
-  - fails naming the key and the file.
+  - fails naming the key and the file;
+  - exempts a short named allowlist of `not-a-key` literals from `keys.tsv`, each with a reason (U2).
 
-  Its control parses a synthetic source and finds an unknown literal, ignoring comments and test modules.
-- [ ] T009 [US1] Write the document check in the same file, as research R6 describes. The test `s1955_every_emitted_key_is_catalogued_at_its_scope` reads every JSON document under `waybill-cli/tests/fixtures` and checks that each `waybill:` key it carries is:
+  Its control parses a synthetic source: it finds an unknown literal, ignores comments and test modules, and fails on an allowlisted literal that is no longer present. Dead reads are removed or recorded as T001 marked them.
+- [ ] T009 [US1] Write the document check in the same file, as research R6 describes. The test `s1955_every_emitted_key_is_catalogued_at_its_scope` reads the documents waybill wrote under `waybill-cli/tests/fixtures`. Input documents are excluded by a named directory list with reasons, and the test reports how many it read and skipped (U1). Relationship-scope keys are accepted where their row places them (U4). It checks that each `waybill:` key a document carries is:
   - catalogued, at its scope for CycloneDX and SPDX 2.3;
   - not `Internal`.
 
@@ -87,7 +92,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 - [ ] T010 [US2] Write the boundary tests in `waybill-common/src/resolution.rs`'s `s1954_boundary_tests` module, reusing its `base()`/`with()`:
   - `waybill:waybill-fixture-unknown` is refused, the error naming it;
   - an internal key is refused as internal;
-  - a component carrying every `Component` key, each with a placeholder value of the right shape, deserialises;
+  - a component carrying every `Component` key deserialises. Each key's value may be any JSON value, except `waybill:source-mechanism`, which takes a C55 value (A1);
   - `acme_corp_owner` passes.
 
   The `waybill:source-mechanism` case needs a C55 value.

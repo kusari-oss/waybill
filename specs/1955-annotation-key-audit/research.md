@@ -15,7 +15,9 @@ Measured at `add98268` (main at `115bb177` plus this spec's documents).
   - **4 at document scope:** `trace-integrity-events-dropped`, `trace-integrity-kprobe-attach-failures`, `trace-integrity-ring-buffer-overflows`, `trace-integrity-uprobe-attach-failures`.
 - **Envelope fields that are not `waybill:` keys** (`compositions`, `evidence.identity`, `evidence.occurrences`) are the SPDX carriers of native CycloneDX structures, and are out of scope.
 
-**Consequence:** of the 91 production literals with no row, 30 are proven emitted. The other 61 are classified by reading their writers at implementation step 1 (`measurements/keys.tsv`), as one of:
+*(Amended at analyze, U1: the fixture tree also holds documents waybill did not write: test inputs (47 JSON files sit under `*input*` paths), `sbom edit` inputs, a schema. Producers cannot be told apart by `metadata.tools`, which is `null` in the baselines. R6 therefore reads only waybill's outputs, the format goldens and the baselines by directory, with a named exclusion list. T001 re-measures this count over that corpus.)*
+
+**Consequence:** of the 91 production literals with no row, 30 are proven emitted (to be re-measured over R6's corpus). The other 61 are classified by reading their writers at implementation step 1 (`measurements/keys.tsv`), as one of:
 - internal (withheld from emission);
 - emitted, but by no committed fixture (they still need a row);
 - read-only (another reader's key, checked but not written here);
@@ -55,13 +57,19 @@ Keys outside `waybill:` pass. The source mechanism's value check stays.
 **Decision:** a unit test in `waybill-cli`, built like spec 1954's guard: the production part of each file under `src`, excluding `parity/extractors`.
 - **The rule:** every `"waybill:[a-z0-9-]+"` literal is on the list (`Component` or `Internal`), or is a catalogued key of document or relationship scope.
 - **Failure:** the test names the key and the file.
+- **Not-a-key literals** (T001's `not-a-key` class) go on a short named allowlist in the test, each with a reason. The control shows the allowlist is exact (amended at analyze, U2).
+- **Dead reads,** of a key nothing writes any more, are removed, since no document changes, or recorded with a reason (amended at analyze, U3).
 - **Control:** a synthetic source shows that it finds an unknown literal and ignores comments and test modules.
 
 The dynamic key `waybill:enrichment-patch[N]` (`sbom/mutator.rs`) does not match the literal pattern, because of the `[`; R7 covers it.
 
 ## R6. The document check
 
-**Decision:** a unit test in `waybill-cli` that reads every committed document as R1 does. Every `waybill:` key it carries must be catalogued, and where the place states a scope, at that scope:
+**Decision:** a unit test in `waybill-cli` that reads waybill's committed outputs as R1 does.
+- **The corpus** is the format goldens and the baselines, selected by directory. Paths holding inputs (test inputs, `sbom edit` inputs, schemas) are on a named exclusion list in the test, each with a reason. The test reports how many documents it read and how many it skipped (amended at analyze, U1).
+- **Relationship-scope keys** are accepted wherever the catalog's row says they are written (amended at analyze, U4). T001 records where the four relationship-scope rows' keys appear.
+
+The check: Every `waybill:` key it carries must be catalogued, and where the place states a scope, at that scope:
 - CycloneDX component properties and SPDX 2.3 package annotations: component;
 - CycloneDX `metadata` and top-level properties, and SPDX 2.3 document annotations: document;
 - SPDX 3: catalogued, at any scope. Telling a document subject from a package needs each statement's subject resolved, which spec 1723's extractor tests already cover by key.

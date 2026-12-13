@@ -102,9 +102,9 @@ A maintainer finds every `waybill:` component annotation key in one list, each m
 
 ### Functional Requirements
 
-- **FR-001**: Every `waybill:` key production code writes into a component's annotation map is either a catalogued component key or a listed internal key. Two tests enforce it (clarified):
+- **FR-001**: Every `waybill:` key literal in production code is catalogued (at any scope) or a listed internal key. The ones written into a component's annotation map are the component list's (FR-002). Two tests enforce it (clarified):
   - **a source scan:** every `waybill:` key literal in production code is catalogued (any scope) or listed internal; it fails naming the key and the file;
-  - **a check over every committed document** (the format goldens and the baselines under `tests/fixtures`): every `waybill:` key a document carries is catalogued, at the scope where it appears.
+  - **a check over every committed document waybill wrote** (the format goldens and the baselines under `tests/fixtures`; input documents are excluded by a named list): every `waybill:` key a document carries is catalogued, at the scope where it appears.
 - **FR-002**: The list of component annotation keys lives where component deserialisation is defined, with each key marked catalogued or internal. The emitters' internal-key filter reads it instead of keeping its own list.
 - **FR-003**: The list's catalogued keys equal the catalog's component-scope `waybill:` rows. A test fails in either direction.
 - **FR-004**: Every uncatalogued `waybill:` key that reaches a document gets a catalog row with its scope and its location in each format. Catalog edits are documentation; no document changes.
