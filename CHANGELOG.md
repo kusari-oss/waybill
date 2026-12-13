@@ -60,7 +60,8 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **Found, filed separately:**
     - `waybill:scan-ambiguity` is documented but never emitted (#1978);
     - in archive scans, C246 counts the operator's build tree once per member, and C237 is never summed (#1979);
-    - a scan root given through a symbolic link drops `waybill:workspace-member` inside archives (#1977).
+    - a scan root given through a symbolic link drops `waybill:workspace-member` inside archives (#1977);
+    - a scan rooted at a Maven scan-target JAR names the coordinate in CycloneDX's `metadata.component` but a placeholder in its dependency graph and in both SPDX documents (#1980).
 
 ## [0.21.0] - 2026-12-10
 
