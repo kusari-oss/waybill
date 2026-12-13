@@ -1,0 +1,100 @@
+# Research: every `waybill:` annotation key is catalogued
+
+Measured at `add98268` (main at `115bb177` plus this spec's documents).
+
+## R1. What the committed documents carry
+
+**Method:** read every committed fixture document (1,165 under `waybill-cli/tests/fixtures`, all three formats), the way the planned document check will:
+- CycloneDX: property names, recursing into nested components; `metadata.properties` and top-level `properties` count as document scope;
+- SPDX 2.3: the annotation envelope `{"schema":"waybill-annotation/v1","field":…}` on packages (component) and on the document;
+- SPDX 3: `Annotation` statements.
+
+**Result:**
+- **201 distinct `waybill:` keys are emitted. 30 have no catalog row:**
+  - **26 at component scope:** `arch-source`, `cabal-build-tool-executable`, `cargo-auditable-kind`, `cargo-auditable-source`, `erlang-app-dep-kind`, `ghc-stdlib`, `gradle-configurations`, `helm-lock-authoritative`, `image-name`, `image-ref-raw`, `image-ref-unresolved`, `ipk-file-list`, `layer-name`, `license-source`, `otp-stdlib`, `pypi-source-url`, `requires-python`, `resolve-classification-source`, `service-endpoints`, `source-file`, `source-tier`, `stackage-resolver`, `vcs-declared-ref`, `vcs-ref`, `version-constraint`, `yocto-layer-version-missing`;
+  - **4 at document scope:** `trace-integrity-events-dropped`, `trace-integrity-kprobe-attach-failures`, `trace-integrity-ring-buffer-overflows`, `trace-integrity-uprobe-attach-failures`.
+- **Envelope fields that are not `waybill:` keys** (`compositions`, `evidence.identity`, `evidence.occurrences`) are the SPDX carriers of native CycloneDX structures, and are out of scope.
+
+**Consequence:** of the 91 production literals with no row, 30 are proven emitted. The other 61 are classified by reading their writers at implementation step 1 (`measurements/keys.tsv`), as one of:
+- internal (withheld from emission);
+- emitted, but by no committed fixture (they still need a row);
+- read-only (another reader's key, checked but not written here);
+- not a key at all.
+
+## R2. Where the list lives, and its shape
+
+**Decision:** `waybill-common/src/types/annotation_keys.rs`, beside `vocab.rs`:
+- `pub enum KeyKind { Component, Internal }`;
+- `pub const COMPONENT_KEYS: &[(&str, KeyKind)]`, sorted by key, so lookups are a binary search;
+- `pub fn key_kind(key: &str) -> Option<KeyKind>`.
+
+Document- and relationship-scope keys are not on it: the component boundary never sees them, and spec 1723 audits the declared document keys.
+
+**Rationale:** component deserialisation (`vocab::deserialize_annotations`) is in `waybill-common`, so the list must be there. One list serves the boundary, the emitters' internal filter and the audit.
+
+**Alternative considered:** a list generated from the catalog at build time. Rejected: it would need a build script that reads the documentation; a test that compares the two is simpler and fails just as loudly.
+
+## R3. The internal filter
+
+**Decision:** `generate/root_selector.rs::is_internal_emission_key` becomes `key_kind(key) == Some(KeyKind::Internal)`.
+- Its current arms name constants held in `waybill-cli`. Each constant keeps its value, and a unit test asserts that each one the old function named is `Internal` on the list, so the filter's set does not change.
+- `is_field_owned_annotation_key` keys (emitted from a field rather than the bag) are catalogued component keys. They stay `Component`, and the function keeps its own short list: it is about where a key is emitted from, not whether it is known.
+
+## R4. The refusal
+
+**Decision:** `vocab::deserialize_annotations` (spec 1954) also refuses, for each key that starts with `waybill:`, any key that is not `Some(KeyKind::Component)`:
+- an unknown key is refused as `unknown annotation key waybill:…`;
+- an internal key is refused as `internal annotation key waybill:… cannot be deserialised` (clarification 2).
+
+Keys outside `waybill:` pass. The source mechanism's value check stays.
+
+**Error type:** a new `UnknownKey { key, internal: bool }` (thiserror), passed through `serde::de::Error::custom`.
+
+## R5. The source scan
+
+**Decision:** a unit test in `waybill-cli`, built like spec 1954's guard: the production part of each file under `src`, excluding `parity/extractors`.
+- **The rule:** every `"waybill:[a-z0-9-]+"` literal is on the list (`Component` or `Internal`), or is a catalogued key of document or relationship scope.
+- **Failure:** the test names the key and the file.
+- **Control:** a synthetic source shows that it finds an unknown literal and ignores comments and test modules.
+
+The dynamic key `waybill:enrichment-patch[N]` (`sbom/mutator.rs`) does not match the literal pattern, because of the `[`; R7 covers it.
+
+## R6. The document check
+
+**Decision:** a unit test in `waybill-cli` that reads every committed document as R1 does. Every `waybill:` key it carries must be catalogued, and where the place states a scope, at that scope:
+- CycloneDX component properties and SPDX 2.3 package annotations: component;
+- CycloneDX `metadata` and top-level properties, and SPDX 2.3 document annotations: document;
+- SPDX 3: catalogued, at any scope. Telling a document subject from a package needs each statement's subject resolved, which spec 1723's extractor tests already cover by key.
+
+It also fails when a document carries an `Internal` key: an internal key must never be emitted (US1 scenario 3).
+
+**Control:** a synthetic document with one uncatalogued key and one internal key fails, naming both.
+
+**Rationale:** the scan catches keys written in code; the document check catches keys built indirectly and confirms where they land (clarification 1).
+
+## R7. `waybill:enrichment-patch[N]`
+
+**Measured:** `sbom/mutator.rs` writes it into the CycloneDX document's top-level `properties` when `sbom enrich` applies patch N. It is document-level, not a component annotation.
+
+**Decision:**
+- It stays off the component list.
+- It gets a catalog row with document scope, whose label names the pattern: `waybill:enrichment-patch[N]`.
+- The document check treats a property named `waybill:enrichment-patch[<digits>]` as that row.
+
+If the parity extractor registry cannot take a patterned row, the row is written with a note and the registry exempts it by id. Decided at implementation, recorded either way.
+
+## R8. New catalog rows need extractors
+
+**Measured** (memory `sbom-format-mapping-extractor-gate`): every catalog row needs a `ParityExtractor` entry (`parity/extractors/mod.rs`) and its three extractors (`cdx_anno!`, `spdx23_anno!`, `spdx3_anno!`, one line each). The ten `holistic_parity` tests then check each row across formats on the ecosystem goldens.
+
+**Consequence:** each new row is five lines plus its catalog row. A new row whose key one format emits and another drops fails parity. That would be a real finding, fixed or recorded; it is not a reason to skip the row.
+
+## R9. Order and iteration
+
+- **Step 1, classify:** the 91, plus the 30 from R1 (`keys.tsv`).
+- **Step 2, the list:** `annotation_keys.rs`, with its catalog test, and the internal filter reading it.
+- **Step 3, the rows:** catalog rows and extractors for every emitted uncatalogued key.
+- **Step 4, the audits:** the source scan and the document check.
+- **Step 5, the refusal.**
+
+Targeted test subset per step, full suite after steps 2, 3 and 5, gate before the PR, and the corpus on the branch head (`-f branch=`).
