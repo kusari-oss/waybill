@@ -36,11 +36,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T003 Write the unit tests first in a new `waybill-common/src/types/annotation_keys.rs`:
+- [X] T003 Write the unit tests first in a new `waybill-common/src/types/annotation_keys.rs`:
   - the list is sorted, with no duplicates;
   - `key_kind` finds a `Component` key, an `Internal` key, and `None` for an unknown one;
   - every key starts with `waybill:`.
-- [ ] T004 Implement `annotation_keys.rs` (data model): `KeyKind`, `COMPONENT_KEYS` and `key_kind`. The list holds:
+- [X] T004 Implement `annotation_keys.rs` (data model): `KeyKind`, `COMPONENT_KEYS` and `key_kind`. The list holds:
   - every catalogued component-scope `waybill:` key (168 at the base);
   - every `component` row of `keys.tsv`, whose catalog rows US1 adds;
   - every `internal` row.
