@@ -8,7 +8,7 @@
 **One list of component annotation keys** goes in `waybill-common/src/types/annotation_keys.rs`, beside spec 1954's vocabularies. Each key is marked `Component` (catalogued) or `Internal` (research R2). It serves three readers:
 - **the emitters' internal filter**, which reads it instead of keeping its own list (R3);
 - **component deserialisation**, which refuses any `waybill:` key that is not `Component`, internal keys included (R4, clarification 2);
-- **two audits** (clarification 1). A source scan holds every `waybill:` literal in production code to the list or the catalog (R5). A check over all 1,165 committed documents holds every emitted key to the catalog at its scope, and no internal key is emitted (R6).
+- **two audits** (clarification 1). A source scan holds every `waybill:` literal in production code to the list or the catalog (R5). A check over all 1,131 committed documents holds every emitted key to the catalog at its scope, and no internal key is emitted (R6).
 
 **The catalog gains a row** for every emitted key without one: 30 proven by the committed documents (R1), plus any the classification of the other 61 finds emitted. Each row has its extractors (R8). `waybill:enrichment-patch[N]` gets a document-scope row (R7). No document changes.
 
@@ -35,7 +35,7 @@
 - **Scale:**
   - about 200 component keys on the list (168 catalogued, plus the new rows, plus about 20 internal);
   - about 30 or more new catalog rows, each with three extractors;
-  - 1,165 documents read by the document check.
+  - 1,131 committed documents read by the document check (1,165 as first counted, which included 34 uncommitted `*.actual.json` files; research, T001 amendment).
 
 ## Constitution Check
 
