@@ -4180,10 +4180,7 @@ pub async fn execute(
         go_toolchains_detected,
         cross_ecosystem_edges_report,
         helm_extraction_mode,
-        pants_resolve_summary,
-        haskell_parse_summary,
         scan_target_coord,
-        divergence_records,
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
@@ -4383,7 +4380,6 @@ pub async fn execute(
         declared_root_anchors,
         non_runtime_declared_anchors,
         project_discovery: args.project_discovery,
-        haskell_parse_summary,
         conclude_licenses: args.conclude_licenses,
         nix_eval_flags: super::pre_join_passes::NixEvalFlags {
             allow_ifd: args.nix_allow_ifd,
@@ -4439,7 +4435,6 @@ pub async fn execute(
         failures: mut cataloger_failures,
         extracted_image: _extracted,
         exclude_set,
-        haskell_parse_summary,
         nix_closure,
         enrichment_degraded,
         m776_skips,
@@ -4669,14 +4664,10 @@ pub async fn execute(
     // into a `CollisionsSummary` when at least one was detected.
     // `None` when empty so the document-scope annotation is
     // omitted entirely (FR-009).
-    let collisions_summary: Option<waybill_common::divergence::CollisionsSummary> =
-        if divergence_records.is_empty() {
-            None
-        } else {
-            Some(waybill_common::divergence::CollisionsSummary::from_records(
-                divergence_records.clone(),
-            ))
-        };
+    // Spec 1722: the records travel in the document facts.
+    let collisions_summary: Option<waybill_common::divergence::CollisionsSummary> = document_facts
+        .get(&scan_fs::package_db::cargo::DIVERGENCES_DOC)
+        .map(|records| waybill_common::divergence::CollisionsSummary::from_records(records.clone()));
 
     // #1445 — C184's component and edge counts, taken from the set the
     // document is written from. Here, below the last pass that removes a
@@ -4963,12 +4954,10 @@ pub async fn execute(
         helm_extraction_mode: helm_extraction_mode.as_ref(),
         nix_closure_summary: nix_closure_summary.as_ref(),
         nixpkgs_security_summary: nixpkgs_security_summary.as_ref(),
-        pants_resolve_summary,
         // The unsplit document represents every resolve rather than one, so
         // it has no identity to state (FR-008). The split sets this per
         // projection; everything else here is repository-wide.
         resolve_identity: None,
-        haskell_parse_summary,
         // Milestone 665: propagate the operator's `--no-binary-scan=<MODE>`
         // choice so every emitter can attach the doc-scope
         // `waybill:binary-scan-suppressed=<mode>` annotation. `None` on
@@ -5065,7 +5054,7 @@ pub async fn execute(
         // reversed-direction emission).
         spdx2_relationship_compat: args.spdx2_relationship_compat,
         // Milestone 134 — document-scope collisions summary built
-        // from `divergence_records`. `None` when no divergence
+        // from the divergence records. `None` when no divergence
         // detected (FR-009: no annotation emitted on clean scans).
         collisions_summary: collisions_summary.as_ref(),
         // Milestone 210 — scan-mode never populates the compiler-

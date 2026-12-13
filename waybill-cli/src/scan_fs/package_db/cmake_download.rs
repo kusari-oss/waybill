@@ -117,10 +117,14 @@ pub(crate) static DECLARED_DOWNLOADS_DOC: crate::scan_fs::catalog::facts::Docume
         across: crate::scan_fs::catalog::facts::Across::Sum(sum_declared_downloads),
     };
 
+// `&String`: `DocumentFact<String>` fixes the signature.
+#[allow(clippy::ptr_arg)]
 fn declared_downloads_rows(wire: &String) -> Vec<crate::scan_fs::catalog::facts::Row> {
     vec![crate::scan_fs::catalog::facts::Row::new(ANN_DECLARED_DOWNLOADS, serde_json::json!(wire))]
 }
 
+// `&String`: `Across::Sum` over `String` fixes the signature.
+#[allow(clippy::ptr_arg)]
 fn sum_declared_downloads(a: &String, b: &String) -> Option<String> {
     crate::scan_fs::archive::merge::sum_counts(a, b)
 }

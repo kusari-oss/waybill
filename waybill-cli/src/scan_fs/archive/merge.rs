@@ -195,10 +195,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
         go_toolchains_detected,
         cross_ecosystem_edges_report,
         helm_extraction_mode,
-        pants_resolve_summary,
-        haskell_parse_summary,
         scan_target_coord,
-        divergence_records,
         cataloger_failures,
         no_binary_scan_mode,
         binary_test_inputs_skipped,
@@ -283,10 +280,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     parent_only("go_workspace_mode", go_workspace_mode, &mut not_merged);
     parent_only("cross_ecosystem_edges_report", cross_ecosystem_edges_report, &mut not_merged);
     parent_only("helm_extraction_mode", helm_extraction_mode, &mut not_merged);
-    parent_only("pants_resolve_summary", pants_resolve_summary, &mut not_merged);
-    parent_only("haskell_parse_summary", haskell_parse_summary, &mut not_merged);
     parent_only("scan_target_coord", scan_target_coord, &mut not_merged);
-    parent_only("divergence_records", (!divergence_records.is_empty()).then_some(()), &mut not_merged);
     // Not losses, so not counted: the operator's flag, echoed by every scan
     // alike; and `/etc/os-release`, which a scan reads at its root only, so
     // a scan of the tree with the archive extracted would never read one

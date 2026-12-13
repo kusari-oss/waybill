@@ -577,17 +577,6 @@ pub struct ScanDiagnostics {
     /// Deduplicated; insertion order preserved.
     pub scan_ambiguities: Vec<String>,
 
-    /// Milestone 134 (closes #125): divergent-PURL collision records
-    /// detected by the per-ecosystem dedup sites. Aggregated by the
-    /// orchestrator at the end of `read_all` into a
-    /// [`CollisionsSummary`](waybill_common::divergence::CollisionsSummary)
-    /// emitted as a document-scope `waybill:purl-collisions-detected`
-    /// annotation. Each entry's per-component surface
-    /// (`waybill:duplicate-purl-divergent`) is already stamped on the
-    /// owning `PackageDbEntry.extra_annotations` at construction time
-    /// (cargo today; npm / maven / pip / gem / go-binary follow-ups
-    /// converge on the same shape).
-    pub divergence_records: Vec<waybill_common::divergence::DivergenceRecord>,
 
     /// Milestone 188 (#455) — Helm image-extraction mode signal for
     /// document-scope `waybill:image-extraction-completeness`
@@ -603,17 +592,7 @@ pub struct ScanDiagnostics {
     pub helm_extraction_mode: Option<HelmExtractionMode>,
 
 
-    /// Milestone 868 (#887) — what this scan learned about Pants resolve
-    /// OWNERSHIP: how many resolves were classified from something weaker
-    /// than a declaration, and how many discovered lockfiles nothing
-    /// declares. `None` iff no Pex lockfile was found, which keeps
-    /// non-Pants scans byte-identical (contract A-7).
-    pub pants_resolve_summary: Option<pants::PantsResolveSummary>,
 
-    /// Milestone 895 (#891) — count of `.cabal` dependency entries that were
-    /// not valid package names and were skipped. `None` iff no `.cabal` file
-    /// was read, which keeps non-Haskell scans byte-identical.
-    pub haskell_parse_summary: Option<haskell::HaskellParseSummary>,
 }
 
 /// Milestone 188 (#455) — result-side classification of Helm
@@ -1841,8 +1820,13 @@ fn read_all_with(
         declared_facts,
         rootfs,
         exclude_set,
-        &mut diagnostics,
     )?;
+    // Milestone 895 (FR-012a/b) — doc-scope count of dependency entries the
+    // Haskell reader could not read. `None` when no `.cabal` file was read.
+    // Spec 1690: the reader returns it as a fact; spec 1722: in the set.
+    if let Some(v) = shared_pilot.catalog.resolve(&haskell::PARSE_SUMMARY) {
+        document_facts.insert(&haskell::PARSE_SUMMARY_DOC, v);
+    }
     // Spec 1722: the gradle reader's summary (spec 1690's fact).
     if let Some(v) = shared_pilot.catalog.resolve(&gradle::SCAN_SUMMARY) {
         document_facts.insert(&gradle::SCAN_SUMMARY_DOC, v);
@@ -1896,11 +1880,14 @@ fn read_all_with(
     // Milestone 868 (#887) / 1064 (#924): one doc-scope resolve-ownership
     // statement for the repository. Left `None` when no Pants lockfile was
     // found in any namespace, so non-Pants scans are unchanged.
-    diagnostics.pants_resolve_summary = pants::PantsResolveSummary::merge(
+    // Spec 1722: the summary travels in the document facts.
+    if let Some(v) = pants::PantsResolveSummary::merge(
         // Spec 1690, 1697: every producer returns its part as a fact, in
         // list order (the pants reader's first).
         shared_pilot.catalog.take_fact(&pants::RESOLVE_PART).into_iter().map(|(_, part)| part),
-    );
+    ) {
+        document_facts.insert(&pants::RESOLVE_SUMMARY_DOC, v);
+    }
 
     out.extend(pants_components);
 
@@ -2145,7 +2132,7 @@ fn read_all_with(
     // Cargo supports v1-v4 and fails closed on unknown format versions.
     //
     // Milestone 134: the cargo reader now also returns per-collision
-    // `DivergenceRecord`s. They land in `diagnostics.divergence_records`
+    // `DivergenceRecord`s. They land in the document facts
     // for downstream aggregation into the document-scope
     // `waybill:purl-collisions-detected` annotation.
     // Spec 1692: cargo is a cataloger. Its entries are spliced here, where
@@ -2153,9 +2140,10 @@ fn read_all_with(
     // unsupported `Cargo.lock` version is a fatal cataloger error, which
     // ended the scan when the pilot returned.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::CARGO));
-    diagnostics
-        .divergence_records
-        .extend(shared_pilot.catalog.resolve(&cargo::DIVERGENCES).unwrap_or_default());
+    // Spec 1722: in the document facts, only when there is at least one.
+    if let Some(v) = shared_pilot.catalog.resolve(&cargo::DIVERGENCES).filter(|v| !v.is_empty()) {
+        document_facts.insert(&cargo::DIVERGENCES_DOC, v);
+    }
     // Milestone 664 US2 T038: gem splice from shared-walker pilot.
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::GEM));
 
@@ -2687,7 +2675,6 @@ fn run_shared_walker_pilot(
     declared_facts: &[&str],
     rootfs: &Path,
     exclude_set: &exclude_path::ExclusionSet,
-    diagnostics: &mut ScanDiagnostics,
 ) -> Result<SharedPilotOutput, crate::scan_fs::catalog::CatalogError> {
     use crate::scan_fs::walk_registry::{
         ReaderId, SharedWalker,
@@ -2739,11 +2726,6 @@ fn run_shared_walker_pilot(
         crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
-
-    // Milestone 895 (FR-012a/b) — doc-scope count of dependency entries the
-    // Haskell reader could not read. `None` when no `.cabal` file was read.
-    // Spec 1690: the reader returns it as a fact.
-    diagnostics.haskell_parse_summary = catalog.resolve(&haskell::PARSE_SUMMARY);
 
     Ok(SharedPilotOutput { catalog })
 }
@@ -4654,7 +4636,7 @@ mod catalog_tests {
         ];
         assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} in {:?}", purls(&r));
         assert_eq!(r.diagnostics.helm_extraction_mode, Some(HelmExtractionMode::Unrendered));
-        assert!(r.diagnostics.pants_resolve_summary.is_some());
+        assert!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).is_some());
     }
 
     /// A registry that cannot be built loses every cataloger. That was a
@@ -4790,13 +4772,18 @@ mod catalog_tests {
         assert!(first("pkg:pub/") < first("pkg:hackage/"), "{got:?}");
     }
 
-    /// Spec 1690 (FR-011): each migrated reader's fact reaches the named
-    /// field that carries it to the emitters, and is absent when the tree
-    /// has nothing for that reader.
+    /// Spec 1690 (FR-011), spec 1722 (T007): each document fact reaches the
+    /// set that carries it to the emitters exactly when its reader produced
+    /// it, and is absent when the tree has nothing for that reader.
     #[test]
-    fn migrated_facts_reach_the_diagnostics_fields() {
+    fn migrated_facts_reach_the_document_facts() {
         let dir = tree_with_haskell();
         // Spec 1722: the other document facts' inputs.
+        let twin = |extra: &str| {
+            format!("[package]\nname = \"waybill-fixture-twin\"\nversion = \"1.0.0\"\n\n[dependencies]\nwaybill-fixture-dep = \"1\"\n{extra}")
+        };
+        write(dir.path(), "crates/waybill-fixture-twin/Cargo.toml", &twin(""));
+        write(dir.path(), "mirrors/waybill-fixture-twin/Cargo.toml", &twin("waybill-fixture-other = \"1\"\n"));
         write(
             dir.path(),
             ".gitmodules",
@@ -4812,10 +4799,11 @@ mod catalog_tests {
         // Spec 1722: each document fact is in the set exactly when produced.
         let downloads = r.document_facts.get(&cmake_download::DECLARED_DOWNLOADS_DOC).expect("C229");
         assert!(r.document_facts.get(&git_submodule::COVERAGE_DOC).is_some(), "C222");
+        assert_eq!(r.document_facts.get(&cargo::DIVERGENCES_DOC).map(Vec::len), Some(1), "one divergent PURL");
         assert!(downloads.contains("\"read\":1"), "{downloads}");
-        let haskell = r.diagnostics.haskell_parse_summary.as_ref().expect("haskell summary");
+        let haskell = r.document_facts.get(&haskell::PARSE_SUMMARY_DOC).expect("haskell summary");
         assert_eq!(haskell.skipped_entries, 1, "the one unreadable build-depends entry");
-        let pants = r.diagnostics.pants_resolve_summary.as_ref().expect("pants summary");
+        let pants = r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).expect("pants summary");
         assert!(pants.discovered_resolves.iter().any(|n| n.starts_with("jvm:")), "{pants:?}");
         let gradle = r.document_facts.get(&gradle::SCAN_SUMMARY_DOC).expect("gradle summary");
         assert_eq!(gradle.aggregate_tier.as_annotation_str(), "lockfile-only");
@@ -4827,8 +4815,9 @@ mod catalog_tests {
         let r = read_all(&ctx(empty.path(), &exclude, false)).unwrap();
         assert!(r.document_facts.get(&cmake_download::DECLARED_DOWNLOADS_DOC).is_none());
         assert!(r.document_facts.get(&git_submodule::COVERAGE_DOC).is_none());
-        assert!(r.diagnostics.haskell_parse_summary.is_none());
-        assert!(r.diagnostics.pants_resolve_summary.is_none());
+        assert!(r.document_facts.get(&cargo::DIVERGENCES_DOC).is_none());
+        assert!(r.document_facts.get(&haskell::PARSE_SUMMARY_DOC).is_none());
+        assert!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC).is_none());
         assert!(r.document_facts.get(&gradle::SCAN_SUMMARY_DOC).is_none());
     }
 
@@ -4863,7 +4852,7 @@ mod catalog_tests {
         );
         let _ = count;
         // The built-in facts were still taken into their fields.
-        assert!(r.diagnostics.haskell_parse_summary.is_some());
+        assert!(r.document_facts.get(&haskell::PARSE_SUMMARY_DOC).is_some());
     }
 
     /// Spec 1690 (FR-006): an undeclared fact costs the cataloger its whole
@@ -4883,7 +4872,7 @@ mod catalog_tests {
         let first = got.iter().zip(&want).position(|(a, b)| a != b);
         assert_eq!(got, want, "first difference at {first:?}: {:?} vs {:?}", first.map(|i| &got[i]), first.map(|i| &want[i]));
         assert!(r.catalog_facts.is_empty());
-        assert_eq!(r.diagnostics.pants_resolve_summary, baseline.diagnostics.pants_resolve_summary);
+        assert_eq!(r.document_facts.get(&pants::RESOLVE_SUMMARY_DOC), baseline.document_facts.get(&pants::RESOLVE_SUMMARY_DOC));
     }
 
     /// A failing cataloger contributes no fact.

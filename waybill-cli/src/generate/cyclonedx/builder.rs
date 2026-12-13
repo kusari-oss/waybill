@@ -85,12 +85,8 @@ pub struct CycloneDxBuilder {
     /// scan happened.
     go_transitive_fallback_count: Option<usize>,
     unresolved_declared_dep_count: usize,
-    /// Milestone 868 (#887) — doc-scope Pants resolve-ownership counts.
-    pants_resolve_summary: Option<crate::scan_fs::package_db::pants::PantsResolveSummary>,
     /// Issue #914 (m912) — C163 per-document resolve identity.
     resolve_identity: Option<Vec<String>>,
-    /// Milestone 895 (#891) — doc-scope Haskell skipped-entry count.
-    haskell_parse_summary: Option<crate::scan_fs::package_db::haskell::HaskellParseSummary>,
     /// Milestone 173: doc-scope Go cache-warming outcome for the C118
     /// (`waybill:go-cache-warming-mode`) + C119
     /// (`waybill:go-cache-warming-failed`) annotations. Sibling of
@@ -296,9 +292,7 @@ impl CycloneDxBuilder {
             go_transitive_coverage: None,
             go_transitive_fallback_count: None,
             unresolved_declared_dep_count: 0,
-            pants_resolve_summary: None,
             resolve_identity: None,
-            haskell_parse_summary: None,
             go_cache_warming: None,
             go_workspace_mode: None,
             go_toolchains_detected: None,
@@ -744,15 +738,6 @@ impl CycloneDxBuilder {
         self
     }
 
-    /// Milestone 868 (#887) — document-scope Pants resolve-ownership counts.
-    /// `None` iff no Pex lockfile was discovered (annotation absent).
-    pub fn with_pants_resolve_summary(
-        mut self,
-        summary: Option<crate::scan_fs::package_db::pants::PantsResolveSummary>,
-    ) -> Self {
-        self.pants_resolve_summary = summary;
-        self
-    }
 
     /// Issue #914 (m912) — C163 per-document resolve identity. `None` on
     /// any document that is not a per-resolve split (FR-008).
@@ -761,14 +746,6 @@ impl CycloneDxBuilder {
         self
     }
 
-    /// Milestone 895 (#891) — doc-scope Haskell skipped-entry count.
-    pub fn with_haskell_parse_summary(
-        mut self,
-        summary: Option<crate::scan_fs::package_db::haskell::HaskellParseSummary>,
-    ) -> Self {
-        self.haskell_parse_summary = summary;
-        self
-    }
 
     pub fn with_go_transitive_fallback_count(
         mut self,
@@ -935,8 +912,8 @@ impl CycloneDxBuilder {
         // read. Carried from the reader because the completeness pass cannot
         // infer why a component set is thin.
         let m1273_unread: Vec<(&str, usize)> = self
-            .haskell_parse_summary
-            .as_ref()
+            .document_facts
+            .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
             .map(|s| vec![("haskell", s.hpack_unread)])
             .unwrap_or_default();
         // Spec 1541 (#1593): the main-module drop, root selection, graph root
@@ -1027,9 +1004,7 @@ impl CycloneDxBuilder {
                 go_workspace_mode: self.go_workspace_mode.as_ref(),
                 go_transitive_fallback_count: self.go_transitive_fallback_count,
                 unresolved_declared_dep_count: self.unresolved_declared_dep_count,
-                pants_resolve_summary: self.pants_resolve_summary.as_ref(),
                 document_facts: Some(&self.document_facts),
-                haskell_parse_summary: self.haskell_parse_summary.as_ref(),
                 go_cache_warming: self.go_cache_warming.as_ref(),
                 go_toolchains_detected: self.go_toolchains_detected.as_deref(),
                 cross_ecosystem_edges_report: self.cross_ecosystem_edges_report.as_ref(),

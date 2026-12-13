@@ -679,8 +679,8 @@ pub fn build_document(
     // CycloneDX `compositions[]` uses.
     // Milestone 1273 FR-005 — see the CycloneDX builder.
     let m1273_unread: Vec<(&str, usize)> = scan
-        .haskell_parse_summary
-        .as_ref()
+        .document_facts
+        .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
         .map(|s| vec![("haskell", s.hpack_unread)])
         .unwrap_or_default();
     let m158_graph_completeness = crate::generate::graph_completeness::for_document(

@@ -998,8 +998,8 @@ fn push_document_fields(
     // Absent on every scan that discovered no Pex lockfile (contract A-7);
     // present with BOTH counts otherwise, zero included, so "nothing needed
     // guessing" stays distinguishable from "the field is missing" (FR-003c).
-    if let Some(summary) = scan.pants_resolve_summary.as_ref() {
-        push(out, "waybill:resolve-ownership", summary.as_wire_value());
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::pants::RESOLVE_SUMMARY_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Issue #914 (m912) — C163 doc-scope resolve identity: WHICH RESOLVE
@@ -1015,16 +1015,8 @@ fn push_document_fields(
     // Milestone 895 (#891) — C162 doc-scope count of `.cabal` dependency
     // entries that were not valid package names and were skipped. Absent iff
     // no `.cabal` file was read; present including zero otherwise.
-    if let Some(summary) = scan.haskell_parse_summary.as_ref() {
-        push(
-            out,
-            "waybill:cabal-entries-skipped",
-            json!(summary.skipped_entries.to_string()),
-        );
-        // Milestone 1273 (#1278) — C200 hpack read outcome.
-        if let Some(v) = summary.hpack_read.as_ref() {
-            push(out, "waybill:hpack-read-outcome", json!(v.to_string()));
-        }
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 161 (T045): doc-scope Go-workspace-mode annotation

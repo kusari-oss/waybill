@@ -96,7 +96,6 @@ impl Fact {
 
 /// One document-scope row: a property in CycloneDX, an annotation in SPDX
 /// 2.3 and 3.
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Row {
     pub(crate) key: &'static str,
@@ -104,7 +103,6 @@ pub(crate) struct Row {
     pub(crate) value: serde_json::Value,
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 impl Row {
     pub(crate) fn new(key: &'static str, value: serde_json::Value) -> Self {
         Self { key, value }
@@ -130,19 +128,18 @@ impl Row {
 
 /// How the parent scan's value and an archive member's combine (spec 1683's
 /// merge, declared per fact).
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 pub(crate) enum Across<T> {
     /// The member's value is dropped, and counted in `summaries_not_merged`.
     ParentOnly,
     /// Added; `None` keeps the parent's value and counts the member's.
     Sum(fn(&T, &T) -> Option<T>),
     /// Combined; nothing is counted.
+    #[cfg_attr(not(test), allow(dead_code))] // the reader root anchors use it (spec 1722 T017)
     Union(fn(&T, &T) -> T),
 }
 
 /// How a value reaches documents (spec 1722). Declared beside the value's
 /// type; where a channel [`FactDecl`] exists, with the same id.
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 pub(crate) struct DocumentFact<T> {
     pub(crate) id: &'static str,
     /// The rows, in the order every format writes them. Empty for a fact
@@ -151,12 +148,10 @@ pub(crate) struct DocumentFact<T> {
     pub(crate) across: Across<T>,
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 type Value = Arc<dyn Any + Send + Sync>;
 
 /// A declaration with its type erased, so the set can combine values it
 /// holds as `Any`.
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 trait Erased: Send + Sync {
     /// The parent's new value, if it changes, and how many member values
     /// were not merged.
@@ -186,7 +181,6 @@ impl<T: Send + Sync + 'static> Erased for DocumentFact<T> {
     }
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 #[derive(Clone)]
 struct Entry {
     value: Value,
@@ -195,7 +189,6 @@ struct Entry {
 
 /// The scan's document facts (spec 1722), carried from `read_all` to the
 /// emitters in place of a field per fact. Cloning shares the values.
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 #[derive(Clone, Default)]
 pub(crate) struct DocumentFacts {
     entries: BTreeMap<&'static str, Entry>,
@@ -203,7 +196,6 @@ pub(crate) struct DocumentFacts {
 
 /// An empty set, for a borrower with nothing to carry (`sbom generate`, the
 /// emitters' test helpers).
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 pub(crate) static NO_DOCUMENT_FACTS: DocumentFacts = DocumentFacts { entries: BTreeMap::new() };
 
 impl std::fmt::Debug for DocumentFacts {
@@ -212,7 +204,6 @@ impl std::fmt::Debug for DocumentFacts {
     }
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
 impl DocumentFacts {
     /// Adds the fact, or replaces it.
     pub(crate) fn insert<T: Send + Sync + 'static>(&mut self, decl: &'static DocumentFact<T>, value: T) {

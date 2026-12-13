@@ -155,7 +155,6 @@ pub(crate) struct PreJoinState {
     pub(crate) declared_root_anchors: Vec<String>,
     pub(crate) non_runtime_declared_anchors: Vec<String>,
     pub(crate) project_discovery: ProjectDiscoveryMode,
-    pub(crate) haskell_parse_summary: Option<scan_fs::package_db::haskell::HaskellParseSummary>,
     pub(crate) conclude_licenses: bool,
     pub(crate) nix_eval_flags: NixEvalFlags,
     pub(crate) nixpkgs: NixpkgsConfig,
@@ -201,7 +200,7 @@ use Resource::{
     ClosureCompilers as ClosureCompilersRes, ClosureConfig as ClosureConfigRes, ClosureContents,
     ClosureEcosystemIdentity, ClosurePackageSetAvailable, ClosureSystem, Components, ConcludeLicenses, Enrichment,
     EnrichmentOutcome, Exclusions, ExtractedImage, Failures, GraphAdded, HackageConfig as HackageConfigRes,
-    HaskellParseSummary, IdentifierInputs as IdentifierInputsRes,
+    DocumentFacts as DocumentFactsRes, IdentifierInputs as IdentifierInputsRes,
     Identifiers, MetadataInputs as MetadataInputsRes, NixClosure, NixEvalConfig, NixEvalFlags as NixEvalFlagsRes,
     NixpkgsConfig as NixpkgsConfigRes, NixpkgsHaskellSummary, Offline, PkgAliasMap, ProjectDiscovery,
     ProjectDiscoveryConfig, ReaderAnchorGuard, Relationships, Root, RootAnchors, RootConfig as RootConfigRes,
@@ -231,7 +230,7 @@ impl PassState for PreJoinState {
         SupplementPath,
         RootAnchors,
         ProjectDiscoveryConfig,
-        HaskellParseSummary,
+        DocumentFactsRes,
         ConcludeLicenses,
         NixEvalFlagsRes,
         NixpkgsConfigRes,
@@ -947,8 +946,8 @@ static WORKSPACE_MEMBER: Simple = Simple {
 /// Spec 1652: C200 records which manifests belong to a dropped package.
 static PROJECT_DISCOVERY: Simple = Simple {
     id: "pass:project-discovery",
-    reads: &[Components, Relationships, Root, ProjectDiscoveryConfig, HaskellParseSummary],
-    writes: &[Components, Relationships, ProjectDiscovery, HaskellParseSummary],
+    reads: &[Components, Relationships, Root, ProjectDiscoveryConfig, DocumentFactsRes],
+    writes: &[Components, Relationships, ProjectDiscovery, DocumentFactsRes],
     after: &[],
     before: &[],
     run: |s| {
@@ -966,7 +965,10 @@ static PROJECT_DISCOVERY: Simple = Simple {
                 &canonical_root,
                 // Spec 1652 (FR-003): a root `cabal.project` / `stack.yaml`
                 // `packages:` list, as directories.
-                s.haskell_parse_summary.as_ref().map(|h| h.root_declared_member_dirs.as_slice()).unwrap_or(&[]),
+                s.document_facts
+                    .get(&scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
+                    .map(|h| h.root_declared_member_dirs.as_slice())
+                    .unwrap_or(&[]),
             );
             if report.root_main_modules == 0 {
                 // FR-008 fallback: `out_c`/`out_r` are the full-scope slices,
@@ -998,7 +1000,7 @@ static PROJECT_DISCOVERY: Simple = Simple {
                 report.dropped_evidence_paths.iter().map(PathBuf::from).collect()
             }
         };
-        if let Some(summary) = s.haskell_parse_summary.as_mut() {
+        if let Some(summary) = s.document_facts.get_mut(&scan_fs::package_db::haskell::PARSE_SUMMARY_DOC) {
             summary.amend_scope_dropped(&dropped_manifest_candidates);
         }
         Ok(())
@@ -1832,7 +1834,6 @@ mod tests {
             declared_root_anchors: Vec::new(),
             non_runtime_declared_anchors: Vec::new(),
             project_discovery: ProjectDiscoveryMode::All,
-            haskell_parse_summary: None,
             conclude_licenses: false,
             nix_eval_flags: NixEvalFlags {
                 allow_ifd: false,

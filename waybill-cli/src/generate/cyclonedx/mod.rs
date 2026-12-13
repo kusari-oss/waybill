@@ -101,9 +101,7 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             .with_go_transitive_fallback_count(scan.go_transitive_fallback_count)
             .with_unresolved_declared_dep_count(scan.unresolved_declared_dep_count)
             .with_document_facts(scan.document_facts.clone())
-            .with_pants_resolve_summary(scan.pants_resolve_summary.clone())
             .with_resolve_identity(scan.resolve_identity.clone())
-            .with_haskell_parse_summary(scan.haskell_parse_summary.clone())
             // Milestone 173 — propagate the doc-scope Go cache-warming
             // outcome from ScanArtifacts into the builder for the
             // C118 (mode) + C119 (failed) metadata properties.

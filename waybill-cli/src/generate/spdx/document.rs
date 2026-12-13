@@ -712,8 +712,8 @@ pub fn build_document(
     // Milestone 1273 FR-005 — see the CycloneDX builder for why this is
     // carried rather than inferred.
     let m1273_unread: Vec<(&str, usize)> = artifacts
-        .haskell_parse_summary
-        .as_ref()
+        .document_facts
+        .get(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC)
         .map(|s| vec![("haskell", s.hpack_unread)])
         .unwrap_or_default();
     let m158_graph_completeness = crate::generate::graph_completeness::for_document(
@@ -1201,8 +1201,6 @@ mod tests {
             nix_closure_summary: None,
             nixpkgs_security_summary: None,
             helm_extraction_mode: None,
-            pants_resolve_summary: None,
-            haskell_parse_summary: None,
             no_binary_scan_mode: None,
             image_source: None,
             scan_target_kind: Default::default(),

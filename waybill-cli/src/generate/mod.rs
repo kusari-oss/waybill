@@ -358,11 +358,6 @@ pub struct ScanArtifacts<'a> {
     pub helm_extraction_mode: Option<
         &'a crate::scan_fs::package_db::HelmExtractionMode,
     >,
-    /// Milestone 868 (#887) — Pants resolve-ownership counts driving the
-    /// doc-scope C161 `waybill:resolve-ownership` annotation. `None` iff no
-    /// Pex lockfile was discovered (annotation absent; contract A-7).
-    pub pants_resolve_summary:
-        Option<crate::scan_fs::package_db::pants::PantsResolveSummary>,
     /// Issue #914 (m912) — **which resolve this document is**, as
     /// namespace-qualified identities (`python:default`).
     ///
@@ -380,9 +375,6 @@ pub struct ScanArtifacts<'a> {
     /// Plural only in the #919 collision case, where one document really does
     /// represent two resolves and naming either alone would be false (C-6).
     pub resolve_identity: Option<Vec<String>>,
-    /// Milestone 895 (#891) — doc-scope Haskell skipped-entry count.
-    pub haskell_parse_summary:
-        Option<crate::scan_fs::package_db::haskell::HaskellParseSummary>,
     /// Milestone 665: the operator's `--no-binary-scan=<MODE>` choice
     /// driving the C-row `waybill:binary-scan-suppressed=<mode>`
     /// document-scope annotation across CDX, SPDX 2.3, and SPDX 3.

@@ -210,32 +210,13 @@ pub struct ScanResult {
     pub helm_extraction_mode:
         Option<crate::scan_fs::package_db::HelmExtractionMode>,
 
-    /// Milestone 868 (#887) — Pants resolve-ownership counts for the
-    /// doc-scope `waybill:resolve-ownership` annotation. `None` iff no Pex
-    /// lockfile was discovered (contract A-7 byte-identity).
-    pub pants_resolve_summary:
-        Option<crate::scan_fs::package_db::pants::PantsResolveSummary>,
 
-    /// Milestone 895 (#891) — Haskell skipped-entry count for the doc-scope
-    /// annotation. `None` iff no `.cabal` file was read.
-    pub haskell_parse_summary:
-        Option<crate::scan_fs::package_db::haskell::HaskellParseSummary>,
     /// M3 — Maven scan-subject coord identified during the JAR walk,
     /// promoted from the `PackageDbEntry` layer to drive CDX
     /// `metadata.component`. `None` when no Maven fat-jar matched
     /// the scan-subject heuristic (non-Java target or simple
     /// standalone JAR layout).
     pub scan_target_coord: Option<package_db::maven::ScanTargetCoord>,
-    /// Milestone 134 (closes #125): divergent-PURL collision records
-    /// detected during per-ecosystem dedup. When non-empty, the format
-    /// emitters surface a document-scope `waybill:purl-collisions-
-    /// detected` annotation aggregating every collision in the scan.
-    /// Per-component annotations
-    /// (`waybill:duplicate-purl-divergent`) are already attached to
-    /// the owning components' `extra_annotations` bag — this field is
-    /// the document-scope twin.
-    pub divergence_records:
-        Vec<waybill_common::divergence::DivergenceRecord>,
     /// Spec 1692 (C255): catalogers whose results are not in the document.
     pub cataloger_failures: Vec<catalog::failures::CatalogFailure>,
     /// Milestone 665: the operator's `--no-binary-scan=<MODE>` choice
@@ -670,18 +651,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // `None` on non-Helm scans (byte-identity per FR-004).
     let mut helm_extraction_mode:
         Option<package_db::HelmExtractionMode> = None;
-    let mut pants_resolve_summary: Option<
-        crate::scan_fs::package_db::pants::PantsResolveSummary,
-    > = None;
-    let mut haskell_parse_summary: Option<
-        crate::scan_fs::package_db::haskell::HaskellParseSummary,
-    > = None;
     let mut scan_target_coord: Option<package_db::maven::ScanTargetCoord> = None;
-    // Milestone 134 — divergent-PURL collision records collected by
-    // per-ecosystem dedup. Routed into ScanResult.divergence_records
-    // for document-scope `waybill:purl-collisions-detected` emission.
-    let mut divergence_records: Vec<waybill_common::divergence::DivergenceRecord> =
-        Vec::new();
     // Spec 1692: catalogers whose results are not in the document.
     let mut cataloger_failures: Vec<catalog::failures::CatalogFailure> = Vec::new();
     // Spec 1722: empty when the package readers did not run.
@@ -790,10 +760,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         // ScanDiagnostics into the local for the ScanResult return.
         // `HelmExtractionMode` is `Copy` — no clone needed.
         helm_extraction_mode = scan_result.diagnostics.helm_extraction_mode;
-        pants_resolve_summary = scan_result.diagnostics.pants_resolve_summary;
-        haskell_parse_summary = scan_result.diagnostics.haskell_parse_summary;
         scan_target_coord = scan_result.scan_target_coord.clone();
-        divergence_records = scan_result.diagnostics.divergence_records.clone();
         cataloger_failures = scan_result.cataloger_failures.clone();
         document_facts = std::mem::take(&mut scan_result.document_facts);
         cataloger_statuses = std::mem::take(&mut scan_result.cataloger_statuses);
@@ -1742,10 +1709,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         go_toolchains_detected,
         cross_ecosystem_edges_report,
         helm_extraction_mode,
-        pants_resolve_summary,
-        haskell_parse_summary,
         scan_target_coord,
-        divergence_records,
         cataloger_failures,
         // Milestone 665: echo the operator's binary-scan suppression
         // mode from DbScanResult (populated at read_all entry, drawn

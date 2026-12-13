@@ -93,18 +93,6 @@ pub struct MetadataExtras<'a> {
     // where the annotation is emitted with value `"0"` explicitly.
     pub go_transitive_fallback_count: Option<usize>,
     pub unresolved_declared_dep_count: usize,
-    // Milestone 868 (#887) — C161 doc-scope Pants resolve-ownership counts.
-    // `None` iff no Pex lockfile was discovered, which keeps every non-Pants
-    // document byte-identical (contract A-7). `Some(_)` emits BOTH counts
-    // including zero: "nothing needed guessing" and "the field is missing"
-    // are different claims (FR-003c).
-    pub pants_resolve_summary: Option<&'a crate::scan_fs::package_db::pants::PantsResolveSummary>,
-    // Milestone 895 (#891) — C162 doc-scope count of `.cabal` dependency
-    // entries that were not valid package names and were skipped. `None` iff
-    // no `.cabal` file was read (byte-identity for non-Haskell scans);
-    // `Some(_)` emits the count including zero, so "fully readable" stays
-    // distinguishable from "the field is missing".
-    pub haskell_parse_summary: Option<&'a crate::scan_fs::package_db::haskell::HaskellParseSummary>,
     // Milestone 173 — doc-scope Go cache-warming outcome. Drives the
     // C118 (`waybill:go-cache-warming-mode`) unconditional annotation
     // AND the C119 (`waybill:go-cache-warming-failed`) conditional
@@ -300,8 +288,6 @@ pub fn build_metadata(
         go_workspace_mode,
         go_transitive_fallback_count,
         unresolved_declared_dep_count,
-        pants_resolve_summary,
-        haskell_parse_summary,
         go_cache_warming,
         go_toolchains_detected,
         cross_ecosystem_edges_report,
@@ -1191,12 +1177,7 @@ pub fn build_metadata(
     // Milestone 868 (#887) — C161 doc-scope resolve-ownership counts. Absent
     // on every scan that found no Pex lockfile; present with both counts
     // otherwise, zero included.
-    if let Some(summary) = pants_resolve_summary {
-        properties.push(json!({
-            "name": "waybill:resolve-ownership",
-            "value": summary.as_wire_str(),
-        }));
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::pants::RESOLVE_SUMMARY_DOC));
 
     // Issue #914 (m912) — C163 doc-scope resolve identity: WHICH RESOLVE
     // THIS DOCUMENT IS, as namespace-qualified names. Absent on an unsplit
@@ -1217,20 +1198,7 @@ pub fn build_metadata(
     }
 
     // Milestone 895 (#891) — C162.
-    if let Some(summary) = haskell_parse_summary {
-        properties.push(json!({
-            "name": "waybill:cabal-entries-skipped",
-            "value": summary.skipped_entries.to_string(),
-        }));
-        // Milestone 1273 (#1278) — C200 hpack read outcome. Emitted iff a
-        // `package.yaml` was seen, so a project without one is unchanged.
-        if let Some(v) = summary.hpack_read.as_ref() {
-            properties.push(json!({
-                "name": "waybill:hpack-read-outcome",
-                "value": v.to_string(),
-            }));
-        }
-    }
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC));
 
     // Milestone 161 (T042) — doc-scope Go-workspace-mode annotation.
     // C112 emitted iff `go.work` file was present at the scanned root
