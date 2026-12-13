@@ -49,17 +49,20 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 - [ ] T002 Write `waybill-cli/tests/declared_document_rows.rs` with research R10's three cases. Save their baselines in `waybill-cli/tests/fixtures/declared_document_rows/` at the base (`WAYBILL_UPDATE_DECLARED_DOCUMENT_ROWS`). Each case scans once and saves three formats; the archive case also saves the archives INFO line.
   - **`go-signals`:**
     - **The tree:** a `go.work` naming two modules (each with `go.mod` and `go.sum`), and a GOROOT-shaped directory (`src/go.mod` declaring `module std`).
-    - **The scan:** `--warm-go-cache=per-workspace`, with `PATH` set to a directory holding no `go`.
-    - **Assert at the base:** C112, C136, C119 (`go-binary-absent`) and C118 are present, with C110, C117 and C195.
+    - **The scan:** `--warm-go-cache=per-workspace`, with `PATH` set to a directory holding no `go`, and **without `--offline`** (under it, warming is `offline-inhibited` and C119 never appears; research R10). Instead:
+      - every network switch is off: `--no-go-proxy-fetch`, `--no-deps-dev`, `--no-clearly-defined`;
+      - `HTTPS_PROXY` and `HTTP_PROXY` point at an unroutable address, so any request fails rather than reaching the network.
+    - **Assert at the base:** C112, C136, C119 (`go-binary-absent`) and C118 (`per-workspace`) are present, with C110, C117 and C195.
   - **`cmake-coverages`:**
     - **The tree:** a root `CMakeLists.txt` with a `FetchContent_Declare` and a `find_package`, and a synthetic build tree (`compile_commands.json`) given with `--cmake-build-tree`. Reuse spec 1653 and 1673's test trees where one fits.
     - **Assert:** C231, C237 and C246 are present, and C246 carries `compile-edges`.
   - **`archive-members`:**
     - **The root is canonicalized.**
     - **The parent:** the CMake fetch and find coverages.
-    - **The member `.tar`, files at its root:** CMake (fetch and find), a Go module, a GOROOT-shaped directory, a `Chart.yaml`, an `etc/os-release` without `VERSION_ID`, and a Maven `pom.xml` if T001 found that a member produces the coordinate.
+    - **The member `.tar`, files at its root:** CMake (fetch and find), a `go.work` naming a Go module (so the workspace mode is produced too), a GOROOT-shaped directory, a `Chart.yaml`, an `etc/os-release` without `VERSION_ID`, and a Maven `pom.xml` if T001 found that a member produces the coordinate.
     - **`summaries_not_merged`:** record its value at the base, and assert it equals the number of parent-only values the member produced. Name each counted field in `paths.md`, from the merge's DEBUG lines (`archive sub-scan value not merged`). Assert the Go toolchains row lists the member's path as `<archive>!/…`.
   - **If a planned value does not appear at the base:** adjust the case before saving, or record in `paths.md` that only its constructed-value unit test (T007–T018) covers it.
+  - **The build-tree coverage in a member:** T001 records whether `--cmake-build-tree` reaches a member's scan (`ScanRequest::for_member`). If it does, the member gets a build tree; if not, `paths.md` says why the case cannot hold one.
   - **A coordinate case,** if T001 found no committed document that depends on it.
 - [ ] T003 Write `specs/1723-declared-document-rows/measurements/predictions.md` before any code changes:
   - **Documents:** none change, in any suite, after any step. Nor do the archives INFO line, `summaries_not_merged`, or any log line.
@@ -128,6 +131,8 @@ Each move, in order:
 **Goal:** the merge holds no per-fact rule for a moved fact; each declared rule gives today's result.
 **Independent test:** `archive-members` (documents and the archives INFO line) and `tests/archives.rs` are byte-identical.
 
+**`--split` (spec edge case):** no case of this suite. Spec 1722's `split` case pins the mechanism (`ScanArtifacts::narrow` shares the set), and a moved fact needs nothing of its own there (research R10). Its baselines must stay identical after each move.
+
 - [ ] T019 [US2] Confirm that `waybill-cli/src/scan_fs/archive/merge.rs` names none of the twelve facts, and that its exhaustive `ScanResult` destructure no longer binds them. Each removed rule is covered by a `DocumentFact` rule and a test:
   - `Drop`: T004, T007;
   - `rebase` and `Union`: T004, T013;
@@ -148,7 +153,7 @@ Each move, in order:
 - [ ] T022 [US3] Tests first, in `waybill-cli/src/parity/` (`tests`):
   - **Parsing:** every catalog row parses with a scope; a row with a missing or unknown scope fails parsing (a synthetic table).
   - **Catalog against registry:** each row's catalog scope equals its `ParityExtractor.scope`.
-  - **Behaviour:** for every row whose CycloneDX extractor reads a `waybill:` property, a document with the key once in `metadata.properties` and once on a component yields a value only at the registry scope.
+  - **Behaviour:** for every row whose label is one exact backticked `waybill:` key (C23's prefix label is probed with each sub-key, or excluded with its reason in `scope.tsv`), a document with the key once in `metadata.properties` and once on a component yields a value only at the registry scope.
 - [ ] T023 [US3] Implement:
   - **The catalog:** a last column, `Scope`, on every table holding catalog rows in `docs/reference/sbom-format-mapping.md`, filled from `scope.tsv`. The "Maintenance contract" section says a new row states its scope.
   - **The parser:** `Scope` and `CatalogRow.scope` in `waybill-cli/src/parity/catalog.rs`. Check every other parser of the catalog still reads its columns (search for `parse_mapping_doc` and for direct reads of the file).

@@ -54,7 +54,7 @@ Their per-fact fields go from every carrier. Each emitter writes their rows wher
   - log lines unchanged.
 - **Scale:**
   - twelve facts moved; 19 declared document facts in all;
-  - about 48 carrier fields removed, plus eleven CycloneDX setters (exact counts in `fields.md`);
+  - 41 carrier fields removed (`ScanDiagnostics` 11, `DbScanResult` 1, `ScanResult` 12, `ScanArtifacts` 12, the component pass state 3, the pre-join and command states 1 each), plus eleven CycloneDX setters, builder fields and `MetadataExtras` fields (data model; measured in `fields.md`);
   - 283 catalog rows gain a scope.
 
 ## Constitution Check
@@ -66,7 +66,7 @@ Constitution 4.2.0.
 | III. Fail closed | Pass. A catalog row without a valid scope fails parsing; a declared key without a catalog row fails a test. |
 | IV. Type-driven correctness | Pass. Facts are read by their typed declarations. The find coverage stays typed, and its sum is typed and tested against the wire sum. Scope is an enum. |
 | V. Specification compliance | Pass. No row is added, removed or reordered; byte identity by construction. |
-| VII. Test isolation | Pass. Synthetic `waybill-fixture-*` trees built in the test. No network. No host `go`: the Go case removes it from `PATH`. |
+| VII. Test isolation | Pass. No eBPF, and no privileges. *(Project practice, not VII:* synthetic `waybill-fixture-*` trees built in the test; no network; no host `go`, since the Go case removes it from `PATH`.) |
 | VIII. Completeness, IX. Accuracy | Pass. No component, edge or annotation changes (SC-002). |
 | X. Transparency | Pass. Every row keeps its text and condition, and every catalog key now states its scope. |
 | Pre-PR verification | The full gate with default features, plus the corpus dispatch. |

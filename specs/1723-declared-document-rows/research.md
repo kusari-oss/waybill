@@ -125,7 +125,7 @@ One fact per field keeps `summaries_not_merged` counting exactly as today: one p
   - for the rest, from their section or by reading the extractor.
 - **Two tests:**
   - **Catalog against registry:** each row's catalog scope equals its registry scope.
-  - **Registry against behaviour:** every row whose CycloneDX extractor reads a `waybill:` property is probed with a document holding the key once at document level and once on a component. It must read the key only at its registry scope.
+  - **Registry against behaviour:** every row whose label is one exact backticked `waybill:` key is probed with a document holding the key once at document level and once on a component. It must read the key only at its registry scope. A prefix row (C23, `waybill:trace-integrity-*`) is probed with each of its sub-keys, or excluded with the reason recorded in `scope.tsv`.
 
   So a scope cannot drift between the catalog, the declared extractor and what the extractor does.
 
@@ -153,9 +153,9 @@ A new suite, `tests/declared_document_rows.rs`. Each case scans once, and its ba
 
 | Case | Tree | Pins |
 |---|---|---|
-| `go-signals` | a `go.work` with two modules (`go.mod`, `go.sum`), and a GOROOT-shaped directory (`src/go.mod` with `module std`). Scanned with `--warm-go-cache=per-workspace` and a `PATH` holding no `go`. | C112, C136, C119 (`go-binary-absent`) and C118, plus C110, C111, C117, C195 and C196 host-independently. Without `go` on `PATH`, every Go subprocess degrades the same way on every host. |
+| `go-signals` | a `go.work` with two modules (`go.mod`, `go.sum`), and a GOROOT-shaped directory (`src/go.mod` with `module std`). Scanned with `--warm-go-cache=per-workspace` and a `PATH` holding no `go`, and **without `--offline`**: under `--offline`, per-workspace warming becomes `offline-inhibited` and records no failure (`scan_cmd.rs:3613`, `warm_cache.rs:206`; *found at analyze*). Every network path is switched off instead: `--no-go-proxy-fetch`, `--no-deps-dev`, `--no-clearly-defined`. `HTTPS_PROXY` and `HTTP_PROXY` point at an unroutable address, so any request that slips through fails rather than reaching the network. | C112, C136, C119 (`go-binary-absent`) and C118 (`per-workspace`), plus C110, C111, C117, C195 and C196 host-independently. Without `go` on `PATH`, every Go subprocess degrades the same way on every host. |
 | `cmake-coverages` | a root `CMakeLists.txt` with a `FetchContent_Declare` and a `find_package`, and a synthetic build tree (`compile_commands.json`) passed with `--cmake-build-tree` | C231, C237, and C246 with its `compile-edges` edit |
-| `archive-members` | a parent with the CMake fetch and find coverages, and a member `.tar` with each of: CMake (summed), a Go module (four parent-only values), a GOROOT-shaped directory (toolchains, unioned with moved paths), a `Chart.yaml` (parent-only), an `etc/os-release` missing `VERSION_ID` (dropped, not counted), and a Maven `pom.xml` (the coordinate, if the member produces one) | the combined rows, and the archives INFO line with `summaries_not_merged`. The root is canonicalized (#1977). |
+| `archive-members` | a parent with the CMake fetch and find coverages, and a member `.tar` with each of: CMake (summed), a `go.work` naming a Go module (the workspace mode and four more parent-only values), a GOROOT-shaped directory (toolchains, unioned with moved paths), a `Chart.yaml` (parent-only), an `etc/os-release` missing `VERSION_ID` (dropped, not counted), and a Maven `pom.xml` (the coordinate, if the member produces one) | the combined rows, and the archives INFO line with `summaries_not_merged`. The root is canonicalized (#1977). |
 
 **Constraints on the cases:**
 - **Not pinned by this suite:** `--split`. Spec 1722's split case pins the mechanism (`ScanArtifacts::narrow` shares the set), and a moved fact needs nothing of its own there.

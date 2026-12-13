@@ -15,7 +15,7 @@ Spec 1722 moved six reader document facts into one set. The rest still travel fi
 
 **Measured at `c0b2bb3d`** (re-derived at plan time):
 
-1. **Eleven reader-origin facts reach the documents outside the set.** *(Corrected while writing: the input said nine plus two. `cmake_find_coverage` was missing from it, and `go_graph_completeness` does not reach the documents.)*
+1. **Twelve reader-origin facts reach the documents outside the set** (eleven as first written; the twelfth was found at plan, below). *(Corrected while writing: the input said nine plus two. `cmake_find_coverage` was missing from it, and `go_graph_completeness` does not reach the documents.)*
    - **Ten fields reach `ScanArtifacts` under the same name.**
      - CMake: `cmake_fetch_coverage`, `cmake_build_tree_coverage`, `cmake_find_coverage`.
      - Go: `go_mod_why`, `go_transitive_coverage`, `go_cache_warming`, `go_workspace_mode`, `go_toolchains_detected`.
@@ -38,7 +38,7 @@ Spec 1722 moved six reader document facts into one set. The rest still travel fi
      - Helm's mode.
    - **Dropped without being counted:** `os_release_missing_fields`, a rule `Across` does not have.
 
-   The find coverage's rule is to be read at plan time.
+   The find coverage also sums its counts (research R1, *resolved at plan*).
 4. **Three diagnostics fields are written and never read:**
    - `go_graph_completeness`;
    - `go_graph_completeness_reason`;
@@ -64,7 +64,7 @@ A maintainer finds every reader-origin document row in one place: a `DocumentFac
 
 **Why this priority**: it finishes #1834. Until then, a contributor copying an existing row finds two patterns, and the older one adds struct fields and a merge rule.
 
-**Independent Test**: the eleven facts have no fields on the carriers, and their rows come from their declarations. Every committed baseline, the format goldens and the corpus goldens are byte-identical.
+**Independent Test**: the twelve facts (Context item 1, as amended at plan) have no fields on the carriers, and their rows come from their declarations. Every committed baseline, the format goldens and the corpus goldens are byte-identical.
 
 **Acceptance Scenarios**:
 
@@ -124,7 +124,7 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 ### Edge Cases
 
 - **A fact with no row in some scans:** the build-tree coverage only with `--cmake-build-tree`, and the find coverage only when a `find_package` was read. Its rows appear exactly when they do today.
-- **A value only an external tool can produce:** for example, cache warming needs a Go toolchain, and Helm's rendered mode needs `helm`. If no test can produce it, its declaration's rows are checked from a constructed value, and the plan records why.
+- **A value only an external tool can produce:** for example, Helm's rendered mode needs `helm`. *(Amended at analyze: cache warming's failure row needs no toolchain; it is produced with no `go` on `PATH`, research R10.)* If no test can produce it, its declaration's rows are checked from a constructed value, and the plan records why.
 - **`--split` documents:** each carries the rows it carries today.
 - **An archive member with a fact the parent lacks:** the member's value is taken where today's rule takes it (sum, union), and dropped where today's rule drops it.
 - **Log lines** keep their text, payload, condition and target.
@@ -134,9 +134,9 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 
 ### Functional Requirements
 
-- **FR-001**: Every reader-origin document fact that reaches a document (Context item 1, re-derived at plan) MUST travel in the `DocumentFacts` set as a `DocumentFact`. Its per-fact fields MUST go from `ScanDiagnostics`, `ScanResult`, `ScanArtifacts` and the CycloneDX builder's carriers.
+- **FR-001**: Every reader-origin document fact that reaches a document (Context item 1, re-derived at plan) MUST travel in the `DocumentFacts` set as a `DocumentFact`. Its per-fact fields MUST go from every carrier: `ScanDiagnostics`, `DbScanResult`, `ScanResult`, `ScanArtifacts`, the pass states that hold one (component, pre-join, command), and the CycloneDX builder's carriers.
 - **FR-002**: Each emitter MUST write a moved fact's rows by calling its declaration, at the position those rows have today in that format, as spec 1722 FR-003 does.
-- **FR-003**: Each moved fact MUST declare its within-scan rule and its archive rule, each as the code behaves for that fact today (spec 1722 FR-004).
+- **FR-003**: Each moved fact MUST declare its archive rule, as the merge behaves for that fact today (spec 1722 FR-004). Where a channel declaration exists (Helm's mode, the Maven coordinate), its within-scan rule is unchanged. The other ten are derived in `read_all` or by a pass, and have none (research R6).
   - **`os_release_missing_fields`:** the merge drops a member's value without counting it. It gets a fourth archive rule, `Across::Drop`, that does the same: the member's value is discarded and not counted (clarification 2026-12-13).
 - **FR-004**: A pass that writes, edits or removes a moved fact MUST do so through the set, and its value MUST reach the rows. This covers `pass:go-mod-why`, the component passes that edit the build-tree and find coverages, and the suppression of the Maven coordinate (research R5).
 - **FR-005**: The catalog MUST record each row's scope: component, document or relationship. A test MUST fail when the catalog's scope for a row disagrees with its extractor's, for every row whose extractor states one. For the rest, the plan derives the scope and records how.
@@ -152,7 +152,7 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 
 ### Key Entities
 
-- **Document fact**: a typed value a cataloger or a pass produces about the whole document. It has an id, a within-scan rule, a serialised form, rows and an archive rule (spec 1722).
+- **Document fact**: a typed value a cataloger or a pass produces about the whole document. It has an id, keys, rows and an archive rule; where it comes from a channel declaration, that declaration also gives a within-scan rule and a serialised form (spec 1722).
 - **Catalog row**: one entry in the format-mapping catalog. It gives a key's location in each of the three formats and, new here, its scope.
 - **Declared document facts list**: every document fact the code declares, in one place, so a test can audit their row keys.
 
@@ -160,7 +160,7 @@ A maintainer who declares a document fact with a row key the catalog does not ha
 
 ### Measurable Outcomes
 
-- **SC-001**: No reader-origin document fact has a field of its own on `ScanDiagnostics`, `ScanResult`, `ScanArtifacts` or the CycloneDX carriers. The before and after field counts are recorded.
+- **SC-001**: No reader-origin document fact has a field of its own on any carrier FR-001 names. The before and after field counts are recorded.
 - **SC-002**: Every committed baseline, the format goldens and the corpus goldens are byte-identical, apart from changes predicted per file (none expected).
 - **SC-003**: Archive scans whose members produce each moved fact a test can produce give the base's combined rows and `summaries_not_merged` (FR-008).
 - **SC-004**: Every catalog row has one scope, and the scope test fails when any one row's scope is changed in the catalog alone.
