@@ -143,7 +143,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T018 Run the deserialisation tests in a release build, `cargo test --release -p waybill-common vocab`, and record the result line in `inventory.md` (SC-003).
+- [x] T018 Run the deserialisation tests in a release build, `cargo test --release -p waybill-common vocab`, and record the result line in `inventory.md` (SC-003).
 - [ ] T019 Write `specs/1954-component-value-types/measurements/mutate.py` (spec 1723's, adapted) and `mutations.md`. New logic only (SC-005):
   - the refusal in `FromStr`, one value per type;
   - the `extra_annotations` check: skipped, and also the non-string case;

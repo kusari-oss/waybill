@@ -89,3 +89,7 @@ All counts are `grep` over `waybill-cli/src` and `waybill-common/src`, and are *
 **Copies** keep the text: `waybill:also-detected-via` (C56) and the CMake observer. They spell the key `SourceMechanism::KEY`.
 
 **The guard:** `scan_fs/source_mechanism_guard.rs` fails when production code writes the key other than through the setter: the key as a literal, or the key constant made into an owned `String`. A control case shows that it finds a raw write.
+
+## Release build (T018, SC-003)
+
+`cargo test --release -p waybill-common s1954`: `test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 179 filtered out`. Those are the 7 vocabulary tests and the 5 boundary tests in `resolution.rs`: `s1954_an_unknown_value_is_refused_naming_its_key` covers all seven fields, the mechanism test covers an unknown string and a non-string value, and the round-trip and custom-key cases complete it. The refusal holds without debug assertions.
