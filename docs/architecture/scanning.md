@@ -335,7 +335,19 @@ Steps 6 and 7 above do not apply: there is no edit to `run_shared_walker_pilot`,
 
 - **Declaring a fact:** a `static` `FactDecl<T>` in the module that owns `T`, with an identifier, a combining rule (`KeepFirst`, `Combine(fn)`, `KeepAll`) and a `to_json` function, plus one line in `DECLARED_FACTS` (`scan_fs/catalog/facts.rs`). The declaration's type parameter ties the identifier to the value's type.
 - **An undeclared fact** costs the cataloger its whole output (one warning), as a recoverable error does, and is recorded in C255 with the reason `undeclared-fact`. A test fails if a built-in declaration is missing from the list.
-- **Where a fact goes:** to `read_all`'s result. `read_all` takes each built-in fact by its declaration and puts it in the named field that carries it to the emitters (`diagnostics.haskell_parse_summary` and so on). The emitters do not read facts from the channel yet; a new document row still needs its field and its emitter code (#1834).
+- **Where a fact goes:** to `read_all`'s result. `read_all` takes each built-in fact by its declaration and resolves it by its combining rule.
+- **To the emitters (spec 1722, #1834):** a fact that reaches a document is also declared as a `DocumentFact<T>` beside its type (`scan_fs/catalog/facts.rs`). That declaration holds:
+  - **its rows:** keys and JSON values, one declaration for all three formats. SPDX 2.3 and 3 write a value as it is; CycloneDX writes a string as itself and anything else in compact form.
+  - **its rule across archive members:** `ParentOnly` (the member's dropped and counted in `summaries_not_merged`), `Sum` (`None` keeps the parent's and counts), or `Union`.
+
+  `read_all` inserts the value into one `DocumentFacts` set, which travels on `DbScanResult`, `ScanResult`, both command states and `ScanArtifacts` to the emitters, in place of a field per fact. Each emitter writes a fact's rows where they were written before, so documents are unchanged. The archive merge combines a member's set by each fact's rule. A pass can edit a fact before emission (`pass:project-discovery` amends C200). Adding a row from a reader is therefore:
+  - a channel fact (if the reader does not return one already);
+  - a `DocumentFact` with its rows and rule;
+  - one insert in `read_all`;
+  - one rows call per format.
+
+  No struct field and no merge rule. The contract is `specs/1722-document-facts-to-emitters/contracts/document-facts.md`.
+- **What travels this way:** C222, C229, the Gradle, Haskell and Pants summaries, cargo's divergences (which have no row: the scan command builds `waybill:purl-collisions-detected` from them), and the reader root anchors (spec 1530), which were a thread-local cell. The anchors' five readers take them as a value: each format's dependency anchoring, graph completeness, and the orphan classifier. Ten more reader-origin fields (Helm's mode, the Go signals, the CMake coverages, `go_mod_why`, the os-release fields, the Go toolchains) still have per-field paths, as do facts computed by passes that are not catalogers.
 - **An internal fact (spec 1693)** is declared with `to_json: None`. It is working state another cataloger or a later phase of the scan reads (the submodule directories, the install records, cmake's fetch accounting). It is never serialised, and one that nobody takes is dropped, so it cannot reach a document. Use it for anything holding an absolute path.
 
 **Inputs between catalogers (spec 1693).** A cataloger that needs another's result declares it: `fn inputs(&self) -> &'static [InputDecl]`, each a producer's identifier and a fact's identifier. At `finalize` it reads `ctx.inputs.get(&DECL)`, which is one of three states:

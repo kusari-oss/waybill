@@ -147,8 +147,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T018 Write `fields.md` "after" with the same script (SC-001): the moved facts have no field on the three structs or in CycloneDX's carriers. Compare with research R8's predicted counts. Then, for SC-005, search `waybill-cli/src` for the removed names (`install_reader_root_anchors`, `ReaderAnchorGuard`, the reader cell's name), saving the full output and reading its count: 0 expected. The control is the same search at `ef567b5b`, which finds each.
-- [ ] T019 Write `specs/1722-document-facts-to-emitters/measurements/mutate.py` (spec 1721's, adapted) and `mutations.md`. Run each mutation on the targeted subset (the binary's unit tests, the format goldens, `document_facts`, `archives`, and the suites `sites/` lists):
+- [x] T018 Write `fields.md` "after" with the same script (SC-001): the moved facts have no field on the three structs or in CycloneDX's carriers. Compare with research R8's predicted counts. Then, for SC-005, search `waybill-cli/src` for the removed names (`install_reader_root_anchors`, `ReaderAnchorGuard`, the reader cell's name), saving the full output and reading its count: 0 expected. The control is the same search at `ef567b5b`, which finds each.
+- [x] T019 Write `specs/1722-document-facts-to-emitters/measurements/mutate.py` (spec 1721's, adapted) and `mutations.md`. Run each mutation on the targeted subset (the binary's unit tests, the format goldens, `document_facts`, `archives`, and the suites `sites/` lists):
   - each fact's rows call removed, one format at a time;
   - each fact's `Across` swapped (`ParentOnly` and `Sum` exchanged where the types allow; otherwise its count dropped);
   - the presence rule broken (an empty divergence list inserted);
@@ -159,11 +159,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - `merge_member`'s count not added.
 
   Each survivor is explained as equivalent, recorded as unexercised with its reason, or gets a test.
-- [ ] T020 [P] Update the documentation:
+- [x] T020 [P] Update the documentation:
   - `docs/architecture/scanning.md`: the document fact set, the two declarations, and how a reader adds a row (`contracts/document-facts.md`);
   - `specs/1690-catalog-document-facts/contracts/facts.md`'s "Not in this contract": point it at this spec's contract.
 - [ ] T021 Dispatch `public-corpus.yml` on the branch and confirm 45 of 45. On a `corpus-infra` failure, dispatch again before reading it as a result. The result goes in the PR description, not in a commit.
-- [ ] T022 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
+- [x] T022 Add the CHANGELOG `[Unreleased]` entry and the hand-written CLAUDE.md "Recent Changes" entry; do not run `update-agent-context.sh`. Amend any spec, plan or research statement the measurements proved false, with a note.
 - [ ] T023 Run the gate: `scripts/gate.sh` with both `--expect` patterns. Record the `Summary` line. Check FR-011: `git diff main -- '*Cargo.toml' Cargo.lock` is empty.
 - [ ] T024 Open the PR (`Refs #1834`):
   - predictions against results;

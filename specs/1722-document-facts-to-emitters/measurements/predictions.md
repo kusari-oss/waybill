@@ -11,7 +11,7 @@ Each prediction is marked **held** or **failed** at its run.
 | P3 | `archive-members`: the archives INFO line unchanged, `summaries_not_merged=4` | T015 | **held**: the archive baseline (documents and INFO line) unchanged through every move |
 | P4 | After the anchors move (T017), no document changes, `anchors-with-supplement` included | T017 | **held**: the whole suite, 11,156 tests, every baseline unchanged |
 | P5 | The corpus goldens are unchanged | T021 | |
-| P6 | Field counts after (research R8): `ScanDiagnostics` 17, `ScanResult` 31, `ScanArtifacts` 77; `CycloneDxBuilder` 61 and `MetadataExtras` 63 (five fields become one); `PreJoinState` 51 (`haskell_parse_summary` becomes `document_facts`; `reader_anchor_guard` goes) | T018 | |
+| P6 | Field counts after (research R8): `ScanDiagnostics` 17, `ScanResult` 31, `ScanArtifacts` 77; `CycloneDxBuilder` 61 and `MetadataExtras` 63 (five fields become one); `PreJoinState` 51 (`haskell_parse_summary` becomes `document_facts`; `reader_anchor_guard` goes) | T018 | **held**: every count as predicted (`fields.md`) |
 
 ## Test changes (from T001's search, `sites/test-code-hits.txt`)
 

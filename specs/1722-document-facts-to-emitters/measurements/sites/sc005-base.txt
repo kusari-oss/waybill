@@ -1,0 +1,29 @@
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:178:    pub(crate) reader_anchor_guard: Option<crate::supplement::ReaderAnchorGuard>,
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:204:    ProjectDiscoveryConfig, ReaderAnchorGuard, Relationships, Root, RootAnchors, RootConfig as RootConfigRes,
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:862:    writes: &[ReaderAnchorGuard, AnchorSeedCandidates, SubmoduleAnchors],
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:898:        s.reader_anchor_guard =
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:899:            (!anchors.is_empty()).then(|| crate::supplement::install_reader_root_anchors(anchors));
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:1854:            reader_anchor_guard: None,
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:2432:        assert!(state.supplement_guard.is_some() && state.reader_anchor_guard.is_some());
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:2434:        assert!(crate::supplement::current_root_anchors().contains(&"pkg:generic/waybill-fixture-anchor@1".to_string()));
+ef567b5b:waybill-cli/src/cli/pre_join_passes.rs:2437:        assert!(crate::supplement::current_root_anchors().is_empty(), "the anchors outlived their guard");
+ef567b5b:waybill-cli/src/cli/scan_cmd.rs:4415:        reader_anchor_guard: None,
+ef567b5b:waybill-cli/src/cli/scan_cmd.rs:4451:        reader_anchor_guard: _reader_anchor_guard,
+ef567b5b:waybill-cli/src/generate/cyclonedx/dependencies.rs:81:    let anchors = crate::supplement::current_root_anchors();
+ef567b5b:waybill-cli/src/generate/graph_completeness/mod.rs:293:        let anchors = crate::supplement::current_root_anchors();
+ef567b5b:waybill-cli/src/generate/graph_completeness/mod.rs:1373:        let _guard = crate::supplement::install_reader_root_anchors(
+ef567b5b:waybill-cli/src/generate/spdx/document.rs:746:        let anchors = crate::supplement::current_root_anchors();
+ef567b5b:waybill-cli/src/generate/spdx/v3_document.rs:754:        let anchors = crate::supplement::current_root_anchors();
+ef567b5b:waybill-cli/src/scan_fs/catalog/passes.rs:255:    ReaderAnchorGuard,
+ef567b5b:waybill-cli/src/supplement/mod.rs:82:    static READER_ROOT_ANCHORS: std::cell::RefCell<Option<Vec<String>>> =
+ef567b5b:waybill-cli/src/supplement/mod.rs:87:pub(crate) struct ReaderAnchorGuard;
+ef567b5b:waybill-cli/src/supplement/mod.rs:89:impl Drop for ReaderAnchorGuard {
+ef567b5b:waybill-cli/src/supplement/mod.rs:99:pub(crate) fn install_reader_root_anchors(anchors: Vec<String>) -> ReaderAnchorGuard {
+ef567b5b:waybill-cli/src/supplement/mod.rs:103:    ReaderAnchorGuard
+ef567b5b:waybill-cli/src/supplement/mod.rs:152:pub(crate) fn current_root_anchors() -> Vec<String> {
+ef567b5b:waybill-cli/src/supplement/mod.rs:172:        assert!(current_root_anchors().is_empty());
+ef567b5b:waybill-cli/src/supplement/mod.rs:178:            let _g = install_reader_root_anchors(vec!["pkg:github/o/b@1".into(), "pkg:github/o/a@1".into()]);
+ef567b5b:waybill-cli/src/supplement/mod.rs:179:            assert_eq!(current_root_anchors(), ["pkg:github/o/a@1", "pkg:github/o/b@1"]);
+ef567b5b:waybill-cli/src/supplement/mod.rs:181:        assert!(current_root_anchors().is_empty(), "the guard clears the cell");
+ef567b5b:waybill-cli/src/supplement/mod.rs:186:        let _r = install_reader_root_anchors(vec!["pkg:generic/b@1".into(), "pkg:generic/a@1".into()]);
+ef567b5b:waybill-cli/src/supplement/mod.rs:188:        assert_eq!(current_root_anchors(), ["pkg:generic/a@1", "pkg:generic/b@1", "pkg:generic/c@1"]);

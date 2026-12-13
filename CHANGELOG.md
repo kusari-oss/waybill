@@ -47,6 +47,11 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
   - **Network switches:** the Hackage lookup still stops under `--offline` and `--no-hackage-lookup`. deps.dev confirmation still stops under `--offline`, `--no-deps-dev`, `--no-deps-dev-license` and `--enrich-sources`. In each case the pass still runs and records why it asked nothing.
   - **A deselected closure read is recorded where it is used.** With `--nix-closure --catalogers=-nix_closure`, C255 gains `{"cataloger":"pass:closure-compilers","input":"nix_closure","reason":"input-deselected"}` after the read's own `deselected` entry. C105 does not change, since a choice is not a loss.
   - **Documents:** otherwise byte-identical on every committed baseline and the corpus goldens. The `nix` call log is unchanged, and Hackage is asked the same requests.
+- **Document-scope facts reach the emitters through one set (#1834, emitter side, part 1; spec 1722).**
+  - **The facts:** C222 (git submodule coverage), C229 (CMake declared downloads), the Gradle, Haskell and Pants summaries, and cargo's divergent-PURL records now travel from the readers to the emitters in one set of document facts. Each had its own field on three internal structs and in CycloneDX's builder.
+  - **What each declares:** its rows (one declaration for all three formats) and how an archive member's value combines with the parent scan's. Adding a document-scope row from a reader no longer needs a new field or a new archive-merge rule.
+  - **The reader root anchors** (top-level git submodules, requirements declared at the scan root) travel the same way instead of in thread-local state.
+  - **Documents:** byte-identical on every committed baseline and the corpus goldens. Archive scans report the same `summaries_not_merged`.
 
 ## [0.21.0] - 2026-12-10
 
