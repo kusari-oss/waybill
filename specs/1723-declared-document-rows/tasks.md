@@ -170,7 +170,7 @@ Each move, in order:
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T025 Write `fields.md` "after" with the same script (SC-001): no moved fact has a field of its own on any carrier. Compare with the data model's predicted removals.
+- [x] T025 Write `fields.md` "after" with the same script (SC-001): no moved fact has a field of its own on any carrier. Compare with the data model's predicted removals.
 - [ ] T026 [P] Update the documentation:
   - `docs/architecture/scanning.md`'s "Document facts": declared keys, the declared list, `Drop`, `rebase`, `rows_keyed` and `remove`;
   - spec 1722's contract, pointing at this one for what changed.

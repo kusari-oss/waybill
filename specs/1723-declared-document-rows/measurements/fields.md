@@ -23,3 +23,21 @@ moved-fact fields in all: 65
 - ScanDiagnostics 17 → 6, DbScanResult 19 → 18, ScanResult 31 → 19, ComponentPassState 16 → 13 (+1 `document_facts` = 14), PreJoinState 51 → 50, CommandState 40 → 39, ScanArtifacts 77 → 65, CycloneDxBuilder 61 → 50, MetadataExtras 63 → 51;
 - EntryPassState keeps `go_mod_why`: it is `pass:go-mod-why`'s own outcome (`GoModWhyOutcome`), from which the status the fact holds is derived, not a carrier of the fact. It gains `document_facts` (12 → 13).
 - 64 moved-fact fields removed in all (65 counted, less EntryPassState's).
+
+## After (T025, at the head of US4)
+
+```text
+ScanDiagnostics: 6 fields; moved-fact fields held (0): none
+DbScanResult: 18 fields; moved-fact fields held (0): none
+ScanResult: 19 fields; moved-fact fields held (0): none
+EntryPassState: 13 fields; moved-fact fields held (1): go_mod_why
+ComponentPassState: 14 fields; moved-fact fields held (0): none
+PreJoinState: 50 fields; moved-fact fields held (0): none
+CommandState: 39 fields; moved-fact fields held (0): none
+ScanArtifacts: 65 fields; moved-fact fields held (0): none
+CycloneDxBuilder: 50 fields; moved-fact fields held (0): none
+MetadataExtras: 51 fields; moved-fact fields held (0): none
+moved-fact fields in all: 1
+```
+
+Every count is the prediction's. The one name left, `EntryPassState.go_mod_why`, is `pass:go-mod-why`'s own outcome (`GoModWhyOutcome`), not a carrier of the fact; 64 moved-fact fields are gone.
