@@ -15,7 +15,9 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 - **Formatting:** never run `cargo fmt`.
 - **Shell:** Python as `python3 -I -B`. Never pipe a check through `head`. zsh does not word-split `$var`.
 - **Mutations:** only on new logic (SC-005). Restore with `cp` and check with `cmp`, never `git checkout`.
-- **Code:** no new `unwrap` outside `#[cfg(test)]`, no new dependency, no `debug_assert!` left on these values.
+- **Code:**
+  - no new `unwrap` outside `#[cfg(test)]`, no new dependency, no `debug_assert!` left on these values;
+  - **a new `match` on one of the eight names every variant.** A `_ =>` arm is allowed only with a comment saying the default is intended (spec US4).
 - **The gate:** `scripts/gate.sh` with both `--expect` patterns, no `+toolchain`. No commit after the final corpus run; its result goes in the PR description.
 
 ## Phase 1: Setup
@@ -29,7 +31,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
     - the drift tests in `waybill-cli/src/scan_fs/binary/mod.rs`;
     - `every_binary_evidence_kind_survives_cyclonedx_emission` (`builder.rs`);
     - the round-trip tests in `waybill-common/src/resolution.rs`;
-    - tests that build components with string values, which change type, not meaning.
+    - tests that build components with string values, which change type, not meaning;
+    - tests that put synthetic mechanism strings into the annotation map (for example `waybill-fixture-declared` in `deduplicator.rs`). Once passes branch through the typed accessor, such a value reads as `None`. Each such test either keeps to a raw-copy path or moves to a real variant (T012).
 
   Search for them by every changed name: the seven fields, `BINARY_EVIDENCE_KINDS`, `BINARY_CONFIDENCE_VALUES`, `tier_to_phase`, `tier_to_spdx3_sbomtype_value`, `tier_matches`, `binary_kind_technique`.
 
@@ -45,7 +48,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - the `vocabulary!` macro;
   - `UnknownValue`, implementing `std::error::Error`;
   - `EvidenceKind` (38, research R4; `rpmdb-bdb` dropped, R6), `SbomTier`, `BinaryClass`, `LinkageKind`, `BuildinfoStatus`, `BinaryPacked`, `Confidence`;
-  - `SourceMechanism`, with the values C55 lists and every value the code sets that grep finds now. Batch 4 (T013) corrects the list against the compiler.
+  - `SourceMechanism`, with the values C55 lists and every value the code sets that grep finds now. C55's prose also quotes other rows' values, `dataset` (C160) and `not-declared` (C197), which are not mechanisms and are left out (research R5). Batch 4 (T012) corrects the list against the compiler.
 
   Export the module from `waybill-common/src/types/mod.rs`. T003's tests pass. Commit.
 
@@ -136,7 +139,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `inventory.md`'s counts after (SC-001).
 
-- [ ] T017 [US4] Search for comparisons that still compile, `.as_str() == "…"` or `matches!(x.as_str(), …)`, on any of the eight. Replace each with a match on the type, unless it is the conversion itself or `sbom edit`'s text path. Record the grep counts after in `inventory.md`. Targeted subset; commit.
+- [ ] T017 [US4] Search the matches written in T006–T013 for `_ =>` arms without the comment the rules require, and fix each one. Then search for comparisons that still compile, `.as_str() == "…"` or `matches!(x.as_str(), …)`, on any of the eight. Replace each with a match on the type, unless it is the conversion itself or `sbom edit`'s text path. Record the grep counts after in `inventory.md`. Targeted subset; commit.
 
 ## Phase 7: Polish and cross-cutting
 

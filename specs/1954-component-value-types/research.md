@@ -168,7 +168,7 @@ Mutations cover new logic only.
 ## R13. Order and iteration
 
 Each batch changes types, fixes what the compiler reports, then runs the targeted test subset. The full suite runs once per batch:
-1. the binary group: class, linkage, packing, confidence, BuildInfo status;
+1. the binary group: class, linkage, packing, confidence, `buildinfo_status`;
 2. evidence kind;
 3. tier;
 4. source mechanism.

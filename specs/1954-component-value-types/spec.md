@@ -27,7 +27,7 @@ A component's provenance values are strings: how it was found, its SBOM tier, it
    - **Linkage kind:** `dynamic`, `static`, `mixed`.
    - **Packing:** `upx`, `none`.
    - **Confidence:** `heuristic`, `high`.
-   - **Go BuildInfo status:** `missing`, `unsupported`.
+   - **`buildinfo_status`:** `missing`, `unsupported`.
    - **Source mechanism:** the values C55 lists, counted at plan.
 3. **The catalog's value lists disagree with the code.**
    - **C4 (evidence kind)** lists 13 members, 5 of which the builder does not accept: `deb-status-file`, `rpm-status-file`, `apk-status-file`, `dpkg-info-fallback`, `pacman-desc`. It omits most of the 39 the builder accepts.
@@ -52,15 +52,15 @@ A component's provenance values are strings: how it was found, its SBOM tier, it
 
 ### User Story 1 - An unknown value is refused at the boundary (Priority: P1)
 
-A component that enters waybill from outside the code, through its serialised form, is refused when any of the eight values lies outside its vocabulary. The error names the field and the value. Inside waybill, a value outside the vocabulary cannot be written at all.
+A component that enters waybill from outside the code, through its serialised form, is refused when any of the eight values lies outside its vocabulary. The error names the value's catalog key (for example `waybill:evidence-kind`) and the value. Inside waybill, a value outside the vocabulary cannot be written at all.
 
 **Why this priority**: it is #1835's "done when": an unknown kind, tier or mechanism is rejected at a boundary a plugin's output would cross, in release builds. Without it, #453, #1485 and #1836 would each need their own validation.
 
-**Independent Test**: deserialise a component carrying each known value (it succeeds and round-trips to the same text), and one carrying an unknown value in each of the eight (each fails, naming the field), in a release build.
+**Independent Test**: deserialise a component carrying each known value (it succeeds and round-trips to the same text), and one carrying an unknown value in each of the eight (each fails, naming the value's catalog key), in a release build.
 
 **Acceptance Scenarios**:
 
-1. **Given** a serialised component whose evidence kind is not in the vocabulary, **When** it is deserialised in a release build, **Then** deserialisation fails, and the error names `evidence_kind` and the value.
+1. **Given** a serialised component whose evidence kind is not in the vocabulary, **When** it is deserialised in a release build, **Then** deserialisation fails, and the error names `waybill:evidence-kind` and the value.
 2. **Given** a serialised component with known values, **When** it is deserialised and serialised again, **Then** the text is unchanged.
 3. **Given** a component with no value for a field, **When** it is serialised, **Then** the field is absent, as today.
 4. **Given** a serialised component whose `waybill:source-mechanism` annotation is not in C55's vocabulary, **When** it is read at the boundary, **Then** it is refused, naming the annotation and the value.
@@ -123,8 +123,8 @@ A maintainer adding a value is told by the compiler every place that branches on
 
 - **FR-001**: Each of the eight values has a type whose values are exactly its vocabulary: `evidence_kind`, `sbom_tier`, `binary_class`, `linkage_kind`, `binary_packed`, `confidence`, `buildinfo_status` and the source mechanism. A value outside it cannot be constructed in code.
 - **FR-002**: Each value serialises to exactly the text it has today, in every format. Documents are byte-identical.
-- **FR-003**: Deserialising a component with a value outside a vocabulary fails in every build profile, with an error naming the field (or annotation) and the value. An absent value stays absent.
-- **FR-004**: The source mechanism is typed where readers set it and where passes read it. On the wire it stays the C55 annotation, unchanged.
+- **FR-003**: Deserialising a component with a value outside a vocabulary fails in every build profile, with an error naming the value's catalog key (for example `waybill:evidence-kind`, or `waybill:source-mechanism` for the annotation) and the value. *(Amended at analyze: a value's type knows its catalog key, not the struct field holding it.)* An absent value stays absent.
+- **FR-004**: The source mechanism is typed where readers set it and where passes branch on it. A pass that only copies the value elsewhere (`waybill:also-detected-via`) may copy the string as is. On the wire it stays the C55 annotation, unchanged.
 - **FR-005**: Code that branches on one of the eight values matches on the type. No string comparison of these values remains outside the type's own conversions.
 - **FR-006**: The builder's debug-only checks of these values are replaced by the type. `BINARY_EVIDENCE_KINDS` becomes part of it, or is removed. A drift test that still checks something stays.
 - **FR-007**: Catalog rows C4, C5, C10, C12, C13, C15, C16 and C55 each list their type's values exactly, and a test fails when a row and its type differ. Catalog edits are documentation; no document changes.
@@ -143,7 +143,7 @@ A maintainer adding a value is told by the compiler every place that branches on
 
 ### Measurable Outcomes
 
-- **SC-001**: None of the eight values is held as free text on either component form, or set as free text in a reader. The counts before and after are recorded.
+- **SC-001**: None of the seven fields is free text on either component form, and no reader or pass sets any of the eight as free text. The source mechanism stays a string inside the annotation map on the wire (FR-004), written only through its typed setter. The counts before and after are recorded.
 - **SC-002**: Every committed baseline, the format goldens and the corpus goldens are byte-identical, apart from changes predicted per file (none expected).
 - **SC-003**: In a release build, a component with an unknown value in any one of the eight is refused, and a component with known values round-trips to identical text. One test case per value.
 - **SC-004**: Each of the eight catalog rows lists exactly its type's values. The check fails when a value is added to a type alone, or removed from a row alone.
