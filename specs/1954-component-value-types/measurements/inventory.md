@@ -20,6 +20,22 @@ All counts are `grep` over `waybill-cli/src` and `waybill-common/src`, and are *
 
 **`waybill:source-mechanism`:** 121 lines in 41 files.
 
+## After (T017), the same greps
+
+| Field | Lines not `None` | `field: Some("…")` | compared to a quoted literal | `.as_deref()`/`.as_str()` compared |
+|---|---|---|---|---|
+| `evidence_kind` | 105 | 0 (was 51) | 0 (was 2) | 0 (was 4) |
+| `sbom_tier` | 403 | 5 (was 186) | 1 (was 34) | 1 (was 31) |
+| `binary_class` | 42 | 0 (was 9) | 0 (was 3) | 0 |
+| `linkage_kind` | 9 | 0 | 0 | 0 |
+| `binary_packed` | 9 | 0 (was 1) | 0 | 0 |
+| `buildinfo_status` | 15 | 0 (was 3) | 0 (was 3) | 0 (was 3) |
+| `confidence` | — | 0 (was 7) | 0 | — |
+
+**What the tier's remaining hits are:** five doc comments quoting a reader's tier (`cargo.rs`, `gem.rs`, `golang/legacy.rs`, `pip/mod.rs`, `npm/walk.rs`), one comment (`scan_fs/mod.rs`), and one test lookup that takes the tier as text (`package_db/mod.rs`'s Go-filter test). None is production code. A search of production code, before each file's test module, finds no text comparison of the eight values.
+
+**`_ =>` arms added by this spec:** two, both on a `SourceMechanism` (the CMake compile-edge candidates, `cmake_link_attach`'s record kind) and `binary_kind_technique`'s, each with the comment the task rule requires. The others in the diff are on other types: the device-code kind, the ecosystem string, and `FromStr`'s text match.
+
 ## Readers of tier text outside the component
 
 - **`sbom edit`** (`waybill-cli/src/edit/mod.rs:465–470`) aggregates phases from tier strings read from documents, through `aggregate_phases_from_tiers` and `aggregate_spdx3_sbom_types_from_tiers`.

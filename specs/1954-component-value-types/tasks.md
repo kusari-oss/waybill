@@ -139,7 +139,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `inventory.md`'s counts after (SC-001).
 
-- [ ] T017 [US4] Search the matches written in T006–T013 for `_ =>` arms without the comment the rules require, and fix each one. Then search for comparisons that still compile, `.as_str() == "…"` or `matches!(x.as_str(), …)`, on any of the eight. Replace each with a match on the type, unless it is the conversion itself or `sbom edit`'s text path. Record the grep counts after in `inventory.md`. Targeted subset; commit.
+- [x] T017 [US4] Search the matches written in T006–T013 for `_ =>` arms without the comment the rules require, and fix each one. Then search for comparisons that still compile, `.as_str() == "…"` or `matches!(x.as_str(), …)`, on any of the eight. Replace each with a match on the type, unless it is the conversion itself or `sbom edit`'s text path. Record the grep counts after in `inventory.md`. Targeted subset; commit.
 
 ## Phase 7: Polish and cross-cutting
 
