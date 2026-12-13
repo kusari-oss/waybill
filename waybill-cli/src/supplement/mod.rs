@@ -87,8 +87,10 @@ thread_local! {
 pub(crate) static READER_ROOT_ANCHORS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<String>> =
     crate::scan_fs::catalog::facts::DocumentFact {
         id: "reader-root-anchors",
+        keys: &[],
         rows: |_| Vec::new(),
         across: crate::scan_fs::catalog::facts::Across::Union(union_anchors),
+        rebase: None,
     };
 
 // `&Vec`: `Across::Union` over `Vec<String>` fixes the signature.

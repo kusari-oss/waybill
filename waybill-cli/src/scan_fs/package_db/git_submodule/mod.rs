@@ -137,8 +137,10 @@ pub(crate) static COVERAGE: crate::scan_fs::catalog::facts::FactDecl<SubmoduleCo
 pub(crate) static COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<SubmoduleCoverage> =
     crate::scan_fs::catalog::facts::DocumentFact {
         id: "git-submodule-coverage",
+        keys: &[ANN_GIT_SUBMODULE_COVERAGE],
         rows: coverage_rows,
         across: crate::scan_fs::catalog::facts::Across::Sum(sum_coverage),
+        rebase: None,
     };
 
 fn coverage_rows(coverage: &SubmoduleCoverage) -> Vec<crate::scan_fs::catalog::facts::Row> {

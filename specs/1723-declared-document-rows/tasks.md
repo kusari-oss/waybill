@@ -76,19 +76,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 ## Phase 2: Foundational, the interface (blocks every story)
 
-- [ ] T004 Tests first, in `waybill-cli/src/scan_fs/catalog/facts.rs` (`tests`), with test-only `DocumentFact`s:
+- [x] T004 Tests first, in `waybill-cli/src/scan_fs/catalog/facts.rs` (`tests`), with test-only `DocumentFact`s:
   - **`Across::Drop`:** the parent's value is kept and nothing is counted, with or without a parent value;
   - **`rebase`:** it is applied to a member's value before `Union`, and also when the parent has none;
   - **`rows_keyed`:** returns only the rows with that key, and none for an absent fact;
   - **`remove`:** returns the value and makes the fact absent, and returns `None` once the set has been cloned;
   - **`keys`:** a row whose key is not declared fails the `debug_assert` in `rows` (`#[should_panic]`).
-- [ ] T005 Implement in `waybill-cli/src/scan_fs/catalog/facts.rs` (data model):
+- [x] T005 Implement in `waybill-cli/src/scan_fs/catalog/facts.rs` (data model):
   - `keys` and `rebase` on `DocumentFact`, and `Across::Drop`;
   - `rows_keyed` and `remove`;
   - `merge_member(member, rebase: &dyn Fn(&Path) -> PathBuf)`, with `archive/merge.rs` passing `&|p| mount.path(p)`.
 
   Spec 1722's seven declarations gain their keys and `rebase: None`.
-- [ ] T006 `DECLARED_DOCUMENT_FACTS` (the `Declared` trait: `id`, `keys`) in `waybill-cli/src/scan_fs/catalog/facts.rs`, listing spec 1722's seven. Add a unit test that every `static …: DocumentFact<` outside a `#[cfg(test)]` module in `waybill-cli/src` is listed, by id. The search must not be truncated, and its control is a declaration left out of the list. Run the suite: no change. Commit.
+- [x] T006 `DECLARED_DOCUMENT_FACTS` (the `Declared` trait: `id`, `keys`) in `waybill-cli/src/scan_fs/catalog/facts.rs`, listing spec 1722's seven. Add a unit test that every `static …: DocumentFact<` outside a `#[cfg(test)]` module in `waybill-cli/src` is listed, by id. The search must not be truncated, and its control is a declaration left out of the list. Run the suite: no change. Commit.
 
 ## Phase 3: User Story 1, every reader document fact travels in the set (P1)
 

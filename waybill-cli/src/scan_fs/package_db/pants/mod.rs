@@ -436,8 +436,10 @@ pub(crate) static RESOLVE_PART: crate::scan_fs::catalog::facts::FactDecl<Resolve
 pub(crate) static RESOLVE_SUMMARY_DOC: crate::scan_fs::catalog::facts::DocumentFact<PantsResolveSummary> =
     crate::scan_fs::catalog::facts::DocumentFact {
         id: "pants-resolve-summary",
+        keys: &["waybill:resolve-ownership"],
         rows: resolve_summary_rows,
         across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
     };
 
 fn resolve_summary_rows(summary: &PantsResolveSummary) -> Vec<crate::scan_fs::catalog::facts::Row> {

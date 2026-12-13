@@ -113,8 +113,10 @@ pub(crate) const ANN_DECLARED_DOWNLOADS: &str = "waybill:declared-downloads";
 pub(crate) static DECLARED_DOWNLOADS_DOC: crate::scan_fs::catalog::facts::DocumentFact<String> =
     crate::scan_fs::catalog::facts::DocumentFact {
         id: "cmake-declared-downloads",
+        keys: &[ANN_DECLARED_DOWNLOADS],
         rows: declared_downloads_rows,
         across: crate::scan_fs::catalog::facts::Across::Sum(sum_declared_downloads),
+        rebase: None,
     };
 
 // `&String`: `DocumentFact<String>` fixes the signature.

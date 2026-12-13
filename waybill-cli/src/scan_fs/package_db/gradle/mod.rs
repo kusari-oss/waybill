@@ -104,8 +104,10 @@ pub(crate) static SCAN_SUMMARY: crate::scan_fs::catalog::facts::FactDecl<ladder:
 pub(crate) static SCAN_SUMMARY_DOC: crate::scan_fs::catalog::facts::DocumentFact<ladder::GradleScanSummary> =
     crate::scan_fs::catalog::facts::DocumentFact {
         id: "gradle-scan-summary",
+        keys: &["waybill:gradle-resolution-tier", "waybill:gradle-fallback-reason"],
         rows: scan_summary_rows,
         across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
     };
 
 fn scan_summary_rows(summary: &ladder::GradleScanSummary) -> Vec<crate::scan_fs::catalog::facts::Row> {

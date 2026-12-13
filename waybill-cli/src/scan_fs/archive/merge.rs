@@ -213,7 +213,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     // would be counted, not merged: the parent's is the scan's.
     parent_only("nix_closure", nix_closure.map(|_| ()), &mut not_merged);
     // Spec 1722: each document fact by its declared rule.
-    not_merged += parent.document_facts.merge_member(document_facts);
+    not_merged += parent.document_facts.merge_member(document_facts, &|p| mount.path(p));
 
     // Append, paths rewritten.
     for c in &mut components {
