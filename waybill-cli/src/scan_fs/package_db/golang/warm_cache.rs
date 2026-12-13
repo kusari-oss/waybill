@@ -143,6 +143,33 @@ pub struct CacheWarmingResult {
     pub failures: Vec<WorkspaceFailure>,
 }
 
+/// Spec 1723 (C119, C118): the cache-warming outcome, as document rows.
+/// Present iff Go was scanned. Each format writes the two rows at different
+/// places, each selecting its own (`DocumentFacts::rows_keyed`). It
+/// describes the scan, so an archive member's is dropped and counted.
+pub(crate) const ANN_GO_CACHE_WARMING_FAILED: &str = "waybill:go-cache-warming-failed";
+pub(crate) const ANN_GO_CACHE_WARMING_MODE: &str = "waybill:go-cache-warming-mode";
+
+pub(crate) static CACHE_WARMING_DOC: crate::scan_fs::catalog::facts::DocumentFact<CacheWarmingResult> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-cache-warming",
+        keys: &[ANN_GO_CACHE_WARMING_FAILED, ANN_GO_CACHE_WARMING_MODE],
+        rows: cache_warming_rows,
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
+/// C119 when a workspace failed (a JSON array in a string), then C118.
+fn cache_warming_rows(cw: &CacheWarmingResult) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    use crate::scan_fs::catalog::facts::Row;
+    let mut rows = Vec::new();
+    if !cw.failures.is_empty() {
+        rows.push(Row::new(ANN_GO_CACHE_WARMING_FAILED, serde_json::json!(serde_json::to_string(&cw.failures).unwrap_or_default())));
+    }
+    rows.push(Row::new(ANN_GO_CACHE_WARMING_MODE, serde_json::json!(cw.mode.as_wire_str())));
+    rows
+}
+
 /// Convert an operator-supplied `--warm-go-cache-concurrency <N>`
 /// value into an effective worker-pool size (FR-014).
 ///
@@ -409,6 +436,25 @@ fn run_go_mod_download(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C119 and C118's text, as the three emitters wrote them.
+    #[test]
+    fn s1723_cache_warming_rows() {
+        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        let mut facts = DocumentFacts::default();
+        facts.insert(&CACHE_WARMING_DOC, CacheWarmingResult { mode: CacheWarmingMode::Off, failures: Vec::new() });
+        assert_eq!(facts.rows(&CACHE_WARMING_DOC), [Row::new(ANN_GO_CACHE_WARMING_MODE, serde_json::json!("off"))]);
+        let failure = WorkspaceFailure { reason: WarmingFailureReason::GoBinaryAbsent, workspace: "mod-a".to_string() };
+        facts.insert(&CACHE_WARMING_DOC, CacheWarmingResult { mode: CacheWarmingMode::PerWorkspace, failures: vec![failure] });
+        assert_eq!(
+            facts.rows_keyed(&CACHE_WARMING_DOC, ANN_GO_CACHE_WARMING_FAILED),
+            [Row::new(ANN_GO_CACHE_WARMING_FAILED, serde_json::json!(r#"[{"reason":"go-binary-absent","workspace":"mod-a"}]"#))]
+        );
+        assert_eq!(
+            facts.rows_keyed(&CACHE_WARMING_DOC, ANN_GO_CACHE_WARMING_MODE),
+            [Row::new(ANN_GO_CACHE_WARMING_MODE, serde_json::json!("per-workspace"))]
+        );
+    }
 
     #[test]
     fn cache_warming_mode_wire_strings() {

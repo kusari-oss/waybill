@@ -102,13 +102,13 @@ Each move, in order:
 4. **Call its rows** where each emitter wrote them.
 5. **Run the gate's suite:** only predicted test changes, and every baseline identical.
 
-- [ ] T007 [US1] The os-release missing fields (`MISSING_FIELDS_DOC`: C22; `Across::Drop`; present iff non-empty). `read_all` inserts after its two `record_missing_os_release_field` calls. `ScanDiagnostics::record_missing_os_release_field` and its field go, or move to a local in `read_all`.
-- [ ] T008 [US1] Helm's extraction mode (`helm::EXTRACTION_MODE_DOC`: C123; `ParentOnly`). Inserted where `read_all` resolves `helm::EXTRACTION_MODE`.
-- [ ] T009 [US1] The Go transitive coverage (`TRANSITIVE_COVERAGE_DOC`: C110, and C111 when not complete; `ParentOnly`), from `golang::SIGNALS` in `read_all`.
-- [ ] T010 [US1] The go.sum fallback count (`FALLBACK_COUNT_DOC`: C117; `ParentOnly`). The advisory log in `waybill-cli/src/cli/scan_cmd.rs` reads it from the set; the log line is unchanged.
-- [ ] T011 [US1] Cache warming (`CACHE_WARMING_DOC`: C119 when a workspace failed, and C118; `ParentOnly`). Each emitter writes C119 and C118 at their two positions with `rows_keyed`.
-- [ ] T012 [US1] The Go workspace mode (`WORKSPACE_MODE_DOC`: C112 for `Detected` and `Malformed`, nothing for `Absent`; `ParentOnly`; present whenever the reader set it, `Absent` included).
-- [ ] T013 [US1] The Go toolchains (`TOOLCHAINS_DOC`: C136; `Union`, sorted and deduplicated; `rebase` maps each path).
+- [x] T007 [US1] The os-release missing fields (`MISSING_FIELDS_DOC`: C22; `Across::Drop`; present iff non-empty). `read_all` inserts after its two `record_missing_os_release_field` calls. `ScanDiagnostics::record_missing_os_release_field` and its field go, or move to a local in `read_all`.
+- [x] T008 [US1] Helm's extraction mode (`helm::EXTRACTION_MODE_DOC`: C123; `ParentOnly`). Inserted where `read_all` resolves `helm::EXTRACTION_MODE`.
+- [x] T009 [US1] The Go transitive coverage (`TRANSITIVE_COVERAGE_DOC`: C110, and C111 when not complete; `ParentOnly`), from `golang::SIGNALS` in `read_all`.
+- [x] T010 [US1] The go.sum fallback count (`FALLBACK_COUNT_DOC`: C117; `ParentOnly`). The advisory log in `waybill-cli/src/cli/scan_cmd.rs` reads it from the set; the log line is unchanged.
+- [x] T011 [US1] Cache warming (`CACHE_WARMING_DOC`: C119 when a workspace failed, and C118; `ParentOnly`). Each emitter writes C119 and C118 at their two positions with `rows_keyed`.
+- [x] T012 [US1] The Go workspace mode (`WORKSPACE_MODE_DOC`: C112 for `Detected` and `Malformed`, nothing for `Absent`; `ParentOnly`; present whenever the reader set it, `Absent` included).
+- [x] T013 [US1] The Go toolchains (`TOOLCHAINS_DOC`: C136; `Union`, sorted and deduplicated; `rebase` maps each path).
   - **Test first:** a `merge_member` test with a member path under the scratch directory: the union lists it in the parent's terms.
   - Commit the Go signals and the non-Go facts (T007–T013).
 - [ ] T014 [US1] `go mod why`'s status (`GO_MOD_WHY_DOC`: C195, and C196 when a reason is set; `ParentOnly`). `EntryPassState` (`package_db/entry_passes.rs`) carries the set: `read_all` moves it in and takes it back, as `execute` does with `PreJoinState`. `pass:go-mod-why` inserts when the status is `Some`; its resource writes change accordingly.

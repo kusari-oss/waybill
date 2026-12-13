@@ -858,9 +858,8 @@ fn push_document_fields(
 
     // C22 os-release-missing-fields — #992: JSON-array-in-string,
     // literally equal to the CDX and SPDX 2.3 twins.
-    if !scan.os_release_missing_fields.is_empty() {
-        let value = serde_json::to_string(&scan.os_release_missing_fields).unwrap_or_default();
-        push(out, "waybill:os-release-missing-fields", json!(value));
+    for row in scan.document_facts.rows(&crate::scan_fs::os_release::MISSING_FIELDS_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 113 FR-014 / Constitution Principle X: user-supplied
@@ -919,11 +918,8 @@ fn push_document_fields(
     // Milestone 173: C119 doc-scope `waybill:go-cache-warming-failed`.
     // Emitted BEFORE C118 for alphabetic sort. Gated on Go presence
     // AND at least one failing workspace. JSON-encoded array value.
-    if let Some(cw) = scan.go_cache_warming {
-        if !cw.failures.is_empty() {
-            let value = serde_json::to_string(&cw.failures).unwrap_or_default();
-            push(out, "waybill:go-cache-warming-failed", json!(value));
-        }
+    for row in scan.document_facts.rows_keyed(&crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC, crate::scan_fs::package_db::golang::warm_cache::ANN_GO_CACHE_WARMING_FAILED) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 176: C121 doc-scope `waybill:workspaces-detected`.
@@ -945,42 +941,23 @@ fn push_document_fields(
     // Milestone 173: C118 doc-scope `waybill:go-cache-warming-mode`.
     // Emitted BEFORE C110 for alphabetic sort. Value one of `"off"` /
     // `"per-workspace"` / `"offline-inhibited"`.
-    if let Some(cw) = scan.go_cache_warming {
-        push(
-            out,
-            "waybill:go-cache-warming-mode",
-            json!(cw.mode.as_wire_str()),
-        );
+    for row in scan.document_facts.rows_keyed(&crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC, crate::scan_fs::package_db::golang::warm_cache::ANN_GO_CACHE_WARMING_MODE) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 160 (T034/T035): doc-scope Go-transitive coverage
     // annotations (C110/C111). C110 emitted iff the scan had ≥1 Go
     // component; C111 conditionally emitted iff coverage != Complete.
-    if let Some(coverage) = scan.go_transitive_coverage {
-        push(
-            out,
-            "waybill:go-transitive-coverage",
-            json!(coverage.value_wire_str()),
-        );
-        if let Some(reason) = coverage.reason() {
-            push(
-                out,
-                "waybill:go-transitive-coverage-reason",
-                json!(reason),
-            );
-        }
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 172: doc-scope C117 `waybill:go-transitive-fallback-
     // count` annotation. Emitted iff `go_transitive_fallback_count` is
     // `Some(_)` (Go was scanned). Value `"0"` explicit on healthy scans
     // per Q1 clarification. Companion to C110.
-    if let Some(count) = scan.go_transitive_fallback_count {
-        push(
-            out,
-            "waybill:go-transitive-fallback-count",
-            json!(count.to_string()),
-        );
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 867 (#886) — C159 doc-scope count of declared dependency
@@ -1024,23 +1001,15 @@ fn push_document_fields(
     // root (`Detected` or `Malformed` variant); `Absent` is treated
     // as unpopulated to preserve SC-003 byte-identity on non-workspace
     // scans.
-    if let Some(mode) = scan.go_workspace_mode {
-        use crate::scan_fs::package_db::golang::gowork::WorkspaceMode;
-        if !matches!(mode, WorkspaceMode::Absent) {
-            push(out, "waybill:go-workspace-mode", json!(mode.as_wire_str()));
-        }
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 217 (closes #631): C136 doc-scope Go-toolchain-detected
     // annotation (SPDX 3). Emission semantics identical to CDX + SPDX 2.3
     // per parity contract. Silent when no toolchain observed.
-    if let Some(toolchains) = scan.go_toolchains_detected {
-        if !toolchains.is_empty() {
-            let paths: Vec<String> =
-                toolchains.iter().map(|p| p.display().to_string()).collect();
-            let value = serde_json::to_string(&paths).unwrap_or_default();
-            push(out, "waybill:go-toolchain-detected", json!(value));
-        }
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::golang::legacy::TOOLCHAINS_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 218 (waybill#633): C139 doc-scope
@@ -1075,8 +1044,8 @@ fn push_document_fields(
     // completeness annotation (SPDX 3). Same emission semantics as
     // the CDX + SPDX 2.3 emitters. Byte-identity preserved for
     // non-Helm scans per FR-004 (annotation absent when `None`).
-    if let Some(mode) = scan.helm_extraction_mode {
-        push(out, "waybill:image-extraction-completeness", json!(mode.as_wire_str()));
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC) {
+        push(out, row.key, row.value);
     }
 
     // Milestone 1050 (#1039, #1040): the declaration pass's record (C188),

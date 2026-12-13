@@ -138,7 +138,6 @@ pub(crate) enum Across<T> {
     Union(fn(&T, &T) -> T),
     /// The member's value is dropped, and not counted (spec 1723: the
     /// os-release fields, which a scan reads at its root only).
-    #[allow(dead_code, reason = "spec 1723 T007 declares the first")]
     Drop,
 }
 
@@ -174,6 +173,13 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::gradle::SCAN_SUMMARY_DOC,
     &crate::scan_fs::package_db::haskell::PARSE_SUMMARY_DOC,
     &crate::scan_fs::package_db::pants::RESOLVE_SUMMARY_DOC,
+    &crate::scan_fs::os_release::MISSING_FIELDS_DOC,
+    &crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC,
+    &crate::scan_fs::package_db::golang::graph_resolver::TRANSITIVE_COVERAGE_DOC,
+    &crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC,
+    &crate::scan_fs::package_db::golang::warm_cache::CACHE_WARMING_DOC,
+    &crate::scan_fs::package_db::golang::gowork::WORKSPACE_MODE_DOC,
+    &crate::scan_fs::package_db::golang::legacy::TOOLCHAINS_DOC,
 ];
 
 /// A document fact without its type, for the declared list and its audits.
@@ -291,7 +297,6 @@ impl DocumentFacts {
 
     /// The fact's rows with `key`, for an emitter that writes one fact's
     /// rows at more than one position (spec 1723: cache warming).
-    #[allow(dead_code, reason = "spec 1723 T011 is the first caller")]
     pub(crate) fn rows_keyed<T: 'static>(&self, decl: &DocumentFact<T>, key: &str) -> Vec<Row> {
         self.rows(decl).into_iter().filter(|r| r.key == key).collect()
     }

@@ -106,45 +106,6 @@ pub struct ScanResult {
     /// (`inventory_evidence.rs`). CycloneDX `compositions` marks an
     /// ecosystem's `assemblies` `complete` only with it. Sorted.
     pub inventory_evidence: Vec<String>,
-    /// Feature 005 SC-009 — `/etc/os-release` fields the package-db
-    /// readers tried to read but found absent/empty. Surfaced into the
-    /// SBOM's `metadata.properties` as `waybill:os-release-missing-fields`
-    /// when non-empty. Empty vec means clean scan.
-    pub os_release_missing_fields: Vec<String>,
-    /// Milestone 160 (T009): document-scope Go-transitive coverage signal
-    /// produced by `compute_coverage()` in the milestone-055/091 ladder
-    /// resolver. Distinct from `go_graph_completeness` per research.md R1
-    /// — C104 signals "did we build a top-level component graph at all?"
-    /// while this signals "what fraction of Go modules had per-module
-    /// transitive requires resolved via the ladder?". `None` iff no Go
-    /// modules were scanned (C110 annotation absent in output).
-    pub go_transitive_coverage:
-        Option<crate::scan_fs::package_db::golang::graph_resolver::GoTransitiveCoverage>,
-    /// Milestone 172: count of Go modules whose FINAL resolution step
-    /// was the m091 step-5 go.sum flat fallback (i.e., steps 1-3 of the
-    /// ladder failed and go.sum was consulted for a flat root→transitive
-    /// edge). Emitted as the document-scope
-    /// `waybill:go-transitive-fallback-count` annotation across CDX/SPDX
-    /// 2.3/SPDX 3. `None` iff no Go scan happened (annotation absent per
-    /// FR-002). `Some(0)` on healthy Go scans (annotation emitted with
-    /// value "0" per Q1 clarification). `Some(N > 0)` on degraded scans.
-    /// Source: `scan_result.diagnostics.gosum_fallback_count` (bare
-    /// `usize` on `LadderSummary`).
-    pub go_transitive_fallback_count: Option<usize>,
-    /// Milestone 173: Go cache-warming outcome for the scan. `None`
-    /// iff no Go workspaces were discovered (matches FR-011 emission
-    /// gate — annotation absent for non-Go scans). `Some(_)` on
-    /// Go-containing scans, with `mode` reflecting the effective
-    /// `--warm-go-cache` setting (`Off` / `PerWorkspace` /
-    /// `OfflineInhibited`) and `failures` naming any workspaces where
-    /// `go mod download` failed. Feeds C118
-    /// (`waybill:go-cache-warming-mode`) unconditionally when
-    /// populated + C119 (`waybill:go-cache-warming-failed`)
-    /// conditionally when `failures` is non-empty. Source:
-    /// `scan_result.diagnostics.go_cache_warming`.
-    pub go_cache_warming: Option<
-        crate::scan_fs::package_db::golang::CacheWarmingResult,
-    >,
     /// #1154: the `go mod why` pass's outcome (C195/C196). `None` iff no
     /// Go main module was found.
     pub go_mod_why: Option<crate::scan_fs::package_db::GoModWhyStatus>,
@@ -178,20 +139,6 @@ pub struct ScanResult {
     /// Spec 1534 (C228): the bundled-tree count, as its wire value. `None`
     /// when no binary named a bundled tree.
     pub bundled_source_trees: Option<String>,
-    /// Milestone 161 (T012): workspace-mode detection outcome from
-    /// `go.work` at scanned root. Distinct from
-    /// `go_transitive_coverage` and `go_graph_completeness` per
-    /// research.md R1. `None` iff no `go.work` at scanned root OR
-    /// `GOWORK=off` (C112 annotation absent per SC-003).
-    pub go_workspace_mode:
-        Option<crate::scan_fs::package_db::golang::gowork::WorkspaceMode>,
-    /// Milestone 217 (waybill#631): Go-toolchain root paths detected
-    /// during the walker's scan. Each entry is the parent-of-src path
-    /// (i.e., `$GOROOT`) of a skipped `module std` / `module cmd`
-    /// `go.mod`. Sorted lex + deduplicated. `None` when no toolchain
-    /// was observed (byte-identity for non-Go and Go-project-only
-    /// scans; C136 annotation absent).
-    pub go_toolchains_detected: Option<Vec<std::path::PathBuf>>,
     /// Milestone 218 (waybill#633): scan-scoped cross-ecosystem
     /// dep-name edge resolution report. `None` when the
     /// `--experimental-cross-ecosystem-edges` flag is OFF. Mirrored
@@ -199,16 +146,6 @@ pub struct ScanResult {
     /// below.
     pub cross_ecosystem_edges_report:
         Option<crate::generate::cross_ecosystem_edges::CrossEcosystemEdgesReport>,
-    /// Milestone 204 (#554): document-scope Helm image-extraction-mode
-    /// signal driving the C123 `waybill:image-extraction-completeness`
-    /// annotation. `None` when no helm reader ran during the scan
-    /// (byte-identity per FR-004). `Some(Unrendered)` → wire value
-    /// `"partial"`. `Some(Rendered)` → wire value `"full"`. Set by the
-    /// helm reader at `package_db/helm.rs::read` (m188 landed the
-    /// diagnostic; m203 wired the `Rendered` branch). Mirrored from
-    /// `scan_result.diagnostics.helm_extraction_mode` below.
-    pub helm_extraction_mode:
-        Option<crate::scan_fs::package_db::HelmExtractionMode>,
 
 
     /// M3 — Maven scan-subject coord identified during the JAR walk,
@@ -584,27 +521,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // source of the dependency graph.
     let mut relationships: Vec<Relationship> = Vec::new();
     let mut inventory_evidence: Vec<String> = Vec::new();
-    // Feature 005 SC-009: scan-time diagnostics (missing os-release
-    // fields). Carried from DbScanResult into the ScanResult so the
-    // CycloneDX metadata builder can surface them.
-    let mut os_release_missing_fields: Vec<String> = Vec::new();
-    // Milestone 160 (T010): doc-scope go-transitive coverage signal from
-    // `compute_coverage()`. Distinct from `go_graph_completeness` per
-    // research.md R1. Carried through ScanResult into the format
-    // emitters for the C110/C111 doc-scope annotations.
-    let mut go_transitive_coverage:
-        Option<package_db::golang::graph_resolver::GoTransitiveCoverage> = None;
-    // Milestone 172: doc-scope Go step-5-fallback counter. Sibling of
-    // go_transitive_coverage; both are Go-gated (`None` iff no Go scan
-    // happened). Assigned alongside coverage below from
-    // `scan_result.diagnostics.gosum_fallback_count`.
-    let mut go_transitive_fallback_count: Option<usize> = None;
-    // Milestone 173: doc-scope Go cache-warming outcome. Sibling of
-    // go_transitive_coverage; both are Go-gated (`None` iff no Go
-    // scan happened). Assigned alongside coverage below from
-    // `scan_result.diagnostics.go_cache_warming`.
-    let mut go_cache_warming:
-        Option<package_db::golang::CacheWarmingResult> = None;
     let mut go_mod_why: Option<package_db::GoModWhyStatus> = None;
     // Spec 1537: submodule directories, for the declared-requirements pass.
     let mut git_submodule_dirs = package_db::git_submodule::SubmoduleDirs::new();
@@ -619,18 +535,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     let mut licence_coverage = package_db::licence_files::attach::Coverage::default();
     let mut test_scope_inputs = test_scope::Inputs::default();
     let mut bundled_source_trees: Option<String> = None;
-    // Milestone 161 (T012): doc-scope go-workspace-mode signal.
-    // Distinct from `go_transitive_coverage` per research.md R1.
-    // Carried through ScanResult into the format emitters for the
-    // C112 doc-scope annotation.
-    let mut go_workspace_mode:
-        Option<package_db::golang::gowork::WorkspaceMode> = None;
-    // Milestone 217 (waybill#631): doc-scope go-toolchain-detected
-    // signal. `None` when no Go toolchain was observed in the scanned
-    // rootfs (byte-identity — C136 annotation absent). Carried through
-    // ScanResult into the format emitters for the C136 doc-scope
-    // annotation.
-    let mut go_toolchains_detected: Option<Vec<std::path::PathBuf>> = None;
     // Milestone 218 (waybill#633): scan-scoped cross-ecosystem edges
     // report. `None` when `--experimental-cross-ecosystem-edges` is
     // OFF. Mirrored from ScanDiagnostics after the resolver pass.
@@ -646,11 +550,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // FR-000 scan-scoped report; populated inside the resolver.
     let mut xeco_report =
         crate::generate::cross_ecosystem_edges::CrossEcosystemEdgesReport::default();
-    // Milestone 204 (#554): doc-scope helm-extraction-mode signal for
-    // the C123 `waybill:image-extraction-completeness` annotation.
-    // `None` on non-Helm scans (byte-identity per FR-004).
-    let mut helm_extraction_mode:
-        Option<package_db::HelmExtractionMode> = None;
     let mut scan_target_coord: Option<package_db::maven::ScanTargetCoord> = None;
     // Spec 1692: catalogers whose results are not in the document.
     let mut cataloger_failures: Vec<catalog::failures::CatalogFailure> = Vec::new();
@@ -736,30 +635,23 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                 && scan_result.catalog_facts.is_empty(),
             "a cataloger returned resolved components, which scan_path does not consume yet (#1483)"
         );
-        os_release_missing_fields = scan_result.diagnostics.os_release_missing_fields.clone();
         git_submodule_dirs = std::mem::take(&mut scan_result.diagnostics.git_submodule_dirs);
         cmake_links = std::mem::take(&mut scan_result.diagnostics.cmake_links);
         cmake_compile_edges = std::mem::take(&mut scan_result.diagnostics.cmake_compile_edges);
         cmake_fetch_coverage = scan_result.diagnostics.cmake_fetch_coverage.clone();
         cmake_build_tree_coverage = scan_result.diagnostics.cmake_build_tree_coverage.clone();
         cmake_find_coverage = scan_result.diagnostics.cmake_find_coverage.clone();
-        go_transitive_coverage = scan_result.diagnostics.go_transitive_coverage.clone();
         // Milestone 172: mirror gosum_fallback_count from
         // ScanDiagnostics into the local for the ScanResult return.
         // `usize` is `Copy` — no clone needed.
-        go_transitive_fallback_count = scan_result.diagnostics.gosum_fallback_count;
         // Milestone 173: mirror cache-warming outcome from
         // ScanDiagnostics into the local for the ScanResult return.
-        go_cache_warming = scan_result.diagnostics.go_cache_warming.clone();
         go_mod_why = scan_result.diagnostics.go_mod_why;
-        go_workspace_mode = scan_result.diagnostics.go_workspace_mode.clone();
         // Milestone 217 (waybill#631): mirror go-toolchain-detected
         // from ScanDiagnostics into the local for the ScanResult return.
-        go_toolchains_detected = scan_result.diagnostics.go_toolchains_detected.clone();
         // Milestone 204 (#554): mirror helm-extraction-mode from
         // ScanDiagnostics into the local for the ScanResult return.
         // `HelmExtractionMode` is `Copy` — no clone needed.
-        helm_extraction_mode = scan_result.diagnostics.helm_extraction_mode;
         scan_target_coord = scan_result.scan_target_coord.clone();
         cataloger_failures = scan_result.cataloger_failures.clone();
         document_facts = std::mem::take(&mut scan_result.document_facts);
@@ -1692,10 +1584,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         components,
         relationships,
         inventory_evidence,
-        os_release_missing_fields,
-        go_transitive_coverage,
-        go_transitive_fallback_count,
-        go_cache_warming,
         go_mod_why,
         cmake_fetch_coverage,
         cmake_build_tree_coverage,
@@ -1705,10 +1593,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         licence_coverage,
         test_scope_inputs,
         bundled_source_trees,
-        go_workspace_mode,
-        go_toolchains_detected,
         cross_ecosystem_edges_report,
-        helm_extraction_mode,
         scan_target_coord,
         cataloger_failures,
         // Milestone 665: echo the operator's binary-scan suppression

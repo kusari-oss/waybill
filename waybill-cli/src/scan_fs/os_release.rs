@@ -16,6 +16,34 @@
 
 use std::path::{Path, PathBuf};
 
+/// Spec 1723 (C22): the `/etc/os-release` fields the scan found absent or
+/// empty, which degrade the OS packages' PURLs. Present only when one is
+/// missing. A scan reads `/etc/os-release` at its root only, so an archive
+/// member's value is dropped and not counted (`Across::Drop`): the fields
+/// are missing in every member that is not an image.
+pub(crate) const ANN_OS_RELEASE_MISSING_FIELDS: &str = "waybill:os-release-missing-fields";
+
+pub(crate) static MISSING_FIELDS_DOC: crate::scan_fs::catalog::facts::DocumentFact<Vec<String>> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "os-release-missing-fields",
+        keys: &[ANN_OS_RELEASE_MISSING_FIELDS],
+        rows: missing_fields_rows,
+        across: crate::scan_fs::catalog::facts::Across::Drop,
+        rebase: None,
+    };
+
+/// #992: a JSON array in a string, the shape every list-valued row uses.
+#[allow(clippy::ptr_arg, reason = "DocumentFact::rows is fn(&T)")]
+fn missing_fields_rows(fields: &Vec<String>) -> Vec<crate::scan_fs::catalog::facts::Row> {
+    if fields.is_empty() {
+        return Vec::new();
+    }
+    vec![crate::scan_fs::catalog::facts::Row::new(
+        ANN_OS_RELEASE_MISSING_FIELDS,
+        serde_json::json!(serde_json::to_string(fields).unwrap_or_default()),
+    )]
+}
+
 /// Spec-compliant os-release location fallback list. Per
 /// `man os-release`: applications check `/etc/os-release` first and
 /// fall back to `/usr/lib/os-release` when the primary is missing.
@@ -227,6 +255,17 @@ fn parse_id(text: &str) -> Option<String> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C22's text, as the three emitters wrote it.
+    #[test]
+    fn s1723_missing_fields_rows() {
+        let mut facts = crate::scan_fs::catalog::facts::DocumentFacts::default();
+        facts.insert(&MISSING_FIELDS_DOC, vec!["ID".to_string(), "VERSION_ID".to_string()]);
+        assert_eq!(
+            facts.rows(&MISSING_FIELDS_DOC),
+            [crate::scan_fs::catalog::facts::Row::new(ANN_OS_RELEASE_MISSING_FIELDS, serde_json::json!(r#"["ID","VERSION_ID"]"#))]
+        );
+    }
 
     #[test]
     fn parses_bare_value() {

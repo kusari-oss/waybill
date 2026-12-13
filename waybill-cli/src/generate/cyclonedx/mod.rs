@@ -90,31 +90,25 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             bsi: scan.profile == Some(crate::generate::bsi::Profile::BsiTr03183),
         };
         let builder = CycloneDxBuilder::new(cdx_config)
-            .with_os_release_missing_fields(scan.os_release_missing_fields.to_vec())
             // Milestone 160 (T034/T035) — propagate the doc-scope
             // Go-transitive coverage signal from ScanArtifacts into
             // the builder for the C110/C111 metadata properties.
-            .with_go_transitive_coverage(scan.go_transitive_coverage.cloned())
             // Milestone 172 — propagate the doc-scope Go step-5 fallback
             // count from ScanArtifacts into the builder for the C117
             // `waybill:go-transitive-fallback-count` metadata property.
-            .with_go_transitive_fallback_count(scan.go_transitive_fallback_count)
             .with_unresolved_declared_dep_count(scan.unresolved_declared_dep_count)
             .with_document_facts(scan.document_facts.clone())
             .with_resolve_identity(scan.resolve_identity.clone())
             // Milestone 173 — propagate the doc-scope Go cache-warming
             // outcome from ScanArtifacts into the builder for the
             // C118 (mode) + C119 (failed) metadata properties.
-            .with_go_cache_warming(scan.go_cache_warming.cloned())
             // Milestone 161 (T043) — propagate the doc-scope
             // Go-workspace-mode signal from ScanArtifacts into the
             // builder for the C112 metadata property.
-            .with_go_workspace_mode(scan.go_workspace_mode.cloned())
             // Milestone 217 (waybill#631) — propagate the doc-scope
             // Go-toolchain-detected signal from ScanArtifacts into the
             // builder for the C136 `waybill:go-toolchain-detected`
             // metadata property.
-            .with_go_toolchains_detected(scan.go_toolchains_detected.map(|s| s.to_vec()))
             // Milestone 218 (waybill#633) — propagate the cross-ecosystem
             // edges report from ScanArtifacts into the builder for the
             // C137/C138 per-edge annotations (emitted by dependencies.rs)
@@ -127,7 +121,6 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             // `waybill:image-extraction-completeness` metadata property.
             .with_nixpkgs_security_summary(scan.nixpkgs_security_summary.cloned())
             .with_nix_closure_summary(scan.nix_closure_summary.cloned())
-            .with_helm_extraction_mode(scan.helm_extraction_mode.copied())
             // Milestone 235 US4 — propagate the doc-scope
             // Gradle-resolution-tier signal from ScanArtifacts for the
             // C146 `waybill:gradle-resolution-tier` metadata property.

@@ -46,6 +46,24 @@ pub enum WorkspaceMode {
     Malformed { reason: String },
 }
 
+/// Spec 1723 (C112): the `go.work` outcome, as a document row. Present
+/// whenever the Go reader set it, `Absent` included; `Absent` writes no row
+/// (SC-003's byte identity on scans without `go.work`). It describes the
+/// scan's root, so an archive member's is dropped and counted.
+pub(crate) const ANN_GO_WORKSPACE_MODE: &str = "waybill:go-workspace-mode";
+
+pub(crate) static WORKSPACE_MODE_DOC: crate::scan_fs::catalog::facts::DocumentFact<WorkspaceMode> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-workspace-mode",
+        keys: &[ANN_GO_WORKSPACE_MODE],
+        rows: |mode| match mode {
+            WorkspaceMode::Absent => Vec::new(),
+            _ => vec![crate::scan_fs::catalog::facts::Row::new(ANN_GO_WORKSPACE_MODE, serde_json::json!(mode.as_wire_str()))],
+        },
+        across: crate::scan_fs::catalog::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
 impl WorkspaceMode {
     /// Wire value for `waybill:go-workspace-mode` (C112).
     /// Per Q2 clarification: empty-use case yields
@@ -405,6 +423,24 @@ pub fn merge_workspace_replaces(
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    /// Spec 1723: C112's text, as the three emitters wrote it; none for
+    /// `Absent`.
+    #[test]
+    fn s1723_workspace_mode_rows() {
+        use crate::scan_fs::catalog::facts::{DocumentFacts, Row};
+        let rows = |m: WorkspaceMode| {
+            let mut facts = DocumentFacts::default();
+            facts.insert(&WORKSPACE_MODE_DOC, m);
+            facts.rows(&WORKSPACE_MODE_DOC)
+        };
+        assert!(rows(WorkspaceMode::Absent).is_empty());
+        assert_eq!(rows(WorkspaceMode::Detected { use_count: 2 }), [Row::new(ANN_GO_WORKSPACE_MODE, serde_json::json!("detected: 2 use-modules"))]);
+        assert_eq!(
+            rows(WorkspaceMode::Malformed { reason: "waybill-fixture-reason".to_string() }),
+            [Row::new(ANN_GO_WORKSPACE_MODE, serde_json::json!("malformed: waybill-fixture-reason"))]
+        );
+    }
 
     #[test]
     fn t029_parse_go_work_minimal_two_use_paths() {

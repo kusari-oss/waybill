@@ -4161,10 +4161,6 @@ pub async fn execute(
         relationships,
         unresolved_declared_dep_count,
         inventory_evidence,
-        os_release_missing_fields,
-        go_transitive_coverage,
-        go_transitive_fallback_count,
-        go_cache_warming,
         go_mod_why,
         declared_root_anchors,
         non_runtime_declared_anchors,
@@ -4176,10 +4172,7 @@ pub async fn execute(
         licence_coverage,
         test_scope_inputs,
         bundled_source_trees,
-        go_workspace_mode,
-        go_toolchains_detected,
         cross_ecosystem_edges_report,
-        helm_extraction_mode,
         scan_target_coord,
         cataloger_failures,
         no_binary_scan_mode,
@@ -4901,7 +4894,6 @@ pub async fn execute(
         relationships: &relationships,
         integrity: &integrity,
         inventory_evidence: &inventory_evidence,
-        os_release_missing_fields: &os_release_missing_fields,
         scan_target_coord: scan_target_coord.as_ref(),
         generation_context: generation_context.clone(),
         include_dev: true,
@@ -4930,28 +4922,22 @@ pub async fn execute(
         // Milestone 160 (T034/T035): doc-scope Go-transitive coverage
         // signal for the C110/C111 annotations. Distinct from
         // graph-completeness per research.md R1.
-        go_transitive_coverage: go_transitive_coverage.as_ref(),
         // Milestone 172: doc-scope Go step-5 fallback counter for the
         // C117 annotation. Sibling of coverage; Go-gated per FR-002.
-        go_transitive_fallback_count,
         // Milestone 173: doc-scope Go cache-warming outcome for the
         // C118 (mode) + C119 (failed) annotations. Sibling of
         // coverage; Go-gated per FR-011.
-        go_cache_warming: go_cache_warming.as_ref(),
         go_mod_why,
         // Milestone 161 (T014): doc-scope Go-workspace-mode signal
         // for the C112 annotation.
-        go_workspace_mode: go_workspace_mode.as_ref(),
         // Milestone 217 (waybill#631): doc-scope Go-toolchain-detected
         // signal for the C136 `waybill:go-toolchain-detected`
         // annotation. `None` when no Go toolchain was observed in the
         // scanned rootfs (byte-identity for non-Go and Go-project-only
         // scans; annotation absent).
-        go_toolchains_detected: go_toolchains_detected.as_deref(),
         cross_ecosystem_edges_report: cross_ecosystem_edges_report.as_ref(),
         // Milestone 204 (#554): doc-scope helm image-extraction-mode
         // signal for the C123 annotation.
-        helm_extraction_mode: helm_extraction_mode.as_ref(),
         nix_closure_summary: nix_closure_summary.as_ref(),
         nixpkgs_security_summary: nixpkgs_security_summary.as_ref(),
         // The unsplit document represents every resolve rather than one, so
@@ -5455,7 +5441,7 @@ pub async fn execute(
     // contracts/cli-surface.md verbatim so consumers can grep with a
     // stable substring.
     let advisory_ctx = AdvisoryContext {
-        fallback_count: go_transitive_fallback_count,
+        fallback_count: document_facts.get(&crate::scan_fs::package_db::golang::legacy::FALLBACK_COUNT_DOC).copied(),
         warm_flag_was_default: !std::env::args()
             .any(|a| a.starts_with("--warm-go-cache=")),
         offline,
