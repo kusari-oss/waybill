@@ -8,11 +8,15 @@
 //! declaration's type parameter ties the identifier to the value type, so
 //! a consumer reads a fact as the type it was written with.
 //!
-//! In this feature a fact travels from its cataloger to `read_all`'s
-//! result. From there each built-in fact is copied into the named field
-//! that carried it before; the emitters do not read this channel yet.
+//! A fact travels from its cataloger to `read_all`'s result. Spec 1722
+//! (#1834): a fact that reaches a document is also declared as a
+//! [`DocumentFact`], with its rows and its rule for archive members, and
+//! travels from `read_all` to the emitters in one [`DocumentFacts`] set.
+//! Contract: `specs/1722-document-facts-to-emitters/contracts/document-facts.md`.
 
 use std::any::Any;
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// The declaration of one fact.
 pub(crate) struct FactDecl<T> {
@@ -86,10 +90,233 @@ impl Fact {
     }
 }
 
+// ---------------------------------------------------------------------
+// Spec 1722: document facts, carried from `read_all` to the emitters
+// ---------------------------------------------------------------------
+
+/// One document-scope row: a property in CycloneDX, an annotation in SPDX
+/// 2.3 and 3.
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Row {
+    pub(crate) key: &'static str,
+    /// SPDX writes it as it is; CycloneDX as [`Row::cdx_value`].
+    pub(crate) value: serde_json::Value,
+}
+
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+impl Row {
+    pub(crate) fn new(key: &'static str, value: serde_json::Value) -> Self {
+        Self { key, value }
+    }
+
+    /// CycloneDX's property value: a string as itself, anything else in
+    /// compact form (research R2: the Pants row is an object in SPDX and its
+    /// compact string in CycloneDX).
+    pub(crate) fn cdx_value(&self) -> String {
+        match &self.value {
+            serde_json::Value::String(s) => s.clone(),
+            other => other.to_string(),
+        }
+    }
+}
+
+/// How the parent scan's value and an archive member's combine (spec 1683's
+/// merge, declared per fact).
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+pub(crate) enum Across<T> {
+    /// The member's value is dropped, and counted in `summaries_not_merged`.
+    ParentOnly,
+    /// Added; `None` keeps the parent's value and counts the member's.
+    Sum(fn(&T, &T) -> Option<T>),
+    /// Combined; nothing is counted.
+    Union(fn(&T, &T) -> T),
+}
+
+/// How a value reaches documents (spec 1722). Declared beside the value's
+/// type; where a channel [`FactDecl`] exists, with the same id.
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+pub(crate) struct DocumentFact<T> {
+    pub(crate) id: &'static str,
+    /// The rows, in the order every format writes them. Empty for a fact
+    /// with no row of its own.
+    pub(crate) rows: fn(&T) -> Vec<Row>,
+    pub(crate) across: Across<T>,
+}
+
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+type Value = Arc<dyn Any + Send + Sync>;
+
+/// A declaration with its type erased, so the set can combine values it
+/// holds as `Any`.
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+trait Erased: Send + Sync {
+    /// The parent's new value, if it changes, and how many member values
+    /// were not merged.
+    fn combine(&self, parent: Option<&Value>, member: &Value) -> (Option<Value>, usize);
+}
+
+impl<T: Send + Sync + 'static> Erased for DocumentFact<T> {
+    fn combine(&self, parent: Option<&Value>, member: &Value) -> (Option<Value>, usize) {
+        fn typed<T: 'static>(v: &Value) -> Option<&T> {
+            v.downcast_ref::<T>()
+        }
+        match (&self.across, parent) {
+            (Across::ParentOnly, _) => (None, 1),
+            (_, None) => (Some(Arc::clone(member)), 0),
+            (Across::Sum(sum), Some(p)) => match (typed::<T>(p), typed::<T>(member)) {
+                (Some(a), Some(b)) => match sum(a, b) {
+                    Some(v) => (Some(Arc::new(v)), 0),
+                    None => (None, 1),
+                },
+                _ => (None, 1),
+            },
+            (Across::Union(union), Some(p)) => match (typed::<T>(p), typed::<T>(member)) {
+                (Some(a), Some(b)) => (Some(Arc::new(union(a, b))), 0),
+                _ => (None, 1),
+            },
+        }
+    }
+}
+
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+#[derive(Clone)]
+struct Entry {
+    value: Value,
+    decl: &'static dyn Erased,
+}
+
+/// The scan's document facts (spec 1722), carried from `read_all` to the
+/// emitters in place of a field per fact. Cloning shares the values.
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+#[derive(Clone, Default)]
+pub(crate) struct DocumentFacts {
+    entries: BTreeMap<&'static str, Entry>,
+}
+
+impl std::fmt::Debug for DocumentFacts {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_set().entries(self.entries.keys()).finish()
+    }
+}
+
+#[cfg_attr(not(test), allow(dead_code))] // used from spec 1722's T006 on
+impl DocumentFacts {
+    /// Adds the fact, or replaces it.
+    pub(crate) fn insert<T: Send + Sync + 'static>(&mut self, decl: &'static DocumentFact<T>, value: T) {
+        self.entries.insert(decl.id, Entry { value: Arc::new(value), decl });
+    }
+
+    pub(crate) fn get<T: 'static>(&self, decl: &DocumentFact<T>) -> Option<&T> {
+        self.entries.get(decl.id)?.value.downcast_ref::<T>()
+    }
+
+    /// `None` when absent, and once the set has been cloned: passes edit
+    /// before emission shares it.
+    pub(crate) fn get_mut<T: 'static>(&mut self, decl: &DocumentFact<T>) -> Option<&mut T> {
+        Arc::get_mut(&mut self.entries.get_mut(decl.id)?.value)?.downcast_mut::<T>()
+    }
+
+    /// The fact's rows; none when it is absent.
+    pub(crate) fn rows<T: 'static>(&self, decl: &DocumentFact<T>) -> Vec<Row> {
+        self.get(decl).map(decl.rows).unwrap_or_default()
+    }
+
+    /// Combines an archive member's facts into this set by each fact's
+    /// [`Across`] rule. Returns how many member values were not merged.
+    pub(crate) fn merge_member(&mut self, member: DocumentFacts) -> usize {
+        let mut not_merged = 0;
+        for (id, entry) in member.entries {
+            let (value, counted) = entry.decl.combine(self.entries.get(id).map(|e| &e.value), &entry.value);
+            not_merged += counted;
+            if let Some(value) = value {
+                self.entries.insert(id, Entry { value, decl: entry.decl });
+            }
+        }
+        not_merged
+    }
+}
+
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    // ---- Spec 1722 (T004): the document fact set ----
+
+    fn count_rows(v: &u64) -> Vec<Row> {
+        vec![Row::new("waybill-fixture:count", serde_json::json!(v.to_string()))]
+    }
+    fn object_rows(v: &u64) -> Vec<Row> {
+        vec![Row::new("waybill-fixture:object", serde_json::json!({ "n": v }))]
+    }
+    fn sum_below_ten(a: &u64, b: &u64) -> Option<u64> {
+        (a + b < 10).then_some(a + b)
+    }
+    fn larger(a: &u64, b: &u64) -> u64 {
+        *a.max(b)
+    }
+    static PARENT_ONLY: DocumentFact<u64> =
+        DocumentFact { id: "waybill-fixture-parent-only", rows: count_rows, across: Across::ParentOnly };
+    static SUMMED: DocumentFact<u64> =
+        DocumentFact { id: "waybill-fixture-summed", rows: count_rows, across: Across::Sum(sum_below_ten) };
+    static UNIONED: DocumentFact<u64> =
+        DocumentFact { id: "waybill-fixture-unioned", rows: object_rows, across: Across::Union(larger) };
+
+    #[test]
+    fn s1722_a_fact_is_read_and_edited_by_its_declaration() {
+        let mut facts = DocumentFacts::default();
+        assert_eq!(facts.get(&SUMMED), None);
+        assert!(facts.rows(&SUMMED).is_empty(), "an absent fact has no rows");
+        facts.insert(&SUMMED, 3);
+        assert_eq!(facts.get(&SUMMED), Some(&3));
+        *facts.get_mut(&SUMMED).unwrap() += 1;
+        assert_eq!(facts.rows(&SUMMED), [Row::new("waybill-fixture:count", serde_json::json!("4"))]);
+        // Once the set is shared (cloned for emission), no edit.
+        let shared = facts.clone();
+        assert_eq!(facts.get_mut(&SUMMED), None);
+        assert_eq!(shared.get(&SUMMED), Some(&4));
+    }
+
+    #[test]
+    fn s1722_an_archive_member_combines_by_each_facts_rule() {
+        let member = || {
+            let mut m = DocumentFacts::default();
+            m.insert(&PARENT_ONLY, 7);
+            m.insert(&SUMMED, 2);
+            m.insert(&UNIONED, 5);
+            m
+        };
+        // The parent lacks all three: Sum and Union take the member's;
+        // ParentOnly drops it and counts it.
+        let mut parent = DocumentFacts::default();
+        assert_eq!(parent.merge_member(member()), 1);
+        assert_eq!((parent.get(&PARENT_ONLY), parent.get(&SUMMED), parent.get(&UNIONED)), (None, Some(&2), Some(&5)));
+        // The parent has all three: kept, summed, unioned; one count.
+        let mut parent = DocumentFacts::default();
+        parent.insert(&PARENT_ONLY, 1);
+        parent.insert(&SUMMED, 3);
+        parent.insert(&UNIONED, 9);
+        assert_eq!(parent.merge_member(member()), 1);
+        assert_eq!((parent.get(&PARENT_ONLY), parent.get(&SUMMED), parent.get(&UNIONED)), (Some(&1), Some(&5), Some(&9)));
+        // A sum that cannot combine keeps the parent's value and counts it.
+        let mut parent = DocumentFacts::default();
+        parent.insert(&SUMMED, 9);
+        let mut m = DocumentFacts::default();
+        m.insert(&SUMMED, 2);
+        assert_eq!(parent.merge_member(m), 1);
+        assert_eq!(parent.get(&SUMMED), Some(&9));
+        // A member with nothing counts nothing.
+        assert_eq!(parent.merge_member(DocumentFacts::default()), 0);
+    }
+
+    /// Research R2: SPDX writes a row's value as it is; CycloneDX writes a
+    /// string as itself and anything else compactly.
+    #[test]
+    fn s1722_cyclonedx_writes_a_string_as_itself_and_an_object_compactly() {
+        assert_eq!(Row::new("k", serde_json::json!("a b")).cdx_value(), "a b");
+        assert_eq!(Row::new("k", serde_json::json!({ "n": 1, "m": [2] })).cdx_value(), r#"{"m":[2],"n":1}"#);
+    }
 
     #[test]
     fn declared_facts_are_unique() {

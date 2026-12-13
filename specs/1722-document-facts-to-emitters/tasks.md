@@ -61,7 +61,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 2: Foundational, the fact set (blocks every story)
 
-- [ ] T004 Tests first, in `waybill-cli/src/scan_fs/catalog/facts.rs` (`tests`), with test-only `DocumentFact`s:
+- [x] T004 Tests first, in `waybill-cli/src/scan_fs/catalog/facts.rs` (`tests`), with test-only `DocumentFact`s:
   - insert, get and get_mut return the value by its declaration;
   - get_mut returns `None` once the set has been cloned;
   - `rows` is empty for an absent fact;
@@ -70,7 +70,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
     - `Sum`: the parent absent takes the member's value; `Some` gives the sum; `None` keeps the parent's and counts 1;
     - `Union`: unions the member's in, and counts 0;
   - CycloneDX's rendering of a row value: a string as itself, an object in compact form.
-- [ ] T005 Implement, in `waybill-cli/src/scan_fs/catalog/facts.rs` (data-model):
+- [x] T005 Implement, in `waybill-cli/src/scan_fs/catalog/facts.rs` (data-model):
   - `DocumentFact<T>`, `Row`, `Across<T>`;
   - `DocumentFacts`, with `Arc` values and type-erased across and rows functions captured at insert;
   - `Row::cdx_value`.
