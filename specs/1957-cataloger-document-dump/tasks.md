@@ -20,7 +20,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T002 Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/document.rs`:
+- [X] T002 Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/document.rs`:
   - **`relative`:** a path under the canonical root and under the given spelling; the root itself (`.`); a `path+file://` marker; a Windows-separated path on Windows only; a path outside the root (`outside-scan-root:<file name>`).
   - **An entry:**
     - its narrow fields go to `binary` and `ecosystem` only when set, and the objects are absent otherwise;
@@ -33,7 +33,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
     - empty sections omitted;
     - a component's internal keys moved to `process_state`.
   - **Status:** each `CatalogerStatus` maps to its R5 text.
-- [ ] T003 Implement `document.rs` (data model): `CatalogDocument`, `Entry` and their parts (serde, `skip_serializing_if` for empty sections), `relative`, the conversion from a captured output, and `DumpSink` (a `Mutex<Vec<CatalogDocument>>`). Declare the module in `scan_fs/catalog/mod.rs`. T002 passes. Commit.
+- [X] T003 Implement `document.rs` (data model): `CatalogDocument`, `Entry` and their parts (serde, `skip_serializing_if` for empty sections), `relative`, the conversion from a captured output, and `DumpSink` (a `Mutex<Vec<CatalogDocument>>`). Declare the module in `scan_fs/catalog/mod.rs`. T002 passes. Commit.
 
 ## Phase 3: User Story 1 — see what each cataloger said (P1) 🎯 MVP
 

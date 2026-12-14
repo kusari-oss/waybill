@@ -29,6 +29,8 @@ use super::walk_registry::{ReaderId, ReaderRegistration};
 pub(crate) mod builtin;
 pub(crate) mod context;
 pub(crate) mod dispatch;
+/// Spec 1957: one cataloger's output as a serialised document.
+pub(crate) mod document;
 pub(crate) mod facts;
 pub(crate) mod failures;
 pub(crate) mod inputs;
