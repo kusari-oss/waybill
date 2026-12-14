@@ -104,8 +104,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - a link from `docs/user-guide/cli-reference.md`'s `sbom scan` section;
   - the CHANGELOG (`Unreleased`, `Added`);
   - the `CLAUDE.md` "Recent Changes" entry, by hand.
-- [ ] T016 Run the gate. Confirm no Cargo file changed against `main`.
-- [ ] T017 Push, dispatch the corpus with `-f branch=1957-cataloger-document-dump`, and open the PR (`Refs #1485`), all in one step. Add the corpus result to the description when it reports.
+- [X] T016 Run the gate. Confirm no Cargo file changed against `main`.
+- [X] T017 Push, dispatch the corpus with `-f branch=1957-cataloger-document-dump`, and open the PR (`Refs #1485`), all in one step. Add the corpus result to the description when it reports.
 
   After the land:
   - sync `main`;
