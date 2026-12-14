@@ -545,9 +545,13 @@ mod tests {
 
     #[test]
     fn s1958_annotation_keys() {
-        for key in ["waybill:source-mechanism", "waybill:manifest-dir", "other:team"] {
+        for (key, why) in [
+            ("waybill:source-mechanism", "waybill's own"),
+            ("waybill:manifest-dir", "waybill's own"),
+            ("other:team", "must be the cataloger id"),
+        ] {
             let e = refused(with("annotations", json!({key: "v"})));
-            assert!(e.contains("entries[0]") && e.contains(&format!("{key:?}")), "{key}: {e}");
+            assert!(e.contains("entries[0]") && e.contains(&format!("{key:?}")) && e.contains(why), "{key}: {e}");
         }
         let dir = tempfile::tempdir().unwrap();
         let ok = with("annotations", json!({"owner": "Ann", "waybill-fixture-x:team": "core"}));
