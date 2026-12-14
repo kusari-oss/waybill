@@ -1,0 +1,35 @@
+{
+  "schema": "waybill-cataloger-document/v0",
+  "waybill_version": "0.0.0-placeholder",
+  "cataloger": "pip",
+  "status": "ran",
+  "entries": [
+    {
+      "purl": "pkg:pypi/waybill-fixture-loose",
+      "name": "waybill-fixture-loose",
+      "version": "",
+      "source_path": "py/requirements.txt",
+      "requirement_ranges": [
+        "waybill-fixture-loose>=1"
+      ],
+      "sbom_tier": "design",
+      "annotations": {
+        "waybill:source-mechanism": "pip-requirements-txt",
+        "waybill:unresolved-reason": "no version specifier in requirements.txt; no uv.lock / poetry.lock fallback"
+      }
+    },
+    {
+      "purl": "pkg:pypi/waybill-fixture-py@2.0.0",
+      "name": "waybill-fixture-py",
+      "version": "2.0.0",
+      "source_path": "py/requirements.txt",
+      "requirement_ranges": [
+        "waybill-fixture-py==2.0.0"
+      ],
+      "sbom_tier": "source",
+      "annotations": {
+        "waybill:source-mechanism": "pip-requirements-txt"
+      }
+    }
+  ]
+}

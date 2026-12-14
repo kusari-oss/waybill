@@ -1,0 +1,43 @@
+{
+  "schema": "waybill-cataloger-document/v0",
+  "waybill_version": "0.0.0-placeholder",
+  "cataloger": "cargo",
+  "status": "ran",
+  "entries": [
+    {
+      "purl": "pkg:cargo/waybill-fixture-crate@0.3.1",
+      "name": "waybill-fixture-crate",
+      "version": "0.3.1",
+      "source_path": "rs/Cargo.lock",
+      "lifecycle_scope": "runtime",
+      "hashes": [
+        {
+          "algorithm": "sha256",
+          "value": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "sbom_tier": "source"
+    },
+    {
+      "purl": "pkg:cargo/waybill-fixture-rs@0.1.0",
+      "name": "waybill-fixture-rs",
+      "version": "0.1.0",
+      "source_path": "rs/Cargo.lock",
+      "depends": [
+        "waybill-fixture-crate"
+      ],
+      "lifecycle_scope": "runtime",
+      "source_type": "workspace",
+      "sbom_tier": "source",
+      "annotations": {
+        "waybill:component-role": "main-module",
+        "waybill:produces-binaries": [
+          "waybill-fixture-rs"
+        ]
+      },
+      "process_state": {
+        "waybill:manifest-dir": "path+file://rs"
+      }
+    }
+  ]
+}

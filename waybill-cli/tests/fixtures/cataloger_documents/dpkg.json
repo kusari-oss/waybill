@@ -1,0 +1,24 @@
+{
+  "schema": "waybill-cataloger-document/v0",
+  "waybill_version": "0.0.0-placeholder",
+  "cataloger": "dpkg",
+  "status": "ran",
+  "entries": [
+    {
+      "purl": "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=amd64&distro=debian-12",
+      "name": "waybill-fixture-libalpha",
+      "version": "1.2.3-1",
+      "arch": "amd64",
+      "source_path": "var/lib/dpkg/status",
+      "depends": [
+        "libc6",
+        "waybill-fixture-libbeta"
+      ],
+      "maintainer": "Fixture <fixture@example.invalid>",
+      "sbom_tier": "deployed",
+      "annotations": {
+        "waybill:source-package": "pkg:deb/debian/waybill-fixture-libalpha@1.2.3-1?arch=source&distro=debian-12"
+      }
+    }
+  ]
+}

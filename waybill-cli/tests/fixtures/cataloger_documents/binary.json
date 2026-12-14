@@ -1,0 +1,32 @@
+{
+  "schema": "waybill-cataloger-document/v0",
+  "waybill_version": "0.0.0-placeholder",
+  "cataloger": "binary",
+  "status": "ran",
+  "entries": [
+    {
+      "purl": "pkg:generic/libwaybill-fixture-free.so.1?file-sha256=18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a",
+      "name": "libwaybill-fixture-free.so.1",
+      "version": "",
+      "source_path": "lib/libwaybill-fixture-free.so.1",
+      "hashes": [
+        {
+          "algorithm": "sha256",
+          "value": "18764f88a20f955a7d3ac4e42c616be5570ffe243353c787fc6d8110ea56f50a"
+        },
+        {
+          "algorithm": "sha512",
+          "value": "85c1afc447f1c15e9dccf5492debcf6333e0dc1be7412de662632132383a0b4d642edb2a497b9b74c648e53aaa7ce983890f9885b54ad61bae38b889900cf223"
+        }
+      ],
+      "binary_role": "shared_library",
+      "sbom_tier": "analyzed",
+      "binary": {
+        "binary_class": "elf",
+        "binary_stripped": true,
+        "linkage_kind": "static",
+        "binary_packed": "none"
+      }
+    }
+  ]
+}

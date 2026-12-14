@@ -74,8 +74,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run --test cataloger_documents -E 'test(/s1957_us2/)'`.
 
-- [ ] T009 [US2] Add `s1957_us2_reader_goldens`. The four documents are compared to `waybill-cli/tests/fixtures/cataloger_documents/{cargo,pip,dpkg,binary}.json`, written with `WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1` and checked by reading them, against T001's field listing, before committing.
-- [ ] T010 [US2] Add `s1957_us2_two_scans_give_identical_dumps`: two scans of one tree (separate temporary roots, same content) give byte-identical directories. Run the subset. Commit.
+- [X] T009 [US2] Add `s1957_us2_reader_goldens`. The four documents are compared to `waybill-cli/tests/fixtures/cataloger_documents/{cargo,pip,dpkg,binary}.json`, written with `WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1` and checked by reading them, against T001's field listing, before committing.
+- [X] T010 [US2] Add `s1957_us2_two_scans_give_identical_dumps`: two scans of one tree (separate temporary roots, same content) give byte-identical directories. Run the subset. Commit.
 
 ## Phase 5: User Story 3 — a format external tools can target (P2)
 

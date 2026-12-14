@@ -332,3 +332,52 @@ fn s1957_us1_archive_members_are_not_dumped() {
     let cargo = &run.texts["cargo"];
     assert!(!cargo.contains("waybill-fixture-inner"), "a member's cargo entries were dumped");
 }
+
+// ---------------------------------------------------------------------
+// US2: a reader change shows in its own golden
+// ---------------------------------------------------------------------
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cataloger_documents")
+}
+
+/// One golden per reader kind: a lockfile (cargo), a manifest (pip), an
+/// installed database (dpkg) and the binary tier (FR-008). Regenerate with
+/// `WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1`.
+#[test]
+fn s1957_us2_reader_goldens() {
+    let (_d, root) = tree(mixed_tree);
+    let (_dump, run) = dumped(&root, &[]);
+    let update = std::env::var_os("WAYBILL_UPDATE_CATALOGER_DOCUMENTS").is_some();
+    let mut differs = Vec::new();
+    for id in ["cargo", "pip", "dpkg", "binary"] {
+        let path = fixtures().join(format!("{id}.json"));
+        let actual = &run.texts[id];
+        if update {
+            std::fs::create_dir_all(fixtures()).unwrap();
+            std::fs::write(&path, actual).unwrap();
+            continue;
+        }
+        let expected = std::fs::read_to_string(&path).unwrap_or_default();
+        if &expected != actual {
+            differs.push(format!("{id}: {}", path.display()));
+        }
+    }
+    assert!(
+        differs.is_empty(),
+        "these readers' documents changed (WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1 to accept):\n{}",
+        differs.join("\n")
+    );
+}
+
+/// FR-007, SC-003: two scans of the same content, under different roots,
+/// give byte-identical dumps.
+#[test]
+fn s1957_us2_two_scans_give_identical_dumps() {
+    let (_d1, root1) = tree(mixed_tree);
+    let (_d2, root2) = tree(mixed_tree);
+    let (_x, first) = dumped(&root1, &[]);
+    let (_y, second) = dumped(&root2, &[]);
+    assert_eq!(first.texts.len(), catalogers().len());
+    assert_eq!(first.texts, second.texts);
+}
