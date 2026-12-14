@@ -42,12 +42,14 @@
 - **Out:** sandboxing, and moving any built-in cataloger to a plugin.
 - **The example** from spec 1958 runs as a plugin, and a test runs it through waybill.
 
-## Open questions (for clarify)
+## Clarifications
 
-1. **What does a plugin receive?** The scan root as an argument, a context document on stdin (root, scan mode, the offline request), environment variables, or a mix? And does the option take a program plus arguments? That is needed to run `python3 plugin.py` on Windows, and to pass a plugin its own options.
-2. **Where does the plugin's own digest go?** A new field in C326 (the plugin file's digest, and that the document came from a plugin run rather than a file), or a new row?
-3. **A kill switch:** a setting that refuses every plugin, for shared CI runners. In this spec, or not needed while plugins are trusted?
-4. **The time budget:** one default for every plugin, and whether the operator can change it.
+### Session 2026-12-14
+
+- Q: What does a plugin receive, and how is it named? → A: The plugin file is the program, the file named and pinned. waybill runs it with the scan root as its one argument, and writes a small versioned context document to its stdin: the root, the scan mode, and whether the scan is offline. A plugin may ignore stdin. A script runs by its `#!` line; on Windows it needs an executable wrapper, which is then the file pinned.
+- Q: Where does the plugin's own digest go? → A: In C326. The item for a document that came from a plugin run gains `"plugin": {"sha256": <the plugin file's digest>}`; its `sha256` is the digest of what the plugin wrote to stdout. File imports' items and C325 are unchanged.
+- Q: Should there be a kill switch, a setting that refuses every plugin? → A: Not in this spec. A plugin runs if and only if the command line names it; with no discovery, a switch would close no other path. It can be added later as a refusal without breaking anyone.
+- Q: How is a plugin's time budget set? → A: One default for every plugin, measured at plan, and an option (`--plugin-timeout-secs <N>` or the plan's name for it) that changes it for every plugin in the scan, as the Gradle and Nix closure tiers' timeouts do.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -60,10 +62,10 @@ An operator has a program that reads something waybill cannot, and writes a cata
 **Independent test:** scan a tree with a small plugin named, and find the plugin's components in all three formats, attributed to it.
 
 **Acceptance scenarios:**
-1. **Given** a tree and a plugin that writes a valid document for it, **when** the tree is scanned with the plugin named, **then** the SBOM holds the plugin's components in all three formats, each with C325, and the document lists the plugin's document in C326.
+1. **Given** a tree and a plugin that writes a valid document for it, **when** the tree is scanned with the plugin named, **then** the SBOM holds the plugin's components in all three formats, each with C325. C326 lists the plugin's document, with the plugin file's digest under `plugin`.
 2. **Given** an image scan with a plugin named, **when** it runs, **then** the plugin is run on the image's extracted root, and its paths resolve there.
 3. **Given** any scan with a plugin, **when** it runs, **then** stderr carries one line for the plugin naming it, giving its digest, and saying it runs with the operator's permissions, unsandboxed.
-4. **Given** a scan with `--offline` and a plugin, **when** it runs, **then** the plugin is told the scan is offline, in the way clarification 1 decides.
+4. **Given** a scan with `--offline` and a plugin, **when** it runs, **then** the context document on its stdin says the scan is offline.
 5. **Given** a tree with an archive waybill opens, **when** it is scanned with a plugin, **then** the plugin runs once, for the scan's own root, and not for the archive's members.
 
 ---
@@ -139,10 +141,10 @@ Someone writing a plugin starts from the example and the docs, and learns how to
 
 **Running**
 - **FR-004**: Each plugin MUST run once per scan, on the scan's own root (for `--image`, the extracted root), after that root exists and before the scan's catalogers are finalized. Archive members' scans MUST run no plugins.
-- **FR-005**: A plugin MUST inherit waybill's whole environment. It MUST be told the scan root and whether the scan is offline, by the means clarification 1 decides.
-- **FR-006**: A plugin MUST run under a time budget (clarification 4), and be stopped when it runs past it.
+- **FR-005**: A plugin MUST inherit waybill's whole environment. waybill MUST run the plugin file itself as the program, with the scan root as its one argument, and MUST write a versioned context document to its stdin, then close it. The document holds the root, the scan mode and whether the scan is offline. A plugin that does not read stdin MUST still run (clarification 1).
+- **FR-006**: A plugin MUST run under a time budget and be stopped when it runs past it. The budget has one default for every plugin, set at plan from measurement, and an option changes it for every plugin in the scan (clarification 4). A budget of zero or one that cannot be read MUST be refused before anything runs.
 - **FR-007**: A plugin's stdout MUST be read as one cataloger document, under spec 1958's size limit, and checked, joined and attributed exactly as an imported file is (spec 1958 FR-003 to FR-017).
-- **FR-008**: The SBOM MUST record, for a document that came from a plugin, the plugin file's digest and that it came from a plugin run, where clarification 2 decides.
+- **FR-008**: For a document that came from a plugin run, C326's item MUST carry `"plugin": {"sha256": <the plugin file's digest>}`, and its `sha256` MUST be the digest of the plugin's stdout (clarification 2). C326 items for imported files, and C325, MUST be unchanged, in all three formats.
 - **FR-009**: Every scan with a plugin MUST write one line to stderr per plugin, naming it, giving its digest, and saying it runs with the operator's permissions, unsandboxed.
 
 **Failure**
@@ -157,17 +159,17 @@ Someone writing a plugin starts from the example and the docs, and learns how to
 
 **Trust and docs**
 - **FR-012**: Every doc that mentions the option MUST state the trust warning or link to it, and spec 1958's docs test MUST cover the option. The option's help MUST point at the warning. The docs MUST say that `--offline` is passed to a plugin as a request that waybill cannot enforce.
-- **FR-013**: A kill switch, if clarification 3 keeps one, MUST refuse every plugin before any runs.
 
 **Example and scope**
-- **FR-014**: Spec 1958's example MUST run as a plugin, with a test that runs it through waybill and checks the SBOM. Where Python is absent, the test MUST say so in its output rather than pass silently, and on CI's Linux and macOS runners, which have Python, its absence MUST fail it.
-- **FR-015**: No built-in cataloger moves to a plugin. Sandboxing is not provided.
-- **FR-016**: Without the option, every SBOM MUST be byte-identical to before.
+- **FR-013**: Spec 1958's example MUST run as a plugin, with a test that runs it through waybill and checks the SBOM. Where Python is absent, the test MUST say so in its output rather than pass silently, and on CI's Linux and macOS runners, which have Python, its absence MUST fail it.
+- **FR-014**: No built-in cataloger moves to a plugin. Sandboxing is not provided.
+- **FR-015**: Without the option, every SBOM MUST be byte-identical to before.
 
 ### Key Entities
 
 - **Plugin**: a program the operator names, identified by its path and the SHA-256 of its file, optionally pinned.
 - **Plugin run**: one execution of a plugin for one scan, on the scan's root, with the inherited environment, under a time budget. It yields one cataloger document or a failure.
+- **Plugin context**: the small versioned document waybill writes to a plugin's stdin: the scan root, the scan mode, and whether the scan is offline. New fields can be added in later versions without changing how a plugin is run.
 - **Plugin document**: the cataloger document a run wrote, handled as spec 1958's imported document, with provenance saying it came from a plugin.
 
 ## Success Criteria *(mandatory)*
@@ -193,6 +195,7 @@ Someone writing a plugin starts from the example and the docs, and learns how to
 
 - Sandboxing waybill or its plugins.
 - Plugin discovery, configuration files, or a plugin registry.
+- A setting that refuses every plugin (clarification 3).
 - Signature verification of a plugin (a digest pin only).
 - Imported or plugin-supplied relationships, path claims and facts (#1990).
 - Moving any built-in cataloger to a plugin.

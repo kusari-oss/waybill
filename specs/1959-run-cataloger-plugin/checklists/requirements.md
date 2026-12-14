@@ -32,6 +32,6 @@
 ## Notes
 
 - The audience is waybill's maintainers and plugin authors. Option names, exit status, stderr, digests and catalog rows are the product's vocabulary, as in specs 1957 and 1958, not implementation details. The measured facts name source locations so plan can re-derive them.
-- Four questions are deferred to `/speckit-clarify` by the requester, listed by name in "Open questions" instead of clarification markers. FR-005, FR-006, FR-008 and FR-013 point at them and are testable once they are answered.
+- The four questions the requester deferred to `/speckit-clarify` were answered there (Clarifications, session 2026-12-14) and folded into FR-005, FR-006 and FR-008; the kill switch went out of scope, and the FRs after it were renumbered.
 - Deferred to plan by name: the option's name, how a plugin's stderr is handled, and the time budget's default (from measurement).
 - The spec names no built-in cataloger as a future plugin.
