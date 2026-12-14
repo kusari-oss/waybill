@@ -1,0 +1,89 @@
+subset: --lib --bins --test plugin_runs --test imported_documents --test example_plugin --test plugin_docs_warning --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression
+(p1) a malformed pin is accepted: killed; Summary [  12.475s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_parse_names_and_pins
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(p2) the pin keeps its case: killed; Summary [  12.488s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_parse_names_and_pins
+      waybill::plugin_runs s1959_us3_a_pin_ties_the_run_to_one_file
+(r1) the named path runs, not the canonical one: killed; Summary [  12.294s] 7066 tests run: 7065 passed (2 leaky), 1 failed, 8 skipped
+      waybill::plugin_runs s1959_us1_a_bare_name_is_not_looked_up_on_path
+(r2) a directory is not refused as one: killed; Summary [  12.678s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_resolve_failures
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(r3) the pin is not compared: killed; Summary [  12.204s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_resolve_failures
+      waybill::plugin_runs s1959_us3_a_pin_ties_the_run_to_one_file
+(c1) offline is not passed on: killed; Summary [  11.566s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_the_context_line
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+(c2) the root is not passed on: killed; Summary [  11.961s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_the_context_line
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+(c3) an image scan says path: killed; Summary [  12.105s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_the_context_line
+      waybill::plugin_runs s1959_us1_an_image_scan
+(x1) stdin is not written: killed; Summary [  12.057s] 7066 tests run: 7063 passed (2 leaky), 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_a_plugin_gets_the_root_and_the_context
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+      waybill::plugin_runs s1959_us1_an_image_scan
+(x2) survived the subset; running the whole workspace
+(x2) the limit is not checked while running: SURVIVED; Summary [ 233.689s] 11317 tests run: 11317 passed (2 leaky), 62 skipped
+(x3) survived the subset; running the whole workspace
+(x3) the limit is not checked after exit: SURVIVED; Summary [ 221.529s] 11317 tests run: 11317 passed (2 leaky), 62 skipped
+(x4) no deadline while running: killed; Summary [  12.591s] 7066 tests run: 7063 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_messages
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_runner_failures
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(x5) no deadline on the output: killed; Summary [  12.317s] 7066 tests run: 7065 passed (1 leaky), 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_runner_failures
+(x6) a non-zero exit is accepted: killed; Summary [  11.900s] 7066 tests run: 7063 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_messages
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_runner_failures
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(x7) stderr is not passed through: killed; Summary [  12.527s] 7066 tests run: 7065 passed, 1 failed, 8 skipped
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+(e1) no plugin digest in C326: killed; Summary [  12.074s] 7066 tests run: 7062 passed (2 leaky), 4 failed, 8 skipped
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+      waybill::plugin_runs s1959_us3_a_link_is_its_target
+      waybill::plugin_runs s1959_us3_a_pin_ties_the_run_to_one_file
+      waybill::plugin_runs s1959_us4_the_example_runs_as_a_plugin
+(e2) the WARN line is not shown: killed; Summary [  12.021s] 7066 tests run: 7063 passed (2 leaky), 3 failed, 8 skipped
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+      waybill::plugin_runs s1959_us3_a_link_is_its_target
+      waybill::plugin_runs s1959_us3_a_pin_ties_the_run_to_one_file
+(i1) C326 drops the plugin field: killed; Summary [  12.839s] 7066 tests run: 7061 passed (2 leaky), 5 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1959_a_plugin_document_names_its_plugin_in_c326
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+      waybill::plugin_runs s1959_us3_a_link_is_its_target
+      waybill::plugin_runs s1959_us3_a_pin_ties_the_run_to_one_file
+      waybill::plugin_runs s1959_us4_the_example_runs_as_a_plugin
+(i2) ids not checked across documents: killed; Summary [  12.093s] 7066 tests run: 7062 passed (2 leaky), 4 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_cataloger_ids
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1959_check_unique_names_both
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(s1) a plugin with --no-package-db is not refused: killed; Summary [  12.023s] 7066 tests run: 7065 passed (2 leaky), 1 failed, 8 skipped
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(s2) ids not checked after the runs: killed; Summary [  12.203s] 7066 tests run: 7065 passed (2 leaky), 1 failed, 8 skipped
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(s3) C256 recorded without the plugins: killed; Summary [  12.068s] 7066 tests run: 7064 passed (2 leaky), 2 failed, 8 skipped
+      waybill::imported_documents s1958_us3_provenance_in_three_formats
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+(s4) the dump directory is created before the scan: killed; Summary [  12.079s] 7066 tests run: 7065 passed (2 leaky), 1 failed, 8 skipped
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(s5) the dump directory is never created: killed; Summary [  12.155s] 7066 tests run: 7063 passed (2 leaky), 3 failed, 8 skipped
+      waybill::imported_documents s1958_us1_empty_documents_and_duplicate_entries
+      waybill::imported_documents s1958_us3_the_dump_holds_the_imported_cataloger
+      waybill::plugin_runs s1959_us1_the_dump_holds_the_plugin
+(s6) plugins are not run: killed; Summary [  12.071s] 7066 tests run: 7057 passed (2 leaky), 9 failed, 8 skipped
+      waybill::plugin_runs s1959_us1_a_bare_name_is_not_looked_up_on_path
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+      waybill::plugin_runs s1959_us1_an_image_scan
+      waybill::plugin_runs s1959_us1_archive_members_run_no_plugin
+      waybill::plugin_runs s1959_us1_the_dump_holds_the_plugin
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+      waybill::plugin_runs s1959_us3_a_link_is_its_target
+      waybill::plugin_runs s1959_us3_a_pin_ties_the_run_to_one_file
+      waybill::plugin_runs s1959_us4_the_example_runs_as_a_plugin
+restored tree: Summary [  12.253s] 7066 tests run: 7066 passed (2 leaky), 8 skipped (failed 0)
+23 of 25 mutations killed

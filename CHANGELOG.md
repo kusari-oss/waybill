@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **`sbom scan --plugin <PATH>[@sha256:<HEX>]` [unstable] runs a cataloger plugin (#453; spec 1959).** Read [Trust](docs/reference/cataloger-documents.md#trust) first: the plugin system is not stabilized, and a plugin is arbitrary code that waybill runs with your permissions. waybill accepts its output as written. Run only plugins you trust completely and have verified yourself.
+  - **How it runs:** once per scan, on the scan root (an image's extracted root), before any cataloger. It gets the root as its argument and a one-line context on stdin (`waybill-plugin-context/v1`: root, scan mode, offline), and inherits waybill's environment and stderr.
+  - **Naming:** the named file is resolved against the working directory, never `PATH`, and nothing in the scanned tree can name a plugin. Its SHA-256 is recorded on every run, and `@sha256:` pins it.
+  - **Output:** its stdout is one cataloger document, checked and joined exactly as `--import-catalogers` handles a file. `waybill:imported-documents` (C326) records the plugin's digest.
+  - **Failure:** a missing or non-executable plugin, a pin mismatch, a non-zero exit, a run past `--plugin-timeout-secs` (default 300, covering its output), output over 64 MiB, or a refused document ends the scan, naming the plugin; nothing is written.
+  - **`--offline`:** reaches a plugin as a request waybill cannot enforce.
+  - **Example:** the `waybill-fixture-deps` example runs as a plugin.
 - **`sbom scan --import-catalogers <FILE>` [unstable] adds a cataloger document's entries to the scan (#1836; spec 1958).** Read [Trust](docs/reference/cataloger-documents.md#trust) first: the plugin system is not stabilized, a plugin is arbitrary code that ran with its user's permissions, and waybill accepts the document as written. Run only plugins you trust completely and have verified yourself.
   - **What:** any program can contribute to a scan by writing a cataloger document; waybill runs nothing. The entries join where a built-in cataloger's do, so de-duplication, scope, graph completeness and root selection apply to them.
   - **Checks:** every document is checked before the scan starts (format v1 only, entries only, the cataloger id, keys, paths, values, 64 MiB). A mistake ends the scan naming the file and the entry, and nothing is written. Not with `--no-package-db`.
@@ -37,6 +44,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **`--dump-catalogers` creates its directory when the documents are written (spec 1959).** A scan that fails no longer leaves an empty directory behind. A path that exists and is not a directory is still refused before the scan.
 - **The scan's outer function runs its component passes through the pass interface (#1483 item 5, part 2a; spec 1717).**
   - **The passes:** the 14 steps that edit components several catalogers produced, from the Go module-cache filter to the root anchors, are declared passes in their old order. A pass declares the catalogers whose output it reads, and C255 records a missing one by the rule catalogers follow, now one function shared by both.
   - **Order:** of the 13 adjacent pairs, only de-duplication before design/source reconciliation changes a document. A test pins it.

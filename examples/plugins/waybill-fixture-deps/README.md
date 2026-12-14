@@ -29,6 +29,22 @@ waybill sbom scan --path project --import-catalogers /tmp/waybill-fixture-deps.j
 
 stderr says, for each imported document, that its contents were not produced by waybill.
 
+## Run it as a plugin
+
+waybill can run the plugin itself, on the scan's root, and import what it writes:
+
+```sh
+waybill sbom scan --path project --plugin ./waybill_fixture_deps.py \
+  --format cyclonedx-json --output /tmp/example.cdx.json
+```
+
+- **Before it runs,** waybill names the plugin and its SHA-256 on stderr.
+- **Pinning:** `--plugin ./waybill_fixture_deps.py@sha256:<digest>` refuses to run any other file. Take the digest from that line, or from `shasum -a 256`, once you have read the script.
+- **What it receives:** the scan root as its one argument, which is all this example reads. A small context document arrives on stdin, which it ignores.
+- **Windows:** a script cannot be run by its `#!` line there, so wrap it in an executable.
+
+The SBOM is the one the import above gives, except that `waybill:imported-documents` also names the plugin's digest.
+
 ## What it writes, and what waybill does with it
 
 - **One document, cataloger id `waybill-fixture-deps`.** The id is also the plugin's namespace.

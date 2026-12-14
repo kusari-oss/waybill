@@ -2277,8 +2277,9 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// root. The format (`waybill-cataloger-document/v1`,
     /// `docs/reference/cataloger-document.schema.json`) may change until an
     /// external consumer needs it to be stable. The SBOMs are unchanged.
-    /// DIR is created if missing; a path that exists and is not a directory
-    /// is refused before the scan runs.
+    /// A path that exists and is not a directory is refused before the
+    /// scan runs; a missing DIR is created when the documents are written,
+    /// so a scan that fails leaves none (spec 1959).
     #[arg(long, value_name = "DIR")]
     pub dump_catalogers: Option<PathBuf>,
 
@@ -2294,6 +2295,25 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// and the entry. Not with --no-package-db.
     #[arg(long, value_name = "FILE", action = clap::ArgAction::Append)]
     pub import_catalogers: Vec<PathBuf>,
+
+    /// [unstable] Spec 1959 (#453): run a cataloger plugin, once per scan,
+    /// and add the document it writes to stdout as a cataloger of its own.
+    /// Repeatable. Read docs/reference/cataloger-documents.md#trust first:
+    /// the plugin system is not stabilized; a plugin is arbitrary code that
+    /// runs with your permissions and can do anything you can; waybill
+    /// accepts its output as written. Run only plugins you trust completely
+    /// and have verified yourself. PATH is the program, resolved against
+    /// the working directory (never PATH); `@sha256:HEX` pins it to a
+    /// digest. It gets the scan root as its argument and a context document
+    /// on stdin; `--offline` reaches it as a request waybill cannot
+    /// enforce. A failing plugin ends the scan. Not with --no-package-db.
+    #[arg(long, value_name = "PATH[@sha256:HEX]", action = clap::ArgAction::Append)]
+    pub plugin: Vec<String>,
+
+    /// Spec 1959: the time budget, in seconds, for each --plugin run,
+    /// covering its output. A plugin past it is stopped and the scan ends.
+    #[arg(long, value_name = "SECS", default_value_t = crate::scan_fs::catalog::plugin::DEFAULT_TIMEOUT_SECS, value_parser = clap::value_parser!(u64).range(1..))]
+    pub plugin_timeout_secs: u64,
 
     /// Milestone 850 (#850) — skip the Go module-proxy fetch step.
     ///
@@ -3454,7 +3474,18 @@ pub async fn execute(
             "--import-catalogers cannot be used with --no-package-db: imported documents join the package readers' pass"
         );
     }
-    let imports = scan_fs::catalog::import::read_documents(&args.import_catalogers)?;
+    if !args.plugin.is_empty() && args.no_package_db {
+        anyhow::bail!("--plugin cannot be used with --no-package-db: a plugin's document joins the package readers' pass");
+    }
+    // Spec 1959: every --plugin is parsed (a malformed pin refused) before
+    // anything runs.
+    let plugins = args
+        .plugin
+        .iter()
+        .map(|value| scan_fs::catalog::plugin::Plugin::parse(value))
+        .collect::<Result<Vec<_>, String>>()
+        .map_err(anyhow::Error::msg)?;
+    let mut imports = scan_fs::catalog::import::read_documents(&args.import_catalogers)?;
     for doc in &imports {
         tracing::warn!(
             "importing cataloger document {} as cataloger {} (sha256 {}); its contents were not produced by waybill and are accepted as written",
@@ -3469,8 +3500,8 @@ pub async fn execute(
             if dir.exists() && !dir.is_dir() {
                 anyhow::bail!("--dump-catalogers: {} is not a directory", dir.display());
             }
-            std::fs::create_dir_all(dir)
-                .with_context(|| format!("--dump-catalogers: creating {}", dir.display()))?;
+            // Spec 1959 (research R1): the directory is created when the
+            // first document is written, so a scan that fails leaves none.
             Some(std::sync::Arc::new(scan_fs::catalog::document::DumpSink::default()))
         }
         None => None,
@@ -3481,10 +3512,8 @@ pub async fn execute(
             Some(value) => Selection::parse(value, &flags).map_err(anyhow::Error::msg)?,
             None => Selection::default_for(&flags),
         }
-        .with_imports(imports.iter().map(|d| d.id))
     };
     let deselected = selection.deselected();
-    let catalogers_selected = selection.record();
     // Milestone 102 FR-016: propagate the `--include-vendored` flag to
     // the env var that the C/C++ readers read directly. This avoids
     // plumbing through `scan_path`'s 75-callsite chain. The clap derive
@@ -4105,6 +4134,22 @@ pub async fn execute(
     } else {
         scan_fs::ScanMode::Path
     };
+    // Spec 1959: each plugin runs once the scan root exists, in the order
+    // named, before any cataloger. Its document joins as an imported one;
+    // ids are unique across files and plugins.
+    for plugin in &plugins {
+        imports.push(scan_fs::catalog::plugin::run(
+            plugin,
+            &root_path,
+            scan_mode,
+            offline,
+            std::time::Duration::from_secs(args.plugin_timeout_secs),
+        )?);
+    }
+    scan_fs::catalog::import::check_unique(&imports)?;
+    // C256 names every imported cataloger, the plugins' included (spec
+    // 1958 R8), so it is recorded once they have run.
+    let catalogers_selected = selection.with_imports(imports.iter().map(|d| d.id)).record();
     // Dual-SBOM scope auto-detection (see docs/reference/sbom-scopes.md:). Image scans default to
     // strict "artifact" scope (only list components actually on disk);
     // path scans default to permissive "manifest" scope (declared deps
@@ -7089,6 +7134,7 @@ fn write_cataloger_documents(
 ) -> anyhow::Result<()> {
     use scan_fs::catalog::document::document;
     use scan_fs::catalog::inputs::CatalogerStatus;
+    std::fs::create_dir_all(dir).with_context(|| format!("--dump-catalogers: creating {}", dir.display()))?;
     for cataloger in scan_fs::catalog::builtin::ALL_CATALOGERS.iter() {
         let id = cataloger.id().as_str();
         if !sink.has(id) && flags.kept_out_by(*cataloger).is_some() {
@@ -8221,6 +8267,8 @@ mod tests {
             catalogers: None,
             dump_catalogers: None,
             import_catalogers: Vec::new(),
+            plugin: Vec::new(),
+            plugin_timeout_secs: crate::scan_fs::catalog::plugin::DEFAULT_TIMEOUT_SECS,
             no_go_proxy_fetch: false,
             fail_on_lost_reader: false,
         }

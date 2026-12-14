@@ -1,0 +1,9 @@
+subset: --lib --bins --test plugin_runs --test imported_documents --test example_plugin --test plugin_docs_warning --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression
+(x4) no deadline while running: killed; Summary [  12.842s] 7066 tests run: 7063 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_messages
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_runner_failures
+      waybill::plugin_runs s1959_us2_every_failure_ends_the_scan
+(x5) no deadline on the output: killed; Summary [  12.858s] 7066 tests run: 7065 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_runner_failures
+restored tree: Summary [  12.833s] 7066 tests run: 7066 passed, 8 skipped (failed 0)
+2 of 2 mutations killed
