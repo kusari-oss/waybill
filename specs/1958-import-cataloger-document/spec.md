@@ -150,7 +150,7 @@ Someone who wants to write a plugin reads the example and the docs, and learns b
 - **FR-003**: A schema version waybill does not know MUST be refused.
 - **FR-004**: A field the format does not define MUST be refused, at every level of the document.
 - **FR-005**: Closed values MUST be values of their vocabularies, and package URLs MUST be valid.
-- **FR-006**: The cataloger id MUST match the format's identifier pattern, MUST NOT be a built-in cataloger's id, and MUST NOT repeat another imported document's.
+- **FR-006**: The cataloger id MUST match the format's identifier pattern, MUST NOT be a built-in cataloger's id, MUST NOT repeat another imported document's, and MUST NOT be `waybill`, `cdx` or `spdx`. The id becomes the plugin's key prefix, and those three name waybill's own namespace and the formats'.
 - **FR-007**: Annotation keys MUST follow decisions A–C, with the cataloger id as the plugin's namespace (clarification 3):
   - a key `<id>:<name>` is accepted as written;
   - a bare key (no prefix) is accepted and emitted as `<id>:<name>`;
@@ -176,7 +176,7 @@ Someone who wants to write a plugin reads the example and the docs, and learns b
 - **FR-018**: Every doc that mentions the import option or plugins MUST state the warning in User Story 4, or link to a section that does. A test MUST fail when one does not.
 
 **Example and scope**
-- **FR-019**: An example plugin for a contrived project MUST ship under `examples/`: a Python script using the standard library only, its contrived project, its output committed, and a README that leads with the warning (clarification 5). One test MUST always import the committed output and check the SBOM. Another MUST run the script where Python is available and check it reproduces the committed output byte for byte; where Python is absent it MUST say so in its output rather than pass silently.
+- **FR-019**: An example plugin for a contrived project MUST ship under `examples/`: a Python script using the standard library only, its contrived project, its output committed, and a README that leads with the warning (clarification 5). One test MUST always import the committed output and check the SBOM. Another MUST run the script where Python is available and check it reproduces the committed output byte for byte; where Python is absent it MUST say so in its output rather than pass silently, and on CI's Linux and macOS runners, which have Python, its absence MUST fail the test.
 - **FR-020**: `--supplement-cdx` MUST be unchanged. The docs MUST say when to use which.
 - **FR-021**: No built-in cataloger moves to a plugin.
 - **FR-022**: Without the option, every SBOM MUST be byte-identical to before.

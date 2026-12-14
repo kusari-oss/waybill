@@ -24,6 +24,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **R7:** `resolve/deduplicator.rs` merges a loser's annotations with `entry().or_insert`, except the Pants keys.
   - **R8:** `Selection::record` writes `added` when it is not empty.
   - **R2:** `--no-package-db` skips `read_all_for_scan` in `scan_fs/mod.rs`.
+  - **Root (analyze U2):** in `generate/root_selector.rs`, one main module is the root whatever its ecosystem (`infer_root`). With several, the ladder applies, and `ECOSYSTEM_PRIORITY` puts `generic` last, after cargo and the rest.
 
 ## Phase 2: Foundational (blocking every story)
 
@@ -87,15 +88,17 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 - [ ] T011 [US1] Write `waybill-cli/tests/imported_documents.rs`, with a canonicalized tree holding a cargo crate and its lockfile, and hand-written v1 documents. Tests `s1958_us1_*`:
   - **Components:** two imported packages appear in all three formats.
   - **Merging:** an imported entry with the purl of the cargo dependency becomes one component.
-  - **Scope:** an imported development-scope entry, reached only from the imported main module, has the non-runtime scope in all three formats, as a built-in one would.
+  - **Scope (analyze U1):** an imported entry with **no** declared scope, depended on only by an imported development-scope entry, gets the non-runtime scope from the existing scope pass, in all three formats. Control: when an imported runtime entry also depends on it, it stays runtime. An entry that declares its own scope would pass without the pass running.
   - **Graph completeness:** an imported entry nothing depends on has an orphan reason.
-  - **Root:** an imported main module, in a tree with no other main module, is the root, and its packages hang from it.
+  - **Root (analyze U2):** in a tree of its own, with no cargo crate, an imported main module is the root and its packages hang from it. Beside the cargo crate's main module, the existing ladder chooses the cargo crate by ecosystem priority, the same rule as two built-in main modules.
   - **Keys:** a bare key and an `<id>:` key both appear as `<id>:…`.
   - **stderr:** carries the WARN line with the path, id and digest.
   - **`--no-package-db`:** with an import, refused with exit 1.
   - **`--split`:** the imported main module has its own document.
   - **An image scan** (`common::synthetic_image`): imported paths resolve under the image's root.
   - **Archive members:** a tree with a tar member gets the imported component once, with no `!/` path.
+  - **Empty document (analyze C1):** a document with no entries is accepted, and its cataloger is recorded as having run (its dumped document says `ran`).
+  - **Duplicate entries (analyze C1):** two entries with one purl in one document become one component.
 
   Subset green. Commit.
 
@@ -148,6 +151,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **C256:** has `added`.
   - **Parity:** the three formats agree on C325 and C326 by the parity extractors (SC-005).
   - **The dump:** with `--dump-catalogers`, the imported cataloger's document says `ran` and holds its entries.
+  - **With a deselection (analyze C1):** `--catalogers=-npm` plus an import gives C256 with the import in `added` and `npm` in `deselected`, and npm stays out.
 
   Subset green. Commit.
 
@@ -164,7 +168,9 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **`README.md`:** the trust warning first, then what it does, how to run it, and a link to `docs/reference/cataloger-documents.md#trust`.
 - [ ] T020 [US4] Write `waybill-cli/tests/example_plugin.rs`:
   - **`s1958_us4_the_example_imports`:** scan `project/` with the committed output in all three formats. The packages carry `waybill-fixture-deps:owner`, the root is the project, and C325 and C326 are present.
-  - **`s1958_us4_the_script_reproduces_its_output`:** with `python3` on `PATH`, run it with `-I -B` and compare stdout byte for byte. Otherwise print `S1958-PYTHON-ABSENT` and return.
+  - **`s1958_us4_the_script_reproduces_its_output`:** with `python3` on `PATH`, run it with `-I -B` and compare stdout byte for byte.
+    - Without `python3`, when `CI` is set on Linux or macOS, fail: those runners have it, so its absence means the test exercised nothing (analyze U3).
+    - Elsewhere, print `S1958-PYTHON-ABSENT` and return.
 - [ ] T021 [US4] Write the docs:
   - **`docs/reference/cataloger-documents.md`:** an "Importing a document" section (the rules from `contracts/cli.md`, provenance, when to use `--supplement-cdx` instead), and a `## Trust` section with User Story 4's four statements.
   - **The CLI reference:** a `--import-catalogers` row in `docs/user-guide/cli-reference.md`, linking the trust section.

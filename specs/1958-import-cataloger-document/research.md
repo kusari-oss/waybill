@@ -105,6 +105,8 @@ The result is an `ImportedDocument { id, sha256, file, entries }`, still holding
 - **Format:** `SCHEMA` becomes `waybill-cataloger-document/v1`; the schema file gains `role`.
 - **Goldens:** the four reader goldens change in `schema`, and cargo's main module moves its role (FR-023).
 
+**Root selection, measured at analyze (U2).** In `generate/root_selector.rs`, `infer_root` makes a single main module the root whatever its ecosystem. With several, the ladder applies: workspace root, then longest common path, then `ECOSYSTEM_PRIORITY`, where `generic` comes last, after `golang`, `cargo`, `maven`, `npm`, `pip` and `gem`. An imported `pkg:generic` main module is therefore the root when it is the only one, and loses to a built-in one by the same rule two built-in main modules follow. No change is needed.
+
 ## R7. Provenance
 
 **Measured.** De-duplication (`resolve/deduplicator.rs`) merges a loser's annotations first-wins (`entry().or_insert`). Two keys are exceptions: the Pants resolve set is unioned, and its namespace must agree.
@@ -176,7 +178,7 @@ examples/plugins/waybill-fixture-deps/
    - the packages and their owner key are present;
    - the root is the project;
    - every imported component carries C325, and the document carries C326.
-2. **Reproduction:** when `python3` is on `PATH`, run `python3 -I -B waybill_fixture_deps.py project` and compare stdout with the committed output byte for byte. Otherwise print `S1958-PYTHON-ABSENT` and return.
+2. **Reproduction:** when `python3` is on `PATH`, run `python3 -I -B waybill_fixture_deps.py project` and compare stdout with the committed output byte for byte. Without it, fail when `CI` is set on Linux or macOS (those runners have Python, so a skip there would exercise nothing); elsewhere print `S1958-PYTHON-ABSENT` and return.
 
 ## R13. Unchanged SBOMs
 
