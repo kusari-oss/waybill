@@ -7030,6 +7030,25 @@ fn write_bytes_to(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+    /// Spec 1956 (FR-006): C153's catalog row lists exactly the values the
+    /// flag emits, in both directions.
+    #[test]
+    fn s1956_c153_values_equal_the_flag() {
+        use clap::ValueEnum;
+        use std::collections::BTreeSet;
+        let raw = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/reference/sbom-format-mapping.md"),
+        )
+        .unwrap();
+        let listed: BTreeSet<String> = waybill::parity::catalog::catalog_values(&raw, "C153")
+            .expect("C153 has a Values clause")
+            .into_iter()
+            .collect();
+        let emitted: BTreeSet<String> =
+            BinaryScanMode::value_variants().iter().map(|m| m.as_annotation_value().to_string()).collect();
+        assert_eq!(listed, emitted);
+    }
+
     use super::*;
     use crate::sbom::signer::inject_signature_reference;
 

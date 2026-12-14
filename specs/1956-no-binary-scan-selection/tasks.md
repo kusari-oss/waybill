@@ -90,7 +90,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
 
 **Independent test:** `cargo nextest run -p waybill --lib -E 'test(s1956_c153)'`.
 
-- [ ] T012 [US3] In `docs/reference/sbom-format-mapping.md`, replace C153's claim that only `go` is recognised with `**Values:** \`go\`, \`all\`.`. In `waybill-cli/src/parity/catalog.rs`, add `s1956_c153_values_equal_the_flag`: `catalog_values(raw, "C153")` equals `BinaryScanMode::value_variants()` mapped through `as_annotation_value`, in both directions. Run the subset. Commit.
+- [X] T012 [US3] In `docs/reference/sbom-format-mapping.md`, replace C153's claim that only `go` is recognised with `**Values:** \`go\`, \`all\`.`. In `waybill-cli/src/cli/scan_cmd.rs`'s tests (the library cannot see `cli`), add `s1956_c153_values_equal_the_flag`: `catalog_values(raw, "C153")` equals `BinaryScanMode::value_variants()` mapped through `as_annotation_value`, in both directions. Run the subset. Commit.
 
 ## Phase 5: Polish and cross-cutting
 
