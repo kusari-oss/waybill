@@ -32,6 +32,6 @@
 ## Notes
 
 - The audience is waybill's maintainers and future external cataloger authors. Cataloger ids, statuses, C255/C256, catalog rows, exit status and stderr are the product's vocabulary, as in specs 1703, 1955 and 1957, not implementation details.
-- Five questions are left open by name for `/speckit-clarify` (the spec's "Open questions" section) instead of clarification markers. The requester deferred them there explicitly. FR-007 and FR-010 point at questions 3 and 1, and are testable once those are answered.
+- The five questions the requester deferred to `/speckit-clarify` were answered there (Clarifications, session 2026-12-14) and folded into FR-007, FR-009a, FR-010, FR-011, FR-019 and FR-023.
 - Deferred to plan by name: the option's name, the size limit (from measurement), and how an `outside-scan-root:` path is treated.
 - The spec names no built-in cataloger as a future plugin, by the requester's instruction.
