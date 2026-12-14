@@ -34,13 +34,16 @@ use super::CatalogOutput;
 use crate::scan_fs::package_db::PackageDbEntry;
 
 /// The format's name and version.
-pub(crate) const SCHEMA: &str = "waybill-cataloger-document/v0";
+/// v1 (spec 1958): an entry's main-module role is a field, not an
+/// annotation.
+pub(crate) const SCHEMA: &str = "waybill-cataloger-document/v1";
 
 /// What a path outside the scan root becomes, followed by its file name.
 pub(crate) const OUTSIDE_ROOT: &str = "outside-scan-root:";
 
 /// One cataloger's document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct CatalogDocument {
     pub(crate) schema: String,
     pub(crate) waybill_version: String,
@@ -113,6 +116,7 @@ impl Status {
 
 /// One C255 record of this cataloger.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Record {
     pub(crate) reason: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -123,6 +127,7 @@ pub(crate) struct Record {
 
 /// Path claims, relative, without inode numbers.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Claims {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) os: Vec<String>,
@@ -138,6 +143,7 @@ impl Claims {
 
 /// A document fact (spec 1690), by id.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct FactRow {
     pub(crate) id: String,
     pub(crate) value: Value,
@@ -145,6 +151,7 @@ pub(crate) struct FactRow {
 
 /// One thing a cataloger found, before resolution.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Entry {
     pub(crate) purl: Purl,
     pub(crate) name: String,
@@ -185,6 +192,11 @@ pub(crate) struct Entry {
     pub(crate) evidence_kind: Option<EvidenceKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) confidence: Option<Confidence>,
+    /// Spec 1958: `main-module` for a project's main module. waybill
+    /// writes its own `waybill:component-role` from it; the dump writes it
+    /// in place of that annotation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) role: Option<Role>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) binary: Option<BinaryFields>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -196,8 +208,20 @@ pub(crate) struct Entry {
     pub(crate) process_state: BTreeMap<String, Value>,
 }
 
+/// An entry's role in its project (spec 1958). One value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Role {
+    MainModule,
+}
+
+/// The annotation the role stands for, and its one value.
+pub(crate) const COMPONENT_ROLE_KEY: &str = "waybill:component-role";
+pub(crate) const MAIN_MODULE_ROLE: &str = "main-module";
+
 /// Fields only a binary has.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct BinaryFields {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) binary_class: Option<BinaryClass>,
@@ -215,6 +239,7 @@ pub(crate) struct BinaryFields {
 
 /// Fields one ecosystem uses.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct EcosystemFields {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) npm_role: Option<String>,
@@ -316,7 +341,14 @@ fn split(map: &BTreeMap<String, Value>, roots: &Roots) -> (BTreeMap<String, Valu
 
 impl Entry {
     pub(crate) fn of(e: &PackageDbEntry, roots: &Roots) -> Entry {
-        let (annotations, process_state) = split(&e.extra_annotations, roots);
+        let (mut annotations, process_state) = split(&e.extra_annotations, roots);
+        let role = match annotations.get(COMPONENT_ROLE_KEY) {
+            Some(Value::String(v)) if v == MAIN_MODULE_ROLE => {
+                annotations.remove(COMPONENT_ROLE_KEY);
+                Some(Role::MainModule)
+            }
+            _ => None,
+        };
         let mut depends = e.depends.clone();
         depends.sort();
         depends.dedup();
@@ -355,6 +387,7 @@ impl Entry {
             sbom_tier: e.sbom_tier,
             evidence_kind: e.evidence_kind,
             confidence: e.confidence,
+            role,
             binary: (binary != BinaryFields::default()).then_some(binary),
             ecosystem: (ecosystem != EcosystemFields::default()).then_some(ecosystem),
             annotations,
@@ -496,6 +529,74 @@ mod tests {
 
     fn roots(dir: &Path) -> Roots {
         Roots::of(dir)
+    }
+
+    /// Spec 1958 (FR-023): v1. The dump writes a main module's role as a
+    /// field, and only that role.
+    #[test]
+    fn s1958_the_dump_writes_the_main_module_role_as_a_field() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = roots(dir.path());
+        let mut e = entry("waybill-fixture-a");
+        e.extra_annotations.insert("waybill:component-role".into(), json!("main-module"));
+        let main = Entry::of(&e, &r);
+        assert_eq!(main.role, Some(Role::MainModule));
+        assert!(!main.annotations.contains_key("waybill:component-role"));
+        let text = serde_json::to_value(&main).unwrap();
+        assert_eq!(text["role"], json!("main-module"));
+
+        for other in ["workspace-root", "build-tool"] {
+            e.extra_annotations.insert("waybill:component-role".into(), json!(other));
+            let kept = Entry::of(&e, &r);
+            assert_eq!(kept.role, None, "{other}");
+            assert_eq!(kept.annotations.get("waybill:component-role"), Some(&json!(other)));
+        }
+        e.extra_annotations.remove("waybill:component-role");
+        let none = serde_json::to_value(Entry::of(&e, &r)).unwrap();
+        assert!(none.get("role").is_none());
+        assert_eq!(SCHEMA, "waybill-cataloger-document/v1");
+    }
+
+    #[test]
+    fn s1958_a_role_is_main_module_or_nothing() {
+        assert_eq!(serde_json::from_value::<Role>(json!("main-module")).unwrap(), Role::MainModule);
+        assert!(serde_json::from_value::<Role>(json!("workspace-root")).is_err());
+    }
+
+    /// FR-004: a field the format does not define is refused at every level.
+    #[test]
+    fn s1958_an_unknown_field_is_refused_at_every_level() {
+        let entry = json!({"purl": "pkg:generic/waybill-fixture-a@1", "name": "waybill-fixture-a", "version": "1", "source_path": "a"});
+        let doc = |entry: Value| {
+            json!({"schema": SCHEMA, "waybill_version": "0", "cataloger": "waybill-fixture-x", "status": "ran", "entries": [entry]})
+        };
+        assert!(serde_json::from_value::<CatalogDocument>(doc(entry.clone())).is_ok(), "control");
+        let mut cases: Vec<(&str, Value)> = Vec::new();
+        let mut top = doc(entry.clone());
+        top["waybill-fixture-extra"] = json!(1);
+        cases.push(("document", top));
+        let mut e = entry.clone();
+        e["waybill-fixture-extra"] = json!(1);
+        cases.push(("entry", doc(e)));
+        let mut e = entry.clone();
+        e["binary"] = json!({"binary_class": "elf", "waybill-fixture-extra": 1});
+        cases.push(("binary", doc(e)));
+        let mut e = entry.clone();
+        e["ecosystem"] = json!({"npm_role": "dev", "waybill-fixture-extra": 1});
+        cases.push(("ecosystem", doc(e)));
+        let mut d = doc(entry.clone());
+        d["records"] = json!([{"reason": "deselected", "waybill-fixture-extra": 1}]);
+        cases.push(("record", d));
+        let mut d = doc(entry.clone());
+        d["claims"] = json!({"os": ["a"], "waybill-fixture-extra": []});
+        cases.push(("claims", d));
+        let mut d = doc(entry);
+        d["facts"] = json!([{"id": "x", "value": 1, "waybill-fixture-extra": 1}]);
+        cases.push(("fact", d));
+        for (level, value) in cases {
+            let err = serde_json::from_value::<CatalogDocument>(value).unwrap_err().to_string();
+            assert!(err.contains("unknown field"), "{level}: {err}");
+        }
     }
 
     #[test]
@@ -650,7 +751,8 @@ mod tests {
                 .collect()
         };
         let texts = |t: &[&str]| -> BTreeSet<String> { t.iter().map(|s| s.to_string()).collect() };
-        let cases: [(&str, BTreeSet<String>); 8] = [
+        let cases: [(&str, BTreeSet<String>); 9] = [
+            ("/$defs/entry/properties/role/enum", texts(&["main-module"])),
             ("/properties/status/enum", Status::ALL.iter().map(|s| s.as_str().to_string()).collect()),
             ("/$defs/entry/properties/sbom_tier/enum", texts(SbomTier::TEXTS)),
             ("/$defs/entry/properties/evidence_kind/enum", texts(EvidenceKind::TEXTS)),

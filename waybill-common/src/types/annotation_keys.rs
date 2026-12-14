@@ -133,6 +133,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:image-presence", Component),
     ("waybill:image-ref-raw", Component),
     ("waybill:image-ref-unresolved", Component),
+    ("waybill:imported-by", Component),
     ("waybill:in-umbrella", Component),
     ("waybill:ipk-file-list", Component),
     ("waybill:is-cargo-workspace-toplevel", Internal),

@@ -2274,13 +2274,26 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// any cross-reader pass, with its status (ran, degraded,
     /// input-deselected, lost, deselected, kept-out) and its
     /// `waybill:cataloger-failures` records. Paths are relative to the scan
-    /// root. The format (`waybill-cataloger-document/v0`,
+    /// root. The format (`waybill-cataloger-document/v1`,
     /// `docs/reference/cataloger-document.schema.json`) may change until an
     /// external consumer needs it to be stable. The SBOMs are unchanged.
     /// DIR is created if missing; a path that exists and is not a directory
     /// is refused before the scan runs.
     #[arg(long, value_name = "DIR")]
     pub dump_catalogers: Option<PathBuf>,
+
+    /// [unstable] Spec 1958 (#1836): add the entries of a cataloger
+    /// document (`waybill-cataloger-document/v1`) to the scan, as a
+    /// cataloger of its own. Repeatable. Read
+    /// docs/reference/cataloger-documents.md#trust first: the plugin
+    /// system is not stabilized; a plugin is arbitrary code, and whatever
+    /// wrote the document ran with the permissions of whoever ran it;
+    /// waybill accepts the document as written. Run only plugins you trust
+    /// completely and have verified yourself. Every document is checked
+    /// before the scan starts; a mistake ends the scan, naming the file
+    /// and the entry. Not with --no-package-db.
+    #[arg(long, value_name = "FILE", action = clap::ArgAction::Append)]
+    pub import_catalogers: Vec<PathBuf>,
 
     /// Milestone 850 (#850) — skip the Go module-proxy fetch step.
     ///
@@ -3433,6 +3446,23 @@ pub async fn execute(
             == Some(scan_fs::file_tier::FileInventoryMode::Off),
         args.nix_closure,
     );
+    // Spec 1958: imported documents are read and checked before anything
+    // else runs or is written (FR-002). They join the package readers'
+    // pass, which `--no-package-db` skips (research R2).
+    if !args.import_catalogers.is_empty() && args.no_package_db {
+        anyhow::bail!(
+            "--import-catalogers cannot be used with --no-package-db: imported documents join the package readers' pass"
+        );
+    }
+    let imports = scan_fs::catalog::import::read_documents(&args.import_catalogers)?;
+    for doc in &imports {
+        tracing::warn!(
+            "importing cataloger document {} as cataloger {} (sha256 {}); its contents were not produced by waybill and are accepted as written",
+            doc.file.display(),
+            doc.id.as_str(),
+            doc.sha256
+        );
+    }
     // Spec 1957: the dump directory is checked before anything runs.
     let dump_sink = match &args.dump_catalogers {
         Some(dir) => {
@@ -3451,6 +3481,7 @@ pub async fn execute(
             Some(value) => Selection::parse(value, &flags).map_err(anyhow::Error::msg)?,
             None => Selection::default_for(&flags),
         }
+        .with_imports(imports.iter().map(|d| d.id))
     };
     let deselected = selection.deselected();
     let catalogers_selected = selection.record();
@@ -4183,6 +4214,7 @@ pub async fn execute(
         no_binary_scan: args.no_binary_scan,
         flags,
         dump: dump_sink.as_deref(),
+        imports: &imports,
         archive_budget: scan_fs::archive::Budget {
             max_bytes: args.archive_max_bytes,
             max_members: args.archive_max_members,
@@ -8188,6 +8220,7 @@ mod tests {
             no_binary_scan: None,
             catalogers: None,
             dump_catalogers: None,
+            import_catalogers: Vec::new(),
             no_go_proxy_fetch: false,
             fail_on_lost_reader: false,
         }

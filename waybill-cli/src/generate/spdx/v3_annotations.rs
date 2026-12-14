@@ -1044,6 +1044,10 @@ fn push_document_fields(
     for row in scan.document_facts.rows(&crate::scan_fs::package_db::helm::EXTRACTION_MODE_DOC) {
         push(out, row.key, row.value);
     }
+    // Spec 1958 (#1836): C326, the imported cataloger documents.
+    for row in scan.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC) {
+        push(out, row.key, row.value);
+    }
 
     // Milestone 1050 (#1039, #1040): the declaration pass's record (C188),
     // the acceptance record (C187) and the grade of its CVE claims (C189).

@@ -256,6 +256,9 @@ pub struct ScanRequest<'a> {
     /// Spec 1957: where `--dump-catalogers` collects each cataloger's
     /// document. An archive member's scan has none.
     pub dump: Option<&'a catalog::document::DumpSink>,
+    /// Spec 1958: documents `--import-catalogers` read, each joining the
+    /// scan as a cataloger. An archive member's scan has none (FR-013).
+    pub imports: &'a [catalog::import::ImportedDocument],
 }
 
 /// The empty exclusion set of an archive member's scan.
@@ -277,6 +280,7 @@ impl<'a> ScanRequest<'a> {
             exclude_set: &NO_EXCLUSIONS,
             nix_closure: package_db::nix::closure::ClosureOptions::off(),
             dump: None,
+            imports: &[],
             ..*self
         }
     }
@@ -300,6 +304,7 @@ impl<'a> ScanRequest<'a> {
             self.nix_closure,
             self.deselected,
             self.dump,
+            self.imports,
         )
     }
 }
@@ -372,13 +377,13 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // entry-point flag bundle; keeps caller-side wiring shape stable across milestones.
 pub fn scan_path(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>) -> Result<ScanResult, ScanError> {
-    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED, None)
+    scan_path_with(root, deb_codename, size_cap, read_package_db, deep_hash, include_dev, scan_mode, include_declared_deps, scan_target_name, max_rpm_bytes, rpm_distro, exclude_set, no_binary_scan, catalog::selection::FlagState::new(no_binary_scan, !read_package_db, false, false), package_db::nix::closure::ClosureOptions::off(), &catalog::NONE_DESELECTED, None, &[])
 }
 
 /// [`scan_path`] with the Nix closure read's options (spec 1701), which only
 /// [`ScanRequest`] sets.
 #[allow(clippy::too_many_arguments)]
-fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>) -> Result<ScanResult, ScanError> {
+fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_package_db: bool, deep_hash: bool, include_dev: bool, scan_mode: ScanMode, include_declared_deps: bool, scan_target_name: Option<&str>, max_rpm_bytes: Option<u64>, rpm_distro: Option<&str>, exclude_set: &package_db::exclude_path::ExclusionSet, no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>, flags: catalog::selection::FlagState, nix_closure: &package_db::nix::closure::ClosureOptions, deselected: &std::collections::BTreeSet<crate::scan_fs::walk_registry::ReaderId>, dump: Option<&catalog::document::DumpSink>, imports: &[catalog::import::ImportedDocument]) -> Result<ScanResult, ScanError> {
     // Canonicalize the rootfs once at entry so downstream path
     // comparisons use a consistent base. Without this, macOS's
     // `/tmp` → `/private/tmp` symlink (and other host-level symlinks)
@@ -594,7 +599,12 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         // Spec 1699: read once here, for the binary tier and for the
         // test-scope pass after it.
         let include_test_binaries = catalog::context::include_test_binaries_from_env();
-        let mut scan_result = package_db::read_all_for_scan(&catalog::CatalogContext {
+        // Spec 1958: each imported document joins as a cataloger after the
+        // built-in ones (research R1).
+        let imported: Vec<catalog::import::ImportedCataloger<'_>> =
+            imports.iter().map(|doc| catalog::import::ImportedCataloger { doc }).collect();
+        let extra: Vec<&dyn catalog::Cataloger> = imported.iter().map(|c| c as &dyn catalog::Cataloger).collect();
+        let mut scan_result = package_db::read_all_for_scan(&extra, &catalog::CatalogContext {
             root,
             include_dev,
             scan_mode,
@@ -620,6 +630,10 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             deselected,
             dump,
         })?;
+        // Spec 1958 (FR-015): C326, when the scan imported anything.
+        if !imports.is_empty() {
+            scan_result.document_facts.insert(&catalog::import::IMPORTED_DOCUMENTS_DOC, imports.to_vec());
+        }
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the
         // first producer from being dropped unnoticed.

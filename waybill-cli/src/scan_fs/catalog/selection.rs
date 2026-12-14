@@ -235,9 +235,16 @@ impl Selection {
         self.default.difference(&self.selected).copied().collect()
     }
 
-    /// What runs that the default set does not hold. Empty in this part:
-    /// every cataloger no flag keeps out is in the default set
-    /// (`measurements/flags.md`).
+    /// Spec 1958: the imported catalogers run as well. They are outside
+    /// the default set, so C256 names them in `added` and `ran`.
+    pub(crate) fn with_imports(mut self, ids: impl IntoIterator<Item = CatalogerId>) -> Selection {
+        self.selected.extend(ids);
+        self
+    }
+
+    /// What runs that the default set does not hold: the imported
+    /// catalogers (spec 1958). Every built-in cataloger no flag keeps out
+    /// is in the default set (`measurements/flags.md`).
     pub(crate) fn added(&self) -> BTreeSet<CatalogerId> {
         self.selected.difference(&self.default).copied().collect()
     }
@@ -312,6 +319,21 @@ mod tests {
 
     fn parse(value: &str) -> Result<Selection, SelectionError> {
         Selection::parse(value, &FlagState::DEFAULT)
+    }
+
+    #[test]
+    fn s1958_imports_are_added() {
+        let x = ReaderId::new("waybill-fixture-x");
+        let s = Selection::parse("-npm", &FlagState::DEFAULT).unwrap().with_imports([x]);
+        assert!(s.differs());
+        assert_eq!(ids(&s.added()), ["waybill-fixture-x"]);
+        assert!(s.ran().contains(&x));
+        assert_eq!(ids(&s.deselected()), ["npm"], "a deselection stands beside an import");
+        let record: serde_json::Value = serde_json::from_str(&s.record().unwrap()).unwrap();
+        assert_eq!(record["added"], serde_json::json!(["waybill-fixture-x"]));
+        assert_eq!(record["deselected"], serde_json::json!(["npm"]));
+        let alone = Selection::default_for(&FlagState::DEFAULT).with_imports([x]);
+        assert!(alone.differs() && alone.deselected().is_empty());
     }
 
     #[test]
