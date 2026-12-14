@@ -19,7 +19,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Re-derive research's measured facts at the branch head, correcting `research.md` where one has moved:
+- [X] T001 Re-derive research's measured facts at the branch head, correcting `research.md` where one has moved:
   - **R1:** the `debug_assert!` on `catalog_relationships`, the entry-edge loop, and the component passes' start in `waybill-cli/src/scan_fs/mod.rs` (line numbers).
   - **R2:** the CycloneDX 1.6 `dependency.provides` field; SPDX 2.3's 45 types with `OTHER`; SPDX 3.0.1's `other`. Read from `waybill-cli/tests/fixtures/schemas/`.
   - **R3:** `RelationshipType` used in 37 files; the 10 non-exhaustive checks, by file.
@@ -29,7 +29,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T002 Write unit tests first, in `waybill-cli/src/scan_fs/catalog/import.rs` and `document.rs`:
+- [X] T002 Write unit tests first, in `waybill-cli/src/scan_fs/catalog/import.rs` and `document.rs`:
   - **`RelationshipDoc`:** `{from, to, type}` round-trips for each of the six types; a missing field is refused at parse.
   - **Checked in `check()`, naming `relationships[i]`:** an invalid `from` or `to` purl; a type outside `RelationshipKind`'s six.
   - **Imports accept:** `relationships`, `claims.other` and `facts`.
@@ -42,7 +42,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - **Kept:** a bare fact key is emitted `<cataloger>:<key>`; `<cataloger>:<key>` is kept.
   - **Spec 1958's `s1958_sections_other_than_entries_are_refused`** is updated: only `records` and `components` are still refused.
   - **Schema:** the schema's relationship `type` enum equals `RelationshipKind`'s values (as spec 1957's status test).
-- [ ] T003 Implement:
+- [X] T003 Implement:
   - **`document.rs`:**
     - `RelationshipDoc { from: String, to: String, type: String }` as the document's relationship item. The dump converts from `Relationship`, dropping provenance.
     - A wire-only `RelationshipKind` enum (six values), with exhaustive mappings to and from `RelationshipType` (research R7).
@@ -57,31 +57,31 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run --test imported_graph -E 'test(/s1960_us1/)'`.
 
-- [ ] T004 [US1] Write unit tests first for `provides`:
+- [X] T004 [US1] Write unit tests first for `provides`:
   - **CycloneDX** (`waybill-cli/src/generate/cyclonedx/dependencies.rs`): the provider's dependency object gets a sorted `provides` array, absent when empty, and `dependsOn` is unchanged.
   - **SPDX 2.3** (`generate/spdx/relationships.rs`): `relationshipType: OTHER`, `comment: "provides"`.
   - **SPDX 3** (`generate/spdx/v3_relationships.rs`): `relationshipType: other`, `comment: "provides"`.
   - **Graph completeness** (`generate/graph_completeness/`): a component reached only through `provides` is reachable.
-- [ ] T005 [US1] Add `RelationshipType::Provides` in `waybill-common/src/resolution.rs` (serde `provides`). Decide every exhaustive match the compiler lists, and each of the ten non-exhaustive checks (research R3):
+- [X] T005 [US1] Add `RelationshipType::Provides` in `waybill-common/src/resolution.rs` (serde `provides`). Decide every exhaustive match the compiler lists, and each of the ten non-exhaustive checks (research R3):
   - **follow it:** graph completeness, orphan classification, `--split` projection;
   - **don't:** scope propagation, transitive dev scope, lifecycle typing, test scope, dependency counting.
 
   Each decision carries a comment naming spec 1960. Implement the three emitters. T004 passes.
-- [ ] T006 [US1] A catalog row of relationship scope for `provides` in `docs/reference/sbom-format-mapping.md`, with its three extractors in `waybill-cli/src/parity/extractors/` (CycloneDX `provides`; SPDX `OTHER`/`other` with comment `provides`).
-- [ ] T007 [US1] Consume relationships in `waybill-cli/src/scan_fs/mod.rs` (research R1):
+- [X] T006 [US1] A catalog row of relationship scope for `provides` in `docs/reference/sbom-format-mapping.md`, with its three extractors in `waybill-cli/src/parity/extractors/` (CycloneDX `provides`; SPDX `OTHER`/`other` with comment `provides`).
+- [X] T007 [US1] Consume relationships in `waybill-cli/src/scan_fs/mod.rs` (research R1):
   - **The guard:** narrow the `debug_assert!` to components and facts.
   - **Joining:** append each cataloger's returned relationships after the entry-derived edges and before the component passes.
   - **An end not in the scan:** dropped, with a WARN naming it, and recorded for C328.
   - **Kept edges:** provenance `cataloger:<id>`, recorded for C327; duplicates kept once.
 
   `ImportedCataloger` (`import.rs`) returns its document's relationships, converted.
-- [ ] T008 [US1] C327 `waybill:imported-relationships` and C328 `waybill:imported-relationships-dropped`:
+- [X] T008 [US1] C327 `waybill:imported-relationships` and C328 `waybill:imported-relationships-dropped`:
   - document facts beside C326 (sorted arrays, absent when empty), written in the three emitters;
   - catalog rows (document scope);
   - three extractors each.
 
   Spec 1723's declared-key test passes.
-- [ ] T009 [US1] Write `waybill-cli/tests/imported_graph.rs` (not platform-gated). Tests `s1960_us1_*`:
+- [X] T009 [US1] Write `waybill-cli/tests/imported_graph.rs` (not platform-gated). Tests `s1960_us1_*`:
   - **Dependency edge:** a `depends_on` edge between two imported entries is in all three formats and in C327.
   - **Provides:** a `provides` edge is in CycloneDX's `provides` and SPDX's `OTHER`/`other`.
   - **Reachability:** the provided entry, reached only through `provides`, is not an orphan (C104 `complete`).
@@ -100,19 +100,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run --test imported_graph -E 'test(/s1960_us2/)'`.
 
-- [ ] T010 [US2] Running order and entry order, in `waybill-cli/src/scan_fs/package_db/mod.rs` and `read_all_for_scan` (research R4, clarification 3):
+- [X] T010 [US2] Running order and entry order, in `waybill-cli/src/scan_fs/package_db/mod.rs` and `read_all_for_scan` (research R4, clarification 3):
   - imported catalogers go first in the dispatcher's list;
   - their entries are collected after every built-in cataloger's;
   - without imports nothing changes.
 
   Test: spec 1958's `s1958_us1_imported_entries_join_the_scan` merge case still has the built-in finding winning the tie.
-- [ ] T011 [US2] Claims (research R5, clarification 5):
+- [X] T011 [US2] Claims (research R5, clarification 5):
   - **`catalog/mod.rs`:** `ClaimKind::Imported`; `ClaimUnions.imported`; `CatalogContext.imported_claims` (`PathClaims::none()` wherever a context is built outside the dispatcher).
   - **`catalog/dispatch.rs`:** an `Imported` cataloger's claims join the shared union and `imported`; readers of claims get `imported_claims` beside `claims` and `os_claims`. An output with claims of an undeclared kind is still discarded.
   - **`import.rs`:** `ImportedCataloger::claims()` returns `ClaimKind::Imported` when its document claims anything. Its output carries the claims: each path joined onto the root, with its canonical form and, on Unix, its inode when it exists. A path that does not exist is accepted, with a WARN naming it.
   - **Readers:** Maven skips a jar in `imported_claims` before the `co-owned-by` tag (`maven.rs`); the Go-binary reader skips a binary in it before reading (`go_binary.rs`); the licence-file reader drops a file in it, as it does OS-claimed ones (`licence_files/mod.rs`).
   - **Unit tests:** OS and `.ipk` claims behave as before, and each reader skips an imported claim.
-- [ ] T012 [US2] In `imported_graph.rs`, tests `s1960_us2_*`:
+- [X] T012 [US2] In `imported_graph.rs`, tests `s1960_us2_*`:
   - **The claim works:** a tree with an ELF `lib/libwaybill-fixture-crypto.so.3` (`common::installed_lib::elf_shared_lib`); a document claiming it gives no binary-tier component for it (SC-002). Control: without the claim, the binary tier lists it.
   - **The file tier:** a certificate the document reports as an entry is not listed by the file tier; the control without the document lists it.
   - **The other readers:** an imported claim on a jar (Maven), a Go binary, and a licence file under `share/doc/<name>/`: none is reported, and no `waybill:co-owned-by` appears. Controls: each is reported without the claim.
@@ -127,11 +127,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run --test imported_graph -E 'test(/s1960_us3/)'`.
 
-- [ ] T013 [US3] Plugin facts:
+- [X] T013 [US3] Plugin facts:
   - **Carried:** they travel with `ImportedDocument`.
   - **Emitted:** one document-scope row per key, sorted, beside C326, in `generate/cyclonedx/metadata.rs`, `generate/spdx/annotations.rs` and `generate/spdx/v3_annotations.rs`. A string value as itself, anything else compact JSON in CycloneDX; SPDX through the existing `push` helpers.
   - **Dumped:** `CatalogOutput` (`catalog/mod.rs`) gains a list of `(key, value)` plugin facts that `ImportedCataloger` fills, and `Captured::of` writes them as `FactRow`s, so the dump holds them (research R9).
-- [ ] T014 [US3] In `imported_graph.rs`, tests `s1960_us3_*`:
+- [X] T014 [US3] In `imported_graph.rs`, tests `s1960_us3_*`:
   - a fact `inventory-coverage` (bare) becomes `waybill-fixture-cbom:inventory-coverage` in CycloneDX `metadata.properties`, SPDX 2.3 and SPDX 3 document annotations, with the same value in each;
   - a `waybill:x` fact key and an `other:x` key are refused end to end;
   - `--dump-catalogers` writes the facts in the imported cataloger's document.
@@ -144,7 +144,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run --test imported_graph -E 'test(/s1960_us4/)'`.
 
-- [ ] T015 [US4] `s1960_us4_a_cbom_shaped_document` in `imported_graph.rs` (imported as a file) and `s1960_us4_a_cbom_shaped_plugin` in `plugin_runs.rs` (the same document printed by a `#!/bin/sh` plugin that `exec`s `cat`) (research R11). Both read one committed fixture, holding:
+- [X] T015 [US4] `s1960_us4_a_cbom_shaped_document` in `imported_graph.rs` (imported as a file) and `s1960_us4_a_cbom_shaped_plugin` in `plugin_runs.rs` (the same document printed by a `#!/bin/sh` plugin that `exec`s `cat`) (research R11). Both read one committed fixture, holding:
   - **entries:** the crypto library (`pkg:generic/waybill-fixture-cryptolib@3.1.0`, source `lib/libwaybill-fixture-crypto.so.3`); `pkg:generic/waybill-fixture-crypto-api@1.0`; the certificate (`pkg:generic/waybill-fixture-server.crt?file-sha256=<digest>`, source `certs/waybill-fixture-server.crt`);
   - **the edge:** `cryptolib provides crypto-api`;
   - **the claim:** the `.so`;

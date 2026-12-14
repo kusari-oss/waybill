@@ -418,6 +418,29 @@ pub(super) fn cdx_dev_deps(doc: &Value) -> BTreeSet<String> {
     cdx_dependency_edges(doc, true)
 }
 
+// B5 `provides` (spec 1960): CDX `dependencies[].provides`, as
+// `from->to` purls.
+pub(super) fn cdx_provides(doc: &Value) -> BTreeSet<String> {
+    let mut purl_by_bomref: std::collections::BTreeMap<&str, &str> = std::collections::BTreeMap::new();
+    for c in walk_cdx_components_main_module_and_synth_subject(doc) {
+        if let (Some(bref), Some(purl)) = (c.get("bom-ref").and_then(|v| v.as_str()), c.get("purl").and_then(|v| v.as_str())) {
+            purl_by_bomref.insert(bref, purl);
+        }
+    }
+    let mut out = BTreeSet::new();
+    for d in doc.get("dependencies").and_then(|v| v.as_array()).into_iter().flatten() {
+        let Some(from) = d.get("ref").and_then(|v| v.as_str()).and_then(|r| purl_by_bomref.get(r)) else {
+            continue;
+        };
+        for t in d.get("provides").and_then(|v| v.as_array()).into_iter().flatten() {
+            if let Some(to) = t.as_str().and_then(|r| purl_by_bomref.get(r)) {
+                out.insert(format!("{from}->{to}"));
+            }
+        }
+    }
+    out
+}
+
 // B3 nested containment: CDX nests via `component.components[]`.
 // Returns set of `parent_purl->child_purl` strings walked from the
 // nested structure.
@@ -1180,6 +1203,8 @@ cdx_anno!(c323_cdx, "waybill:version-status", component);
 cdx_anno!(c324_cdx, "waybill:yocto-layer-version-missing", component);
 cdx_anno!(c325_cdx, "waybill:imported-by", component);
 cdx_anno!(c326_cdx, "waybill:imported-documents", document);
+cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
+cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::common::{
-    extract_mikebom_annotation_values, normalize_alg, spdx_relationship_edges,
+    extract_mikebom_annotation_values, normalize_alg, spdx_relationship_edges, spdx_relationship_edges_commented,
     walk_spdx23_packages,
 };
 
@@ -334,6 +334,11 @@ pub(super) fn spdx23_dev_deps(doc: &Value) -> BTreeSet<String> {
         }
     }
     out
+}
+
+/// B5 `provides` (spec 1960): `OTHER` with comment `provides`.
+pub(super) fn spdx23_provides(doc: &Value) -> BTreeSet<String> {
+    spdx_relationship_edges_commented(doc, "OTHER", "", Some("provides"))
 }
 
 pub(super) fn spdx23_containment(doc: &Value) -> BTreeSet<String> {
@@ -861,6 +866,8 @@ spdx23_anno!(c323_spdx23, "waybill:version-status", component);
 spdx23_anno!(c324_spdx23, "waybill:yocto-layer-version-missing", component);
 spdx23_anno!(c325_spdx23, "waybill:imported-by", component);
 spdx23_anno!(c326_spdx23, "waybill:imported-documents", document);
+spdx23_anno!(c327_spdx23, "waybill:imported-relationships", document);
+spdx23_anno!(c328_spdx23, "waybill:imported-relationships-dropped", document);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
 spdx23_anno!(c194_spdx23_raw, "waybill:derivation", document);
 spdx23_anno!(c195_spdx23, "waybill:go-mod-why", document);

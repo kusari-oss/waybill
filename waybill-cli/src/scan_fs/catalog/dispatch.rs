@@ -30,6 +30,8 @@ pub(crate) fn registration_of(
 pub(crate) struct CatalogOutputs {
     outputs: Vec<(CatalogerId, CatalogOutput)>,
     pinned: HashSet<CatalogerId>,
+    /// Spec 1960: catalogers whose entries join after everyone else's.
+    last: HashSet<CatalogerId>,
     /// Spec 1692: catalogers whose whole output was discarded.
     failures: Vec<CatalogFailure>,
     /// Spec 1696: the claims of every cataloger whose output was kept.
@@ -46,7 +48,8 @@ pub(crate) struct Remainder {
     /// Entries of catalogers with no pinned position, in dispatch order.
     pub(crate) entries: Vec<PackageDbEntry>,
     pub(crate) components: Vec<ResolvedComponent>,
-    pub(crate) relationships: Vec<Relationship>,
+    /// Spec 1960: each with the cataloger that returned it.
+    pub(crate) relationships: Vec<(CatalogerId, Relationship)>,
     /// Facts nobody took: the producing cataloger, the fact's identifier
     /// and its serialised value (spec 1690).
     pub(crate) facts: Vec<(CatalogerId, &'static str, serde_json::Value)>,
@@ -153,19 +156,25 @@ impl CatalogOutputs {
     /// pinned, and every cataloger's components and relationships.
     pub(crate) fn finish(&mut self) -> Remainder {
         let mut rest = Remainder { entries: Vec::new(), components: Vec::new(), relationships: Vec::new(), facts: Vec::new() };
+        let mut last_entries = Vec::new();
         for (id, o) in std::mem::take(&mut self.outputs) {
             debug_assert!(
                 !self.pinned.contains(&id) || o.entries.is_empty(),
                 "pinned cataloger {} still holds entries",
                 id.as_str()
             );
-            rest.entries.extend(o.entries);
+            if self.last.contains(&id) {
+                last_entries.extend(o.entries);
+            } else {
+                rest.entries.extend(o.entries);
+            }
             rest.components.extend(o.components);
-            rest.relationships.extend(o.relationships);
+            rest.relationships.extend(o.relationships.into_iter().map(|r| (id, r)));
             // Spec 1693: an internal fact has no serialised form and is
             // dropped here if nobody took it.
             rest.facts.extend(o.facts.into_iter().filter_map(|f| f.json.map(|json| (id, f.id, json))));
         }
+        rest.entries.extend(last_entries);
         rest
     }
 
@@ -280,9 +289,15 @@ pub(crate) fn finalize_all(
                 }
             }
             let inputs = Inputs { items: &items };
-            let (seen, seen_os): (&PathClaims, &PathClaims) =
-                if cataloger.reads_claims() { (&claims.all, &claims.os) } else { (PathClaims::none(), PathClaims::none()) };
-            cataloger.finalize(&CatalogContext { inputs: &inputs, claims: seen, os_claims: seen_os, ..*ctx }, registration)
+            let (seen, seen_os, seen_imported): (&PathClaims, &PathClaims, &PathClaims) = if cataloger.reads_claims() {
+                (&claims.all, &claims.os, &claims.imported)
+            } else {
+                (PathClaims::none(), PathClaims::none(), PathClaims::none())
+            };
+            cataloger.finalize(
+                &CatalogContext { inputs: &inputs, claims: seen, os_claims: seen_os, imported_claims: seen_imported, ..*ctx },
+                registration,
+            )
         };
         for producer in &without {
             failures.push(failure(Reason::InputUnavailable, None, Some(producer.as_str())));
@@ -331,6 +346,10 @@ pub(crate) fn finalize_all(
                 }
                 claims.all.extend_from(&output.os_claims);
                 claims.os.extend(std::mem::take(&mut output.os_claims));
+                // Spec 1960: an import's claims also form their own set.
+                if cataloger.claims() == ClaimKind::Imported {
+                    claims.imported.extend_from(&output.claims);
+                }
                 claims.all.extend(std::mem::take(&mut output.claims));
                 let status = if !without.is_empty() {
                     CatalogerStatus::Degraded
@@ -363,7 +382,8 @@ pub(crate) fn finalize_all(
             }
         }
     }
-    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims, statuses, captured })
+    let last = catalogers.iter().filter(|c| c.entries_last()).map(|c| c.id()).collect();
+    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), last, failures, claims, statuses, captured })
 }
 
 /// Spec 1717: adds `producer` to the list its record calls for, once.
@@ -597,6 +617,7 @@ mod tests {
             os_id: None,
             claims: PathClaims::none(),
             os_claims: PathClaims::none(),
+            imported_claims: PathClaims::none(),
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
@@ -1493,6 +1514,30 @@ mod tests {
         assert!(seen_os(&a).is_empty() && seen_os(&b).is_empty(), "a cataloger that does not read claims was handed OS claims");
         // What the reader was handed is what the scan ends with.
         assert_eq!(seen_os(&c), out.take_claims().os);
+    }
+
+    /// Spec 1960 (clarification 5): an import's claims reach the shared set
+    /// and a set of their own, which a claims reader is handed apart; OS
+    /// and other claims stay out of it.
+    #[test]
+    fn s1960_imported_claims_form_their_own_set() {
+        let dir = tree(&[FILE_A, FILE_B, FILE_C]);
+        let a = Synthetic::new(ID_A, Behaviour::EveryKind).declaring(ClaimKind::Imported);
+        let b = Synthetic::new(ID_B, Behaviour::OsClaims);
+        let c = Synthetic::new(ID_C, Behaviour::Entries).reading_claims();
+        let mut out = run(dir.path(), &[&a, &b, &c]);
+        let seen_imported = |s: &Synthetic| s.seen_imported_claims.lock().unwrap().clone().unwrap();
+        assert_eq!(ends(&seen_imported(&c)), [FILE_A]);
+        assert!(seen(&c).paths.is_superset(&seen_imported(&c).paths), "imported claims are in the shared set");
+        assert!(seen_imported(&a).is_empty() && seen_imported(&b).is_empty(), "a cataloger that does not read claims was handed some");
+        let claims = out.take_claims();
+        assert_eq!(seen_imported(&c), claims.imported);
+        assert!(!claims.os.paths.iter().any(|p| claims.imported.paths.contains(p)));
+        // Control: the same claims declared `Other` form no imported set.
+        let a = Synthetic::new(ID_A, Behaviour::EveryKind);
+        let mut out = run(dir.path(), &[&a]);
+        let claims = out.take_claims();
+        assert!(claims.imported.is_empty() && !claims.all.is_empty());
     }
 
     /// Items 7, 10: a claims reader runs without a lost producer's claims,

@@ -431,3 +431,43 @@ fn s1959_us4_the_example_runs_as_a_plugin() {
     a[0].as_object_mut().unwrap().remove("plugin");
     assert_eq!(a, b, "the document digest agrees: the script printed the committed file");
 }
+
+// ---------------------------------------------------------------------
+// Spec 1960 US4: the CBOM-shaped document, printed by a plugin
+// ---------------------------------------------------------------------
+
+/// FR-014: the committed CBOM-shaped document (`imported_graph.rs` imports
+/// it as a file) reaches all three formats when a plugin prints it.
+#[test]
+fn s1960_us4_a_cbom_shaped_plugin() {
+    let fixture = |rel: &str| Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/imported_graph").join(rel);
+    let so = "lib/libwaybill-fixture-crypto.so.3";
+    let (_d, root, side) = tree(|root| {
+        put(root, so, &common::installed_lib::elf_shared_lib(b"waybill-fixture-crypto 3.1.0"));
+        put(root, "certs/waybill-fixture-server.crt", &std::fs::read(fixture("certs/waybill-fixture-server.crt")).unwrap());
+    });
+    let doc: Value = serde_json::from_slice(&std::fs::read(fixture("cbom-document.json")).unwrap()).unwrap();
+    let p = plugin(&side, "waybill-fixture-cbom.sh", "", &printed(&doc));
+    let docs = ok(&scan("--path", &root, &["--plugin", p.to_str().unwrap()], &[], None));
+
+    let lib = "pkg:generic/waybill-fixture-cryptolib@3.1.0";
+    let api = "pkg:generic/waybill-fixture-crypto-api@1.0";
+    assert_eq!(row_all_formats(&docs, "B5"), [format!("{lib}->{api}")].into());
+    row_all_formats(&docs, "C327");
+    let props = docs.cdx["metadata"]["properties"].as_array().unwrap();
+    let c327 = props.iter().find(|p| p["name"] == "waybill:imported-relationships").expect("C327");
+    assert_eq!(
+        serde_json::from_str::<Value>(c327["value"].as_str().unwrap()).unwrap(),
+        json!([{"cataloger": "waybill-fixture-cbom", "from": lib, "to": api, "type": "provides"}])
+    );
+    let coverage = props.iter().find(|p| p["name"] == "waybill-fixture-cbom:inventory-coverage").expect("the fact");
+    assert_eq!(coverage["value"], r#"{"algorithms":"not-inventoried","assets":"libraries-and-certificates"}"#);
+    for (format, text) in [("SPDX 2.3", docs.spdx23.to_string()), ("SPDX 3", docs.spdx3.to_string())] {
+        assert!(text.contains("waybill-fixture-cbom:inventory-coverage"), "{format}");
+    }
+    let names: Vec<&str> = common::installed_lib::components(&docs.cdx).into_iter().filter_map(|c| c["name"].as_str()).collect();
+    assert!(!names.contains(&"libwaybill-fixture-crypto.so.3"), "the claimed library: {names:?}");
+    assert_eq!(names.iter().filter(|n| **n == "waybill-fixture-server.crt").count(), 1, "{names:?}");
+    assert_eq!(component(&docs.cdx, api).and_then(|c| prop(c, "waybill:orphan-reason")), None);
+    assert!(c326(&docs)[0]["plugin"]["sha256"].is_string());
+}

@@ -646,16 +646,14 @@ pub(crate) fn project_for_root(
     }
 }
 
+/// Whether the projection follows this edge. Exhaustive: spec 1960
+/// (research R8) follows `provides`, so a provided component lands in its
+/// provider's document.
 fn is_dep_edge(kind: &waybill_common::resolution::RelationshipType) -> bool {
     use waybill_common::resolution::RelationshipType::*;
-    matches!(
-        kind,
-        DependsOn
-            | DevDependsOn
-            | BuildDependsOn
-            | TestDependsOn
-            | OptionalDependsOn
-    )
+    match kind {
+        DependsOn | DevDependsOn | BuildDependsOn | TestDependsOn | OptionalDependsOn | Provides => true,
+    }
 }
 
 // ---------- T010: compute_shared_deps ----------

@@ -232,7 +232,9 @@ impl PropagationSummary {
 /// True when this edge may be traversed — i.e. when it was read from a
 /// manifest or lockfile rather than inferred by waybill (FR-002b).
 fn is_declared_edge(r: &Relationship) -> bool {
-    !INFERRED_EDGE_DATA_TYPES.contains(&r.provenance.data_type.as_str())
+    // Spec 1960 (clarification 2): a provided component does not take its
+    // provider's scope.
+    r.relationship_type.is_dependency() && !INFERRED_EDGE_DATA_TYPES.contains(&r.provenance.data_type.as_str())
 }
 
 /// Panics if an anchoring edge reached this pass. See
@@ -316,7 +318,7 @@ fn shipped_packages(components: &[ResolvedComponent], relationships: &[Relations
         .filter_map(|c| c.parent_purl.clone());
     relationships
         .iter()
-        .filter(|r| runtime_files.contains(r.from.as_str()))
+        .filter(|r| r.relationship_type.is_dependency() && runtime_files.contains(r.from.as_str()))
         .map(|r| r.to.clone())
         .chain(containers)
         .collect()

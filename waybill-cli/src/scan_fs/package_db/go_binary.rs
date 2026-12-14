@@ -750,8 +750,12 @@ impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
             crate::scan_fs::catalog::inputs::Input::Present(owners) => owners,
             _ => &no_owners,
         };
+        // Spec 1960 (clarification 5): a binary an import claims is not
+        // read.
+        let mut paths = extract_paths(registration);
+        paths.candidate_paths.retain(|p| !ctx.imported_claims.holds(p));
         let (entries, main_modules) = finalize(
-            extract_paths(registration),
+            paths,
             ctx.root,
             &ctx.claims.paths,
             #[cfg(unix)]

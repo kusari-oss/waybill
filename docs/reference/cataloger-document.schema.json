@@ -55,9 +55,10 @@
       }
     },
     "relationships": {
+      "description": "Relationships between package URLs (spec 1960).",
       "type": "array",
       "items": {
-        "type": "object"
+        "$ref": "#/$defs/relationship"
       }
     },
     "claims": {
@@ -181,6 +182,18 @@
         },
         "shade_relocation": {
           "type": "boolean"
+        }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "required": ["from", "to", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "from": {"type": "string", "pattern": "^pkg:"},
+        "to": {"type": "string", "pattern": "^pkg:"},
+        "type": {
+          "enum": ["depends_on", "dev_depends_on", "build_depends_on", "test_depends_on", "optional_depends_on", "provides"]
         }
       }
     },

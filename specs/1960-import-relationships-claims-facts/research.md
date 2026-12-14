@@ -1,6 +1,6 @@
 # Research: imports and plugins supply relationships, path claims and document facts
 
-Read at `6240e6aa` (main at `b6bd935c` plus this spec).
+Read at `6240e6aa` (main at `b6bd935c` plus this spec). Re-checked by T001 at `1b8f2550`: no source changed since, line numbers hold (guard `scan_fs/mod.rs:640`, edge loop ends `1491`, passes start `1496`), with the two corrections marked T001 below.
 
 ## R1. Consuming a cataloger's relationships
 
@@ -14,6 +14,7 @@ Read at `6240e6aa` (main at `b6bd935c` plus this spec).
 - **The guard.** It keeps checking components and facts, which are still not consumed, and stops checking relationships.
 - **Each end** must be the package URL of a component in the scan at that point. Otherwise the edge is dropped with a record (R8, clarification 1).
 - **Provenance.** Kept edges carry `provenance` `{source: "cataloger:<id>", data_type: "relationship"}`.
+- **Which cataloger supplied it** (T001): the dispatcher's remainder drops a relationship's cataloger. `DbScanResult.catalog_relationships` becomes `Vec<(&'static str, Relationship)>`, as `catalog_facts` already carries its cataloger.
 - **Duplicates.** An edge equal to one already present (same ends, same type) is kept once in the graph. C327 still lists it under each cataloger that supplied it (R8): the record says what each import supplied and that it is in the document.
 - **Which components an end can name.** Only those that exist where relationships join: package readers, the binary tier, imports. Later stages add components after this point: the file tier (`scan_cmd`'s resolved phase), opened archive members (`archive::descend`), the Nix closure and `--supplement-cdx` (pre-join passes). An edge to one of those is dropped into C328, like any other dangling edge. The contract and docs say so. Moving the check later was rejected: the passes before that point need the edges.
 
@@ -77,7 +78,9 @@ Each of the ten non-exhaustive sites gets a decision in the code, with a comment
 - **The other three readers** skip a file in `imported_claims`, before anything else they do with it: Maven does not report the jar (so no `co-owned-by`), the Go-binary reader does not read the binary, and the licence-file reader drops the file as it drops OS-claimed ones.
 - **Unchanged:** OS claims and the `.ipk` reader's claims take the same paths as before. `imported_claims` is empty without imports, so no document changes (FR-017).
 - **A missing path.** It matches nothing, so the claim is harmless; it is accepted with a WARN naming it, since it is likely a mistake.
-- **After the dispatcher:** T001 lists every consumer of the claim sets `read_all` returns. Imported claims join the shared set there as other claims do.
+- **After the dispatcher** (T001): the shared set `read_all` returns (`DbScanResult.claimed_paths`) has no production reader, only tests; the OS set flows on to test scope. So imported claims act only through the four readers.
+
+**Measured at implement:** a file-tier component has no package URL, only a `bom-ref`, so no import can name one in a relationship. The file tier lists no certificate at all; its entry-covered case is tested with an executable script.
 
 **Spec amended:** US2 had the file tier as the reader of a certificate claim. A plugin's *entry* for a file is what keeps the file tier from listing it. A claim keeps the claims readers (above all the binary tier) from reporting the file. The CBOM fixture therefore:
 - reports the certificate as an entry;
@@ -142,7 +145,7 @@ Synthetic names. The same document is imported as a file and printed by a `#!/bi
 - C327;
 - the fact;
 - the binary tier does not list the claimed `.so` (control: without the plugin it does);
-- the file tier does not list the certificate (control: without the plugin it does);
+- the certificate is listed once, as the plugin's entry. Measured at implement: waybill lists no certificate itself (the file tier's allowlist is executables, shared libraries, archives, lone manifests and executable scripts; a PEM or DER certificate is not listed in any mode), so the control lists none;
 - `crypto-api` is not an orphan and has no dependency scope.
 
 **Where the plugin case lives:** `plugin_runs.rs` (already `#![cfg(unix)]`). `imported_graph.rs` is not gated, so imports keep Windows coverage.

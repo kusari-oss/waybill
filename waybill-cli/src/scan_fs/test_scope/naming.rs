@@ -93,7 +93,11 @@ pub(crate) struct Closure {
 fn runtime_dependency(t: &RelationshipType) -> bool {
     match t {
         RelationshipType::DependsOn | RelationshipType::OptionalDependsOn => true,
-        RelationshipType::DevDependsOn | RelationshipType::BuildDependsOn | RelationshipType::TestDependsOn => false,
+        // Spec 1960: `provides` is not a dependency, so it holds nothing.
+        RelationshipType::DevDependsOn
+        | RelationshipType::BuildDependsOn
+        | RelationshipType::TestDependsOn
+        | RelationshipType::Provides => false,
     }
 }
 

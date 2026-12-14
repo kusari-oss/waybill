@@ -355,8 +355,9 @@ pub struct DbScanResult {
     /// for every built-in cataloger; `scan_path` consumes them in #1483
     /// slice 3.
     pub catalog_components: Vec<waybill_common::resolution::ResolvedComponent>,
-    /// Spec 1689: relationships among `catalog_components`.
-    pub catalog_relationships: Vec<waybill_common::resolution::Relationship>,
+    /// Spec 1689: relationships a cataloger returned. Spec 1960: each with
+    /// the cataloger that returned it; `scan_path` joins them to the graph.
+    pub catalog_relationships: Vec<(&'static str, waybill_common::resolution::Relationship)>,
     /// Spec 1690: facts no consumer took, as (cataloger, fact, serialised
     /// value). Empty for every built-in cataloger.
     pub catalog_facts: Vec<(&'static str, &'static str, serde_json::Value)>,
@@ -1606,15 +1607,16 @@ pub fn read_all(
 /// [`DbScanResult::binary_tier`]. `read_all` itself runs the package
 /// readers only, which is what `repo report` uses.
 ///
-/// Spec 1958: `imported` (the scan's imported documents, as catalogers)
-/// follow the built-in list.
+/// Spec 1958: `imported` are the scan's imported documents, as catalogers.
+/// Spec 1960 (clarification 3): they run before the built-in list, so every
+/// reader of claims sees their claims; their entries still come last
+/// (`Cataloger::entries_last`).
 pub fn read_all_for_scan(
     imported: &[&dyn crate::scan_fs::catalog::Cataloger],
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
 ) -> Result<DbScanResult, PackageDbError> {
-    let mut catalogers: Vec<&dyn crate::scan_fs::catalog::Cataloger> =
-        crate::scan_fs::catalog::builtin::SCAN_CATALOGERS.to_vec();
-    catalogers.extend_from_slice(imported);
+    let mut catalogers: Vec<&dyn crate::scan_fs::catalog::Cataloger> = imported.to_vec();
+    catalogers.extend_from_slice(&crate::scan_fs::catalog::builtin::SCAN_CATALOGERS);
     read_all_with(ctx, &catalogers, crate::scan_fs::catalog::facts::DECLARED_FACTS)
 }
 
@@ -1644,6 +1646,7 @@ fn read_all_with(
         os_id: _,
         claims: _,
         os_claims: _,
+        imported_claims: _,
         include_test_binaries: _,
         file_tier: _,
         resolved: _,
@@ -2237,7 +2240,7 @@ fn read_all_with(
     Ok(DbScanResult {
         entries: out,
         catalog_components: catalog_rest.components,
-        catalog_relationships: catalog_rest.relationships,
+        catalog_relationships: catalog_rest.relationships.into_iter().map(|(c, r)| (c.as_str(), r)).collect(),
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
         document_facts,
         cataloger_failures,
@@ -2932,6 +2935,7 @@ mod tests {
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            imported_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
@@ -2997,6 +3001,7 @@ Architecture: arm64
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            imported_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
@@ -3099,6 +3104,7 @@ o:waybill-fixture-ssl
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            imported_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
@@ -3179,6 +3185,7 @@ A:x86_64
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            imported_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
@@ -4244,6 +4251,7 @@ mod catalog_tests {
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            imported_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries: false,
             file_tier: &crate::scan_fs::file_tier::FileTierOptions::OFF,
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,

@@ -1,0 +1,48 @@
+{
+  "schema": "waybill-cataloger-document/v1",
+  "waybill_version": "0.0.0",
+  "cataloger": "waybill-fixture-cbom",
+  "status": "ran",
+  "entries": [
+    {
+      "purl": "pkg:generic/waybill-fixture-cryptolib@3.1.0",
+      "name": "waybill-fixture-cryptolib",
+      "version": "3.1.0",
+      "source_path": "lib/libwaybill-fixture-crypto.so.3",
+      "role": "main-module"
+    },
+    {
+      "purl": "pkg:generic/waybill-fixture-crypto-api@1.0",
+      "name": "waybill-fixture-crypto-api",
+      "version": "1.0",
+      "source_path": "lib/libwaybill-fixture-crypto.so.3"
+    },
+    {
+      "purl": "pkg:generic/waybill-fixture-server.crt?file-sha256=f80ce03bc82ff083b62645038c6ef90cadc4338c74de510cdec0f694c30d7e5b",
+      "name": "waybill-fixture-server.crt",
+      "version": "",
+      "source_path": "certs/waybill-fixture-server.crt"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "pkg:generic/waybill-fixture-cryptolib@3.1.0",
+      "to": "pkg:generic/waybill-fixture-crypto-api@1.0",
+      "type": "provides"
+    }
+  ],
+  "claims": {
+    "other": [
+      "lib/libwaybill-fixture-crypto.so.3"
+    ]
+  },
+  "facts": [
+    {
+      "id": "inventory-coverage",
+      "value": {
+        "assets": "libraries-and-certificates",
+        "algorithms": "not-inventoried"
+      }
+    }
+  ]
+}

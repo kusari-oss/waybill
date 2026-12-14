@@ -11,7 +11,7 @@
 
 **CBOM (#1810) is the first user that needs them.** A Cryptographic Bill of Materials inventories the cryptography software uses or ships. #1810 plans it as plugins, now that plugins exist. A CBOM plugin needs to:
 - say "this library provides this algorithm": CycloneDX's `provides` relationship, which waybill cannot express;
-- claim the certificate and key files it reported, so they are not listed again as loose files;
+- claim the certificate and key files it reported, so they are not listed again as loose files (measured at implement: waybill lists no certificate or key file itself, so the plugin's entry is a certificate's only listing; a claim matters for the binaries and archives waybill's readers of claims report);
 - state document-level facts, such as how complete its crypto inventory is.
 
 This spec makes the document able to carry all of that. It stays general: native CycloneDX cryptographic-asset components are #1810's.
@@ -77,7 +77,7 @@ A plugin that owns a file claims it, so waybill's readers of claims (the binary 
 
 **Acceptance scenarios:**
 1. **Given** a tree with `lib/libwaybill-fixture-crypto.so.3` and a plugin that claims it, **when** it is scanned, **then** the binary tier does not list that file.
-2. **Given** the same tree without the plugin, **when** it is scanned, **then** the binary tier lists it (control). And a certificate the plugin reports as an entry is not listed by the file tier, while without the plugin it is (control).
+2. **Given** the same tree without the plugin, **when** it is scanned, **then** the binary tier lists it (control). And a file the file tier lists (an executable script) is not listed by it once a document reports it as an entry, while without the document it is (control). Measured at implement: the file tier lists executables, shared libraries, archives, lone manifests and executable scripts, and no certificate, PEM or DER.
 3. **Given** a document that makes an OS-package-database claim, **when** it is imported, **then** it is refused, naming the claim.
 4. **Given** a claimed path that is absolute, escapes the root, or is empty, **when** it is imported, **then** it is refused, naming the item (`claims.other[i]`) and the path.
 5. **Given** a jar, a Go binary and a licence file that an import claims, **when** the tree is scanned, **then** Maven, the Go-binary reader and the licence-file reader do not report them, and no `waybill:co-owned-by` names an OS package manager for them (clarification 5).
@@ -114,7 +114,7 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
    - a `provides` edge;
    - a namespaced coverage fact;
 
-   **when** it is run as a plugin and, separately, imported as a file, **then** both scans carry all of it in all three formats, the binary tier does not list the claimed library, and the file tier does not list the certificate.
+   **when** it is run as a plugin and, separately, imported as a file, **then** both scans carry all of it in all three formats, the binary tier does not list the claimed library, and the certificate is listed once, as the plugin's entry (waybill lists none itself).
 2. **Given** the fixture, **when** it is read, **then** it uses synthetic `waybill-fixture-*` names and gives no algorithm a package URL.
 
 ---

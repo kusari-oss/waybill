@@ -126,6 +126,8 @@ pub(crate) struct Synthetic {
     pub(crate) seen_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1699: the OS-only claims the last `finalize` was handed.
     pub(crate) seen_os_claims: Arc<Mutex<Option<PathClaims>>>,
+    /// Spec 1960: the imported claims it was handed.
+    pub(crate) seen_imported_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1696: what `claims()` returns, when not what the behaviour
     /// implies (a cataloger that declares claims and fails).
     pub(crate) declares: Option<ClaimKind>,
@@ -147,6 +149,7 @@ impl Synthetic {
             reads_claims: false,
             seen_claims: Arc::default(),
             seen_os_claims: Arc::default(),
+            seen_imported_claims: Arc::default(),
             declares: None,
         }
     }
@@ -374,6 +377,7 @@ impl Cataloger for Synthetic {
         found.sort();
         *self.seen_claims.lock().unwrap() = Some(ctx.claims.clone());
         *self.seen_os_claims.lock().unwrap() = Some(ctx.os_claims.clone());
+        *self.seen_imported_claims.lock().unwrap() = Some(ctx.imported_claims.clone());
         if matches!(self.behaviour, Behaviour::Fail | Behaviour::PushesThenFails) {
             let error = CatalogError::recoverable(Reason::UnsupportedLockfileVersion, "waybill-fixture failure");
             return Err(match found.first() {

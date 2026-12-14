@@ -85,6 +85,9 @@ pub enum SpdxRelationshipType {
     /// does not define, so every bound document failed the schema
     /// (#1147).
     DescendantOf,
+    /// Spec 1960 (research R2): SPDX 2.3's relationship for one its list
+    /// lacks, with a comment saying which. `provides` is written this way.
+    Other,
 }
 
 /// The SPDX edge a synthesized root→component link should carry, given
@@ -163,6 +166,7 @@ impl SpdxRelationshipType {
             Self::Contains => "CONTAINS",
             Self::ContainedBy => "CONTAINED_BY",
             Self::DescendantOf => "DESCENDANT_OF",
+            Self::Other => "OTHER",
         }
     }
 
@@ -180,10 +184,15 @@ impl SpdxRelationshipType {
             | Self::BuildToolOf
             | Self::Contains
             | Self::ContainedBy
-            | Self::DescendantOf => false,
+            | Self::DescendantOf
+            | Self::Other => false,
         }
     }
 }
+
+/// Spec 1960: the comment that makes an SPDX `OTHER` / `other`
+/// relationship a `provides`.
+pub(crate) const PROVIDES_COMMENT: &str = "provides";
 
 /// One SPDX 2.3 relationship edge.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -374,6 +383,10 @@ pub fn build_relationships(
             artifacts.spdx2_relationship_compat,
             rel.relationship_type.clone(),
         ) {
+            // Spec 1960 (research R2): `provides` is not a dependency in
+            // either mode. SPDX 2.3 has no such type; `OTHER` with a
+            // comment is its own form for one it lacks.
+            (_, RelationshipType::Provides) => (from_id, to_id, SpdxRelationshipType::Other),
             // Milestone 178 — peer edges under Full mode fire
             // PROVIDED_DEPENDENCY_OF reversed-direction. Matches m228
             // typed-dep-scope precedent (Dev/Build/Test DependencyOf).
@@ -423,11 +436,12 @@ pub fn build_relationships(
                 (to_id, from_id, SpdxRelationshipType::OptionalDependencyOf)
             }
         };
+        let comment = (kind == SpdxRelationshipType::Other).then(|| PROVIDES_COMMENT.to_string());
         out.push(SpdxRelationship {
             source,
             target,
             kind,
-            comment: None,
+            comment,
         });
     }
 
@@ -1147,5 +1161,38 @@ mod tests {
         kept.sort_by_key(key);
         want.sort_by_key(key);
         assert_eq!(kept, want);
+    }
+
+    /// Spec 1960 (research R2): `provides` is `OTHER` with the comment
+    /// `provides`, natural direction, in both compat modes.
+    #[test]
+    fn s1960_provides_is_other_with_its_comment() {
+        for compat in [crate::generate::Spdx2RelationshipCompat::Full, crate::generate::Spdx2RelationshipCompat::Basic] {
+            let a = mk_component("pkg:generic/cryptolib@3", "cryptolib", "3");
+            let b = mk_component("pkg:generic/crypto-api@1", "crypto-api", "1");
+            let rel = Relationship {
+                from: a.purl.as_str().to_string(),
+                to: b.purl.as_str().to_string(),
+                relationship_type: RelationshipType::Provides,
+                provenance: prov(),
+            };
+            let integ = empty_integrity();
+            let comps = vec![a, b];
+            let rels_arr = [rel];
+            let mut arts = mk_artifacts(&comps, &rels_arr, &integ);
+            arts.spdx2_relationship_compat = compat;
+            let root = SpdxId::for_purl(&comps[0].purl);
+            let rels = build_relationships(&arts, std::slice::from_ref(&root), &[]);
+            let other: Vec<&SpdxRelationship> = rels.iter().filter(|r| r.kind == SpdxRelationshipType::Other).collect();
+            assert_eq!(other.len(), 1, "{compat:?}");
+            assert_eq!(other[0].source, SpdxId::for_purl(&comps[0].purl));
+            assert_eq!(other[0].target, SpdxId::for_purl(&comps[1].purl));
+            assert_eq!(other[0].comment.as_deref(), Some("provides"));
+            assert!(
+                !rels.iter().any(|r| r.kind == SpdxRelationshipType::DependsOn && r.target == other[0].target),
+                "{compat:?}: not a dependency"
+            );
+            assert_eq!(serde_json::to_value(other[0]).unwrap()["relationshipType"], "OTHER");
+        }
     }
 }

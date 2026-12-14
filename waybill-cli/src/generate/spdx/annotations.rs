@@ -1077,6 +1077,13 @@ pub fn annotate_document(
     for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_DOCUMENTS_DOC) {
         push(&mut out, row.key, row.value);
     }
+    // Spec 1960: C327/C328, then each import's own facts (clarification 4).
+    for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC) {
+        push(&mut out, row.key, row.value);
+    }
+    for row in crate::scan_fs::catalog::import::plugin_fact_rows(artifacts.document_facts) {
+        push(&mut out, row.key, row.value);
+    }
 
     // Milestone 1050 (#1039, #1040): the declaration pass's record (C188),
     // the acceptance record (C187) and the grade of its CVE claims (C189).

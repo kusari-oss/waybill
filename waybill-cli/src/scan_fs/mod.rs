@@ -348,7 +348,7 @@ fn scan_member(request: &ScanRequest<'_>, dir: &Path) -> Result<ScanResult, Scan
     result.cataloger_failures.extend(outputs.take_failures());
     let rest = outputs.finish();
     result.components.extend(rest.components);
-    result.relationships.extend(rest.relationships);
+    result.relationships.extend(rest.relationships.into_iter().map(|(_, r)| r));
     Ok(result)
 }
 
@@ -623,6 +623,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             os_id: None,
             claims: crate::scan_fs::catalog::PathClaims::none(),
             os_claims: crate::scan_fs::catalog::PathClaims::none(),
+            imported_claims: crate::scan_fs::catalog::PathClaims::none(),
             include_test_binaries,
             file_tier: &file_tier::FileTierOptions::OFF,
             resolved: &catalog::ResolvedSet::EMPTY,
@@ -636,13 +637,14 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         }
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the
-        // first producer from being dropped unnoticed.
+        // first producer from being dropped unnoticed. Spec 1960: the
+        // relationships catalogers return join the graph below.
         debug_assert!(
-            scan_result.catalog_components.is_empty()
-                && scan_result.catalog_relationships.is_empty()
-                && scan_result.catalog_facts.is_empty(),
+            scan_result.catalog_components.is_empty() && scan_result.catalog_facts.is_empty(),
             "a cataloger returned resolved components, which scan_path does not consume yet (#1483)"
         );
+        // Spec 1960: each with its cataloger, until they join the graph.
+        let catalog_relationships = std::mem::take(&mut scan_result.catalog_relationships);
         git_submodule_dirs = std::mem::take(&mut scan_result.diagnostics.git_submodule_dirs);
         cmake_links = std::mem::take(&mut scan_result.diagnostics.cmake_links);
         cmake_compile_edges = std::mem::take(&mut scan_result.diagnostics.cmake_compile_edges);
@@ -1488,6 +1490,18 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
                     .entry("waybill:unresolved-declared-dep".to_string())
                     .or_insert(value);
             }
+        }
+        // Spec 1960 (research R1): the relationships catalogers returned
+        // join after the edges derived from entries and before the
+        // component passes, so every pass and check applies.
+        let edges = catalog::import::join_relationships(
+            catalog_relationships,
+            &components,
+            &mut relationships,
+            imports,
+        );
+        if !edges.kept.is_empty() || !edges.dropped.is_empty() {
+            document_facts.insert(&catalog::import::IMPORTED_RELATIONSHIPS_DOC, edges);
         }
     }
 

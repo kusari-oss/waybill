@@ -188,6 +188,10 @@ impl crate::scan_fs::catalog::Cataloger for LicenceFilesCataloger {
                 Err(p) => std::mem::take(&mut p.into_inner().paths),
             })
             .unwrap_or_default();
+        // Spec 1960 (clarification 5): a file an import claims is not
+        // read, as an OS-claimed one is not.
+        let mut paths = paths;
+        paths.retain(|p| !ctx.imported_claims.holds(p));
         let files = collect(&paths, ctx.root, ctx.os_claims);
         let out = crate::scan_fs::catalog::CatalogOutput::from_entries(Vec::new());
         Ok(if files.is_empty() { out } else { out.with_fact(&FILES, files) })
