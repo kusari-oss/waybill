@@ -935,6 +935,8 @@ spdx3_anno!(c321_spdx3, "waybill:vcs-ref", component);
 spdx3_anno!(c322_spdx3, "waybill:version-constraint", component);
 spdx3_anno!(c323_spdx3, "waybill:version-status", component);
 spdx3_anno!(c324_spdx3, "waybill:yocto-layer-version-missing", component);
+spdx3_anno!(c325_spdx3, "waybill:imported-by", component);
+spdx3_anno!(c326_spdx3, "waybill:imported-documents", document);
 spdx3_anno!(c42_spdx3, "waybill:lifecycle-scope", component);
 spdx3_anno!(c194_spdx3_raw, "waybill:derivation", document);
 spdx3_anno!(c195_spdx3, "waybill:go-mod-why", document);

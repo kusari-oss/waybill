@@ -429,3 +429,70 @@ fn s1958_us2_every_mistake_is_refused_before_anything_is_written() {
         assert_refused(field, &root, &[doc("value.json", &with_entry(field, value))], &[], &["value.json", says]);
     }
 }
+
+// ---------------------------------------------------------------------
+// US3: a reader of the SBOM can tell what was imported
+// ---------------------------------------------------------------------
+
+fn sha256_of(p: &Path) -> String {
+    data_encoding::HEXLOWER.encode(&Sha256::digest(std::fs::read(p).unwrap()))
+}
+
+#[test]
+fn s1958_us3_provenance_in_three_formats() {
+    let (_a, root, dir) = tree(crate_and_manifest);
+    let mut entries = project_entries();
+    entries.push(json!({"purl": "pkg:cargo/waybill-fixture-crate@0.3.1", "name": "waybill-fixture-crate", "version": "0.3.1", "source_path": MANIFEST}));
+    let first = write_doc(&dir, "deps.json", &document(ID, entries));
+    // A second import, named first on the command line, of one of the same
+    // packages: C326 is sorted by cataloger, and C325 names both.
+    let second = write_doc(&dir, "aaa.json", &document("waybill-fixture-aaa", vec![entry("waybill-fixture-two", json!({}))]));
+    let docs = scan_importing(&root, &[&second, &first], &["--catalogers=-npm"]);
+
+    let by = |cataloger: &str, file: &Path| json!({"cataloger": cataloger, "sha256": sha256_of(file)});
+    let c325 = |purl: &str| -> Option<Value> {
+        component(&docs.cdx, purl).and_then(|c| prop(c, "waybill:imported-by")).map(|v| serde_json::from_str(v).unwrap())
+    };
+    for purl in ["pkg:generic/waybill-fixture-app@1.0.0", "pkg:generic/waybill-fixture-one@1.0.0", "pkg:cargo/waybill-fixture-crate@0.3.1"] {
+        assert_eq!(c325(purl), Some(json!([by(ID, &first)])), "{purl}");
+    }
+    let mut both = vec![by(ID, &first), by("waybill-fixture-aaa", &second)];
+    both.sort_by_key(|v| v.to_string());
+    assert_eq!(c325("pkg:generic/waybill-fixture-two@1.0.0"), Some(Value::Array(both)), "merged: both imports named");
+    assert_eq!(c325("pkg:cargo/waybill-fixture-rs@0.1.0"), None, "a built-in component names no import");
+    assert!(!row_all_formats(&docs, "C325").is_empty(), "the three formats agree on C325");
+
+    let metadata = |key: &str| -> Value {
+        let props = docs.cdx["metadata"]["properties"].as_array().unwrap();
+        let v = props.iter().find(|p| p["name"] == key).unwrap_or_else(|| panic!("no {key}"));
+        serde_json::from_str(v["value"].as_str().unwrap()).unwrap()
+    };
+    assert_eq!(metadata("waybill:imported-documents"), json!([by("waybill-fixture-aaa", &second), by(ID, &first)]));
+    assert_eq!(row_all_formats(&docs, "C326").len(), 2, "the three formats agree on C326");
+
+    let c256 = metadata("waybill:catalogers-selected");
+    assert_eq!(c256["added"], json!(["waybill-fixture-aaa", "waybill-fixture-deps"]));
+    assert_eq!(c256["deselected"], json!(["npm"]));
+}
+
+#[test]
+fn s1958_us3_without_an_import_nothing_is_added() {
+    let (_a, root, _dir) = tree(crate_and_manifest);
+    let docs = scan_with("--path", &root, &[]);
+    for row in ["C325", "C326", "C256"] {
+        assert!(row_all_formats(&docs, row).is_empty(), "{row}");
+    }
+}
+
+#[test]
+fn s1958_us3_the_dump_holds_the_imported_cataloger() {
+    let (_a, root, dir) = tree(manifest);
+    let doc = write_doc(&dir, "deps.json", &document(ID, project_entries()));
+    let dump = dir.join("dump");
+    scan_importing(&root, &[&doc], &["--dump-catalogers", dump.to_str().unwrap()]);
+    let dumped: Value = serde_json::from_slice(&std::fs::read(dump.join(format!("{ID}.json"))).unwrap()).unwrap();
+    assert_eq!(dumped["status"], "ran");
+    assert_eq!(dumped["entries"].as_array().unwrap().len(), 3);
+    let app = dumped["entries"].as_array().unwrap().iter().find(|e| e["name"] == "waybill-fixture-app").unwrap();
+    assert_eq!(app["role"], "main-module");
+}

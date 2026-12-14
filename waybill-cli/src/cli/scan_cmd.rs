@@ -3481,6 +3481,7 @@ pub async fn execute(
             Some(value) => Selection::parse(value, &flags).map_err(anyhow::Error::msg)?,
             None => Selection::default_for(&flags),
         }
+        .with_imports(imports.iter().map(|d| d.id))
     };
     let deselected = selection.deselected();
     let catalogers_selected = selection.record();

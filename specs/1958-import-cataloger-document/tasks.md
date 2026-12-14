@@ -133,19 +133,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --bins --test imported_documents -E 'test(/s1958_us3/)'`.
 
-- [ ] T015 [US3] Add C325 `waybill:imported-by`:
+- [X] T015 [US3] Add C325 `waybill:imported-by`:
   - **`to_entry` (`import.rs`):** writes it on every imported entry.
   - **`waybill-cli/src/resolve/deduplicator.rs`:** unions it, sorted and de-duplicated. Unit test: a built-in finding and two imports of one purl give an array of the two imports.
   - **`waybill-common/src/types/annotation_keys.rs`:** lists it in `COMPONENT_KEYS`.
   - **`docs/reference/sbom-format-mapping.md`:** a C325 row with scope `component`.
   - **`waybill-cli/src/parity/extractors/`:** its three extractors (`SymmetricEqual`).
-- [ ] T016 [US3] Add C326 `waybill:imported-documents`:
+- [X] T016 [US3] Add C326 `waybill:imported-documents`:
   - **`import.rs`:** a `DocumentFact` beside `ImportedDocument`, archive rule `ParentOnly`, whose row is a sorted array.
   - **`scan_path_with`:** inserts it into the scan's `DocumentFacts` when there is an import.
   - **The catalog:** a C326 row with scope `document`, and its three extractors.
   - **Spec 1723's test** that every declared key has a document-scope row passes.
-- [ ] T017 [US3] Add `Selection::with_imports(ids)` in `waybill-cli/src/scan_fs/catalog/selection.rs`. Unit test: `added` and `ran` include the imports, and `differs()` is true. `scan_cmd` calls it with the documents' ids.
-- [ ] T018 [US3] In `imported_documents.rs`, tests `s1958_us3_*`:
+- [X] T017 [US3] Add `Selection::with_imports(ids)` in `waybill-cli/src/scan_fs/catalog/selection.rs`. Unit test: `added` and `ran` include the imports, and `differs()` is true. `scan_cmd` calls it with the documents' ids.
+- [X] T018 [US3] In `imported_documents.rs`, tests `s1958_us3_*`:
   - **C325:** every imported component carries it in all three formats; the merged component carries it too (SC-001).
   - **C326:** lists the documents sorted.
   - **C256:** has `added`.

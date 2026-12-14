@@ -415,6 +415,16 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
             // single-valued key like `waybill:sbom-tier` across a merge yields
             // a value true of neither side.
             for (key, value) in other.extra_annotations {
+                // Spec 1958 (FR-014): every import that contributed to a
+                // merged component stays named.
+                if key == crate::scan_fs::catalog::import::IMPORTED_BY_KEY {
+                    let merged = match best.extra_annotations.get(&key) {
+                        Some(existing) => crate::scan_fs::catalog::import::union_imported_by(existing, &value),
+                        None => value,
+                    };
+                    best.extra_annotations.insert(key, merged);
+                    continue;
+                }
                 if key == crate::scan_fs::package_db::pants_resolve::ANNOTATION_KEY {
                     let merged = match best.extra_annotations.get(&key) {
                         Some(existing) => {

@@ -26,6 +26,13 @@ use crate::scan_fs::walk_registry::{ReaderId, ReaderRegistration};
 /// named by mistake, before it is read into memory.
 pub(crate) const SIZE_LIMIT: u64 = 64 * 1024 * 1024;
 
+/// C325: on every component an import contributed, the documents it came
+/// from (FR-014). Unioned when de-duplication merges components.
+pub(crate) const IMPORTED_BY_KEY: &str = "waybill:imported-by";
+
+/// C326: on the document, every imported document (FR-015).
+pub(crate) const IMPORTED_DOCUMENTS_KEY: &str = "waybill:imported-documents";
+
 /// A document read and checked, waiting for the scan.
 #[derive(Debug, Clone)]
 pub(crate) struct ImportedDocument {
@@ -81,6 +88,40 @@ pub(crate) fn read_document(path: &Path) -> anyhow::Result<ImportedDocument> {
     let id = ReaderId::new(Box::leak(doc.cataloger.into_boxed_str()));
     Ok(ImportedDocument { id, sha256, file: path.to_path_buf(), entries: doc.entries })
 }
+
+impl ImportedDocument {
+    /// How C325 and C326 name it: the cataloger and the file's digest,
+    /// never the file's path, which is the host's.
+    fn reference(&self) -> serde_json::Value {
+        serde_json::json!({"cataloger": self.id.as_str(), "sha256": self.sha256})
+    }
+}
+
+/// C325's value after merging two components' values: every document
+/// either names, sorted, once each.
+pub(crate) fn union_imported_by(a: &serde_json::Value, b: &serde_json::Value) -> serde_json::Value {
+    let mut all: Vec<serde_json::Value> =
+        [a, b].iter().filter_map(|v| v.as_array()).flatten().cloned().collect();
+    all.sort_by_key(|v| v.to_string());
+    all.dedup();
+    serde_json::Value::Array(all)
+}
+
+/// C326, a document fact (spec 1722): the imported documents of the scan,
+/// sorted by cataloger. Not merged out of an archive member, whose scan
+/// imports nothing (FR-013).
+pub(crate) static IMPORTED_DOCUMENTS_DOC: super::facts::DocumentFact<Vec<ImportedDocument>> =
+    super::facts::DocumentFact {
+        id: "imported-documents",
+        keys: &[IMPORTED_DOCUMENTS_KEY],
+        rows: |docs| {
+            let mut refs: Vec<serde_json::Value> = docs.iter().map(ImportedDocument::reference).collect();
+            refs.sort_by_key(|v| v.to_string());
+            vec![super::facts::Row::new(IMPORTED_DOCUMENTS_KEY, serde_json::Value::Array(refs))]
+        },
+        across: super::facts::Across::ParentOnly,
+        rebase: None,
+    };
 
 /// Ids an import may not take, because the id becomes its key prefix:
 /// waybill's own namespace, and two that read as the formats' own.
@@ -211,6 +252,7 @@ pub(crate) fn to_entry(e: &Entry, doc: &ImportedDocument, root: &Path) -> Packag
     if e.role == Some(Role::MainModule) {
         extra_annotations.insert(COMPONENT_ROLE_KEY.to_string(), serde_json::Value::from(MAIN_MODULE_ROLE));
     }
+    extra_annotations.insert(IMPORTED_BY_KEY.to_string(), serde_json::Value::Array(vec![doc.reference()]));
     PackageDbEntry {
         purl: e.purl.clone(),
         name: e.name.clone(),
@@ -416,6 +458,8 @@ mod tests {
 
         // Back through the dump's conversion: every field survives, the
         // bare key now under the id.
+        let mut e = e;
+        e.extra_annotations.remove(IMPORTED_BY_KEY);
         let back = Entry::of(&e, &super::super::document::Roots::of(&root));
         let mut expected = doc.entries[0].clone();
         expected.annotations.remove("owner");
@@ -530,5 +574,18 @@ mod tests {
         assert!(e.contains("parent_purl") && e.contains("\"not a purl\""), "{e}");
         let dir = tempfile::tempdir().unwrap();
         assert!(read_document(&write(dir.path(), "d.json", &with("parent_purl", json!("pkg:generic/waybill-fixture-p@1")))).is_ok());
+    }
+
+    #[test]
+    fn s1958_imported_by_names_the_document_and_unions() {
+        let dir = tempfile::tempdir().unwrap();
+        let doc = imported("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]);
+        let e = to_entry(&doc.entries[0], &doc, dir.path());
+        let mine = json!([{"cataloger": "waybill-fixture-x", "sha256": "0".repeat(64)}]);
+        assert_eq!(e.extra_annotations.get(IMPORTED_BY_KEY), Some(&mine));
+        let other = json!([{"cataloger": "waybill-fixture-y", "sha256": "1".repeat(64)}]);
+        let both = union_imported_by(&other, &mine);
+        assert_eq!(both, json!([mine[0].clone(), other[0].clone()]));
+        assert_eq!(union_imported_by(&both, &mine), both, "once each");
     }
 }

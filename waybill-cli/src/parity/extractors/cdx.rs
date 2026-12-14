@@ -1178,6 +1178,8 @@ cdx_anno!(c321_cdx, "waybill:vcs-ref", component);
 cdx_anno!(c322_cdx, "waybill:version-constraint", component);
 cdx_anno!(c323_cdx, "waybill:version-status", component);
 cdx_anno!(c324_cdx, "waybill:yocto-layer-version-missing", component);
+cdx_anno!(c325_cdx, "waybill:imported-by", component);
+cdx_anno!(c326_cdx, "waybill:imported-documents", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

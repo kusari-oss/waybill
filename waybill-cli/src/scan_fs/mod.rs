@@ -630,6 +630,10 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
             deselected,
             dump,
         })?;
+        // Spec 1958 (FR-015): C326, when the scan imported anything.
+        if !imports.is_empty() {
+            scan_result.document_facts.insert(&catalog::import::IMPORTED_DOCUMENTS_DOC, imports.to_vec());
+        }
         // Spec 1689: no built-in cataloger builds resolved components yet;
         // consuming them here is #1483 slice 3. The assertion keeps the
         // first producer from being dropped unnoticed.
