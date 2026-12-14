@@ -106,7 +106,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
   - tag expansion not consulting `removes`;
   - the `go_binary` registration ignoring deselection;
   - the C153 test in one direction.
-- [ ] T015 Run the gate; confirm no Cargo file changed against `main`.
+- [X] T015 Run the gate; confirm no Cargo file changed against `main`.
 - [ ] T016 Push, dispatch the corpus with `-f branch=1956-no-binary-scan-selection`, and open the PR (`Refs #1484`), all in one step. When the corpus reports, check its `scanned commit:` line and add the result to the description.
 
   After the land:
