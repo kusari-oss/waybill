@@ -94,7 +94,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
 
 ## Phase 5: Polish and cross-cutting
 
-- [ ] T013 Update:
+- [X] T013 Update:
   - `docs/architecture/scanning.md` (~396, ~446, ~449: the flag is a deselection now; the part 2 note becomes done);
   - `docs/user-guide/cli-reference.md`'s `--no-binary-scan` section;
   - the CHANGELOG (`Unreleased`, `Changed`): the verdict change for existing users, and why;

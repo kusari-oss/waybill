@@ -1118,6 +1118,19 @@ document-scope `annotations[]`, SPDX 3 `@graph[]` Annotation). Default
 (unset) is byte-identical to pre-m665 emission — no annotation. See
 [C153 in the SBOM format-mapping reference](../reference/sbom-format-mapping.md).
 
+**Recorded as a deselection** (since spec 1956): the skipped catalogers
+are recorded exactly as `--catalogers=-go_binary` (`go`) or
+`--catalogers=-binary,-go_binary` (`all`) records them.
+`waybill:cataloger-failures` lists each as `deselected`,
+`waybill:catalogers-selected` records the selection, and the
+document's `waybill:graph-completeness` is `partial` with the reason
+`cataloger-deselected: …`, because readers that could have found
+components did not run. Before spec 1956 such documents said
+`complete`. A `--catalogers` term that adds a skipped cataloger back is
+refused; under `--no-package-db`, which skips them anyway, nothing but
+C153 is recorded. `--fail-on-lost-reader` does not count the flag as a
+loss.
+
 **Env-var equivalent**: `WAYBILL_NO_BINARY_SCAN=<MODE>` sets the same
 value; CLI flag wins when both are present. Empty env-var is treated
 as absent.
