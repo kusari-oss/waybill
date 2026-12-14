@@ -57,6 +57,9 @@ pub(crate) struct ClosureConfig {
 /// The scan command's state after the closure join. `execute` moves its
 /// values in, runs the list, and takes them back (data-model).
 pub(crate) struct CommandState {
+    /// Spec 1957: where `--dump-catalogers` collects documents; the resolved
+    /// phase adds the file tier's. Not a pass resource: nothing reads it.
+    pub(crate) dump: Option<std::sync::Arc<crate::scan_fs::catalog::document::DumpSink>>,
     // Filled before the list (START).
     pub(crate) components: Vec<ResolvedComponent>,
     pub(crate) relationships: Vec<Relationship>,
@@ -740,6 +743,7 @@ fn resolved_phase(
         };
         let ctx = scan_fs::catalog::CatalogContext {
             deselected: &s.deselected,
+            dump: s.dump.as_deref(),
             flags: s.flags,
             ..scan_fs::catalog::CatalogContext::for_resolved_phase(
                 &s.root_path,
@@ -987,6 +991,7 @@ mod tests {
     /// A state with nothing in it.
     fn empty() -> CommandState {
         CommandState {
+            dump: None,
             components: Vec::new(),
             relationships: Vec::new(),
             document_facts: Default::default(),

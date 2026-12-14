@@ -36,6 +36,9 @@ pub(crate) struct CatalogOutputs {
     claims: ClaimUnions,
     /// Spec 1717: what became of each cataloger given to `finalize_all`.
     statuses: BTreeMap<CatalogerId, CatalogerStatus>,
+    /// Spec 1957: what each cataloger returned, captured before its claims
+    /// and gaps were folded into the scan; only when the scan dumps.
+    captured: HashMap<CatalogerId, super::document::Captured>,
 }
 
 /// What is left once the pinned entries have been taken.
@@ -126,6 +129,16 @@ impl CatalogOutputs {
 
     /// Spec 1692: failures found outside `finalize_all` (a registration
     /// that could not be built).
+    /// Spec 1957: one document per cataloger with a status, from its status,
+    /// its C255 records and what it returned. Called once its list's
+    /// records and statuses are final.
+    pub(crate) fn dump(&mut self, sink: &super::document::DumpSink) {
+        for (id, status) in &self.statuses {
+            let captured = self.captured.remove(id);
+            sink.push(super::document::document(id.as_str(), *status, &self.failures, captured));
+        }
+    }
+
     pub(crate) fn add_failures(&mut self, more: Vec<CatalogFailure>) {
         self.failures.extend(more);
     }
@@ -213,6 +226,9 @@ pub(crate) fn finalize_all(
         rejected.iter().map(|id| (*id, CatalogerStatus::Lost)).collect();
     // Spec 1696: the claims of every cataloger kept so far.
     let mut claims = ClaimUnions::default();
+    // Spec 1957: what each returned, when the scan dumps.
+    let roots = ctx.dump.map(|_| super::document::Roots::of(ctx.root));
+    let mut captured = HashMap::new();
     for (position, cataloger) in catalogers.iter().enumerate() {
         let id = cataloger.id();
         let Some(registration) = registry.registrations().iter().find(|r| r.reader_id == id) else {
@@ -303,6 +319,16 @@ pub(crate) fn finalize_all(
                     statuses.insert(id, CatalogerStatus::Lost);
                     continue;
                 }
+                // Spec 1957: the entries it pushed during the walk join its
+                // output first, then it is captured as it returned it,
+                // before its claims and gaps are folded into the scan.
+                if !pushed.is_empty() {
+                    let returned = std::mem::replace(&mut output.entries, pushed);
+                    output.entries.extend(returned);
+                }
+                if let Some(roots) = &roots {
+                    captured.insert(id, super::document::Captured::of(&output, roots));
+                }
                 claims.all.extend_from(&output.os_claims);
                 claims.os.extend(std::mem::take(&mut output.os_claims));
                 claims.all.extend(std::mem::take(&mut output.claims));
@@ -319,10 +345,6 @@ pub(crate) fn finalize_all(
                 // lost: what it produced is there for its consumers.
                 for (gap, file) in std::mem::take(&mut output.known_gaps) {
                     failures.push(failure(gap.reason(), relative_file(ctx.root, &file), None));
-                }
-                if !pushed.is_empty() {
-                    let returned = std::mem::replace(&mut output.entries, pushed);
-                    output.entries.extend(returned);
                 }
                 #[cfg(test)]
                 emitted::record(id, &output);
@@ -341,7 +363,7 @@ pub(crate) fn finalize_all(
             }
         }
     }
-    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims, statuses })
+    Ok(CatalogOutputs { outputs, pinned: HashSet::new(), failures, claims, statuses, captured })
 }
 
 /// Spec 1717: adds `producer` to the list its record calls for, once.
@@ -442,6 +464,9 @@ pub(crate) fn run_resolved(
         });
     }
     outputs.add_failures(failures);
+    if let Some(sink) = ctx.dump {
+        outputs.dump(sink);
+    }
     Ok(outputs)
 }
 
@@ -454,6 +479,9 @@ pub(crate) fn run_unwalked(
 ) -> Result<CatalogOutputs, CatalogError> {
     let (mut outputs, failures) = finalize_unwalked(super::Phase::Tree, catalogers, ctx)?;
     outputs.add_failures(failures);
+    if let Some(sink) = ctx.dump {
+        outputs.dump(sink);
+    }
     Ok(outputs)
 }
 
@@ -574,6 +602,7 @@ mod tests {
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
+            dump: None,
         }
     }
 

@@ -41,20 +41,20 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run --test cataloger_documents -E 'test(/s1957_us1/)'`.
 
-- [ ] T004 [US1] Add `dump: Option<&'a DumpSink>` to `CatalogContext` (`scan_fs/catalog/mod.rs`). Every literal construction (16 at the base, listed by `grep -rn "CatalogContext {" waybill-cli/src`) takes `dump: None`. Builds unchanged.
-- [ ] T005 [US1] Capture in `waybill-cli/src/scan_fs/catalog/dispatch.rs`, as research R1 describes:
+- [X] T004 [US1] Add `dump: Option<&'a DumpSink>` to `CatalogContext` (`scan_fs/catalog/mod.rs`). Every literal construction (16 at the base, listed by `grep -rn "CatalogContext {" waybill-cli/src`) takes `dump: None`. Builds unchanged.
+- [X] T005 [US1] Capture in `waybill-cli/src/scan_fs/catalog/dispatch.rs`, as research R1 describes:
   - **`finalize_all`:** after the undeclared-fact and undeclared-claim checks, prepend the walk-pushed entries, then capture the output before `os_claims`, `claims` and `known_gaps` are taken. At the end of each cataloger's iteration (including the not-registered and failed branches), push its document with its final status and its C255 records.
   - **`finalize_unwalked`:** the same.
   - **When `ctx.dump` is `None`:** nothing is captured, and the order of everything else is unchanged.
-- [ ] T006 [US1] In `waybill-cli/src/scan_fs/mod.rs`, `ScanRequest` carries the sink to every context it builds; `ScanRequest::for_member` sets `None`.
-- [ ] T007 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, add `--dump-catalogers <DIR>` (help starts `[unstable]`, per `contracts/cli.md`):
+- [X] T006 [US1] In `waybill-cli/src/scan_fs/mod.rs`, `ScanRequest` carries the sink to every context it builds; `ScanRequest::for_member` sets `None`.
+- [X] T007 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, add `--dump-catalogers <DIR>` (help starts `[unstable]`, per `contracts/cli.md`):
   - **Before the scan:** refuse a non-directory path (exit 1, the contract's message) and create a missing directory.
   - **During it:** create the sink and pass it to the scan and to the resolved-phase run.
   - **After the scan, before any SBOM is written:** first add a `kept-out` document for every cataloger in the four lists that has none and that `FlagState::kept_out_by` keeps out (research R1, analyze U1: under `--no-package-db` the tree-phase dispatch never runs). Then write each document as `<DIR>/<id>.json` (pretty JSON, trailing newline) through a temporary file renamed into place. A failure ends the scan naming the file.
-- [ ] T008 [US1] Write `waybill-cli/tests/cataloger_documents.rs`, with a canonicalized synthetic tree (cargo with lockfile, `requirements.txt`, a dpkg database with `os-release`, an ELF library). Tests `s1957_us1_*`:
+- [X] T008 [US1] Write `waybill-cli/tests/cataloger_documents.rs`, with a canonicalized synthetic tree (cargo with lockfile, `requirements.txt`, a dpkg database with `os-release`, an ELF library). Tests `s1957_us1_*`:
   - one document per cataloger in `waybill catalogers list`, each naming its cataloger and status;
   - the cargo, pip and dpkg documents hold their entries with raw dependency names;
-  - with `--catalogers=-npm`, `npm`'s document says `deselected` with its record; without `--nix-closure`, `nix_closure` says `kept-out`;
+  - with `--catalogers=-npm`, `npm`'s document says `deselected` with its record; without `--nix-closure` the closure read runs and finds nothing, so `nix_closure` says `ran` (spec 1718 measured it; the document reports what the scan recorded);
   - with `--no-package-db`, every cataloger still has a document, and the tree-phase ones say `kept-out` (analyze U1). A test-only check fails on any cataloger without a document;
   - an image scan (`common::synthetic_image`): no document holds the extracted root's temporary path, and the binary document's paths are image-relative (analyze C1);
   - a read-only `<DIR>`: exit 1 and no SBOM written, skipped when permissions do not bind (as spec 1702's mode tests are; analyze C2);

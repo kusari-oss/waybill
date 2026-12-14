@@ -82,10 +82,6 @@ pub(crate) enum Status {
 }
 
 impl Status {
-    /// Every status, for the schema test.
-    pub(crate) const ALL: [Status; 6] =
-        [Status::Ran, Status::Degraded, Status::InputDeselected, Status::Lost, Status::Deselected, Status::KeptOut];
-
     pub(crate) fn of(status: CatalogerStatus) -> Status {
         match status {
             CatalogerStatus::Ran => Status::Ran,
@@ -97,6 +93,7 @@ impl Status {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn as_str(self) -> &'static str {
         match self {
             Status::Ran => "ran",
@@ -477,9 +474,9 @@ impl DumpSink {
         self.0.lock().map(|all| all.iter().any(|d| d.cataloger == id)).unwrap_or(false)
     }
 
-    /// Every document, by cataloger.
-    pub(crate) fn into_documents(self) -> Vec<CatalogDocument> {
-        let mut all = self.0.into_inner().unwrap_or_default();
+    /// Every document so far, by cataloger, leaving none behind.
+    pub(crate) fn take(&self) -> Vec<CatalogDocument> {
+        let mut all = self.0.lock().map(|mut all| std::mem::take(&mut *all)).unwrap_or_default();
         all.sort_by(|a, b| a.cataloger.cmp(&b.cataloger));
         all
     }
