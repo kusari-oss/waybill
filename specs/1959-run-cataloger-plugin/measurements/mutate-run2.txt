@@ -1,0 +1,6 @@
+subset: --lib --bins --test plugin_runs --test imported_documents --test example_plugin --test plugin_docs_warning --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression
+(x2) the limit is not checked while running: killed; Summary [  12.524s] 7066 tests run: 7065 passed (1 leaky), 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::plugin::tests::s1959_runner_failures
+(x3) the limit is not checked after exit: killed; Summary [  12.199s] 7066 tests run: 7065 passed (1 leaky), 1 failed, 8 skipped
+restored tree: Summary [  12.381s] 7066 tests run: 7066 passed (2 leaky), 8 skipped (failed 0)
+2 of 2 mutations killed

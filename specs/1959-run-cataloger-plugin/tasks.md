@@ -165,7 +165,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 7: Polish
 
-- [ ] T017 Write `specs/1959-run-cataloger-plugin/measurements/mutate.py` (spec 1958's runner, with this subset) and `mutations.md`. Mutate the new logic only:
+- [X] T017 Write `specs/1959-run-cataloger-plugin/measurements/mutate.py` (spec 1958's runner, with this subset) and `mutations.md`. Mutate the new logic only:
   - **Parsing and resolving:** pin parsing; canonicalising (PATH safety); the directory refusal; the pin comparison.
   - **The context:** each field.
   - **The runner:** stdin closed; the stdout limit; the deadline; the exit status check; stderr inherited.
@@ -173,7 +173,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **Wiring:** the dump directory's creation moved; archive members (no plugins); the WARN line.
 
   Every survivor is explained or killed (SC-006).
-- [ ] T018 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
+- [X] T018 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
 - [ ] T019 Run the gate. Confirm no Cargo file changed against `main`, and that every committed SBOM baseline passed unchanged (SC-004).
 - [ ] T020 Push, dispatch the corpus with `-f branch=1959-run-cataloger-plugin`, and open the PR (`Refs #453`), all in one step. Add the corpus result to the description when it reports.
 
