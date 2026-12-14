@@ -64,7 +64,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - a tree with a tar holding a crate dumps no member documents (the member's cargo entries are absent from `cargo.json`).
 
   Run the subset. Commit.
-- [ ] T008a [US1] With the dump as the instrument (analyze I1), write `specs/1957-cataloger-document-dump/measurements/outside-root.md`: how often `outside-scan-root:` appears, and from which catalogers, on the suite's tree and on two cached corpus trees (`~/.cache/waybill/corpus`).
+- [X] T008a [US1] With the dump as the instrument (analyze I1), write `specs/1957-cataloger-document-dump/measurements/outside-root.md`: how often `outside-scan-root:` appears, and from which catalogers, on the suite's tree and on two cached corpus trees (`~/.cache/waybill/corpus`).
 
 **Checkpoint:** the dump is usable for triage.
 
