@@ -16,7 +16,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Write `specs/1956-no-binary-scan-selection/measurements/documents.tsv`: one row per committed document carrying C153 (51 at the base; find them with `git ls-files` and `grep -l binary-scan-suppressed`). Columns:
+- [X] T001 Write `specs/1956-no-binary-scan-selection/measurements/documents.tsv`: one row per committed document carrying C153 (51 at the base; find them with `git ls-files` and `grep -l binary-scan-suppressed`). Columns:
   - `path`;
   - `mode` (`go` or `all`, the C153 value);
   - `other_flags` (from the test that writes it, especially `--no-package-db` and `--catalogers`);
@@ -25,7 +25,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
   Below the table:
   - list every test that asserts the flag's old record (research R7), with the assertion it makes and what it becomes;
   - record which `file_tier_archive_catalogers` documents open an archive under `go` mode. Only `go` keeps the binary tier, which finds archives. One that does pins the spec's archive edge case once its baseline is checked; if none does, T008 adds that case (analyze C1).
-- [ ] T002 Write `specs/1956-no-binary-scan-selection/measurements/check_diff.py`. It compares each regenerated committed document with its base version (`git show <base>:<path>`) as a **whole document**, masking only that document's predicted fields:
+- [X] T002 Write `specs/1956-no-binary-scan-selection/measurements/check_diff.py`. It compares each regenerated committed document with its base version (`git show <base>:<path>`) as a **whole document**, masking only that document's predicted fields:
   - CycloneDX: the predicted `metadata.properties` entries, and `compositions`;
   - SPDX 2.3: the predicted document annotations;
   - SPDX 3: the predicted annotations and the dependency claims.
