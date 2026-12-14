@@ -1,0 +1,7 @@
+# waybill-fixture.deps: a made-up manifest format for the example plugin.
+# The first line names the project; each other line is one package:
+#   <name> <version> <owner>
+project waybill-fixture-app 1.0.0
+waybill-fixture-left 1.2.0 Ann
+waybill-fixture-right 0.4.1 Bob
+waybill-fixture-util 2.0.0 Ann

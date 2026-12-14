@@ -1,0 +1,52 @@
+{
+  "schema": "waybill-cataloger-document/v1",
+  "waybill_version": "0.21.1",
+  "cataloger": "waybill-fixture-deps",
+  "status": "ran",
+  "entries": [
+    {
+      "purl": "pkg:generic/waybill-fixture-app@1.0.0",
+      "name": "waybill-fixture-app",
+      "version": "1.0.0",
+      "source_path": "waybill-fixture.deps",
+      "sbom_tier": "source",
+      "depends": [
+        "waybill-fixture-left",
+        "waybill-fixture-right",
+        "waybill-fixture-util"
+      ],
+      "depends_ecosystem": "generic",
+      "role": "main-module"
+    },
+    {
+      "purl": "pkg:generic/waybill-fixture-left@1.2.0",
+      "name": "waybill-fixture-left",
+      "version": "1.2.0",
+      "source_path": "waybill-fixture.deps",
+      "sbom_tier": "source",
+      "annotations": {
+        "owner": "Ann"
+      }
+    },
+    {
+      "purl": "pkg:generic/waybill-fixture-right@0.4.1",
+      "name": "waybill-fixture-right",
+      "version": "0.4.1",
+      "source_path": "waybill-fixture.deps",
+      "sbom_tier": "source",
+      "annotations": {
+        "owner": "Bob"
+      }
+    },
+    {
+      "purl": "pkg:generic/waybill-fixture-util@2.0.0",
+      "name": "waybill-fixture-util",
+      "version": "2.0.0",
+      "source_path": "waybill-fixture.deps",
+      "sbom_tier": "source",
+      "annotations": {
+        "owner": "Ann"
+      }
+    }
+  ]
+}

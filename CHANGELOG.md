@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **`sbom scan --import-catalogers <FILE>` [unstable] adds a cataloger document's entries to the scan (#1836; spec 1958).** Read [Trust](docs/reference/cataloger-documents.md#trust) first: the plugin system is not stabilized, a plugin is arbitrary code that ran with its user's permissions, and waybill accepts the document as written. Run only plugins you trust completely and have verified yourself.
+  - **What:** any program can contribute to a scan by writing a cataloger document; waybill runs nothing. The entries join where a built-in cataloger's do, so de-duplication, scope, graph completeness and root selection apply to them.
+  - **Checks:** every document is checked before the scan starts (format v1 only, entries only, the cataloger id, keys, paths, values, 64 MiB). A mistake ends the scan naming the file and the entry, and nothing is written. Not with `--no-package-db`.
+  - **Keys:** a plugin's keys live under its cataloger id; bare keys are emitted there. `waybill:` keys are refused.
+  - **Provenance:** `waybill:imported-by` (C325) on every imported component, `waybill:imported-documents` (C326) on the document, and the imported catalogers in C256's `added`.
+  - **Example:** [`examples/plugins/waybill-fixture-deps/`](examples/plugins/waybill-fixture-deps/README.md), a Python standard-library plugin for a contrived manifest format.
+- **The cataloger document format is v1 (spec 1958).** `--dump-catalogers` writes a main module's role as an entry field, `"role": "main-module"`, in place of the `waybill:component-role` annotation; v0 documents are not read.
 - **`sbom scan --dump-catalogers <DIR>` [unstable] writes one document per cataloger (#1485; spec 1957).**
   - **What:** each cataloger's output as it returned it, before any cross-reader pass, de-duplication or resolution, with its status (`ran`, `degraded`, `input-deselected`, `lost`, `deselected`, `kept-out`) and its `waybill:cataloger-failures` records. Every cataloger gets a file, so a missing one can only be a defect.
   - **Format:** `waybill-cataloger-document/v0`, described by `docs/reference/cataloger-document.schema.json` and `docs/reference/cataloger-documents.md`. Paths are relative to the scan root; an absolute path outside it is written `outside-scan-root:<file name>`. Markers waybill's own passes read are held apart, in `process_state`. It is the format an external cataloger will write (#1836, #453), and may change until then.

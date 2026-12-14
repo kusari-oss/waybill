@@ -161,22 +161,22 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --test example_plugin --test plugin_docs_warning`.
 
-- [ ] T019 [P] [US4] Write the example under `examples/plugins/waybill-fixture-deps/` (research R12):
+- [X] T019 [P] [US4] Write the example under `examples/plugins/waybill-fixture-deps/` (research R12):
   - **`project/waybill-fixture.deps`:** a `project` line and three packages with owners.
   - **`waybill_fixture_deps.py`:** Python 3, standard library only, `-I -B`-safe. It writes a v1 document to stdout: the project as an entry with `role: main-module`, depending on each package; each package as `pkg:generic/<name>@<version>` with the bare key `owner`.
   - **`expected/waybill-fixture-deps.json`:** the script's output, committed.
   - **`README.md`:** the trust warning first, then what it does, how to run it, and a link to `docs/reference/cataloger-documents.md#trust`.
-- [ ] T020 [US4] Write `waybill-cli/tests/example_plugin.rs`:
+- [X] T020 [US4] Write `waybill-cli/tests/example_plugin.rs`:
   - **`s1958_us4_the_example_imports`:** scan `project/` with the committed output in all three formats. The packages carry `waybill-fixture-deps:owner`, the root is the project, and C325 and C326 are present.
   - **`s1958_us4_the_script_reproduces_its_output`:** with `python3` on `PATH`, run it with `-I -B` and compare stdout byte for byte.
     - Without `python3`, when `CI` is set on Linux or macOS, fail: those runners have it, so its absence means the test exercised nothing (analyze U3).
     - Elsewhere, print `S1958-PYTHON-ABSENT` and return.
-- [ ] T021 [US4] Write the docs:
+- [X] T021 [US4] Write the docs:
   - **`docs/reference/cataloger-documents.md`:** an "Importing a document" section (the rules from `contracts/cli.md`, provenance, when to use `--supplement-cdx` instead), and a `## Trust` section with User Story 4's four statements.
   - **The CLI reference:** a `--import-catalogers` row in `docs/user-guide/cli-reference.md`, linking the trust section.
   - **`docs/architecture/scanning.md`:** the two mentions of the plugin boundary link the trust section.
   - **`CHANGELOG.md`:** an `Added` entry linking it.
-- [ ] T022 [US4] Write the docs-warning test, `waybill-cli/tests/plugin_docs_warning.rs`:
+- [X] T022 [US4] Write the docs-warning test, `waybill-cli/tests/plugin_docs_warning.rs`:
   - **The checker:** a function that is true when a text either does not mention `--import-catalogers`, or contains the `## Trust` section or a link to `cataloger-documents.md#trust`.
   - **Control:** unit cases for both outcomes, including a text that mentions the option and has neither.
   - **The scan:** run the checker over every `*.md` under `docs/` and `examples/`, plus `README.md` and `CHANGELOG.md`.

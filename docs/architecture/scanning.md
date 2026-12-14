@@ -494,7 +494,7 @@ Eight values a component carries have a fixed vocabulary, and each is a type in 
 | `waybill:source-mechanism` (an annotation) | `SourceMechanism` | C55 |
 
 - **One text per value.** A macro, `vocabulary!`, writes each value's text once; serialisation, display and parsing go through it. Emitters write `as_str()`, so documents read as they always did.
-- **The boundary.** Deserialising a `ResolvedComponent`, which is how a plugin's or an imported document's components would arrive, refuses an unknown value in every build profile. The error names the value's catalog key and the value. An annotation key outside the `waybill:` namespace passes with its value (`"acme_corp_owner": "Bill"` is kept); spec 1955 closes the namespace itself.
+- **The boundary.** Deserialising a `ResolvedComponent`, which is how a plugin's components would arrive ([Trust](../reference/cataloger-documents.md#trust)), refuses an unknown value in every build profile. The error names the value's catalog key and the value. An annotation key outside the `waybill:` namespace passes with its value (`"acme_corp_owner": "Bill"` is kept); spec 1955 closes the namespace itself.
 - **The source mechanism is an annotation, not a field.** Readers write it through `vocab::set_source_mechanism` and passes read it through `vocab::source_mechanism`. The open map hides a raw write from the compiler, so `scan_fs/source_mechanism_guard.rs` fails when production code writes the key any other way. `waybill:also-detected-via` copies other readers' mechanisms as text.
 - **Categories live on the type.** `EvidenceKind::is_binary` and `is_archive_file`, and `SbomTier::cdx_phase` and `spdx3_sbom_type`, are exhaustive matches, so a new value cannot be added without a decision.
 - **Adding a value** means a variant in `vocab.rs` and the value in its catalog row's `**Values:**` clause. `parity::catalog`'s `s1954_each_vocabulary_equals_its_catalog_row` fails until both agree.
@@ -512,7 +512,7 @@ The rules:
   - the source scan fails on a production `"waybill:…"` literal that is neither listed nor catalogued with document scope;
   - the document check fails on a key in a committed SBOM that is not catalogued at the scope where it sits, or is internal.
 - **Four keys live outside the component map,** in CycloneDX only: `sbom enrich`'s `waybill:enrichment-patch[N]`, `waybill:vex-binding-status` and `waybill:vex-propagation-refusals`, and the VEX output's `waybill:vex-subcomponent`. The audits name each with the place it may sit.
-- **Decided, not yet built** (with the plugin boundary, #453 and #1836): a plugin's own keys will live in its own namespace, and a plugin will not write `waybill:` keys.
+- **Plugin keys** (spec 1958, `--import-catalogers`): a plugin's own keys live in its namespace, its cataloger id, and a plugin may not write `waybill:` keys; both are checked when a document is imported. A plugin is arbitrary code: see [Trust](../reference/cataloger-documents.md#trust).
 
 ### Root selection when a reader was lost (spec 1695)
 
