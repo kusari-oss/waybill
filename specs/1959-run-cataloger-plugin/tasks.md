@@ -18,7 +18,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Re-derive research's measured facts at the branch head, and correct `research.md` where one has moved:
+- [X] T001 Re-derive research's measured facts at the branch head, and correct `research.md` where one has moved:
   - **R1** (`waybill-cli/src/cli/scan_cmd.rs`): imports read, the selection built, the dump directory created, the root bound, the scan request built (line numbers).
   - **R2:** `run_bounded_program` gives a null stdin and captures stderr.
   - **R5:** `--gradle-timeout-secs` is `default_value_t = 300` with `range(1..)`.
@@ -27,11 +27,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T002 Write unit tests first in `waybill-cli/src/scan_fs/catalog/import.rs`:
+- [X] T002 Write unit tests first in `waybill-cli/src/scan_fs/catalog/import.rs`:
   - **`parse_document(bytes, label)`:** every message starts with `label`; a valid document parses as `read_document` parses it.
   - **`reference()`:** with `plugin: Some(<hex>)` it adds `"plugin": {"sha256": <hex>}`; with `None` it is byte-identical to spec 1958's.
   - **`check_unique`:** refuses two documents with one id, naming both `file`s.
-- [ ] T003 Implement in `import.rs` (research R7):
+- [X] T003 Implement in `import.rs` (research R7):
   - split `read_document` into the file reading and `parse_document(bytes, label)`;
   - add `ImportedDocument.plugin: Option<String>`, with `reference()` writing it;
   - move the repeated-id check into `check_unique`, used by `read_documents`.

@@ -5,7 +5,7 @@ Read at `1799cdc3` (main at `ffe5d797` plus this spec).
 ## R1. Where a plugin runs
 
 **Measured** (`cli/scan_cmd.rs`):
-- Spec 1958 reads imported files at line 3457, before the dump directory (3472) and the selection (3448–3456).
+- Spec 1958 reads imported files at line 3457, before the dump directory (3472) and the selection (3478).
 - The scan root is bound at line 3999 (`let (root_path, …) = …`): for `--path`, the path as given; for `--image`, the extracted root.
 - The scan request is built at about line 4193.
 
@@ -17,7 +17,7 @@ Read at `1799cdc3` (main at `ffe5d797` plus this spec).
 A plugin runs once per scan, before any cataloger runs.
 
 **Two consequences:**
-- **C256.** The selection is built at line 3448, before any plugin has run. The plugin documents' ids join it after the runs (`Selection::with_imports`), and C256's record is computed then.
+- **C256.** The selection is built at line 3478, before any plugin has run. The plugin documents' ids join it after the runs (`Selection::with_imports`), and C256's record is computed then.
 - **The dump directory.** Created at line 3472, it would be left behind, empty, by a plugin that fails later, against FR-010. The "exists and is not a directory" refusal stays before the scan (spec 1957). Creating the directory moves into `write_cataloger_documents`, just before the first document is written. A scan that fails for any reason now leaves no dump directory.
 
 **`--no-package-db`.** Spec 1958's refusal widens to "an import or a plugin" (FR-011). It still comes before anything runs.

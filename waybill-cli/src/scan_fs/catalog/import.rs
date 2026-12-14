@@ -48,6 +48,9 @@ pub(crate) struct ImportedDocument {
     pub(crate) file: PathBuf,
     /// The entries, paths still relative to the scan root.
     pub(crate) entries: Vec<Entry>,
+    /// Spec 1959: the SHA-256 of the plugin file whose run wrote this
+    /// document (C326's `plugin`). `None` for a document read from a file.
+    pub(crate) plugin: Option<String>,
 }
 
 /// Only the version, read first, so a document of another version is
@@ -65,35 +68,51 @@ pub(crate) fn read_document(path: &Path) -> anyhow::Result<ImportedDocument> {
         bail!("--import-catalogers: {shown} is {len} bytes, over the {SIZE_LIMIT}-byte limit for a cataloger document");
     }
     let bytes = std::fs::read(path).with_context(|| format!("--import-catalogers: cannot read {shown}"))?;
-    let sha256 = data_encoding::HEXLOWER.encode(&Sha256::digest(&bytes));
+    parse_document(&bytes, &format!("--import-catalogers: {shown}"), path)
+}
 
-    let head: Head = serde_json::from_slice(&bytes).map_err(|e| anyhow!("--import-catalogers: {shown}: not a cataloger document: {e}"))?;
+/// Check a document's bytes, from a file or a plugin's stdout (spec 1959,
+/// research R7). Every message starts with `label`; `file` names the
+/// source in later messages. The document's digest is of these bytes.
+pub(crate) fn parse_document(bytes: &[u8], label: &str, file: &Path) -> anyhow::Result<ImportedDocument> {
+    let sha256 = data_encoding::HEXLOWER.encode(&Sha256::digest(bytes));
+    let head: Head = serde_json::from_slice(bytes).map_err(|e| anyhow!("{label}: not a cataloger document: {e}"))?;
     match head.schema.as_deref() {
         Some(SCHEMA) => {}
-        Some("waybill-cataloger-document/v0") => bail!(
-            "--import-catalogers: {shown}: schema waybill-cataloger-document/v0 is no longer read; the format moved to {SCHEMA}"
-        ),
-        Some(other) => bail!("--import-catalogers: {shown}: unknown schema {other:?}; this waybill reads {SCHEMA}"),
-        None => bail!("--import-catalogers: {shown}: no schema field; expected {SCHEMA}"),
+        Some("waybill-cataloger-document/v0") => {
+            bail!("{label}: schema waybill-cataloger-document/v0 is no longer read; the format moved to {SCHEMA}")
+        }
+        Some(other) => bail!("{label}: unknown schema {other:?}; this waybill reads {SCHEMA}"),
+        None => bail!("{label}: no schema field; expected {SCHEMA}"),
     }
-    let doc: CatalogDocument =
-        serde_json::from_slice(&bytes).map_err(|e| anyhow!("--import-catalogers: {shown}: {e}"))?;
+    let doc: CatalogDocument = serde_json::from_slice(bytes).map_err(|e| anyhow!("{label}: {e}"))?;
     if doc.status != Status::Ran {
         bail!(
-            "--import-catalogers: {shown}: status must be \"ran\" in an imported document, not {}",
+            "{label}: status must be \"ran\" in an imported document, not {}",
             serde_json::to_string(&doc.status).unwrap_or_default()
         );
     }
-    check(&doc).map_err(|problem| anyhow!("--import-catalogers: {shown}: {problem}"))?;
+    check(&doc).map_err(|problem| anyhow!("{label}: {problem}"))?;
     let id = ReaderId::new(Box::leak(doc.cataloger.into_boxed_str()));
-    Ok(ImportedDocument { id, sha256, file: path.to_path_buf(), entries: doc.entries })
+    Ok(ImportedDocument { id, sha256, file: file.to_path_buf(), entries: doc.entries, plugin: None })
 }
 
 impl ImportedDocument {
-    /// How C325 and C326 name it: the cataloger and the file's digest,
-    /// never the file's path, which is the host's.
+    /// How C325 and C326 name it: the cataloger and the document's digest,
+    /// never a path, which is the host's.
     fn reference(&self) -> serde_json::Value {
         serde_json::json!({"cataloger": self.id.as_str(), "sha256": self.sha256})
+    }
+
+    /// C326's item: the reference, and for a plugin's document the plugin
+    /// file's digest (spec 1959, clarification 2). A file's item is the
+    /// reference alone, as spec 1958 wrote it.
+    fn document_item(&self) -> serde_json::Value {
+        let mut item = self.reference();
+        if let (Some(plugin), Some(map)) = (&self.plugin, item.as_object_mut()) {
+            map.insert("plugin".to_string(), serde_json::json!({"sha256": plugin}));
+        }
+        item
     }
 }
 
@@ -115,7 +134,7 @@ pub(crate) static IMPORTED_DOCUMENTS_DOC: super::facts::DocumentFact<Vec<Importe
         id: "imported-documents",
         keys: &[IMPORTED_DOCUMENTS_KEY],
         rows: |docs| {
-            let mut refs: Vec<serde_json::Value> = docs.iter().map(ImportedDocument::reference).collect();
+            let mut refs: Vec<serde_json::Value> = docs.iter().map(ImportedDocument::document_item).collect();
             refs.sort_by_key(|v| v.to_string());
             vec![super::facts::Row::new(IMPORTED_DOCUMENTS_KEY, serde_json::Value::Array(refs))]
         },
@@ -207,20 +226,25 @@ fn path_problem(path: &str) -> Option<&'static str> {
 /// Every document `--import-catalogers` names, read and checked, in the
 /// order given. Two documents may not name the same cataloger (FR-006).
 pub(crate) fn read_documents(paths: &[PathBuf]) -> anyhow::Result<Vec<ImportedDocument>> {
-    let mut docs: Vec<ImportedDocument> = Vec::with_capacity(paths.len());
-    for path in paths {
-        let doc = read_document(path)?;
-        if let Some(first) = docs.iter().find(|d| d.id == doc.id) {
+    let docs = paths.iter().map(|p| read_document(p)).collect::<anyhow::Result<Vec<_>>>()?;
+    check_unique(&docs)?;
+    Ok(docs)
+}
+
+/// No two documents, read from files or written by plugins, may name the
+/// same cataloger (FR-006; spec 1959 checks both together).
+pub(crate) fn check_unique(docs: &[ImportedDocument]) -> anyhow::Result<()> {
+    for (i, doc) in docs.iter().enumerate() {
+        if let Some(first) = docs[..i].iter().find(|d| d.id == doc.id) {
             bail!(
-                "--import-catalogers: {} and {} both name cataloger {:?}; each imported document needs its own id",
+                "{} and {} both name cataloger {:?}; each imported document or plugin needs its own id",
                 first.file.display(),
                 doc.file.display(),
                 doc.id.as_str()
             );
         }
-        docs.push(doc);
     }
-    Ok(docs)
+    Ok(())
 }
 
 /// A document's path, made absolute under the scan root: `.` is the root,
@@ -411,6 +435,7 @@ mod tests {
             sha256: "0".repeat(64),
             file: PathBuf::from("waybill-fixture.json"),
             entries: doc.entries,
+            plugin: None,
         }
     }
 
@@ -591,5 +616,45 @@ mod tests {
         let both = union_imported_by(&other, &mine);
         assert_eq!(both, json!([mine[0].clone(), other[0].clone()]));
         assert_eq!(union_imported_by(&both, &mine), both, "once each");
+    }
+
+    /// Spec 1959 T002: the reader split.
+    #[test]
+    fn s1959_parse_document_labels_its_messages() {
+        let ok = serde_json::to_vec(&doc_json("waybill-fixture-x", vec![entry_json("waybill-fixture-a")])).unwrap();
+        let d = parse_document(&ok, "--plugin: waybill-fixture.sh", Path::new("waybill-fixture.sh")).unwrap();
+        assert_eq!(d.id.as_str(), "waybill-fixture-x");
+        assert_eq!(d.sha256, data_encoding::HEXLOWER.encode(&Sha256::digest(&ok)));
+        assert_eq!(d.plugin, None);
+        for bad in [b"not json".to_vec(), serde_json::to_vec(&json!({"schema": "waybill-cataloger-document/v0"})).unwrap()] {
+            let e = format!("{:#}", parse_document(&bad, "--plugin: waybill-fixture.sh", Path::new("x")).unwrap_err());
+            assert!(e.starts_with("--plugin: waybill-fixture.sh: "), "{e}");
+        }
+    }
+
+    #[test]
+    fn s1959_a_plugin_document_names_its_plugin_in_c326() {
+        let mut doc = imported("waybill-fixture-x", vec![]);
+        let file_item = doc.document_item();
+        assert_eq!(file_item, json!({"cataloger": "waybill-fixture-x", "sha256": "0".repeat(64)}), "a file's item is unchanged");
+        doc.plugin = Some("a".repeat(64));
+        assert_eq!(
+            doc.document_item(),
+            json!({"cataloger": "waybill-fixture-x", "plugin": {"sha256": "a".repeat(64)}, "sha256": "0".repeat(64)})
+        );
+        assert_eq!(doc.reference(), file_item, "C325 is unchanged");
+        let rows = (IMPORTED_DOCUMENTS_DOC.rows)(&vec![doc]);
+        assert_eq!(rows[0].value[0]["plugin"]["sha256"], json!("a".repeat(64)));
+    }
+
+    #[test]
+    fn s1959_check_unique_names_both() {
+        let mut a = imported("waybill-fixture-x", vec![]);
+        a.file = PathBuf::from("waybill-fixture-a.json");
+        let mut b = imported("waybill-fixture-x", vec![]);
+        b.file = PathBuf::from("waybill-fixture-plugin.sh");
+        let e = format!("{:#}", check_unique(&[a.clone(), b]).unwrap_err());
+        assert!(e.contains("waybill-fixture-a.json") && e.contains("waybill-fixture-plugin.sh") && e.contains("\"waybill-fixture-x\""), "{e}");
+        assert!(check_unique(&[a]).is_ok());
     }
 }
