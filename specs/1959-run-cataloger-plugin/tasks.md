@@ -44,7 +44,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --test plugin_runs -E 'test(/s1959_us1/)'`.
 
-- [ ] T004 [US1] Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/plugin.rs`:
+- [ ] T004 [US1] Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/plugin.rs`. The tests run `#!/bin/sh` scripts, so the test module and its helpers sit under `#[cfg(all(test, unix))]` (analyze C1). A `return` shim on other platforms fails Windows clippy.
   - **`Plugin::parse`:**
     - a plain path has no pin;
     - `p@sha256:<64 hex>` pins it (upper case is accepted, stored lower case);
@@ -61,7 +61,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **The runner:**
     - the canonical path as the program, the root as `argv[1]`;
     - stdin written on a thread, then closed, with write errors ignored;
-    - stdout read through `take(limit + 1)` on a thread;
+    - stdout read through `take(limit + 1)` on a thread, which sends its result over a channel. The runner waits for it only until the same deadline. A plugin that exits but leaves a process holding its stdout is past the budget when the output is still open at the deadline; it never hangs the scan (analyze U1);
     - stderr inherited;
     - the `try_wait` poll with a deadline and `kill`;
     - it returns the bytes or a `RunError` (spawn, exit status, budget, over the limit).
@@ -99,6 +99,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **Runner failures:**
     - a script exiting 3 gives the exit status;
     - `sleep 5` under a 1-second budget gives the budget, and returns in under 3 seconds;
+    - a script that starts `sleep 30 &` (holding stdout) and exits 0 gives the budget under a 1-second budget, and returns in under 3 seconds (analyze U1);
     - a script printing past a 16-byte limit gives "over the limit";
     - a non-executable file gives the spawn error;
     - a script with no `#!` line gives the spawn error.
@@ -112,7 +113,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - exit 3;
   - past `--plugin-timeout-secs 1`;
   - more than 64 MiB on stdout (`head -c 67108865 /dev/zero`);
-  - a v0 document; a `waybill:` key;
+  - a v0 document; a `waybill:` key; a plugin that writes nothing (analyze C3);
   - a plugin and an imported file with one id.
 
   Each:
@@ -133,6 +134,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **A match:** pinned to its own digest, the plugin runs, and the SBOM equals the unpinned run's. The pin is also accepted in upper case.
   - **A mismatch:** after one byte of the script changes, the same pin is refused before the plugin runs. The script would create a marker file if run, and the marker is absent.
   - **Unpinned:** the digest is on stderr and in C326.
+  - **A link (analyze C3):** naming a symlink to the script, the digest on stderr and in C326 is the target's, and a pin to the target's digest runs.
 
   Subset green. Commit.
 
@@ -152,7 +154,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **`docs/reference/cataloger-documents.md`:** a "Running a plugin: `--plugin`" section (`contracts/cli.md`, the context, pinning, the budget, `--offline` as an unenforceable request). Trust gains the two lines in research R10.
   - **`docs/reference/sbom-format-mapping.md`:** C326's `plugin` field.
   - **`docs/user-guide/cli-reference.md`:** `--plugin` and `--plugin-timeout-secs` rows, linking Trust.
-  - **`CHANGELOG.md`:** an `Added` entry linking Trust.
+  - **`CHANGELOG.md`:** an `Added` entry linking Trust, and a `Changed` entry: `--dump-catalogers` creates its directory when the first document is written, so a failed scan leaves none (analyze C2).
+  - **The dump's wording:** `cataloger-documents.md`'s dump section and the `--dump-catalogers` help say when the directory is created.
 - [ ] T016 [US4] Extend `waybill-cli/tests/plugin_docs_warning.rs`:
   - the checker covers `--plugin` as well as `--import-catalogers`;
   - the control gains a `--plugin` text with neither the section nor the link;

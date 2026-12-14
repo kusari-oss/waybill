@@ -129,6 +129,7 @@ Someone writing a plugin starts from the example and the docs, and learns how to
 - **`--split` and `--dump-catalogers`:** the plugin's document behaves as an imported one: projected into split documents, and dumped with its status.
 - **What the plugin writes to stderr:** passed through or captured, as decided at plan; never mixed into the document.
 - **A plugin that writes into the scanned tree before exiting:** it is trusted. Whatever it wrote is there when the scan reads the tree.
+- **A plugin that exits but leaves a process holding its output:** if the output is still open when the budget runs out, the run is past its budget and the scan ends (FR-006). The scan never waits past the budget.
 
 ## Requirements *(mandatory)*
 

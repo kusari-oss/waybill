@@ -33,7 +33,8 @@ A plugin runs once per scan, before any cataloger runs.
 
 **Decision:** a runner of its own in the new `scan_fs/catalog/plugin.rs`, with the same poll-and-kill loop and four differences:
 - **stdin:** the context document is written on a thread, then the pipe is closed. A write error (the plugin exited, or never reads) is ignored; the run's outcome decides.
-- **stdout:** read on a thread through `take(SIZE_LIMIT + 1)`. More than `SIZE_LIMIT` bytes means "over the limit": the child is killed and the run refused.
+- **stdout:** read on a thread through `take(SIZE_LIMIT + 1)`, the result sent over a channel. More than `SIZE_LIMIT` bytes means "over the limit": the child is killed and the run refused.
+- **The deadline covers the output too** (analyze U1). After the child exits, the runner waits for the stdout result only until the same deadline. A plugin can exit and leave a process of its own holding its stdout (`sleep 30 &`), and waiting for end of file would then outlast any budget. Output still open at the deadline counts as past the budget.
 - **stderr:** inherited, so a plugin's own messages reach the operator as it writes them, never mixed into the document.
 - **The exit status:** returned whole, so a message can say `exit status: 2` or `signal: 9`.
 
