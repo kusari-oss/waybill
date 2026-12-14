@@ -279,9 +279,10 @@ fn default_set(flags: &FlagState) -> BTreeSet<CatalogerId> {
 
 enum Expansion {
     Identifier(&'static dyn Cataloger),
-    /// The catalogers carrying the tag that no flag keeps out or removes: a
-    /// tag is a filter, so it cannot contradict a flag
-    /// (`measurements/flags.md`, spec 1956).
+    /// The catalogers carrying the tag that no flag keeps out: a tag is a
+    /// filter, so it cannot contradict a flag (`measurements/flags.md`). A
+    /// tag may name a cataloger `--no-binary-scan` removes; the removals are
+    /// applied after the terms, so it still does not run (spec 1956).
     Tag(BTreeSet<CatalogerId>),
 }
 
@@ -294,7 +295,7 @@ fn expand(body: &str, all: &[&'static dyn Cataloger], flags: &FlagState) -> Opti
             return None;
         }
         return Some(Expansion::Tag(
-            carriers.into_iter().filter(|c| flags.withholds(**c).is_none()).map(|c| c.id()).collect(),
+            carriers.into_iter().filter(|c| flags.kept_out_by(**c).is_none()).map(|c| c.id()).collect(),
         ));
     }
     all.iter().find(|c| c.id().as_str() == body).map(|c| Expansion::Identifier(*c))

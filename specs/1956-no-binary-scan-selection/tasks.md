@@ -99,7 +99,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
   - `docs/user-guide/cli-reference.md`'s `--no-binary-scan` section;
   - the CHANGELOG (`Unreleased`, `Changed`): the verdict change for existing users, and why;
   - the `CLAUDE.md` "Recent Changes" entry, by hand.
-- [ ] T014 Write `specs/1956-no-binary-scan-selection/measurements/mutate.py` (spec 1955's runner, with `--lib --bins --test …` instead of `-E`) and `mutations.md`. Mutate new logic only:
+- [X] T014 Write `specs/1956-no-binary-scan-selection/measurements/mutate.py` (spec 1955's runner, with `--lib --bins --test …` instead of `-E`) and `mutations.md`. Mutate new logic only:
   - `removes` returning nothing under `go`;
   - removals applied before the terms;
   - the refusal not consulting `removes`;

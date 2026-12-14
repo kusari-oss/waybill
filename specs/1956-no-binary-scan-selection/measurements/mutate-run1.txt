@@ -1,0 +1,85 @@
+subset: --lib --bins --test cataloger_selection --test binary_tier_cataloger --test component_passes --test file_tier_archive_catalogers --test joined_entry_passes --test os_readers_on_trait --test no_binary_scan_error --test no_binary_scan_us1_registration_skip --test no_binary_scan_us2_help --test no_binary_scan_us3_annotation --test mapping_doc_bidirectional --test cdx_regression --test spdx_regression --test spdx3_regression
+(m1) go mode does not remove go_binary: killed; Summary [  29.992s] 7145 tests run: 7130 passed, 15 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::selection::tests::an_identifier_a_flag_keeps_out_contradicts_it
+      waybill::bin/waybill scan_fs::catalog::selection::tests::flags_keep_catalogers_out_of_the_default_set
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_a_selection_cannot_add_back_what_the_flag_removes
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_each_mode_deselects_its_catalogers
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_the_flag_removes_rather_than_keeps_out
+      waybill::bin/waybill scan_fs::package_db::catalog_tests::a_lost_claim_producer_is_recorded_against_maven_and_go_binary
+      waybill::binary_tier_cataloger tree_no_binary_scan_go
+      waybill::cataloger_selection s1703_a_refused_selection_runs_nothing
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_go
+      waybill::cataloger_selection s1956_the_flag_and_the_selection_agree
+      waybill::cataloger_selection s1956_the_flag_is_not_a_loss
+      waybill::joined_entry_passes s1718_archive_tree_variants
+      waybill::joined_entry_passes s1718_installed_tree_variants
+      waybill::no_binary_scan_us1_registration_skip no_binary_scan_go_suppresses_buildinfo_derived_components
+      waybill::os_readers_on_trait the_readers_of_claims_are_recorded_whatever_the_tree_holds
+(m2) the removals are not applied after --catalogers terms: killed; Summary [  27.019s] 7145 tests run: 7143 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_a_selection_cannot_add_back_what_the_flag_removes
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_the_flag_removes_after_the_terms
+(m3) a term adding a removed cataloger back is not refused: killed; Summary [  26.590s] 7145 tests run: 7142 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::selection::tests::an_identifier_a_flag_keeps_out_contradicts_it
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_a_selection_cannot_add_back_what_the_flag_removes
+      waybill::cataloger_selection s1703_a_refused_selection_runs_nothing
+(m4) survived the subset; running the whole workspace
+(m4) a tag adds a removed cataloger back: SURVIVED; Summary [ 267.456s] 11231 tests run: 11231 passed (1 slow), 62 skipped
+(m5) the default selection keeps the removed catalogers: killed; Summary [  27.623s] 7145 tests run: 7122 passed, 23 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::selection::tests::flags_keep_catalogers_out_of_the_default_set
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_each_mode_deselects_its_catalogers
+      waybill::bin/waybill scan_fs::package_db::catalog_tests::a_lost_claim_producer_is_recorded_against_maven_and_go_binary
+      waybill::bin/waybill scan_fs::package_db::catalog_tests::s1699_the_binary_tiers_entries_are_returned_apart
+      waybill::binary_tier_cataloger a_tier_the_flag_removes_is_recorded_as_deselected
+      waybill::binary_tier_cataloger tree_lost_claimer_no_binary_scan_all
+      waybill::binary_tier_cataloger tree_no_binary_scan_all
+      waybill::binary_tier_cataloger tree_no_binary_scan_go
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_all
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_go
+      waybill::cataloger_selection s1956_the_flag_and_the_selection_agree
+      waybill::cataloger_selection s1956_the_flag_is_not_a_loss
+      waybill::component_passes s1717_cargo_workspace
+      waybill::component_passes s1717_cmake
+      waybill::component_passes s1717_npm_workspace
+(m6) go_binary registered despite being deselected: killed; Summary [  27.463s] 7145 tests run: 7125 passed, 20 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::catalog_tests::a_lost_claim_producer_is_recorded_against_maven_and_go_binary
+      waybill::binary_tier_cataloger a_tier_the_flag_removes_is_recorded_as_deselected
+      waybill::binary_tier_cataloger tree_lost_claimer_no_binary_scan_all
+      waybill::binary_tier_cataloger tree_no_binary_scan_all
+      waybill::binary_tier_cataloger tree_no_binary_scan_go
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_all
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_go
+      waybill::cataloger_selection s1956_the_flag_and_the_selection_agree
+      waybill::cataloger_selection s1956_the_flag_is_not_a_loss
+      waybill::component_passes s1717_cargo_workspace
+      waybill::component_passes s1717_cmake
+      waybill::component_passes s1717_npm_workspace
+      waybill::component_passes s1717_pants_go_no_binary_scan_all
+      waybill::file_tier_archive_catalogers tree_no_binary_scan_all_tar
+      waybill::file_tier_archive_catalogers tree_no_binary_scan_all_tar_top
+(m7) the flag still keeps the binary tier out: killed; Summary [  26.701s] 7145 tests run: 7125 passed, 20 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::dispatch::tests::inputs::s1718_a_deselected_producer_still_reads_unavailable
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_a_selection_cannot_add_back_what_the_flag_removes
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_each_mode_deselects_its_catalogers
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_the_flag_removes_after_the_terms
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_the_flag_removes_rather_than_keeps_out
+      waybill::bin/waybill scan_fs::package_db::catalog_tests::s1699_the_binary_tiers_entries_are_returned_apart
+      waybill::binary_tier_cataloger a_tier_the_flag_removes_is_recorded_as_deselected
+      waybill::binary_tier_cataloger tree_lost_claimer_no_binary_scan_all
+      waybill::binary_tier_cataloger tree_no_binary_scan_all
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_all
+      waybill::cataloger_selection s1956_the_flag_and_the_selection_agree
+      waybill::component_passes s1717_cargo_workspace
+      waybill::component_passes s1717_cmake
+      waybill::component_passes s1717_npm_workspace
+      waybill::component_passes s1717_pants_go_no_binary_scan_all
+(m8) the refusal names the wrong mode: killed; Summary [  26.848s] 7145 tests run: 7141 passed, 4 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::selection::tests::an_identifier_a_flag_keeps_out_contradicts_it
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_a_selection_cannot_add_back_what_the_flag_removes
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1956_the_flag_removes_rather_than_keeps_out
+      waybill::cataloger_selection s1703_a_refused_selection_runs_nothing
+(c1) C153's row lists one value too few: killed; Summary [  27.524s] 7145 tests run: 7144 passed, 1 failed, 8 skipped
+      waybill::bin/waybill cli::scan_cmd::tests::s1956_c153_values_equal_the_flag
+(c2) C153's row lists one value too many: killed; Summary [  32.671s] 7145 tests run: 7144 passed, 1 failed, 8 skipped
+      waybill::bin/waybill cli::scan_cmd::tests::s1956_c153_values_equal_the_flag
+restored tree: Summary [  27.310s] 7145 tests run: 7145 passed, 8 skipped (failed 0)
+9 of 10 mutations killed

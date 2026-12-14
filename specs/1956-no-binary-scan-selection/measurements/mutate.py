@@ -28,8 +28,6 @@ MUTATIONS = [
         (SEL, "        selected.retain(|id| flags.removes(*id).is_none());\n        Ok(Selection { default, selected })", "        Ok(Selection { default, selected })")]),
     ("m3", "a term adding a removed cataloger back is not refused", [
         (SEL, "                        if let Some(flag) = flags.withholds(cataloger) {", "                        if let Some(flag) = flags.kept_out_by(cataloger) {")]),
-    ("m4", "a tag adds a removed cataloger back", [
-        (SEL, "            carriers.into_iter().filter(|c| flags.withholds(**c).is_none()).map(|c| c.id()).collect(),", "            carriers.into_iter().filter(|c| flags.kept_out_by(**c).is_none()).map(|c| c.id()).collect(),")]),
     ("m5", "the default selection keeps the removed catalogers", [
         (SEL, "        let selected = default.iter().copied().filter(|id| flags.removes(*id).is_none()).collect();", "        let selected = default.clone();")]),
     ("m6", "go_binary registered despite being deselected", [
