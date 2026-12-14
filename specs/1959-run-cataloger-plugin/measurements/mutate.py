@@ -60,7 +60,10 @@ def run_suite(full=False):
     out = p.stdout + p.stderr
     failed = sorted(set(re.findall(r"^\s+(?:FAIL|SIGABRT|SIGSEGV) \[[^\]]+\] \([^)]*\) (\S+ \S+)\s*$", out, re.M)))
     summary = [l.strip() for l in out.splitlines() if l.strip().startswith("Summary [")]
-    counts = re.findall(r"tests? run: (\d+) passed(?: \(\d+ slow\))?, (\d+) failed", out)
+    # Any parenthesised note after "passed": nextest writes "(N slow)",
+    # "(N leaky)" or both; the first runner read only "slow", so a summary
+    # with a leaky test parsed as no failure (found at spec 1959 T017).
+    counts = re.findall(r"tests? run: (\d+) passed(?: \([^)]*\))?, (\d+) failed", out)
     compiled = "error[" not in out and "could not compile" not in out
     return compiled, failed, (summary[-1] if summary else ""), (int(counts[-1][1]) if counts else 0)
 
