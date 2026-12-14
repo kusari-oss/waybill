@@ -38,6 +38,14 @@ A document per cataloger, written before resolution, fixes both. The same format
 - **Internal facts are left out.** They are process state, as internal annotation keys are at the deserialisation boundary (spec 1955).
 - **Only the scan's own cataloger runs are dumped.** Runs on archive members are not.
 
+## Clarifications
+
+### Session 2026-12-14
+
+- Q: How does an entry carry the internal annotation keys readers put on it (spec 1955's internal list)? → A: In a separate, labelled section of the entry, marked as process state, kept out of the annotation map. The dump stays faithful for triage; the annotation map keeps spec 1955's rules; whether an import may use that section is #1836's decision.
+- Q: Which catalogers get a document? → A: Every cataloger in the scan's lists, each with its status (ran, degraded, lost, deselected, kept out), so the directory is a complete record and a missing file can only mean a defect.
+- Q: At what point is a cataloger's output captured? → A: As the cataloger returned it, before any cross-reader pass (specs 1704, 1717–1721). A pass's effect shows in the SBOM goldens, not in a reader's.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See what each cataloger said, before resolution (Priority: P1)
@@ -86,7 +94,7 @@ A future external cataloger (#1836, #453) needs a defined, versioned format to w
 ### Edge Cases
 
 - **A cataloger that ran and found nothing** writes a document with its status and no entries, so "ran, found nothing" and "did not run" stay distinguishable.
-- **Internal annotation keys:** readers put some in their entries (spec 1955's internal list). They are carried apart from the entry's annotations, in a section labelled as process state, so the annotation map keeps spec 1955's rules and a dumped document stays faithful for triage (assumed; see Assumptions).
+- **Internal annotation keys:** readers put some in their entries (spec 1955's internal list). They are carried apart from the entry's annotations, in a section labelled as process state, so the annotation map keeps spec 1955's rules and a dumped document stays faithful for triage (clarified).
 - **A path outside the scan root,** such as a package cache: written by the rule the SBOMs already use for such paths, decided at plan by measuring.
 - **The output directory already holds files:** a document of the same name is replaced; other files are left alone. A path that exists and is not a directory is refused before the scan runs.
 - **An image scan:** paths are relative to the image's root filesystem.
@@ -103,11 +111,13 @@ A future external cataloger (#1836, #453) needs a defined, versioned format to w
   - its path claims, with OS claims and other claims kept apart;
   - its document facts, as their catalog rows;
   - its known gaps.
+
+  The output is captured as the cataloger returned it, before any cross-reader pass edits it (clarified).
 - **FR-002**: Every path MUST be relative to the scan root, written with forward slashes. No document may contain an absolute host path or an inode number. Closed values MUST be written with spec 1954's texts. Annotation keys MUST follow spec 1955's rules.
-- **FR-003**: Internal facts MUST NOT appear. Internal annotation keys MUST NOT appear in an entry's annotation map.
+- **FR-003**: Internal facts MUST NOT appear. Internal annotation keys MUST NOT appear in an entry's annotation map; an entry carries them in a separate section labelled as process state (clarified).
 - **FR-004**: The format MUST be defined independently of the internal structures, so they can change without changing it. How single-ecosystem fields are carried is decided at plan.
 - **FR-005**: A schema for the document MUST be committed. A test MUST validate every document the reader goldens and a mixed-tree scan produce.
-- **FR-006**: `sbom scan` MUST gain an option, marked unstable in its help, that writes one document per cataloger in the scan's lists into a directory the operator names. A path that is not a directory is refused before the scan runs.
+- **FR-006**: `sbom scan` MUST gain an option, marked unstable in its help, that writes one document per cataloger in the scan's lists into a directory the operator names: every cataloger, whether it ran, degraded, was lost, was deselected or was kept out by a flag (clarified). A path that is not a directory is refused before the scan runs.
 - **FR-007**: Documents MUST be deterministic: stable ordering, no timestamps, no host-specific values. Two scans of the same tree MUST give byte-identical documents.
 - **FR-008**: Reader goldens MUST exist for at least one lockfile reader, one manifest reader, one installed-database reader and the binary tier.
 - **FR-009**: Without the option the SBOMs MUST be byte-identical to today's; with it, the same as without it.
@@ -130,7 +140,7 @@ A future external cataloger (#1836, #453) needs a defined, versioned format to w
 
 ## Assumptions
 
-- **Internal annotation keys** that readers put in entries are carried in a separate, labelled section of the entry. That keeps the annotation map within spec 1955's rules and the dump faithful. Whether #1836's import accepts that section is decided there.
+- **Whether #1836's import accepts the process-state section** of an entry is decided there.
 - **The dump option's name** and its help wording are chosen at plan, under the `sbom scan` option conventions.
 - **No stability promise.** The format may change until #453's first external consumer. The schema version records each change.
 - **The reader goldens' readers** are chosen at plan.
