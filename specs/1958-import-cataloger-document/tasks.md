@@ -18,7 +18,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Re-derive research's measured facts at the branch head, and correct `research.md` where one has moved:
+- [X] T001 Re-derive research's measured facts at the branch head, and correct `research.md` where one has moved:
   - **R3:** no `deny_unknown_fields` in `waybill-cli/src/scan_fs/catalog/document.rs`; `parent_purl` is a `String`.
   - **R6:** of the four reader goldens, only cargo's carries `waybill:component-role`.
   - **R7:** `resolve/deduplicator.rs` merges a loser's annotations with `entry().or_insert`, except the Pants keys.
@@ -28,19 +28,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T002 Write unit tests first in `waybill-cli/src/scan_fs/catalog/document.rs`, for the v1 format:
+- [X] T002 Write unit tests first in `waybill-cli/src/scan_fs/catalog/document.rs`, for the v1 format:
   - **`Role`:** serialises as `"main-module"`; any other text fails to deserialise.
   - **`Entry::of`:** moves `waybill:component-role` = `main-module` into `role` and drops it from `annotations`; leaves `workspace-root` and `build-tool` roles as annotations.
   - **`deny_unknown_fields`:** an unknown field is refused at each level: the document, an entry, `binary`, `ecosystem`, a record, `claims`, a fact.
   - **`SCHEMA`:** is `waybill-cataloger-document/v1`.
-- [ ] T003 Implement v1 in `document.rs`:
+- [X] T003 Implement v1 in `document.rs`:
   - `Role`, and `Entry.role` (skipped when `None`);
   - the move in `Entry::of`;
   - `#[serde(deny_unknown_fields)]` on every document type;
   - `SCHEMA` v1.
 
   In `docs/reference/cataloger-document.schema.json`: `const` v1, and `role` with `enum: ["main-module"]`. Add `role` to `s1957_the_schema_enumerations_equal_the_types`. T002 passes.
-- [ ] T004 Regenerate spec 1957's reader goldens (`WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1 cargo nextest run … --test cataloger_documents`). Check the diff is exactly:
+- [X] T004 Regenerate spec 1957's reader goldens (`WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1 cargo nextest run … --test cataloger_documents`). Check the diff is exactly:
   - the `schema` line in all four;
   - in cargo's main module, `"role": "main-module"` added and the `waybill:component-role` annotation removed (FR-023).
 

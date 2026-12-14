@@ -178,7 +178,7 @@ fn s1957_us1_one_document_per_cataloger() {
     for (id, text) in &run.texts {
         let doc: Value = serde_json::from_str(text).unwrap();
         assert_eq!(doc["cataloger"], id.as_str());
-        assert_eq!(doc["schema"], "waybill-cataloger-document/v0");
+        assert_eq!(doc["schema"], "waybill-cataloger-document/v1");
         assert!(text.ends_with("}\n"), "{id}: no trailing newline");
     }
 }

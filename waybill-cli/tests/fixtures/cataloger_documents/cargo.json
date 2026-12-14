@@ -1,5 +1,5 @@
 {
-  "schema": "waybill-cataloger-document/v0",
+  "schema": "waybill-cataloger-document/v1",
   "waybill_version": "0.0.0-placeholder",
   "cataloger": "cargo",
   "status": "ran",
@@ -29,8 +29,8 @@
       "lifecycle_scope": "runtime",
       "source_type": "workspace",
       "sbom_tier": "source",
+      "role": "main-module",
       "annotations": {
-        "waybill:component-role": "main-module",
         "waybill:produces-binaries": [
           "waybill-fixture-rs"
         ]

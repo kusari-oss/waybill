@@ -1,5 +1,5 @@
 {
-  "schema": "waybill-cataloger-document/v0",
+  "schema": "waybill-cataloger-document/v1",
   "waybill_version": "0.0.0-placeholder",
   "cataloger": "dpkg",
   "status": "ran",
