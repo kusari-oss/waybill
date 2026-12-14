@@ -17,7 +17,7 @@ The fields `go_binary_off` and `binary_tier_off` stay; they now feed `removes`.
 
 **Refusals,** unchanged in effect and in message:
 - a bare or `+` identifier that `keeps_out` or `removes` names is `Contradicts { term, flag }`;
-- tag expansion skips catalogers either names.
+- tag expansion skips catalogers `keeps_out` names; a removed one a tag adds is taken out by the removals applied last (T014: a check on `removes` there was redundant).
 
 ## Records
 
