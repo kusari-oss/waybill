@@ -165,7 +165,7 @@ fn c326(docs: &common::installed_lib::Docs) -> Value {
 fn s1959_us1_a_plugin_joins_the_scan() {
     let (_d, root, side) = tree(manifest);
     let out = printed(&document(ID));
-    let p = plugin(&side, "waybill-fixture-plugin.sh", "", &out);
+    let p = plugin(&side, "waybill-fixture-plugin.sh", "echo waybill-fixture-plugin-says >&2", &out);
     let record = side.join("record");
     let s = scan("--path", &root, &["--plugin", p.to_str().unwrap()], &[("WAYBILL_FIXTURE_RECORD", record.to_str().unwrap())], None);
     let docs = ok(&s);
@@ -187,6 +187,13 @@ fn s1959_us1_a_plugin_joins_the_scan() {
         assert!(line.contains(part), "{part:?} not in {line}");
     }
     assert!(err.find("scan starting").is_some_and(|start| warn < start), "{err}");
+    // The plugin's own stderr reaches waybill's (research R2).
+    assert!(err.contains("waybill-fixture-plugin-says"), "{err}");
+
+    // C256 names the plugin's cataloger as added (research R1).
+    let props = docs.cdx["metadata"]["properties"].as_array().unwrap();
+    let c256: Value = serde_json::from_str(props.iter().find(|p| p["name"] == "waybill:catalogers-selected").unwrap()["value"].as_str().unwrap()).unwrap();
+    assert_eq!(c256["added"], json!([ID]));
 
     // FR-005: the root as its argument, the context on stdin, waybill's
     // environment (the record variable reached it).
