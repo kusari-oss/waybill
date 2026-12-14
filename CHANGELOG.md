@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **Imported documents and plugins may supply relationships, path claims and document facts (#1990; spec 1960).** Read [Trust](docs/reference/cataloger-documents.md#trust) first: the plugin system is not stabilized, a plugin is arbitrary code with your permissions, and waybill accepts what it supplies as written.
+  - **Relationships** between package URLs join the graph, including a new `provides` type: CycloneDX `dependencies[].provides`, SPDX 2.3 `OTHER` and SPDX 3 `other` with the comment `provides` (row B5). It is not a dependency: graph completeness and `--split` follow it, scope propagation does not. An edge with an end not in the scan is dropped with a WARN. `waybill:imported-relationships` (C327) lists kept edges and `waybill:imported-relationships-dropped` (C328) dropped ones.
+  - **Path claims** (`claims.other`): the binary tier, Maven, the Go-binary reader and the licence-file reader do not report a file an import claims. OS-package-database claims are refused.
+  - **Facts** become document rows keyed `<cataloger>:<key>` in all three formats.
+  - Imports now run before every built-in cataloger, so their claims are seen; their entries still come after the built-in catalogers', so built-in findings win de-duplication ties.
+  - Shapes for a Cryptographic Bill of Materials (#1810) are tested end to end; native cryptographic-asset components are not added.
 - **`sbom scan --plugin <PATH>[@sha256:<HEX>]` [unstable] runs a cataloger plugin (#453; spec 1959).** Read [Trust](docs/reference/cataloger-documents.md#trust) first: the plugin system is not stabilized, and a plugin is arbitrary code that waybill runs with your permissions. waybill accepts its output as written. Run only plugins you trust completely and have verified yourself.
   - **How it runs:** once per scan, on the scan root (an image's extracted root), before any cataloger. It gets the root as its argument and a one-line context on stdin (`waybill-plugin-context/v1`: root, scan mode, offline), and inherits waybill's environment and stderr.
   - **Naming:** the named file is resolved against the working directory, never `PATH`, and nothing in the scanned tree can name a plugin. Its SHA-256 is recorded on every run, and `@sha256:` pins it.

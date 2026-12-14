@@ -156,7 +156,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `crypto-api` is not an orphan.
 
   The fixture gives no algorithm a package URL (FR-014).
-- [ ] T016 [US4] Write the docs:
+- [X] T016 [US4] Write the docs:
   - **`docs/reference/cataloger-documents.md`:** "What an import may supply" (relationships, `provides`, claims and which readers read them, facts, dropped edges) and a short CBOM note: #1810 adds native crypto components; no algorithm naming convention is implied.
   - **`docs/reference/sbom-format-mapping.md`:** the rows.
   - **`CHANGELOG.md`:** an `Added` entry linking Trust.

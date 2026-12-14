@@ -2285,7 +2285,8 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
 
     /// [unstable] Spec 1958 (#1836): add the entries of a cataloger
     /// document (`waybill-cataloger-document/v1`) to the scan, as a
-    /// cataloger of its own. Repeatable. Read
+    /// cataloger of its own, with its relationships, path claims and
+    /// document facts (spec 1960). Repeatable. Read
     /// docs/reference/cataloger-documents.md#trust first: the plugin
     /// system is not stabilized; a plugin is arbitrary code, and whatever
     /// wrote the document ran with the permissions of whoever ran it;
