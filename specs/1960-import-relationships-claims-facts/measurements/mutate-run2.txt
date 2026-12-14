@@ -1,0 +1,15 @@
+subset: --lib --bins --test imported_graph --test plugin_runs --test imported_documents --test example_plugin --test plugin_docs_warning --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression --test mapping_doc_bidirectional --test sbom_format_mapping_coverage
+(j9) the cataloger returns no relationships: killed (did not compile); 
+(v10) shipped files follow provides: killed; Summary [  13.151s] 7105 tests run: 7104 passed, 1 failed, 8 skipped
+      waybill::bin/waybill resolve::scope_propagation::tests::s1960_shipped_files_do_not_follow_provides
+(v11) test-scope naming holds through provides: killed; Summary [  13.179s] 7105 tests run: 7104 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::test_scope::naming::tests::s1960_provides_is_not_a_runtime_dependency
+(o1) imports run after the built-ins: killed; Summary [  13.250s] 7105 tests run: 7103 passed, 2 failed, 8 skipped
+      waybill::imported_graph s1960_us2_a_claimed_library_is_not_listed_by_the_binary_tier
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+(o2) imported entries not last: killed; Summary [  13.364s] 7105 tests run: 7104 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::dispatch::tests::s1960_entries_last_runs_first_but_lands_last
+(c4) no canonical form: killed; Summary [  13.326s] 7105 tests run: 7104 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_the_cataloger_returns_relationships_claims_and_facts
+restored tree: Summary [  13.088s] 7105 tests run: 7105 passed, 8 skipped (failed 0)
+6 of 6 mutations killed

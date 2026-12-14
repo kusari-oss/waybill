@@ -1,0 +1,16 @@
+subset: --lib --bins --test imported_graph --test plugin_runs --test imported_documents --test example_plugin --test plugin_docs_warning --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression --test mapping_doc_bidirectional --test sbom_format_mapping_coverage
+(j9) the cataloger returns no relationships: killed; Summary [  13.189s] 7105 tests run: 7093 passed, 12 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_the_cataloger_returns_relationships_claims_and_facts
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_a_dependency_edge_joins_the_graph
+      waybill::imported_graph s1960_us1_a_provided_entry_takes_no_dependency_scope
+      waybill::imported_graph s1960_us1_an_edge_to_a_built_in_component
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us1_split_follows_provides
+      waybill::imported_graph s1960_us1_the_same_edge_from_two_documents
+      waybill::imported_graph s1960_us3_the_dump_holds_relationships_and_claims
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+restored tree: Summary [  13.357s] 7105 tests run: 7105 passed, 8 skipped (failed 0)
+1 of 1 mutations killed
