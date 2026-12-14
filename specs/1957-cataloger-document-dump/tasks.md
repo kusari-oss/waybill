@@ -16,7 +16,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Write `specs/1957-cataloger-document-dump/measurements/entries.md` by reading the code, not by patching it (analyze I1): which fields the cargo, pip, dpkg and binary-tier readers set on an entry, and where and in which spelling each records its paths. The count of paths outside the root is measured later with the dump itself (T008a).
+- [X] T001 Write `specs/1957-cataloger-document-dump/measurements/entries.md` by reading the code, not by patching it (analyze I1): which fields the cargo, pip, dpkg and binary-tier readers set on an entry, and where and in which spelling each records its paths. The count of paths outside the root is measured later with the dump itself (T008a).
 
 ## Phase 2: Foundational (blocking every story)
 
