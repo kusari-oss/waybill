@@ -108,7 +108,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --bins --test imported_documents -E 'test(/s1958_us2|import::tests/)'`.
 
-- [ ] T012 [US2] Write unit tests first in `import.rs`, one per research R4 rule, each checking the message names the file, `entries[<i>]`, the purl and the value:
+- [X] T012 [US2] Write unit tests first in `import.rs`, one per research R4 rule, each checking the message names the file, `entries[<i>]`, the purl and the value:
   - **Sections:** non-empty `records`, `components`, `relationships`, `claims`, `facts` and `process_state`; empty lists are accepted.
   - **Cataloger id:**
     - a bad pattern;
@@ -118,8 +118,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **Keys:** `waybill:x`, an internal `waybill:` key and `other:x` are refused; a bare key and `<id>:x` are accepted.
   - **Paths:** `""`, `/abs`, `C:\x`, `\\server\x`, `../x`, `a/../b`, `outside-scan-root:x`, `path+file:///abs` and `path+file://../x` are refused; `.`, `a/b` and `path+file://a` are accepted.
   - **`parent_purl`:** an invalid one is refused.
-- [ ] T013 [US2] Implement the checks in `import.rs`, called by `read_document` after parsing. T012 passes.
-- [ ] T014 [US2] In `imported_documents.rs`, tests `s1958_us2_*`: one end-to-end case per refusal row of `contracts/cli.md`. Each:
+- [X] T013 [US2] Implement the checks in `import.rs`, called by `read_document` after parsing. T012 passes.
+- [X] T014 [US2] In `imported_documents.rs`, tests `s1958_us2_*`: one end-to-end case per refusal row of `contracts/cli.md`. Each:
   - exits 1;
   - the message contains the expected file and value;
   - no SBOM file exists;

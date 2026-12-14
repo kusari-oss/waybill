@@ -326,3 +326,106 @@ fn s1958_us1_empty_documents_and_duplicate_entries() {
     assert_eq!(dumped["status"], "ran");
     assert!(dumped.get("entries").is_none());
 }
+
+// ---------------------------------------------------------------------
+// US2: a bad document is refused before anything is written
+// ---------------------------------------------------------------------
+
+/// One refusal: exit 1, every `says` in the message, and neither the SBOM
+/// nor the dump directory written (FR-002, SC-002).
+fn assert_refused(case: &str, root: &Path, files: &[PathBuf], extra: &[&str], says: &[&str]) {
+    let out = tempfile::tempdir().unwrap();
+    let sbom = out.path().join("o.cdx.json");
+    let dump = out.path().join("dump");
+    let home = tempfile::tempdir().unwrap();
+    let mut cmd = Command::new(common::bin());
+    cmd.env("HOME", home.path())
+        .env("NO_COLOR", "1")
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(root)
+        .args(["--no-deep-hash", "--format", "cyclonedx-json", "--output"])
+        .arg(&sbom)
+        .arg("--dump-catalogers")
+        .arg(&dump)
+        .args(extra);
+    for f in files {
+        cmd.arg("--import-catalogers").arg(f);
+    }
+    let o = cmd.output().unwrap();
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(1), "{case}: {err}");
+    for s in says {
+        assert!(err.contains(s), "{case}: {s:?} not in {err}");
+    }
+    assert!(!sbom.exists(), "{case}: an SBOM was written");
+    assert!(!dump.exists(), "{case}: the dump directory was created");
+}
+
+#[test]
+fn s1958_us2_every_mistake_is_refused_before_anything_is_written() {
+    let (_a, root, dir) = tree(manifest);
+    let good = || document(ID, project_entries());
+    let with_entry = |field: &str, value: Value| {
+        let mut d = good();
+        d["entries"][1][field] = value;
+        d
+    };
+    let doc = |name: &str, value: &Value| write_doc(&dir, name, value);
+
+    // The contract's rows, in order.
+    let ok = doc("ok.json", &good());
+    assert_refused("no-package-db", &root, &[ok.clone()], &["--no-package-db"], &["--no-package-db"]);
+    assert_refused("missing", &root, &[dir.join("waybill-fixture-absent.json")], &[], &["waybill-fixture-absent.json", "cannot read"]);
+
+    let huge = dir.join("huge.json");
+    std::fs::File::create(&huge).unwrap().set_len(64 * 1024 * 1024 + 1).unwrap();
+    assert_refused("over the limit", &root, &[huge], &[], &["huge.json", "67108864"]);
+
+    let not_json = dir.join("not-json.json");
+    std::fs::write(&not_json, b"{ not json").unwrap();
+    assert_refused("not JSON", &root, &[not_json], &[], &["not-json.json", "line"]);
+    assert_refused("unknown field", &root, &[doc("unknown.json", &with_entry("waybill-fixture-extra", json!(1)))], &[], &["unknown.json", "unknown field", "waybill-fixture-extra"]);
+
+    let mut v0 = good();
+    v0["schema"] = json!("waybill-cataloger-document/v0");
+    assert_refused("v0", &root, &[doc("v0.json", &v0)], &[], &["v0.json", "moved to waybill-cataloger-document/v1"]);
+
+    let mut lost = good();
+    lost["status"] = json!("lost");
+    assert_refused("status", &root, &[doc("lost.json", &lost)], &[], &["lost.json", "status must be \"ran\""]);
+
+    let mut records = good();
+    records["records"] = json!([{"reason": "deselected"}]);
+    assert_refused("records", &root, &[doc("records.json", &records)], &[], &["records.json", "records is not empty"]);
+    assert_refused(
+        "process_state",
+        &root,
+        &[doc("state.json", &with_entry("process_state", json!({"waybill:manifest-dir": "path+file://."})))],
+        &[],
+        &["state.json", "entries[1] (pkg:generic/waybill-fixture-one@1.0.0)", "process_state"],
+    );
+
+    for (id, says) in [("Bad Id", "must match"), ("cargo", "built-in"), ("waybill", "reserved"), ("cdx", "reserved"), ("spdx", "reserved")] {
+        let mut d = good();
+        d["cataloger"] = json!(id);
+        assert_refused(id, &root, &[doc("id.json", &d)], &[], &["id.json", says]);
+    }
+    let second = doc("second.json", &good());
+    assert_refused("repeated id", &root, &[ok.clone(), second], &[], &["ok.json", "second.json", "waybill-fixture-deps"]);
+
+    for key in ["waybill:source-mechanism", "other:team"] {
+        assert_refused(key, &root, &[doc("key.json", &with_entry("annotations", json!({key: "v"})))], &[], &["key.json", "entries[1]", key]);
+    }
+    for path in ["/abs/waybill-fixture.deps", "../waybill-fixture.deps", "outside-scan-root:waybill-fixture.deps"] {
+        assert_refused(path, &root, &[doc("path.json", &with_entry("source_path", json!(path)))], &[], &["path.json", "entries[1]", path]);
+    }
+    for (field, value, says) in [
+        // A type's own refusal gives the position, not the value.
+        ("purl", json!("not-a-purl"), "invalid PURL"),
+        ("parent_purl", json!("not a purl"), "parent_purl"),
+        ("sbom_tier", json!("waybill-fixture-tier"), "waybill-fixture-tier"),
+        ("hashes", json!([{"algorithm": "sha256", "value": "not-hex"}]), "invalid hex string"),
+    ] {
+        assert_refused(field, &root, &[doc("value.json", &with_entry(field, value))], &[], &["value.json", says]);
+    }
+}

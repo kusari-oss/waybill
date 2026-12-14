@@ -77,8 +77,90 @@ pub(crate) fn read_document(path: &Path) -> anyhow::Result<ImportedDocument> {
             serde_json::to_string(&doc.status).unwrap_or_default()
         );
     }
+    check(&doc).map_err(|problem| anyhow!("--import-catalogers: {shown}: {problem}"))?;
     let id = ReaderId::new(Box::leak(doc.cataloger.into_boxed_str()));
     Ok(ImportedDocument { id, sha256, file: path.to_path_buf(), entries: doc.entries })
+}
+
+/// Ids an import may not take, because the id becomes its key prefix:
+/// waybill's own namespace, and two that read as the formats' own.
+const RESERVED_IDS: [&str; 3] = ["waybill", "cdx", "spdx"];
+
+/// The checks after parsing (research R4). The message names what is
+/// wrong and where; the caller adds the file.
+fn check(doc: &CatalogDocument) -> Result<(), String> {
+    // FR-010: entries only.
+    let sections: [(&str, bool); 5] = [
+        ("records", doc.records.is_empty()),
+        ("components", doc.components.is_empty()),
+        ("relationships", doc.relationships.is_empty()),
+        ("claims", doc.claims.os.is_empty() && doc.claims.other.is_empty()),
+        ("facts", doc.facts.is_empty()),
+    ];
+    if let Some((name, _)) = sections.iter().find(|(_, empty)| !empty) {
+        return Err(format!("an imported document may hold only entries; {name} is not empty"));
+    }
+    // FR-006.
+    let id = doc.cataloger.as_str();
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-') {
+        return Err(format!("cataloger id {id:?} must match ^[a-z0-9_-]+$"));
+    }
+    if RESERVED_IDS.contains(&id) {
+        return Err(format!("cataloger id {id:?} is reserved: the id becomes the prefix of the document's keys"));
+    }
+    if super::builtin::ALL_CATALOGERS.iter().any(|c| c.id().as_str() == id) {
+        return Err(format!("cataloger id {id:?} is a built-in cataloger's; an imported document needs its own"));
+    }
+    for (i, e) in doc.entries.iter().enumerate() {
+        let at = |problem: String| format!("entries[{i}] ({}): {problem}", e.purl.as_str());
+        if !e.process_state.is_empty() {
+            return Err(at("process_state is not empty; an imported document may not hold it".to_string()));
+        }
+        // FR-007, decisions A–C.
+        for key in e.annotations.keys() {
+            if let Some((prefix, _)) = key.split_once(':') {
+                if prefix == "waybill" {
+                    return Err(at(format!("key {key:?}: waybill: keys are waybill's own")));
+                }
+                if prefix != id {
+                    return Err(at(format!("key {key:?}: a key's prefix must be the cataloger id {id:?}, or none")));
+                }
+            }
+        }
+        // FR-008.
+        for path in std::iter::once(&e.source_path).chain(&e.extra_source_paths) {
+            if let Some(problem) = path_problem(path) {
+                return Err(at(format!("path {path:?}: {problem}")));
+            }
+        }
+        if let Some(parent) = &e.parent_purl {
+            if let Err(err) = waybill_common::types::purl::Purl::new(parent) {
+                return Err(at(format!("parent_purl {parent:?}: {err}")));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Why a document path cannot be used, if it cannot (FR-008). A path is
+/// relative to the scan root, with `/` separators; `.` is the root.
+fn path_problem(path: &str) -> Option<&'static str> {
+    let inner = path.strip_prefix("path+file://").unwrap_or(path);
+    if inner.is_empty() {
+        return Some("empty");
+    }
+    if inner.starts_with(super::document::OUTSIDE_ROOT) {
+        return Some("outside the scan root; an imported path must name a file under it");
+    }
+    let bytes = inner.as_bytes();
+    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
+    if inner.starts_with('/') || inner.starts_with('\\') || drive {
+        return Some("absolute; paths are relative to the scan root");
+    }
+    if inner.split(['/', '\\']).any(|segment| segment == "..") {
+        return Some("contains ..; paths may not leave the scan root");
+    }
+    None
 }
 
 /// Every document `--import-catalogers` names, read and checked, in the
@@ -347,5 +429,106 @@ mod tests {
         let c = ImportedCataloger { doc: &doc };
         assert_eq!(c.id().as_str(), "waybill-fixture-x");
         assert!(c.tags().is_empty() && c.covers().is_empty() && c.inputs().is_empty());
+    }
+
+    /// T012: every check names what is wrong and where.
+    fn refused(doc: Value) -> String {
+        let dir = tempfile::tempdir().unwrap();
+        let p = write(dir.path(), "waybill-fixture-doc.json", &doc);
+        let e = err(&p);
+        assert!(e.contains("waybill-fixture-doc.json"), "{e}");
+        e
+    }
+
+    fn with(field: &str, value: Value) -> Value {
+        let mut e = entry_json("waybill-fixture-a");
+        e[field] = value;
+        doc_json("waybill-fixture-x", vec![e])
+    }
+
+    #[test]
+    fn s1958_sections_other_than_entries_are_refused() {
+        for (section, value) in [
+            ("records", json!([{"reason": "deselected"}])),
+            ("components", json!([{}])),
+            ("relationships", json!([{"from": "a", "to": "b", "relationship_type": "depends_on", "provenance": {"source": "waybill-fixture", "data_type": "x"}}])),
+            ("claims", json!({"os": ["a"]})),
+            ("facts", json!([{"id": "x", "value": 1}])),
+        ] {
+            let mut d = doc_json("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]);
+            d[section] = value;
+            let dir = tempfile::tempdir().unwrap();
+            let p = write(dir.path(), "waybill-fixture-doc.json", &d);
+            match read_document(&p) {
+                Err(e) => {
+                    let e = format!("{e:#}");
+                    assert!(e.contains(&format!("{section} is not empty")), "{section}: {e}");
+                }
+                Ok(_) => panic!("{section} was accepted"),
+            }
+        }
+        // Empty sections hold nothing, and pass.
+        let mut d = doc_json("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]);
+        d["records"] = json!([]);
+        d["claims"] = json!({});
+        let dir = tempfile::tempdir().unwrap();
+        assert!(read_document(&write(dir.path(), "d.json", &d)).is_ok());
+
+        let e = refused(with("process_state", json!({"waybill:manifest-dir": "path+file://."})));
+        assert!(e.contains("entries[0] (pkg:generic/waybill-fixture-a@1.0.0)") && e.contains("process_state"), "{e}");
+    }
+
+    #[test]
+    fn s1958_cataloger_ids() {
+        for (id, says) in [
+            ("Waybill-Fixture", "must match"),
+            ("waybill-fixture x", "must match"),
+            ("", "must match"),
+            ("cargo", "built-in"),
+            ("waybill", "reserved"),
+            ("cdx", "reserved"),
+            ("spdx", "reserved"),
+        ] {
+            let e = refused(doc_json(id, vec![entry_json("waybill-fixture-a")]));
+            assert!(e.contains(says) && e.contains(&format!("{id:?}")), "{id}: {e}");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let a = write(dir.path(), "a.json", &doc_json("waybill-fixture-x", vec![]));
+        let b = write(dir.path(), "b.json", &doc_json("waybill-fixture-x", vec![]));
+        let e = format!("{:#}", read_documents(&[a, b]).unwrap_err());
+        assert!(e.contains("a.json") && e.contains("b.json") && e.contains("\"waybill-fixture-x\""), "{e}");
+    }
+
+    #[test]
+    fn s1958_annotation_keys() {
+        for key in ["waybill:source-mechanism", "waybill:manifest-dir", "other:team"] {
+            let e = refused(with("annotations", json!({key: "v"})));
+            assert!(e.contains("entries[0]") && e.contains(&format!("{key:?}")), "{key}: {e}");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let ok = with("annotations", json!({"owner": "Ann", "waybill-fixture-x:team": "core"}));
+        assert!(read_document(&write(dir.path(), "d.json", &ok)).is_ok());
+    }
+
+    #[test]
+    fn s1958_paths() {
+        for path in ["", "/abs", "C:\\x", "c:/x", "\\\\server\\x", "../x", "a/../b", "a\\..\\b", "outside-scan-root:x", "path+file:///abs", "path+file://../x", "path+file://"] {
+            let e = refused(with("source_path", json!(path)));
+            assert!(e.contains("entries[0]") && e.contains("path"), "{path:?}: {e}");
+            let e = refused(with("extra_source_paths", json!(["ok", path])));
+            assert!(e.contains("entries[0]"), "extra {path:?}: {e}");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        for path in [".", "a/b", "path+file://a", "path+file://.", "a..b/c"] {
+            assert!(read_document(&write(dir.path(), "d.json", &with("source_path", json!(path)))).is_ok(), "{path}");
+        }
+    }
+
+    #[test]
+    fn s1958_parent_purl() {
+        let e = refused(with("parent_purl", json!("not a purl")));
+        assert!(e.contains("parent_purl") && e.contains("\"not a purl\""), "{e}");
+        let dir = tempfile::tempdir().unwrap();
+        assert!(read_document(&write(dir.path(), "d.json", &with("parent_purl", json!("pkg:generic/waybill-fixture-p@1")))).is_ok());
     }
 }
