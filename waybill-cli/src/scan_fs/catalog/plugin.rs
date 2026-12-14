@@ -298,16 +298,21 @@ mod tests {
         let exit3 = script(dir.path(), "exit3.sh", "exit 3");
         assert!(matches!(run_program(&exit3, dir.path(), b"", BUDGET, 1024), Err(RunError::Exit(s)) if s.code() == Some(3)));
 
-        let slow = script(dir.path(), "slow.sh", "sleep 5");
+        // `exec`, so the process stopped is the `sleep` and nothing is left
+        // running after the test (nextest reports that as a leak).
+        let slow = script(dir.path(), "slow.sh", "exec sleep 5");
         let t = Instant::now();
         assert!(matches!(run_program(&slow, dir.path(), b"", one, 1024), Err(RunError::Budget)));
         assert!(t.elapsed() < Duration::from_secs(3), "took {:?}", t.elapsed());
 
         // Analyze U1: exits, but a process of its own still holds stdout.
-        let held = script(dir.path(), "held.sh", "sleep 4 &\necho partial");
+        let held = script(dir.path(), "held.sh", "sleep 2 &\necho partial");
         let t = Instant::now();
         assert!(matches!(run_program(&held, dir.path(), b"", one, 1024), Err(RunError::Budget)));
-        assert!(t.elapsed() < Duration::from_secs(3), "took {:?}", t.elapsed());
+        assert!(t.elapsed() < Duration::from_millis(1900), "took {:?}", t.elapsed());
+        // The `sleep` it left behind is the point of this case; let it end
+        // before the test does, so nothing leaks past it.
+        std::thread::sleep(Duration::from_millis(2500).saturating_sub(t.elapsed()));
 
         let loud = script(dir.path(), "loud.sh", "exec printf '%s' 0123456789abcdefXYZ");
         assert!(matches!(run_program(&loud, dir.path(), b"", BUDGET, 16), Err(RunError::OverLimit)));
@@ -368,7 +373,7 @@ mod tests {
         };
         let e = msg("exit 3", 10);
         assert!(e.contains("m.sh: exited with exit status: 3"), "{e}");
-        let e = msg("sleep 5", 1);
+        let e = msg("exec sleep 5", 1);
         assert!(e.contains("ran past its 1-second budget (--plugin-timeout-secs) and was stopped"), "{e}");
         let e = msg("echo not-json", 10);
         assert!(e.contains("m.sh: not a cataloger document"), "{e}");
