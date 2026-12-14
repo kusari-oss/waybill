@@ -693,15 +693,22 @@ fn a_readable_database_records_nothing_for_the_tier() {
     assert!(has(&run.cdx, "pkg:generic/waybill-fixture-free-tool"), "control: the unowned binary was reported");
 }
 
-/// Under `--no-binary-scan=all` the tier does not run, so it is not
-/// recorded as having run without anything (as the Go binary reader is
-/// not under that mode).
+/// Under `--no-binary-scan=all` the tier does not run. Spec 1956: the flag
+/// deselects it and the Go binary reader, so both are recorded as
+/// deselected (not as having lost the lost claimer's input, since neither
+/// ran), and the tier's consumer as `input-deselected`.
 #[test]
-fn a_tier_that_did_not_run_is_not_recorded() {
+fn a_tier_the_flag_removes_is_recorded_as_deselected() {
     let (_d, root) = tree(lost_claimer_tree);
     let run = scan(&root, with(&["--no-binary-scan=all"]));
     let records = c255_everywhere(&run);
-    assert!(!records.iter().any(|r| r["cataloger"] == "binary" || r["cataloger"] == "go_binary"), "{records:?}");
+    assert!(records.contains(&record("binary", "deselected", None, None)), "{records:?}");
+    assert!(records.contains(&record("go_binary", "deselected", None, None)), "{records:?}");
+    assert!(records.contains(&record("pass:binary-join", "input-deselected", None, Some("binary"))), "{records:?}");
+    assert!(
+        !records.iter().any(|r| (r["cataloger"] == "binary" || r["cataloger"] == "go_binary") && r["reason"] == "input-unavailable"),
+        "{records:?}"
+    );
     assert!(records.contains(&record("maven", "input-unavailable", None, Some("dpkg"))), "control: {records:?}");
     assert_eq!(prop(&run.cdx["metadata"], "waybill:binary-scan-suppressed"), Some("all"));
     assert!(!has(&run.cdx, "pkg:generic/waybill-fixture-free-tool"), "the tier ran");

@@ -55,11 +55,16 @@ def normalize(doc):
     elif "spdxVersion" in d:
         d["annotations"] = [a for a in d.get("annotations", []) if field_of(a.get("comment")) not in MASKED]
     elif "@graph" in d:
+        # The dependency claims (spec 1677): `completeness` on any
+        # relationship (`Relationship` or `LifecycleScopedRelationship`), and
+        # the claim-only `dependsOn` relationships to `NoAssertionElement`.
+        # A real edge between packages is still compared.
         dropped = {e.get("spdxId") for e in d["@graph"]
-                   if e.get("type") == "Annotation" and field_of(e.get("statement")) in MASKED}
+                   if (e.get("type") == "Annotation" and field_of(e.get("statement")) in MASKED)
+                   or (e.get("relationshipType") == "dependsOn" and e.get("to") == ["NoAssertionElement"])}
         d["@graph"] = [e for e in d["@graph"] if e.get("spdxId") not in dropped]
         for e in d["@graph"]:
-            if e.get("type") == "Relationship":
+            if "relationshipType" in e:
                 e.pop("completeness", None)
         d = scrub_ids(d, dropped)
     return d
@@ -106,6 +111,18 @@ def control(base):
         edit(changed)
         if first_difference(normalize(doc), normalize(changed)) is None:
             missed.append(what)
+    # SPDX 3: a real edge's target changing is seen; a claim is masked.
+    spdx3 = json.loads(git("show", f"{base}:" + FIX + "cataloger_selection/baseline-no-binary-scan-all.spdx3.json"))
+    edges = [e for e in spdx3["@graph"] if e.get("relationshipType") == "dependsOn" and e.get("to") != ["NoAssertionElement"]]
+    if edges:
+        moved = copy.deepcopy(spdx3)
+        for e in moved["@graph"]:
+            if e.get("spdxId") == edges[0]["spdxId"]:
+                e["to"] = ["urn:waybill-fixture-elsewhere"]
+        if first_difference(normalize(spdx3), normalize(moved)) is None:
+            missed.append("an SPDX 3 edge's target")
+    else:
+        missed.append("no SPDX 3 edge to test with")
     masked = copy.deepcopy(doc)
     masked["metadata"]["properties"].append({"name": "waybill:graph-completeness-reason", "value": "x"})
     masked["compositions"] = []

@@ -80,3 +80,8 @@ Nothing else: not the root, the components, the edges, or any other property. `c
 ## The archive edge case (analyze C1)
 
 `joined_entry_passes/archive.no-binary-scan-go.*` scans a tree holding a gzipped tar with an ELF member, in `go` mode, and opens the member (the document has `!/` member paths). Its checked baseline pins that the member's scan records `go_binary` once, so T008 needs no separate archive case.
+
+## Corrections found at T006
+
+- **Two unit tests were missing from the list above:** `package_db::catalog_tests::s1699_the_binary_tiers_entries_are_returned_apart` and `a_lost_claim_producer_is_recorded_against_maven_and_go_binary`. Both built a context with the flag and no deselected set, bypassing `Selection`, which is now where the flag acts. They now build the context as the scan command does, and the second asserts `go_binary` recorded as `deselected`. I had seen their call sites while researching and did not list them.
+- **The SPDX 3 dependency claims took two shapes the checker's first mask missed.** `completeness` also sits on `LifecycleScopedRelationship` edges. And an ecosystem that is no longer complete gains claim-only `dependsOn` relationships to `NoAssertionElement` with `completeness: noAssertion` (spec 1677). Both are the predicted "dependency claims". The mask now covers exactly those shapes; real edges between packages are still compared, and the control checks that a changed edge target is caught.

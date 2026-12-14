@@ -2242,6 +2242,12 @@ When set, waybill emits a document-scope `waybill:binary-scan-suppressed=<mode>`
 output format so downstream consumers can detect the suppression. Default (unset) is byte-identical \
 to pre-m665 behavior.
 
+RECORDED AS A DESELECTION (spec 1956): the skipped catalogers are recorded exactly as \
+`--catalogers=-go_binary` (`go`) or `--catalogers=-binary,-go_binary` (`all`) records them: \
+`waybill:cataloger-failures` lists each as `deselected`, `waybill:catalogers-selected` records the \
+selection, and the document's `waybill:graph-completeness` is `partial`, because readers that could \
+have found components did not run. A `--catalogers` term that adds them back is refused.
+
 The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI flag wins when both are set.\
 ",
     )]
@@ -4073,7 +4079,7 @@ pub async fn execute(
         };
         tracing::info!(
             mode = mode_str,
-            "--no-binary-scan={} — skipping {}",
+            "--no-binary-scan={} — skipping {}; recorded as deselected",
             mode_str,
             affected,
         );

@@ -430,7 +430,6 @@
         "pkg:generic/waybill_fixture_a",
         "pkg:generic/waybill_fixture_b",
         "pkg:generic/waybill_fixture_c",
-        "pkg:generic/waybill_fixture_ctl",
         "pkg:generic/waybill_fixture_d",
         "pkg:generic/waybill_fixture_mixed"
       ]
@@ -442,7 +441,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "pkg:generic/waybill_fixture_ctl"
       ]
@@ -583,6 +582,14 @@
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":9,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"binary\",\"reason\":\"deselected\"},{\"cataloger\":\"go_binary\",\"reason\":\"deselected\"},{\"cataloger\":\"pass:binary-join\",\"input\":\"binary\",\"reason\":\"input-deselected\"}]"
+      },
+      {
+        "name": "waybill:catalogers-selected",
+        "value": "{\"deselected\":[\"binary\",\"go_binary\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"brew\",\"cargo\",\"cmake\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"licence_files\",\"maven\",\"nix\",\"npm\",\"nuget\",\"opkg\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"therock\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
+      },
+      {
         "name": "waybill:cmake-fetch-coverage",
         "value": "{\"components\":1,\"conditional\":0,\"emitted\":1,\"merged\":{\"existing-component\":0,\"first-declaration-wins\":0},\"read\":1,\"test\":0,\"unparseable-files\":0,\"unresolved\":{\"identity\":0}}"
       },
@@ -616,7 +623,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic"
+        "value": "transitive-edges-unresolvable: generic; cataloger-deselected: binary, go_binary"
       },
       {
         "name": "waybill:workspaces-detected",

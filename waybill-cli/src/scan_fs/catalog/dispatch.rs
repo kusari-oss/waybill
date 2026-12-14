@@ -1302,46 +1302,61 @@ mod tests {
         }
 
         /// The flag-and-cataloger pairs a flag keeps out of the dispatch.
-        fn kept_out_cases() -> [(crate::cli::scan_cmd::BinaryScanMode, CatalogerId); 3] {
-            use crate::cli::scan_cmd::BinaryScanMode::{All, Go};
+        /// Spec 1956: `--no-binary-scan` deselects rather than keeps out, so
+        /// the examples are the flags that still keep catalogers out.
+        fn kept_out_cases() -> [(FlagState, CatalogerId); 3] {
             use crate::scan_fs::walk_registry::ReaderId;
-            [(Go, ReaderId::GO_BINARY), (All, ReaderId::GO_BINARY), (All, ReaderId::BINARY_TIER)]
+            let no_db = FlagState::new(None, true, false, false);
+            let no_file_tier = FlagState::new(None, false, true, false);
+            [(no_db, ReaderId::GO_BINARY), (no_db, ReaderId::BINARY_TIER), (no_file_tier, ReaderId::FILE_TIER)]
         }
 
         /// Spec 1718 (FR-001, SC-003): a producer an operator flag keeps out
         /// is not produced to its consumer, and nothing is recorded.
         #[test]
         fn s1718_a_kept_out_producer_is_not_produced_to_its_consumer() {
-            for (mode, id) in kept_out_cases() {
+            for (flags, id) in kept_out_cases() {
                 let dir = tree(&[]);
                 let (a, b) = (producer(id, "v"), consumer(ID_B, id));
-                let flags = FlagState::new(Some(mode), false, false, false);
-                assert!(flags.kept_out_by(&a).is_some(), "control: {mode:?} keeps {id:?} out");
+                assert!(flags.kept_out_by(&a).is_some(), "control: {flags:?} keeps {id:?} out");
                 let mut out = run_unregistered_with(dir.path(), &[&a, &b], &[id], &[], flags);
-                assert_eq!(names(&out.take_entries(ID_B)), ["saw-not-produced"], "{mode:?} {id:?}");
-                assert!(records(&mut out).is_empty(), "{mode:?} {id:?}");
-                assert_eq!(out.take_statuses().get(&id), Some(&CatalogerStatus::KeptOut), "{mode:?} {id:?}");
+                assert_eq!(names(&out.take_entries(ID_B)), ["saw-not-produced"], "{flags:?} {id:?}");
+                assert!(records(&mut out).is_empty(), "{flags:?} {id:?}");
+                assert_eq!(out.take_statuses().get(&id), Some(&CatalogerStatus::KeptOut), "{flags:?} {id:?}");
             }
         }
 
         /// Spec 1718: the control. The same producer deselected still reads
         /// as unavailable and is recorded, with or without the flag that
         /// would keep it out: the operator's choice is checked first.
+        /// Spec 1956: the binary flag's catalogers are recorded the same way,
+        /// because the flag now deselects them (`Selection`), and it no
+        /// longer keeps them out.
         #[test]
         fn s1718_a_deselected_producer_still_reads_unavailable() {
-            for (mode, id) in kept_out_cases() {
-                for flags in [FlagState::DEFAULT, FlagState::new(Some(mode), false, false, false)] {
+            use crate::cli::scan_cmd::BinaryScanMode::{All, Go};
+            use crate::scan_fs::walk_registry::ReaderId;
+            let binary_flag = [
+                (FlagState::new(Some(Go), false, false, false), ReaderId::GO_BINARY),
+                (FlagState::new(Some(All), false, false, false), ReaderId::GO_BINARY),
+                (FlagState::new(Some(All), false, false, false), ReaderId::BINARY_TIER),
+            ];
+            for (flags, id) in binary_flag {
+                assert!(flags.kept_out_by(&producer(id, "v")).is_none(), "{flags:?} keeps {id:?} out");
+            }
+            for (flag, id) in kept_out_cases().into_iter().chain(binary_flag) {
+                for flags in [FlagState::DEFAULT, flag] {
                     let dir = tree(&[]);
                     let (a, b) = (producer(id, "v"), consumer(ID_B, id));
                     let mut out = run_unregistered_with(dir.path(), &[&a, &b], &[], &[id], flags);
-                    assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"], "{mode:?} {id:?}");
+                    assert_eq!(names(&out.take_entries(ID_B)), ["saw-unavailable"], "{flags:?} {id:?}");
                     assert_eq!(
                         records(&mut out),
                         [
                             (id.as_str(), Reason::Deselected, None),
                             (ID_B.as_str(), Reason::InputDeselected, Some(id.as_str())),
                         ],
-                        "{mode:?} {id:?}"
+                        "{flags:?} {id:?}"
                     );
                 }
             }

@@ -38,30 +38,30 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
 
 **Independent test:** the quickstart's two scans give the same verdict, C255, C256 and compositions.
 
-- [ ] T003 [US1] Write unit tests first in `waybill-cli/src/scan_fs/catalog/selection.rs`'s test module:
+- [X] T003 [US1] Write unit tests first in `waybill-cli/src/scan_fs/catalog/selection.rs`'s test module:
   - `go` mode deselects `go_binary`; `all` deselects `go_binary` and `binary`;
   - `default_for` under the flag differs from the default and records both in C256 (`record()`);
   - the removals are applied after bare and `+`/`-` terms;
   - under `--no-package-db` the flag deselects nothing.
 
   They fail against the base.
-- [ ] T004 [US1] Implement research R3 in `selection.rs`:
+- [X] T004 [US1] Implement research R3 in `selection.rs`:
   - `FlagState::removes(id)`, returning today's flag strings;
   - `keeps_out` without its two binary branches;
   - `Selection::default_for` and `parse_among` take out `removes` after the terms;
   - the `Contradicts` check and tag expansion consult `keeps_out` or `removes`.
 
   Update the module doc comment and `FlagState::new`'s comment. T003 passes.
-- [ ] T005 [US1] In `waybill-cli/src/scan_fs/package_db/mod.rs`, remove the `go_binary` registration branch keyed on `ctx.flags.keeps_out(ReaderId::GO_BINARY)` (~2501). The pinned helper already skips a deselected cataloger; keep its comment true. Check the unpinned loop's `kept_out_by` comment (~2527). Run the subset.
-- [ ] T006 [US1] Regenerate the six suites' baselines with their documented `WAYBILL_UPDATE_*` variables. Run `check_diff.py`: only the predicted fields change, every predicted document changes, and no other committed document does. A mismatch is investigated before anything else.
-- [ ] T007 [US1] Update the tests T001 listed to the new record:
+- [X] T005 [US1] In `waybill-cli/src/scan_fs/package_db/mod.rs`, remove the `go_binary` registration branch keyed on `ctx.flags.keeps_out(ReaderId::GO_BINARY)` (~2501). The pinned helper already skips a deselected cataloger; keep its comment true. Check the unpinned loop's `kept_out_by` comment (~2527). Run the subset.
+- [X] T006 [US1] Regenerate the six suites' baselines with their documented `WAYBILL_UPDATE_*` variables. Run `check_diff.py`: only the predicted fields change, every predicted document changes, and no other committed document does. A mismatch is investigated before anything else.
+- [X] T007 [US1] Update the tests T001 listed to the new record:
   - the `dispatch.rs` control (~1319);
   - spec 1718's `KeptOut` cases that used the flag;
   - the `no_binary_scan_*` suites;
   - spec 1703's tests that said the flag records nothing.
 
   Each assertion changes to the new record and none is deleted.
-- [ ] T008 [US1] Add `s1956_the_flag_and_the_selection_agree` to `waybill-cli/tests/cataloger_selection.rs`. It scans one synthetic tree with `--no-binary-scan=all`, with `--catalogers=-binary,-go_binary`, and with `WAYBILL_NO_BINARY_SCAN=all`, in all three formats. The documents must be equal apart from C153 and per-run fields (serial number, timestamps), and the `go` mode must match `--catalogers=-go_binary` the same way. Two more cases:
+- [X] T008 [US1] Add `s1956_the_flag_and_the_selection_agree` to `waybill-cli/tests/cataloger_selection.rs`. It scans one synthetic tree with `--no-binary-scan=all`, with `--catalogers=-binary,-go_binary`, and with `WAYBILL_NO_BINARY_SCAN=all`, in all three formats. The documents must be equal apart from C153 and per-run fields (serial number, timestamps), and the `go` mode must match `--catalogers=-go_binary` the same way. Two more cases:
   - **Archives,** unless T001 found a checked baseline that covers it: a tree holding a tar with a crate in it, scanned with `--no-binary-scan=go`, opens the member and records one `go_binary` `deselected` entry (analyze C1).
   - **Images:** if a suite has an image-tarball fixture, the same comparison on it; otherwise the spec's image edge case cites measurement 4 as the reason no separate test is needed (analyze C2).
 
@@ -75,14 +75,14 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
 
 **Independent test:** the contract's combination table (`contracts/cli.md`), each case pinned.
 
-- [ ] T009 [US2] Add tests in `selection.rs`. Each must fail when its rule is broken:
+- [X] T009 [US2] Add tests in `selection.rs`. Each must fail when its rule is broken:
   - `+binary` and a bare list naming `binary` are refused under `all`, and `+go_binary` under `go`, with the messages `contracts/cli.md` gives (analyze I2);
   - `+evidence:binary` under `all` runs without `binary`;
   - `-binary` under `all` gives one deselection.
-- [ ] T010 [US2] In `cataloger_selection.rs`:
+- [X] T010 [US2] In `cataloger_selection.rs`:
   - `--no-binary-scan=all --fail-on-lost-reader` exits 0 on a tree that loses nothing;
   - `--no-package-db --no-binary-scan=all` gives a document equal to `--no-package-db` alone apart from C153 (research R4).
-- [ ] T011 [US2] Update the flag's help text in `waybill-cli/src/cli/scan_cmd.rs` (`no_binary_scan`'s doc comment, the `--help` source) per `contracts/cli.md`, and the INFO line that names what is skipped. If `no_binary_scan_us2_help` pins the help wording, update its expected text in the same step (analyze U2). Run the subset. Commit.
+- [X] T011 [US2] Update the flag's help text in `waybill-cli/src/cli/scan_cmd.rs` (`no_binary_scan`'s doc comment, the `--help` source) per `contracts/cli.md`, and the INFO line that names what is skipped. If `no_binary_scan_us2_help` pins the help wording, update its expected text in the same step (analyze U2). Run the subset. Commit.
 
 ## Phase 4: User Story 3 — the catalog describes C153 as emitted (P3)
 

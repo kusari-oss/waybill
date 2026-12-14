@@ -1,13 +1,19 @@
 //! Spec 1703 (#1484): which catalogers a scan runs.
 //!
 //! **The default set** (FR-006a) is every cataloger no flag keeps out:
-//! `--no-binary-scan`, `--no-package-db`, `--file-inventory=off` and the
-//! absence of `--nix-closure` each keep some out
-//! (`measurements/flags.md`). `--catalogers <terms>` replaces it (bare
-//! terms) or edits it in order (`+term`, `-term`). A term is an identifier
-//! or a `key:value` tag. Everything is decided here, before the scan: an
-//! unknown or malformed term, or an identifier a flag keeps out, is refused
-//! and nothing runs.
+//! `--no-package-db`, `--file-inventory=off` and the absence of
+//! `--nix-closure` each keep some out (`measurements/flags.md`), and a
+//! cataloger kept out is not produced and not recorded. `--catalogers
+//! <terms>` replaces it (bare terms) or edits it in order (`+term`,
+//! `-term`). A term is an identifier or a `key:value` tag.
+//!
+//! **Spec 1956:** `--no-binary-scan` does not keep catalogers out. It
+//! *removes* its catalogers after the terms, so they are deselected and
+//! recorded as `--catalogers` would record them (C255, C256, the verdict).
+//!
+//! Everything is decided here, before the scan: an unknown or malformed
+//! term, or an identifier a flag keeps out or removes, is refused and
+//! nothing runs.
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -44,7 +50,8 @@ impl FlagState {
     };
 
     /// The state of a scan given these flags. The one place a
-    /// `--no-binary-scan` mode becomes the catalogers it keeps out (spec 1718).
+    /// `--no-binary-scan` mode becomes the catalogers it removes (spec 1718,
+    /// spec 1956).
     pub(crate) fn new(
         no_binary_scan: Option<crate::cli::scan_cmd::BinaryScanMode>,
         package_db_off: bool,
@@ -66,8 +73,7 @@ impl FlagState {
         self.keeps_out(cataloger.id())
     }
 
-    /// The same, by identifier: for the shared walk's pinned registrations,
-    /// which are made by identifier (spec 1718).
+    /// The same, by identifier.
     pub(crate) fn keeps_out(&self, id: ReaderId) -> Option<&'static str> {
         if id == ReaderId::NIX_CLOSURE {
             return (!self.closure_requested).then_some("the absence of --nix-closure");
@@ -80,13 +86,27 @@ impl FlagState {
         if self.package_db_off {
             return Some("--no-package-db");
         }
+        None
+    }
+
+    /// Spec 1956: the `--no-binary-scan` mode that removes `id` from the
+    /// selection, if any. A removed cataloger is in the default set and is
+    /// deselected; a selection that adds it back is refused.
+    pub(crate) fn removes(&self, id: ReaderId) -> Option<&'static str> {
+        let mode = if self.binary_tier_off { "--no-binary-scan=all" } else { "--no-binary-scan=go" };
         if id == ReaderId::BINARY_TIER && self.binary_tier_off {
-            return Some("--no-binary-scan=all");
+            return Some(mode);
         }
         if id == ReaderId::GO_BINARY && self.go_binary_off {
-            return Some(if self.binary_tier_off { "--no-binary-scan=all" } else { "--no-binary-scan=go" });
+            return Some(mode);
         }
         None
+    }
+
+    /// The flag that keeps `cataloger` out or removes it, if any: what a
+    /// selection adding it contradicts.
+    fn withholds(&self, cataloger: &dyn Cataloger) -> Option<&'static str> {
+        self.kept_out_by(cataloger).or_else(|| self.removes(cataloger.id()))
     }
 }
 
@@ -138,7 +158,8 @@ impl Selection {
     /// What a scan with these flags and no `--catalogers` runs.
     pub(crate) fn default_for(flags: &FlagState) -> Selection {
         let default = default_set(flags);
-        Selection { selected: default.clone(), default }
+        let selected = default.iter().copied().filter(|id| flags.removes(*id).is_none()).collect();
+        Selection { selected, default }
     }
 
     /// Resolves a `--catalogers` value against every cataloger.
@@ -179,7 +200,7 @@ impl Selection {
             match expand(body, all, flags) {
                 Some(Expansion::Identifier(cataloger)) => {
                     if !matches!(op, Op::Remove) {
-                        if let Some(flag) = flags.kept_out_by(cataloger) {
+                        if let Some(flag) = flags.withholds(cataloger) {
                             return Err(SelectionError::Contradicts { term: (*raw).to_string(), flag });
                         }
                     }
@@ -199,6 +220,8 @@ impl Selection {
                 Op::Remove => selected.retain(|id| !ids.contains(id)),
             }
         }
+        // Spec 1956: the flag's removals come last, whatever the terms said.
+        selected.retain(|id| flags.removes(*id).is_none());
         Ok(Selection { default, selected })
     }
 
@@ -256,8 +279,9 @@ fn default_set(flags: &FlagState) -> BTreeSet<CatalogerId> {
 
 enum Expansion {
     Identifier(&'static dyn Cataloger),
-    /// The catalogers carrying the tag that no flag keeps out: a tag is a
-    /// filter, so it cannot contradict a flag (`measurements/flags.md`).
+    /// The catalogers carrying the tag that no flag keeps out or removes: a
+    /// tag is a filter, so it cannot contradict a flag
+    /// (`measurements/flags.md`, spec 1956).
     Tag(BTreeSet<CatalogerId>),
 }
 
@@ -270,7 +294,7 @@ fn expand(body: &str, all: &[&'static dyn Cataloger], flags: &FlagState) -> Opti
             return None;
         }
         return Some(Expansion::Tag(
-            carriers.into_iter().filter(|c| flags.kept_out_by(**c).is_none()).map(|c| c.id()).collect(),
+            carriers.into_iter().filter(|c| flags.withholds(**c).is_none()).map(|c| c.id()).collect(),
         ));
     }
     all.iter().find(|c| c.id().as_str() == body).map(|c| Expansion::Identifier(*c))
@@ -408,6 +432,88 @@ mod tests {
         let closure = FlagState { closure_requested: true, ..FlagState::DEFAULT };
         let s = Selection::parse("-nix_closure", &closure).unwrap();
         assert_eq!(ids(&s.deselected()), ["nix_closure"]);
+    }
+
+    fn all_mode() -> FlagState {
+        FlagState { binary_tier_off: true, go_binary_off: true, ..FlagState::DEFAULT }
+    }
+
+    fn go_mode() -> FlagState {
+        FlagState { go_binary_off: true, ..FlagState::DEFAULT }
+    }
+
+    /// Spec 1956 (FR-001): each `--no-binary-scan` mode deselects its
+    /// catalogers, so the document records them as `--catalogers` would.
+    #[test]
+    fn s1956_each_mode_deselects_its_catalogers() {
+        let s = Selection::default_for(&all_mode());
+        assert_eq!(ids(&s.deselected()), ["binary", "go_binary"]);
+        assert!(!s.runs(ReaderId::BINARY_TIER) && !s.runs(ReaderId::GO_BINARY));
+        let record: serde_json::Value = serde_json::from_str(&s.record().unwrap()).unwrap();
+        assert_eq!(record["deselected"], serde_json::json!(["binary", "go_binary"]));
+        let s = Selection::default_for(&go_mode());
+        assert_eq!(ids(&s.deselected()), ["go_binary"]);
+        assert!(s.runs(ReaderId::BINARY_TIER));
+    }
+
+    /// The flag's catalogers are in the default set; the flag removes them,
+    /// it does not keep them out.
+    #[test]
+    fn s1956_the_flag_removes_rather_than_keeps_out() {
+        let all = all_mode();
+        assert_eq!(all.removes(ReaderId::BINARY_TIER), Some("--no-binary-scan=all"));
+        assert_eq!(all.removes(ReaderId::GO_BINARY), Some("--no-binary-scan=all"));
+        assert_eq!(go_mode().removes(ReaderId::GO_BINARY), Some("--no-binary-scan=go"));
+        assert_eq!(go_mode().removes(ReaderId::BINARY_TIER), None);
+        assert_eq!(FlagState::DEFAULT.removes(ReaderId::GO_BINARY), None);
+        assert_eq!(all.keeps_out(ReaderId::BINARY_TIER), None);
+        assert_eq!(all.keeps_out(ReaderId::GO_BINARY), None);
+    }
+
+    /// The removals come after the operator's terms, whatever they are.
+    #[test]
+    fn s1956_the_flag_removes_after_the_terms() {
+        let s = Selection::parse("-npm", &all_mode()).unwrap();
+        assert_eq!(ids(&s.deselected()), ["binary", "go_binary", "npm"]);
+        let s = Selection::parse("npm,cargo", &all_mode()).unwrap();
+        assert_eq!(ids(s.ran()), ["cargo", "npm"]);
+        assert!(s.deselected().contains(&ReaderId::BINARY_TIER) && s.deselected().contains(&ReaderId::GO_BINARY));
+        // Removed by both the flag and a term: one deselection.
+        let s = Selection::parse("-binary", &all_mode()).unwrap();
+        assert_eq!(ids(&s.deselected()), ["binary", "go_binary"]);
+    }
+
+    /// US2 (FR-003): a selection cannot add back what the flag removes, by
+    /// name (refused, with the contract's messages) or by tag (skipped).
+    #[test]
+    fn s1956_a_selection_cannot_add_back_what_the_flag_removes() {
+        let all = all_mode();
+        assert_eq!(
+            Selection::parse("binary,npm", &all).unwrap_err().to_string(),
+            "--catalogers: binary contradicts --no-binary-scan=all"
+        );
+        assert_eq!(
+            Selection::parse("+go_binary", &all).unwrap_err().to_string(),
+            "--catalogers: +go_binary contradicts --no-binary-scan=all"
+        );
+        assert_eq!(
+            Selection::parse("+go_binary", &go_mode()).unwrap_err().to_string(),
+            "--catalogers: +go_binary contradicts --no-binary-scan=go"
+        );
+        assert!(Selection::parse("+binary", &go_mode()).is_ok(), "go mode keeps the binary tier");
+        let s = Selection::parse("+evidence:binary", &all).unwrap();
+        assert!(!s.runs(ReaderId::BINARY_TIER) && !s.runs(ReaderId::GO_BINARY));
+        assert_eq!(ids(&s.deselected()), ["binary", "go_binary"]);
+    }
+
+    /// Research R4: under `--no-package-db` the binary catalogers are kept
+    /// out first, so the flag has nothing to deselect.
+    #[test]
+    fn s1956_no_package_db_leaves_the_flag_nothing_to_deselect() {
+        let s = Selection::default_for(&FlagState { package_db_off: true, ..all_mode() });
+        assert!(s.deselected().is_empty() && !s.differs());
+        let s = Selection::default_for(&FlagState { package_db_off: true, ..go_mode() });
+        assert!(s.deselected().is_empty() && !s.differs());
     }
 
     #[test]
