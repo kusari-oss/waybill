@@ -77,7 +77,7 @@ docs/architecture/scanning.md, docs/user-guide/cli-reference.md, CHANGELOG.md
    - a tag skips them;
    - `--no-package-db` leaves nothing to deselect.
 3. **The fold:** `FlagState::removes`; `keeps_out` without the binary branches; `Selection` applying removals; the `go_binary` branch removed. Run the subset.
-4. **Documents:** regenerate the six suites' baselines. `check_diff.py` shows only predicted fields changed, and that every predicted document did change. Update the tests from R7 to the new record.
+4. **Documents:** regenerate the six suites' baselines. `check_diff.py` compares whole documents with only the predicted fields masked: the root, components and edges must be unchanged, and every predicted document must have changed. Update the tests from R7 to the new record.
 5. **C153:** the values clause, and its test.
 6. **Docs:** the help text, `cli-reference.md`, `scanning.md`, the CHANGELOG, and `CLAUDE.md` by hand.
 7. **Mutations** of new logic only: the removal rule, application order, the refusal, tag expansion, the registration branch, the C153 test.

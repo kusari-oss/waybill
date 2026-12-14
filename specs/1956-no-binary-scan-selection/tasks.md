@@ -22,13 +22,15 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
   - `other_flags` (from the test that writes it, especially `--no-package-db` and `--catalogers`);
   - `predicted_fields`: C255, C256, C104, C105, compositions/E1, or `none` under `--no-package-db` (research R4).
 
-  Below the table, list every test that asserts the flag's old record (research R7), with the assertion it makes and what it becomes.
-- [ ] T002 Write `specs/1956-no-binary-scan-selection/measurements/check_diff.py`. It compares each regenerated committed document with its base version (`git show <base>:<path>`) in its own format:
-  - CycloneDX `metadata.properties` and `compositions`;
-  - SPDX 2.3 document annotations;
-  - SPDX 3 annotations and dependency claims.
+  Below the table:
+  - list every test that asserts the flag's old record (research R7), with the assertion it makes and what it becomes;
+  - record which `file_tier_archive_catalogers` documents open an archive under `go` mode. Only `go` keeps the binary tier, which finds archives. One that does pins the spec's archive edge case once its baseline is checked; if none does, T008 adds that case (analyze C1).
+- [ ] T002 Write `specs/1956-no-binary-scan-selection/measurements/check_diff.py`. It compares each regenerated committed document with its base version (`git show <base>:<path>`) as a **whole document**, masking only that document's predicted fields:
+  - CycloneDX: the predicted `metadata.properties` entries, and `compositions`;
+  - SPDX 2.3: the predicted document annotations;
+  - SPDX 3: the predicted annotations and the dependency claims.
 
-  It fails when a field outside the document's `predicted_fields` differs, when a predicted document did not change, or when any other committed document changed. Its control: it must fail on a document edited outside its predicted fields.
+  Everything else must be equal: the root, the components, the edges, every other property. It fails when anything outside the predicted fields differs, when a predicted document did not change, or when any other committed document changed. Regenerating overwrites the baselines, so this checker is the only guard against an unpredicted change (analyze U1). Its control must fail on three edits: a component's property, the root (`metadata.component` and its SPDX counterparts), and a property outside the predicted fields.
 
 ## Phase 2: User Story 1 — a scan that skipped binaries says so in its verdict (P1) 🎯 MVP
 
@@ -59,7 +61,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
   - spec 1703's tests that said the flag records nothing.
 
   Each assertion changes to the new record and none is deleted.
-- [ ] T008 [US1] Add `s1956_the_flag_and_the_selection_agree` to `waybill-cli/tests/cataloger_selection.rs`. It scans one synthetic tree with `--no-binary-scan=all`, with `--catalogers=-binary,-go_binary`, and with `WAYBILL_NO_BINARY_SCAN=all`, in all three formats. The documents must be equal apart from C153 and per-run fields (serial number, timestamps), and the `go` mode must match `--catalogers=-go_binary` the same way. Run the subset. Commit.
+- [ ] T008 [US1] Add `s1956_the_flag_and_the_selection_agree` to `waybill-cli/tests/cataloger_selection.rs`. It scans one synthetic tree with `--no-binary-scan=all`, with `--catalogers=-binary,-go_binary`, and with `WAYBILL_NO_BINARY_SCAN=all`, in all three formats. The documents must be equal apart from C153 and per-run fields (serial number, timestamps), and the `go` mode must match `--catalogers=-go_binary` the same way. Two more cases:
+  - **Archives,** unless T001 found a checked baseline that covers it: a tree holding a tar with a crate in it, scanned with `--no-binary-scan=go`, opens the member and records one `go_binary` `deselected` entry (analyze C1).
+  - **Images:** if a suite has an image-tarball fixture, the same comparison on it; otherwise the spec's image edge case cites measurement 4 as the reason no separate test is needed (analyze C2).
+
+  Run the subset. Commit.
 
 **Checkpoint:** the verdict, C255, C256 and the compositions match `--catalogers`.
 
@@ -70,13 +76,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-004 are te
 **Independent test:** the contract's combination table (`contracts/cli.md`), each case pinned.
 
 - [ ] T009 [US2] Add tests in `selection.rs`. Each must fail when its rule is broken:
-  - `+binary` and a bare list naming `binary` are refused under `all`, and `+go_binary` under `go`, with today's messages;
+  - `+binary` and a bare list naming `binary` are refused under `all`, and `+go_binary` under `go`, with the messages `contracts/cli.md` gives (analyze I2);
   - `+evidence:binary` under `all` runs without `binary`;
   - `-binary` under `all` gives one deselection.
 - [ ] T010 [US2] In `cataloger_selection.rs`:
   - `--no-binary-scan=all --fail-on-lost-reader` exits 0 on a tree that loses nothing;
   - `--no-package-db --no-binary-scan=all` gives a document equal to `--no-package-db` alone apart from C153 (research R4).
-- [ ] T011 [US2] Update the flag's help text in `waybill-cli/src/cli/scan_cmd.rs` (`no_binary_scan`'s doc comment, the `--help` source) per `contracts/cli.md`, and the INFO line that names what is skipped. Check what `no_binary_scan_us2_help` asserts. Run the subset. Commit.
+- [ ] T011 [US2] Update the flag's help text in `waybill-cli/src/cli/scan_cmd.rs` (`no_binary_scan`'s doc comment, the `--help` source) per `contracts/cli.md`, and the INFO line that names what is skipped. If `no_binary_scan_us2_help` pins the help wording, update its expected text in the same step (analyze U2). Run the subset. Commit.
 
 ## Phase 4: User Story 3 — the catalog describes C153 as emitted (P3)
 

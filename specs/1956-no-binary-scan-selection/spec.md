@@ -86,7 +86,7 @@ A consumer reads C153's row to learn its values.
 ### Edge Cases
 
 - **Both the flag and `--catalogers` name the binary catalogers:** a removal is never a contradiction, so it is recorded once.
-- **`--no-binary-scan` with `--no-package-db`:** the binary tier and `go_binary` are already kept out by `--no-package-db`, which records nothing. Which of the two records wins is decided at plan, by measuring.
+- **`--no-binary-scan` with `--no-package-db`:** `--no-package-db` already keeps the binary tier and `go_binary` out, and records nothing. Measured at plan (research R4): `--catalogers=-binary,-go_binary` records nothing in that combination either, so the flag's documents stay unchanged apart from C153.
 - **An image scan:** the same records as a directory scan.
 - **An archive member's scan** inherits the parent's flags. Its deselections must not be recorded twice.
 - **The root:** deselection is not a loss, so root selection does not change (spec 1695).
