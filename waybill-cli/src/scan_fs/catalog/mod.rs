@@ -36,6 +36,7 @@ pub(crate) mod import;
 pub(crate) mod failures;
 pub(crate) mod inputs;
 pub(crate) mod passes;
+pub(crate) mod plugin;
 pub(crate) mod selection;
 #[cfg(test)]
 mod tag_consistency;

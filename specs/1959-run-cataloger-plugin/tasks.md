@@ -44,7 +44,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --test plugin_runs -E 'test(/s1959_us1/)'`.
 
-- [ ] T004 [US1] Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/plugin.rs`. The tests run `#!/bin/sh` scripts, so the test module and its helpers sit under `#[cfg(all(test, unix))]` (analyze C1). A `return` shim on other platforms fails Windows clippy.
+- [X] T004 [US1] Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/plugin.rs`. The tests run `#!/bin/sh` scripts, so the test module and its helpers sit under `#[cfg(all(test, unix))]` (analyze C1). A `return` shim on other platforms fails Windows clippy.
   - **`Plugin::parse`:**
     - a plain path has no pin;
     - `p@sha256:<64 hex>` pins it (upper case is accepted, stored lower case);
@@ -54,7 +54,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
     - a script that prints a document returns its stdout;
     - a script that copies its stdin to a file returns, and the file holds the context line;
     - a script that never reads stdin and prints a document returns.
-- [ ] T005 [US1] Implement `plugin.rs` (data model; research R2–R4, R6–R8):
+- [X] T005 [US1] Implement `plugin.rs` (data model; research R2–R4, R6–R8):
   - **`Plugin { named, pin }`**, with `parse`.
   - **`resolve`:** canonicalise, refuse a directory, digest, compare the pin.
   - **`context_line`.**
@@ -68,7 +68,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **`run(plugin, root, scan_mode, offline, budget) -> anyhow::Result<ImportedDocument>`:** R6's messages, then `parse_document` with label `--plugin: <named>`; `plugin: Some(digest)`.
 
   Declare the module in `waybill-cli/src/scan_fs/catalog/mod.rs`. T004 passes.
-- [ ] T006 [US1] Add the options in `waybill-cli/src/cli/scan_cmd.rs` (`contracts/cli.md`):
+- [X] T006 [US1] Add the options in `waybill-cli/src/cli/scan_cmd.rs` (`contracts/cli.md`):
   - `--plugin <PATH[@sha256:HEX]>`: repeatable, help starting `[unstable]` and naming `docs/reference/cataloger-documents.md#trust`;
   - `--plugin-timeout-secs <N>`: default 300, `range(1..)`.
 
@@ -77,8 +77,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **After the root is bound:** for each plugin in order, emit research R8's WARN line, then `run` it, and append its document to `imports`. Run `check_unique` over files and plugins together.
   - **Then:** add the plugin ids to the selection (`with_imports`) and compute C256's record.
   - **Test literal:** the `ScanArgs` test literal gets both fields.
-- [ ] T007 [US1] Move the dump directory's creation from before the scan into `write_cataloger_documents` (research R1). The "exists and is not a directory" refusal stays before the scan. `tests/cataloger_documents.rs` passes unchanged.
-- [ ] T008 [US1] Write `waybill-cli/tests/plugin_runs.rs` (Unix). Plugins are `#!/bin/sh` scripts that print a v1 document; the test points them at files through an environment variable it sets (which also shows the environment is inherited). Tests `s1959_us1_*`:
+- [X] T007 [US1] Move the dump directory's creation from before the scan into `write_cataloger_documents` (research R1). The "exists and is not a directory" refusal stays before the scan. `tests/cataloger_documents.rs` passes unchanged.
+- [X] T008 [US1] Write `waybill-cli/tests/plugin_runs.rs` (Unix). Plugins are `#!/bin/sh` scripts that print a v1 document; the test points them at files through an environment variable it sets (which also shows the environment is inherited). Tests `s1959_us1_*`:
   - **Three formats:** the plugin's packages appear with C325. C326's item has `plugin.sha256` equal to the script's digest, and `sha256` equal to the digest of what it printed.
   - **stderr:** the WARN line, with the path and digest, before the scan's other output.
   - **Context:** written to a file named by the environment variable, it equals the context line, with `offline: true` under `--offline`; `argv[1]` equals the root.
@@ -95,7 +95,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --bins --test plugin_runs -E 'test(/s1959_us2|plugin::tests/)'`.
 
-- [ ] T009 [US2] Write unit tests in `plugin.rs`:
+- [X] T009 [US2] Write unit tests in `plugin.rs`:
   - **Runner failures:**
     - a script exiting 3 gives the exit status;
     - `sleep 5` under a 1-second budget gives the budget, and returns in under 3 seconds;
@@ -105,8 +105,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
     - a script with no `#!` line gives the spawn error.
   - **`resolve` failures:** a missing path, a directory, a pin mismatch (naming both digests).
   - **Messages:** each failure renders as research R6's table says.
-- [ ] T010 [US2] Complete `run`'s mapping of every `RunError` and `resolve` failure to R6's messages, if T005 left any. T009 passes.
-- [ ] T011 [US2] In `plugin_runs.rs`, tests `s1959_us2_*`: one end-to-end case per failure row of `contracts/cli.md`:
+- [X] T010 [US2] Complete `run`'s mapping of every `RunError` and `resolve` failure to R6's messages, if T005 left any. T009 passes.
+- [X] T011 [US2] In `plugin_runs.rs`, tests `s1959_us2_*`: one end-to-end case per failure row of `contracts/cli.md`:
   - `--no-package-db`;
   - a malformed pin;
   - missing; a directory; not executable;

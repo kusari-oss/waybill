@@ -55,7 +55,9 @@ Plugins are trusted, so a change between the digest and the exec is not defended
 
 **Spawn errors:**
 - `PermissionDenied`: "is not executable";
-- anything else: "cannot be run", with the system's message. This covers a script with no `#!` line, and a `.py` file on Windows.
+- anything else: "cannot be run", with the system's message, e.g. a `.py` file on Windows.
+
+**Measured at T009:** an executable file with no `#!` line is not a spawn error on macOS. `Command` runs it with `/bin/sh` (the `execvp` fallback for `ENOEXEC`), so it fails on its exit status (127, "command not found" for a non-script).
 
 ## R4. What a plugin receives
 
