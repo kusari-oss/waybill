@@ -208,6 +208,9 @@ fn s1957_us1_statuses() {
     assert_eq!(npm["status"], "deselected");
     assert_eq!(npm["records"], serde_json::json!([{"reason": "deselected"}]));
     assert!(npm.get("entries").is_none());
+    let cargo = deselected.doc("cargo");
+    assert_eq!(cargo["status"], "ran");
+    assert!(cargo.get("records").is_none(), "npm's record is in cargo's document: {cargo}");
 
     // Research R1 (analyze U1): no tree-phase dispatch runs, and each
     // cataloger still has its document.

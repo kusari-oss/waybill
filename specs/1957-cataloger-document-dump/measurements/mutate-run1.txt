@@ -1,0 +1,67 @@
+subset: --lib --bins --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression --test cataloger_selection --test file_tier_archive_catalogers
+(p1) a path under the root is written absolute: killed; Summary [  16.209s] 7081 tests run: 7068 passed, 13 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_a_document_is_ordered_and_holds_no_host_path
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_an_entry_groups_its_fields
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_relative_paths
+      waybill::cataloger_documents s1957_us1_an_image_scan
+      waybill::cataloger_documents s1957_us1_claims_are_dumped
+      waybill::cataloger_documents s1957_us1_no_host_values
+      waybill::cataloger_documents s1957_us1_readers_say_what_they_found
+      waybill::cataloger_documents s1957_us2_golden_binary
+      waybill::cataloger_documents s1957_us2_golden_cargo
+      waybill::cataloger_documents s1957_us2_golden_dpkg
+      waybill::cataloger_documents s1957_us2_golden_pip
+      waybill::cataloger_documents s1957_us2_two_scans_give_identical_dumps
+      waybill::cataloger_documents s1957_us3_every_document_validates
+(p2) only the given spelling of the root is tried: killed; Summary [  16.312s] 7081 tests run: 7078 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_a_document_is_ordered_and_holds_no_host_path
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_an_entry_groups_its_fields
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_relative_paths
+(p3) a path+file:// marker is not rewritten: killed; Summary [  16.087s] 7081 tests run: 7076 passed, 5 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_an_entry_groups_its_fields
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_relative_paths
+      waybill::cataloger_documents s1957_us1_no_host_values
+      waybill::cataloger_documents s1957_us2_golden_cargo
+      waybill::cataloger_documents s1957_us2_two_scans_give_identical_dumps
+(p4) a path outside the root keeps its host path: killed; Summary [  16.070s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_relative_paths
+(s1) entries are not sorted: killed; Summary [  16.151s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_a_document_is_ordered_and_holds_no_host_path
+      waybill::cataloger_documents s1957_us2_golden_pip
+(s2) dependency names are not de-duplicated: killed; Summary [  16.220s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_an_entry_groups_its_fields
+(k1) internal keys stay in the annotations: killed; Summary [  16.178s] 7081 tests run: 7078 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_an_entry_groups_its_fields
+      waybill::cataloger_documents s1957_us1_no_host_values
+      waybill::cataloger_documents s1957_us2_golden_cargo
+(g1) the binary group is written when empty: killed; Summary [  16.023s] 7081 tests run: 7077 passed, 4 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_an_entry_groups_its_fields
+      waybill::cataloger_documents s1957_us2_golden_cargo
+      waybill::cataloger_documents s1957_us2_golden_dpkg
+      waybill::cataloger_documents s1957_us2_golden_pip
+(r1) survived the subset; running the whole workspace
+(r1) a document holds every cataloger's records: SURVIVED; Summary [ 220.010s] 11261 tests run: 11261 passed (1 slow), 62 skipped
+(st) input-deselected is written as degraded: killed; Summary [  17.489s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_each_status_has_its_text
+(c1) capture after the claims are taken: killed; Summary [  16.529s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::cataloger_documents s1957_us1_claims_are_dumped
+(m1) an archive member's scan keeps the sink: killed; Summary [  16.080s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::cataloger_documents s1957_us1_archive_members_are_not_dumped
+(f1) no kept-out document for a cataloger no dispatcher saw: killed; Summary [  15.964s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::cataloger_documents s1957_us1_statuses
+(w1) a failed document write does not end the scan: killed; Summary [  16.211s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::cataloger_documents s1957_us1_a_failed_write_leaves_no_sbom
+(sc5) the cargo reader's output changes (SC-005): killed; Summary [  15.481s] 7081 tests run: 7070 passed, 11 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::cargo::tests::parses_v3_lockfile
+      waybill::cataloger_documents s1957_us2_golden_cargo
+      waybill::cataloger_selection s1703_a_deselection_lowers_complete_to_partial_and_the_root_to_incomplete
+      waybill::cataloger_selection s1703_a_selection_equal_to_the_default_set_changes_nothing
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_all
+      waybill::cataloger_selection s1703_baseline_no_binary_scan_go
+      waybill::cataloger_selection s1703_baseline_no_selection
+      waybill::cataloger_selection s1703_deselecting_a_producer_records_its_consumers_without_alarm
+      waybill::cdx_regression cdx_regression_cargo
+      waybill::spdx3_regression cargo_byte_identity
+      waybill::spdx_regression cargo_byte_identity
+restored tree: Summary [  15.979s] 7081 tests run: 7081 passed, 8 skipped (failed 0)
+14 of 15 mutations killed

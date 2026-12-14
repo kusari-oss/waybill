@@ -595,7 +595,15 @@ mod tests {
         use crate::scan_fs::catalog::Reason;
         let failures = [
             CatalogFailure { cataloger: "npm", reason: Reason::Deselected, file: None, input: None, ecosystems: vec![] },
-            CatalogFailure { cataloger: "cargo", reason: Reason::Deselected, file: None, input: None, ecosystems: vec![] },
+            // Another cataloger's record, distinct from npm's so the
+            // de-duplication cannot fold it into npm's own.
+            CatalogFailure {
+                cataloger: "cargo",
+                reason: Reason::Deselected,
+                file: Some("rs/Cargo.lock".into()),
+                input: None,
+                ecosystems: vec![],
+            },
         ];
         let doc = document("npm", CatalogerStatus::Deselected, &failures, None);
         assert_eq!(doc.records, [Record { reason: "deselected".into(), file: None, input: None }]);

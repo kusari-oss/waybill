@@ -89,7 +89,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T014 Write `specs/1957-cataloger-document-dump/measurements/mutate.py` (spec 1956's runner, build-time subset) and `mutations.md`. Mutations of new logic only:
+- [X] T014 Write `specs/1957-cataloger-document-dump/measurements/mutate.py` (spec 1956's runner, build-time subset) and `mutations.md`. Mutations of new logic only:
   - `relative`'s branches: under the root, the given spelling, the marker, outside the root;
   - entry sorting and `depends` de-duplication;
   - the `process_state` separation;
@@ -99,7 +99,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - `for_member` passing the sink;
   - writing after the SBOMs;
   - one reader's output changed, which must fail that reader's golden only (SC-005).
-- [ ] T015 Write:
+- [X] T015 Write:
   - `docs/reference/cataloger-documents.md`: what the documents are, `[unstable]`, the format version, how to read one, and the schema's location;
   - a link from `docs/user-guide/cli-reference.md`'s `sbom scan` section;
   - the CHANGELOG (`Unreleased`, `Added`);
