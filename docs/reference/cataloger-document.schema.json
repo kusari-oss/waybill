@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kusari-oss/waybill/docs/reference/cataloger-document.schema.json",
+  "title": "waybill cataloger document",
+  "description": "One cataloger's output from one scan, before any cross-reader pass (spec 1957, #1485). UNSTABLE: the format may change until an external consumer needs it to be stable; `schema` names each version.",
+  "type": "object",
+  "required": [
+    "schema",
+    "waybill_version",
+    "cataloger",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "waybill-cataloger-document/v0"
+    },
+    "waybill_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cataloger": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+$"
+    },
+    "status": {
+      "description": "What became of the cataloger in this scan.",
+      "enum": [
+        "ran",
+        "degraded",
+        "input-deselected",
+        "lost",
+        "deselected",
+        "kept-out"
+      ]
+    },
+    "records": {
+      "description": "The cataloger's waybill:cataloger-failures (C255) records, known gaps among them.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "components": {
+      "description": "ResolvedComponent in its serde form; internal keys in process_state.",
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "$ref": "#/$defs/paths"
+        },
+        "other": {
+          "$ref": "#/$defs/paths"
+        }
+      }
+    },
+    "facts": {
+      "description": "Document facts only; internal facts are not written.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "value": {}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "description": "Relative to the scan root, `/`-separated; `.` is the root, `path+file://<relative>` a main module's directory, `outside-scan-root:<file name>` an absolute path outside the root.",
+      "not": {
+        "pattern": "^/"
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/path"
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "$ref": "#/$defs/path"
+        },
+        "input": {
+          "type": "string"
+        }
+      }
+    },
+    "annotations": {
+      "type": "object"
+    },
+    "binary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "binary_class": {
+          "enum": [
+            "elf",
+            "macho",
+            "pe",
+            "llvm-bitcode",
+            "clang-offload-bundle",
+            "archive",
+            "ar"
+          ]
+        },
+        "binary_stripped": {
+          "type": "boolean"
+        },
+        "linkage_kind": {
+          "enum": [
+            "dynamic",
+            "static",
+            "mixed"
+          ]
+        },
+        "binary_packed": {
+          "enum": [
+            "upx",
+            "none"
+          ]
+        },
+        "buildinfo_status": {
+          "enum": [
+            "missing",
+            "unsupported"
+          ]
+        },
+        "detected_go": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ecosystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "npm_role": {
+          "type": "string"
+        },
+        "co_owned_by": {
+          "type": "string"
+        },
+        "shade_relocation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "purl",
+        "name",
+        "version",
+        "source_path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "purl": {
+          "type": "string",
+          "pattern": "^pkg:"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "arch": {
+          "type": "string"
+        },
+        "raw_version": {
+          "type": "string"
+        },
+        "source_path": {
+          "$ref": "#/$defs/path"
+        },
+        "extra_source_paths": {
+          "$ref": "#/$defs/paths"
+        },
+        "depends": {
+          "description": "Declared dependency names, unresolved; sorted, once each.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "depends_ecosystem": {
+          "type": "string"
+        },
+        "requirement_ranges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lifecycle_scope": {
+          "type": "string"
+        },
+        "build_inclusion": {
+          "type": "string"
+        },
+        "maintainer": {
+          "type": "string"
+        },
+        "source_type": {
+          "type": "string"
+        },
+        "licenses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hashes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "algorithm",
+              "value"
+            ]
+          }
+        },
+        "parent_purl": {
+          "type": "string"
+        },
+        "binary_role": {
+          "type": "string"
+        },
+        "sbom_tier": {
+          "enum": [
+            "analyzed",
+            "build",
+            "declared",
+            "deployed",
+            "design",
+            "image",
+            "source"
+          ]
+        },
+        "evidence_kind": {
+          "enum": [
+            "cargo-auditable",
+            "dynamic-linkage",
+            "elf-note-package",
+            "embedded-source-path",
+            "embedded-version-string",
+            "jdk-runtime-collapsed",
+            "python-stdlib-collapsed",
+            "symbol-fingerprint",
+            "alpm-local-db",
+            "app-src",
+            "brew-cask-metadata",
+            "brew-install-receipt",
+            "cabal-freeze",
+            "cabal-pkg-descriptor",
+            "cocoapods-manifest-lock",
+            "cocoapods-podfile-lock",
+            "cocoapods-podfile",
+            "composer-installed-json",
+            "composer-json",
+            "composer-lock",
+            "helm-chart-lock",
+            "helm-chart-yaml",
+            "helm-template-image-ref",
+            "hpack-manifest",
+            "ipk-file",
+            "mix-exs",
+            "mix-lock",
+            "nix-flake-lock",
+            "opkg-status-db",
+            "pubspec-lock",
+            "pubspec-yaml",
+            "rebar-config",
+            "rebar-lock",
+            "rpm-file",
+            "rpmdb-sqlite",
+            "sbt-build",
+            "sbt-lock",
+            "stack-yaml-lock"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "heuristic",
+            "high"
+          ]
+        },
+        "binary": {
+          "$ref": "#/$defs/binary"
+        },
+        "ecosystem": {
+          "$ref": "#/$defs/ecosystem"
+        },
+        "annotations": {
+          "description": "Catalogued waybill: keys and keys outside the namespace (spec 1955).",
+          "$ref": "#/$defs/annotations"
+        },
+        "process_state": {
+          "description": "Spec 1955's internal keys: markers waybill's own passes read.",
+          "$ref": "#/$defs/annotations"
+        }
+      }
+    }
+  }
+}

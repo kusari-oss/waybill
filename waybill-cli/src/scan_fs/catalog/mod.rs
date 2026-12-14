@@ -29,6 +29,8 @@ use super::walk_registry::{ReaderId, ReaderRegistration};
 pub(crate) mod builtin;
 pub(crate) mod context;
 pub(crate) mod dispatch;
+/// Spec 1957: one cataloger's output as a serialised document.
+pub(crate) mod document;
 pub(crate) mod facts;
 pub(crate) mod failures;
 pub(crate) mod inputs;
@@ -106,6 +108,10 @@ pub struct CatalogContext<'a> {
     /// run (`--catalogers`). Not registered, and recorded as `deselected`;
     /// their consumers as `input-deselected`.
     pub deselected: &'a std::collections::BTreeSet<CatalogerId>,
+    /// Spec 1957: where a scan asked to dump collects each cataloger's
+    /// document. `None` unless `--dump-catalogers` was given, and always for
+    /// an archive member's scan.
+    pub dump: Option<&'a document::DumpSink>,
 }
 
 /// Spec 1703: no cataloger deselected. Every context built outside a scan.
@@ -152,6 +158,7 @@ impl<'a> CatalogContext<'a> {
             resolved,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &NONE_DESELECTED,
+            dump: None,
         }
     }
 }
@@ -541,8 +548,9 @@ mod s1700_tests {
             resolved: got,
             nix_closure,
             deselected,
+            dump,
         } = ctx;
-        assert!(deselected.is_empty());
+        assert!(deselected.is_empty() && dump.is_none());
         assert_eq!(root, Path::new("/waybill-fixture-root"));
         assert!(std::ptr::eq(exclude_set, &exclude) && std::ptr::eq(file_tier, &options));
         assert_eq!((got.components.len(), got.accounted.len()), (1, 1));

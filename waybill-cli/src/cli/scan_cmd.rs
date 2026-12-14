@@ -2269,6 +2269,19 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     #[arg(long, value_name = "TERMS", allow_hyphen_values = true)]
     pub catalogers: Option<String>,
 
+    /// [unstable] Spec 1957 (#1485): write one document per cataloger into
+    /// DIR, named `<cataloger>.json`: what each cataloger returned, before
+    /// any cross-reader pass, with its status (ran, degraded,
+    /// input-deselected, lost, deselected, kept-out) and its
+    /// `waybill:cataloger-failures` records. Paths are relative to the scan
+    /// root. The format (`waybill-cataloger-document/v0`,
+    /// `docs/reference/cataloger-document.schema.json`) may change until an
+    /// external consumer needs it to be stable. The SBOMs are unchanged.
+    /// DIR is created if missing; a path that exists and is not a directory
+    /// is refused before the scan runs.
+    #[arg(long, value_name = "DIR")]
+    pub dump_catalogers: Option<PathBuf>,
+
     /// Milestone 850 (#850) — skip the Go module-proxy fetch step.
     ///
     /// During Go transitive resolution, modules that `go mod graph`
@@ -3420,6 +3433,18 @@ pub async fn execute(
             == Some(scan_fs::file_tier::FileInventoryMode::Off),
         args.nix_closure,
     );
+    // Spec 1957: the dump directory is checked before anything runs.
+    let dump_sink = match &args.dump_catalogers {
+        Some(dir) => {
+            if dir.exists() && !dir.is_dir() {
+                anyhow::bail!("--dump-catalogers: {} is not a directory", dir.display());
+            }
+            std::fs::create_dir_all(dir)
+                .with_context(|| format!("--dump-catalogers: creating {}", dir.display()))?;
+            Some(std::sync::Arc::new(scan_fs::catalog::document::DumpSink::default()))
+        }
+        None => None,
+    };
     let selection = {
         use crate::scan_fs::catalog::selection::Selection;
         match args.catalogers.as_deref() {
@@ -4157,6 +4182,7 @@ pub async fn execute(
         exclude_set: &exclude_set,
         no_binary_scan: args.no_binary_scan,
         flags,
+        dump: dump_sink.as_deref(),
         archive_budget: scan_fs::archive::Budget {
             max_bytes: args.archive_max_bytes,
             max_members: args.archive_max_members,
@@ -4480,6 +4506,7 @@ pub async fn execute(
         .chain(stack_applied.boot_names.iter().cloned())
         .collect();
     let mut state = super::command_passes::CommandState {
+        dump: dump_sink.clone(),
         components,
         relationships,
         document_facts,
@@ -4561,6 +4588,11 @@ pub async fn execute(
         ..
     } = state;
     cataloger_failures.extend(recorded);
+    // Spec 1957: the cataloger documents, before any SBOM is written, so a
+    // failure to write one leaves no SBOM behind.
+    if let (Some(dir), Some(sink)) = (&args.dump_catalogers, &dump_sink) {
+        write_cataloger_documents(dir, sink, &flags)?;
+    }
     let root_override: crate::generate::RootComponentOverride =
         root_override.expect("pass:orphan-reasons always runs and builds the root override");
 
@@ -7014,6 +7046,38 @@ fn cleanup_written_files(files: &[PathBuf]) {
     }
 }
 
+/// Spec 1957: writes each cataloger's document as `<dir>/<cataloger>.json`,
+/// through a temporary file renamed into place. A cataloger no dispatcher
+/// saw because an operator flag kept it out (every tree-phase cataloger
+/// under `--no-package-db`) gets a `kept-out` document here.
+fn write_cataloger_documents(
+    dir: &Path,
+    sink: &scan_fs::catalog::document::DumpSink,
+    flags: &scan_fs::catalog::selection::FlagState,
+) -> anyhow::Result<()> {
+    use scan_fs::catalog::document::document;
+    use scan_fs::catalog::inputs::CatalogerStatus;
+    for cataloger in scan_fs::catalog::builtin::ALL_CATALOGERS.iter() {
+        let id = cataloger.id().as_str();
+        if !sink.has(id) && flags.kept_out_by(*cataloger).is_some() {
+            sink.push(document(id, CatalogerStatus::KeptOut, &[], None));
+        }
+    }
+    for doc in sink.take() {
+        let path = dir.join(format!("{}.json", doc.cataloger));
+        let mut text = serde_json::to_string_pretty(&doc)
+            .with_context(|| format!("serialising cataloger document {}", path.display()))?;
+        text.push('\n');
+        let mut tmp = tempfile::NamedTempFile::new_in(dir)
+            .with_context(|| format!("writing cataloger document {}", path.display()))?;
+        std::io::Write::write_all(&mut tmp, text.as_bytes())
+            .with_context(|| format!("writing cataloger document {}", path.display()))?;
+        tmp.persist(&path)
+            .map_err(|e| anyhow::anyhow!("writing cataloger document {}: {}", path.display(), e.error))?;
+    }
+    Ok(())
+}
+
 fn write_bytes_to(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     use anyhow::Context;
     if let Some(parent) = path.parent() {
@@ -8123,6 +8187,7 @@ mod tests {
             // per FR-003).
             no_binary_scan: None,
             catalogers: None,
+            dump_catalogers: None,
             no_go_proxy_fetch: false,
             fail_on_lost_reader: false,
         }

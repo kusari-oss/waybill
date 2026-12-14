@@ -1,0 +1,6 @@
+subset: --lib --bins --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression --test cataloger_selection --test file_tier_archive_catalogers
+(r1) a document holds every cataloger's records: killed; Summary [  16.236s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1957_a_cataloger_that_did_not_run_has_its_status_and_records_only
+      waybill::cataloger_documents s1957_us1_statuses
+restored tree: Summary [  16.376s] 7081 tests run: 7081 passed, 8 skipped (failed 0)
+1 of 1 mutations killed

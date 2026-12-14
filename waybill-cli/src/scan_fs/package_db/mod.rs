@@ -1647,6 +1647,7 @@ fn read_all_with(
         nix_closure: _,
         // Read by `build_pilot_registry` and `finalize_all` through `ctx`.
         deselected: _,
+        dump: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -2642,6 +2643,27 @@ fn run_shared_walker_pilot(
                     })
                     .collect(),
             );
+            // Spec 1957: each is lost, and its document says so.
+            if let Some(sink) = ctx.dump {
+                let failures: Vec<_> = catalogers
+                    .iter()
+                    .map(|c| crate::scan_fs::catalog::failures::CatalogFailure {
+                        cataloger: c.id().as_str(),
+                        reason: crate::scan_fs::catalog::Reason::RegistrationFailed,
+                        file: None,
+                        input: None,
+                        ecosystems: Vec::new(),
+                    })
+                    .collect();
+                for c in catalogers {
+                    sink.push(crate::scan_fs::catalog::document::document(
+                        c.id().as_str(),
+                        crate::scan_fs::catalog::inputs::CatalogerStatus::Lost,
+                        &failures,
+                        None,
+                    ));
+                }
+            }
             return Ok(SharedPilotOutput { catalog });
         }
     };
@@ -2657,6 +2679,10 @@ fn run_shared_walker_pilot(
         crate::scan_fs::catalog::dispatch::finalize_all(catalogers, &registry, ctx, declared_facts, &rejected_ids, &mut per_reader)?;
     catalog.add_failures(rejected);
     catalog.add_failures(registration_failures);
+    // Spec 1957: each cataloger's document, now that its records are final.
+    if let Some(sink) = ctx.dump {
+        catalog.dump(sink);
+    }
 
     Ok(SharedPilotOutput { catalog })
 }
@@ -2908,6 +2934,7 @@ mod tests {
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
+            dump: None,
         })
         .unwrap();
 
@@ -2972,6 +2999,7 @@ Architecture: arm64
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
+            dump: None,
         })
         .unwrap();
 
@@ -3073,6 +3101,7 @@ o:waybill-fixture-ssl
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
+            dump: None,
         })
         .unwrap();
 
@@ -3152,6 +3181,7 @@ A:x86_64
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
+            dump: None,
         })
         .unwrap();
 
@@ -4216,6 +4246,7 @@ mod catalog_tests {
             resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
+            dump: None,
         }
     }
 

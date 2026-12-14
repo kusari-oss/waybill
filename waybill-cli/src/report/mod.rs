@@ -102,6 +102,7 @@ pub(crate) fn build(
         resolved: &crate::scan_fs::catalog::ResolvedSet::EMPTY,
         nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
         deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
+        dump: None,
     })
     .map_err(|e| anyhow::anyhow!("reader phase failed: {e}"))?;
 

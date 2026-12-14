@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Added
+
+- **`sbom scan --dump-catalogers <DIR>` [unstable] writes one document per cataloger (#1485; spec 1957).**
+  - **What:** each cataloger's output as it returned it, before any cross-reader pass, de-duplication or resolution, with its status (`ran`, `degraded`, `input-deselected`, `lost`, `deselected`, `kept-out`) and its `waybill:cataloger-failures` records. Every cataloger gets a file, so a missing one can only be a defect.
+  - **Format:** `waybill-cataloger-document/v0`, described by `docs/reference/cataloger-document.schema.json` and `docs/reference/cataloger-documents.md`. Paths are relative to the scan root; an absolute path outside it is written `outside-scan-root:<file name>`. Markers waybill's own passes read are held apart, in `process_state`. It is the format an external cataloger will write (#1836, #453), and may change until then.
+  - **Reader goldens:** cargo, pip, dpkg and the binary tier now have per-cataloger goldens (`tests/cataloger_documents.rs`), so a change to one reader shows in its own golden.
+  - **SBOMs:** unchanged, with or without the option.
+
 ### Fixed
 
 - **A scan with `--no-binary-scan` now says its graph is `partial` (#1484 part 2; spec 1956).**
