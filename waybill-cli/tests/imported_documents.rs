@@ -374,7 +374,7 @@ fn s1958_us2_every_mistake_is_refused_before_anything_is_written() {
 
     // The contract's rows, in order.
     let ok = doc("ok.json", &good());
-    assert_refused("no-package-db", &root, &[ok.clone()], &["--no-package-db"], &["--no-package-db"]);
+    assert_refused("no-package-db", &root, std::slice::from_ref(&ok), &["--no-package-db"], &["--no-package-db"]);
     assert_refused("missing", &root, &[dir.join("waybill-fixture-absent.json")], &[], &["waybill-fixture-absent.json", "cannot read"]);
 
     let huge = dir.join("huge.json");
