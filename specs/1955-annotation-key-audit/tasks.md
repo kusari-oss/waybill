@@ -127,7 +127,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T014 Write `specs/1955-annotation-key-audit/measurements/mutate.py` (spec 1954's runner) and `mutations.md`. New logic only:
+- [X] T014 Write `specs/1955-annotation-key-audit/measurements/mutate.py` (spec 1954's runner) and `mutations.md`. New logic only:
   - the refusal: the unknown branch accepted, and the internal branch accepted;
   - the list-against-catalog test: a key added to the list alone, and a row's scope changed alone;
   - the internal filter: one internal key changed to `Component`;
@@ -135,7 +135,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - the document check: its scope comparison dropped, and its internal check dropped.
 
   Each survivor is explained as equivalent, recorded as unexercised with its reason, or gets a test.
-- [ ] T015 Write:
+- [X] T015 Write:
   - the CHANGELOG entry (`Unreleased`, `Changed`);
   - the `CLAUDE.md` "Recent Changes" entry, by hand;
   - a paragraph in `docs/architecture/scanning.md` beside spec 1954's section: the key list, the boundary rule and the two audits.
