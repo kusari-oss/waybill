@@ -311,6 +311,16 @@ mod tests {
 
         let loud = script(dir.path(), "loud.sh", "exec printf '%s' 0123456789abcdefXYZ");
         assert!(matches!(run_program(&loud, dir.path(), b"", BUDGET, 16), Err(RunError::OverLimit)));
+        // Past the limit and still running: stopped at once, not at the
+        // budget (mutation x2).
+        let keeps = script(dir.path(), "keeps.sh", "printf '%s' 0123456789abcdefXYZ\nexec sleep 5");
+        let t = Instant::now();
+        assert!(matches!(run_program(&keeps, dir.path(), b"", BUDGET, 16), Err(RunError::OverLimit)));
+        assert!(t.elapsed() < Duration::from_secs(3), "took {:?}", t.elapsed());
+        // Past the limit only after it exited, from a process it left
+        // behind: still refused (mutation x3).
+        let late = script(dir.path(), "late.sh", "(sleep 0.5; printf '%s' 0123456789abcdefXYZ) &\nexit 0");
+        assert!(matches!(run_program(&late, dir.path(), b"", BUDGET, 16), Err(RunError::OverLimit)));
         let quiet = script(dir.path(), "quiet.sh", "exec printf '%s' 0123456789abcdef");
         assert_eq!(run_program(&quiet, dir.path(), b"", BUDGET, 16).unwrap().len(), 16, "exactly the limit passes");
 
