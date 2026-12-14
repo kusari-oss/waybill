@@ -47,4 +47,10 @@ Each guards a case of its own, and now has a test:
 
 Two more tests were added before the run, to catch mutations the planned list would otherwise have survived: x7 (stderr passed through) and s3 (C256 names the plugin).
 
+**The leaks, then fixed.** After the runs, the plugin unit tests were changed so they leave no process behind:
+- the timeout scripts `exec sleep`;
+- the held-stdout case waits for the `sleep` it left before it ends.
+
+Reason: the documented gate's `--expect` pattern also allows only `(N slow)`, so a leaky note would fail a green gate. x4 and x5, whose tests changed, were run again (`mutate-run3.txt`): both killed, and the restored tree's summary has no leaky note.
+
 Result: 25 of 25 killed.
