@@ -1,0 +1,5 @@
+subset: --lib --bins --test imported_documents --test example_plugin --test cataloger_documents --test plugin_docs_warning --test cataloger_selection --test cdx_regression --test spdx_regression --test spdx3_regression
+(r10) waybill: keys accepted: killed; Summary [  14.240s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_annotation_keys
+restored tree: Summary [  13.735s] 7081 tests run: 7081 passed, 8 skipped (failed 0)
+1 of 1 mutations killed

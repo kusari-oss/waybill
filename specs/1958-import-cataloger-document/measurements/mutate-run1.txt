@@ -1,0 +1,103 @@
+subset: --lib --bins --test imported_documents --test example_plugin --test cataloger_documents --test plugin_docs_warning --test cataloger_selection --test cdx_regression --test spdx_regression --test spdx3_regression
+(r1) no size limit: killed; Summary [  14.220s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_a_document_over_the_limit_is_refused_unread
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r2) any schema version is read: killed; Summary [  14.079s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_only_v1_is_read
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r3) any status is accepted: killed; Summary [  14.856s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_status_must_be_ran
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r4) other sections are accepted: killed; Summary [  14.502s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_sections_other_than_entries_are_refused
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r5) any id pattern: killed; Summary [  14.231s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_cataloger_ids
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r6) reserved ids accepted: killed; Summary [  13.938s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_cataloger_ids
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r7) built-in ids accepted: killed; Summary [  14.064s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_cataloger_ids
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r8) a repeated id accepted: killed; Summary [  14.299s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_cataloger_ids
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r9) process_state accepted: killed; Summary [  14.350s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_sections_other_than_entries_are_refused
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r10) survived the subset; running the whole workspace
+(r10) waybill: keys accepted: SURVIVED; Summary [ 244.017s] 11297 tests run: 11297 passed (1 slow), 62 skipped
+(r11) other prefixes accepted: killed; Summary [  16.058s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_annotation_keys
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r12) paths not checked: killed; Summary [  15.078s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_paths
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r13) `..` accepted: killed; Summary [  15.557s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_paths
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r14) absolute paths accepted: killed; Summary [  15.040s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_paths
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r15) outside-scan-root: accepted: killed; Summary [  13.988s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_paths
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(r16) parent_purl not checked: killed; Summary [  13.713s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_parent_purl
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(t1) paths not joined onto the root: killed; Summary [  13.725s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_an_entry_converts_and_back
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_paths_are_joined_onto_the_root
+(t2) the role is dropped: killed; Summary [  13.826s] 7081 tests run: 7075 passed, 6 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_an_entry_converts_and_back
+      waybill::example_plugin s1958_us4_the_example_imports
+      waybill::imported_documents s1958_us1_an_imported_main_module_follows_the_root_rules
+      waybill::imported_documents s1958_us1_split_gives_the_imported_project_its_document
+      waybill::imported_documents s1958_us1_the_scope_pass_and_graph_completeness_apply
+      waybill::imported_documents s1958_us3_the_dump_holds_the_imported_cataloger
+(t3) bare keys not prefixed: killed; Summary [  13.641s] 7081 tests run: 7078 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_an_entry_converts_and_back
+      waybill::example_plugin s1958_us4_the_example_imports
+      waybill::imported_documents s1958_us1_imported_entries_join_the_scan
+(t4) no C325: killed; Summary [  13.873s] 7081 tests run: 7078 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_imported_by_names_the_document_and_unions
+      waybill::example_plugin s1958_us4_the_example_imports
+      waybill::imported_documents s1958_us3_provenance_in_three_formats
+(j1) C325 not unioned: killed; Summary [  13.925s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::imported_documents s1958_us3_provenance_in_three_formats
+(j2) archive members import: killed; Summary [  13.788s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::imported_documents s1958_us1_archive_members_do_not_import
+(j3) no refusal with --no-package-db: killed; Summary [  14.362s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::imported_documents s1958_us1_an_import_is_refused_with_no_package_db
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(j4) imports not in C256: killed; Summary [  13.725s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::selection::tests::s1958_imports_are_added
+      waybill::imported_documents s1958_us3_provenance_in_three_formats
+(j5) no C326: killed; Summary [  14.477s] 7081 tests run: 7079 passed, 2 failed, 8 skipped
+      waybill::example_plugin s1958_us4_the_example_imports
+      waybill::imported_documents s1958_us3_provenance_in_three_formats
+(j6) imported catalogers not run: killed; Summary [  14.090s] 7081 tests run: 7071 passed, 10 failed, 8 skipped
+      waybill::example_plugin s1958_us4_the_example_imports
+      waybill::imported_documents s1958_us1_an_image_scan
+      waybill::imported_documents s1958_us1_an_imported_main_module_follows_the_root_rules
+      waybill::imported_documents s1958_us1_archive_members_do_not_import
+      waybill::imported_documents s1958_us1_empty_documents_and_duplicate_entries
+      waybill::imported_documents s1958_us1_imported_entries_join_the_scan
+      waybill::imported_documents s1958_us1_split_gives_the_imported_project_its_document
+      waybill::imported_documents s1958_us1_the_scope_pass_and_graph_completeness_apply
+      waybill::imported_documents s1958_us3_provenance_in_three_formats
+      waybill::imported_documents s1958_us3_the_dump_holds_the_imported_cataloger
+(f1) the dump keeps the role annotation: killed; Summary [  17.972s] 7081 tests run: 7077 passed, 4 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1958_the_dump_writes_the_main_module_role_as_a_field
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_an_entry_converts_and_back
+      waybill::cataloger_documents s1957_us2_golden_cargo
+      waybill::imported_documents s1958_us3_the_dump_holds_the_imported_cataloger
+(f2) an entry accepts unknown fields: killed; Summary [  17.687s] 7081 tests run: 7078 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::document::tests::s1958_an_unknown_field_is_refused_at_every_level
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_parse_errors_name_the_file_and_the_line
+      waybill::imported_documents s1958_us2_every_mistake_is_refused_before_anything_is_written
+(o1) no WARN line: killed; Summary [  15.595s] 7081 tests run: 7080 passed, 1 failed, 8 skipped
+      waybill::imported_documents s1958_us1_imported_entries_join_the_scan
+restored tree: Summary [  16.315s] 7081 tests run: 7081 passed, 8 skipped (failed 0)
+28 of 29 mutations killed

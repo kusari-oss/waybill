@@ -186,7 +186,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 ## Phase 7: Polish
 
-- [ ] T023 Write `specs/1958-import-cataloger-document/measurements/mutate.py` (spec 1957's runner, with this subset) and `mutations.md`. Mutate the new logic only:
+- [X] T023 Write `specs/1958-import-cataloger-document/measurements/mutate.py` (spec 1957's runner, with this subset) and `mutations.md`. Mutate the new logic only:
   - **Reading:** each R4 check; the size check; the version and status checks.
   - **`to_entry`:** the path join, the role, the key prefix, C325.
   - **Joining:** the de-duplication union; `for_member` setting none; the `--no-package-db` refusal; `Selection::with_imports`; C326's insertion.
@@ -194,7 +194,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - **Output:** the WARN line.
 
   Every survivor is explained or killed (SC-006).
-- [ ] T024 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
+- [X] T024 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
 - [ ] T025 Run the gate. Confirm no Cargo file changed against `main`, and that every committed SBOM baseline passed unchanged (SC-003).
 - [ ] T026 Push, dispatch the corpus with `-f branch=1958-import-cataloger-document`, and open the PR (`Refs #1836`), all in one step. Add the corpus result to the description when it reports.
 
