@@ -37,12 +37,14 @@ This spec makes the document able to carry all of that. It stays general: native
 - **Plugins stay trusted.** Checks catch mistakes, with messages that point at them. Every doc that mentions the new sections keeps the trust warning (spec 1958's docs test).
 - **No built-in cataloger moves to a plugin.**
 
-## Open questions (for clarify)
+## Clarifications
 
-1. **A relationship naming a package URL not in the scan:** refused, dropped with a record, or kept as a dangling edge?
-2. **Does a `provides` edge count for graph completeness** (does it make the provided component reachable), or is it outside the dependency graph?
-3. **Where imports go in the cataloger list,** now that a claiming import must precede every claims reader: all imports first, only claiming ones first, or a fixed early slot? And does that change which component wins a de-duplication tie?
-4. **Plugin document facts:** one row per key, as the plugin wrote it, or one waybill row (for example `waybill:plugin-facts`) holding every plugin's facts?
+### Session 2026-12-14
+
+- Q: What happens to an imported relationship whose end names a package URL that isn't in the scan? → A: It is dropped with a record. The edge is left out, a WARN line names it, and the SBOM records the dropped edges at document scope (by cataloger, from, to and type), as C159 records declared names that resolved to nothing.
+- Q: Does a `provides` edge count when graph completeness decides what's reachable? → A: For reachability only. Graph completeness and orphan classification follow `provides`, so a provided component is reached through its provider; scope propagation and the other dependency passes do not, so it never picks up dependency scope.
+- Q: Where do imports run, now that an import that claims must run before every reader of claims? → A: All imports run first, so every reader of claims sees their claims, but their entries join after the built-in catalogers' entries, as in spec 1958, so built-in findings keep winning de-duplication ties. Running order and entry order differ for imports.
+- Q: How do a plugin's document facts appear in the SBOM? → A: One document-scope row per key, as the plugin wrote it (`<cataloger>:<key>`), in all three formats, beside waybill's own document properties, matching how plugin component keys already appear. No catalog row; the prefix names the cataloger and C326 its document.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -56,9 +58,9 @@ A plugin reports a library and what it provides, or components and their depende
 
 **Acceptance scenarios:**
 1. **Given** a document with a depends-on relationship between two of its entries, **when** it is imported, **then** the edge appears in all three formats as a built-in edge would, and graph completeness sees it.
-2. **Given** a document with a `provides` relationship from a library entry to another entry, **when** it is imported, **then** CycloneDX writes it in the library's `provides` list, and SPDX 2.3 and SPDX 3 write it as the plan's audit decides.
+2. **Given** a document with a `provides` relationship from a library entry to another entry, **when** it is imported, **then** CycloneDX writes it in the library's `provides` list, and SPDX 2.3 and SPDX 3 write it as the plan's audit decides. The provided entry, reached only through `provides`, is not an orphan, and it does not take the library's dependency scope.
 3. **Given** an imported relationship, **when** any format is read, **then** the edge can be traced to the document that supplied it.
-4. **Given** a relationship whose end names a package URL not in the scan, **when** it is imported, **then** it is handled as clarification 1 decides.
+4. **Given** a relationship whose end names a package URL not in the scan, **when** it is imported, **then** the edge is left out, a WARN line names it, the SBOM records it among the dropped edges in all three formats, and the scan otherwise completes.
 
 ---
 
@@ -87,7 +89,7 @@ A plugin states something about the scan as a whole, such as how complete its in
 **Independent test:** import a document with a fact `<cataloger>:<key>` and find it at document scope in all three formats.
 
 **Acceptance scenarios:**
-1. **Given** a document with a fact under its cataloger's namespace, **when** it is imported, **then** the fact appears at document scope in all three formats, as clarification 4 decides.
+1. **Given** a document with a fact under its cataloger's namespace, **when** it is imported, **then** the fact appears as its own document-scope row, `<cataloger>:<key>`, in all three formats.
 2. **Given** a fact with a `waybill:` key or another plugin's prefix, **when** it is imported, **then** it is refused, naming the key.
 
 ---
@@ -118,6 +120,7 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
 - **A relationship from an imported entry to a built-in component:** allowed; this is how a plugin attaches to what waybill found.
 - **The same edge supplied twice** (two documents, or a document and a built-in reader): kept once.
 - **A claim of a path a built-in reader also claims:** both claims stand; the file is not listed by the file tier.
+- **An imported entry with the same package URL as a built-in finding:** merged as in spec 1958, the built-in finding first (clarification 3).
 - **A claim of a path that does not exist:** handled as a mistake or accepted, decided at plan from what claims readers do with a missing path today.
 - **`--dump-catalogers`:** the dumped document of an import or plugin holds its relationships, claims and facts.
 - **Archive members:** an import still applies to the scan's own run only.
@@ -132,16 +135,16 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
 - **FR-002**: An imported document or plugin MAY supply relationships between package URLs, of the dependency types or `provides`.
 - **FR-003**: The relationship types MUST gain `provides`. CycloneDX MUST write it natively (`dependencies[].provides`). SPDX 2.3 and SPDX 3 MUST write it as the plan's audit decides, a `waybill:` annotation only where no native form exists. It MUST NOT be treated as a dependency edge by the dependency passes.
 - **FR-004**: Each imported relationship MUST be traceable to the document that supplied it, in all three formats (the form decided at plan).
-- **FR-005**: A relationship naming a package URL not in the scan MUST be handled as clarification 1 decides.
-- **FR-006**: Whether `provides` counts for graph completeness MUST follow clarification 2.
+- **FR-005**: A relationship naming a package URL not in the scan MUST be left out, named in a WARN line, and recorded at document scope in all three formats with its cataloger, ends and type (clarification 1). The scan completes. A catalog row and parity extractors carry the record.
+- **FR-006**: Graph completeness and orphan classification MUST follow `provides` edges when deciding reachability. Scope propagation, dependency typing and every other dependency pass MUST NOT follow them (clarification 2).
 
 **Path claims**
 - **FR-007**: An imported document or plugin MAY claim paths (ordinary claims), relative to the scan root, with the path rules of spec 1958. Every claims reader MUST see them.
 - **FR-008**: An OS-package-database claim from an import MUST be refused.
-- **FR-009**: Imports MUST be placed in the cataloger list so that a claiming import precedes every claims reader, as clarification 3 decides.
+- **FR-009**: Every import MUST run before every built-in cataloger, so every reader of claims sees an import's claims. Imported entries MUST still join after the built-in catalogers' entries, so the entry order, and every de-duplication tie, is as in spec 1958 (clarification 3). Without imports the order is unchanged.
 
 **Document facts**
-- **FR-010**: An imported document or plugin MAY supply document facts under its cataloger's namespace. They MUST appear at document scope in all three formats, as clarification 4 decides.
+- **FR-010**: An imported document or plugin MAY supply document facts under its cataloger's namespace. Each MUST appear as its own document-scope row, keyed `<cataloger>:<key>` as written, in all three formats, beside waybill's document properties (clarification 4). A bare key is emitted under the cataloger's prefix, as for component keys.
 - **FR-011**: A fact with a `waybill:` key or another prefix MUST be refused.
 
 **Validation and format**

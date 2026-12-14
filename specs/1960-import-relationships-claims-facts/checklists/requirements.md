@@ -32,6 +32,6 @@
 ## Notes
 
 - The audience is waybill's maintainers and plugin authors. Relationship types, path claims, document facts, catalog rows and the three formats are the product's vocabulary, as in specs 1957–1959, not implementation details.
-- Four questions are deferred to `/speckit-clarify` by the requester, listed in "Open questions" instead of clarification markers. FR-005, FR-006, FR-009 and FR-010 point at them and are testable once answered.
+- The four questions the requester deferred to `/speckit-clarify` were answered there (Clarifications, session 2026-12-14) and folded into FR-005, FR-006, FR-009 and FR-010.
 - Deferred to plan by name: the SPDX forms of `provides`, how an imported edge records its source, a claim of a missing path, and whether the format version changes.
 - CBOM is the design's first user; native crypto components are out of scope (#1810).
