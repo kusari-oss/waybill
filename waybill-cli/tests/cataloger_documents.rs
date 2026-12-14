@@ -311,6 +311,20 @@ fn s1957_us1_an_image_scan() {
     }
 }
 
+/// FR-001: a cataloger's path claims are in its document, relative, and the
+/// OS claims apart from the others.
+#[test]
+fn s1957_us1_claims_are_dumped() {
+    let (_d, root) = tree(|root| {
+        mixed_tree(root);
+        put(root, "var/lib/dpkg/info/waybill-fixture-libalpha.list", b"/lib/libwaybill-fixture-free.so.1\n");
+    });
+    let (_dump, run) = dumped(&root, &[]);
+    let dpkg = run.doc("dpkg");
+    assert_eq!(dpkg["claims"]["os"], serde_json::json!(["lib/libwaybill-fixture-free.so.1"]), "{dpkg}");
+    assert!(dpkg["claims"].get("other").is_none(), "{dpkg}");
+}
+
 /// Only the scan's own cataloger runs are dumped: an opened archive's
 /// member scan is not.
 #[test]
@@ -341,33 +355,46 @@ fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cataloger_documents")
 }
 
-/// One golden per reader kind: a lockfile (cargo), a manifest (pip), an
-/// installed database (dpkg) and the binary tier (FR-008). Regenerate with
-/// `WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1`.
-#[test]
-fn s1957_us2_reader_goldens() {
+/// One golden per reader kind (FR-008): a lockfile (cargo), a manifest
+/// (pip), an installed database (dpkg) and the binary tier, each its own
+/// test so a change to one reader fails that reader's only (SC-005).
+/// Regenerate with `WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1`.
+fn golden(id: &str) {
     let (_d, root) = tree(mixed_tree);
     let (_dump, run) = dumped(&root, &[]);
-    let update = std::env::var_os("WAYBILL_UPDATE_CATALOGER_DOCUMENTS").is_some();
-    let mut differs = Vec::new();
-    for id in ["cargo", "pip", "dpkg", "binary"] {
-        let path = fixtures().join(format!("{id}.json"));
-        let actual = &run.texts[id];
-        if update {
-            std::fs::create_dir_all(fixtures()).unwrap();
-            std::fs::write(&path, actual).unwrap();
-            continue;
-        }
-        let expected = std::fs::read_to_string(&path).unwrap_or_default();
-        if &expected != actual {
-            differs.push(format!("{id}: {}", path.display()));
-        }
+    let path = fixtures().join(format!("{id}.json"));
+    let actual = &run.texts[id];
+    if std::env::var_os("WAYBILL_UPDATE_CATALOGER_DOCUMENTS").is_some() {
+        std::fs::create_dir_all(fixtures()).unwrap();
+        std::fs::write(&path, actual).unwrap();
+        return;
     }
+    let expected = std::fs::read_to_string(&path).unwrap_or_default();
     assert!(
-        differs.is_empty(),
-        "these readers' documents changed (WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1 to accept):\n{}",
-        differs.join("\n")
+        &expected == actual,
+        "{id}'s document changed (WAYBILL_UPDATE_CATALOGER_DOCUMENTS=1 to accept): {}",
+        path.display()
     );
+}
+
+#[test]
+fn s1957_us2_golden_cargo() {
+    golden("cargo");
+}
+
+#[test]
+fn s1957_us2_golden_pip() {
+    golden("pip");
+}
+
+#[test]
+fn s1957_us2_golden_dpkg() {
+    golden("dpkg");
+}
+
+#[test]
+fn s1957_us2_golden_binary() {
+    golden("binary");
 }
 
 /// FR-007, SC-003: two scans of the same content, under different roots,
