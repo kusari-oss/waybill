@@ -14,6 +14,11 @@ use std::path::{Path, PathBuf};
 /// nothing.
 const EXEMPT_DIRS: &[&str] = &["parity/extractors"];
 
+/// Modules that are test-only by their declaration in `scan_fs/mod.rs`, so
+/// nothing inside them marks them as tests: this guard, and spec 1955's
+/// annotation-key audit, whose controls spell the key.
+const TEST_ONLY_FILES: &[&str] = &["scan_fs/source_mechanism_guard.rs", "scan_fs/annotation_key_audit.rs"];
+
 /// A line that writes the key other than through the setter.
 fn offends(line: &str) -> bool {
     let line = line.trim_start();
@@ -60,7 +65,7 @@ fn s1954_production_writes_the_mechanism_only_through_its_setter() {
     let mut found = Vec::new();
     for f in &files {
         let rel = f.strip_prefix(&src).unwrap().to_string_lossy().replace('\\', "/");
-        if EXEMPT_DIRS.iter().any(|d| rel.starts_with(d)) || rel.ends_with("source_mechanism_guard.rs") {
+        if EXEMPT_DIRS.iter().any(|d| rel.starts_with(d)) || TEST_ONLY_FILES.contains(&rel.as_str()) {
             continue;
         }
         for line in offending_lines(&std::fs::read_to_string(f).unwrap()) {

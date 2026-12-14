@@ -324,6 +324,53 @@ fn push_unique(out: &mut Vec<String>, item: String) {
     }
 }
 
+/// Spec 1955: a `waybill:` key a catalog row lists.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogKey {
+    /// The key; for a prefix row, the text before the `*`.
+    pub key: String,
+    /// The row covers every key starting with `key` (C23's
+    /// `waybill:trace-integrity-*`).
+    pub prefix: bool,
+    /// The row's id.
+    pub row: String,
+    /// The row's scope.
+    pub scope: Option<Scope>,
+}
+
+impl CatalogKey {
+    /// Whether this entry covers `key`.
+    pub fn covers(&self, key: &str) -> bool {
+        if self.prefix {
+            key.len() > self.key.len() && key.starts_with(&self.key)
+        } else {
+            key == self.key
+        }
+    }
+}
+
+/// Spec 1955: every `waybill:` key the catalog lists. A row's keys are the
+/// backticked `waybill:` tokens in its label, the second cell; a trailing `*`
+/// makes the token a prefix. The CycloneDX cell does not name the key on every
+/// row, so [`extract_cdx_property_names_from_catalog_row`] is not the key list.
+pub fn catalog_keys(raw: &str) -> Vec<CatalogKey> {
+    let token = regex::Regex::new(r"`(waybill:[a-z0-9-]+)(\*?)").expect("compile catalog-key regex");
+    parse_mapping_doc_str(raw)
+        .iter()
+        .flat_map(|row| {
+            token
+                .captures_iter(&row.label)
+                .map(|c| CatalogKey {
+                    key: c[1].to_string(),
+                    prefix: !c[2].is_empty(),
+                    row: row.id.clone(),
+                    scope: row.scope,
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 /// Spec 1954: the values a catalog row's `**Values:**` clause lists, in
 /// order, or `None` when the row has no such clause. The clause is the
 /// backticked values after `**Values:**`, up to the clause's full stop; it may
@@ -578,6 +625,64 @@ mod tests {
             }
         }
         assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    /// Spec 1955 (FR-003): the component key list's catalogued keys are the
+    /// catalog's component-scope keys, in both directions, and no internal
+    /// key has a row.
+    #[test]
+    fn s1955_the_component_keys_equal_the_catalog() {
+        use std::collections::BTreeSet;
+        use waybill_common::types::annotation_keys::{KeyKind, COMPONENT_KEYS};
+        let raw = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/reference/sbom-format-mapping.md"),
+        )
+        .unwrap();
+        let catalog = catalog_keys(&raw);
+        let rows: BTreeSet<&str> = catalog
+            .iter()
+            .filter(|c| c.scope == Some(Scope::Component))
+            .map(|c| {
+                assert!(!c.prefix, "{}: a component row lists a key prefix", c.row);
+                c.key.as_str()
+            })
+            .collect();
+        let listed: BTreeSet<&str> =
+            COMPONENT_KEYS.iter().filter(|(_, k)| *k == KeyKind::Component).map(|(key, _)| *key).collect();
+        let mut problems = Vec::new();
+        for k in listed.difference(&rows) {
+            problems.push(format!("{k} is a component key in annotation_keys.rs with no component-scope catalog row"));
+        }
+        for k in rows.difference(&listed) {
+            problems.push(format!("{k} has a component-scope catalog row and is not a component key in annotation_keys.rs"));
+        }
+        for (key, _) in COMPONENT_KEYS.iter().filter(|(_, k)| *k == KeyKind::Internal) {
+            if let Some(c) = catalog.iter().find(|c| c.covers(key)) {
+                problems.push(format!("{key} is internal and has catalog row {}", c.row));
+            }
+        }
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    /// The catalog's keys come from the label: a prefix row, a label with a
+    /// value after the key, and a CycloneDX cell that names no property.
+    #[test]
+    fn s1955_catalog_keys_reads_labels() {
+        let raw = "| C1 | `waybill:a-key` | per-component `properties[]` | x | x | x | component |\n\
+                   | C2 | `waybill:b-key = \"declared\"` | `/x` | x | x | x | component |\n\
+                   | C3 | `waybill:trace-*` (four keys) | metadata property | x | x | x | document |\n";
+        let keys: Vec<(String, bool, Option<Scope>)> =
+            catalog_keys(raw).into_iter().map(|c| (c.key, c.prefix, c.scope)).collect();
+        assert_eq!(
+            keys,
+            vec![
+                ("waybill:a-key".to_string(), false, Some(Scope::Component)),
+                ("waybill:b-key".to_string(), false, Some(Scope::Component)),
+                ("waybill:trace-".to_string(), true, Some(Scope::Document)),
+            ]
+        );
+        let prefix = &catalog_keys(raw)[2];
+        assert!(prefix.covers("waybill:trace-events") && !prefix.covers("waybill:trace-") && !prefix.covers("waybill:other"));
     }
 
     /// The clause parser: values in order, stopping at the full stop.

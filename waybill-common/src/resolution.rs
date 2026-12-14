@@ -1344,4 +1344,52 @@ mod s1954_boundary_tests {
         let v = with("extra_annotations", serde_json::json!({"acme_corp_owner": "Bill"}));
         assert_eq!(round_trip(&v)["extra_annotations"], serde_json::json!({"acme_corp_owner": "Bill"}));
     }
+
+    /// Spec 1955: a `waybill:` key the catalog does not list is refused,
+    /// whatever its value, and the error names it.
+    #[test]
+    fn s1955_an_unknown_waybill_key_is_refused() {
+        let v = with("extra_annotations", serde_json::json!({"waybill:waybill-fixture-unknown": "x"}));
+        let err = serde_json::from_value::<ResolvedComponent>(v).unwrap_err().to_string();
+        assert!(err.contains("unknown annotation key `waybill:waybill-fixture-unknown`"), "{err}");
+    }
+
+    /// Spec 1955 clarification 2: an internal key is refused too, as internal.
+    #[test]
+    fn s1955_an_internal_key_is_refused_as_internal() {
+        let v = with("extra_annotations", serde_json::json!({"waybill:is-workspace-root": true}));
+        let err = serde_json::from_value::<ResolvedComponent>(v).unwrap_err().to_string();
+        assert!(err.contains("internal annotation key `waybill:is-workspace-root`"), "{err}");
+    }
+
+    /// Every catalogued component key is accepted, with any value but the
+    /// source mechanism's, which takes a C55 value.
+    #[test]
+    fn s1955_every_catalogued_key_is_accepted() {
+        use crate::types::annotation_keys::{KeyKind, COMPONENT_KEYS};
+        let map: serde_json::Map<String, serde_json::Value> = COMPONENT_KEYS
+            .iter()
+            .filter(|(_, kind)| *kind == KeyKind::Component)
+            .map(|(key, _)| {
+                let value = if *key == "waybill:source-mechanism" { "pkg-config" } else { "waybill-fixture-value" };
+                (key.to_string(), serde_json::json!(value))
+            })
+            .collect();
+        assert!(map.len() > 200, "{} catalogued keys", map.len());
+        let v = with("extra_annotations", serde_json::Value::Object(map.clone()));
+        assert_eq!(round_trip(&v)["extra_annotations"], serde_json::Value::Object(map));
+    }
+
+    /// FR-011 holds beside catalogued keys: a key outside the namespace passes.
+    #[test]
+    fn s1955_a_custom_key_passes_beside_waybill_keys() {
+        let v = with(
+            "extra_annotations",
+            serde_json::json!({"acme_corp_owner": "Bill", "waybill:source-files": ["Cargo.lock"]}),
+        );
+        assert_eq!(
+            round_trip(&v)["extra_annotations"],
+            serde_json::json!({"acme_corp_owner": "Bill", "waybill:source-files": ["Cargo.lock"]})
+        );
+    }
 }

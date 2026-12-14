@@ -1,0 +1,93 @@
+key	class	writer	emitted_by_committed_document	scope	note
+waybill:source-tier	catalogued	cli:generate/cyclonedx/services.rs:75	y	component	already covered by C65 (label `waybill:source-tier = "declared"`)
+waybill:trace-integrity-events-dropped	catalogued	cli:generate/cyclonedx/metadata.rs:702	y	document	already covered by C23 (label `waybill:trace-integrity-*`)
+waybill:trace-integrity-kprobe-attach-failures	catalogued	cli:generate/cyclonedx/metadata.rs:714	y	document	already covered by C23 (label `waybill:trace-integrity-*`)
+waybill:trace-integrity-ring-buffer-overflows	catalogued	cli:generate/cyclonedx/metadata.rs:698	y	document	already covered by C23 (label `waybill:trace-integrity-*`)
+waybill:trace-integrity-uprobe-attach-failures	catalogued	cli:generate/cyclonedx/metadata.rs:710	y	document	already covered by C23 (label `waybill:trace-integrity-*`)
+waybill:arch-source	component	cli:scan_fs/package_db/ipk_file.rs:1038	y	component	needs a row
+waybill:assembly-cultures	component	cli:scan_fs/package_db/nuget/pe_clr.rs:1216	n	component	needs a row; no committed document exercises it
+waybill:assembly-version-file	component	cli:scan_fs/package_db/nuget/pe_clr.rs:1204	n	component	needs a row; no committed document exercises it
+waybill:assembly-version-informational	component	cli:scan_fs/package_db/nuget/pe_clr.rs:1187	n	component	needs a row; no committed document exercises it
+waybill:assembly-version-runtime	component	cli:scan_fs/package_db/nuget/pe_clr.rs:1180	n	component	needs a row; no committed document exercises it
+waybill:cabal-build-tool-executable	component	cli:scan_fs/package_db/haskell.rs:3213	y	component	needs a row
+waybill:cargo-auditable-kind	component	cli:scan_fs/binary/entry.rs:397	y	component	needs a row
+waybill:cargo-auditable-source	component	cli:scan_fs/binary/entry.rs:409	y	component	needs a row
+waybill:cargo-vcs-source-url	component	cli:scan_fs/binary/entry.rs:440	n	component	needs a row; no committed document exercises it
+waybill:composer-type	component	cli:scan_fs/package_db/composer.rs:1090	n	component	needs a row; no committed document exercises it
+waybill:copyright	component	cli:supplement/conflict.rs:266	n	component	needs a row; no committed document exercises it
+waybill:declared-as	component	cli:resolve/reconciler.rs:221	n	component	needs a row; no committed document exercises it
+waybill:declared-hashes	component	cli:supplement/conflict.rs:348	n	component	needs a row; no committed document exercises it
+waybill:declared-version	component	cli:supplement/conflict.rs:405	n	component	needs a row; no committed document exercises it
+waybill:description	component	cli:generate/spdx/packages.rs:428	n	component	needs a row; no committed document exercises it
+waybill:dotnet-runtime-target	component	cli:scan_fs/package_db/nuget/deps_json.rs:212	n	component	needs a row; no committed document exercises it
+waybill:elixir-extraction-mode	component	cli:scan_fs/package_db/elixir.rs:1344	n	component	needs a row; no committed document exercises it
+waybill:erlang-app-dep-kind	component	cli:scan_fs/package_db/erlang.rs:1677	y	component	needs a row
+waybill:fingerprint-symbols-matched	component	cli:scan_fs/binary/entry.rs:116	n	component	needs a row; no committed document exercises it
+waybill:ghc-stdlib	component	cli:scan_fs/package_db/haskell.rs:3338	y	component	needs a row
+waybill:gradle-configurations	component	cli:scan_fs/package_db/gradle/lockfile.rs:148	y	component	needs a row
+waybill:helm-lock-authoritative	component	cli:scan_fs/package_db/helm.rs:1032	y	component	needs a row
+waybill:image-name	component	cli:scan_fs/package_db/yocto/manifest.rs:158	y	component	needs a row
+waybill:image-presence	component	cli:scan_fs/package_db/nuget/deps_json.rs:223	n	component	needs a row; no committed document exercises it
+waybill:image-ref-raw	component	cli:scan_fs/package_db/helm.rs:1084	y	component	needs a row
+waybill:image-ref-unresolved	component	cli:scan_fs/package_db/helm.rs:1080	y	component	needs a row
+waybill:in-umbrella	component	cli:scan_fs/package_db/elixir.rs:1051	n	component	needs a row; no committed document exercises it
+waybill:ipk-file-list	component	cli:scan_fs/package_db/ipk_file.rs:1070	y	component	needs a row
+waybill:layer-name	component	cli:scan_fs/package_db/yocto/recipe.rs:577	y	component	needs a row
+waybill:license-source	component	cli:scan_fs/binary/entry.rs:426	y	component	needs a row
+waybill:license-text-sha256	component	cli:scan_fs/package_db/nuget/pe_clr.rs:1246	n	component	needs a row; no committed document exercises it
+waybill:lockfile-orphan	component	cli:scan_fs/package_db/composer.rs:760	n	component	needs a row; no committed document exercises it
+waybill:opkg-status-fallback	component	cli:scan_fs/package_db/opkg.rs:134	n	component	needs a row; no committed document exercises it
+waybill:otp-stdlib	component	cli:scan_fs/package_db/erlang.rs:1737	y	component	needs a row
+waybill:path	component	cli:scan_fs/package_db/cocoapods.rs:1111	n	component	needs a row; no committed document exercises it
+waybill:pypi-source-url	component	cli:scan_fs/package_db/pip/uv_lock.rs:765	y	component	needs a row
+waybill:requires-python	component	cli:scan_fs/package_db/pants/lockfile.rs:616	y	component	needs a row
+waybill:resolve-classification-source	component	cli:scan_fs/package_db/pants/lockfile.rs:453	y	component	needs a row
+waybill:scala-version-source	component	cli:generate/cyclonedx/metadata.rs:1589	n	component	needs a row; no committed document exercises it
+waybill:scanner-discovered-copyright	component	cli:supplement/conflict.rs:260	n	component	needs a row; no committed document exercises it
+waybill:scanner-discovered-description	component	cli:supplement/conflict.rs:300	n	component	needs a row; no committed document exercises it
+waybill:scanner-discovered-licenses	component	cli:supplement/conflict.rs:192	n	component	needs a row; no committed document exercises it
+waybill:scanner-discovered-name	component	cli:supplement/conflict.rs:278	n	component	needs a row; no committed document exercises it
+waybill:scanner-discovered-supplier	component	cli:supplement/conflict.rs:233	n	component	needs a row; no committed document exercises it
+waybill:sdk-name	component	cli:scan_fs/package_db/dart.rs:822	n	component	needs a row; no committed document exercises it
+waybill:service-endpoints	component	cli:generate/spdx/packages.rs:419	y	component	needs a row
+waybill:source-file	component	cli:scan_fs/package_db/pants_go/mod.rs:283	y	component	needs a row
+waybill:source-files-nested-url	component	cli:scan_fs/package_db/maven.rs:2522	n	component	needs a row; no committed document exercises it
+waybill:source-manifests	component	cli:resolve/reconciler.rs:213	n	component	needs a row; no committed document exercises it
+waybill:source-revision	component	cli:scan_fs/package_db/swift/lockfile.rs:214	n	component	needs a row; no committed document exercises it
+waybill:stackage-resolver	component	cli:scan_fs/package_db/haskell.rs:2882	y	component	needs a row
+waybill:subspec	component	cli:scan_fs/package_db/cocoapods.rs:1061	n	component	needs a row; no committed document exercises it
+waybill:supplement-licenses	component	cli:supplement/conflict.rs:196	n	component	needs a row; no committed document exercises it
+waybill:synthesized-from	component	cli:scan_fs/package_db/npm/mod.rs:817	n	component	needs a row; no committed document exercises it
+waybill:umbrella-root	component	cli:generate/cyclonedx/metadata.rs:1570	n	component	needs a row; no committed document exercises it
+waybill:vcs-declared-ref	component	cli:scan_fs/package_db/cocoapods.rs:1096	y	component	needs a row
+waybill:vcs-ref	component	cli:scan_fs/package_db/cocoapods.rs:1077	y	component	needs a row
+waybill:version-constraint	component	cli:scan_fs/package_db/pip/mod.rs:1401	y	component	needs a row
+waybill:version-status	component	cli:scan_fs/package_db/opkg.rs:262	n	component	needs a row; no committed document exercises it
+waybill:yocto-layer-version-missing	component	cli:scan_fs/package_db/yocto/recipe.rs:285	y	component	needs a row
+waybill:requirement-range	dead-read	cli:resolve/reconciler.rs:226	n	component	no production writer; the reconciler reads and strips it (pre-m199 singular)
+waybill:source-manifest	dead-read	cli:resolve/reconciler.rs:229	n	component	no production writer; the reconciler reads and strips it (pre-m199 singular)
+waybill:cargo-unpublished	internal	cli:scan_fs/package_db/cargo.rs:1032	n	component	on is_internal_emission_key
+waybill:compiled-source-dirs	internal	cli:scan_fs/binary/file_names.rs:19	n	component	on is_internal_emission_key
+waybill:depends-pending	internal	cli:scan_fs/package_db/yocto/recipe.rs:371	n	component	removed before emission by the pass that reads it
+waybill:deployable-artifact	internal	cli:generate/bsi.rs:19	n	component	on is_internal_emission_key
+waybill:is-cargo-workspace-toplevel	internal	cli:generate/root_selector.rs:882	n	component	on is_internal_emission_key
+waybill:is-workspace-root	internal	cli:generate/graph_completeness/test_support.rs:78	n	component	on is_internal_emission_key
+waybill:licence-sources	internal	cli:scan_fs/package_db/licence_files/mod.rs:30	n	component	on is_internal_emission_key
+waybill:manifest-dir	internal	cli:generate/root_selector.rs:729	n	component	on is_internal_emission_key
+waybill:names-files	internal	cli:scan_fs/binary/file_names.rs:16	n	component	on is_internal_emission_key
+waybill:nested-licenses	internal	cli:scan_fs/package_db/maven.rs:2536	n	component	removed before emission by the pass that reads it
+waybill:nix-backport-identity	internal	cli:scan_fs/package_db/nix/closure/emit.rs:78	n	component	on is_internal_emission_key
+waybill:nix-curated-cpe	internal	cli:scan_fs/package_db/nix/closure/identifiers.rs:40	n	component	on is_internal_emission_key
+waybill:nix-evaluated-package	internal	cli:generate/root_selector.rs:47	n	component	on is_internal_emission_key
+waybill:nix-root-input	internal	cli:scan_fs/package_db/nix/mod.rs:42	n	component	on is_internal_emission_key
+waybill:operator-cpe	internal	cli:generate/cpe_source.rs:22	n	component	on is_internal_emission_key
+waybill:pypi-artifact-url	internal	cli:scan_fs/package_db/pip/uv_lock.rs:164	n	component	on is_internal_emission_key
+waybill:root-uncontained-losses	internal	cli:generate/root_selector.rs:723	n	component	on is_internal_emission_key
+waybill:test-runner-evidence	internal	cli:scan_fs/binary/test_runner.rs:85	n	component	on is_internal_emission_key
+waybill:therock-release-root	internal	cli:scan_fs/package_db/therock/mod.rs:41	n	component	on is_internal_emission_key
+waybill:therock-source-vcs	internal	cli:scan_fs/package_db/therock/join.rs:33	n	component	on is_internal_emission_key
+waybill:vendoring-project	internal	cli:scan_fs/package_db/installed_lib/vendored.rs:37	n	component	on is_internal_emission_key
+waybill:enrichment-patch[N]	outside-component	cli:sbom/mutator.rs:98	n	cdx-only	dynamic; `sbom enrich` writes it into top-level properties
+waybill:vex-binding-status	outside-component	cli:sbom/mutator.rs:324	n	cdx-only	CycloneDX vulnerability or top-level property, not the component map
+waybill:vex-propagation-refusals	outside-component	cli:sbom/mutator.rs:420	n	cdx-only	CycloneDX vulnerability or top-level property, not the component map
+waybill:vex-subcomponent	outside-component	cli:generate/cyclonedx/vex.rs:177	n	cdx-only	CycloneDX vulnerability or top-level property, not the component map

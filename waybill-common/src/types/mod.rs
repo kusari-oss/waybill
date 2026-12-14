@@ -1,3 +1,5 @@
+/// Spec 1955: every `waybill:` key a component's annotation map may hold.
+pub mod annotation_keys;
 pub mod bomref;
 pub mod cpe;
 pub mod hash;

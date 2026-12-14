@@ -424,7 +424,7 @@ mod tests {
     fn make(purl: &str, name: &str, version: &str, tier: &str, range: Option<&str>) -> ResolvedComponent {
         use waybill_common::resolution::{LifecycleScope, ResolutionEvidence, ResolutionTechnique};
         let mut extra = BTreeMap::new();
-        extra.insert("waybill:source-manifest".to_string(), serde_json::json!("package.json"));
+        extra.insert("waybill:source-manifests".to_string(), serde_json::json!(["package.json"]));
         ResolvedComponent {
             purl: waybill_common::types::purl::Purl::new(purl).unwrap(),
             name: name.to_string(),

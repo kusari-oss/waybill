@@ -1,0 +1,74 @@
+subset: kind(bin) | kind(lib) | binary(/^(mapping_doc_bidirectional|cdx_regression|spdx_regression|spdx3_regression)$/)
+(r1) an unknown waybill: key is accepted: killed; Summary [  11.631s] 6976 tests run: 6975 passed, 1 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1955_an_unknown_waybill_key_is_refused
+(r2) an internal key is accepted: killed; Summary [  11.879s] 6976 tests run: 6975 passed, 1 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1955_an_internal_key_is_refused_as_internal
+(r3) an internal key is refused as unknown: killed; Summary [  12.233s] 6976 tests run: 6975 passed, 1 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1955_an_internal_key_is_refused_as_internal
+(r4) keys outside the namespace are checked too: killed; Summary [  11.352s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill-common resolution::s1954_boundary_tests::s1954_a_custom_annotation_key_is_kept
+      waybill-common resolution::s1954_boundary_tests::s1955_a_custom_key_passes_beside_waybill_keys
+(l1) a component key on the list alone: killed; Summary [  12.051s] 6976 tests run: 6975 passed, 1 failed, 8 skipped
+      waybill parity::catalog::tests::s1955_the_component_keys_equal_the_catalog
+(l2) a component key in the catalog alone: killed; Summary [  11.335s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill parity::catalog::tests::s1955_the_component_keys_equal_the_catalog
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_waybill_literal_is_listed_or_catalogued
+(l3) a row's scope changed alone (C263 to document): killed; Summary [  11.469s] 6976 tests run: 6973 passed, 3 failed, 8 skipped
+      waybill parity::catalog::tests::s1955_the_component_keys_equal_the_catalog
+      waybill parity::extractors::tests::s1723_the_catalog_scope_equals_the_extractors
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+(k1) catalog_keys never reads a prefix: killed; Summary [  11.832s] 6976 tests run: 6971 passed, 5 failed, 8 skipped
+      waybill parity::catalog::tests::s1955_catalog_keys_reads_labels
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_waybill_literal_is_listed_or_catalogued
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_refuses_what_does_not_belong
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_source_scan_finds_an_unlisted_literal
+(f1) an internal key listed as a component key: killed; Summary [  11.627s] 6976 tests run: 6954 passed, 22 failed, 8 skipped
+      waybill parity::catalog::tests::s1955_the_component_keys_equal_the_catalog
+      waybill-common resolution::s1954_boundary_tests::s1955_an_internal_key_is_refused_as_internal
+      waybill-common types::annotation_keys::tests::s1955_key_kind_finds_each_kind
+      waybill::bin/waybill generate::root_selector::tests::is_internal_emission_key_filters_workspace_toplevel_annotation_m201
+      waybill::bin/waybill generate::root_selector::tests::s1955_the_internal_filter_reads_the_list
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_refuses_what_does_not_belong
+      waybill::cdx_regression cdx_regression_cargo
+      waybill::cdx_regression cdx_regression_cmake
+      waybill::cdx_regression cdx_regression_golang
+      waybill::cdx_regression cdx_regression_maven
+      waybill::cdx_regression cdx_regression_npm
+      waybill::spdx3_regression cargo_byte_identity
+      waybill::spdx3_regression cmake_byte_identity
+      waybill::spdx3_regression golang_byte_identity
+(s1) an unlisted literal in production code: killed; Summary [  12.267s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_waybill_literal_is_listed_or_catalogued
+(s2) the scan reads comments: killed; Summary [  10.987s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_source_scan_finds_an_unlisted_literal
+(s3) the scan reads test modules: killed; Summary [  10.742s] 6976 tests run: 6973 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_waybill_literal_is_listed_or_catalogued
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_source_scan_finds_an_unlisted_literal
+(o1) an outside key nothing writes: killed; Summary [  10.798s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_each_outside_key_is_written_and_documented
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+(d1) scope is not compared: killed; Summary [  10.826s] 6976 tests run: 6973 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_reads_spdx_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_refuses_what_does_not_belong
+(d2) an emitted internal key is not refused as internal: killed; Summary [  10.824s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_refuses_what_does_not_belong
+(d3) an outside key is accepted anywhere: killed; Summary [  10.798s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_reads_spdx_scope
+(d4) SPDX 3 annotations are all component-scope: killed; Summary [  10.729s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_reads_spdx_scope
+(d5) CycloneDX metadata properties are component-scope: killed; Summary [  10.929s] 6976 tests run: 6974 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_the_document_check_refuses_what_does_not_belong
+(d6) envelopes are not limited to the waybill: namespace: killed; Summary [  12.010s] 6976 tests run: 6975 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::annotation_key_audit::s1955_every_emitted_key_is_catalogued_at_its_scope
+restored tree: Summary [  10.822s] 6976 tests run: 6975 passed, 1 failed, 8 skipped (failed 1)
+19 of 19 mutations killed
