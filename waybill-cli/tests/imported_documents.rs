@@ -1,0 +1,328 @@
+//! Spec 1958 (#1836): `sbom scan --import-catalogers <FILE>`.
+//!
+//! Every tree and document is written here with `waybill-fixture-*` names.
+//! Scans run offline; test roots are canonicalized (#1977). Plugins are
+//! trusted: these tests check that an import joins the scan like a
+//! built-in reader, and that a mistake in a document is refused.
+#![cfg(unix)]
+#![allow(clippy::unwrap_used)]
+
+mod common;
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use common::archives::{file, gzip, tar};
+use common::installed_lib::{component, components, depends_on, prop, row_all_formats, scan_with, source_files, Docs};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+const ID: &str = "waybill-fixture-deps";
+const MANIFEST: &str = "deps/waybill-fixture.deps";
+
+// ---------------------------------------------------------------------
+// Documents and trees
+// ---------------------------------------------------------------------
+
+/// An entry for `pkg:generic/<name>@1.0.0`, recorded in the contrived
+/// manifest, with `extra` fields merged in.
+fn entry(name: &str, extra: Value) -> Value {
+    let mut e = json!({
+        "purl": format!("pkg:generic/{name}@1.0.0"), "name": name, "version": "1.0.0",
+        "source_path": MANIFEST, "sbom_tier": "source",
+    });
+    for (k, v) in extra.as_object().unwrap() {
+        e[k] = v.clone();
+    }
+    e
+}
+
+fn depends(names: &[&str]) -> Value {
+    json!({"depends": names, "depends_ecosystem": "generic"})
+}
+
+fn document(id: &str, entries: Vec<Value>) -> Value {
+    json!({"schema": "waybill-cataloger-document/v1", "waybill_version": "0.0.0", "cataloger": id, "status": "ran", "entries": entries})
+}
+
+fn put(root: &Path, rel: &str, bytes: &[u8]) {
+    let p = root.join(rel);
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, bytes).unwrap();
+}
+
+/// A canonicalized root holding the tree `build` writes, and a directory
+/// beside it for documents.
+fn tree(build: impl Fn(&Path)) -> (tempfile::TempDir, PathBuf, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let base = std::fs::canonicalize(dir.path()).unwrap();
+    let root = base.join("waybill-fixture-root");
+    let docs = base.join("docs");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::create_dir_all(&docs).unwrap();
+    build(&root);
+    (dir, root, docs)
+}
+
+fn write_doc(dir: &Path, name: &str, doc: &Value) -> PathBuf {
+    let p = dir.join(name);
+    std::fs::write(&p, serde_json::to_vec_pretty(doc).unwrap()).unwrap();
+    p
+}
+
+const CARGO_TOML: &str = "[package]\nname = \"waybill-fixture-rs\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n\
+[dependencies]\nwaybill-fixture-crate = \"0.3\"\n";
+
+const CARGO_LOCK: &str = "version = 3\n\n[[package]]\nname = \"waybill-fixture-crate\"\nversion = \"0.3.1\"\n\
+source = \"registry+https://github.com/rust-lang/crates.io-index\"\n\
+checksum = \"0000000000000000000000000000000000000000000000000000000000000000\"\n\n\
+[[package]]\nname = \"waybill-fixture-rs\"\nversion = \"0.1.0\"\ndependencies = [\n \"waybill-fixture-crate\",\n]\n";
+
+fn manifest(root: &Path) {
+    put(root, MANIFEST, b"project waybill-fixture-app 1.0.0\n");
+}
+
+fn crate_and_manifest(root: &Path) {
+    put(root, "rs/Cargo.toml", CARGO_TOML.as_bytes());
+    put(root, "rs/Cargo.lock", CARGO_LOCK.as_bytes());
+    put(root, "rs/src/main.rs", b"fn main() {}\n");
+    manifest(root);
+}
+
+/// The project, depending on two packages, one with a bare key and a key
+/// under the plugin's namespace.
+fn project_entries() -> Vec<Value> {
+    vec![
+        entry("waybill-fixture-app", json!({"role": "main-module", "depends": ["waybill-fixture-one", "waybill-fixture-two"], "depends_ecosystem": "generic"})),
+        entry("waybill-fixture-one", json!({"annotations": {"owner": "Ann", "waybill-fixture-deps:team": "core"}})),
+        entry("waybill-fixture-two", json!({})),
+    ]
+}
+
+fn run(how: &str, target: &Path, extra: &[&str]) -> Output {
+    let home = tempfile::tempdir().unwrap();
+    let out = tempfile::tempdir().unwrap();
+    Command::new(common::bin())
+        .env("HOME", home.path())
+        .env("NO_COLOR", "1")
+        .args(["--offline", "sbom", "scan", how])
+        .arg(target)
+        .args(["--no-deep-hash", "--format", "cyclonedx-json", "--output"])
+        .arg(out.path().join("o.cdx.json"))
+        .args(extra)
+        .output()
+        .unwrap()
+}
+
+fn import(doc: &Path) -> [String; 2] {
+    ["--import-catalogers".to_string(), doc.to_string_lossy().into_owned()]
+}
+
+fn scan_importing(root: &Path, docs: &[&Path], extra: &[&str]) -> Docs {
+    let mut args: Vec<String> = docs.iter().flat_map(|d| import(d)).collect();
+    args.extend(extra.iter().map(|s| s.to_string()));
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    scan_with("--path", root, &refs)
+}
+
+fn purls(docs: &Docs) -> std::collections::BTreeSet<String> {
+    row_all_formats(docs, "A1")
+}
+
+/// A row's values in all three formats (which must agree), JSON strings
+/// decoded.
+fn values(docs: &Docs, row: &str) -> std::collections::BTreeSet<String> {
+    row_all_formats(docs, row)
+        .into_iter()
+        .map(|v| serde_json::from_str::<String>(&v).unwrap_or(v))
+        .collect()
+}
+
+// ---------------------------------------------------------------------
+// US1: add components waybill cannot read itself
+// ---------------------------------------------------------------------
+
+#[test]
+fn s1958_us1_imported_entries_join_the_scan() {
+    let (_d, root, dir) = tree(crate_and_manifest);
+    let mut entries = project_entries();
+    // The cargo lockfile's dependency, imported too: one component.
+    entries.push(json!({"purl": "pkg:cargo/waybill-fixture-crate@0.3.1", "name": "waybill-fixture-crate", "version": "0.3.1", "source_path": MANIFEST}));
+    let doc = write_doc(&dir, "deps.json", &document(ID, entries));
+    let docs = scan_importing(&root, &[&doc], &[]);
+
+    let all = purls(&docs);
+    for p in ["pkg:generic/waybill-fixture-app@1.0.0", "pkg:generic/waybill-fixture-one@1.0.0", "pkg:generic/waybill-fixture-two@1.0.0", "pkg:cargo/waybill-fixture-crate@0.3.1"] {
+        assert!(all.contains(p), "{p} missing: {all:?}");
+    }
+    let merged = components(&docs.cdx).into_iter().filter(|c| c["purl"] == "pkg:cargo/waybill-fixture-crate@0.3.1").count();
+    assert_eq!(merged, 1, "the imported and the built-in finding were not merged");
+
+    let one = component(&docs.cdx, "pkg:generic/waybill-fixture-one@1.0.0").unwrap();
+    assert_eq!(prop(one, "waybill-fixture-deps:owner"), Some("Ann"), "a bare key goes under the id");
+    assert_eq!(prop(one, "waybill-fixture-deps:team"), Some("core"));
+    assert_eq!(prop(one, "owner"), None);
+    for (format, text) in [("SPDX 2.3", docs.spdx23.to_string()), ("SPDX 3", docs.spdx3.to_string())] {
+        assert!(text.contains("waybill-fixture-deps:owner") && text.contains("waybill-fixture-deps:team"), "{format}");
+    }
+    let mut app_deps = depends_on(&docs.cdx, "pkg:generic/waybill-fixture-app@1.0.0");
+    app_deps.sort();
+    assert_eq!(app_deps, ["pkg:generic/waybill-fixture-one@1.0.0", "pkg:generic/waybill-fixture-two@1.0.0"]);
+
+    let digest = data_encoding::HEXLOWER.encode(&Sha256::digest(std::fs::read(&doc).unwrap()));
+    let line = docs.stderr.lines().find(|l| l.contains("importing cataloger document")).unwrap_or_else(|| panic!("no WARN line: {}", docs.stderr));
+    for part in [doc.to_string_lossy().as_ref(), "as cataloger waybill-fixture-deps", &format!("(sha256 {digest})"), "not produced by waybill"] {
+        assert!(line.contains(part), "{part:?} not in {line}");
+    }
+}
+
+/// FR-009a: the imported main module is chosen by the same rules as a
+/// built-in one. Beside the cargo crate it gets what a cargo crate beside
+/// an npm package gets (research R6, corrected).
+#[test]
+fn s1958_us1_an_imported_main_module_follows_the_root_rules() {
+    let (_a, alone, dir) = tree(manifest);
+    let doc = write_doc(&dir, "deps.json", &document(ID, project_entries()));
+    let docs = scan_importing(&alone, &[&doc], &[]);
+    assert_eq!(docs.cdx["metadata"]["component"]["purl"], "pkg:generic/waybill-fixture-app@1.0.0");
+    assert_eq!(values(&docs, "C104"), ["complete".to_string()].into(), "its packages hang from it");
+
+    let (_b, beside, dir) = tree(crate_and_manifest);
+    let doc = write_doc(&dir, "deps.json", &document(ID, project_entries()));
+    let imported = scan_importing(&beside, &[&doc], &[]);
+    let (_c, builtin, _) = tree(|root| {
+        crate_and_manifest(root);
+        put(root, "web/package.json", br#"{"name":"waybill-fixture-web","version":"1.0.0"}"#);
+        put(
+            root,
+            "web/package-lock.json",
+            br#"{"name":"waybill-fixture-web","version":"1.0.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"waybill-fixture-web","version":"1.0.0"}}}"#,
+        );
+    });
+    let pair = scan_with("--path", &builtin, &[]);
+    assert_eq!(values(&imported, "C69"), values(&pair, "C69"));
+}
+
+/// FR-011: the scope pass and graph completeness apply to imported entries.
+/// `x` declares no scope; reached only through a development entry, the
+/// pass gives it development scope. Control: a runtime entry also reaches
+/// it, and it stays runtime.
+#[test]
+fn s1958_us1_the_scope_pass_and_graph_completeness_apply() {
+    let build = |control: bool| {
+        let mut app = vec!["waybill-fixture-dev"];
+        let mut entries = vec![
+            entry("waybill-fixture-dev", json!({"lifecycle_scope": "development", "depends": ["waybill-fixture-x"], "depends_ecosystem": "generic"})),
+            entry("waybill-fixture-x", json!({})),
+            entry("waybill-fixture-lone", json!({})),
+        ];
+        if control {
+            app.extend(["waybill-fixture-run", "waybill-fixture-lone"]);
+            entries.push(entry("waybill-fixture-run", depends(&["waybill-fixture-x"])));
+        }
+        entries.push(entry("waybill-fixture-app", json!({"role": "main-module", "depends": app, "depends_ecosystem": "generic"})));
+        entries
+    };
+    let (_a, root, dir) = tree(manifest);
+    let doc = write_doc(&dir, "deps.json", &document(ID, build(false)));
+    let docs = scan_importing(&root, &[&doc], &[]);
+    let x = component(&docs.cdx, "pkg:generic/waybill-fixture-x@1.0.0").unwrap();
+    assert_eq!(x["scope"], "excluded");
+    assert_eq!(prop(x, "waybill:lifecycle-scope-derivation"), Some("transitive"));
+    assert!(values(&docs, "C62").contains("transitive"));
+    assert_eq!(values(&docs, "C104"), ["partial".to_string()].into(), "lone is unreachable");
+
+    let doc = write_doc(&dir, "control.json", &document(ID, build(true)));
+    let control = scan_importing(&root, &[&doc], &[]);
+    let x = component(&control.cdx, "pkg:generic/waybill-fixture-x@1.0.0").unwrap();
+    assert!(x.get("scope").is_none_or(|s| s != "excluded"), "{x}");
+    assert!(!values(&control, "C62").contains("transitive"));
+    assert_eq!(values(&control, "C104"), ["complete".to_string()].into());
+}
+
+#[test]
+fn s1958_us1_an_import_is_refused_with_no_package_db() {
+    let (_a, root, dir) = tree(manifest);
+    let doc = write_doc(&dir, "deps.json", &document(ID, project_entries()));
+    let o = run("--path", &root, &["--no-package-db", "--import-catalogers", doc.to_str().unwrap()]);
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(1), "{err}");
+    assert!(err.contains("--import-catalogers cannot be used with --no-package-db"), "{err}");
+}
+
+#[test]
+fn s1958_us1_split_gives_the_imported_project_its_document() {
+    let (_a, root, dir) = tree(crate_and_manifest);
+    let doc = write_doc(&dir, "deps.json", &document(ID, project_entries()));
+    let out = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let o = Command::new(common::bin())
+        .env("HOME", home.path())
+        .args(["--offline", "sbom", "scan", "--path"])
+        .arg(&root)
+        .args(["--no-deep-hash", "--split", "--format", "cyclonedx-json", "--output-dir"])
+        .arg(out.path())
+        .arg("--import-catalogers")
+        .arg(&doc)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let roots: Vec<String> = std::fs::read_dir(out.path())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json") && p.file_name().is_some_and(|n| n != "split-manifest.json"))
+        .map(|p| {
+            let v: Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
+            v["metadata"]["component"]["purl"].as_str().unwrap_or_default().to_string()
+        })
+        .collect();
+    assert!(roots.iter().any(|r| r == "pkg:generic/waybill-fixture-app@1.0.0"), "{roots:?}");
+}
+
+/// Paths resolve under the image's root filesystem.
+#[test]
+fn s1958_us1_an_image_scan() {
+    let (_img, image) = common::synthetic_image::build_synthetic_image(&[common::synthetic_image::ImageFile {
+        path: MANIFEST,
+        content: b"project waybill-fixture-app 1.0.0\n".to_vec(),
+    }]);
+    let dir = tempfile::tempdir().unwrap();
+    let doc = write_doc(dir.path(), "deps.json", &document(ID, project_entries()));
+    let docs = scan_with("--image", &image, &import(&doc).iter().map(String::as_str).collect::<Vec<_>>());
+    let one = component(&docs.cdx, "pkg:generic/waybill-fixture-one@1.0.0").unwrap();
+    assert_eq!(source_files(one), [MANIFEST]);
+}
+
+/// FR-013: an opened archive's member scan does not import again.
+#[test]
+fn s1958_us1_archive_members_do_not_import() {
+    let (_a, root, dir) = tree(|root| {
+        manifest(root);
+        put(root, "waybill-fixture-bundle.tar.gz", &gzip(&tar(&[file("inner/README", b"waybill-fixture\n")])));
+    });
+    let doc = write_doc(&dir, "deps.json", &document(ID, project_entries()));
+    let docs = scan_importing(&root, &[&doc], &[]);
+    let ones: Vec<&Value> = components(&docs.cdx).into_iter().filter(|c| c["name"] == "waybill-fixture-one").collect();
+    assert_eq!(ones.len(), 1);
+    let files = source_files(ones[0]);
+    assert!(files.iter().all(|f| !f.contains("!/")), "{files:?}");
+    assert!(docs.cdx.to_string().contains("waybill-fixture-bundle.tar.gz"), "control: the archive was seen");
+}
+
+/// Edge cases: an empty document runs and finds nothing; two entries with
+/// one purl in one document become one component.
+#[test]
+fn s1958_us1_empty_documents_and_duplicate_entries() {
+    let (_a, root, dir) = tree(manifest);
+    let empty = write_doc(&dir, "empty.json", &document("waybill-fixture-empty", vec![]));
+    let mut entries = project_entries();
+    entries.push(entry("waybill-fixture-two", json!({})));
+    let doc = write_doc(&dir, "deps.json", &document(ID, entries));
+    let dump = dir.join("dump");
+    let docs = scan_importing(&root, &[&empty, &doc], &["--dump-catalogers", dump.to_str().unwrap()]);
+    let twos = components(&docs.cdx).into_iter().filter(|c| c["name"] == "waybill-fixture-two").count();
+    assert_eq!(twos, 1);
+    let dumped: Value = serde_json::from_slice(&std::fs::read(dump.join("waybill-fixture-empty.json")).unwrap()).unwrap();
+    assert_eq!(dumped["status"], "ran");
+    assert!(dumped.get("entries").is_none());
+}

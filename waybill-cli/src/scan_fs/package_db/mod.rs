@@ -1605,14 +1605,17 @@ pub fn read_all(
 /// and then the binary tier, whose results come back in
 /// [`DbScanResult::binary_tier`]. `read_all` itself runs the package
 /// readers only, which is what `repo report` uses.
+///
+/// Spec 1958: `imported` (the scan's imported documents, as catalogers)
+/// follow the built-in list.
 pub fn read_all_for_scan(
+    imported: &[&dyn crate::scan_fs::catalog::Cataloger],
     ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
 ) -> Result<DbScanResult, PackageDbError> {
-    read_all_with(
-        ctx,
-        &crate::scan_fs::catalog::builtin::SCAN_CATALOGERS,
-        crate::scan_fs::catalog::facts::DECLARED_FACTS,
-    )
+    let mut catalogers: Vec<&dyn crate::scan_fs::catalog::Cataloger> =
+        crate::scan_fs::catalog::builtin::SCAN_CATALOGERS.to_vec();
+    catalogers.extend_from_slice(imported);
+    read_all_with(ctx, &catalogers, crate::scan_fs::catalog::facts::DECLARED_FACTS)
 }
 
 /// [`read_all`] over a given cataloger list. Production passes the
@@ -4365,7 +4368,7 @@ mod catalog_tests {
         let ctx = ctx(dir.path(), &exclude, false);
         let alone = read_all(&ctx).unwrap();
         assert!(alone.binary_tier.entries.is_empty() && alone.binary_tier.test_inputs.is_none());
-        let scan = read_all_for_scan(&ctx).unwrap();
+        let scan = read_all_for_scan(&[], &ctx).unwrap();
         // Control: a scan's list runs it (the tier always says what it
         // decided the tree is).
         assert!(scan.binary_tier.test_inputs.is_some());

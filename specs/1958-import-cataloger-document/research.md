@@ -105,7 +105,9 @@ The result is an `ImportedDocument { id, sha256, file, entries }`, still holding
 - **Format:** `SCHEMA` becomes `waybill-cataloger-document/v1`; the schema file gains `role`.
 - **Goldens:** the four reader goldens change in `schema`, and cargo's main module moves its role (FR-023).
 
-**Root selection, measured at analyze (U2).** In `generate/root_selector.rs`, `infer_root` makes a single main module the root whatever its ecosystem. With several, the ladder applies: workspace root, then longest common path, then `ECOSYSTEM_PRIORITY`, where `generic` comes last, after `golang`, `cargo`, `maven`, `npm`, `pip` and `gem`. An imported `pkg:generic` main module is therefore the root when it is the only one, and loses to a built-in one by the same rule two built-in main modules follow. No change is needed.
+**Root selection, measured at analyze (U2).** In `generate/root_selector.rs`, `infer_root` makes a single main module the root whatever its ecosystem. With several, the ladder applies: workspace root, then longest common path, then `ECOSYSTEM_PRIORITY`, where `generic` comes last, after `golang`, `cargo`, `maven`, `npm`, `pip` and `gem`. An imported `pkg:generic` main module is therefore the root when it is the only one. No change is needed.
+
+**Corrected at T011 (measured).** The note above said that beside a built-in main module the ladder would choose the built-in one by ecosystem priority. Scanning showed otherwise. A cargo crate in `rs/` beside an imported main module in `deps/` gives the synthetic placeholder root (`synthetic-placeholder`, confidence 0.3), and so does a cargo crate beside an npm package in `web/`, with no import. Main modules in sibling directories are not decided by ecosystem priority. The import follows the same rules: it gets what two built-in main modules get.
 
 ## R7. Provenance
 

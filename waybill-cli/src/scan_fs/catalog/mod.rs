@@ -32,6 +32,7 @@ pub(crate) mod dispatch;
 /// Spec 1957: one cataloger's output as a serialised document.
 pub(crate) mod document;
 pub(crate) mod facts;
+pub(crate) mod import;
 pub(crate) mod failures;
 pub(crate) mod inputs;
 pub(crate) mod passes;

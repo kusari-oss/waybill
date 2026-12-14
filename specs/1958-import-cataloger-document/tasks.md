@@ -45,14 +45,14 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
   - in cargo's main module, `"role": "main-module"` added and the `waybill:component-role` annotation removed (FR-023).
 
   Update the `v0` assertions in `waybill-cli/tests/cataloger_documents.rs`. Subset green. Commit.
-- [ ] T005 Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/import.rs`, for `read_document`:
+- [X] T005 Write unit tests first in a new `waybill-cli/src/scan_fs/catalog/import.rs`, for `read_document`:
   - **Size:** a file over `SIZE_LIMIT` (64 MiB; make it with `set_len`) is refused before it is read, naming the file and the limit.
   - **Digest:** the SHA-256 is of the file's exact bytes.
   - **Parsing:** non-JSON and an unknown field give the file and the line.
   - **Version:** `v0` is refused with a message saying the format moved to v1; any other version is refused, naming it.
   - **Status:** anything but `ran` is refused.
   - **Missing file:** refused, naming it.
-- [ ] T006 Implement in `import.rs`:
+- [X] T006 Implement in `import.rs`:
   - `ImportedDocument { id, sha256, file, entries }`;
   - `SIZE_LIMIT`;
   - `read_document(path) -> anyhow::Result<ImportedDocument>`, doing the size check, read, hash and parse, and the version and status checks.
@@ -65,32 +65,32 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --test imported_documents -E 'test(/s1958_us1/)'`.
 
-- [ ] T007 [US1] Write unit tests first in `import.rs` for `to_entry` and `ImportedCataloger`:
+- [X] T007 [US1] Write unit tests first in `import.rs` for `to_entry` and `ImportedCataloger`:
   - **Paths:** `.` becomes the root; `a/b` becomes `<root>/a/b`; `path+file://a` becomes `path+file://<root>/a`.
   - **Role:** `role` becomes `waybill:component-role` = `main-module`.
   - **Keys:** a bare key `k` becomes `<id>:k`; `<id>:k` is kept.
   - **Other fields:** every other field is copied. Check by converting back with `Entry::of` and comparing.
   - **The cataloger:** `ImportedCataloger::id()` is the document's id; `finalize` returns the converted entries.
-- [ ] T008 [US1] Implement `to_entry(&Entry, id, root) -> PackageDbEntry` and `ImportedCataloger` in `import.rs` (data model):
+- [X] T008 [US1] Implement `to_entry(&Entry, id, root) -> PackageDbEntry` and `ImportedCataloger` in `import.rs` (data model):
   - `no_walk` registration; no tags, inputs or claims;
   - the id leaked once with `Box::leak` (research R1), with a comment saying why.
 
   T007 passes.
-- [ ] T009 [US1] Wire the import into the scan:
+- [X] T009 [US1] Wire the import into the scan:
   - **`waybill-cli/src/scan_fs/mod.rs`:** `ScanRequest` gains `imports: &'a [ImportedDocument]`, and `for_member` sets `&[]` (FR-013). `scan_path_with` builds an `ImportedCataloger` per document and passes `SCAN_CATALOGERS` followed by them.
   - **`waybill-cli/src/scan_fs/package_db/mod.rs`:** `read_all_for_scan` takes the extra catalogers.
   - **Context constructions:** update every one that passes through. Builds clean.
-- [ ] T010 [US1] Add the option in `waybill-cli/src/cli/scan_cmd.rs`: `--import-catalogers <FILE>`, repeatable (`ArgAction::Append`), no environment variable, help starting `[unstable]` and naming `docs/reference/cataloger-documents.md#trust`.
+- [X] T010 [US1] Add the option in `waybill-cli/src/cli/scan_cmd.rs`: `--import-catalogers <FILE>`, repeatable (`ArgAction::Append`), no environment variable, help starting `[unstable]` and naming `docs/reference/cataloger-documents.md#trust`.
   - **Before anything else:** refuse it with `--no-package-db`, with the message in research R2.
   - **Before the dump directory is created and before the scan:** read every file with `read_document`, and refuse a repeated id across files.
   - **Then:** emit research R9's WARN line per document, and pass the documents to `ScanRequest`.
   - **Test literal:** the `ScanArgs` test literal gets the field.
-- [ ] T011 [US1] Write `waybill-cli/tests/imported_documents.rs`, with a canonicalized tree holding a cargo crate and its lockfile, and hand-written v1 documents. Tests `s1958_us1_*`:
+- [X] T011 [US1] Write `waybill-cli/tests/imported_documents.rs`, with a canonicalized tree holding a cargo crate and its lockfile, and hand-written v1 documents. Tests `s1958_us1_*`:
   - **Components:** two imported packages appear in all three formats.
   - **Merging:** an imported entry with the purl of the cargo dependency becomes one component.
   - **Scope (analyze U1):** an imported entry with **no** declared scope, depended on only by an imported development-scope entry, gets the non-runtime scope from the existing scope pass, in all three formats. Control: when an imported runtime entry also depends on it, it stays runtime. An entry that declares its own scope would pass without the pass running.
-  - **Graph completeness:** an imported entry nothing depends on has an orphan reason.
-  - **Root (analyze U2):** in a tree of its own, with no cargo crate, an imported main module is the root and its packages hang from it. Beside the cargo crate's main module, the existing ladder chooses the cargo crate by ecosystem priority, the same rule as two built-in main modules.
+  - **Graph completeness:** an imported entry nothing depends on makes the graph `partial` (C104, orphaned count in C105), and the control where the main module depends on it is `complete`. Measured at T011: such an entry gets no per-component orphan reason, because no classifier rule explains it; that is existing behaviour for unexplained orphans, not this spec's.
+  - **Root (analyze U2):** in a tree of its own, with no cargo crate, an imported main module is the root and its packages hang from it. Beside the cargo crate's main module, the root and its heuristic equal those of the same tree with an npm package in place of the import, two built-in main modules (measured: the synthetic placeholder; research R6, corrected).
   - **Keys:** a bare key and an `<id>:` key both appear as `<id>:…`.
   - **stderr:** carries the WARN line with the path, id and digest.
   - **`--no-package-db`:** with an import, refused with exit 1.

@@ -1,0 +1,351 @@
+//! Spec 1958 (#1836): importing a cataloger document from a file.
+//!
+//! `sbom scan --import-catalogers <FILE>` reads a document in spec 1957's
+//! format (v1) and adds its entries to the scan as a cataloger of its
+//! own. waybill executes nothing: whatever wrote the document ran
+//! beforehand, with its user's permissions. Plugins are trusted; the checks
+//! here catch mistakes and point at them.
+//!
+//! A document is read and checked in full before the scan starts
+//! ([`read_document`]). Its entries keep their relative paths until the
+//! scan root is known, and are converted when the scan finalizes them.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{anyhow, bail, Context};
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+
+use super::document::{CatalogDocument, Entry, Role, Status, COMPONENT_ROLE_KEY, MAIN_MODULE_ROLE, SCHEMA};
+use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, Tag};
+use crate::scan_fs::package_db::PackageDbEntry;
+use crate::scan_fs::walk_registry::{ReaderId, ReaderRegistration};
+
+/// The largest document read (research R5): about 270 times the largest
+/// one measured on a real tree (243,134 bytes). It catches a wrong file
+/// named by mistake, before it is read into memory.
+pub(crate) const SIZE_LIMIT: u64 = 64 * 1024 * 1024;
+
+/// A document read and checked, waiting for the scan.
+#[derive(Debug, Clone)]
+pub(crate) struct ImportedDocument {
+    /// The cataloger id the document names, leaked once: `CatalogerId`
+    /// holds a `&'static str`, and an imported id is known only at run
+    /// time. One small string per imported document per process
+    /// (research R1).
+    pub(crate) id: CatalogerId,
+    /// Lowercase hex SHA-256 of the file's bytes.
+    pub(crate) sha256: String,
+    /// The path as the operator gave it. For messages only; never in an
+    /// SBOM.
+    pub(crate) file: PathBuf,
+    /// The entries, paths still relative to the scan root.
+    pub(crate) entries: Vec<Entry>,
+}
+
+/// Only the version, read first, so a document of another version is
+/// refused for its version and not for a field this one does not know.
+#[derive(Deserialize)]
+struct Head {
+    schema: Option<String>,
+}
+
+/// Read and check one document (FR-002 to FR-010).
+pub(crate) fn read_document(path: &Path) -> anyhow::Result<ImportedDocument> {
+    let shown = path.display();
+    let len = std::fs::metadata(path).with_context(|| format!("--import-catalogers: cannot read {shown}"))?.len();
+    if len > SIZE_LIMIT {
+        bail!("--import-catalogers: {shown} is {len} bytes, over the {SIZE_LIMIT}-byte limit for a cataloger document");
+    }
+    let bytes = std::fs::read(path).with_context(|| format!("--import-catalogers: cannot read {shown}"))?;
+    let sha256 = data_encoding::HEXLOWER.encode(&Sha256::digest(&bytes));
+
+    let head: Head = serde_json::from_slice(&bytes).map_err(|e| anyhow!("--import-catalogers: {shown}: not a cataloger document: {e}"))?;
+    match head.schema.as_deref() {
+        Some(SCHEMA) => {}
+        Some("waybill-cataloger-document/v0") => bail!(
+            "--import-catalogers: {shown}: schema waybill-cataloger-document/v0 is no longer read; the format moved to {SCHEMA}"
+        ),
+        Some(other) => bail!("--import-catalogers: {shown}: unknown schema {other:?}; this waybill reads {SCHEMA}"),
+        None => bail!("--import-catalogers: {shown}: no schema field; expected {SCHEMA}"),
+    }
+    let doc: CatalogDocument =
+        serde_json::from_slice(&bytes).map_err(|e| anyhow!("--import-catalogers: {shown}: {e}"))?;
+    if doc.status != Status::Ran {
+        bail!(
+            "--import-catalogers: {shown}: status must be \"ran\" in an imported document, not {}",
+            serde_json::to_string(&doc.status).unwrap_or_default()
+        );
+    }
+    let id = ReaderId::new(Box::leak(doc.cataloger.into_boxed_str()));
+    Ok(ImportedDocument { id, sha256, file: path.to_path_buf(), entries: doc.entries })
+}
+
+/// Every document `--import-catalogers` names, read and checked, in the
+/// order given. Two documents may not name the same cataloger (FR-006).
+pub(crate) fn read_documents(paths: &[PathBuf]) -> anyhow::Result<Vec<ImportedDocument>> {
+    let mut docs: Vec<ImportedDocument> = Vec::with_capacity(paths.len());
+    for path in paths {
+        let doc = read_document(path)?;
+        if let Some(first) = docs.iter().find(|d| d.id == doc.id) {
+            bail!(
+                "--import-catalogers: {} and {} both name cataloger {:?}; each imported document needs its own id",
+                first.file.display(),
+                doc.file.display(),
+                doc.id.as_str()
+            );
+        }
+        docs.push(doc);
+    }
+    Ok(docs)
+}
+
+/// A document's path, made absolute under the scan root: `.` is the root,
+/// and a `path+file://` marker keeps its form.
+fn absolute(path: &str, root: &Path) -> String {
+    let join = |rel: &str| if rel == "." { root.to_path_buf() } else { root.join(rel) };
+    match path.strip_prefix("path+file://") {
+        Some(inner) => format!("path+file://{}", join(inner).display()),
+        None => join(path).to_string_lossy().into_owned(),
+    }
+}
+
+/// An annotation key as emitted (decision B): a bare key goes under the
+/// cataloger id. Any key with a prefix has been checked to carry the id's.
+fn emitted_key(key: &str, id: CatalogerId) -> String {
+    if key.contains(':') {
+        key.to_string()
+    } else {
+        format!("{}:{key}", id.as_str())
+    }
+}
+
+/// One document entry as a reader entry, under the scan root.
+pub(crate) fn to_entry(e: &Entry, doc: &ImportedDocument, root: &Path) -> PackageDbEntry {
+    let binary = e.binary.clone().unwrap_or_default();
+    let ecosystem = e.ecosystem.clone().unwrap_or_default();
+    let mut extra_annotations: std::collections::BTreeMap<String, serde_json::Value> =
+        e.annotations.iter().map(|(k, v)| (emitted_key(k, doc.id), v.clone())).collect();
+    if e.role == Some(Role::MainModule) {
+        extra_annotations.insert(COMPONENT_ROLE_KEY.to_string(), serde_json::Value::from(MAIN_MODULE_ROLE));
+    }
+    PackageDbEntry {
+        purl: e.purl.clone(),
+        name: e.name.clone(),
+        version: e.version.clone(),
+        arch: e.arch.clone(),
+        source_path: absolute(&e.source_path, root),
+        extra_source_paths: e.extra_source_paths.iter().map(|p| absolute(p, root)).collect(),
+        depends: e.depends.clone(),
+        depends_ecosystem: e.depends_ecosystem.clone(),
+        maintainer: e.maintainer.clone(),
+        lifecycle_scope: e.lifecycle_scope,
+        requirement_ranges: e.requirement_ranges.clone(),
+        source_type: e.source_type.clone(),
+        licenses: e.licenses.clone(),
+        buildinfo_status: binary.buildinfo_status,
+        sbom_tier: e.sbom_tier,
+        evidence_kind: e.evidence_kind,
+        binary_class: binary.binary_class,
+        binary_stripped: binary.binary_stripped,
+        linkage_kind: binary.linkage_kind,
+        detected_go: binary.detected_go,
+        confidence: e.confidence,
+        binary_packed: binary.binary_packed,
+        raw_version: e.raw_version.clone(),
+        parent_purl: e.parent_purl.clone(),
+        npm_role: ecosystem.npm_role,
+        co_owned_by: ecosystem.co_owned_by,
+        hashes: e.hashes.clone(),
+        shade_relocation: ecosystem.shade_relocation,
+        extra_annotations,
+        binary_role: e.binary_role,
+        build_inclusion: e.build_inclusion,
+    }
+}
+
+/// An imported document as a cataloger of the scan (research R1): no
+/// walk, no claims, no inputs; its entries reach the dispatcher like a
+/// built-in reader's.
+pub(crate) struct ImportedCataloger<'a> {
+    pub(crate) doc: &'a ImportedDocument,
+}
+
+impl Cataloger for ImportedCataloger<'_> {
+    fn id(&self) -> CatalogerId {
+        self.doc.id
+    }
+
+    /// Imports are not selectable by `--catalogers`.
+    fn tags(&self) -> &'static [Tag] {
+        &[]
+    }
+
+    fn registration(&self, _ctx: &CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
+        Ok(ReaderRegistration::no_walk(self.id()))
+    }
+
+    fn finalize(&self, ctx: &CatalogContext<'_>, _registration: &ReaderRegistration) -> Result<CatalogOutput, CatalogError> {
+        Ok(CatalogOutput::from_entries(self.doc.entries.iter().map(|e| to_entry(e, self.doc, ctx.root)).collect()))
+    }
+}
+
+#[cfg(test)]
+#[cfg_attr(test, allow(clippy::unwrap_used))]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    pub(super) fn entry_json(name: &str) -> Value {
+        json!({"purl": format!("pkg:generic/{name}@1.0.0"), "name": name, "version": "1.0.0", "source_path": "waybill-fixture.deps"})
+    }
+
+    pub(super) fn doc_json(id: &str, entries: Vec<Value>) -> Value {
+        json!({"schema": SCHEMA, "waybill_version": "0.0.0", "cataloger": id, "status": "ran", "entries": entries})
+    }
+
+    fn write(dir: &Path, name: &str, value: &Value) -> PathBuf {
+        let p = dir.join(name);
+        std::fs::write(&p, serde_json::to_vec_pretty(value).unwrap()).unwrap();
+        p
+    }
+
+    fn err(path: &Path) -> String {
+        format!("{:#}", read_document(path).unwrap_err())
+    }
+
+    #[test]
+    fn s1958_a_valid_document_is_read_with_its_digest() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = write(dir.path(), "d.json", &doc_json("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]));
+        let bytes = std::fs::read(&p).unwrap();
+        let d = read_document(&p).unwrap();
+        assert_eq!(d.id.as_str(), "waybill-fixture-x");
+        assert_eq!(d.entries.len(), 1);
+        assert_eq!(d.sha256, data_encoding::HEXLOWER.encode(&Sha256::digest(&bytes)));
+        assert_eq!(d.sha256.len(), 64);
+    }
+
+    #[test]
+    fn s1958_a_document_over_the_limit_is_refused_unread() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("huge.json");
+        let f = std::fs::File::create(&p).unwrap();
+        f.set_len(SIZE_LIMIT + 1).unwrap();
+        let e = err(&p);
+        assert!(e.contains("huge.json") && e.contains("limit") && e.contains(&SIZE_LIMIT.to_string()), "{e}");
+    }
+
+    #[test]
+    fn s1958_parse_errors_name_the_file_and_the_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("bad.json");
+        std::fs::write(&p, b"{\n  \"schema\": \n").unwrap();
+        let e = err(&p);
+        assert!(e.contains("bad.json") && e.contains("line"), "{e}");
+
+        let mut extra = doc_json("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]);
+        extra["entries"][0]["waybill-fixture-extra"] = json!(1);
+        let p = write(dir.path(), "extra.json", &extra);
+        let e = err(&p);
+        assert!(e.contains("extra.json") && e.contains("unknown field") && e.contains("line"), "{e}");
+    }
+
+    #[test]
+    fn s1958_only_v1_is_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut v0 = doc_json("waybill-fixture-x", vec![]);
+        v0["schema"] = json!("waybill-cataloger-document/v0");
+        let e = err(&write(dir.path(), "v0.json", &v0));
+        assert!(e.contains("v0.json") && e.contains("moved to waybill-cataloger-document/v1"), "{e}");
+        let mut v9 = doc_json("waybill-fixture-x", vec![]);
+        v9["schema"] = json!("waybill-cataloger-document/v9");
+        let e = err(&write(dir.path(), "v9.json", &v9));
+        assert!(e.contains("v9.json") && e.contains("waybill-cataloger-document/v9"), "{e}");
+    }
+
+    #[test]
+    fn s1958_status_must_be_ran() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut d = doc_json("waybill-fixture-x", vec![]);
+        d["status"] = json!("lost");
+        let e = err(&write(dir.path(), "lost.json", &d));
+        assert!(e.contains("lost.json") && e.contains("status must be \"ran\"") && e.contains("\"lost\""), "{e}");
+    }
+
+    #[test]
+    fn s1958_a_missing_file_is_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let e = err(&dir.path().join("waybill-fixture-absent.json"));
+        assert!(e.contains("waybill-fixture-absent.json") && e.contains("cannot read"), "{e}");
+    }
+
+    fn imported(id: &str, entries: Vec<Value>) -> ImportedDocument {
+        let doc: CatalogDocument = serde_json::from_value(doc_json(id, entries)).unwrap();
+        ImportedDocument {
+            id: ReaderId::new(Box::leak(doc.cataloger.into_boxed_str())),
+            sha256: "0".repeat(64),
+            file: PathBuf::from("waybill-fixture.json"),
+            entries: doc.entries,
+        }
+    }
+
+    #[test]
+    fn s1958_paths_are_joined_onto_the_root() {
+        let root = Path::new("/waybill-fixture-root");
+        assert_eq!(absolute(".", root), "/waybill-fixture-root");
+        assert_eq!(absolute("a/b", root), Path::new("/waybill-fixture-root").join("a/b").to_string_lossy());
+        assert_eq!(absolute("path+file://.", root), "path+file:///waybill-fixture-root");
+        assert_eq!(
+            absolute("path+file://a", root),
+            format!("path+file://{}", Path::new("/waybill-fixture-root").join("a").display())
+        );
+    }
+
+    #[test]
+    fn s1958_an_entry_converts_and_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let mut full = entry_json("waybill-fixture-a");
+        let extra = json!({
+            "arch": "amd64", "raw_version": "1.0.0-r1", "extra_source_paths": ["sub/x.deps"],
+            "depends": ["waybill-fixture-b"], "depends_ecosystem": "generic",
+            "requirement_ranges": [">=1"], "lifecycle_scope": "development", "build_inclusion": "not-needed",
+            "maintainer": "Fixture <fixture@example.invalid>", "source_type": "registry",
+            "licenses": ["MIT"], "hashes": [{"algorithm": "sha256", "value": "0".repeat(64)}],
+            "parent_purl": "pkg:generic/waybill-fixture-p@1", "binary_role": "shared_library",
+            "sbom_tier": "source", "evidence_kind": "embedded-version-string", "confidence": "heuristic",
+            "role": "main-module",
+            "binary": {"binary_class": "elf", "binary_stripped": true, "linkage_kind": "dynamic",
+                       "binary_packed": "none", "buildinfo_status": "missing", "detected_go": false},
+            "ecosystem": {"npm_role": "dev", "co_owned_by": "rpm", "shade_relocation": true},
+            "annotations": {"owner": "Bill", "waybill-fixture-x:team": "core"}
+        });
+        for (k, v) in extra.as_object().unwrap() {
+            full[k] = v.clone();
+        }
+        let doc = imported("waybill-fixture-x", vec![full]);
+        let e = to_entry(&doc.entries[0], &doc, &root);
+        assert_eq!(e.source_path, root.join("waybill-fixture.deps").to_string_lossy());
+        assert_eq!(e.extra_annotations.get("waybill:component-role"), Some(&json!("main-module")));
+        assert_eq!(e.extra_annotations.get("waybill-fixture-x:owner"), Some(&json!("Bill")));
+        assert_eq!(e.extra_annotations.get("waybill-fixture-x:team"), Some(&json!("core")));
+        assert!(!e.extra_annotations.contains_key("owner"));
+
+        // Back through the dump's conversion: every field survives, the
+        // bare key now under the id.
+        let back = Entry::of(&e, &super::super::document::Roots::of(&root));
+        let mut expected = doc.entries[0].clone();
+        expected.annotations.remove("owner");
+        expected.annotations.insert("waybill-fixture-x:owner".into(), json!("Bill"));
+        assert_eq!(back, expected);
+    }
+
+    #[test]
+    fn s1958_the_imported_cataloger_returns_its_entries() {
+        let doc = imported("waybill-fixture-x", vec![entry_json("waybill-fixture-a"), entry_json("waybill-fixture-b")]);
+        let c = ImportedCataloger { doc: &doc };
+        assert_eq!(c.id().as_str(), "waybill-fixture-x");
+        assert!(c.tags().is_empty() && c.covers().is_empty() && c.inputs().is_empty());
+    }
+}
