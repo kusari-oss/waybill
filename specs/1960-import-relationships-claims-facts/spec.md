@@ -66,15 +66,17 @@ A plugin reports a library and what it provides, or components and their depende
 
 ### User Story 2 - A plugin claims the files it reported (Priority: P1)
 
-A plugin that reports a file, such as a certificate, claims it, so waybill's own file and binary tiers do not list it a second time.
+A plugin that owns a file claims it, so waybill's readers of claims (the binary tier above all) do not report it a second time.
 
-**Why this priority:** without claims, every file a plugin reports shows up twice.
+**Measured at plan (research R5):** the file tier is not a reader of claims. It skips a file that a component's location covers, so a plugin's *entry* for a file, such as a certificate, already keeps the file tier from listing it. A claim matters for files the claims readers would report, such as a crypto library's shared object, which the binary tier would otherwise list as a file component of its own.
 
-**Independent test:** scan a tree with a certificate file, with and without a plugin that claims it, and compare the file-tier components.
+**Why this priority:** without claims, a binary a plugin reports shows up twice.
+
+**Independent test:** scan a tree with a shared library, with and without a plugin that claims it, and compare the binary tier's components.
 
 **Acceptance scenarios:**
-1. **Given** a tree with `certs/waybill-fixture.crt` and a plugin that claims it, **when** it is scanned, **then** the file tier does not list that file.
-2. **Given** the same tree without the plugin, **when** it is scanned, **then** the file tier lists it (control).
+1. **Given** a tree with `lib/libwaybill-fixture-crypto.so.3` and a plugin that claims it, **when** it is scanned, **then** the binary tier does not list that file.
+2. **Given** the same tree without the plugin, **when** it is scanned, **then** the binary tier lists it (control). And a certificate the plugin reports as an entry is not listed by the file tier, while without the plugin it is (control).
 3. **Given** a document that makes an OS-package-database claim, **when** it is imported, **then** it is refused, naming the claim.
 4. **Given** a claimed path that is absolute, escapes the root, or is empty, **when** it is imported, **then** it is refused, naming the path.
 
@@ -105,11 +107,12 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
 **Acceptance scenarios:**
 1. **Given** a fixture with:
    - a crypto library entry;
-   - a certificate file entry the plugin claims;
+   - a certificate file entry;
+   - a claimed shared library;
    - a `provides` edge;
    - a namespaced coverage fact;
 
-   **when** it is run as a plugin and, separately, imported as a file, **then** both scans carry all of it in all three formats, and the file tier does not list the certificate.
+   **when** it is run as a plugin and, separately, imported as a file, **then** both scans carry all of it in all three formats, the binary tier does not list the claimed library, and the file tier does not list the certificate.
 2. **Given** the fixture, **when** it is read, **then** it uses synthetic `waybill-fixture-*` names and gives no algorithm a package URL.
 
 ---
@@ -119,9 +122,9 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
 - **A relationship between two entries of different imports:** allowed when both ends are in the scan; each edge names the document that supplied it.
 - **A relationship from an imported entry to a built-in component:** allowed; this is how a plugin attaches to what waybill found.
 - **The same edge supplied twice** (two documents, or a document and a built-in reader): kept once.
-- **A claim of a path a built-in reader also claims:** both claims stand; the file is not listed by the file tier.
+- **A claim of a path a built-in reader also claims:** both claims stand; no reader of claims reports the file.
 - **An imported entry with the same package URL as a built-in finding:** merged as in spec 1958, the built-in finding first (clarification 3).
-- **A claim of a path that does not exist:** handled as a mistake or accepted, decided at plan from what claims readers do with a missing path today.
+- **A claim of a path that does not exist:** it matches nothing, so it is accepted, with a WARN naming it (research R5).
 - **`--dump-catalogers`:** the dumped document of an import or plugin holds its relationships, claims and facts.
 - **Archive members:** an import still applies to the scan's own run only.
 - **Unknown relationship type** in a document: refused, naming it.
@@ -169,7 +172,7 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
 ### Measurable Outcomes
 
 - **SC-001**: Every imported relationship, claim effect and fact in the CBOM-shaped fixture appears in all three formats, and the three formats agree.
-- **SC-002**: A claimed file is listed zero times by the file tier, against once without the claim.
+- **SC-002**: A claimed shared library is listed zero times by the binary tier, against once without the claim.
 - **SC-003**: Every refusal case names its source and item: all cases, none missed.
 - **SC-004**: Every committed SBOM baseline is byte-identical without the new sections.
 - **SC-005**: Every mutation of the new logic is caught by a test.
