@@ -57,7 +57,7 @@ Plugins are trusted, so a change between the digest and the exec is not defended
 - `PermissionDenied`: "is not executable";
 - anything else: "cannot be run", with the system's message, e.g. a `.py` file on Windows.
 
-**Measured at T009:** an executable file with no `#!` line is not a spawn error on macOS. `Command` runs it with `/bin/sh` (the `execvp` fallback for `ENOEXEC`), so it fails on its exit status (127, "command not found" for a non-script).
+**Measured at T009 and on CI:** an executable file with no `#!` line never succeeds, but it fails differently by platform. On macOS, `Command` runs it with `/bin/sh` (an `execvp`-style fallback for `ENOEXEC`), so it fails on its exit status (127, "command not found" for a non-script). On Linux (CI's runner) the macOS expectation failed; by glibc's `posix_spawn`, which has no shell fallback, it fails to spawn (inference, not measured). The test accepts either, and prints the result if it is anything else.
 
 ## R4. What a plugin receives
 

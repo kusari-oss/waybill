@@ -339,9 +339,13 @@ mod tests {
             std::fs::write(&no_shebang, b"\x7fNOT-AN-EXECUTABLE").unwrap();
             std::fs::set_permissions(&no_shebang, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
-        // Measured: an executable with no `#!` line is run by /bin/sh (the
-        // execvp fallback), so it fails on its exit status, not to spawn.
-        assert!(matches!(run_program(&no_shebang, dir.path(), b"", BUDGET, 1024), Err(RunError::Exit(_))));
+        // An executable with no `#!` line never succeeds, but how it fails
+        // depends on the platform. Measured on macOS: it is run with /bin/sh
+        // (an execvp-style fallback) and fails on its exit status. On Linux
+        // (CI) that expectation failed; by glibc's posix_spawn it fails to
+        // spawn (inference). A success would fail this assertion and print.
+        let result = run_program(&no_shebang, dir.path(), b"", BUDGET, 1024);
+        assert!(matches!(result, Err(RunError::Exit(_)) | Err(RunError::Spawn(_))), "{result:?}");
     }
 
     #[test]
