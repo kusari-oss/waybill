@@ -174,8 +174,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
   Every survivor is explained or killed (SC-006).
 - [X] T018 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
-- [ ] T019 Run the gate. Confirm no Cargo file changed against `main`, and that every committed SBOM baseline passed unchanged (SC-004).
-- [ ] T020 Push, dispatch the corpus with `-f branch=1959-run-cataloger-plugin`, and open the PR (`Refs #453`), all in one step. Add the corpus result to the description when it reports.
+- [X] T019 Run the gate. Confirm no Cargo file changed against `main`, and that every committed SBOM baseline passed unchanged (SC-004).
+- [X] T020 Push, dispatch the corpus with `-f branch=1959-run-cataloger-plugin`, and open the PR (`Refs #453`), all in one step. Add the corpus result to the description when it reports.
 
 ## Dependencies
 
