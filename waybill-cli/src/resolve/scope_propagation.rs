@@ -1979,4 +1979,18 @@ mod tests {
         let got = anchor_seeds(&comps, &[S1642_ANCHORED.to_string(), S1642_DEV.to_string()], &[]);
         assert_eq!(got, seeds(&[S1642_ANCHORED]));
     }
+
+    /// Spec 1960 (clarification 2): a runtime file that provides a package
+    /// does not make it shipped; one that depends on it does.
+    #[test]
+    fn s1960_shipped_files_do_not_follow_provides() {
+        let file = "pkg:generic/waybill-fixture-lib.so?file-sha256=00";
+        let pkg = "pkg:generic/waybill-fixture-api@1";
+        let components = [mk_component(file), mk_component(pkg)];
+        let mut edge = mk_rel(file, pkg);
+        edge.relationship_type = RelationshipType::Provides;
+        assert!(shipped_packages(&components, std::slice::from_ref(&edge)).is_empty());
+        edge.relationship_type = RelationshipType::DependsOn;
+        assert_eq!(shipped_packages(&components, &[edge]), [pkg.to_string()].into());
+    }
 }

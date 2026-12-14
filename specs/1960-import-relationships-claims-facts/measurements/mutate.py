@@ -59,7 +59,7 @@ MUTATIONS = [
     ("j6", "relationships not joined", [(SCN, "        let edges = catalog::import::join_relationships(\n            catalog_relationships,", "        let _ = catalog_relationships;\n        let edges = catalog::import::join_relationships(\n            Vec::new(),")]),
     ("j7", "C327/C328 not inserted", [(SCN, "            document_facts.insert(&catalog::import::IMPORTED_RELATIONSHIPS_DOC, edges);", "            let _ = edges;")]),
     ("j8", "no provenance source", [(IMP, "            source: edge_source(id),", "            source: String::new(),")]),
-    ("j9", "the cataloger returns no relationships", [(IMP, "            .with_relationships(relationships)", "            .with_relationships({ let _ = relationships; Vec::new() })")]),
+    ("j9", "the cataloger returns no relationships", [(IMP, "            .with_relationships(relationships)", "            .with_relationships(Vec::<waybill_common::resolution::Relationship>::new())")]),
     ("e1", "C327/C328 not in CycloneDX", [(MET, "    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC));\n", "")]),
     ("e2", "C327/C328 not in SPDX 2.3", [(A23, "    for row in artifacts.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC) {\n        push(&mut out, row.key, row.value);\n    }\n", "")]),
     ("e3", "C327/C328 not in SPDX 3", [(A3, "    for row in scan.document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC) {\n        push(out, row.key, row.value);\n    }\n", "")]),

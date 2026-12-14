@@ -413,6 +413,7 @@ fn s1960_us2_a_claimed_library_is_not_listed_by_the_binary_tier() {
     let claimed = write_doc(&dir, "claimed.json", &with_claims(document(ID, vec![lib], vec![]), &[SO]));
     let docs = scan_importing(&root, &[&claimed], &[]);
     assert!(!binary_tier_lists(&docs, "libwaybill-fixture-crypto.so.3"), "{}", docs.cdx);
+    assert_eq!(metadata_value(&docs, "waybill:cataloger-failures"), None, "every reader of claims ran");
 }
 
 /// An executable script, which the file tier lists (its content-shape
@@ -510,6 +511,7 @@ fn s1960_us2_the_other_readers_skip_imported_claims() {
 
     let claimed = write_doc(&dir, "claimed.json", &with_claims(document(ID, vec![app(&[])], vec![]), &[JAR, GO, LICENCE, POM]));
     let docs = scan_importing(&root, &[&claimed], &[]);
+    assert_eq!(metadata_value(&docs, "waybill:cataloger-failures"), None, "every reader of claims ran");
     assert!(!mentions(&docs, "pkg:maven/org.example.waybill/waybill-fixture-jar"), "Maven reported a claimed jar: {}", docs.cdx);
     assert!(!mentions(&docs, "waybill-fixture-gomod"), "a claimed Go binary was read: {}", docs.cdx);
     assert!(metadata_value(&docs, "waybill:licence-coverage").is_none(), "a claimed licence file was read");

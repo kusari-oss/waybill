@@ -1516,6 +1516,20 @@ mod tests {
         assert_eq!(seen_os(&c), out.take_claims().os);
     }
 
+    /// Spec 1960 (clarification 3): a cataloger listed first whose entries
+    /// come last; control: listed first without it, its entries lead.
+    #[test]
+    fn s1960_entries_last_runs_first_but_lands_last() {
+        let dir = tree(&[FILE_A, FILE_B]);
+        let a = Synthetic::new(ID_A, Behaviour::Entries).entries_last();
+        let b = Synthetic::new(ID_B, Behaviour::Entries);
+        let rest = run(dir.path(), &[&a, &b]).finish();
+        assert_eq!(names(&rest.entries), ["waybill-fixture-b-0", "waybill-fixture-a-0"]);
+        let a = Synthetic::new(ID_A, Behaviour::Entries);
+        let rest = run(dir.path(), &[&a, &b]).finish();
+        assert_eq!(names(&rest.entries), ["waybill-fixture-a-0", "waybill-fixture-b-0"], "control");
+    }
+
     /// Spec 1960 (clarification 5): an import's claims reach the shared set
     /// and a set of their own, which a claims reader is handed apart; OS
     /// and other claims stay out of it.

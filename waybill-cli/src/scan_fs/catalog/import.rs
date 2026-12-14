@@ -1048,6 +1048,17 @@ mod tests {
         #[cfg(unix)]
         assert_eq!(out.claims.inodes.len(), 1, "the existing file's inode, only");
         assert_eq!(out.plugin_facts, [("waybill-fixture-x:coverage", json!(1))]);
+        // Research R5: a path through a symlink is claimed in its resolved
+        // form too.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(root.join("lib"), root.join("link")).unwrap();
+            let doc = with_parts(vec![], vec!["link/x.so"], vec![]);
+            let c = ImportedCataloger { doc: &doc };
+            let out = c.finalize(&ctx, &ReaderRegistration::no_walk(c.id())).unwrap();
+            assert!(out.claims.paths.contains(&root.join("lib/x.so")), "{:?}", out.claims.paths);
+            assert!(out.claims.paths.contains(&root.join("link/x.so")));
+        }
         let none = imported("waybill-fixture-y", vec![]);
         assert_eq!(ImportedCataloger { doc: &none }.claims(), ClaimKind::None);
     }
