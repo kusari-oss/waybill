@@ -2242,6 +2242,12 @@ When set, waybill emits a document-scope `waybill:binary-scan-suppressed=<mode>`
 output format so downstream consumers can detect the suppression. Default (unset) is byte-identical \
 to pre-m665 behavior.
 
+RECORDED AS A DESELECTION (spec 1956): the skipped catalogers are recorded exactly as \
+`--catalogers=-go_binary` (`go`) or `--catalogers=-binary,-go_binary` (`all`) records them: \
+`waybill:cataloger-failures` lists each as `deselected`, `waybill:catalogers-selected` records the \
+selection, and the document's `waybill:graph-completeness` is `partial`, because readers that could \
+have found components did not run. A `--catalogers` term that adds them back is refused.
+
 The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI flag wins when both are set.\
 ",
     )]
@@ -4073,7 +4079,7 @@ pub async fn execute(
         };
         tracing::info!(
             mode = mode_str,
-            "--no-binary-scan={} — skipping {}",
+            "--no-binary-scan={} — skipping {}; recorded as deselected",
             mode_str,
             affected,
         );
@@ -7024,6 +7030,25 @@ fn write_bytes_to(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+    /// Spec 1956 (FR-006): C153's catalog row lists exactly the values the
+    /// flag emits, in both directions.
+    #[test]
+    fn s1956_c153_values_equal_the_flag() {
+        use clap::ValueEnum;
+        use std::collections::BTreeSet;
+        let raw = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/reference/sbom-format-mapping.md"),
+        )
+        .unwrap();
+        let listed: BTreeSet<String> = waybill::parity::catalog::catalog_values(&raw, "C153")
+            .expect("C153 has a Values clause")
+            .into_iter()
+            .collect();
+        let emitted: BTreeSet<String> =
+            BinaryScanMode::value_variants().iter().map(|m| m.as_annotation_value().to_string()).collect();
+        assert_eq!(listed, emitted);
+    }
+
     use super::*;
     use crate::sbom::signer::inject_signature_reference;
 

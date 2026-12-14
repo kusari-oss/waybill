@@ -923,6 +923,8 @@ fn the_readers_of_claims_are_recorded_whatever_the_tree_holds() {
             // the binary tier.
             record("binary", "input-unavailable", None, Some("dpkg")),
             record("dpkg", "unreadable-input", Some("var/lib/dpkg/status"), None),
+            // Spec 1956: the flag deselects the Go binary reader.
+            record("go_binary", "deselected", None, None),
             record("licence_files", "input-unavailable", None, Some("dpkg")),
             record("maven", "input-unavailable", None, Some("dpkg")),
             // Spec 1718: where the binary tier's and the licence files'

@@ -66,7 +66,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "waybill-fixture-root@1"
       ]
@@ -118,6 +118,14 @@
         "value": "{\"addressable_without_cpe\":0,\"excluded_files\":1,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":0,\"with_candidates\":0}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"binary\",\"reason\":\"deselected\"},{\"cataloger\":\"go_binary\",\"reason\":\"deselected\"},{\"cataloger\":\"pass:binary-join\",\"input\":\"binary\",\"reason\":\"input-deselected\"}]"
+      },
+      {
+        "name": "waybill:catalogers-selected",
+        "value": "{\"deselected\":[\"binary\",\"go_binary\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"brew\",\"cargo\",\"cmake\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"licence_files\",\"maven\",\"nix\",\"npm\",\"nuget\",\"opkg\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"therock\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
+      },
+      {
         "name": "waybill:file-inventory-skipped-build-dirs",
         "value": "1"
       },
@@ -143,7 +151,11 @@
       },
       {
         "name": "waybill:graph-completeness",
-        "value": "complete"
+        "value": "partial"
+      },
+      {
+        "name": "waybill:graph-completeness-reason",
+        "value": "cataloger-deselected: binary, go_binary"
       },
       {
         "name": "waybill:unresolved-declared-dep-count",

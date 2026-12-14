@@ -23,7 +23,13 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"dpkg\\\",\\\"file\\\":\\\"var/lib/dpkg/status\\\",\\\"reason\\\":\\\"unreadable-input\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"pass:binary-join\\\",\\\"input\\\":\\\"binary\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"pass:licence-attach\\\",\\\"input\\\":\\\"licence_files\\\",\\\"reason\\\":\\\"input-unavailable\\\"}]\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"dpkg\\\",\\\"file\\\":\\\"var/lib/dpkg/status\\\",\\\"reason\\\":\\\"unreadable-input\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"licence_files\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"maven\\\",\\\"input\\\":\\\"dpkg\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"pass:binary-join\\\",\\\"input\\\":\\\"binary\\\",\\\"reason\\\":\\\"input-unavailable\\\"},{\\\"cataloger\\\":\\\"pass:licence-attach\\\",\\\"input\\\":\\\"licence_files\\\",\\\"reason\\\":\\\"input-unavailable\\\"}]\"}"
+    },
+    {
+      "annotationDate": "<masked>",
+      "annotationType": "OTHER",
+      "annotator": "Tool: waybill-<masked>",
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:catalogers-selected\",\"value\":\"{\\\"deselected\\\":[\\\"go_binary\\\"],\\\"ran\\\":[\\\"alpm\\\",\\\"apk\\\",\\\"bazel\\\",\\\"binary\\\",\\\"brew\\\",\\\"cargo\\\",\\\"cmake\\\",\\\"cocoapods\\\",\\\"composer\\\",\\\"conan\\\",\\\"dart\\\",\\\"dpkg\\\",\\\"elixir\\\",\\\"erlang\\\",\\\"file\\\",\\\"gem\\\",\\\"git-submodule\\\",\\\"golang\\\",\\\"gradle\\\",\\\"haskell\\\",\\\"helm\\\",\\\"installed-lib\\\",\\\"ipk_file\\\",\\\"kotlin_dsl\\\",\\\"licence_files\\\",\\\"maven\\\",\\\"nix\\\",\\\"npm\\\",\\\"nuget\\\",\\\"opkg\\\",\\\"pants\\\",\\\"pants_go\\\",\\\"pants_jvm\\\",\\\"pants_shell\\\",\\\"pip\\\",\\\"rpm\\\",\\\"rpm_file\\\",\\\"scala\\\",\\\"swift\\\",\\\"therock\\\",\\\"vcpkg\\\",\\\"yocto_layers\\\",\\\"yocto_manifest\\\"]}\"}"
     },
     {
       "annotationDate": "<masked>",
@@ -35,7 +41,7 @@
       "annotationDate": "<masked>",
       "annotationType": "OTHER",
       "annotator": "Tool: waybill-<masked>",
-      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-failed: dpkg; cataloger-input-unavailable: binary, licence_files, maven, pass:binary-join, pass:licence-attach\"}"
+      "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-failed: dpkg; cataloger-deselected: go_binary; cataloger-input-unavailable: binary, licence_files, maven, pass:binary-join, pass:licence-attach\"}"
     },
     {
       "annotationDate": "<masked>",

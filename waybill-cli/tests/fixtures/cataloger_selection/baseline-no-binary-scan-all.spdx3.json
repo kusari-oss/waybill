@@ -330,7 +330,7 @@
       "type": "Relationship"
     },
     {
-      "completeness": "complete",
+      "completeness": "incomplete",
       "creationInfo": "<masked>",
       "from": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-root-6OWMCAWNU5V7DVHS",
       "relationshipType": "dependsOn",
@@ -388,6 +388,14 @@
     {
       "annotationType": "other",
       "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5KPBOXQIRUF5PJLI",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:catalogers-selected\",\"value\":\"{\\\"deselected\\\":[\\\"binary\\\",\\\"go_binary\\\"],\\\"ran\\\":[\\\"alpm\\\",\\\"apk\\\",\\\"bazel\\\",\\\"brew\\\",\\\"cargo\\\",\\\"cmake\\\",\\\"cocoapods\\\",\\\"composer\\\",\\\"conan\\\",\\\"dart\\\",\\\"dpkg\\\",\\\"elixir\\\",\\\"erlang\\\",\\\"file\\\",\\\"gem\\\",\\\"git-submodule\\\",\\\"golang\\\",\\\"gradle\\\",\\\"haskell\\\",\\\"helm\\\",\\\"installed-lib\\\",\\\"ipk_file\\\",\\\"kotlin_dsl\\\",\\\"licence_files\\\",\\\"maven\\\",\\\"nix\\\",\\\"npm\\\",\\\"nuget\\\",\\\"opkg\\\",\\\"pants\\\",\\\"pants_go\\\",\\\"pants_jvm\\\",\\\"pants_shell\\\",\\\"pip\\\",\\\"rpm\\\",\\\"rpm_file\\\",\\\"scala\\\",\\\"swift\\\",\\\"therock\\\",\\\"vcpkg\\\",\\\"yocto_layers\\\",\\\"yocto_manifest\\\"]}\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-5P4RIHJ63RQNJ3BZ",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":2,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":0,\\\"with_candidates\\\":6}\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
@@ -415,6 +423,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-7FY4MCIQFJENMFFT",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"web\"]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-EAYJ7P6D2IJQ237C",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-A7P6QUN7D5YUFXD6",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cataloger-failures\",\"value\":\"[{\\\"cataloger\\\":\\\"binary\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"go_binary\\\",\\\"reason\\\":\\\"deselected\\\"},{\\\"cataloger\\\":\\\"pass:binary-join\\\",\\\"input\\\":\\\"binary\\\",\\\"reason\\\":\\\"input-deselected\\\"}]\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {
@@ -493,7 +509,7 @@
       "annotationType": "other",
       "creationInfo": "<masked>",
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-EFHKOK3QW4IMEQS4",
-      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"complete\"}",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"partial\"}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
@@ -639,6 +655,14 @@
       "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MVGMGK2WK2UG3Y5Q",
       "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"rs/Cargo.lock\",\"sha256\":\"<masked-sha256>\"}]}",
       "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>/pkg-AAPRLCZY7ZFZEZD3",
+      "type": "Annotation"
+    },
+    {
+      "annotationType": "other",
+      "creationInfo": "<masked>",
+      "spdxId": "https://waybill.kusari.dev/spdx3/doc-<masked>/anno-MVSJNKJPCFZTHVYE",
+      "statement": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"cataloger-deselected: binary, go_binary\"}",
+      "subject": "https://waybill.kusari.dev/spdx3/doc-<masked>",
       "type": "Annotation"
     },
     {

@@ -562,7 +562,7 @@
       ]
     },
     {
-      "aggregate": "complete",
+      "aggregate": "incomplete",
       "dependencies": [
         "waybill-fixture-root@1"
       ]
@@ -675,6 +675,14 @@
         "value": "{\"attached\":1,\"unattributed\":[]}"
       },
       {
+        "name": "waybill:cataloger-failures",
+        "value": "[{\"cataloger\":\"go_binary\",\"reason\":\"deselected\"}]"
+      },
+      {
+        "name": "waybill:catalogers-selected",
+        "value": "{\"deselected\":[\"go_binary\"],\"ran\":[\"alpm\",\"apk\",\"bazel\",\"binary\",\"brew\",\"cargo\",\"cmake\",\"cocoapods\",\"composer\",\"conan\",\"dart\",\"dpkg\",\"elixir\",\"erlang\",\"file\",\"gem\",\"git-submodule\",\"golang\",\"gradle\",\"haskell\",\"helm\",\"installed-lib\",\"ipk_file\",\"kotlin_dsl\",\"licence_files\",\"maven\",\"nix\",\"npm\",\"nuget\",\"opkg\",\"pants\",\"pants_go\",\"pants_jvm\",\"pants_shell\",\"pip\",\"rpm\",\"rpm_file\",\"scala\",\"swift\",\"therock\",\"vcpkg\",\"yocto_layers\",\"yocto_manifest\"]}"
+      },
+      {
         "name": "waybill:os-release-missing-fields",
         "value": "[\"ID\",\"VERSION_ID\"]"
       },
@@ -700,7 +708,7 @@
       },
       {
         "name": "waybill:graph-completeness-reason",
-        "value": "transitive-edges-unresolvable: generic"
+        "value": "transitive-edges-unresolvable: generic; cataloger-deselected: go_binary"
       },
       {
         "name": "waybill:workspaces-detected",

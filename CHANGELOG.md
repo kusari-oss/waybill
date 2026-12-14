@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Fixed
 
+- **A scan with `--no-binary-scan` now says its graph is `partial` (#1484 part 2; spec 1956).**
+  - **Before:** `--no-binary-scan=go` or `=all` (or `WAYBILL_NO_BINARY_SCAN`) skipped the Go binary reader, or the whole binary tier, and the document still said `waybill:graph-completeness` `complete`. `--catalogers=-binary,-go_binary`, which skips the same readers, said `partial`.
+  - **Now:** the flag deselects those catalogers, and the document records them exactly as `--catalogers` does. `waybill:cataloger-failures` lists them as `deselected`, `waybill:catalogers-selected` records the selection, and the verdict is `partial` with reason `cataloger-deselected: …`. C153 (`waybill:binary-scan-suppressed`) is unchanged.
+  - **For existing users:** the same readers are skipped and the same components emitted; only the records and the verdict change. A consumer that treated `complete` as "nothing was skipped" now gets the truthful answer. `--fail-on-lost-reader` still does not count the flag as a loss, and a `--catalogers` term adding a skipped reader back is still refused. Under `--no-package-db`, which skips them anyway, only C153 is recorded.
+  - **Documents:** the 51 committed documents scanned with the flag changed in exactly those fields, 27 from `complete` to `partial`; every other committed document and the corpus goldens are byte-identical.
+
 - **A deselected `pants_go` no longer has its output re-created (#1889, spec 1717).**
   - **Before:** with `--catalogers=-pants_go`, the Pants Go enrichment walked the tree itself for the BUILD files the deselected cataloger would have found, and added its `waybill:pants-target` annotations anyway (13 on `tests/fixtures/pants_go`), while C255 said `pants_go` was deselected.
   - **Now:** it reads that cataloger's BUILD files as an input and never walks the tree. When `pants_go` is deselected or lost, nothing is annotated. C255 records the pass, `{"cataloger":"pass:pants-go-enrich","input":"pants_go","reason":"input-deselected"}` or `input-unavailable`, and the completeness verdict is unchanged.

@@ -1,0 +1,52 @@
+path	suite	mode	other	c104_before	c104_after	c255_gains
+binary_tier_cataloger/lost-claimer-no-binary-scan-all.cdx.json	binary_tier_cataloger	all	a lost OS reader (C255 already present)	unknown	unknown	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+binary_tier_cataloger/lost-claimer-no-binary-scan-all.spdx.json	binary_tier_cataloger	all	a lost OS reader (C255 already present)	unknown	unknown	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+binary_tier_cataloger/lost-claimer-no-binary-scan-all.spdx3.json	binary_tier_cataloger	all	a lost OS reader (C255 already present)	unknown	unknown	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+binary_tier_cataloger/no-binary-scan-all.cdx.json	binary_tier_cataloger	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+binary_tier_cataloger/no-binary-scan-all.spdx.json	binary_tier_cataloger	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+binary_tier_cataloger/no-binary-scan-all.spdx3.json	binary_tier_cataloger	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+binary_tier_cataloger/no-binary-scan-go.cdx.json	binary_tier_cataloger	go	--no-binary-scan only	partial	partial	go_binary deselected
+binary_tier_cataloger/no-binary-scan-go.spdx.json	binary_tier_cataloger	go	--no-binary-scan only	partial	partial	go_binary deselected
+binary_tier_cataloger/no-binary-scan-go.spdx3.json	binary_tier_cataloger	go	--no-binary-scan only	partial	partial	go_binary deselected
+cataloger_selection/baseline-no-binary-scan-all.cdx.json	cataloger_selection	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+cataloger_selection/baseline-no-binary-scan-all.spdx.json	cataloger_selection	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+cataloger_selection/baseline-no-binary-scan-all.spdx3.json	cataloger_selection	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+cataloger_selection/baseline-no-binary-scan-go.cdx.json	cataloger_selection	go	--no-binary-scan only	partial	partial	go_binary deselected
+cataloger_selection/baseline-no-binary-scan-go.spdx.json	cataloger_selection	go	--no-binary-scan only	partial	partial	go_binary deselected
+cataloger_selection/baseline-no-binary-scan-go.spdx3.json	cataloger_selection	go	--no-binary-scan only	partial	partial	go_binary deselected
+component_passes/cargo_workspace.no-binary-scan-all.cdx.json	component_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/cargo_workspace.no-binary-scan-all.spdx.json	component_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/cargo_workspace.no-binary-scan-all.spdx3.json	component_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/cmake.no-binary-scan-all.cdx.json	component_passes	all	--no-binary-scan only	partial	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/cmake.no-binary-scan-all.spdx.json	component_passes	all	--no-binary-scan only	partial	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/cmake.no-binary-scan-all.spdx3.json	component_passes	all	--no-binary-scan only	partial	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/npm_workspace.no-binary-scan-all.cdx.json	component_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/npm_workspace.no-binary-scan-all.spdx.json	component_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/npm_workspace.no-binary-scan-all.spdx3.json	component_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/pants_go.no-binary-scan-all.cdx.json	component_passes	all	--no-binary-scan only	partial	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/pants_go.no-binary-scan-all.spdx.json	component_passes	all	--no-binary-scan only	partial	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+component_passes/pants_go.no-binary-scan-all.spdx3.json	component_passes	all	--no-binary-scan only	partial	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+file_tier_archive_catalogers/no-binary-scan-all-tar-top.cdx.json	file_tier_archive_catalogers	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+file_tier_archive_catalogers/no-binary-scan-all-tar-top.spdx.json	file_tier_archive_catalogers	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+file_tier_archive_catalogers/no-binary-scan-all-tar-top.spdx3.json	file_tier_archive_catalogers	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+file_tier_archive_catalogers/no-binary-scan-all-tar.cdx.json	file_tier_archive_catalogers	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+file_tier_archive_catalogers/no-binary-scan-all-tar.spdx.json	file_tier_archive_catalogers	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+file_tier_archive_catalogers/no-binary-scan-all-tar.spdx3.json	file_tier_archive_catalogers	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/archive.no-binary-scan-all.cdx.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/archive.no-binary-scan-all.spdx.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/archive.no-binary-scan-all.spdx3.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/archive.no-binary-scan-go.cdx.json	joined_entry_passes	go	--no-binary-scan only	partial	partial	go_binary deselected
+joined_entry_passes/archive.no-binary-scan-go.spdx.json	joined_entry_passes	go	--no-binary-scan only	partial	partial	go_binary deselected
+joined_entry_passes/archive.no-binary-scan-go.spdx3.json	joined_entry_passes	go	--no-binary-scan only	partial	partial	go_binary deselected
+joined_entry_passes/installed.no-binary-scan-all.cdx.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/installed.no-binary-scan-all.spdx.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/installed.no-binary-scan-all.spdx3.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/installed.no-binary-scan-go.cdx.json	joined_entry_passes	go	--no-binary-scan only	partial	partial	go_binary deselected
+joined_entry_passes/installed.no-binary-scan-go.spdx.json	joined_entry_passes	go	--no-binary-scan only	partial	partial	go_binary deselected
+joined_entry_passes/installed.no-binary-scan-go.spdx3.json	joined_entry_passes	go	--no-binary-scan only	partial	partial	go_binary deselected
+joined_entry_passes/source.no-binary-scan-all.cdx.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/source.no-binary-scan-all.spdx.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+joined_entry_passes/source.no-binary-scan-all.spdx3.json	joined_entry_passes	all	--no-binary-scan only	complete	partial	binary deselected; go_binary deselected; pass:binary-join input-deselected (binary)
+os_readers_on_trait/unreadable-dpkg-no-go-after.cdx.json	os_readers_on_trait	go	a lost OS reader (C255 already present)	unknown	unknown	go_binary deselected
+os_readers_on_trait/unreadable-dpkg-no-go-after.spdx.json	os_readers_on_trait	go	a lost OS reader (C255 already present)	unknown	unknown	go_binary deselected
+os_readers_on_trait/unreadable-dpkg-no-go-after.spdx3.json	os_readers_on_trait	go	a lost OS reader (C255 already present)	unknown	unknown	go_binary deselected

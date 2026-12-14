@@ -2393,8 +2393,9 @@ fn build_pilot_registry(
     };
     // Spec 1689: a reader that moved onto the `Cataloger` trait is still
     // registered at the position it always had (`PINNED_CATALOGERS`).
-    // Spec 1703: a deselected cataloger is not registered, as go_binary is
-    // not under `--no-binary-scan=go`; `finalize_all` records it.
+    // Spec 1703: a deselected cataloger is not registered; `finalize_all`
+    // records it. Spec 1956: that includes go_binary under
+    // `--no-binary-scan`, which deselects it.
     let pinned = |id: ReaderId| {
         if ctx.deselected.contains(&id) {
             return None;
@@ -2494,14 +2495,11 @@ fn build_pilot_registry(
         builder = builder.register(r);
     }
     // Milestone 665 T009 (contract C1): go_binary is not registered under
-    // `--no-binary-scan=go` or `=all`. An unregistered cataloger is not
-    // run, so one gate at the registration site removes the ~2.4s
-    // BuildInfo probing cost. Spec 1718: the flag's meaning is
-    // `FlagState::keeps_out`, the one definition.
-    if ctx.flags.keeps_out(ReaderId::GO_BINARY).is_none() {
-        if let Some(r) = pinned(ReaderId::GO_BINARY).and_then(|reg| register("go_binary", reg)) {
-            builder = builder.register(r);
-        }
+    // `--no-binary-scan=go` or `=all`, so its BuildInfo probing never runs.
+    // Spec 1956: the flag deselects it, and `pinned` skips a deselected
+    // cataloger.
+    if let Some(r) = pinned(ReaderId::GO_BINARY).and_then(|reg| register("go_binary", reg)) {
+        builder = builder.register(r);
     }
     // Milestone 664 T039 DEFERRED: maven registration NOT wired here.
     // Reason: legacy `find_maven_artifacts` deliberately visits `target/`
@@ -2521,9 +2519,9 @@ fn build_pilot_registry(
         if PINNED_CATALOGERS.contains(&id) {
             continue;
         }
-        // Spec 1699, 1718: a cataloger a flag keeps out (the binary tier
-        // under `--no-binary-scan=all`) is not registered; the dispatcher
-        // gives it `KeptOut`.
+        // Spec 1699, 1718: a cataloger a flag keeps out (every one under
+        // `--no-package-db`) is not registered; the dispatcher gives it
+        // `KeptOut`. Spec 1956: `--no-binary-scan` deselects instead.
         if ctx.flags.kept_out_by(*cataloger).is_some() {
             continue;
         }
@@ -4314,12 +4312,14 @@ mod catalog_tests {
         assert!(names(&r.entries).contains(&"waybill-fixture-c-0".to_string()));
         assert!(r.binary_tier.entries.is_empty());
 
-        // `--no-binary-scan=all`: the tier is not registered and returns
+        // `--no-binary-scan=all`: the tier is deselected (spec 1956), as the
+        // scan command passes it, so it is not registered and returns
         // nothing.
-        let all = crate::scan_fs::catalog::CatalogContext {
-            flags: crate::scan_fs::catalog::selection::FlagState::new(Some(crate::cli::scan_cmd::BinaryScanMode::All), false, false, false),
-            ..ctx
-        };
+        let flags =
+            crate::scan_fs::catalog::selection::FlagState::new(Some(crate::cli::scan_cmd::BinaryScanMode::All), false, false, false);
+        let deselected = crate::scan_fs::catalog::selection::Selection::default_for(&flags).deselected();
+        assert!(deselected.contains(&ReaderId::BINARY_TIER), "control: the flag deselects the tier");
+        let all = crate::scan_fs::catalog::CatalogContext { flags, deselected: &deselected, ..ctx };
         let r = read_all_with(&all, &with_synthetic(&tier), &facts).unwrap();
         assert!(r.binary_tier.entries.is_empty());
         assert!(tier.order.lock().unwrap().len() == 1, "the tier ran under --no-binary-scan=all");
@@ -4456,10 +4456,16 @@ mod catalog_tests {
         assert!(got.contains(&("go_binary", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
         assert_eq!(got.len(), 3, "{got:?}");
 
-        // The scan does not run go_binary: nothing is recorded for it.
-        let no_go = CatalogContext { flags: crate::scan_fs::catalog::selection::FlagState::new(Some(crate::cli::scan_cmd::BinaryScanMode::Go), false, false, false), ..ctx };
+        // `--no-binary-scan=go` deselects go_binary (spec 1956), as the scan
+        // command passes it: recorded as deselected, not as having lost an
+        // input, because it did not run.
+        let flags =
+            crate::scan_fs::catalog::selection::FlagState::new(Some(crate::cli::scan_cmd::BinaryScanMode::Go), false, false, false);
+        let deselected = crate::scan_fs::catalog::selection::Selection::default_for(&flags).deselected();
+        let no_go = CatalogContext { flags, deselected: &deselected, ..ctx };
         let got = records(&read_all_with(&no_go, &list, &crate::scan_fs::catalog::testing::test_facts()).unwrap());
-        assert!(!got.iter().any(|(c, ..)| *c == "go_binary"), "{got:?}");
+        assert!(got.contains(&("go_binary", Reason::Deselected, None)), "{got:?}");
+        assert!(!got.contains(&("go_binary", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
         assert!(got.contains(&("maven", Reason::InputUnavailable, Some(ID_A.as_str()))), "{got:?}");
 
         // A lost cataloger that does not claim is not their input.
