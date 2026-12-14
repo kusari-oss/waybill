@@ -19,9 +19,9 @@
 
 | Section | Shape | Import rules |
 |---|---|---|
-| `relationships[]` | `{"from": <purl>, "to": <purl>, "type": <one of the six>}` | both purls valid; a type outside the six refused |
+| `relationships[]` | `{"from": <purl>, "to": <purl>, "type": <one of the six>}` | read as strings, checked in `check()`: both purls valid, the type one of `RelationshipKind`'s six; refusals name `relationships[i]` |
 | `claims.other[]` | relative path | spec 1958's path rules; `claims.os` must be empty |
-| `facts[]` | `{"id": <key>, "value": <any JSON>}` | key bare (emitted `<cataloger>:<key>`) or `<cataloger>:<name>`; `waybill:` and other prefixes refused |
+| `facts[]` | `{"id": <key>, "value": <any JSON>}` | key bare (emitted `<cataloger>:<key>`) or `<cataloger>:<name>`; `waybill:` and other prefixes refused; no key repeats after prefixing |
 
 Unchanged: `records` and `components` are still refused, and `status` must be `ran`.
 
@@ -29,8 +29,8 @@ Unchanged: `records` and `components` are still refused, and `status` must be `r
 
 | Item | Where | Notes |
 |---|---|---|
-| relationships | after entry-derived edges, before the component passes | an end not among the scan's components drops the edge (WARN, C328); otherwise kept with provenance `cataloger:<id>` (C327); duplicates kept once |
-| claims | in the claims unions before any reader of claims (imports run first) | each path with its canonical form and, on Unix, its inode when it exists; a missing path is accepted with a WARN |
+| relationships | after entry-derived edges, before the component passes | an end not among the components present then (package readers, binary tier, imports) drops the edge (WARN, C328); otherwise kept with provenance `cataloger:<id>`; duplicates kept once in the graph, listed under each supplying cataloger in C327 |
+| claims | `ClaimKind::Imported`: the shared union and a third union, `imported`, before any reader of claims (imports run first) | each path with its canonical form and, on Unix, its inode when it exists; a missing path is accepted with a WARN. The binary tier, Maven, the Go-binary reader and the licence-file reader all skip such a file. OS and `.ipk` claims unchanged |
 | facts | one document-scope row per key | not `DocumentFact`s; carried with the imported document |
 
 ## New catalog rows
@@ -42,6 +42,10 @@ Unchanged: `records` and `components` are still refused, and `status` must be `r
 | C328 | `waybill:imported-relationships-dropped` | document | sorted `[{cataloger, from, to, type}]` of dropped imported edges |
 
 Plugin facts have no catalog rows: their keys are the plugin's own.
+
+## `--split`
+
+A provided component goes to its provider's document. C327, C328 and plugin facts are copied whole into every split document.
 
 ## Ordering
 

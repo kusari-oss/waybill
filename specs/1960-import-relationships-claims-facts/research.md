@@ -14,7 +14,8 @@ Read at `6240e6aa` (main at `b6bd935c` plus this spec).
 - **The guard.** It keeps checking components and facts, which are still not consumed, and stops checking relationships.
 - **Each end** must be the package URL of a component in the scan at that point. Otherwise the edge is dropped with a record (R8, clarification 1).
 - **Provenance.** Kept edges carry `provenance` `{source: "cataloger:<id>", data_type: "relationship"}`.
-- **Duplicates.** An edge equal to one already present (same ends, same type) is kept once.
+- **Duplicates.** An edge equal to one already present (same ends, same type) is kept once in the graph. C327 still lists it under each cataloger that supplied it (R8): the record says what each import supplied and that it is in the document.
+- **Which components an end can name.** Only those that exist where relationships join: package readers, the binary tier, imports. Later stages add components after this point: the file tier (`scan_cmd`'s resolved phase), opened archive members (`archive::descend`), the Nix closure and `--supplement-cdx` (pre-join passes). An edge to one of those is dropped into C328, like any other dangling edge. The contract and docs say so. Moving the check later was rejected: the passes before that point need the edges.
 
 ## R2. `provides` in the three formats
 
@@ -59,16 +60,24 @@ Each of the ten non-exhaustive sites gets a decision in the code, with a comment
 
 ## R5. Path claims from an import
 
-**Measured:**
-- **Who reads claims:** the binary tier, Maven, the Go-binary reader and the licence-file reader (`reads_claims`).
+**Measured** (corrected at analysis):
+- **Who reads claims, and what each does with one:**
+  - the binary tier skips a file in the shared set (`ctx.claims`, `binary/mod.rs:312`);
+  - Maven *reports* a claimed jar and tags it `waybill:co-owned-by` `rpm` or `package-db`, guessed from its path (`maven.rs:3307`);
+  - the Go-binary reader still reads a claimed binary; the claim only suppresses the unreadable-BuildInfo diagnostic (`go_binary.rs:854`);
+  - the licence-file reader drops only OS-claimed files (`licence_files/mod.rs:191`).
+- **Who claims:** five OS readers (`ClaimKind::Os`) and the `.ipk` reader (`ClaimKind::Other`, `builtin.rs:172`). The dispatcher keeps two unions, OS and all (`ClaimUnions`).
 - **The file tier is not a claims reader.** It skips a file that a component's location covers, or that another tier accounted for (C223, `ResolvedSet.accounted`). An imported entry whose `source_path` is a file already keeps the file tier from listing it. Spec 1958's example showed this: the manifest was not listed.
 - **How a claim matches** (`binary::is_path_claimed`): by raw path, canonical path, and on Unix by inode.
 
-**Decision:**
+**Decision** (clarification 5: skip the file):
 - **What an import may claim.** It may fill the document's `claims.other`; a non-empty `claims.os` is refused (FR-008).
 - **How a claim is built.** Each path passes spec 1958's path rules, is joined onto the root, and is added with its canonical form, and on Unix its inode when the file exists.
-- **Its kind.** `ImportedCataloger::claims()` returns `ClaimKind::Other` when the document claims anything, otherwise `None`.
+- **Its kind.** A new `ClaimKind::Imported`, which `ImportedCataloger::claims()` returns when the document claims anything, otherwise `None`. Its claims reach the shared set (so the binary tier skips them, unchanged) and a third union, `ClaimUnions.imported`, handed to readers of claims as `CatalogContext.imported_claims`.
+- **The other three readers** skip a file in `imported_claims`, before anything else they do with it: Maven does not report the jar (so no `co-owned-by`), the Go-binary reader does not read the binary, and the licence-file reader drops the file as it drops OS-claimed ones.
+- **Unchanged:** OS claims and the `.ipk` reader's claims take the same paths as before. `imported_claims` is empty without imports, so no document changes (FR-017).
 - **A missing path.** It matches nothing, so the claim is harmless; it is accepted with a WARN naming it, since it is likely a mistake.
+- **After the dispatcher:** T001 lists every consumer of the claim sets `read_all` returns. Imported claims join the shared set there as other claims do.
 
 **Spec amended:** US2 had the file tier as the reader of a certificate claim. A plugin's *entry* for a file is what keeps the file tier from listing it. A claim keeps the claims readers (above all the binary tier) from reporting the file. The CBOM fixture therefore:
 - reports the certificate as an entry;
@@ -89,7 +98,8 @@ Each of the ten non-exhaustive sites gets a decision in the code, with a comment
 
 **Decision:** v1 stands.
 - **Claims and facts:** the dump already writes them in this shape, and imports now accept them.
-- **Relationships:** no v1 document has ever held one: no built-in cataloger returns any, and imports refused them. This spec defines the item for the first time as `{from, to, type}`, a wire type of its own (`provides` and the five dependency types). Waybill's internal `Relationship` with its `provenance` is no longer serialised directly.
+- **Relationships:** no v1 document has ever held one: no built-in cataloger returns any, and imports refused them. This spec defines the item for the first time as `{from, to, type}`, a wire type of its own. Waybill's internal `Relationship` with its `provenance` is no longer serialised directly.
+- **The type field** is a wire-only enum, `RelationshipKind`, with six values (`provides` and the five dependency types), mapped to and from `RelationshipType` by exhaustive matches. A future internal type therefore joins the format only by a decision. A test holds the schema's enum equal to `RelationshipKind`'s values, as spec 1957 does for statuses.
 - **The schema:** gains the relationship item and its `type` enum. No v1 document changes, and no golden changes.
 
 ## R8. What the SBOM records about imported edges
@@ -98,7 +108,9 @@ Each of the ten non-exhaustive sites gets a decision in the code, with a comment
 - **C327 `waybill:imported-relationships`:** every edge an import or plugin supplied that the scan kept (FR-004).
 - **C328 `waybill:imported-relationships-dropped`:** every one it left out because an end is not in the scan (FR-005, clarification 1). Each also gets a WARN line.
 
-Both are absent when empty, with three extractors each. A per-component form was rejected: the edge may start at a built-in component, which is not the import's.
+Both are absent when empty, with three extractors each. A per-component form was rejected: the edge may start at a built-in component, which is not the import's. An edge supplied by two catalogers, or equal to a built-in edge, is listed under each cataloger that supplied it (R1).
+
+**`--split`:** C327, C328 and plugin facts are copied whole into every split document, as `ScanArtifacts::narrow` copies other document facts. Projection follows `provides` (R3), so a provided component lands in its provider's document.
 
 ## R9. The dump
 
@@ -109,9 +121,9 @@ Both are absent when empty, with three extractors each. A per-component form was
 
 ## R10. Validation, extending spec 1958's checks
 
-- **Relationships:** `from` and `to` must be valid package URLs, and `type` one of the six; otherwise the parse refuses it.
+- **Relationships:** read as strings, then checked in `check()`. `from` and `to` must parse as package URLs, and `type` must be one of the six. Serde would refuse a bad purl or type with a line and column only (spec 1958 measured this for entries), which does not name `relationships[i]`, so these are not typed at parse time.
 - **Claims:** `os` must be empty; each `other` path passes the path rules.
-- **Facts:** each key passes the key rules.
+- **Facts:** each key passes the key rules, and no key repeats within one document after a bare key is prefixed.
 
 Every refusal names the file or plugin and the item: `relationships[i]`, `claims.other[i]`, `facts[i]`.
 
@@ -132,6 +144,8 @@ Synthetic names. The same document is imported as a file and printed by a `#!/bi
 - the binary tier does not list the claimed `.so` (control: without the plugin it does);
 - the file tier does not list the certificate (control: without the plugin it does);
 - `crypto-api` is not an orphan and has no dependency scope.
+
+**Where the plugin case lives:** `plugin_runs.rs` (already `#![cfg(unix)]`). `imported_graph.rs` is not gated, so imports keep Windows coverage.
 
 ## R12. Iteration
 

@@ -11,7 +11,7 @@
 
 **What an import may supply.** Spec 1958's import accepts three more things (R10):
 - **relationships**, a wire type `{from, to, type}` (R7);
-- **ordinary path claims** (`claims.other`), seen by every claims reader because imports now run first, while their entries are still collected last (R4, R5);
+- **ordinary path claims** (`claims.other`), kept as a set of their own and skipped by every reader of claims (the binary tier, Maven, the Go-binary reader, the licence-file reader), because imports now run first; their entries are still collected last (R4, R5, clarification 5);
 - **document facts**, keyed under the cataloger's namespace and emitted one row per key in all three formats (R6).
 
 **Records.** C327 lists the imported edges kept; the dump carries all three sections (R9).
@@ -25,7 +25,7 @@
 - **Storage:** none.
 - **Testing:**
   - unit tests in `import.rs`, `document.rs` and the emitters;
-  - a new `tests/imported_graph.rs`: relationships, `provides`, claims, facts, dropped edges, ordering, the CBOM fixture as file and plugin, refusals;
+  - a new `tests/imported_graph.rs` (not platform-gated): relationships, `provides`, claims and the four readers, facts, dropped edges, `--split`, ordering, the CBOM fixture as a file, refusals; the same fixture as a plugin in `plugin_runs.rs`;
   - spec 1958–1959 suites updated where an import's refusals changed;
   - parity through `row_all_formats`;
   - the build-time subset per step, and the gate once.
@@ -68,7 +68,9 @@ specs/1960-import-relationships-claims-facts/
 waybill-common/src/resolution.rs                 # RelationshipType::Provides
 waybill-cli/src/scan_fs/catalog/document.rs      # RelationshipDoc {from, to, type}; Captured writes plugin facts; schema
 waybill-cli/src/scan_fs/catalog/import.rs        # accept relationships, claims.other, facts; checks; ImportedCataloger output (relationships, claims, plugin facts); C327/C328 facts
-waybill-cli/src/scan_fs/catalog/mod.rs           # CatalogOutput carries plugin facts
+waybill-cli/src/scan_fs/catalog/mod.rs           # CatalogOutput carries plugin facts; ClaimKind::Imported, ClaimUnions.imported, CatalogContext.imported_claims
+waybill-cli/src/scan_fs/catalog/dispatch.rs      # the third claim union
+waybill-cli/src/scan_fs/package_db/{maven,go_binary,licence_files/mod}.rs  # skip a file an import claims
 waybill-cli/src/scan_fs/package_db/mod.rs        # imports first in run order, entries last
 waybill-cli/src/scan_fs/mod.rs                   # consume catalog relationships (guard narrowed); drop-with-record; the ten non-exhaustive sites
 waybill-cli/src/generate/cyclonedx/dependencies.rs  # provides
@@ -80,6 +82,7 @@ docs/reference/sbom-format-mapping.md            # rows
 docs/reference/cataloger-document.schema.json    # relationship item, type enum
 docs/reference/cataloger-documents.md            # import sections, provides, claims, facts, CBOM note
 waybill-cli/tests/imported_graph.rs              # the suite
+waybill-cli/tests/plugin_runs.rs                 # the CBOM fixture as a plugin
 ```
 
 ## Order of work
@@ -88,7 +91,7 @@ waybill-cli/tests/imported_graph.rs              # the suite
 2. **Emitting `provides`:** CycloneDX `provides`; SPDX 2.3 `OTHER`/comment; SPDX 3 `other`/comment; a parity row. Unit tests on each emitter.
 3. **The wire type:** `RelationshipDoc`, and the schema's relationship item.
 4. **Consuming relationships:** join after the entry edges, check the ends, drop with WARN and C328, record C327, de-duplicate; the guard narrowed.
-5. **Ordering:** imports first in run order, their entries collected last; a test that a built-in finding still wins a tie and that a claim reaches the binary tier.
+5. **Ordering and claims:** imports first in run order, their entries collected last; the imported claim set; the three readers skip it; tests that a built-in finding still wins a tie and that each reader skips a claimed file.
 6. **Imports accept the new sections:** relationships, `claims.other` (OS claims refused), facts. The checks with their messages; `ImportedCataloger`'s output; plugin facts carried to the emitters and the dump.
 7. **Fact emission:** one row per key, three formats, sorted.
 8. **The suite:** the CBOM fixture as a file and as a plugin, every R11 check, the refusals, the dropped edge, ordering, and SBOMs unchanged without the sections.

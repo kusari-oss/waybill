@@ -45,6 +45,7 @@ This spec makes the document able to carry all of that. It stays general: native
 - Q: Does a `provides` edge count when graph completeness decides what's reachable? → A: For reachability only. Graph completeness and orphan classification follow `provides`, so a provided component is reached through its provider; scope propagation and the other dependency passes do not, so it never picks up dependency scope.
 - Q: Where do imports run, now that an import that claims must run before every reader of claims? → A: All imports run first, so every reader of claims sees their claims, but their entries join after the built-in catalogers' entries, as in spec 1958, so built-in findings keep winning de-duplication ties. Running order and entry order differ for imports.
 - Q: How do a plugin's document facts appear in the SBOM? → A: One document-scope row per key, as the plugin wrote it (`<cataloger>:<key>`), in all three formats, beside waybill's own document properties, matching how plugin component keys already appear. No catalog row; the prefix names the cataloger and C326 its document.
+- Q (from analysis): Measured, only the binary tier skips a claimed file: Maven reports a claimed jar tagged `waybill:co-owned-by` with a guessed `rpm`/`package-db`, the Go-binary reader still reads a claimed binary, and the licence-file reader looks only at OS claims. What should an imported claim do to those three? → A: Skip the file. None of the four readers of claims reports a file an import claims. Imported claims are kept as a set of their own, so OS claims and the `.ipk` reader's ordinary claims behave exactly as before.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -78,7 +79,8 @@ A plugin that owns a file claims it, so waybill's readers of claims (the binary 
 1. **Given** a tree with `lib/libwaybill-fixture-crypto.so.3` and a plugin that claims it, **when** it is scanned, **then** the binary tier does not list that file.
 2. **Given** the same tree without the plugin, **when** it is scanned, **then** the binary tier lists it (control). And a certificate the plugin reports as an entry is not listed by the file tier, while without the plugin it is (control).
 3. **Given** a document that makes an OS-package-database claim, **when** it is imported, **then** it is refused, naming the claim.
-4. **Given** a claimed path that is absolute, escapes the root, or is empty, **when** it is imported, **then** it is refused, naming the path.
+4. **Given** a claimed path that is absolute, escapes the root, or is empty, **when** it is imported, **then** it is refused, naming the item (`claims.other[i]`) and the path.
+5. **Given** a jar, a Go binary and a licence file that an import claims, **when** the tree is scanned, **then** Maven, the Go-binary reader and the licence-file reader do not report them, and no `waybill:co-owned-by` names an OS package manager for them (clarification 5).
 
 ---
 
@@ -120,14 +122,16 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
 ### Edge Cases
 
 - **A relationship between two entries of different imports:** allowed when both ends are in the scan; each edge names the document that supplied it.
-- **A relationship from an imported entry to a built-in component:** allowed; this is how a plugin attaches to what waybill found.
-- **The same edge supplied twice** (two documents, or a document and a built-in reader): kept once.
+- **A relationship from an imported entry to a built-in component:** allowed; this is how a plugin attaches to what waybill found. Only components that exist when relationships join can be named: those from package readers, the binary tier and imports. Components added later in the scan (the file tier, opened archive members, the Nix closure, `--supplement-cdx`) cannot, and an edge to one is dropped and recorded like any other dangling edge (research R1).
+- **The same edge supplied twice** (two documents, or a document and a built-in reader): kept once in the graph, and listed in C327 once under each cataloger that supplied it (research R8).
 - **A claim of a path a built-in reader also claims:** both claims stand; no reader of claims reports the file.
 - **An imported entry with the same package URL as a built-in finding:** merged as in spec 1958, the built-in finding first (clarification 3).
 - **A claim of a path that does not exist:** it matches nothing, so it is accepted, with a WARN naming it (research R5).
 - **`--dump-catalogers`:** the dumped document of an import or plugin holds its relationships, claims and facts.
 - **Archive members:** an import still applies to the scan's own run only.
-- **Unknown relationship type** in a document: refused, naming it.
+- **Unknown relationship type** in a document: refused, naming it and `relationships[i]`.
+- **A fact key repeated in one document** (including `x` beside `<cataloger>:x`): refused, naming `facts[i]`.
+- **`--split`:** a provided component goes to its provider's document. C327, C328 and plugin facts are copied whole into every split document, as other document facts are.
 
 ## Requirements *(mandatory)*
 
@@ -142,7 +146,7 @@ Someone starting #1810 wants proof that a CBOM plugin can express what it needs,
 - **FR-006**: Graph completeness and orphan classification MUST follow `provides` edges when deciding reachability. Scope propagation, dependency typing and every other dependency pass MUST NOT follow them (clarification 2).
 
 **Path claims**
-- **FR-007**: An imported document or plugin MAY claim paths (ordinary claims), relative to the scan root, with the path rules of spec 1958. Every claims reader MUST see them.
+- **FR-007**: An imported document or plugin MAY claim paths (ordinary claims), relative to the scan root, with the path rules of spec 1958. No reader of claims (the binary tier, Maven, the Go-binary reader, the licence-file reader) MAY report a file an import claims (clarification 5). OS claims and the `.ipk` reader's claims MUST behave as before.
 - **FR-008**: An OS-package-database claim from an import MUST be refused.
 - **FR-009**: Every import MUST run before every built-in cataloger, so every reader of claims sees an import's claims. Imported entries MUST still join after the built-in catalogers' entries, so the entry order, and every de-duplication tie, is as in spec 1958 (clarification 3). Without imports the order is unchanged.
 
