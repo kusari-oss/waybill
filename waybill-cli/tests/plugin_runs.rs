@@ -340,3 +340,87 @@ fn s1959_us2_every_failure_ends_the_scan() {
         &["waybill-fixture-doc.json", "good.sh", "\"waybill-fixture-deps\""],
     );
 }
+
+// ---------------------------------------------------------------------
+// US3: pin a plugin to the file that was reviewed
+// ---------------------------------------------------------------------
+
+#[test]
+fn s1959_us3_a_pin_ties_the_run_to_one_file() {
+    let (_d, root, side) = tree(manifest);
+    let marker = side.join("ran");
+    let p = plugin(&side, "p.sh", &format!("touch {}", marker.display()), &printed(&document(ID)));
+    let digest = sha256(&std::fs::read(&p).unwrap());
+
+    let unpinned = ok(&scan("--path", &root, &["--plugin", p.to_str().unwrap()], &[], None));
+    assert!(unpinned.stderr.contains(&format!("(sha256 {digest})")));
+    assert_eq!(c326(&unpinned)[0]["plugin"]["sha256"], json!(digest));
+
+    for pin in [digest.clone(), digest.to_ascii_uppercase()] {
+        let pinned = ok(&scan("--path", &root, &["--plugin", &format!("{}@sha256:{pin}", p.display())], &[], None));
+        assert_eq!(pinned.cdx["components"], unpinned.cdx["components"]);
+        assert_eq!(c326(&pinned), c326(&unpinned));
+    }
+
+    // One byte changed: refused before the plugin runs.
+    std::fs::remove_file(&marker).unwrap();
+    let mut bytes = std::fs::read(&p).unwrap();
+    bytes.push(b'\n');
+    std::fs::write(&p, &bytes).unwrap();
+    let s = scan("--path", &root, &["--plugin", &format!("{}@sha256:{digest}", p.display())], &[], None);
+    let err = s.stderr();
+    assert_eq!(s.out.status.code(), Some(1), "{err}");
+    assert!(err.contains(&format!("not the pinned {digest}")) && err.contains(&sha256(&bytes)), "{err}");
+    assert!(!marker.exists(), "the plugin ran");
+    assert!(!s.sbom_written());
+}
+
+/// Analyze C3: a plugin named through a symlink is digested, and pinned, as
+/// the file it points to.
+#[test]
+fn s1959_us3_a_link_is_its_target() {
+    let (_d, root, side) = tree(manifest);
+    let target = plugin(&side, "target.sh", "", &printed(&document(ID)));
+    let link = side.join("waybill-fixture-link.sh");
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let digest = sha256(&std::fs::read(&target).unwrap());
+    let docs = ok(&scan("--path", &root, &["--plugin", &format!("{}@sha256:{digest}", link.display())], &[], None));
+    assert_eq!(c326(&docs)[0]["plugin"]["sha256"], json!(digest));
+    assert!(docs.stderr.contains("waybill-fixture-link.sh") && docs.stderr.contains(&digest));
+}
+
+// ---------------------------------------------------------------------
+// US4: the example runs as a plugin
+// ---------------------------------------------------------------------
+
+fn python3() -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join("python3")).find(|p| p.is_file())
+}
+
+/// SC-003: running the example as a plugin gives what importing its
+/// committed output gives, apart from C326's `plugin`.
+#[test]
+fn s1959_us4_the_example_runs_as_a_plugin() {
+    if python3().is_none() {
+        let ci = std::env::var_os("CI").is_some();
+        assert!(!(ci && cfg!(any(target_os = "linux", target_os = "macos"))), "python3 is not on PATH on a CI runner that has it");
+        println!("S1959-PYTHON-ABSENT: the example plugin test did not run");
+        return;
+    }
+    let example = common::workspace_root().join("examples/plugins/waybill-fixture-deps");
+    let project = std::fs::canonicalize(example.join("project")).unwrap();
+    let script = example.join("waybill_fixture_deps.py");
+    let committed = example.join("expected/waybill-fixture-deps.json");
+
+    let run = ok(&scan("--path", &project, &["--plugin", script.to_str().unwrap()], &[], None));
+    let imported = ok(&scan("--path", &project, &["--import-catalogers", committed.to_str().unwrap()], &[], None));
+
+    for field in ["components", "dependencies"] {
+        assert_eq!(run.cdx[field], imported.cdx[field], "{field}");
+    }
+    assert_eq!(run.cdx["metadata"]["component"], imported.cdx["metadata"]["component"]);
+    let (mut a, b) = (c326(&run), c326(&imported));
+    assert_eq!(a[0]["plugin"]["sha256"], json!(sha256(&std::fs::read(&script).unwrap())));
+    a[0].as_object_mut().unwrap().remove("plugin");
+    assert_eq!(a, b, "the document digest agrees: the script printed the committed file");
+}

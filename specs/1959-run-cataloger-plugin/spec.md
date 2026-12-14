@@ -127,7 +127,7 @@ Someone writing a plugin starts from the example and the docs, and learns how to
 - **A path that is a directory:** refused as not executable.
 - **`--no-package-db` with a plugin:** refused before anything runs, as an import is (spec 1958).
 - **`--split` and `--dump-catalogers`:** the plugin's document behaves as an imported one: projected into split documents, and dumped with its status.
-- **What the plugin writes to stderr:** passed through or captured, as decided at plan; never mixed into the document.
+- **What the plugin writes to stderr:** passed through to waybill's stderr as the plugin writes it (research R2); never mixed into the document.
 - **A plugin that writes into the scanned tree before exiting:** it is trusted. Whatever it wrote is there when the scan reads the tree.
 - **A plugin that exits but leaves a process holding its output:** if the output is still open when the budget runs out, the run is past its budget and the scan ends (FR-006). The scan never waits past the budget.
 
@@ -189,7 +189,7 @@ Someone writing a plugin starts from the example and the docs, and learns how to
 
 - Plugins are trusted: they can do anything the user running waybill can. waybill validates their output to catch mistakes, not to defend against their authors.
 - The operator controls the command line. Nothing waybill reads from the scanned tree can add a plugin.
-- The time budget's default comes from measuring the example and a deliberately slow plugin at plan, not from an estimate.
+- The time budget's default is 300 seconds, the Gradle tier's for the same kind of whole-tree program; the example plugin was measured at about 0.05 s (research R5).
 - Python is available on CI's Linux and macOS runners, as spec 1958's example test already relies on.
 
 ## Out of scope

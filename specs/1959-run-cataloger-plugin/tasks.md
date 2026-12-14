@@ -130,7 +130,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --test plugin_runs -E 'test(/s1959_us3/)'`.
 
-- [ ] T012 [US3] In `plugin_runs.rs`, tests `s1959_us3_*`:
+- [X] T012 [US3] In `plugin_runs.rs`, tests `s1959_us3_*`:
   - **A match:** pinned to its own digest, the plugin runs, and the SBOM equals the unpinned run's. The pin is also accepted in upper case.
   - **A mismatch:** after one byte of the script changes, the same pin is refused before the plugin runs. The script would create a marker file if run, and the marker is absent.
   - **Unpinned:** the digest is on stderr and in C326.
@@ -144,19 +144,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-006 are te
 
 **Independent test:** `cargo nextest run --test plugin_runs --test plugin_docs_warning -E 'test(/s1959_us4|s1958_us4/)'`.
 
-- [ ] T013 [P] [US4] Make the example executable (`chmod +x`, and `git update-index --chmod=+x examples/plugins/waybill-fixture-deps/waybill_fixture_deps.py`). Add a "Run it as a plugin" section to its `README.md`, under the warning.
-- [ ] T014 [US4] In `plugin_runs.rs`, `s1959_us4_the_example_runs_as_a_plugin`: with `python3` on `PATH`, scan `project/` with `--plugin <script>`, and scan again with spec 1958's `--import-catalogers expected/…json`. Compare:
+- [X] T013 [P] [US4] Make the example executable (`chmod +x`, and `git update-index --chmod=+x examples/plugins/waybill-fixture-deps/waybill_fixture_deps.py`). Add a "Run it as a plugin" section to its `README.md`, under the warning.
+- [X] T014 [US4] In `plugin_runs.rs`, `s1959_us4_the_example_runs_as_a_plugin`: with `python3` on `PATH`, scan `project/` with `--plugin <script>`, and scan again with spec 1958's `--import-catalogers expected/…json`. Compare:
   - components, `waybill-fixture-deps:owner`, the root and the edges: equal;
   - C326: equal except the `plugin` field, and the document `sha256` equal.
 
   Without `python3`: fail when `CI` is set on Linux or macOS, else print `S1959-PYTHON-ABSENT` and return.
-- [ ] T015 [US4] Write the docs:
+- [X] T015 [US4] Write the docs:
   - **`docs/reference/cataloger-documents.md`:** a "Running a plugin: `--plugin`" section (`contracts/cli.md`, the context, pinning, the budget, `--offline` as an unenforceable request). Trust gains the two lines in research R10.
   - **`docs/reference/sbom-format-mapping.md`:** C326's `plugin` field.
   - **`docs/user-guide/cli-reference.md`:** `--plugin` and `--plugin-timeout-secs` rows, linking Trust.
   - **`CHANGELOG.md`:** an `Added` entry linking Trust, and a `Changed` entry: `--dump-catalogers` creates its directory when the first document is written, so a failed scan leaves none (analyze C2).
   - **The dump's wording:** `cataloger-documents.md`'s dump section and the `--dump-catalogers` help say when the directory is created.
-- [ ] T016 [US4] Extend `waybill-cli/tests/plugin_docs_warning.rs`:
+- [X] T016 [US4] Extend `waybill-cli/tests/plugin_docs_warning.rs`:
   - the checker covers `--plugin` as well as `--import-catalogers`;
   - the control gains a `--plugin` text with neither the section nor the link;
   - the help test checks both options.

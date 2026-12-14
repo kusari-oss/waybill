@@ -2277,8 +2277,9 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     /// root. The format (`waybill-cataloger-document/v1`,
     /// `docs/reference/cataloger-document.schema.json`) may change until an
     /// external consumer needs it to be stable. The SBOMs are unchanged.
-    /// DIR is created if missing; a path that exists and is not a directory
-    /// is refused before the scan runs.
+    /// A path that exists and is not a directory is refused before the
+    /// scan runs; a missing DIR is created when the documents are written,
+    /// so a scan that fails leaves none (spec 1959).
     #[arg(long, value_name = "DIR")]
     pub dump_catalogers: Option<PathBuf>,
 
