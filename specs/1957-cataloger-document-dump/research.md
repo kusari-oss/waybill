@@ -20,6 +20,8 @@ Its status (`CatalogerStatus`) and its C255 records are final when its iteration
 
 This is "as the cataloger returned it, before any cross-reader pass" (clarification 3): the passes run after `finalize_all` returns.
 
+**A cataloger no dispatcher sees** (amended at analyze, U1). Under `--no-package-db` the tree-phase dispatch never runs (`scan_fs/mod.rs`, `if read_package_db`), so the 41 tree-phase catalogers, the binary tier included, reach no capture point. After the scan, `scan_cmd` adds a `kept-out` document for each cataloger in the four lists that has none and that `FlagState::kept_out_by` keeps out. A cataloger with no document and no such flag is a defect: a test fails on it.
+
 **Rationale:** one capture point per phase, inside the code that already knows each cataloger's status, claims and gaps.
 
 ## R2. How capture is requested

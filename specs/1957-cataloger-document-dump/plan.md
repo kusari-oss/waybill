@@ -60,7 +60,8 @@ specs/1957-cataloger-document-dump/
 ├── contracts/cli.md
 ├── checklists/requirements.md
 └── measurements/
-    ├── outside-root.md          # how often `outside-scan-root:` occurs, on the goldens tree and the corpus trees available locally
+    ├── entries.md               # what each sample reader's entries hold, from the code
+    ├── outside-root.md          # how often `outside-scan-root:` occurs, measured with the dump
     └── mutate.py, mutations.md
 ```
 
@@ -79,7 +80,7 @@ waybill-cli/tests/fixtures/cataloger_documents/ # the four reader goldens
 
 ## Order of work
 
-1. **Measure:** what a cargo, a pip, a dpkg and a binary-tier entry hold, and whether the goldens tree has any path outside the root. Read from the existing `catalog_tests` helpers; predictions in `measurements/`.
+1. **Read:** what a cargo, a pip, a dpkg and a binary-tier entry hold, and where each records paths (`measurements/entries.md`, from the code). Paths outside the root are counted later with the dump itself (analyze I1).
 2. **The wire type, tests first:** `document.rs` unit tests (paths in each spelling and outside the root, a `path+file://` marker, inode-free claims, ordering, `process_state`, the binary and ecosystem objects present only when set, a component's internal keys moved), then the type and its conversion.
 3. **Capture:** `CatalogContext.dump` (the 16 constructions take `None`); `finalize_all` and `finalize_unwalked` capture as R1 describes; `ScanRequest` and `for_member`.
 4. **The option:** `--dump-catalogers` (validate, sink, write before the SBOMs, atomic).

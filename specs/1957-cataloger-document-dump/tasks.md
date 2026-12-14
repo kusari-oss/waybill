@@ -16,12 +16,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Write `specs/1957-cataloger-document-dump/measurements/outside-root.md`. Using a debug scan of the suite's synthetic tree (cargo, pip, dpkg, an ELF library), with a temporary `eprintln!` patch reverted after (never committed), record:
-  - what one entry of each holds, field by field;
-  - which paths each records, and in which spelling (canonical or as given);
-  - whether any path is outside the root.
-
-  Then run the same on two cached corpus trees (any under `~/.cache/waybill/corpus`), counting paths outside the root and their kinds. These counts predict how often `outside-scan-root:` will appear.
+- [ ] T001 Write `specs/1957-cataloger-document-dump/measurements/entries.md` by reading the code, not by patching it (analyze I1): which fields the cargo, pip, dpkg and binary-tier readers set on an entry, and where and in which spelling each records its paths. The count of paths outside the root is measured later with the dump itself (T008a).
 
 ## Phase 2: Foundational (blocking every story)
 
@@ -55,17 +50,21 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 - [ ] T007 [US1] In `waybill-cli/src/cli/scan_cmd.rs`, add `--dump-catalogers <DIR>` (help starts `[unstable]`, per `contracts/cli.md`):
   - **Before the scan:** refuse a non-directory path (exit 1, the contract's message) and create a missing directory.
   - **During it:** create the sink and pass it to the scan and to the resolved-phase run.
-  - **After the scan, before any SBOM is written:** write each document as `<DIR>/<id>.json` (pretty JSON, trailing newline) through a temporary file renamed into place. A failure ends the scan naming the file.
+  - **After the scan, before any SBOM is written:** first add a `kept-out` document for every cataloger in the four lists that has none and that `FlagState::kept_out_by` keeps out (research R1, analyze U1: under `--no-package-db` the tree-phase dispatch never runs). Then write each document as `<DIR>/<id>.json` (pretty JSON, trailing newline) through a temporary file renamed into place. A failure ends the scan naming the file.
 - [ ] T008 [US1] Write `waybill-cli/tests/cataloger_documents.rs`, with a canonicalized synthetic tree (cargo with lockfile, `requirements.txt`, a dpkg database with `os-release`, an ELF library). Tests `s1957_us1_*`:
   - one document per cataloger in `waybill catalogers list`, each naming its cataloger and status;
   - the cargo, pip and dpkg documents hold their entries with raw dependency names;
   - with `--catalogers=-npm`, `npm`'s document says `deselected` with its record; without `--nix-closure`, `nix_closure` says `kept-out`;
+  - with `--no-package-db`, every cataloger still has a document, and the tree-phase ones say `kept-out` (analyze U1). A test-only check fails on any cataloger without a document;
+  - an image scan (`common::synthetic_image`): no document holds the extracted root's temporary path, and the binary document's paths are image-relative (analyze C1);
+  - a read-only `<DIR>`: exit 1 and no SBOM written, skipped when permissions do not bind (as spec 1702's mode tests are; analyze C2);
   - no document contains the absolute root (either spelling), an inode, a timestamp, or a spec 1955 internal key in an `annotations` map;
   - the SBOMs are byte-identical with and without the option;
   - a file passed as `<DIR>` is refused with exit 1 and nothing written;
   - a tree with a tar holding a crate dumps no member documents (the member's cargo entries are absent from `cargo.json`).
 
   Run the subset. Commit.
+- [ ] T008a [US1] With the dump as the instrument (analyze I1), write `specs/1957-cataloger-document-dump/measurements/outside-root.md`: how often `outside-scan-root:` appears, and from which catalogers, on the suite's tree and on two cached corpus trees (`~/.cache/waybill/corpus`).
 
 **Checkpoint:** the dump is usable for triage.
 

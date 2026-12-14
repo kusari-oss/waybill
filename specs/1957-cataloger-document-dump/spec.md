@@ -57,7 +57,7 @@ A developer or operator triaging a scan wants to know which cataloger produced a
 **Independent test:** scan a tree with the dump option and read the documents, one per cataloger.
 
 **Acceptance scenarios:**
-1. **Given** a tree with a cargo lockfile, an npm lockfile and a dpkg database, **when** it is scanned with the dump option, **then** the named directory holds one document per cataloger. Each names its cataloger and its status, and the cargo, npm and dpkg documents hold their entries with raw dependency names.
+1. **Given** a tree with a cargo lockfile, a pip `requirements.txt` and a dpkg database, **when** it is scanned with the dump option, **then** the named directory holds one document per cataloger. Each names its cataloger and its status, and the cargo, pip and dpkg documents hold their entries with raw dependency names.
 2. **Given** a cataloger that was deselected, lost or kept out by a flag, **then** its document records that status (with C255's reason where there is one) and holds no entries.
 3. **Given** any document, **then** every path in it is relative to the scan root with forward slashes, and it contains no absolute host path and no inode number.
 4. **Given** the same scan without the dump option, **then** the emitted SBOMs are byte-identical to today's. With the option, the SBOMs are the same as without it.
@@ -110,7 +110,7 @@ A future external cataloger (#1836, #453) needs a defined, versioned format to w
   - the cataloger's entries, components and relationships;
   - its path claims, with OS claims and other claims kept apart;
   - its document facts, as their catalog rows;
-  - its known gaps.
+  - its known gaps, among its C255 records (each with its known-gap reason and file).
 
   The output is captured as the cataloger returned it, before any cross-reader pass edits it (clarified).
 - **FR-002**: Every path MUST be relative to the scan root, written with forward slashes. No document may contain an absolute host path or an inode number. Closed values MUST be written with spec 1954's texts. Annotation keys MUST follow spec 1955's rules.
