@@ -176,7 +176,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
   Every survivor is explained or killed (SC-005).
 - [X] T018 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
-- [ ] T019 Run the gate. Confirm no Cargo file changed against `main`, every committed SBOM baseline passed unchanged (SC-004), and no "leaky" in the summary.
+- [X] T019 Run the gate. Confirm no Cargo file changed against `main`, every committed SBOM baseline passed unchanged (SC-004), and no "leaky" in the summary.
 - [ ] T020 Push, dispatch the corpus with `-f branch=1960-import-relationships-claims-facts`, and open the PR (`Refs #1990`, and `Refs #1810` for the CBOM shape), all in one step. Add the corpus result to the description when it reports.
 
 ## Dependencies
