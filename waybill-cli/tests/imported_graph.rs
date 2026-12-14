@@ -479,6 +479,7 @@ fn s1960_us2_the_other_readers_skip_imported_claims() {
     const JAR: &str = "jars/waybill-fixture-jar-1.0.0.jar";
     const GO: &str = "bin/waybill-fixture-goapp";
     const LICENCE: &str = "share/doc/waybill-fixture-lic/LICENSE";
+    const POM: &str = "java/pom.xml";
     let (_d, root, dir) = tree(|root| {
         manifest(root);
         put(
@@ -492,6 +493,12 @@ fn s1960_us2_the_other_readers_skip_imported_claims() {
         put(root, GO, &go_binary());
         std::fs::set_permissions(root.join(GO), std::fs::Permissions::from_mode(0o755)).unwrap();
         put(root, LICENCE, b"SPDX-License-Identifier: MIT\n");
+        put(
+            root,
+            POM,
+            b"<project><modelVersion>4.0.0</modelVersion><groupId>org.example.waybill</groupId>\
+<artifactId>waybill-fixture-pom</artifactId><version>2.0.0</version></project>\n",
+        );
     });
     let mentions = |docs: &Docs, what: &str| docs.cdx.to_string().contains(what);
     let plain = write_doc(&dir, "plain.json", &document(ID, vec![app(&[])], vec![]));
@@ -499,13 +506,15 @@ fn s1960_us2_the_other_readers_skip_imported_claims() {
     assert!(mentions(&control, "pkg:maven/org.example.waybill/waybill-fixture-jar@1.0.0"), "control: Maven");
     assert!(mentions(&control, "waybill-fixture-gomod"), "control: the Go binary");
     assert!(metadata_value(&control, "waybill:licence-coverage").is_some(), "control: the licence file");
+    assert!(mentions(&control, "waybill-fixture-pom"), "control: the pom");
 
-    let claimed = write_doc(&dir, "claimed.json", &with_claims(document(ID, vec![app(&[])], vec![]), &[JAR, GO, LICENCE]));
+    let claimed = write_doc(&dir, "claimed.json", &with_claims(document(ID, vec![app(&[])], vec![]), &[JAR, GO, LICENCE, POM]));
     let docs = scan_importing(&root, &[&claimed], &[]);
     assert!(!mentions(&docs, "pkg:maven/org.example.waybill/waybill-fixture-jar"), "Maven reported a claimed jar: {}", docs.cdx);
     assert!(!mentions(&docs, "waybill-fixture-gomod"), "a claimed Go binary was read: {}", docs.cdx);
     assert!(metadata_value(&docs, "waybill:licence-coverage").is_none(), "a claimed licence file was read");
     assert!(!mentions(&docs, "co-owned-by"));
+    assert!(!mentions(&docs, "waybill-fixture-pom"), "Maven read a claimed pom: {}", docs.cdx);
 }
 
 /// Clarification 3: imports run first, but their entries still come after
