@@ -381,3 +381,41 @@ fn s1957_us2_two_scans_give_identical_dumps() {
     assert_eq!(first.texts.len(), catalogers().len());
     assert_eq!(first.texts, second.texts);
 }
+
+// ---------------------------------------------------------------------
+// US3: a format external tools can target
+// ---------------------------------------------------------------------
+
+fn validator() -> jsonschema::Validator {
+    let raw = std::fs::read_to_string(common::workspace_root().join("docs/reference/cataloger-document.schema.json")).unwrap();
+    jsonschema::validator_for(&serde_json::from_str::<Value>(&raw).unwrap()).unwrap()
+}
+
+/// FR-005, SC-001: every document a scan writes, and every reader golden,
+/// validates against the committed schema; a document with an unknown
+/// status does not.
+#[test]
+fn s1957_us3_every_document_validates() {
+    let v = validator();
+    let (_d, root) = tree(mixed_tree);
+    let (_dump, run) = dumped(&root, &[]);
+    let mut checked = 0;
+    for (id, text) in &run.texts {
+        let doc: Value = serde_json::from_str(text).unwrap();
+        let errors: Vec<String> = v.iter_errors(&doc).map(|e| format!("{}: {e}", e.instance_path())).collect();
+        assert!(errors.is_empty(), "{id}: {errors:?}");
+        checked += 1;
+    }
+    for id in ["cargo", "pip", "dpkg", "binary"] {
+        let doc: Value = serde_json::from_str(&std::fs::read_to_string(fixtures().join(format!("{id}.json"))).unwrap()).unwrap();
+        assert!(v.is_valid(&doc), "golden {id}");
+        checked += 1;
+    }
+    assert_eq!(checked, catalogers().len() + 4);
+    let mut bad: Value = serde_json::from_str(&run.texts["cargo"]).unwrap();
+    bad["status"] = Value::from("waybill-fixture-unknown");
+    assert!(!v.is_valid(&bad), "control: an unknown status validated");
+    let mut absolute: Value = serde_json::from_str(&run.texts["dpkg"]).unwrap();
+    absolute["entries"][0]["source_path"] = Value::from("/var/lib/dpkg/status");
+    assert!(!v.is_valid(&absolute), "control: an absolute path validated");
+}

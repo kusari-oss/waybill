@@ -82,6 +82,11 @@ pub(crate) enum Status {
 }
 
 impl Status {
+    /// Every status, for the schema test.
+    #[cfg(test)]
+    pub(crate) const ALL: [Status; 6] =
+        [Status::Ran, Status::Degraded, Status::InputDeselected, Status::Lost, Status::Deselected, Status::KeptOut];
+
     pub(crate) fn of(status: CatalogerStatus) -> Status {
         match status {
             CatalogerStatus::Ran => Status::Ran,
@@ -613,6 +618,42 @@ mod tests {
             let s = Status::of(status);
             assert_eq!(s.as_str(), text);
             assert_eq!(serde_json::to_value(s).unwrap(), json!(text));
+        }
+    }
+
+    /// T012: the schema's closed lists are the types' values, in both
+    /// directions.
+    #[test]
+    fn s1957_the_schema_enumerations_equal_the_types() {
+        use std::collections::BTreeSet;
+        use waybill_common::types::vocab::*;
+        let raw = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/reference/cataloger-document.schema.json"),
+        )
+        .unwrap();
+        let schema: Value = serde_json::from_str(&raw).unwrap();
+        let listed = |pointer: &str| -> BTreeSet<String> {
+            schema
+                .pointer(pointer)
+                .and_then(Value::as_array)
+                .unwrap_or_else(|| panic!("no enumeration at {pointer}"))
+                .iter()
+                .map(|v| v.as_str().unwrap().to_string())
+                .collect()
+        };
+        let texts = |t: &[&str]| -> BTreeSet<String> { t.iter().map(|s| s.to_string()).collect() };
+        let cases: [(&str, BTreeSet<String>); 8] = [
+            ("/properties/status/enum", Status::ALL.iter().map(|s| s.as_str().to_string()).collect()),
+            ("/$defs/entry/properties/sbom_tier/enum", texts(SbomTier::TEXTS)),
+            ("/$defs/entry/properties/evidence_kind/enum", texts(EvidenceKind::TEXTS)),
+            ("/$defs/entry/properties/confidence/enum", texts(Confidence::TEXTS)),
+            ("/$defs/binary/properties/binary_class/enum", texts(BinaryClass::TEXTS)),
+            ("/$defs/binary/properties/linkage_kind/enum", texts(LinkageKind::TEXTS)),
+            ("/$defs/binary/properties/binary_packed/enum", texts(BinaryPacked::TEXTS)),
+            ("/$defs/binary/properties/buildinfo_status/enum", texts(BuildinfoStatus::TEXTS)),
+        ];
+        for (pointer, values) in cases {
+            assert_eq!(listed(pointer), values, "{pointer}");
         }
     }
 

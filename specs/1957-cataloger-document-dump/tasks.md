@@ -83,9 +83,9 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
 
 **Independent test:** `cargo nextest run --test cataloger_documents -E 'test(/s1957_us3/)'`, and the schema unit test.
 
-- [ ] T011 [US3] Write `docs/reference/cataloger-document.schema.json` (JSON Schema 2020-12) from the data model: required header fields, the status enumeration, the record shape, the entry with its `binary`, `ecosystem`, `annotations` and `process_state` objects, and closed values enumerated with spec 1954's texts.
-- [ ] T012 [US3] In `document.rs`'s tests, add `s1957_the_schema_enumerations_equal_the_types`: the schema's status enumeration equals the status texts, and each vocabulary enumeration equals its `vocab` type's `TEXTS`, in both directions.
-- [ ] T013 [US3] Add `s1957_us3_every_document_validates` to the suite: every document from the mixed-tree scan, and the four goldens, validate against the schema with `jsonschema`. Its control is a document with an unknown status, which fails. Run the subset. Commit.
+- [X] T011 [US3] Write `docs/reference/cataloger-document.schema.json` (JSON Schema 2020-12) from the data model: required header fields, the status enumeration, the record shape, the entry with its `binary`, `ecosystem`, `annotations` and `process_state` objects, and closed values enumerated with spec 1954's texts.
+- [X] T012 [US3] In `document.rs`'s tests, add `s1957_the_schema_enumerations_equal_the_types`: the schema's status enumeration equals the status texts, and each vocabulary enumeration equals its `vocab` type's `TEXTS`, in both directions.
+- [X] T013 [US3] Add `s1957_us3_every_document_validates` to the suite: every document from the mixed-tree scan, and the four goldens, validate against the schema with `jsonschema`. Its control is a document with an unknown status, which fails. Run the subset. Commit.
 
 ## Phase 6: Polish and cross-cutting
 
