@@ -139,7 +139,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-005 are te
   - the CHANGELOG entry (`Unreleased`, `Changed`);
   - the `CLAUDE.md` "Recent Changes" entry, by hand;
   - a paragraph in `docs/architecture/scanning.md` beside spec 1954's section: the key list, the boundary rule and the two audits.
-- [ ] T016 Run the gate. Confirm no Cargo file changed against `main`.
+- [X] T016 Run the gate. Confirm no Cargo file changed against `main`.
 - [ ] T017 Push and dispatch the corpus with `-f branch=1955-annotation-key-audit`, checking its `scanned commit:` line. Open the PR (`Refs #1835`), ending with the attribution line; put the corpus result in its description.
 
   After the land:
