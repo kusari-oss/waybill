@@ -207,7 +207,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - **`docs/user-guide/cli-reference.md`:** `waybill corpus`, `--corpus-rev`, `--corpus-source`, and the environment variables.
   - **`CHANGELOG.md`.**
   - **Mapping rows** C332 and C333 (T013).
-- [ ] T027 SC-006: alternate base and branch release builds (base: a release build at `dbbaf0d1`, the baseline's commit; rebuild it if the session copy is gone) with `specs/1962-curated-library-data/measurements/time.sh`, at least 3 runs each. Compare `worker_strings_ms` and the component count (2,982), and write `measurements/sc006.md`. Dispatch the SDK fixture's `measure` workflow (`waybill_ref` = branch, `base_ref` = main) and add its result.
+- [X] T027 SC-006: alternate base and branch release builds (base: a release build at `dbbaf0d1`, the baseline's commit; rebuild it if the session copy is gone) with `specs/1962-curated-library-data/measurements/time.sh`, at least 3 runs each. Compare `worker_strings_ms` and the component count (2,982), and write `measurements/sc006.md`. Dispatch the SDK fixture's `measure` workflow (`waybill_ref` = branch, `base_ref` = main) and add its result.
+  **Done** (`measurements/sc006.md`). Homebrew Cellar: the same 2,982 components; `worker_strings_ms` median 1,040 ms against 1,638. SDK fixture `measure` run 49598721517: identical output (324 components, 313 versioned `pkg:generic`). That tree holds no binaries, so it does not exercise the banner scan.
 - [X] T028 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
 - [X] T029 Run the gate. Confirm:
   - no Cargo file changed against `main` (FR-019);
