@@ -169,7 +169,7 @@ mod tests {
         let iris: std::collections::BTreeMap<String, String> =
             [("pkg:golang/stdlib@v1.27.3".to_string(), "https://doc.invalid/pkg-x".to_string())].into();
         let (mut p, mut r, mut n) = (Vec::new(), Vec::new(), Vec::new());
-        extend_v3(&[a.clone()], &iris, "https://doc.invalid", "_:ci", &mut p, &mut r, &mut n);
+        extend_v3(std::slice::from_ref(&a), &iris, "https://doc.invalid", "_:ci", &mut p, &mut r, &mut n);
         assert_eq!(p.len(), 1);
         assert_eq!(p[0]["software_primaryPurpose"], "other");
         assert_eq!(r.len(), 1, "an unknown provider gets no edge");
