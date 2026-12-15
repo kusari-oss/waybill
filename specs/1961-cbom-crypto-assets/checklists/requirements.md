@@ -32,5 +32,5 @@
 ## Notes
 
 - The audience is waybill's maintainers, security engineers and plugin authors. CycloneDX's `cryptographic-asset` and `cryptoProperties`, package URLs, evidence levels and the three formats are the product's vocabulary, as in specs 1957–1960, not implementation details. "Go" is the detected language, not the implementation language.
-- The five questions the requester deferred to `/speckit-clarify` are listed under "Open questions" rather than as inline markers; each requirement that depends on one names it (FR-001, FR-003, FR-005, US1 scenario 4, US4 scenario 1).
+- The five questions the requester deferred to `/speckit-clarify` were answered there (Clarifications, session 2026-12-15) and folded into FR-001, FR-003, FR-005, FR-007, FR-009, FR-015, US1, US4, US5 and Out of scope. #1993 was filed for SPDX's native cryptography fields.
 - Deferred to plan by name: the package-to-asset table, whether pclntab evidence survives stripping (FR-008), the cataloger document's version (FR-012), the review of every package-URL-keyed pass (FR-002), and an official CycloneDX CBOM example as the shape to match.
