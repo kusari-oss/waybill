@@ -486,6 +486,31 @@ fn s1961_us3_the_strongest_level_and_each_occurrences_own() {
     assert_eq!(occurrences(asset(&docs.cdx, "ML-KEM")), [("bin/hello".to_string(), "linked".to_string())]);
 }
 
+/// Go source outside any Go module: nothing provides its assets, and C331
+/// counts each occurrence.
+#[test]
+fn s1961_us3_unresolved_providers_are_counted() {
+    let (_d, root) = root_with(&[("gen.go", b"package gen\n\nimport \"crypto/sha256\"\n\nvar _ = sha256.Sum256\n")]);
+    let docs = cbom(&root, &[]);
+    assert_eq!(names(&docs.cdx), ["SHA-224", "SHA-256"]);
+    assert!(docs.cdx["dependencies"].as_array().unwrap().iter().all(|d| d.get("provides").is_none()));
+    assert_eq!(crypto_coverage(&docs).unwrap()["providers_unresolved"], 2);
+}
+
+/// `--cbom` with `go_crypto` deselected: the record says no detector ran.
+#[test]
+fn s1961_us3_a_deselected_detector_is_said() {
+    let (_d, root) = copy_of("source");
+    let docs = cbom(&root, &["--catalogers", "-go_crypto"]);
+    assert!(assets(&docs.cdx).is_empty());
+    assert_eq!(
+        crypto_coverage(&docs),
+        Some(serde_json::json!({
+            "binaries_unread": [], "detectors": [], "evidence": [], "packages_unmapped": [], "providers_unresolved": 0,
+        }))
+    );
+}
+
 /// A Go binary whose function table cannot be found is listed unread; a
 /// non-Go binary is not.
 #[test]
@@ -616,6 +641,7 @@ fn s1961_us5_split_follows_providers() {
         ("a/main.go", b"package main\n\nimport \"crypto/sha256\"\n\nvar _ = sha256.Sum256\n\nfunc main() {}\n"),
         ("b/go.mod", b"module example.invalid/waybill-fixture-b\n\ngo 1.26\n"),
         ("b/main.go", b"package main\n\nimport \"crypto/md5\"\n\nvar _ = md5.Sum\n\nfunc main() {}\n"),
+        ("tools/gen.go", b"package tools\n\nimport \"crypto/sha1\"\n\nvar _ = sha1.Sum\n"),
     ]);
     let out = tempfile::tempdir().unwrap();
     let o = std::process::Command::new(env!("CARGO_BIN_EXE_waybill"))
@@ -630,8 +656,10 @@ fn s1961_us5_split_follows_providers() {
     let read = |name: &str| -> Value {
         serde_json::from_slice(&std::fs::read(out.path().join("docs").join(name)).unwrap()).unwrap()
     };
-    assert_eq!(names(&read("example.invalid-waybill-fixture-a.golang.cdx.json")), ["SHA-224", "SHA-256"]);
-    assert_eq!(names(&read("example.invalid-waybill-fixture-b.golang.cdx.json")), ["MD5"]);
+    // SHA-1 is imported outside both modules, so nothing provides it: it
+    // goes into every document.
+    assert_eq!(names(&read("example.invalid-waybill-fixture-a.golang.cdx.json")), ["SHA-1", "SHA-224", "SHA-256"]);
+    assert_eq!(names(&read("example.invalid-waybill-fixture-b.golang.cdx.json")), ["MD5", "SHA-1"]);
 }
 
 /// A binary on disk and the same binary inside an archive: one asset each,

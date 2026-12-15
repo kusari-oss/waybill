@@ -182,6 +182,10 @@ mod tests {
     fn s1961_not_go() {
         assert!(of("").is_empty());
         assert!(of("import \"crypto/aes\"").is_empty(), "no package clause");
+        // Mutation i5: two words before the import are not a package clause.
+        assert!(of("waybill fixture\nimport \"crypto/aes\"\n").is_empty(), "no package clause");
+        // Mutation i4: an escaped quote stays inside the path.
+        assert_eq!(of("package p\nimport \"a\\\"b\"\nimport \"crypto/aes\"\n"), ["a\"b", "crypto/aes"]);
         assert!(of("// only a comment\n").is_empty());
         assert!(imports(b"\xff\xfe binary").is_empty());
         assert_eq!(imports(b"\xef\xbb\xbfpackage p\nimport \"crypto/aes\""), ["crypto/aes"], "a byte-order mark");

@@ -209,7 +209,8 @@ mod tests {
 
     #[test]
     fn s1961_the_three_layouts_in_both_byte_orders() {
-        for (magic, has_text) in LAYOUTS {
+        // Written out, not LAYOUTS: the test must not share the code's table.
+        for (magic, has_text) in [(0xFFFF_FFF1u32, true), (0xFFFF_FFF0, true), (0xFFFF_FFFA, false)] {
             for ptr in [4, 8] {
                 for order in [Order::Little, Order::Big] {
                     let data = binary(magic, has_text, ptr, order, &NAMES);
@@ -240,6 +241,11 @@ mod tests {
         let mut ptr = good.clone();
         ptr[at + 7] = 5;
         assert_eq!(linked_crypto(&ptr), Err(Unread::NoTable));
+        // Mutation p3: an empty name table (cuOffset = funcnameOffset).
+        let mut empty = good.clone();
+        let fv: [u8; 8] = empty[f..f + 8].try_into().unwrap();
+        empty[c..c + 8].copy_from_slice(&fv);
+        assert_eq!(linked_crypto(&empty), Err(Unread::NoTable));
         // The magic alone.
         let mut bare = vec![0u8; 32];
         bare.extend(magic_bytes(0xFFFF_FFF1, Order::Little));
@@ -255,6 +261,13 @@ mod tests {
         old.extend([1, 8]);
         old.extend([0u8; 32]);
         assert_eq!(linked_crypto(&old), Err(Unread::GoBefore116));
+        // Mutation p8: a Go 1.2 magic with an impossible pointer size is not
+        // a table.
+        let mut bad = vec![0u8; 32];
+        bad.extend(magic_bytes(GO_1_2, Order::Little));
+        bad.extend([1, 5]);
+        bad.extend([0u8; 32]);
+        assert_eq!(linked_crypto(&bad), Err(Unread::NoTable));
         assert_eq!(Unread::GoBefore116.as_str(), "go-before-1.16");
         assert_eq!(Unread::NoTable.as_str(), "no-table");
     }

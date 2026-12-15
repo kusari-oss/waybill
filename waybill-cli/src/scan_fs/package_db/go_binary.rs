@@ -712,6 +712,16 @@ fn on_go_binary_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.candidate_paths.push(path.to_path_buf());
 }
 
+/// Spec 1961: the function table is read only for the Go crypto cataloger,
+/// so only under `--cbom` and when it is not deselected; otherwise the
+/// reader's work is unchanged.
+pub(crate) fn reads_function_tables(
+    flags: &crate::scan_fs::catalog::selection::FlagState,
+    deselected: &std::collections::BTreeSet<crate::scan_fs::catalog::CatalogerId>,
+) -> bool {
+    flags.cbom_requested && !deselected.contains(&ReaderId::GO_CRYPTO)
+}
+
 /// Spec 1961: one Go binary's linked public crypto packages, or why its
 /// function table was not read.
 #[derive(Clone, Debug, PartialEq)]
@@ -789,9 +799,7 @@ impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
         // read.
         let mut paths = extract_paths(registration);
         paths.candidate_paths.retain(|p| !ctx.imported_claims.holds(p));
-        // Spec 1961: the function table is read only for the Go crypto
-        // cataloger, so only under --cbom and when it is not deselected.
-        let crypto = ctx.flags.cbom_requested && !ctx.deselected.contains(&ReaderId::GO_CRYPTO);
+        let crypto = reads_function_tables(&ctx.flags, ctx.deselected);
         let (entries, main_modules, linked) = finalize(
             paths,
             ctx.root,
@@ -1350,6 +1358,16 @@ fn build_golang_purl(module: &str, version: &str) -> Option<Purl> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn s1961_function_tables_are_read_only_for_go_crypto() {
+        use crate::scan_fs::catalog::selection::FlagState;
+        let none = std::collections::BTreeSet::new();
+        assert!(!reads_function_tables(&FlagState::DEFAULT, &none), "not without --cbom");
+        assert!(reads_function_tables(&FlagState::DEFAULT.with_cbom(true), &none));
+        let deselected = [ReaderId::GO_CRYPTO].into();
+        assert!(!reads_function_tables(&FlagState::DEFAULT.with_cbom(true), &deselected), "not when go_crypto is deselected");
+    }
 
     /// `memmem` keeps the contract of the naive search it replaced: the
     /// FIRST offset, and `None` for an empty or oversized needle.

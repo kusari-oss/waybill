@@ -272,6 +272,39 @@ mod tests {
     use super::*;
 
     #[test]
+    fn s1961_coverage_across_archive_members() {
+        let parent = CryptoCoverage {
+            detectors: ["go_crypto".to_string()].into(),
+            evidence: [EvidenceLevel::Imported].into(),
+            binaries_unread: [("bin/a".to_string(), pclntab::Unread::NoTable)].into(),
+            packages_unmapped: ["golang.org/x/crypto/x".to_string()].into(),
+            providers_unresolved: 2,
+        };
+        let mut member = CryptoCoverage {
+            detectors: ["go_crypto".to_string()].into(),
+            evidence: [EvidenceLevel::Linked].into(),
+            binaries_unread: [("bin/b".to_string(), pclntab::Unread::GoBefore116)].into(),
+            packages_unmapped: ["golang.org/x/crypto/y".to_string()].into(),
+            providers_unresolved: 3,
+        };
+        member.rebase(&|p: &Path| PathBuf::from("dist/app.tar!").join(p));
+        assert_eq!(member.binaries_unread, [("dist/app.tar!/bin/b".to_string(), pclntab::Unread::GoBefore116)].into());
+        let all = CryptoCoverage::union(&parent, &member);
+        assert_eq!(all.providers_unresolved, 5);
+        assert_eq!(all.evidence, [EvidenceLevel::Imported, EvidenceLevel::Linked].into());
+        assert_eq!(all.binaries_unread.len(), 2);
+        assert_eq!(all.packages_unmapped.len(), 2);
+        assert_eq!(
+            all.wire(),
+            serde_json::json!({
+                "binaries_unread": [{"path": "bin/a", "reason": "no-table"}, {"path": "dist/app.tar!/bin/b", "reason": "go-before-1.16"}],
+                "detectors": ["go_crypto"], "evidence": ["imported", "linked"],
+                "packages_unmapped": ["golang.org/x/crypto/x", "golang.org/x/crypto/y"], "providers_unresolved": 5,
+            })
+        );
+    }
+
+    #[test]
     fn s1961_source_findings() {
         let dir = tempfile::tempdir().unwrap();
         let root = std::fs::canonicalize(dir.path()).unwrap();
