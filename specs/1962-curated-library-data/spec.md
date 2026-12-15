@@ -42,6 +42,16 @@
 6. **What stays where it is.** CPEs stay in their table, joined by slug. Symbol fingerprints wait for #1832. AMDGPU machine names, GPU architectures, test-runner frameworks, TheRock's sysdeps names and the vendored-tree alias come in later slices.
 7. **The engine stays code:** grammars, boundary rules, verdicts, the banner/record merge and the census. Entries choose from fixed sets and carry no code.
 
+## Clarifications
+
+### Session 2026-12-15
+
+- Q: What may a later source do to a built-in library? → A: Add new libraries and override built-in ones, every override recorded in the document. No disabling.
+- Q: Should waybill fetch authenticated private remotes in this slice? → A: No. Private corpora come from local directories, which the operator fetches with their own credentials; authenticated remotes are a follow-up issue.
+- Q: How do the new commands relate to milestone 110's `--fingerprints-*` flags, and does the repository keep its name? → A: New `waybill corpus` commands and `--corpus-*` scan flags for this data; `--fingerprints-*` unchanged until #1832 folds them in. The repository keeps its name.
+- Q: What does a scan do when `--corpus-rev` names a commit that is not cached? → A: It fetches that commit into the cache and scans with it, without making it the machine's default (only `update` does that). Under `--offline` it refuses, naming `waybill corpus update --rev <commit>`.
+- Q: What format do the library entries use? → A: JSON, one file per library as the corpus has today, validated by a JSON Schema; #1832's symbol records join the same file. waybill reads entries through a format-independent boundary, so another encoding (for example a compiled binary form) can be added later.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Teach waybill a library with data alone (Priority: P1)
@@ -137,6 +147,7 @@ A contributor adds or corrects a library in the corpus repository, with evidence
 - **An entry uses a grammar or anchor kind this waybill does not know** (a newer corpus than the binary): the entry is skipped, and the document records it as unread; the rest of the corpus is used.
 - **A corpus whose format version this waybill cannot read:** `waybill corpus update` refuses it and keeps the data in use, naming the version.
 - **`waybill corpus update` with no network, or under `--offline`:** it fails, and the data in use is unchanged.
+- **`--corpus-rev` names a commit that does not exist upstream:** the scan stops before reading anything, naming the commit.
 - **Two sources define the same slug:** the later source wins, and the document records that override.
 - **An archive member's scan** uses the same corpus as its parent scan.
 - **A library identified both by a built-in entry and by an override** in another source: one identification, from the winning entry, with the override recorded.
@@ -160,6 +171,8 @@ A contributor adds or corrects a library in the corpus repository, with evidence
   - overlapping prefixes refused unless an explicit ordering rule decides between them.
   The generated tests replace the exhaustive-match tests that guard the curated libraries today.
 - **FR-004**: With the default data, every identification (library, version, name join, boundary verdict, CPE) MUST be byte-identical to today's.
+- **FR-022**: Entries MUST be JSON, one file per library in the corpus repository, validated by a JSON Schema; #1832's symbol records join the same file.
+- **FR-023**: waybill MUST read entries through one boundary that decodes a format into a typed model of entries. The engine, the sources, the layering and the recording MUST work only on that model, so another encoding (for example a compiled binary form built from the JSON) can be added by adding a decoder, with nothing else changed.
 
 **Where the data lives**
 - **FR-005**: The corpus repository MUST hold the entry format, its schema and the 18 entries, and its README MUST describe the wider scope.
@@ -169,17 +182,19 @@ A contributor adds or corrects a library in the corpus repository, with evidence
 - **FR-007**: On a fresh install, scans MUST use the embedded snapshot.
 - **FR-008**: `waybill corpus update` MUST fetch the corpus repository's newest commit into the local cache and print the old and new commits; later scans on that machine MUST use it. It MUST be the only command that fetches corpus data by itself.
 - **FR-009**: `waybill corpus status` MUST show the commit in use, its date, and its origin (the embedded snapshot, the cache, or a source).
-- **FR-010**: `--corpus-rev <commit>` MUST scan with exactly the data that commit holds.
+- **FR-010**: `--corpus-rev <commit>` MUST scan with exactly the data that commit holds. A commit not in the cache MUST be fetched into it for that scan, without becoming the machine's default. Under `--offline` the scan MUST refuse before reading anything, naming `waybill corpus update --rev <commit>`.
+- **FR-010a**: `waybill corpus update --rev <commit>` MUST fetch that commit and make it the machine's default, as `update` does with the newest.
 - **FR-011**: A scan MUST log one INFO line when the data in use is older than a threshold, computed from the data's own date, with no network.
 - **FR-012**: Every document MUST record the corpus commit it used: in a native place where a format has one, otherwise as a catalogued `waybill:` row. Goldens MUST mask it as they mask waybill's version.
-- **FR-013**: No scan MUST make a network request for corpus data unless the operator asked for it.
+- **FR-013**: No scan MUST make a network request for corpus data unless the operator asked for it. Naming an uncached commit with `--corpus-rev` is such a request.
 
 **Other sources**
-- **FR-014**: Local directories MUST be accepted as sources, layered over the corpus in the order given.
+- **FR-014**: Local directories MUST be accepted as sources, layered over the corpus in the order given. waybill MUST NOT fetch a source that needs credentials; a private corpus is a local directory the operator keeps up to date.
 - **FR-015**: Every source MUST be checked before the scan reads anything, and each refusal MUST name the source and the entry.
-- **FR-016**: An entry from a later source MUST add a library or override one visibly; the document MUST record each override.
+- **FR-016**: An entry from a later source MUST add a library or override one with the same slug; the document MUST record each override, naming the source. A source MUST NOT disable a library.
 - **FR-017**: Each identification made by a non-default entry MUST record its source and commit.
 - **FR-018**: An entry using a grammar or anchor kind this waybill does not know MUST be skipped and recorded, not refused with its whole source.
+- **FR-021**: The commands and scan flags for this data MUST be a `corpus` family (`waybill corpus update`, `waybill corpus status`, `--corpus-rev`, a `--corpus-source` for local directories). Milestone 110's `--fingerprints-*` flags MUST keep their behaviour unchanged; #1832 folds them in. The repository `kusari-sandbox/waybill-fingerprints` keeps its name.
 
 **Constraints**
 - **FR-019**: No new Cargo dependency.
@@ -187,7 +202,7 @@ A contributor adds or corrects a library in the corpus repository, with evidence
 
 ### Key Entities
 
-- **Library entry**: one library's identity facts: slug, names, banner, anchor, evidence.
+- **Library entry**: one library's identity facts: slug, names, banner, anchor, evidence. Held in waybill as a typed model, independent of the file encoding (JSON today).
 - **Grammar**: one of a fixed set of version forms waybill parses (dotted triple, zlib, ncurses, and so on); an entry names one.
 - **Anchor**: the second piece of evidence that versions a bare string, of a fixed kind (text or symbols).
 - **Corpus snapshot**: a pinned commit of the corpus repository, with its date; embedded in a release or fetched into the cache.
@@ -212,18 +227,12 @@ A contributor adds or corrects a library in the corpus repository, with evidence
 - The corpus repository is public, and maintainers can push to it.
 - `waybill corpus update` may use the network and may shell out to `git`, which the project already assumes.
 - The evidence for the 18 entries (observed builds, samples) can be taken from the existing tests and fixtures that pin each library today.
-- The staleness threshold gets a sensible default at plan (for example 90 days), adjustable if clarify decides so.
 - CPE behaviour tied to specific libraries (ncurses' patch date in the CPE update field, for one) keeps working through the slug join.
 
-## Open questions (for `/speckit-clarify`)
+## Deferred to plan
 
-- Override semantics: may a later source override a built-in entry, or only add? May it disable a built-in library?
-- Authenticated private remotes: in this slice or a follow-up? Milestone 110 parses a per-source token and discards it (its FR-007 was deferred). The options are finishing that, or fetching through `git` so the operator's credentials apply.
-- Flags: does `waybill corpus` replace milestone 110's `--fingerprints-*` family, or sit beside it? Should the repository be renamed for its wider scope?
-- When `--corpus-rev` names a commit that is not cached: fetch it (scan-time network the operator asked for), or refuse and point at `waybill corpus update --rev`?
-- The staleness threshold, and whether the note can be turned off.
-- Format: JSON like the corpus's existing records, or TOML?
-- Prefix order: an explicit priority, or a longest-prefix-first rule?
+- **The staleness threshold:** default 90 days, unless the plan finds a reason otherwise; whether the note can be turned off.
+- **Prefix order:** an explicit priority, or a longest-prefix-first rule (replacing "PCRE2 before PCRE"), chosen from what the 18 entries need.
 
 ## Measure at plan
 
@@ -241,4 +250,4 @@ A contributor adds or corrects a library in the corpus repository, with evidence
 - The other compiled-in tables (AMDGPU machine names, GPU architectures, test-runner frameworks, TheRock's sysdeps names, the vendored-tree alias).
 - Moving CPEs out of their table.
 - Auto-update on scan.
-- Authenticated private remotes, unless clarify brings them in.
+- Authenticated private remotes (a follow-up issue). Milestone 110's per-source token stays parsed and discarded.
