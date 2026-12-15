@@ -7,11 +7,13 @@
 
 ## Identifications from a local source
 
-Component row C333 `waybill:identity-source`, `local:<12-hex>`, in all three formats.
+- **CycloneDX (native):** one more `metadata.tools.components[]` entry per local source, `{"type": "data", "bom-ref": "identity-source-<12-hex>", "name": "waybill identity source", "version": "local:<12-hex>", "data": [{"type": "dataset", "name": "local identity entries"}]}`. Each component identified by that source's entry lists the bom-ref in `evidence.identity[].tools`.
+- **SPDX 2.3 and SPDX 3:** component row C333 `waybill:identity-source`, `local:<12-hex>`. It is a parity bridge: no SPDX field names what determined an identity.
+- **The C333 extractor** reads the CycloneDX side from `evidence.identity[].tools` and the referenced component's version, so the three formats are compared on the same value.
 
 ## Test mode (clarify, R11)
 
-With the debug-only placeholder switch (`WAYBILL_PLACEHOLDER_VERSION`, spec 1691's gate), the `data` tool component, C332 and C333 are not written, so committed baselines are unchanged. The switch has no effect in a release build. The new suite pins all three, with the switch unset.
+With the debug-only placeholder switch (`WAYBILL_PLACEHOLDER_VERSION`, spec 1691's gate), none of these is written: the `data` tool components, the `evidence.identity[].tools` references, C332 or C333. So committed baselines are unchanged. The switch has no effect in a release build. The new suite pins all three, with the switch unset.
 
 ## Unchanged
 

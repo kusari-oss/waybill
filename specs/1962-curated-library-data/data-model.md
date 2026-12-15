@@ -74,9 +74,11 @@ A later source's entry with a new slug **adds** a library. One with an existing 
 
 `sources`, `skipped`: omitted when empty. A local source is named by the digest of its entries, never by its path.
 
-## Identification provenance (C333, component)
+## Identification provenance (component)
 
-`local:<12-hex>` on a component identified by an entry from a local source. It is absent for the corpus in use.
+For a component identified by an entry from a local source (absent for the corpus in use):
+- **CycloneDX:** its `evidence.identity[].tools` holds the bom-ref of that source's `data` tool component (`identity-source-<12-hex>`).
+- **SPDX 2.3 and 3:** C333 `waybill:identity-source`, `local:<12-hex>`.
 
 ## Cache state
 

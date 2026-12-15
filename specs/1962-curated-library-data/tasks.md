@@ -40,7 +40,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - **Refusals:** a duplicate slug within one source; a prefix that equals or begins another after layering; a sample that does not yield its own entry at its stated version, or that yields another entry. Each refusal names the source and the entry.
   - **Skipped:** entries with an unknown grammar or anchor kind are skipped and recorded (FR-018).
   - **Indexes:** by slug and by first byte of each prefix.
-- [ ] T005 Author the 18 entries from today's code in `waybill-cli/src/scan_fs/binary/identity/snapshot/libraries/<slug>.json`, with `libraries/index.json` and `snapshot.json` (`{"commit": null, "date": null}` until T025 pins it):
+- [ ] T005 Author the 18 entries from today's code in `waybill-cli/src/scan_fs/binary/identity/snapshot/libraries/<slug>.json`, with `libraries/index.json` and `snapshot.json`. Until T025 pins it, `snapshot.json` is `{"commit": "unpinned", "date": null}`, which C332 records as is. `scripts/check-identity-snapshot.sh` (T022) fails on `unpinned`, so the PR cannot go green before the pin:
   - **Prefixes, grammars and boundaries:** copied from `pattern_at`; zlib `leading_space: true`; expat `terminator: "nul"`.
   - **Anchors:** bzip2, GMP, liblzma, with `census_without_anchor` for bzip2.
   - **Names:** from `CuratedLibrary::names()`, each alias with spec 1645's cited source.
@@ -50,6 +50,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - **The banner engine** (`waybill-cli/src/scan_fs/binary/version_strings.rs`) dispatches on the prefix's first byte (R15), and reads boundary, leading space, terminator, anchor and candidate grammar from the entry.
   - **Parsers:** unchanged, selected by `Grammar`. The census and `bzip2_form_without_anchor` read the entry's flag.
   - **The binary tier** receives the catalog through `waybill-cli/src/scan_fs/catalog/context.rs`; an archive member's scan shares its parent's.
+  - **Every other `scan_binary` caller:** `scan.rs` reads the anchor symbols (today `ANCHOR_SYMBOLS`) from the catalog. The Nix closure contents pass calls `scan_binary` through `embedded::embedded_contents` (`scan_fs/package_db/nix/closure/contents.rs:382`), so it gets the scan's catalog too; so do the test probes (`probe_1714.rs`, `probe_1715.rs`). The `closure_binary_contents` suite must pass unchanged.
   - **Library identity:** `waybill-cli/src/scan_fs/library_identity.rs` and the other slug users (`generate/cpe.rs` tests, `binary/bundled_fingerprints.rs` tests) look libraries up by slug in the catalog.
   - **Scan setup:** `waybill-cli/src/cli/scan_cmd.rs` builds the catalog from the embedded snapshot before the scan.
 
@@ -80,7 +81,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - each directory is read through the same decoder and layered after the corpus in use;
   - every refusal ends the scan with exit 1 before anything is read, naming the source and the entry;
   - no document is written.
-- [ ] T010 [US1] Identification provenance: the binary tier writes `waybill:identity-source` = `local:<12-hex digest of that source's entries>` on components identified by a local-source entry (R10). Code in `waybill-cli/src/scan_fs/binary/identity/record.rs` and the binary tier's component builder.
+- [ ] T010 [US1] Identification provenance (R10): the binary tier marks a component identified by a local-source entry with the source's `local:<12-hex digest>` (internal until emission). Code in `waybill-cli/src/scan_fs/binary/identity/record.rs` and the binary tier's component builder. Emission is T012's.
 - [ ] T011 [US1] Write `waybill-cli/tests/identity_corpus.rs` (not platform-gated) with tests `s1962_us1_*`:
   - **A new library:** a contrived library `waybill-fixture-lib`, banner `WaybillFixtureLib X.Y.Z`, grammar `dotted-triple`, in a temp-dir source; a binary built from `common::installed_lib::elf_shared_lib` carrying the banner is identified at its version, with C333 (SC-001).
   - **A new name:** a pkg-config record under the new alias beside a binary with that library's banner joins as one library.
@@ -97,13 +98,14 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 - [ ] T012 [US3] The corpus record (contract `output.md`):
   - `CorpusRecord` in `waybill-cli/src/scan_fs/binary/identity/record.rs`;
   - C332 `waybill:identity-corpus` as a `DocumentFact` (ParentOnly), listed in `DECLARED_DOCUMENT_FACTS`;
-  - CycloneDX's `data` tool component in `waybill-cli/src/generate/cyclonedx/metadata.rs`;
-  - C332 in `waybill-cli/src/generate/spdx/{annotations.rs,v3_annotations.rs}`.
+  - CycloneDX's `data` tool component for the corpus in `waybill-cli/src/generate/cyclonedx/metadata.rs`;
+  - C332 in `waybill-cli/src/generate/spdx/{annotations.rs,v3_annotations.rs}`;
+  - local-source provenance (R10): a `data` tool component per local source, and its bom-ref in each identified component's `evidence.identity[].tools`, in `waybill-cli/src/generate/cyclonedx/{metadata.rs,evidence.rs}`; C333 on SPDX packages only.
 
-  All three, and C333, are left out when `version::stated()` is the placeholder (the debug-only switch), and written otherwise (R11).
+  All of these are left out when `version::stated()` is the placeholder (the debug-only switch), and written otherwise (R11).
 - [ ] T013 [US3] Catalog rows and keys:
   - C332 (document) and C333 (component) in `docs/reference/sbom-format-mapping.md`, with Principle V's audit from R9;
-  - extractors in `waybill-cli/src/parity/extractors/`;
+  - extractors in `waybill-cli/src/parity/extractors/`: the C333 CycloneDX extractor reads `evidence.identity[].tools` and the referenced component's version;
   - C333 in `waybill-common/src/types/annotation_keys.rs`.
 - [ ] T014 [US3] The cache and fetch (R6, R7):
   - **`identity/cache.rs`:** `WAYBILL_IDENTITY_CACHE_DIR`, `<commit>/libraries/`, `current.json` written atomically, and "the data in use" with its fallback (WARN and `origin: embedded`).
@@ -137,8 +139,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - `update` against a mock moves `current.json`, prints both commits, and the next scan records the new commit;
   - scans with every network path refused (a refused proxy, as spec 1723's `go-signals` case does) succeed with the default data (SC-004);
   - the staleness line appears past the threshold, and not at `0`;
-  - a corrupt `current.json` falls back with a WARN;
-  - `update` refuses a higher format version, and refuses under `--offline`.
+  - a corrupt `current.json` falls back with a WARN, and `status` reports the fallback;
+  - `update` refuses a higher format version, refuses under `--offline`, and fails cleanly on a network error (the mock returns 500), leaving `current.json` unchanged.
 
   Subset green. Commit.
 
@@ -154,6 +156,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - **Refusals:** a malformed source refuses before reading, naming the source and the entry; a prefix overlap across sources is refused.
   - **Skipped:** an entry with an unknown grammar is skipped and listed in C332's `skipped`, while the rest of its source is used (FR-018).
   - **Archives:** an archive member's scan uses the same catalog as its parent.
+  - **Format version:** a `--corpus-source` whose `index.json` has a higher format version is refused before the scan.
 
   Subset green. Commit.
 
@@ -166,7 +169,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 - [ ] T021 [US6] Write the schemas `schema/library-entry.v1.json` and `schema/library-index.v1.json` (contract `entry-format.md`) as copies in `waybill-cli/tests/fixtures/schemas/`. Validate the snapshot's 18 entries against them in a test, with a control: an entry with an extra field fails.
 - [ ] T022 [US6] `scripts/refresh-identity-snapshot.sh <commit>` and `scripts/check-identity-snapshot.sh`:
   - **Refresh:** fetches the archive at a commit, replaces `identity/snapshot/libraries/`, writes `snapshot.json` with the commit and its date.
-  - **Check:** downloads the archive at `snapshot.json`'s commit and fails on any difference.
+  - **Check:** fails on `"commit": "unpinned"`; otherwise downloads the archive at `snapshot.json`'s commit and fails on any difference.
   - **CI:** add the check as a step in `.github/workflows/ci.yml`'s lint job.
 - [ ] T023 [US6] A unit test for the check's logic, driven against a local copy so it needs no network: identical copy → pass; a one-byte change → fail (SC-007).
 - [ ] T024 [US6] **Confirm with the maintainer first.** Then open the corpus repository PR (`kusari-sandbox/waybill-fingerprints`):
@@ -184,11 +187,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 ## Phase 9: Polish
 
 - [ ] T026 Docs:
-  - **`docs/reference/identity-corpus.md`** (new): what the corpus holds; the embedded snapshot; updating and status; `--corpus-rev`; local sources and overrides; what documents record; contributing.
+  - **`docs/reference/identity-corpus.md`** (new; prose says "identity corpus", distinct from the fingerprint corpus and the public-corpus harness): what the corpus holds; the embedded snapshot; updating and status; `--corpus-rev`; local sources and overrides; what documents record; contributing.
   - **`docs/user-guide/cli-reference.md`:** `waybill corpus`, `--corpus-rev`, `--corpus-source`, and the environment variables.
   - **`CHANGELOG.md`.**
   - **Mapping rows** C332 and C333 (T013).
-- [ ] T027 SC-006: alternate base (`measurements/` binary) and branch release builds with `specs/1962-curated-library-data/measurements/time.sh`, at least 3 runs each. Compare `worker_strings_ms` and the component count (2,982), and write `measurements/sc006.md`. Dispatch the SDK fixture's `measure` workflow (`waybill_ref` = branch, `base_ref` = main) and add its result.
+- [ ] T027 SC-006: alternate base and branch release builds (base: a release build at `dbbaf0d1`, the baseline's commit; rebuild it if the session copy is gone) with `specs/1962-curated-library-data/measurements/time.sh`, at least 3 runs each. Compare `worker_strings_ms` and the component count (2,982), and write `measurements/sc006.md`. Dispatch the SDK fixture's `measure` workflow (`waybill_ref` = branch, `base_ref` = main) and add its result.
 - [ ] T028 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
 - [ ] T029 Run the gate. Confirm:
   - no Cargo file changed against `main` (FR-019);

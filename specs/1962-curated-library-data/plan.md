@@ -17,7 +17,7 @@
 - **Explicit updates:** `waybill corpus update` / `status`.
 - **Reproducing a scan:** `--corpus-rev`.
 - **Private entries:** `--corpus-source` for local directories.
-- **Recording:** every document names the corpus commit (CycloneDX natively, plus row C332 in all three formats). Components identified by a local source carry C333. Both are left out under the test placeholder switch, so no committed baseline changes.
+- **Recording:** every document names the corpus commit (CycloneDX natively, plus row C332 in all three formats). Components identified by a local source name it: CycloneDX natively, through `evidence.identity[].tools`; SPDX through C333. All of it is left out under the test placeholder switch, so no committed baseline changes.
 
 ## Technical Context
 
@@ -48,7 +48,9 @@ Dev: `jsonschema` (schema test), `wiremock` (fetch tests). **Zero new Cargo depe
 | I. Pure Rust | Pass. No new dependency; JSON through `serde_json`. |
 | III. Fail closed | Pass. Every source is checked before the scan reads anything, and a refusal names the source and the entry. `--corpus-rev` that cannot be satisfied refuses rather than scanning with other data. |
 | IV. Type-driven correctness | Pass. A typed `LibraryEntry`; grammars, boundaries and anchor kinds are closed enums; an unknown grammar is kept as text only to be skipped and recorded. |
-| V. Specification compliance | Pass. CycloneDX records the corpus natively in `metadata.tools` (a `data` component). SPDX 2.3 and 3.0.1 have no field for data a tool used (R9, audited), so C332 is a KEEP-NO-NATIVE row. |
+| V. Specification compliance | Pass. Both audits are cited in FR-012 and FR-017.
+- **C332:** CycloneDX records the corpus natively in `metadata.tools` (a `data` component). SPDX 2.3 and 3.0.1 have no field for data a tool used (R9), so C332 is a KEEP-NO-NATIVE row.
+- **C333:** CycloneDX records a local-source identification natively in `evidence.identity[].tools`. SPDX has no such field (R10), so C333 bridges SPDX only. |
 | VII. Test isolation | Pass. No test reaches the network: fetches run against a mock server, and local sources are temp directories. |
 | VIII/IX. Completeness, accuracy | Pass. FR-004: every identification byte-identical with the embedded snapshot, proven on all committed baselines, plus the 18 libraries' own positive controls. |
 | X. Transparency | Pass. Each document names the corpus commit, its origin, layered sources, overrides and skipped entries; each identification from a local source names that source. |

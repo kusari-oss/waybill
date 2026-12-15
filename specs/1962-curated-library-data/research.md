@@ -95,13 +95,22 @@ So a banner field in a v1 record breaks both the schema and every waybill releas
 - **CycloneDX** carries the commit natively in the `data` component.
 - **All three formats** carry a document row, C332 `waybill:identity-corpus`, holding the full record: the commit, its date, its origin, the sources layered, overrides and skipped entries. In CycloneDX it sits beside the native component, compared across formats like any row.
 
-## R10. Recording non-default identifications (decided)
+## R10. Recording local-source identifications (decided; Principle V audit after analysis C1)
 
-An identification made by an entry from a local-directory source carries C333 `waybill:identity-source` on its component. The value is `local:<12-hex digest of that source's entries>`. Host paths never reach a document, and the digest makes the source reproducible. Identifications by the corpus in use need no per-component record: the document's commit covers them.
+**Audit:**
+- **CycloneDX 1.6 (native):** `componentIdentityEvidence.tools` is an array of bom-refs, "the object in the BOM identified by its bom-ref", used for the tools that determined an identity. Banner identifications already write `evidence.identity[{field: "purl", confidence, methods: [binary-analysis]}]`.
+- **SPDX 2.3 and 3.0.1:** no per-package field names what determined an identity.
+
+**Decision:**
+- **CycloneDX:** each local source becomes a `data` tool component in `metadata.tools.components[]`, with `bom-ref` `identity-source-<12-hex digest>` and version `local:<12-hex digest>`. An identification by that source's entry adds the bom-ref to its `evidence.identity[].tools`. No C333 property in CycloneDX.
+- **SPDX 2.3 and 3:** C333 `waybill:identity-source` (`local:<12-hex digest>`) on the package bridges the gap.
+- **Paths:** host paths never reach a document; the digest makes the source reproducible.
+- **The corpus in use:** its identifications need no per-component record, because the document's commit covers them.
+- **Placeholder switch:** under it, the tool components, the `tools` references and C333 are all left out (R11).
 
 ## R11. Goldens (clarify, 2026-12-15, user)
 
-Under the debug-only placeholder switch the goldens already use (`WAYBILL_PLACEHOLDER_VERSION`, spec 1691's gate), C332, C333 and the native `data` tool component are left out. So none of the 1,144 committed baselines (52 update switches) changes. A release build always writes them, since the switch has no effect there. Dedicated tests in the new suite pin all three in all three formats, with and without the switch.
+Under the debug-only placeholder switch the goldens already use (`WAYBILL_PLACEHOLDER_VERSION`, spec 1691's gate), the corpus record is left out: C332, the CycloneDX `data` tool components, the `evidence.identity[].tools` references, and C333. So none of the 1,144 committed baselines (52 update switches) changes. A release build always writes them, since the switch has no effect there. Dedicated tests in the new suite pin each in the formats that carry it, with and without the switch.
 
 ## R12. The staleness note (decided)
 
