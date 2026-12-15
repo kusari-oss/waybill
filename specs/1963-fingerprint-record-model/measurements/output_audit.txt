@@ -1,0 +1,33 @@
+## CycloneDX 1.6
+identity: Evidence that substantiates the identity of a component. The identity may be an object or an array of identity objects. Support for specifying identity as a single object was introduced in CycloneDX v1.5. Arrays were introduced in v1.6. It is recommended that all implementations use arrays, even if only one identity object is specified.
+field: The identity field of the component which the evidence describes.
+confidence: The overall confidence of the evidence from 0 - 1, where 1 is 100% confidence.
+concludedValue: The value of the field (cpe, purl, etc) that has been concluded based on the aggregate of all methods (if available).
+tools: The object in the BOM identified by its bom-ref. This is often a component or service but may be any object type supporting bom-refs. Tools used for analysis should already be defined in the BOM, either in the metadata/tools, components, or formulation.
+methods.technique: ['source-code-analysis', 'binary-analysis', 'manifest-analysis', 'ast-fingerprint', 'hash-comparison', 'instrumentation', 'dynamic-analysis', 'filename', 'attestation', 'other']
+methods.confidence: The confidence of the evidence from 0 - 1, where 1 is 100% confidence. Confidence is specific to the technique used. Each technique of analysis can have independent confidence.
+methods.value: The value or contents of the evidence.
+## CycloneDX 1.7
+identity: Evidence that substantiates the identity of a component. The identity may be an object or an array of identity objects. Support for specifying identity as a single object was introduced in CycloneDX v1.5. Arrays were introduced in v1.6. It is recommended that all implementations use arrays, even if only one identity object is specified.
+field: The identity field of the component which the evidence describes.
+confidence: The overall confidence of the evidence from 0 - 1, where 1 is 100% confidence.
+concludedValue: The value of the field (cpe, purl, etc) that has been concluded based on the aggregate of all methods (if available).
+tools: The object in the BOM identified by its bom-ref. This is often a component or service but may be any object type supporting bom-refs. Tools used for analysis should already be defined in the BOM, either in the metadata/tools, components, or formulation.
+methods.technique: ['source-code-analysis', 'binary-analysis', 'manifest-analysis', 'ast-fingerprint', 'hash-comparison', 'instrumentation', 'dynamic-analysis', 'filename', 'attestation', 'other']
+methods.confidence: The confidence of the evidence from 0 - 1, where 1 is 100% confidence. Confidence is specific to the technique used. Each technique of analysis can have independent confidence.
+methods.value: The value or contents of the evidence.
+## SPDX 2.3
+externalRefs fields: ['comment', 'referenceCategory', 'referenceLocator', 'referenceType']
+referenceCategory: ['OTHER', 'PERSISTENT-ID', 'SECURITY', 'PACKAGE-MANAGER']
+'confidence' occurrences: 0
+## SPDX 3.0.1
+ExternalIdentifier_props ['comment', 'externalIdentifierType', 'identifier', 'identifierLocator', 'issuingAuthority']
+Annotation_props ['annotationType', 'contentType', 'statement', 'subject']
+software_Package_props ['software_downloadLocation', 'software_homePage', 'software_packageUrl', 'software_packageVersion', 'software_sourceInfo']
+Element_props ['comment', 'creationInfo', 'description', 'extension', 'externalIdentifier', 'externalRef', 'name', 'summary', 'verifiedUsing']
+ExternalIdentifierType 11 ['cpe22', 'cpe23', 'cve', 'email', 'gitoid', 'other', 'packageUrl', 'securityOther', 'swhid', 'swid', 'urlScheme']
+AnnotationType 2 ['other', 'review']
+RelationshipType 59 (59 values)
+'confidence' occurrences: 0
+## today's identity evidence, waybill-cli/tests/fixtures/version_string_boundary/b1-golden/cdx.json
+[{"confidence": 0.85, "field": "purl", "methods": [{"confidence": 0.85, "technique": "binary-analysis"}]}]
