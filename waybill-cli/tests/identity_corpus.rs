@@ -105,7 +105,6 @@ fn isolate(cmd: &mut Command, home: &Path) {
         .env_remove("WAYBILL_PLACEHOLDER_VERSION")
         .env_remove("WAYBILL_CORPUS_SOURCES")
         .env_remove("WAYBILL_CORPUS_REV")
-        .env_remove("WAYBILL_CORPUS_STALE_DAYS")
         .env_remove("WAYBILL_IDENTITY_CORPUS_URL");
 }
 
@@ -779,7 +778,8 @@ fn s1962_us4_the_staleness_note() {
     let root = tree(&[("lib/libwaybill-fixture.so.4", lib(FIXTURE_BANNER))]);
     let note = format!("identity corpus {} is ", &old[..12]);
 
-    let noted = run(root.path(), &[], &env).docs();
+    let default = [env[0], env[1], ("WAYBILL_CORPUS_STALE_DAYS", "90")];
+    let noted = run(root.path(), &[], &default).docs();
     assert_eq!(noted.stderr.matches(&note).count(), 1, "{}", noted.stderr);
     assert!(noted.stderr.contains("days old; `waybill corpus update` fetches newer data"), "{}", noted.stderr);
 
@@ -840,6 +840,14 @@ fn s1962_us6_the_snapshot_is_valid_against_the_schemas() {
     let mut newer = index.clone();
     newer["version"] = json!(2);
     assert!(!errors(&index_schema, &newer).is_empty(), "a newer index format was accepted");
+}
+
+/// The embedded snapshot's date is real; with `.cargo/config.toml`'s
+/// `WAYBILL_CORPUS_STALE_DAYS=0`, a test's scans never log the staleness
+/// note, however old the pin gets.
+#[test]
+fn s1962_tests_never_log_the_staleness_note() {
+    assert_eq!(std::env::var("WAYBILL_CORPUS_STALE_DAYS").as_deref(), Ok("0"), "set by .cargo/config.toml [env]");
 }
 
 /// Principle VII: a test never reads the developer's own identity cache.

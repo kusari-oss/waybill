@@ -196,9 +196,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
   `corpus/` is untouched.
   **Done:** kusari-sandbox/waybill-fingerprints#3 (opened with the maintainer's go-ahead). The entries are byte for byte the snapshot. Under `ajv --strict=true` the schema needed restructuring (`strictRequired` refuses a `required` its own subschema does not define). Each planted fault is refused by the schema or the invariants.
-- [ ] T025 [US6] After the corpus PR merges: run `scripts/refresh-identity-snapshot.sh <merge commit>`. The snapshot must be byte-identical to T005's entries; only `snapshot.json` changes. The check passes.
+- [X] T025 [US6] After the corpus PR merges: run `scripts/refresh-identity-snapshot.sh <merge commit>`. The snapshot must be byte-identical to T005's entries; only `snapshot.json` changes. The check passes.
 
   Subset green. Commit.
+
+  **Done:** pinned to `8dad4d6c0653827d5d654bd63297a7fff28b5458` (2026-12-15T17:38:20Z). Only `snapshot.json` changed, and `check-identity-snapshot.sh` passes. With a real date, from 2027-03-15 every scan would log the staleness note, and suites compare logs. So `.cargo/config.toml` also sets `WAYBILL_CORPUS_STALE_DAYS=0` for cargo-run processes, with a test.
 
 ## Phase 9: Polish
 
