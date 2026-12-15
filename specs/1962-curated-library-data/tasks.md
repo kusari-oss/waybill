@@ -215,7 +215,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - no "leaky" in the summary.
   **Done:** `scripts/gate.sh` prepr pass: clippy clean, 11,446 tests run, 11,446 passed (62 skipped), the doctest suites ok, no leaky. Cargo files against `main`: only the removal of the unused `strum` dev-dependency (FR-019 is about new ones). Two earlier gate runs failed on clippy (test-only methods, a complex type) and on three tests (fixed in `996644d3`).
 - [ ] T030 Push, dispatch the corpus with `-f branch=1962-curated-library-data`, and open the PR (`Refs #1667`), all in one step.
-- [ ] T031 After the PR opens, alongside CI, write `specs/1962-curated-library-data/measurements/mutate.py` (spec 1961's runner, this subset, a `DECISION_POINTS` default) and run about 15–20 decision points:
+- [X] T031 After the PR opens, alongside CI, write `specs/1962-curated-library-data/measurements/mutate.py` (spec 1961's runner, this subset, a `DECISION_POINTS` default) and run about 15–20 decision points:
   - each refusal in layering (duplicate slug, prefix overlap, failed sample);
   - override versus add;
   - skipped unknown grammar;
@@ -229,6 +229,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - the staleness threshold and `0`.
 
   Record the result in the PR description; a survivor gets a test in a follow-up commit and a corpus re-dispatch.
+
+  **Done:** 19 decision points on the build-time subset (7,173 tests, ~16 s each), 18 killed. `e2` (expat's terminator ignored) survived: no test had a versioned expat banner followed by anything but NUL. `s1962_a_nul_terminator_is_required` now kills it. The result is in the PR description.
 
 ## Dependencies
 

@@ -1640,6 +1640,29 @@ mod tests {
         }
     }
 
+    /// Spec 1962 (T031 survivor e2): an entry whose banner requires a NUL
+    /// right after the version (`terminator: nul`, expat's whole-string
+    /// literal, #1526) identifies its sample only when the NUL follows.
+    /// Generated over the catalog; expat must be among them.
+    #[test]
+    fn s1962_a_nul_terminator_is_required() {
+        use crate::scan_fs::binary::identity::Terminator;
+        let nul: Vec<CuratedLibrary> = cat()
+            .libraries()
+            .filter(|l| l.entry().banner.as_ref().is_some_and(|b| b.terminator == Terminator::Nul))
+            .collect();
+        assert!(nul.contains(&lib("expat")), "{nul:?}");
+        for l in nul {
+            let text = l.entry().evidence.samples[0].text.as_bytes();
+            let whole = [b"\0".as_slice(), text, b"\0"].concat();
+            assert!(finds(&whole, l), "{l:?}: the sample as a whole string");
+            for after in [b"x".as_slice(), b".1", b"_compat", b" "] {
+                let longer = [b"\0".as_slice(), text, after, b"\0"].concat();
+                assert!(!finds(&longer, l), "{l:?}: followed by {:?}", String::from_utf8_lossy(after));
+            }
+        }
+    }
+
     /// Spec 1962 (FR-003): each entry's first sample as a region, generated
     /// from the entry. A banner sample is the string, NUL-terminated. An
     /// anchored sample follows its text anchor (the prefix scan must still
