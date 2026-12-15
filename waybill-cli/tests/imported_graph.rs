@@ -13,7 +13,6 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use common::archives::zip;
 use common::installed_lib::{component, components, elf_shared_lib, prop, row_all_formats, scan_with, Docs};
 use serde_json::{json, Value};
 
@@ -451,6 +450,9 @@ fn s1960_us2_an_entry_keeps_the_file_tier_from_listing_a_file() {
 #[cfg(unix)]
 #[test]
 fn s1960_us2_the_other_readers_skip_imported_claims() {
+    // Imported here: only this Unix-only test uses it, and an unused import
+    // fails Windows clippy.
+    use common::archives::zip;
     use std::os::unix::fs::PermissionsExt;
     fn uvarint(mut v: u64) -> Vec<u8> {
         let mut out = Vec::new();
