@@ -102,8 +102,8 @@ A maintainer planning the implementation sees where each of today's records goes
 **Acceptance Scenarios**:
 
 1. **Given** the 29 current records, **When** the migration table is read, **Then** each has a destination in the identity corpus (clarification 2) and states whether its emitted identity would change.
-3. **Given** each `--fingerprints-*` flag, **When** the migration table is read, **Then** it names the `--corpus-*` flag it becomes an alias of for one release, or says why it has none.
-2. **Given** the `libcurl`/`curl` slug, **When** the note is read, **Then** one slug is chosen with its effect on existing documents.
+2. **Given** each `--fingerprints-*` flag, **When** the migration table is read, **Then** it names the `--corpus-*` flag it becomes an alias of for one release, or says why it has none.
+3. **Given** the `libcurl`/`curl` slug, **When** the note is read, **Then** one slug is chosen with its effect on existing documents.
 
 ---
 
@@ -185,9 +185,9 @@ Someone revisiting the design after a dataset or a format changes re-runs a meas
 
 ## Assumptions
 
-- Inputs for local measurements: Homebrew's `openssl@3` and `libressl` (Mach-O), upstream or distribution symbol lists for the version question, and whatever the macOS host has.
+- Inputs for local measurements: Homebrew's `openssl@3`, `gnutls`, `sqlite` and `pcre2` (Mach-O), upstream symbol lists for the version question, and whatever else the macOS host has. LibreSSL is not installed locally (measured at plan time), so it is measured on CI runners (Homebrew on macOS, Alpine on Linux).
 - Inputs for remote measurements: a GitHub runner's `/usr` (ELF), a Windows runner's `System32` and the DLLs Git for Windows ships (PE), and the TheRock SDK fixture's census workflows (BoringSSL nested in gRPC, `librocm_sysdeps_*`).
-- "Decisive" means the discriminator alone selects one candidate among those the symbol set allows, on the measured inputs.
+- "Decisive" means the discriminator alone selects exactly one candidate among those the symbol set allows, on the measured inputs, and that candidate is the binary's known identity (research R8). A build ID names no library without a table of known IDs, so it is reported as present only (research R8).
 - The note lives beside this spec. The reference docs change only in the implementation spec.
 
 ## Constraints

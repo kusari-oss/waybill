@@ -22,7 +22,18 @@ Per discriminator and per input root:
 - **present:** n of m binaries;
 - **decisive:** k of n.
 
-The discriminators are version string, file name or soname, symbols present or absent, ELF symbol version, section contents, and build ID. "Decisive" is defined in research R8. One extra row states whether waybill reads the discriminator today; for ELF symbol versions it does not (R3).
+The discriminators are FR-006's six. Each maps to one or more discriminator kinds in H1:
+
+| FR-006 discriminator | H1 kind(s) |
+|---|---|
+| version string | `string` |
+| file name or soname | `file-name`, `soname` |
+| symbols present or absent | `symbol-present`, `symbol-absent` |
+| ELF symbol version | `symbol-version` |
+| section contents | `section` |
+| build ID | `build-id` (present only; research R8) |
+
+"Decisive" is defined in research R8. One extra row states whether waybill reads the discriminator today; for ELF symbol versions it does not (R3).
 
 ### Disposition row (FR-005, SC-002)
 
@@ -82,7 +93,7 @@ A library entry (spec 1962) gains symbol evidence beside its banner or anchor:
 
 - **The candidate set is derived, not declared (R7).** A binary's candidates are the entries whose `symbols` it satisfies. Discriminators then confirm or exclude, and the result follows clarification 1: one candidate left gives that identity, several give possible identities.
 - **`versions` appears only on entries** whose ranges the measurements show decisive (clarification 4).
-- **Kinds are closed sets in the engine** (spec Decision 5): evidence `banner`, `anchor`, `symbols`; discriminators `soname`, `file-name`, `symbol-present`, `symbol-absent`, `symbol-version`, `string`, `build-id`. A record carries values, never code.
+- **Kinds are closed sets in the engine** (spec Decision 5): evidence `banner`, `anchor`, `symbols`; discriminators `soname`, `file-name`, `symbol-present`, `symbol-absent`, `symbol-version`, `string`, `section`, `build-id`. A record carries values, never code.
 
 ### Questions H1 leaves to the measurements
 

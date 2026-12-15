@@ -31,14 +31,17 @@ description: "Tasks for spec 1963: fingerprint records, an investigation"
   - Homebrew's `libressl` formula (version).
 
   Replace any that is missing with the nearest equivalent, and say so.
-- [ ] T004 In `kusari-sandbox/waybill-fixture-therock-sdk`, write `census/fingerprint_records.py`: Python standard library, `readelf`/`nm`/`llvm-readobj` as `census/defined_symbols.py` uses them. It writes one `census-1963/v1` document per job (contract `contracts/measurement.md`). For each binary, it records:
+- [ ] T004 In `kusari-sandbox/waybill-fixture-therock-sdk`, write `census/fingerprint_records.py`. It uses Python's standard library and imports `census/defined_symbols.py`'s readers (spec 1688) instead of re-implementing them (research R11). It reads `census/records-1963.json`, a copy of T002's output, and records the copy's SHA-256 (analysis U2). It writes one `census-1963/v1` document per job (contract `contracts/measurement.md`). For each binary, it records:
   - **`records`:** how many of each record's symbols the binary *defines*, out of how many (spec 1688: defined only);
+  - **`defined`:** the binary's full defined-symbol list, only for binaries that reach any record's `required` count (analysis C2), so symbol presence and absence can be evaluated as discriminators;
+  - **`sections`:** the binary's section names (analysis C2: section contents);
   - **`discriminators`:**
     - soname (`readelf -d`);
     - ELF symbol versions (`.gnu.version_d`, `readelf -V`);
-    - build ID (`readelf -n`);
-    - the curated banner strings found in the read-only data;
-  - **`known_identity` and `known_from`:** from the owning package (`dpkg -S`, `apk info -W`), the Homebrew keg path, or a banner, never from the symbols under test.
+    - build ID (`readelf -n`), reported as present only (research R8);
+    - the version-string prefixes of the 18 curated libraries and the fork banners (`OpenSSL `, `LibreSSL `, `BoringSSL`), found in the file's bytes;
+  - **`known_identity` and `known_from`:** from the owning package (`dpkg -S`, `apk info -W`), the Homebrew keg path, a vendored tree's embedded source path, or a banner, never from the symbols under test.
+  - **Ground truth for vendored builds (analysis C1):** for SDK binaries, the vendored source trees named in their embedded source paths (`third_party/<x>`, `_deps/<x>-src`), recorded per binary.
 - [ ] T005 In the same repository, write `.github/workflows/census-1963.yml`, modelled on `census-defined.yml`, with three jobs:
   - **linux:**
     - the SDK tarball (pinned URL, version ID, SHA-256);
@@ -47,10 +50,12 @@ description: "Tasks for spec 1963: fingerprint records, an investigation"
     - an Alpine container with `libressl` installed;
     - `android-libboringssl`;
     - the OpenSSL 1.1 image from T003;
+    - a stripped copy (`strip --strip-all`) of one known library, beside the original (positive control, research R11);
+    - zlib and OpenSSL builds of several known versions (older Alpine and Debian images, digests recorded), so FR-007 has real binaries across releases (analysis A2);
   - **macos:** the Homebrew Cellar, plus `brew install libressl`;
   - **windows:** `System32`'s DLLs and `C:\Program Files\Git\mingw64\bin`.
 
-  It uploads each job's document and the script's SHA-256. Push to the fixture repository's `main`, as specs 1685–1706 did.
+  Each job also scans its roots with waybill built at this spec's base commit (`5dee7bbc`) and uploads the documents, for the known-answer check (research R11). It uploads each job's document and the script's SHA-256. Push to the fixture repository's `main`, as specs 1685–1706 did.
 
 ## Phase 3: User Story 1 — Decide the record model on evidence (P1) 🎯 MVP
 
@@ -68,10 +73,12 @@ description: "Tasks for spec 1963: fingerprint records, an investigation"
 
   Each source is recorded with its commit. Output: `measurements/ledgers.md`, with the per-release counts (research R4).
 - [ ] T008 [US1] Dispatch `census-1963`. Confirm every job ran on the inputs T003 recorded, and that the run used the fixture commit and script SHA-256 you expect. Write `measurements/census.md` with the run ID, that commit, the script's SHA-256, and these tables:
+  - **known-answer check (first; research R11):** the probe's predicted matches against the `symbol-fingerprint` components waybill emitted, per root, with every difference explained. No other table is trusted until this one is clean or explained;
   - **fork overlap:** OpenSSL 3.x, OpenSSL 1.1, LibreSSL and BoringSSL, against each record;
+  - **vendored builds (analysis C1):** SDK binaries whose embedded source paths name a vendored tree of a library with a record, against what the records match in them;
   - **discriminators:** present and decisive, per root (research R8);
   - **renamed private copies:** TheRock's `librocm_sysdeps_*` against their upstream records;
-  - **static and stripped:** BoringSSL inside `rdcd` and `librdc_client.so.1.3`, and any stripped binaries found;
+  - **static and stripped:** BoringSSL inside `rdcd` and `librdc_client.so.1.3`, the stripped control against its original, and any other stripped binaries found;
   - **per format:** ELF against Mach-O against PE symbol forms (underscore, ordinals, decorated names).
 - [ ] T009 [US1] Apply T007's version function to every census and Homebrew binary whose version is known. Write `measurements/versions.md`. Per row, it records:
   - the derived range, and whether it contains the true version;
@@ -101,12 +108,19 @@ description: "Tasks for spec 1963: fingerprint records, an investigation"
 **Goal**: a narrowed and an ambiguous identification, shaped for four formats, native first.
 **Independent test**: the note's CycloneDX fragments validate against the vendored 1.6 and 1.7 schemas, and every `waybill:` row has its Principle V audit.
 
-- [ ] T013 [US2] Audit SPDX 2.3 and SPDX 3.0.1 for a field that states a possible but unconcluded identity (research R5 predicts none). Check external references, identifiers, annotations and relationships, using the specifications and the vendored schemas under `waybill-cli/tests/fixtures/schemas/`. Record what each candidate field asserts in `measurements/spdx_audit.md`.
+- [ ] T013 [US2] Audit the formats for a field that states a possible but unconcluded identity (Principle V; analysis I1). Record what each candidate field asserts in `measurements/output_audit.md`.
+  - **CycloneDX 1.6 and 1.7:** the specification's own text for `evidence.identity`, `field`, `confidence`, `concludedValue` and `methods`. Do several `field: purl` entries with confidence below 1 read as candidates, or as several conclusions? Clarification 1 says nothing is concluded, so a field that means "concluded" may not carry a candidate.
+  - **SPDX 2.3 and 3.0.1** (research R5 predicts none): external references, identifiers, annotations and relationships, from the specifications and the vendored schemas under `waybill-cli/tests/fixtures/schemas/`.
 - [ ] T014 [US2] Write `design.md` section 6 (clarification 1, FR-008), for CycloneDX 1.6, CycloneDX 1.7, SPDX 2.3 and SPDX 3.0.1:
   - **narrowed:** the library's identity, the evidence, a confidence;
   - **ambiguous:** one component keeping its file-level identity, with every remaining candidate as a possible identity and its confidence.
 
-  Validate the CycloneDX fragments against `waybill-cli/tests/fixtures/schemas/cyclonedx-1.6.json` and `cyclonedx-1.7.json` (ajv-cli through `npx`, draft-07, with the schemas' references). Record the command and result in `measurements/output_validation.md`.
+  Start each shape from a binary component's current `evidence` in a committed golden, which already carries `evidence.identity[0]` (binary analysis, C333's tools) (analysis I1). Validate every shape, embedded in a minimal document (analysis U4):
+  - CycloneDX against `waybill-cli/tests/fixtures/schemas/cyclonedx-1.6.json` and `cyclonedx-1.7.json`;
+  - SPDX 2.3 against the vendored SPDX 2.3 schema;
+  - SPDX 3.0.1 with `spdx3-validate` 0.0.5 (`.venv/spdx3-validate/bin/spdx3-validate`).
+
+  Record the commands and results in `measurements/output_validation.md`.
 - [ ] T015 [P] [US2] Optional (FR-011): in the private comparison repository, measure how consumers read several `evidence.identity` conclusions on one component. Nothing from it enters this repository except what the shape needs, as a neutral sentence in section 6.
 
 ## Phase 5: User Story 3 — How today's records move (P2)
@@ -137,7 +151,7 @@ description: "Tasks for spec 1963: fingerprint records, an investigation"
   - linked from #1832;
   - ending with the attribution line, with the measurement half only if every number quoted was executed.
 - [ ] T020 Check `design.md` against `contracts/design-note.md` and SC-001–SC-004: 6 case rows, 9 disposition rows, 29 migration rows, 5 decisions. Every number must cite a file under `measurements/`, and every prediction must be labelled. Then confirm SC-006: `git diff --stat main -- waybill-cli waybill-common Cargo.toml Cargo.lock` is empty, so the gate and the corpus run are not needed.
-- [ ] T021 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
+- [ ] T021 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks. Then run `cargo nextest run --test release_gates`, the one suite that reads `CLAUDE.md` (analysis G1). The full gate is not run when no source changes (spec Constraints); the PR says so.
 - [ ] T022 Push, and open the PR (`Refs #1832`), ending with the attribution line.
 
 ## Dependencies

@@ -67,6 +67,14 @@ waybill reads no ELF symbol-version data: no `.gnu.version_d`, `.gnu.version_r` 
 - **Present:** the discriminator can be read from the binary (a soname exists; `.gnu.version_d` holds a definition; a banner is found; a build ID exists).
 - **Decisive:** among the candidates the symbol set allows for that binary, the discriminator alone leaves exactly one, and it is the right one. "Right" is known from the binary's package, path or banner, recorded per row.
 - **Reported:** per discriminator and per input root, as present/total and decisive/present.
+- **Build IDs (analysis U1):** a build ID names no library without a table of known IDs, so "decisive" does not apply. It is reported as present only, and the note treats it as milestone 110's `exact-hash` indicator, decided by that field's FR-005 disposition.
+
+## R11. Checking the probe against waybill (decided; memories "never model the reader", "a zero result can mean broken")
+
+- **The census probe is a second reader of symbols.** It reuses `census/defined_symbols.py`'s readers (spec 1688), which were checked then against waybill scans at two refs.
+- **Known-answer check:** each census job also scans its roots with waybill built at this spec's base commit. The probe's predicted matches (a built-in or bundled record reaching `required` on defined symbols) are compared with the `symbol-fingerprint` components waybill emits. Every difference is explained before any table built on the probe is trusted.
+- **Positive control for stripped code (analysis U3):** the Linux job strips a copy of a known library (`strip --strip-all`) and records both, so a stripped input is guaranteed.
+- **`records.json` reaches the census by copy:** `census/records-1963.json` in the fixture repository, with its SHA-256 recorded on both sides (analysis U2).
 
 ## R9. The note's location and the consumer measurement (decided)
 
