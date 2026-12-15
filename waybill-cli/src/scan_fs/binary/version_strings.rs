@@ -104,6 +104,11 @@ impl CuratedLibrary {
         self.0
     }
 
+    /// The local source whose entry this is (`local:<12-hex>`), if any.
+    pub fn origin(self) -> Option<&'static str> {
+        self.0.origin.as_deref()
+    }
+
     /// The pattern's boundary class (spec 1643 FR-001).
     pub fn boundary(self) -> Boundary {
         match &self.0.banner {

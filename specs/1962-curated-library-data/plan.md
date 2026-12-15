@@ -124,5 +124,5 @@ waybill-cli/tests/identity_corpus.rs                # new suite
 | Item | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | A new `libraries/` directory instead of extending v1 records | v1's schema and waybill's reader refuse unknown fields; banner-only libraries cannot be v1 records | extending v1 breaks every release that reads the corpus (R5) |
-| Records left out under the test placeholder switch | 1,144 committed baselines over 52 update switches would otherwise change at once (clarify, R11) | regenerating them all makes a 1,000+-file PR that review tooling skips; dedicated tests pin the records instead |
+| Records left out under the test placeholder switch, and dropped by the shared golden mask | 1,144 committed baselines over 52 update switches would otherwise change at once (clarify, R11). The mask is needed too: 22 suites and the release-built corpus lane mask the version instead of setting the switch (R11, corrected at T011) | regenerating them all makes a 1,000+-file PR that review tooling skips; dedicated tests pin the records instead |
 | `--corpus-rev` refuses when unsatisfiable | an explicit reproduction request must not silently use other data | falling back would make the document's commit mean something other than what was asked |

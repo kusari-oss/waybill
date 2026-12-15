@@ -110,7 +110,9 @@ So a banner field in a v1 record breaks both the schema and every waybill releas
 
 ## R11. Goldens (clarify, 2026-12-15, user)
 
-Under the debug-only placeholder switch the goldens already use (`WAYBILL_PLACEHOLDER_VERSION`, spec 1691's gate), the corpus record is left out: C332, the CycloneDX `data` tool components, the `evidence.identity[].tools` references, and C333. So none of the 1,144 committed baselines (52 update switches) changes. A release build always writes them, since the switch has no effect there. Dedicated tests in the new suite pin each in the formats that carry it, with and without the switch.
+Under the debug-only placeholder switch the goldens already use (`WAYBILL_PLACEHOLDER_VERSION`, spec 1691's gate), the corpus record is left out: C332, the CycloneDX `data` tool components, the `evidence.identity[].tools` references, and C333. A release build always writes them, since the switch has no effect there. Dedicated tests in the new suite pin each in the formats that carry it, with and without the switch.
+
+**Corrected at T011.** "None of the 1,144 baselines changes" assumed every golden suite sets the switch. They do not: 22 local suites and the public-corpus harness (milestone 195) mask waybill's version in the comparison instead (#918's `walk_mask`), and the corpus lane runs a **release** build, where the switch does nothing. The first run showed it: `version_string_boundary::b1_nul_preceded_banners_are_byte_identical_to_main` gained C332. So the shared mask also **drops** the records (C332 in all three formats, and CycloneDX's `type: data` tool components): dropped, not masked, because the commit changes with every snapshot refresh, which must change no golden. Self-test `identity_corpus_records_are_dropped`; the 22 suites plus the mask self-tests passed unchanged afterwards (665 tests).
 
 ## R12. The staleness note (decided)
 

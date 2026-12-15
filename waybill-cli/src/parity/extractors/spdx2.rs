@@ -869,6 +869,8 @@ spdx23_anno!(c326_spdx23, "waybill:imported-documents", document);
 spdx23_anno!(c327_spdx23, "waybill:imported-relationships", document);
 spdx23_anno!(c328_spdx23, "waybill:imported-relationships-dropped", document);
 spdx23_anno!(c331_spdx23, "waybill:crypto-coverage", document);
+spdx23_anno!(c332_spdx23, "waybill:identity-corpus", document);
+spdx23_anno!(c333_spdx23, "waybill:identity-source", component);
 spdx23_anno!(c42_spdx23, "waybill:lifecycle-scope", component);
 spdx23_anno!(c194_spdx23_raw, "waybill:derivation", document);
 spdx23_anno!(c195_spdx23, "waybill:go-mod-why", document);

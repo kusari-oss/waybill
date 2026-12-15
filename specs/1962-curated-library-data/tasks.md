@@ -81,25 +81,28 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
 **Independent test:** `cargo nextest run --test identity_corpus -E 'test(/s1962_us1/)'`.
 
-- [ ] T009 [US1] `--corpus-source <DIR>` (repeatable) and `WAYBILL_CORPUS_SOURCES` in `waybill-cli/src/cli/scan_cmd.rs` (contract `cli.md`):
+- [X] T009 [US1] `--corpus-source <DIR>` (repeatable) and `WAYBILL_CORPUS_SOURCES` in `waybill-cli/src/cli/scan_cmd.rs` (contract `cli.md`):
   - each directory is read through the same decoder and layered after the corpus in use;
   - every refusal ends the scan with exit 1 before anything is read, naming the source and the entry;
   - no document is written.
-- [ ] T010 [US1] Identification provenance (R10): the binary tier marks a component identified by a local-source entry with the source's `local:<12-hex digest>` (internal until emission). Code in `waybill-cli/src/scan_fs/binary/identity/record.rs` and the binary tier's component builder. Emission is T012's.
-- [ ] T011 [US1] Write `waybill-cli/tests/identity_corpus.rs` (not platform-gated) with tests `s1962_us1_*`:
+  **Done:** `identity::for_scan` layers each directory after the corpus in use; a refusal names `--corpus-source <dir>` and the entry. A prefix overlap names the entry from the later source.
+- [X] T010 [US1] Identification provenance (R10): the binary tier marks a component identified by a local-source entry with the source's `local:<12-hex digest>` (internal until emission). Code in `waybill-cli/src/scan_fs/binary/identity/record.rs` and the binary tier's component builder. Emission is T012's.
+  **Done:** the per-entry `origin` (set when a catalog is built) and C333 on the component, written by `binary::entry::version_match_to_entry` only when `record::recording()`.
+- [X] T011 [US1] Write `waybill-cli/tests/identity_corpus.rs` (not platform-gated) with tests `s1962_us1_*`:
   - **A new library:** a contrived library `waybill-fixture-lib`, banner `WaybillFixtureLib X.Y.Z`, grammar `dotted-triple`, in a temp-dir source; a binary built from `common::installed_lib::elf_shared_lib` carrying the banner is identified at its version, with C333 (SC-001).
   - **A new name:** a pkg-config record under the new alias beside a binary with that library's banner joins as one library.
   - **Refusals:** a sample that does not match its own banner, and one that matches another entry's, each refused naming source and entry.
 
   Subset green. Commit.
 
+  **Done:** 3 tests, each with its control (without the source: no identification, or two components).
 ## Phase 5: User Story 3: a document says which data produced it (P1)
 
 **Goal:** every document names the corpus commit; `--corpus-rev` repeats a scan.
 
 **Independent test:** `cargo nextest run --test identity_corpus -E 'test(/s1962_us3/)'`.
 
-- [ ] T012 [US3] The corpus record (contract `output.md`):
+- [X] T012 [US3] The corpus record (contract `output.md`):
   - `CorpusRecord` in `waybill-cli/src/scan_fs/binary/identity/record.rs`;
   - C332 `waybill:identity-corpus` as a `DocumentFact` (ParentOnly), listed in `DECLARED_DOCUMENT_FACTS`;
   - CycloneDX's `data` tool component for the corpus in `waybill-cli/src/generate/cyclonedx/metadata.rs`;
@@ -107,10 +110,12 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - local-source provenance (R10): a `data` tool component per local source, and its bom-ref in each identified component's `evidence.identity[].tools`, in `waybill-cli/src/generate/cyclonedx/{metadata.rs,evidence.rs}`; C333 on SPDX packages only.
 
   All of these are left out when `version::stated()` is the placeholder (the debug-only switch), and written otherwise (R11).
-- [ ] T013 [US3] Catalog rows and keys:
+  **Done.** C332 is inserted by the scan command, after the scan, so an archive member never carries one. G1's CycloneDX extractor now skips `type: data` tool components (they are data a tool used, not tools that wrote the document). Found: 22 golden suites and the release-built corpus lane mask waybill's version instead of setting the switch, so the shared golden mask also drops the records (research R11, corrected).
+- [X] T013 [US3] Catalog rows and keys:
   - C332 (document) and C333 (component) in `docs/reference/sbom-format-mapping.md`, with Principle V's audit from R9;
   - extractors in `waybill-cli/src/parity/extractors/`: the C333 CycloneDX extractor reads `evidence.identity[].tools` and the referenced component's version;
   - C333 in `waybill-common/src/types/annotation_keys.rs`.
+  **Done:** rows in the C325–C331 table; `c333_cdx` reads `evidence.identity[].tools` and the referenced tool's version.
 - [ ] T014 [US3] The cache and fetch (R6, R7):
   - **`identity/cache.rs`:** `WAYBILL_IDENTITY_CACHE_DIR`, `<commit>/libraries/`, `current.json` written atomically, and "the data in use" with its fallback (WARN and `origin: embedded`).
   - **`identity/fetch.rs`:** the commits API for a commit's SHA and date, and milestone 108's archive fetch extended to extract `libraries/`.

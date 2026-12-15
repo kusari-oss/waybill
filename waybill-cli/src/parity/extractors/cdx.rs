@@ -1206,6 +1206,29 @@ cdx_anno!(c326_cdx, "waybill:imported-documents", document);
 cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
 cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
 cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);
+// Spec 1962: C332, the identity data the scan used.
+cdx_anno!(c332_cdx, "waybill:identity-corpus", document);
+
+/// Spec 1962: C333's sources. CycloneDX carries them natively: each
+/// component's `evidence.identity[].tools` refers to a `data` component in
+/// `metadata.tools.components`, whose version is the source
+/// (`local:<12-hex>`). Compared with the SPDX formats' annotation values.
+pub(super) fn c333_cdx(doc: &Value) -> BTreeSet<String> {
+    let tools: std::collections::BTreeMap<&str, &str> = doc
+        .pointer("/metadata/tools/components")
+        .and_then(|t| t.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|t| Some((t.get("bom-ref")?.as_str()?, t.get("version")?.as_str()?)))
+        .collect();
+    walk_cdx_components_and_main_module(doc)
+        .iter()
+        .flat_map(|c| c.pointer("/evidence/identity").and_then(|i| i.as_array()).into_iter().flatten())
+        .flat_map(|i| i.get("tools").and_then(|t| t.as_array()).into_iter().flatten())
+        .filter_map(|r| tools.get(r.as_str()?))
+        .map(|v| serde_json::to_string(&Value::String((*v).to_string())).unwrap_or_default())
+        .collect()
+}
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);
@@ -1458,6 +1481,9 @@ pub(super) fn f1_cdx(doc: &Value) -> BTreeSet<String> {
 // Section G — Document envelope (G1 tool name)
 // ============================================================
 
+/// The tools that wrote the document. A `data` component names data a tool
+/// used (spec 1962's identity corpus, C332), which the SPDX formats'
+/// creators do not list.
 pub(super) fn g1_cdx(doc: &Value) -> BTreeSet<String> {
     doc.get("metadata")
         .and_then(|m| m.get("tools"))
@@ -1465,6 +1491,7 @@ pub(super) fn g1_cdx(doc: &Value) -> BTreeSet<String> {
         .and_then(|v| v.as_array())
         .map(|arr| {
             arr.iter()
+                .filter(|c| c.get("type").and_then(|t| t.as_str()) != Some("data"))
                 .filter_map(|c| c.get("name").and_then(|v| v.as_str()).map(String::from))
                 .collect()
         })

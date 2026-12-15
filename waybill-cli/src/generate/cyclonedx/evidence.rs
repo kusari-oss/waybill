@@ -212,6 +212,30 @@ pub fn append_cpe_identity(
     }
 }
 
+/// Spec 1962 (C333, research R10): a component a local source's entry
+/// identified lists that source's `data` tool component in its identity
+/// evidence. CycloneDX 1.6's `evidence.identity[].tools` holds bom-refs of
+/// the tools that determined the identity, which is what the source did.
+pub fn append_identity_source(
+    evidence: &mut serde_json::Value,
+    component: &waybill_common::resolution::ResolvedComponent,
+) {
+    let Some(source) = component
+        .extra_annotations
+        .get(crate::scan_fs::binary::identity::record::SOURCE_KEY)
+        .and_then(|v| v.as_str())
+    else {
+        return;
+    };
+    let tool = json!(crate::scan_fs::binary::identity::record::source_bom_ref(source));
+    if let Some(first) = evidence.get_mut("identity").and_then(|v| v.as_array_mut()).and_then(|a| a.first_mut()) {
+        match first.get_mut("tools").and_then(|t| t.as_array_mut()) {
+            Some(tools) => tools.push(tool),
+            None => first["tools"] = json!([tool]),
+        }
+    }
+}
+
 /// Serialize `source_connection_ids` and `deps_dev_match` as CDX
 /// component properties. These used to live under
 /// `evidence.identity.tools` — per CDX 1.6 those entries must be

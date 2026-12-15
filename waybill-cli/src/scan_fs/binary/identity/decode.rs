@@ -206,6 +206,7 @@ pub fn decode_entry(bytes: &[u8], file: &str) -> Result<Decoded, EntryError> {
         names: doc.names,
         banner,
         anchor,
+        origin: None,
         evidence: Evidence {
             provenance: doc.evidence.provenance,
             observed: doc
@@ -295,6 +296,19 @@ pub fn snapshot_files() -> BTreeMap<String, Vec<u8>> {
 /// The embedded snapshot's `snapshot.json`: the pinned commit and its date.
 pub fn snapshot_meta() -> Vec<u8> {
     generated::SNAPSHOT_META.iter().map(|x| !x).collect()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SnapshotMeta {
+    commit: String,
+    date: Option<String>,
+}
+
+/// The embedded snapshot's commit and date (`snapshot.json`).
+pub fn snapshot_info() -> Result<super::record::CorpusInfo, String> {
+    let m: SnapshotMeta = serde_json::from_slice(&snapshot_meta()).map_err(|e| format!("snapshot.json: {e}"))?;
+    Ok(super::record::CorpusInfo { commit: m.commit, date: m.date, origin: super::record::Origin::Embedded })
 }
 
 /// The embedded snapshot as the corpus layer.

@@ -14,6 +14,7 @@
 //! carries no code.
 
 pub(crate) mod decode;
+pub(crate) mod record;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -178,6 +179,9 @@ pub struct LibraryEntry {
     pub banner: Option<Banner>,
     pub anchor: Option<AnchorSpec>,
     pub evidence: Evidence,
+    /// The local source this entry came from (`local:<12-hex>`), set when a
+    /// catalog is built; `None` for the corpus in use (C333).
+    pub origin: Option<String>,
 }
 
 /// An entry this waybill cannot use, and why (FR-018).
@@ -232,8 +236,8 @@ pub struct IdentityCatalog {
     anchor_symbols: Vec<String>,
     /// What `.strtab` must contain before `.symtab` is read for anchors.
     symbol_gates: Vec<String>,
-    /// Which entries came from which local source.
-    origin: HashMap<String, String>,
+    /// The corpus in use (C332).
+    corpus: record::CorpusInfo,
     /// How a refusal names each entry's source, by entry index.
     shown: Vec<String>,
     sources: Vec<SourceReport>,
@@ -246,10 +250,11 @@ impl IdentityCatalog {
     /// duplicate slug within one layer, or two prefixes where one equals or
     /// begins the other, is refused (FR-015, research R4).
     pub fn build(layers: Vec<Layer>) -> Result<IdentityCatalog, CatalogError> {
-        let mut by_slug: BTreeMap<String, (LibraryEntry, String, String)> = BTreeMap::new();
+        // slug -> (entry, source, how a refusal names it, layer position)
+        let mut by_slug: BTreeMap<String, (LibraryEntry, String, String, usize)> = BTreeMap::new();
         let mut sources = Vec::new();
         let mut skipped = Vec::new();
-        for layer in layers {
+        for (position, layer) in layers.into_iter().enumerate() {
             let mut seen: BTreeSet<&str> = BTreeSet::new();
             for e in &layer.entries {
                 if !seen.insert(e.slug.as_str()) {
@@ -259,7 +264,7 @@ impl IdentityCatalog {
             let mut report = SourceReport { source: layer.source.clone(), added: Vec::new(), overrides: Vec::new() };
             for e in layer.entries {
                 let slug = e.slug.clone();
-                let was = by_slug.insert(slug.clone(), (e, layer.source.clone(), layer.shown.clone()));
+                let was = by_slug.insert(slug.clone(), (e, layer.source.clone(), layer.shown.clone(), position));
                 if was.is_some() {
                     report.overrides.push(slug);
                 } else {
@@ -273,20 +278,25 @@ impl IdentityCatalog {
                 sources.push(report);
             }
         }
-        // Prefix overlaps across everything layered (research R4).
-        let banners: Vec<(&str, &str, &str)> = by_slug
+        // Prefix overlaps across everything layered (research R4). The
+        // refusal names the entry from the later source: the one whose
+        // arrival made the overlap.
+        let banners: Vec<(&str, &str, &str, usize)> = by_slug
             .values()
-            .filter_map(|(e, _, shown)| e.banner.as_ref().map(|b| (e.slug.as_str(), b.prefix.as_str(), shown.as_str())))
+            .filter_map(|(e, _, shown, position)| {
+                e.banner.as_ref().map(|b| (e.slug.as_str(), b.prefix.as_str(), shown.as_str(), *position))
+            })
             .collect();
-        for (i, (slug, prefix, shown)) in banners.iter().enumerate() {
-            for (j, (other, other_prefix, _)) in banners.iter().enumerate() {
-                if i != j && other_prefix.starts_with(prefix) && (prefix != other_prefix || i > j) {
+        for (i, a) in banners.iter().enumerate() {
+            for b in &banners[i + 1..] {
+                if a.1.starts_with(b.1) || b.1.starts_with(a.1) {
+                    let (blamed, other) = if a.3 >= b.3 { (a, b) } else { (b, a) };
                     return Err(CatalogError::PrefixOverlap {
-                        from: (*shown).to_string(),
-                        slug: (*slug).to_string(),
-                        prefix: (*prefix).to_string(),
-                        other: (*other).to_string(),
-                        other_prefix: (*other_prefix).to_string(),
+                        from: blamed.2.to_string(),
+                        slug: blamed.0.to_string(),
+                        prefix: blamed.1.to_string(),
+                        other: other.0.to_string(),
+                        other_prefix: other.1.to_string(),
                     });
                 }
             }
@@ -295,7 +305,7 @@ impl IdentityCatalog {
         skipped.sort();
         catalog.skipped = skipped;
         let mut symbols: BTreeSet<String> = BTreeSet::new();
-        for (slug, (entry, source, shown)) in by_slug {
+        for (slug, (mut entry, source, shown, _)) in by_slug {
             let index = catalog.entries.len();
             if let Some(b) = &entry.banner {
                 if let Some(first) = b.prefix.as_bytes().first() {
@@ -305,9 +315,7 @@ impl IdentityCatalog {
             if let Some(AnchorSpec { evidence: AnchorEvidence::Symbols(s), .. }) = &entry.anchor {
                 symbols.extend(s.iter().cloned());
             }
-            if source != "corpus" {
-                catalog.origin.insert(slug.clone(), source);
-            }
+            entry.origin = (source != "corpus").then_some(source);
             catalog.by_slug.insert(slug, index);
             catalog.entries.push(entry);
             catalog.shown.push(shown);
@@ -346,7 +354,14 @@ impl IdentityCatalog {
     /// every entry checked through the engine (FR-003, FR-015): it must
     /// identify its entry at its version, and no other entry.
     pub fn load(layers: Vec<Layer>) -> Result<&'static IdentityCatalog, CatalogError> {
-        let catalog: &'static IdentityCatalog = Box::leak(Box::new(IdentityCatalog::build(layers)?));
+        IdentityCatalog::load_with(record::CorpusInfo::default(), layers)
+    }
+
+    /// [`load`](Self::load), recording `corpus` as the corpus in use.
+    pub fn load_with(corpus: record::CorpusInfo, layers: Vec<Layer>) -> Result<&'static IdentityCatalog, CatalogError> {
+        let mut built = IdentityCatalog::build(layers)?;
+        built.corpus = corpus;
+        let catalog: &'static IdentityCatalog = Box::leak(Box::new(built));
         for (i, lib) in catalog.libraries().enumerate() {
             for sample in &lib.entry().evidence.samples {
                 let found = super::version_strings::sample_identifications(catalog, lib, sample);
@@ -388,7 +403,12 @@ impl IdentityCatalog {
 
     /// The local source an entry came from (`local:<digest>`), if any.
     pub fn origin(&self, slug: &str) -> Option<&str> {
-        self.origin.get(slug).map(String::as_str)
+        self.get(slug)?.origin.as_deref()
+    }
+
+    /// The corpus in use: commit, date and origin (C332).
+    pub fn corpus(&self) -> &record::CorpusInfo {
+        &self.corpus
     }
 
     pub fn sources(&self) -> &[SourceReport] {
@@ -398,6 +418,23 @@ impl IdentityCatalog {
     pub fn skipped(&self) -> &[Skipped] {
         &self.skipped
     }
+}
+
+/// The catalog a scan uses (spec 1962): the corpus in use, then each
+/// local source in order. With no source, the embedded snapshot's catalog.
+/// A refusal names the source (`--corpus-source <dir>`) and the entry.
+pub fn for_scan(sources: &[std::path::PathBuf]) -> Result<&'static IdentityCatalog, String> {
+    if sources.is_empty() {
+        return Ok(embedded());
+    }
+    let mut layers = vec![decode::snapshot_layer()?];
+    for dir in sources {
+        let shown = format!("--corpus-source {}", dir.display());
+        let mut layer = decode::layer_from_dir(dir).map_err(|e| format!("{shown}: {e}"))?;
+        layer.shown = shown;
+        layers.push(layer);
+    }
+    IdentityCatalog::load_with(decode::snapshot_info()?, layers).map_err(|e| e.to_string())
 }
 
 /// The anchor symbols' common prefix when it is at least four bytes (one
@@ -419,7 +456,9 @@ fn symbol_gates(symbols: &[String]) -> Vec<String> {
 /// keeps that from shipping (`s1962_the_snapshot_loads`).
 pub fn embedded() -> &'static IdentityCatalog {
     static CATALOG: std::sync::OnceLock<&'static IdentityCatalog> = std::sync::OnceLock::new();
-    CATALOG.get_or_init(|| match decode::snapshot_layer().and_then(|l| IdentityCatalog::load(vec![l]).map_err(|e| e.to_string())) {
+    CATALOG.get_or_init(|| match decode::snapshot_layer().and_then(|l| {
+        IdentityCatalog::load_with(decode::snapshot_info()?, vec![l]).map_err(|e| e.to_string())
+    }) {
         Ok(c) => c,
         Err(e) => {
             tracing::error!(error = %e, "the embedded identity snapshot does not load; no curated library will be identified");
@@ -445,6 +484,7 @@ mod tests {
                 terminator: Terminator::None,
             }),
             anchor: None,
+            origin: None,
             evidence: Evidence {
                 provenance: vec!["waybill-fixture".into()],
                 observed: Vec::new(),
@@ -489,7 +529,17 @@ mod tests {
         );
         let overlap = layer("local:bb", vec![banner_entry("pcre-fixture", "deflate 2 ")]);
         let e = IdentityCatalog::build(vec![corpus.clone(), overlap]).unwrap_err();
-        assert!(matches!(e, CatalogError::PrefixOverlap { .. }), "{e}");
+        assert_eq!(
+            e,
+            CatalogError::PrefixOverlap {
+                from: "local:bb".into(),
+                slug: "pcre-fixture".into(),
+                prefix: "deflate 2 ".into(),
+                other: "zlib".into(),
+                other_prefix: "deflate ".into(),
+            },
+            "the later source's entry is named"
+        );
         let equal = layer("local:cc", vec![banner_entry("other", "deflate ")]);
         assert!(matches!(IdentityCatalog::build(vec![corpus, equal]).unwrap_err(), CatalogError::PrefixOverlap { .. }));
     }

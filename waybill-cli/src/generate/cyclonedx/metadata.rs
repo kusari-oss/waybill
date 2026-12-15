@@ -1108,6 +1108,9 @@ pub fn build_metadata(
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, crate::scan_fs::catalog::import::plugin_fact_rows(document_facts));
     // Spec 1961: C331, the crypto inventory's coverage (with --cbom).
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::go_crypto::COVERAGE_DOC));
+    // Spec 1962: C332, the identity data the scan used (its commit is also
+    // the `data` tool component below).
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::binary::identity::record::CORPUS_DOC));
 
     // Milestone 1050 (#1039, #1040): what the declaration pass saw (C188),
     // whether the build accepted a package nixpkgs marks insecure (C187),
@@ -1301,6 +1304,11 @@ pub fn build_metadata(
     })];
     for c in user_tool_components {
         tools_components_arr.push(c);
+    }
+    // Spec 1962 (FR-012): the identity corpus, and each local source, as
+    // `data` components: the data waybill used, natively (Principle V).
+    if let Some(r) = document_facts.get(&crate::scan_fs::binary::identity::record::CORPUS_DOC) {
+        tools_components_arr.extend(r.tool_components());
     }
     let mut authors_arr = vec![json!({ "name": "waybill" })];
     for a in user_authors {
