@@ -141,6 +141,11 @@ each library's canonical version banner:
 - **Compiler / runtime:** LLVM, OpenJDK (handles both modern JEP-322
   `21.0.1+12` and legacy Java-8 `8u362-b09`), PHP, Node.js
 
+Which libraries these are is data (spec 1962): each is an entry in the
+[identity corpus](identity-corpus.md), with its names, banner or anchor,
+and evidence. `--corpus-source` adds or overrides libraries; the rules
+below are the engine every entry is read by.
+
 What may precede a banner depends on how much of it is fixed (spec
 1643, #1568, #1641):
 

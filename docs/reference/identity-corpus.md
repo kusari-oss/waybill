@@ -1,0 +1,220 @@
+# The identity corpus
+
+The **identity corpus** is the data waybill identifies curated libraries
+by: each library's names, the banner it embeds in a binary (or the anchor
+that makes a bare version string meaningful), and the evidence for both.
+Spec 1962 (#1667) moved the 18 curated libraries of
+[embedded-version-string detection](binary-identity.md#embedded-version-string-detection)
+out of waybill's code and into this data. Teaching waybill a new library,
+or a new name for one it knows, is now a data change.
+
+It is distinct from two other things with "corpus" in their names:
+- the **fingerprint corpus**, the symbol fingerprints read with
+  `--fingerprints-corpus` (milestone 108);
+- the **public corpus**, the repositories waybill's own test harness
+  scans.
+
+All three are separate. The identity corpus and the fingerprint corpus
+share one repository, but they live in different directories and have
+different flags.
+
+## Where it lives
+
+The canonical home is the public repository
+[`kusari-sandbox/waybill-fingerprints`](https://github.com/kusari-sandbox/waybill-fingerprints),
+in `libraries/`:
+- `index.json` lists the entries;
+- `<slug>.json` holds one library.
+
+Two JSON Schemas describe them, `schema/library-entry.v1.json` and
+`schema/library-index.v1.json`.
+
+Each waybill release embeds a **snapshot**: a copy of `libraries/` at one
+pinned commit of that repository. A release's CI checks the copy against
+the commit byte for byte (`scripts/check-identity-snapshot.sh`).
+
+## Which data a scan uses
+
+Exactly one corpus commit is in use, chosen in this order:
+
+1. **`--corpus-rev <commit>`** (or `WAYBILL_CORPUS_REV`): that commit, for
+   this scan only.
+2. **What `waybill corpus update` last took**, from the cache.
+3. **The embedded snapshot**, which is the default on a fresh install.
+
+Local sources (`--corpus-source`) are layered on top of it.
+
+No scan fetches the corpus by itself. A scan with no network access, or
+with `--offline`, always works; it uses the cache or the snapshot. If the
+cache cannot be read, the scan uses the snapshot and logs a WARN:
+
+```
+identity corpus cache at <dir> is unusable (<reason>); using the embedded snapshot <commit>
+```
+
+### Updating
+
+```
+waybill corpus update            # the repository's newest commit
+waybill corpus update --rev <commit>
+```
+
+Before anything is stored, the update checks the fetched commit: its format
+version, every entry, and every entry's samples. On success it prints the
+old and new commits, `identity corpus: <old> → <new> (<date>)`, and every
+later scan on the machine uses the new data. If the commit is already in
+use, it prints `identity corpus: <commit> is current (<date>)` and writes
+nothing.
+
+The update is refused under `--offline`, on a network failure, for an
+unknown commit, and for a format version this waybill cannot read. When it
+is refused, the data in use is unchanged.
+
+Updates are never automatic. The data mostly grows, so an old corpus fails
+gently: a library added since goes unidentified, as it did before the
+library was added.
+
+A scan notes once, at INFO, when the data in use is older than 90 days:
+
+```
+identity corpus <commit> is <n> days old; `waybill corpus update` fetches newer data
+```
+
+`WAYBILL_CORPUS_STALE_DAYS=<n>` changes the threshold, and `0` turns the
+note off.
+
+### Status
+
+```
+waybill corpus status [--json]
+```
+
+Prints the commit in use, its date, its origin (`embedded` or `cache`),
+its age in days, and the cache directory. It never uses the network.
+
+### The cache
+
+The cache is `~/.cache/waybill/identity/`. `$XDG_CACHE_HOME/waybill/identity`
+takes precedence when set, and `WAYBILL_IDENTITY_CACHE_DIR` overrides both.
+
+| Path | Contents |
+|---|---|
+| `<commit>/libraries/` | one commit's entries |
+| `<commit>/meta.json` | that commit's date |
+| `current.json` | the commit `update` took |
+
+A commit's directory is written whole, then renamed into place, and is
+never rewritten. Only `update` writes `current.json`; `--corpus-rev` adds
+commit directories without changing it.
+
+`WAYBILL_IDENTITY_CORPUS_URL` points both the commit lookup and the
+archive download at one base URL, for a mirror. The defaults are GitHub's
+API and archive URLs.
+
+## Reproducing a scan
+
+Every document names the corpus commit it used (below). To repeat a past
+scan's identifications exactly, scan with that commit:
+
+```
+waybill sbom scan --path . --corpus-rev <commit>
+```
+
+An uncached commit is fetched once, on this request, and kept in the cache.
+Under `--offline`, an uncached commit ends the scan before anything is read
+and names `waybill corpus update --rev <commit>`.
+
+## Local and private sources
+
+```
+waybill sbom scan --path . --corpus-source ./my-entries --corpus-source ./team-entries
+```
+
+A source is a directory with the layout of the repository's `libraries/`:
+an `index.json` and one file per entry. `WAYBILL_CORPUS_SOURCES` adds more
+sources after the flags; it is a path list, separated by `:`, or `;` on
+Windows.
+
+Sources are layered over the corpus in use, in order:
+- an entry with a **new slug adds** a library;
+- an entry with an **existing slug overrides** it, built-in libraries
+  included.
+
+The document records every addition and override, naming each source by a
+digest of its files, never by its path. A private corpus needs no
+credentials from waybill: fetch it however you like, then point
+`--corpus-source` at the directory.
+
+A source is data, never code. Every source is checked before the scan reads
+anything, and any of these ends the scan (exit 1, no document written),
+naming the source and the entry:
+- a file that is not valid JSON, or a field the format does not have;
+- a format version newer than this waybill reads;
+- a slug twice in one source;
+- two banner prefixes where one equals or begins the other;
+- a sample that does not identify its own entry at its stated version, or
+  that identifies another entry.
+
+An entry with a grammar or anchor kind this waybill does not know is
+**skipped and recorded**, and the rest of its source is used. That is how a
+newer corpus degrades on an older waybill.
+
+## The entry format
+
+```json
+{
+  "slug": "zlib",
+  "names": ["zlib"],
+  "banner": {"prefix": "deflate ", "grammar": "zlib", "boundary": "anchored", "leading_space": true},
+  "evidence": {
+    "provenance": ["milestone 004 research R6", "#1525", "spec 1643"],
+    "samples": [{"text": " deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler ", "version": "1.3.1"}]
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `slug` | The library's key, `^[a-z0-9][a-z0-9.+-]*$`: the component name, and the CPE table's key. |
+| `names` | Every name upstream's build gives the library, slug first. An installed-library record (pkg-config, CMake) joins a banner's component only under one of these names. Each name but the slug needs a source in `evidence.alias_sources`. |
+| `banner` | For a library that names itself: `prefix` and `grammar` (the version form after the prefix). `boundary` is `nul-only` (only a NUL may precede the prefix) or `anchored` (any byte but a letter, digit or `_`). Optional: `leading_space` (the boundary applies before one leading space) and `terminator: "nul"` (a NUL must follow the version). |
+| `anchor` | For a bare version string. `kind` is `text` (a substring of the binary) or `symbols` (symbols it defines), with `candidate`, the whole-string version form. Optional: `census_without_anchor`. |
+| `evidence` | `provenance` (where the pattern was established), `samples` (`{text, version}`: each must identify this entry at `version`, and nothing else), and, where recorded, `observed` builds and `alias_sources`. |
+
+Exactly one of `banner` and `anchor`. The grammars are part of waybill's
+engine, and an entry can only choose among them:
+
+| Grammars | Values |
+|---|---|
+| Banner | `dotted-triple`, `zlib`, `ncurses`, `openssl`, `git-sha`, `sqlite`, `pcre`, `llvm`, `openjdk` |
+| Anchor candidate | `bzip2-date`, `whole-triple`, `triple-prerelease` |
+
+## What documents record
+
+| Format | The corpus in use | A local source's identification |
+|---|---|---|
+| CycloneDX | a `metadata.tools.components[]` entry `{"type": "data", "name": "waybill-fingerprints", "version": <commit>}`, plus `waybill:identity-corpus` (C332) in `metadata.properties` | a `data` tool component per source (`bom-ref` `identity-source-<digest>`), listed in the component's `evidence.identity[].tools` |
+| SPDX 2.3, SPDX 3 | C332, a document annotation | `waybill:identity-source` (C333), `local:<digest>` |
+
+C332 holds:
+- `commit`, `date` and `origin` (`embedded`, `cache` or `rev`);
+- `sources`: each local source's digest, with the slugs it added and
+  overrode;
+- `skipped`: any entry this waybill could not use.
+
+See the [format mapping](sbom-format-mapping.md).
+
+## Contributing a library
+
+Open a pull request on the corpus repository adding `libraries/<slug>.json`
+and its line in `index.json`, with:
+- samples taken from real builds;
+- the builds each banner was observed in;
+- a source for every extra name.
+
+Its CI validates the schemas and the invariants: unique slugs, an index
+equal to the files present, and no prefix that equals or begins another.
+
+waybill's next snapshot refresh picks the entry up, and
+`waybill corpus update` gives it to anyone before that. A library whose
+version needs a new grammar needs a waybill change too.

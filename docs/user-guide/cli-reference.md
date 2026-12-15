@@ -790,6 +790,8 @@ Exactly one of `--path` or `--image` is required.
 | `--import-catalogers <FILE>` | path | (none) | **[unstable]** Add a cataloger document's entries, relationships, path claims and facts to the scan, as a cataloger of its own; repeatable. A plugin is arbitrary code: read [Trust](../reference/cataloger-documents.md#trust) first. See [Importing a document](../reference/cataloger-documents.md#importing-a-document---import-catalogers). |
 | `--plugin <PATH[@sha256:HEX]>` | string | (none) | **[unstable]** Run a cataloger plugin once per scan and import the document it writes to stdout; repeatable. A plugin is arbitrary code that waybill runs with your permissions: read [Trust](../reference/cataloger-documents.md#trust) first. See [Running a plugin](../reference/cataloger-documents.md#running-a-plugin---plugin). |
 | `--plugin-timeout-secs <SECS>` | integer | `300` | Time budget for each `--plugin` run, covering its output; a plugin past it is stopped and the scan ends. |
+| `--corpus-source <DIR>` | path (repeatable) | (none) | Layer a local directory of identity-corpus entries over the corpus in use, in order: a new slug adds a library, an existing one overrides it. Also `WAYBILL_CORPUS_SOURCES` (a path list). Checked before the scan reads anything. See [The identity corpus](../reference/identity-corpus.md#local-and-private-sources). |
+| `--corpus-rev <COMMIT>` | string | (the data in use) | Scan with the identity corpus at this commit, the one a past document names, to reproduce its identifications. Fetched once when not cached; refused under `--offline` when not cached. Also `WAYBILL_CORPUS_REV`. See [Reproducing a scan](../reference/identity-corpus.md#reproducing-a-scan). |
 | `--include-vendored` | bool | off | Emit CMake `add_subdirectory(third_party/\|vendor/...)` entries. |
 | `--cmake-build-tree <PATH>` | path (repeatable) | (none) | Read a CMake build tree of the scanned source to settle which fetch declarations the build took (C245, C246). Directory scans only. |
 | `--include-test-binaries` | bool | off | In a `--path` scan, also read binaries under `test/`, `tests/`, `unittests/` and `Inputs/`. Also via `WAYBILL_INCLUDE_TEST_BINARIES=1`. See [`--include-test-binaries`](#--include-test-binaries). |
@@ -2035,6 +2037,34 @@ nix_closure     tree      no       ecosystem:generic,ecosystem:hackage,evidence:
 
 `--json` prints the same as an array of
 `{"id", "phase", "default", "tags", "inputs"}` objects.
+
+## `waybill corpus update` / `waybill corpus status`
+
+The identity corpus is the data the curated libraries are identified by
+(spec 1962). See [The identity corpus](../reference/identity-corpus.md).
+
+```
+waybill corpus update [--rev <COMMIT>]
+waybill corpus status [--json]
+```
+
+- **`update`** fetches the corpus repository's newest commit, or `--rev`,
+  checks it (format version, every entry, every sample), stores it in the
+  cache and makes it the data every later scan on this machine uses. It
+  prints `identity corpus: <old> → <new> (<date>)`, or `identity corpus:
+  <commit> is current (<date>)` when nothing changed. It is refused (exit 1,
+  nothing changed) under `--offline`, on a network failure, for an unknown
+  commit, and for a format version this waybill cannot read. It is the only
+  command that fetches the corpus by itself; no scan does.
+- **`status`** prints the commit in use, its date, its origin (`embedded` or
+  `cache`), its age in days and the cache directory. `--json` prints
+  `{commit, date, origin, age_days, cache_dir}`. No network.
+
+| Environment | Meaning |
+|---|---|
+| `WAYBILL_IDENTITY_CACHE_DIR` | The cache directory (default `~/.cache/waybill/identity`, or `$XDG_CACHE_HOME/waybill/identity`). |
+| `WAYBILL_CORPUS_STALE_DAYS` | Days after which a scan notes the data in use is old (default 90; `0` turns the note off). |
+| `WAYBILL_IDENTITY_CORPUS_URL` | One base URL for the commit lookup and the archive download, for a mirror. |
 
 ## `waybill sbom verify`
 
