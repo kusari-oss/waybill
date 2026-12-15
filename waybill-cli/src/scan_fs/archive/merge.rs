@@ -215,7 +215,7 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     if !crypto_assets.is_empty() {
         let rebased = crypto_assets.into_iter().map(|mut a| {
             for o in &mut a.occurrences {
-                o.path = mount.path(Path::new(&o.path)).to_string_lossy().into_owned();
+                o.path = mount.rel_str(&o.path);
             }
             a
         });

@@ -185,3 +185,148 @@ fn s1961_us1_cbom_is_refused_without_the_package_readers() {
     assert!(String::from_utf8_lossy(&o.stderr).contains("--cbom cannot be used with --no-package-db"));
     assert!(!out.exists());
 }
+
+// ---------------------------------------------------------------------
+// US2: the cryptography a Go binary contains
+// ---------------------------------------------------------------------
+
+/// A canonicalized root holding `files` (name → bytes).
+fn root_with(files: &[(&str, &[u8])]) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(dir.path()).unwrap().join("waybill-fixture-root");
+    for (name, bytes) in files {
+        let p = root.join(name);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, bytes).unwrap();
+    }
+    (dir, root)
+}
+
+fn fixture_binary(name: &str) -> Vec<u8> {
+    std::fs::read(common::fixture_path(&format!("go/binaries/{name}"))).unwrap()
+}
+
+/// Every asset's occurrences, as (location, context), and its level.
+fn locations(cdx: &Value) -> std::collections::BTreeSet<(String, String)> {
+    assets(cdx).iter().flat_map(|a| occurrences(a)).collect()
+}
+
+fn stdlib_provides(cdx: &Value) -> Vec<String> {
+    let stdlib: Vec<String> = cdx["dependencies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|d| d["ref"].as_str())
+        .filter(|r| r.starts_with("pkg:golang/stdlib@"))
+        .map(String::from)
+        .collect();
+    stdlib.iter().flat_map(|s| provided_by(cdx, s)).collect()
+}
+
+/// SC-002: a stripped binary gives the same assets as the unstripped one,
+/// ML-KEM among them; the darwin build is read too. Every occurrence is
+/// `linked`, at the binary, and the binary's stdlib component provides
+/// every asset.
+#[test]
+fn s1961_us2_fixture_binaries_stripped_or_not() {
+    let mut seen = Vec::new();
+    for name in ["hello-linux-amd64", "stripped-hello-linux-amd64", "hello-darwin-arm64"] {
+        let (_d, root) = root_with(&[(name, &fixture_binary(name))]);
+        let docs = cbom(&root, &[]);
+        let found = names(&docs.cdx);
+        assert!(found.contains(&"ML-KEM".to_string()) && found.contains(&"TLS".to_string()), "{name}: {found:?}");
+        assert!(locations(&docs.cdx).iter().all(|(l, c)| l == name && c == "linked"), "{name}");
+        for a in assets(&docs.cdx) {
+            assert_eq!(evidence(a), Some("linked"));
+        }
+        assert_eq!(stdlib_provides(&docs.cdx), found, "{name}: the stdlib component provides every asset");
+        seen.push(found);
+    }
+    assert_eq!(seen[0], seen[1], "stripping changes nothing");
+}
+
+/// Builds `program` from `tests/fixtures/cbom_go/programs/` into `out`,
+/// stripped. `false` (and the marker) when there is no Go toolchain.
+fn go_build(program: &str, out: &Path) -> bool {
+    match std::process::Command::new("go").arg("version").output() {
+        Ok(o) if o.status.success() => {}
+        _ => {
+            println!("S1961-GO-TOOLCHAIN-ABSENT");
+            return false;
+        }
+    }
+    let src = tempfile::tempdir().unwrap();
+    copy_dir(&fixture("programs"), src.path());
+    let o = std::process::Command::new("go")
+        .args(["build", "-trimpath", "-ldflags=-s -w", "-o"])
+        .arg(out)
+        .arg(format!("./{program}"))
+        .current_dir(src.path())
+        .env("CGO_ENABLED", "0")
+        .env("GOTOOLCHAIN", "local")
+        .env("GOFLAGS", "-mod=mod")
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "go build {program}: {}", String::from_utf8_lossy(&o.stderr));
+    true
+}
+
+/// A program with no crypto gives no asset; one using SHA-256 gives the
+/// assets its package provides, and nothing from `crypto/internal`.
+#[test]
+fn s1961_us2_built_programs() {
+    let (_d, root) = root_with(&[]);
+    std::fs::create_dir_all(&root).unwrap();
+    if !go_build("none", &root.join("none")) {
+        return;
+    }
+    let docs = cbom(&root, &[]);
+    assert!(assets(&docs.cdx).is_empty(), "{:?}", names(&docs.cdx));
+
+    let (_d2, root2) = root_with(&[]);
+    std::fs::create_dir_all(&root2).unwrap();
+    assert!(go_build("sha", &root2.join("sha")));
+    let docs = cbom(&root2, &[]);
+    assert_eq!(names(&docs.cdx), ["SHA-224", "SHA-256"]);
+    assert!(!docs.cdx.to_string().contains("crypto/internal"));
+}
+
+/// A Go binary inside a tar archive: its occurrences are located at
+/// `<archive>!/<member>`, and its own stdlib component provides them.
+#[test]
+fn s1961_us2_a_binary_inside_an_archive() {
+    let binary = fixture_binary("stripped-hello-linux-amd64");
+    let archive = common::archives::tar(&[common::archives::file("bin/hello", &binary)]);
+    let (_d, root) = root_with(&[("dist/app.tar", &archive)]);
+    let docs = cbom(&root, &[]);
+    assert!(names(&docs.cdx).contains(&"ML-KEM".to_string()));
+    let at: std::collections::BTreeSet<String> = locations(&docs.cdx).into_iter().map(|(l, _)| l).collect();
+    assert_eq!(at.into_iter().collect::<Vec<_>>(), ["dist/app.tar!/bin/hello"]);
+    assert_eq!(stdlib_provides(&docs.cdx), names(&docs.cdx));
+}
+
+/// A non-Go ELF under `--cbom` gives nothing.
+#[test]
+fn s1961_us2_a_non_go_binary_gives_nothing() {
+    let elf = common::installed_lib::elf_shared_lib(b"crypto/sha256.Sum256\0");
+    let (_d, root) = root_with(&[("lib/libwaybill-fixture.so", &elf)]);
+    let docs = cbom(&root, &[]);
+    assert!(assets(&docs.cdx).is_empty());
+}
+
+/// An image: the same assets as the binary on its own, located relative to
+/// the image's root.
+#[test]
+fn s1961_us2_a_binary_in_an_image() {
+    let binary = fixture_binary("stripped-hello-linux-amd64");
+    let (_d, root) = root_with(&[("hello", &binary)]);
+    let alone = names(&cbom(&root, &[]).cdx);
+    let (_i, image) = common::synthetic_image::build_synthetic_image(&[common::synthetic_image::ImageFile {
+        path: "usr/local/bin/hello",
+        content: binary,
+    }]);
+    let docs = scan_with("--image", &image, &["--cbom"]);
+    assert_eq!(names(&docs.cdx), alone);
+    let at: std::collections::BTreeSet<String> = locations(&docs.cdx).into_iter().map(|(l, _)| l).collect();
+    assert_eq!(at.into_iter().collect::<Vec<_>>(), ["usr/local/bin/hello"]);
+}

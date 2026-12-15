@@ -558,21 +558,39 @@ fn parse_vers_info(s: &str) -> (Option<String>, Option<GoVcsInfo>) {
 /// Probe a single file for BuildInfo. `(status, info)` — info is only
 /// populated when `status == Ok`.
 pub fn read_binary(path: &Path) -> (BuildInfoStatus, Option<GoBinaryInfo>) {
-    let meta = match std::fs::metadata(path) {
-        Ok(m) => m,
-        Err(_) => return (BuildInfoStatus::NotGoBinary, None),
-    };
-    let size = meta.len();
+    match read_go_bytes(path) {
+        Some(bytes) => read_binary_bytes(path, &bytes),
+        None => (BuildInfoStatus::NotGoBinary, None),
+    }
+}
+
+/// The bytes of `path` when it is within the size gate and may be a Go
+/// binary; `None` otherwise.
+fn read_go_bytes(path: &Path) -> Option<Vec<u8>> {
+    let size = std::fs::metadata(path).ok()?.len();
     if !(MIN_BINARY_SIZE_BYTES..=MAX_BINARY_SIZE_BYTES).contains(&size) {
-        return (BuildInfoStatus::NotGoBinary, None);
+        return None;
     }
-    let Ok(file) = std::fs::File::open(path) else {
-        return (BuildInfoStatus::NotGoBinary, None);
+    let file = std::fs::File::open(path).ok()?;
+    read_if_maybe_go(file, size).ok().flatten()
+}
+
+/// [`read_binary`], and under `--cbom` (spec 1961) the public crypto
+/// packages a Go binary links, from the same bytes. `None` for the packages
+/// when `crypto` is false or the file is not a Go binary.
+type LinkedOutcome = Result<std::collections::BTreeSet<String>, super::go_crypto::pclntab::Unread>;
+
+fn read_binary_and_crypto(path: &Path, crypto: bool) -> (BuildInfoStatus, Option<GoBinaryInfo>, Option<LinkedOutcome>) {
+    if !crypto {
+        let (status, info) = read_binary(path);
+        return (status, info, None);
+    }
+    let Some(bytes) = read_go_bytes(path) else {
+        return (BuildInfoStatus::NotGoBinary, None, None);
     };
-    match read_if_maybe_go(file, size) {
-        Ok(Some(bytes)) => read_binary_bytes(path, &bytes),
-        Ok(None) | Err(_) => (BuildInfoStatus::NotGoBinary, None),
-    }
+    let (status, info) = read_binary_bytes(path, &bytes);
+    let linked = (status != BuildInfoStatus::NotGoBinary).then(|| super::go_crypto::pclntab::linked_crypto(&bytes));
+    (status, info, linked)
 }
 
 /// [`read_binary`] over a buffer the caller already holds.
@@ -694,6 +712,23 @@ fn on_go_binary_file(path: &Path, ctx: &SharedWalkerContext<'_>) {
     guard.candidate_paths.push(path.to_path_buf());
 }
 
+/// Spec 1961: one Go binary's linked public crypto packages, or why its
+/// function table was not read.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct LinkedCrypto {
+    pub(crate) path: PathBuf,
+    pub(crate) linked: LinkedOutcome,
+}
+
+/// Spec 1961: every Go binary's [`LinkedCrypto`], sorted by path. Produced
+/// only under `--cbom`, for the Go crypto cataloger.
+pub(crate) static LINKED_CRYPTO: crate::scan_fs::catalog::facts::FactDecl<Vec<LinkedCrypto>> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "go-binary-linked-crypto",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
 /// Spec 1696: the main modules of the Go binaries read (`read_all` uses
 /// them for the source-tree scope hint and the Go main-module set).
 pub(crate) static MAIN_MODULES: crate::scan_fs::catalog::facts::FactDecl<std::collections::HashSet<String>> =
@@ -754,15 +789,20 @@ impl crate::scan_fs::catalog::Cataloger for GoBinaryCataloger {
         // read.
         let mut paths = extract_paths(registration);
         paths.candidate_paths.retain(|p| !ctx.imported_claims.holds(p));
-        let (entries, main_modules) = finalize(
+        // Spec 1961: the function table is read only for the Go crypto
+        // cataloger, so only under --cbom and when it is not deselected.
+        let crypto = ctx.flags.cbom_requested && !ctx.deselected.contains(&ReaderId::GO_CRYPTO);
+        let (entries, main_modules, linked) = finalize(
             paths,
             ctx.root,
             &ctx.claims.paths,
             #[cfg(unix)]
             &ctx.claims.inodes,
             record_owners,
+            crypto,
         );
-        Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&MAIN_MODULES, main_modules))
+        let out = crate::scan_fs::catalog::CatalogOutput::from_entries(entries).with_fact(&MAIN_MODULES, main_modules);
+        Ok(if crypto { out.with_fact(&LINKED_CRYPTO, linked) } else { out })
     }
 }
 
@@ -822,10 +862,14 @@ pub(crate) fn finalize(
     // diagnostic suppression. The binary scan reports it, nested under its
     // package, so a diagnostic would be a second component for one file.
     record_owners: &super::pip::RecordOwners,
+    // Spec 1961: also read each Go binary's function table.
+    crypto: bool,
 ) -> (
     Vec<PackageDbEntry>,
     std::collections::HashSet<String>,
+    Vec<LinkedCrypto>,
 ) {
+    let mut linked_crypto: Vec<LinkedCrypto> = Vec::new();
     let mut out: Vec<PackageDbEntry> = Vec::new();
     let mut seen_purls: std::collections::HashSet<String> =
         std::collections::HashSet::new();
@@ -838,7 +882,10 @@ pub(crate) fn finalize(
     candidate_paths.sort();
 
     for path in &candidate_paths {
-        let (status, info) = read_binary(path);
+        let (status, info, linked) = read_binary_and_crypto(path, crypto);
+        if let Some(linked) = linked {
+            linked_crypto.push(LinkedCrypto { path: path.clone(), linked });
+        }
         match status {
             BuildInfoStatus::Ok => {
                 if let Some(info) = info {
@@ -889,7 +936,7 @@ pub(crate) fn finalize(
     } else {
         tracing::debug!(rootfs = %rootfs.display(), "no Go binaries found");
     }
-    (out, main_modules)
+    (out, main_modules, linked_crypto)
 }
 
 /// Legacy public entry — retained per FR-004 coexistence for test
@@ -932,14 +979,16 @@ pub fn read(
         }
         candidate_paths.push(path.to_path_buf());
     });
-    finalize(
+    let (entries, main_modules, _) = finalize(
         GoBinaryDiscoveredPaths { candidate_paths },
         rootfs,
         claimed_paths,
         #[cfg(unix)]
         claimed_inodes,
         &super::pip::RecordOwners::default(),
-    )
+        false,
+    );
+    (entries, main_modules)
 }
 
 // Go binaries land under bin/, /usr/local/bin/, ~/.local/bin/, or

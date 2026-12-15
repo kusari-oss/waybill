@@ -113,21 +113,21 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 **Independent test:** `cargo nextest run --test cbom_go -E 'test(/s1961_us2/)'`.
 
-- [ ] T014 [US2] Write unit tests first in `go_crypto/pclntab.rs`:
+- [X] T014 [US2] Write unit tests first in `go_crypto/pclntab.rs`:
   - **Layouts:** synthetic headers for the 1.16, 1.18 and 1.20 layouts.
   - **Rejected:** a header whose offsets are out of order or out of bounds; a magic without a valid header.
   - **Names:** split, and mapped to packages (`(*T).Method` forms).
   - **Public filter:** any `internal` element excluded; `vendor/golang.org/x/crypto/...` kept and marked stdlib-vendored.
-- [ ] T015 [US2] Implement the function-table reader in `go_crypto/pclntab.rs` (research R3). T014 passes.
-- [ ] T016 [US2] `waybill-cli/src/scan_fs/package_db/go_binary.rs`:
+- [X] T015 [US2] Implement the function-table reader in `go_crypto/pclntab.rs` (research R3). T014 passes.
+- [X] T016 [US2] `waybill-cli/src/scan_fs/package_db/go_binary.rs`:
   - **Under `--cbom` only:** read each Go binary's function table and return an internal fact (binary path → linked public crypto packages, or an unread reason: `no-table`, `go-before-1.16`).
   - **`go_crypto`:** declares it as an input, and turns it into assets with level `linked`.
   - **Without `--cbom`:** the reader's output and work are unchanged.
-- [ ] T017 [US2] In `cbom_go.rs`, tests `s1961_us2_*`:
+- [X] T017 [US2] In `cbom_go.rs`, tests `s1961_us2_*`:
   - **The fixture repository's binaries:** `go/binaries/hello-linux-amd64` and `stripped-hello-linux-amd64` give the same assets (SC-002), including `ML-KEM`; `hello-darwin-arm64` works too.
   - **Built in the test when Go is present** (`measurements/go-probe` sources copied to `tests/fixtures/cbom_go/programs/`): `none` gives no assets; `sha` gives SHA-256 (plus SHA-224 if the table maps both) and nothing from `crypto/internal`.
   - **Providers and archives:** the provider is the binary's stdlib component; a binary inside a tar archive has occurrence path `<archive>!/<member>`.
-  - **Unread binaries:** an ELF with Go build information and no function table is counted unread.
+  - **Unread binaries:** an ELF with Go build information and no function table is counted unread. *(Moved to T020: the count is C331's.)*
   - **A non-Go binary** (`common::installed_lib::elf_shared_lib`) under `--cbom`: no assets, and not counted unread.
   - **An image:** the fixture Go binary inside a synthetic image (`common::synthetic_image`) gives the same assets, occurrence paths relative to the image's root.
 

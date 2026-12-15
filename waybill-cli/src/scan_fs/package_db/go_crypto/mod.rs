@@ -6,10 +6,15 @@
 //! reaches (`vendor/` and other default-skipped directories are not
 //! reached), read by [`imports::imports`]. Each public crypto package
 //! imported maps, through [`table`], to the assets it provides, with an
-//! occurrence at level `imported`. Binaries: see `go_binary`'s linked
-//! crypto packages (US2).
+//! occurrence at level `imported`.
+//!
+//! Binaries: the Go-binary reader, under `--cbom`, also reads each Go
+//! binary's function table ([`pclntab`]) and hands the linked public crypto
+//! packages over as an internal fact; each becomes an occurrence at level
+//! `linked`, located at the binary.
 
 pub(crate) mod imports;
+pub(crate) mod pclntab;
 pub(crate) mod providers;
 pub(crate) mod table;
 
@@ -97,6 +102,28 @@ impl Findings {
     }
 }
 
+/// The binary findings of the Go-binary reader's fact, under `root`, and
+/// the binaries whose function table was not read, with why.
+pub(crate) fn binary_findings(
+    linked: &[super::go_binary::LinkedCrypto],
+    root: &Path,
+    found: &mut Findings,
+) -> Vec<(String, pclntab::Unread)> {
+    let mut unread = Vec::new();
+    for b in linked {
+        let rel = relative(&b.path, root);
+        match &b.linked {
+            Ok(packages) => {
+                for package in packages {
+                    found.add(package, &rel, EvidenceLevel::Linked, false);
+                }
+            }
+            Err(why) => unread.push((rel, *why)),
+        }
+    }
+    unread
+}
+
 /// The source findings of `files`, under `root`.
 pub(crate) fn source_findings(files: &[PathBuf], root: &Path) -> Findings {
     let mut found = Findings::default();
@@ -131,6 +158,11 @@ impl crate::scan_fs::catalog::Cataloger for GoCryptoCataloger {
         &[Ecosystem("golang"), Tier("analyzed"), Tier("source"), Evidence("binary"), Evidence("file")]
     }
 
+    /// Spec 1961 (US2): the Go binaries' linked crypto packages.
+    fn inputs(&self) -> &'static [crate::scan_fs::catalog::inputs::InputDecl] {
+        &[crate::scan_fs::catalog::inputs::InputDecl { producer: ReaderId::GO_BINARY, fact: "go-binary-linked-crypto" }]
+    }
+
     fn registration(&self, _ctx: &crate::scan_fs::catalog::CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
         Ok(ReaderRegistration {
             reader_id: ReaderId::GO_CRYPTO,
@@ -147,7 +179,12 @@ impl crate::scan_fs::catalog::Cataloger for GoCryptoCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
-        let found = source_findings(&extract_paths(registration), ctx.root).merged();
+        let mut found = source_findings(&extract_paths(registration), ctx.root);
+        let _unread = match ctx.inputs.get(&super::go_binary::LINKED_CRYPTO) {
+            crate::scan_fs::catalog::inputs::Input::Present(linked) => binary_findings(linked, ctx.root, &mut found),
+            _ => Vec::new(),
+        };
+        let found = found.merged();
         Ok(crate::scan_fs::catalog::CatalogOutput::default().with_crypto_assets(found.assets))
     }
 }

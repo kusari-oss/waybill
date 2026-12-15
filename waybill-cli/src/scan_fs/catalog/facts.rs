@@ -61,6 +61,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "git-submodule-coverage",
     "git-submodule-dirs",
     "therock-submodule-paths",
+    "go-binary-linked-crypto",
     "go-binary-main-modules",
     "golang-scan-signals",
     "gradle-scan-summary",
@@ -705,6 +706,8 @@ mod tests {
         assert!(crate::scan_fs::package_db::nix::closure::READ.to_json.is_none());
         // Spec 1705: the submodule paths the binary scan matches.
         assert!(crate::scan_fs::package_db::therock::SUBMODULE_PATHS.to_json.is_none());
+        // Spec 1961: the Go binaries' linked crypto, for the crypto cataloger.
+        assert!(go_binary::LINKED_CRYPTO.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -723,6 +726,7 @@ mod tests {
             opkg::SCAN_AMBIGUITY.id,
             pip::RECORD_OWNERS.id,
             go_binary::MAIN_MODULES.id,
+            go_binary::LINKED_CRYPTO.id,
             maven::SCAN_TARGET_COORD.id,
             helm::EXTRACTION_MODE.id,
             binary::OWNED.id,
