@@ -116,16 +116,17 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - extractors in `waybill-cli/src/parity/extractors/`: the C333 CycloneDX extractor reads `evidence.identity[].tools` and the referenced component's version;
   - C333 in `waybill-common/src/types/annotation_keys.rs`.
   **Done:** rows in the C325–C331 table; `c333_cdx` reads `evidence.identity[].tools` and the referenced tool's version.
-- [ ] T014 [US3] The cache and fetch (R6, R7):
+- [X] T014 [US3] The cache and fetch (R6, R7):
   - **`identity/cache.rs`:** `WAYBILL_IDENTITY_CACHE_DIR`, `<commit>/libraries/`, `current.json` written atomically, and "the data in use" with its fallback (WARN and `origin: embedded`).
   - **`identity/fetch.rs`:** the commits API for a commit's SHA and date, and milestone 108's archive fetch extended to extract `libraries/`.
   - **Unit tests** against `wiremock`.
-- [ ] T015 [US3] `--corpus-rev <commit>` and `WAYBILL_CORPUS_REV` in `waybill-cli/src/cli/scan_cmd.rs` (FR-010):
+  **Done.** `cache.rs` (`<root>/<commit>/{meta.json,libraries/}`, `current.json`, atomic writes) and `fetch.rs` (commits API; milestone 108's retry, now `get_with_retry`, and `libraries_from_tarball`). A fetched commit is decoded and loaded, samples included, before it is stored. `WAYBILL_IDENTITY_CORPUS_URL` points both at one base (a mirror, or the tests' mock).
+- [X] T015 [US3] `--corpus-rev <commit>` and `WAYBILL_CORPUS_REV` in `waybill-cli/src/cli/scan_cmd.rs` (FR-010):
   - an uncached commit is fetched for this scan and does not change `current.json`;
   - under `--offline` an uncached commit refuses, exit 1, naming `waybill corpus update --rev <commit>`;
   - an unknown commit refuses, naming it;
   - a corpus format version this waybill cannot read refuses.
-- [ ] T016 [US3] Tests `s1962_us3_*` in `waybill-cli/tests/identity_corpus.rs`:
+- [X] T016 [US3] Tests `s1962_us3_*` in `waybill-cli/tests/identity_corpus.rs`:
   - **The record:** C332 and the CycloneDX `data` component appear in all three formats with the switch unset, and are absent with it set; parity agrees.
   - **Reproduction:** a mock corpus at a second commit; scanning with `--corpus-rev <it>` records it, and repeating that scan gives identical identifications (SC-003).
   - **Refusals:** `--offline` with an uncached commit; an unknown commit.
@@ -139,11 +140,12 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
 **Independent test:** `cargo nextest run --test identity_corpus -E 'test(/s1962_us4/)'`.
 
-- [ ] T017 [US4] `waybill corpus update [--rev <commit>]` and `waybill corpus status [--json]` in a new `waybill-cli/src/cli/corpus_cmd.rs`, wired as a top-level noun (contract `cli.md`):
+- [X] T017 [US4] `waybill corpus update [--rev <commit>]` and `waybill corpus status [--json]` in a new `waybill-cli/src/cli/corpus_cmd.rs`, wired as a top-level noun (contract `cli.md`):
   - the update prints old → new, or "is current";
   - it refuses under `--offline`, on network failure, on an unknown commit, and on an unreadable format version, leaving `current.json` unchanged.
-- [ ] T018 [US4] The staleness INFO line in `waybill-cli/src/scan_fs/binary/identity/mod.rs`, emitted once per scan: `WAYBILL_CORPUS_STALE_DAYS` (default 90; `0` off), computed from the date of the data in use, no network (R12).
-- [ ] T019 [US4] Tests `s1962_us4_*`:
+- [X] T018 [US4] The staleness INFO line in `waybill-cli/src/scan_fs/binary/identity/mod.rs`, emitted once per scan: `WAYBILL_CORPUS_STALE_DAYS` (default 90; `0` off), computed from the date of the data in use, no network (R12).
+  **Done:** `identity::staleness_note`, logged by the scan command; no note for data with no date.
+- [X] T019 [US4] Tests `s1962_us4_*`:
   - `status` on a fresh install says `embedded`;
   - `update` against a mock moves `current.json`, prints both commits, and the next scan records the new commit;
   - scans with every network path refused (a refused proxy, as spec 1723's `go-signals` case does) succeed with the default data (SC-004);
@@ -153,13 +155,14 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
   Subset green. Commit.
 
+  **Done**, except that the network failure is a refused connection rather than a 500: both go through the same retry and error path, and the 500 would add 7 s of back-off.
 ## Phase 7: User Story 5: private and local sources (P2)
 
 **Goal:** layering, overrides and refusals, visibly.
 
 **Independent test:** `cargo nextest run --test identity_corpus -E 'test(/s1962_us5/)'`.
 
-- [ ] T020 [US5] Tests `s1962_us5_*` (the code is T004 and T009):
+- [X] T020 [US5] Tests `s1962_us5_*` (the code is T004 and T009):
   - **Order:** two sources layered in order, where the later one wins on a shared slug, and the override appears in C332 naming its source digest.
   - **Overriding a built-in:** a source overriding zlib with a narrower prefix; the identification follows the override and carries C333.
   - **Refusals:** a malformed source refuses before reading, naming the source and the entry; a prefix overlap across sources is refused.

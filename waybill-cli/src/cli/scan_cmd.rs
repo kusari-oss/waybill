@@ -2335,6 +2335,15 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     #[arg(long = "corpus-source", value_name = "DIR", action = clap::ArgAction::Append)]
     pub corpus_source: Vec<PathBuf>,
 
+    /// Spec 1962: scan with the identity corpus at this commit (full or
+    /// short SHA): the data a past document names in
+    /// `waybill:identity-corpus`, so its identifications can be reproduced.
+    /// Fetched into the cache when not there (a fetch you asked for); never
+    /// changes what `waybill corpus update` took. With --offline, a commit
+    /// that is not cached ends the scan before anything is read.
+    #[arg(long = "corpus-rev", env = "WAYBILL_CORPUS_REV", value_name = "COMMIT")]
+    pub corpus_rev: Option<String>,
+
     /// Spec 1959: the time budget, in seconds, for each --plugin run,
     /// covering its output. A plugin past it is stopped and the scan ends.
     #[arg(long, value_name = "SECS", default_value_t = crate::scan_fs::catalog::plugin::DEFAULT_TIMEOUT_SECS, value_parser = clap::value_parser!(u64).range(1..))]
@@ -3515,8 +3524,12 @@ pub async fn execute(
         if let Some(list) = std::env::var_os("WAYBILL_CORPUS_SOURCES") {
             sources.extend(std::env::split_paths(&list).filter(|p| !p.as_os_str().is_empty()));
         }
-        scan_fs::binary::identity::for_scan(&sources).map_err(anyhow::Error::msg)?
+        scan_fs::binary::identity::for_scan(args.corpus_rev.as_deref(), offline, &sources).map_err(anyhow::Error::msg)?
     };
+    // Spec 1962 (FR-020): one note when the data in use is old.
+    if let Some(note) = scan_fs::binary::identity::staleness_note(identity.corpus(), chrono::Utc::now()) {
+        tracing::info!("{note}");
+    }
     // Spec 1959: every --plugin is parsed (a malformed pin refused) before
     // anything runs.
     let plugins = args
@@ -8321,6 +8334,7 @@ mod tests {
             import_catalogers: Vec::new(),
             plugin: Vec::new(),
             corpus_source: Vec::new(),
+            corpus_rev: None,
             plugin_timeout_secs: crate::scan_fs::catalog::plugin::DEFAULT_TIMEOUT_SECS,
             no_go_proxy_fetch: false,
             fail_on_lost_reader: false,

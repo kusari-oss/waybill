@@ -13,7 +13,9 @@
 //! banner/record merge and the census. An entry chooses from fixed sets and
 //! carries no code.
 
+pub(crate) mod cache;
 pub(crate) mod decode;
+pub(crate) mod fetch;
 pub(crate) mod record;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -420,21 +422,187 @@ impl IdentityCatalog {
     }
 }
 
-/// The catalog a scan uses (spec 1962): the corpus in use, then each
-/// local source in order. With no source, the embedded snapshot's catalog.
-/// A refusal names the source (`--corpus-source <dir>`) and the entry.
-pub fn for_scan(sources: &[std::path::PathBuf]) -> Result<&'static IdentityCatalog, String> {
-    if sources.is_empty() {
+/// At most the first 12 characters of a commit, for messages.
+pub fn short(commit: &str) -> &str {
+    commit.get(..12).unwrap_or(commit)
+}
+
+/// A cached commit as the corpus layer, with its date.
+fn cached_layer(root: &std::path::Path, commit: &str) -> Result<(Layer, Option<String>), String> {
+    let (files, date) = cache::read(root, commit)?;
+    let shown = format!("the identity corpus at {}", short(commit));
+    let layer = decode::layer_from_files(&files, "corpus", &shown).map_err(|e| format!("{shown}: {e}"))?;
+    Ok((layer, date))
+}
+
+/// Fetches the commit `rev` names (`None`: the newest) into the cache,
+/// checked before it is stored: a format version this waybill cannot read,
+/// an entry that does not decode or a sample that fails refuses it, and the
+/// cache is unchanged. Not fetched again when already cached.
+pub fn fetch_into_cache(root: &std::path::Path, rev: Option<&str>) -> Result<fetch::Commit, String> {
+    let endpoints = fetch::Endpoints::from_env();
+    let commit = fetch::commit(&endpoints, rev).map_err(|e| e.to_string())?;
+    store_commit(root, &endpoints, &commit)?;
+    Ok(commit)
+}
+
+fn store_commit(root: &std::path::Path, endpoints: &fetch::Endpoints, commit: &fetch::Commit) -> Result<(), String> {
+    if cache::find(root, &commit.sha).is_some() {
+        return Ok(());
+    }
+    let files = fetch::libraries(endpoints, &commit.sha).map_err(|e| e.to_string())?;
+    let shown = format!("the identity corpus at {}", short(&commit.sha));
+    let layer = decode::layer_from_files(&files, "corpus", &shown).map_err(|e| format!("{shown}: {e}"))?;
+    let info = record::CorpusInfo { commit: commit.sha.clone(), date: commit.date.clone(), origin: record::Origin::Cache };
+    IdentityCatalog::load_with(info, vec![layer]).map_err(|e| e.to_string())?;
+    cache::store(root, &commit.sha, commit.date.as_deref(), &files)
+}
+
+/// The corpus layer a scan uses and what C332 says of it; `None` is the
+/// embedded snapshot (data-model "Cache state"). `--corpus-rev` wins; then
+/// `current.json`; a cache that cannot be read falls back to the snapshot
+/// with a WARN (FR-019).
+fn corpus_in_use(rev: Option<&str>, offline: bool) -> Result<Option<(Layer, record::CorpusInfo)>, String> {
+    let root = cache::root();
+    if let Some(rev) = rev {
+        if !fetch::is_commit_like(rev) {
+            return Err(format!("--corpus-rev {rev:?}: not a commit (4 to 40 lowercase hex digits)"));
+        }
+        let commit = match cache::find(&root, rev) {
+            Some(c) => c,
+            None if offline => {
+                return Err(format!(
+                    "--corpus-rev {rev}: not in the identity cache at {}, and --offline forbids fetching it; run `waybill corpus update --rev {rev}` first",
+                    root.display()
+                ))
+            }
+            None => fetch_into_cache(&root, Some(rev)).map_err(|e| format!("--corpus-rev {rev}: {e}"))?.sha,
+        };
+        let (layer, date) = cached_layer(&root, &commit).map_err(|e| format!("--corpus-rev {rev}: {e}"))?;
+        return Ok(Some((layer, record::CorpusInfo { commit, date, origin: record::Origin::Rev })));
+    }
+    let fallback = |reason: &str| {
+        let embedded = decode::snapshot_info().map(|i| i.commit).unwrap_or_default();
+        tracing::warn!(
+            "identity corpus cache at {} is unusable ({reason}); using the embedded snapshot {}",
+            root.display(),
+            short(&embedded)
+        );
+    };
+    match cache::current(&root) {
+        Ok(None) => Ok(None),
+        Ok(Some(current)) => match cached_layer(&root, &current.commit) {
+            Ok((layer, date)) => {
+                Ok(Some((layer, record::CorpusInfo { commit: current.commit, date, origin: record::Origin::Cache })))
+            }
+            Err(reason) => {
+                fallback(&reason);
+                Ok(None)
+            }
+        },
+        Err(reason) => {
+            fallback(&reason);
+            Ok(None)
+        }
+    }
+}
+
+/// The catalog a scan uses (spec 1962): the corpus in use (`--corpus-rev`,
+/// else what `waybill corpus update` took, else the embedded snapshot),
+/// then each local source in order. A refusal names the source
+/// (`--corpus-source <dir>`, `--corpus-rev <rev>`) and the entry.
+pub fn for_scan(rev: Option<&str>, offline: bool, sources: &[std::path::PathBuf]) -> Result<&'static IdentityCatalog, String> {
+    let corpus = corpus_in_use(rev, offline)?;
+    if corpus.is_none() && sources.is_empty() {
         return Ok(embedded());
     }
-    let mut layers = vec![decode::snapshot_layer()?];
+    let (corpus_layer, info) = match corpus {
+        Some(c) => c,
+        None => (decode::snapshot_layer()?, decode::snapshot_info()?),
+    };
+    let mut layers = vec![corpus_layer];
     for dir in sources {
         let shown = format!("--corpus-source {}", dir.display());
         let mut layer = decode::layer_from_dir(dir).map_err(|e| format!("{shown}: {e}"))?;
         layer.shown = shown;
         layers.push(layer);
     }
-    IdentityCatalog::load_with(decode::snapshot_info()?, layers).map_err(|e| e.to_string())
+    IdentityCatalog::load_with(info, layers).map_err(|e| e.to_string())
+}
+
+/// What `waybill corpus status` reports.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Status {
+    pub info: record::CorpusInfo,
+    pub age_days: Option<i64>,
+    pub cache_dir: std::path::PathBuf,
+}
+
+/// Days from `date` (RFC 3339) to `now`.
+fn age_days(date: Option<&str>, now: chrono::DateTime<chrono::Utc>) -> Option<i64> {
+    let d = chrono::DateTime::parse_from_rfc3339(date?).ok()?;
+    Some((now - d.with_timezone(&chrono::Utc)).num_days())
+}
+
+/// The corpus scans on this machine use, without the network: what
+/// `waybill corpus update` took when its cache is readable, else the
+/// embedded snapshot.
+pub fn status(now: chrono::DateTime<chrono::Utc>) -> Status {
+    let root = cache::root();
+    let cached = cache::current(&root)
+        .ok()
+        .flatten()
+        .and_then(|c| cache::read(&root, &c.commit).ok().map(|(_, date)| (c.commit, date)));
+    let info = match cached {
+        Some((commit, date)) => record::CorpusInfo { commit, date, origin: record::Origin::Cache },
+        None => decode::snapshot_info().unwrap_or_default(),
+    };
+    Status { age_days: age_days(info.date.as_deref(), now), info, cache_dir: root }
+}
+
+/// What `waybill corpus update` did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Updated {
+    /// Scans now use `new`.
+    Changed { old: String, new: String, date: Option<String> },
+    /// Already in use; nothing written.
+    Current { commit: String, date: Option<String> },
+}
+
+/// `waybill corpus update [--rev]`: fetches the newest commit, or `rev`,
+/// checks it, stores it and makes it the one scans use. Refused under
+/// `--offline` and on any failure, with `current.json` unchanged.
+pub fn update(rev: Option<&str>, offline: bool, now: chrono::DateTime<chrono::Utc>) -> Result<Updated, String> {
+    if offline {
+        return Err("`waybill corpus update` fetches from the identity corpus repository; --offline forbids it".into());
+    }
+    let root = cache::root();
+    let old = status(now).info.commit;
+    let endpoints = fetch::Endpoints::from_env();
+    let commit = fetch::commit(&endpoints, rev).map_err(|e| e.to_string())?;
+    if commit.sha == old {
+        return Ok(Updated::Current { commit: commit.sha, date: commit.date });
+    }
+    store_commit(&root, &endpoints, &commit)?;
+    cache::write_current(
+        &root,
+        &cache::Current { commit: commit.sha.clone(), date: commit.date.clone(), fetched_at: now.to_rfc3339() },
+    )?;
+    Ok(Updated::Changed { old, new: commit.sha, date: commit.date })
+}
+
+/// `WAYBILL_CORPUS_STALE_DAYS`: the age past which a scan notes the
+/// corpus in use is old (research R12). 90 by default; 0 turns it off.
+pub const STALE_DAYS_ENV: &str = "WAYBILL_CORPUS_STALE_DAYS";
+
+/// The one-line INFO note for a scan using a corpus older than the
+/// threshold (FR-020). From the data's own date; no network.
+pub fn staleness_note(info: &record::CorpusInfo, now: chrono::DateTime<chrono::Utc>) -> Option<String> {
+    let threshold = std::env::var(STALE_DAYS_ENV).ok().and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or(90);
+    let age = age_days(info.date.as_deref(), now)?;
+    (threshold > 0 && age > threshold).then(|| {
+        format!("identity corpus {} is {age} days old; `waybill corpus update` fetches newer data", short(&info.commit))
+    })
 }
 
 /// The anchor symbols' common prefix when it is at least four bytes (one

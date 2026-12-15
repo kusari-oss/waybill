@@ -264,9 +264,8 @@ pub fn local_digest(files: &BTreeMap<String, Vec<u8>>) -> String {
     format!("local:{}", &hex[..12])
 }
 
-/// A local directory as a layer: `index.json` and the `.json` files beside
-/// it. Only the directory's own files are read.
-pub fn layer_from_dir(dir: &Path) -> Result<Layer, EntryError> {
+/// A directory's own `.json` files, by name.
+pub fn json_files(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>, EntryError> {
     let shown = dir.display().to_string();
     let read = std::fs::read_dir(dir).map_err(|e| err(&shown, format!("cannot read the directory: {e}")))?;
     let mut files = BTreeMap::new();
@@ -278,8 +277,15 @@ pub fn layer_from_dir(dir: &Path) -> Result<Layer, EntryError> {
             files.insert(name, bytes);
         }
     }
+    Ok(files)
+}
+
+/// A local directory as a layer: `index.json` and the `.json` files beside
+/// it. Only the directory's own files are read.
+pub fn layer_from_dir(dir: &Path) -> Result<Layer, EntryError> {
+    let files = json_files(dir)?;
     let source = local_digest(&files);
-    layer_from_files(&files, &source, &shown)
+    layer_from_files(&files, &source, &dir.display().to_string())
 }
 
 mod generated {
