@@ -52,6 +52,14 @@
 - Q: What does a scan do when `--corpus-rev` names a commit that is not cached? → A: It fetches that commit into the cache and scans with it, without making it the machine's default (only `update` does that). Under `--offline` it refuses, naming `waybill corpus update --rev <commit>`.
 - Q: What format do the library entries use? → A: JSON, one file per library as the corpus has today, validated by a JSON Schema; #1832's symbol records join the same file. waybill reads entries through a format-independent boundary, so another encoding (for example a compiled binary form) can be added later.
 
+### Decided at plan (2026-12-15)
+
+- **Baselines (user):** under the debug-only test placeholder switch, the corpus record (C332, C333 and CycloneDX's `data` tool component) is left out, so none of the 1,144 committed baselines changes. A release build always writes them; dedicated tests pin them in all three formats.
+- **Prefix order:** no banner prefix is a prefix of another (measured), so an overlap is refused and no ordering rule exists.
+- **Where entries live:** a new `libraries/` directory in the corpus repository, because its v1 records and waybill's reader refuse unknown fields.
+- **Native places:** CycloneDX records the corpus in `metadata.tools` as a `data` component; SPDX 2.3 and 3 have no place for data a tool used, so all three formats carry row C332.
+- **The staleness note:** 90 days by default; `WAYBILL_CORPUS_STALE_DAYS=0` turns it off.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Teach waybill a library with data alone (Priority: P1)
@@ -75,10 +83,10 @@ Someone who upgrades waybill gets the same identifications as before.
 
 **Why this priority:** moving facts from code to data must not move any result.
 
-**Independent test:** scan every committed fixture with the default data, and compare against the committed goldens with the corpus record masked.
+**Independent test:** scan every committed fixture with the default data, and compare against the committed baselines, which are unchanged.
 
 **Acceptance scenarios:**
-1. **Given** the release's embedded snapshot, **when** any committed fixture is scanned, **then** every identification, version, name join and CPE is byte-identical to before, and the document gains only the corpus record.
+1. **Given** the release's embedded snapshot, **when** any committed fixture is scanned, **then** every identification, version, name join and CPE is byte-identical to before; a release build's document gains only the corpus record.
 2. **Given** the 18 entries, **when** each library's committed positive controls are scanned, **then** each is identified exactly as today. That includes the version as stated (ncurses' patch date, LLVM's suffix), the boundary verdicts, and the anchored libraries' second anchor.
 
 ---
@@ -185,7 +193,7 @@ A contributor adds or corrects a library in the corpus repository, with evidence
 - **FR-010**: `--corpus-rev <commit>` MUST scan with exactly the data that commit holds. A commit not in the cache MUST be fetched into it for that scan, without becoming the machine's default. Under `--offline` the scan MUST refuse before reading anything, naming `waybill corpus update --rev <commit>`.
 - **FR-010a**: `waybill corpus update --rev <commit>` MUST fetch that commit and make it the machine's default, as `update` does with the newest.
 - **FR-011**: A scan MUST log one INFO line when the data in use is older than a threshold, computed from the data's own date, with no network.
-- **FR-012**: Every document MUST record the corpus commit it used: in a native place where a format has one, otherwise as a catalogued `waybill:` row. Goldens MUST mask it as they mask waybill's version.
+- **FR-012**: Every document MUST record the corpus commit it used: in a native place where a format has one, otherwise as a catalogued `waybill:` row. Under the debug-only test placeholder switch the record MUST be left out, so committed baselines do not change; a release build MUST always write it.
 - **FR-013**: No scan MUST make a network request for corpus data unless the operator asked for it. Naming an uncached commit with `--corpus-rev` is such a request.
 
 **Other sources**
@@ -214,7 +222,7 @@ A contributor adds or corrects a library in the corpus repository, with evidence
 ### Measurable Outcomes
 
 - **SC-001**: A library waybill did not know is identified from a data entry alone: a test adds a contrived library through a local source, and a scan identifies it at its version with no code change.
-- **SC-002**: Every committed golden is unchanged apart from the masked corpus record.
+- **SC-002**: Every committed baseline is unchanged (the record is left out under the test placeholder switch), and the new suite pins the record in all three formats.
 - **SC-003**: Rescanning with the commit a document names gives identical identifications.
 - **SC-004**: No scan reaches the network for corpus data unless asked: a scan with every network path refused succeeds, with the default data.
 - **SC-005**: Each of the 18 entries has evidence and a sample that matches its own entry and no other.
