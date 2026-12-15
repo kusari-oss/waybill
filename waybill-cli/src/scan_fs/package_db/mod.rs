@@ -2234,6 +2234,11 @@ fn read_all_with(
         .unwrap_or_else(|e| panic!("the built-in entry passes are refused (a test guards this): {e}"));
     crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures)?;
     let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, mut document_facts, .. } = pass_state;
+    // Spec 1961: C331 names every cataloger that supplied assets, imports
+    // included.
+    if let Some(coverage) = document_facts.get_mut(&go_crypto::COVERAGE_DOC) {
+        coverage.detectors.extend(catalog_rest.crypto_detectors.iter().map(|id| id.as_str().to_string()));
+    }
     if let Some(wire) = cmake_fetches.wire() {
         document_facts.insert(&cmake::fetches::FETCH_COVERAGE_DOC, wire);
     }

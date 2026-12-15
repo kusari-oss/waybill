@@ -61,6 +61,13 @@
         "$ref": "#/$defs/relationship"
       }
     },
+    "crypto_assets": {
+      "description": "Cryptographic assets, algorithms and protocols (spec 1961). No key material: no relatedCryptoMaterialProperties, and no value field anywhere in crypto_properties.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/crypto_asset"
+      }
+    },
     "claims": {
       "type": "object",
       "additionalProperties": false,
@@ -195,6 +202,39 @@
         "type": {
           "enum": ["depends_on", "dev_depends_on", "build_depends_on", "test_depends_on", "optional_depends_on", "provides"]
         }
+      }
+    },
+    "crypto_asset": {
+      "type": "object",
+      "required": ["id", "asset_type", "name", "crypto_properties"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "crypto/<asset_type>/<name, lowercased>[@<oid>]",
+          "pattern": "^crypto/(algorithm|protocol)/[a-z0-9.-]+(@[0-9.]+)?$"
+        },
+        "asset_type": {"enum": ["algorithm", "protocol"]},
+        "name": {"type": "string", "minLength": 1},
+        "crypto_properties": {
+          "type": "object",
+          "description": "CycloneDX cryptoProperties for the asset type; its assetType equals asset_type.",
+          "required": ["assetType"],
+          "not": {"required": ["relatedCryptoMaterialProperties"]}
+        },
+        "providers": {"type": "array", "items": {"type": "string", "pattern": "^pkg:"}},
+        "occurrences": {"type": "array", "items": {"$ref": "#/$defs/crypto_occurrence"}}
+      }
+    },
+    "crypto_occurrence": {
+      "type": "object",
+      "required": ["path", "symbol", "level"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"$ref": "#/$defs/path"},
+        "symbol": {"type": "string", "description": "What was seen; for Go, the package path."},
+        "level": {"enum": ["imported", "linked", "used"]},
+        "test_only": {"type": "boolean"}
       }
     },
     "entry": {

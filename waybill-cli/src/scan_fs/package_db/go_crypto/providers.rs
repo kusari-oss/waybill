@@ -7,6 +7,10 @@
 //! a binary is provided by the one whose source path is that binary; an
 //! occurrence in source by the one whose Go manifest (`go.mod`, `go.sum`,
 //! `go.work`) is in the deepest directory enclosing it.
+//!
+//! Only occurrences whose symbol is a public Go crypto package are resolved
+//! or counted: an imported asset's occurrence of anything else keeps the
+//! providers its document stated.
 
 use std::path::Path;
 
@@ -42,7 +46,7 @@ pub(crate) fn resolve(assets: &mut [CryptoAsset], components: &[ResolvedComponen
     let mut unresolved = 0;
     for asset in assets.iter_mut() {
         let mut providers: Vec<String> = Vec::new();
-        for o in &asset.occurrences {
+        for o in asset.occurrences.iter().filter(|o| table::is_public_crypto(&o.symbol)) {
             let prefix = if table::from_stdlib(&o.symbol) { STDLIB } else { X_CRYPTO };
             let mine: Vec<&(&str, Vec<String>)> = candidates.iter().filter(|(p, _)| p.starts_with(prefix)).collect();
             let exact: Vec<&str> = mine.iter().filter(|(_, paths)| paths.iter().any(|p| p == &o.path)).map(|(p, _)| *p).collect();
@@ -138,5 +142,12 @@ mod tests {
         let mut lone = vec![asset(&[("main.go", "crypto/md5")])];
         assert_eq!(resolve(&mut lone, &components[2..], root), 1, "no stdlib component");
         assert!(lone[0].providers.is_empty());
+
+        // An imported occurrence of something that is not a Go package keeps
+        // its stated provider, gains none and is not counted.
+        let mut other = vec![asset(&[("src/Main.java", "javax.crypto.Cipher")])];
+        other[0].providers = vec!["pkg:maven/example.invalid/waybill-fixture@1".into()];
+        assert_eq!(resolve(&mut other, &components, root), 0);
+        assert_eq!(other[0].providers, ["pkg:maven/example.invalid/waybill-fixture@1"]);
     }
 }

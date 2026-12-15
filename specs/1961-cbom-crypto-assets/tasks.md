@@ -196,7 +196,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 **Independent test:** `cargo nextest run --test cbom_go -E 'test(/s1961_us6/)'`.
 
-- [ ] T025 [US6] The document and its import:
+- [X] T025 [US6] The document and its import:
   - **`scan_fs/catalog/document.rs`:** a `crypto_assets` section, and its schema item in `docs/reference/cataloger-document.schema.json`.
   - **`scan_fs/catalog/import.rs`:** checks, each refusal naming `crypto_assets[i]`:
     - the id form;
@@ -207,10 +207,14 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
     - the level is one of the three.
   - **Joining:** `ImportedCataloger` returns the assets; the dump writes the section.
   - **Unit tests** for every check.
-- [ ] T026 [US6] In `cbom_go.rs`, `s1961_us6_*`:
+- [X] T026 [US6] In `cbom_go.rs`, `s1961_us6_*`:
   - **An imported asset** at level `used`, with a provider entry, appears in all three formats and merges with the same asset found by `go_crypto` (strongest `used`).
   - **Merge precedence:** the imported copy states a different `name`; the built-in finding's name and properties win, and occurrences and providers are unioned.
   - **Refused:** a `related-crypto-material` asset, and one with a `value`.
+  - **Decided at implementation:**
+    - an import's assets are emitted with or without `--cbom` (the import is the request; `--cbom` gates waybill's own detector, FR-016), and C331, written only with `--cbom`, names every cataloger that supplied assets;
+    - an imported asset's id must equal the identity of its type, name and oid, so it merges with waybill's own;
+    - the provider pass resolves only occurrences whose symbol is a public Go crypto package, so an imported occurrence of anything else keeps the providers its document states.
 
   Subset green. Commit.
 

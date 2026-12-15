@@ -61,6 +61,8 @@ pub(crate) struct ImportedDocument {
     /// Spec 1960: its document facts, keys as emitted (`<cataloger>:<key>`)
     /// and leaked once, as the id is (one small string per fact).
     pub(crate) facts: Vec<(&'static str, serde_json::Value)>,
+    /// Spec 1961: its cryptographic assets, checked, providers canonical.
+    pub(crate) crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
 }
 
 /// One relationship of an imported document, checked (spec 1960).
@@ -75,6 +77,7 @@ pub(crate) struct ImportedRelationship {
 struct Checked {
     relationships: Vec<ImportedRelationship>,
     facts: Vec<(String, serde_json::Value)>,
+    crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
 }
 
 /// Only the version, read first, so a document of another version is
@@ -127,6 +130,7 @@ pub(crate) fn parse_document(bytes: &[u8], label: &str, file: &Path) -> anyhow::
         relationships: checked.relationships,
         claims: doc.claims.other,
         facts: checked.facts.into_iter().map(|(k, v)| (&*Box::leak(k.into_boxed_str()), v)).collect(),
+        crypto_assets: checked.crypto_assets,
     })
 }
 
@@ -383,7 +387,78 @@ fn check(doc: &CatalogDocument) -> Result<Checked, String> {
         }
         facts.push((key, f.value.clone()));
     }
-    Ok(Checked { relationships, facts })
+    let crypto_assets = doc
+        .crypto_assets
+        .iter()
+        .enumerate()
+        .map(|(i, a)| check_crypto_asset(a).map_err(|problem| format!("crypto_assets[{i}] ({:?}): {problem}", a.id)))
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(Checked { relationships, facts, crypto_assets })
+}
+
+/// Spec 1961 (contract `document.md`): one imported asset, checked and
+/// converted. Key material is refused wherever it appears.
+fn check_crypto_asset(a: &super::document::CryptoAssetDoc) -> Result<waybill_common::crypto::CryptoAsset, String> {
+    use waybill_common::crypto::{AssetType, CryptoAsset, EvidenceLevel, Occurrence};
+    let asset_type = AssetType::parse(&a.asset_type).ok_or_else(|| {
+        format!(
+            "asset_type {:?} is not algorithm or protocol; certificates and related material are not read yet",
+            a.asset_type
+        )
+    })?;
+    if a.name.trim().is_empty() {
+        return Err("name is empty".to_string());
+    }
+    let Some(props) = a.crypto_properties.as_object() else {
+        return Err("crypto_properties is not an object".to_string());
+    };
+    if props.get("assetType").and_then(serde_json::Value::as_str) != Some(asset_type.as_str()) {
+        return Err(format!("crypto_properties.assetType must be {:?}", asset_type.as_str()));
+    }
+    if props.contains_key("relatedCryptoMaterialProperties") {
+        return Err("crypto_properties.relatedCryptoMaterialProperties is refused: no key material in a document".to_string());
+    }
+    fn holds_value(v: &serde_json::Value) -> bool {
+        match v {
+            serde_json::Value::Object(m) => m.contains_key("value") || m.values().any(holds_value),
+            serde_json::Value::Array(items) => items.iter().any(holds_value),
+            _ => false,
+        }
+    }
+    if holds_value(&a.crypto_properties) {
+        return Err("crypto_properties holds a \"value\" field, refused: no key material in a document".to_string());
+    }
+    let oid = props.get("oid").and_then(serde_json::Value::as_str);
+    let expected = CryptoAsset::identity(asset_type, &a.name, oid);
+    if a.id != expected {
+        return Err(format!("id must be {expected:?}, from its type, name and oid"));
+    }
+    let providers = a
+        .providers
+        .iter()
+        .map(|p| {
+            waybill_common::types::purl::Purl::new(p).map(|p| p.as_str().to_string()).map_err(|err| format!("provider {p:?}: {err}"))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let mut occurrences = Vec::with_capacity(a.occurrences.len());
+    for (j, o) in a.occurrences.iter().enumerate() {
+        if let Some(problem) = path_problem(&o.path) {
+            return Err(format!("occurrences[{j}] path {:?}: {problem}", o.path));
+        }
+        let level = EvidenceLevel::parse(&o.level).ok_or_else(|| {
+            let known: Vec<&str> = EvidenceLevel::ALL.iter().map(|l| l.as_str()).collect();
+            format!("occurrences[{j}] level {:?} is not one of {}", o.level, known.join(", "))
+        })?;
+        occurrences.push(Occurrence { path: o.path.clone(), symbol: o.symbol.clone(), level, test_only: o.test_only });
+    }
+    Ok(CryptoAsset {
+        id: a.id.clone(),
+        asset_type,
+        name: a.name.clone(),
+        crypto_properties: a.crypto_properties.clone(),
+        occurrences,
+        providers,
+    })
 }
 
 /// Why a document path cannot be used, if it cannot (FR-008). A path is
@@ -544,7 +619,8 @@ impl Cataloger for ImportedCataloger<'_> {
         Ok(CatalogOutput::from_entries(entries)
             .with_relationships(relationships)
             .with_claims(claims_under(&self.doc.claims, ctx.root, self.doc.id))
-            .with_plugin_facts(self.doc.facts.clone()))
+            .with_plugin_facts(self.doc.facts.clone())
+            .with_crypto_assets(self.doc.crypto_assets.clone()))
     }
 }
 
@@ -694,6 +770,7 @@ mod tests {
             relationships: Vec::new(),
             claims: Vec::new(),
             facts: Vec::new(),
+            crypto_assets: Vec::new(),
         }
     }
 
@@ -927,6 +1004,64 @@ mod tests {
     fn read_ok(doc: &Value) -> ImportedDocument {
         let dir = tempfile::tempdir().unwrap();
         read_document(&write(dir.path(), "d.json", doc)).unwrap()
+    }
+
+    /// Spec 1961: a valid imported asset (contract `document.md`).
+    fn crypto_asset() -> Value {
+        json!({
+            "id": "crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1",
+            "asset_type": "algorithm",
+            "name": "SHA-256",
+            "crypto_properties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "hash"}, "oid": "2.16.840.1.101.3.4.2.1"},
+            "providers": ["pkg:generic/waybill-fixture-a@1.0.0"],
+            "occurrences": [{"path": "src/main.go", "symbol": "crypto/sha256", "level": "used"}],
+        })
+    }
+
+    #[test]
+    fn s1961_a_crypto_asset_is_read() {
+        let d = read_ok(&doc_with("crypto_assets", json!([crypto_asset()])));
+        assert_eq!(d.crypto_assets.len(), 1);
+        let a = &d.crypto_assets[0];
+        assert_eq!(a.id, "crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1");
+        assert_eq!(a.strongest(), Some(waybill_common::crypto::EvidenceLevel::Used));
+        assert_eq!(a.providers, ["pkg:generic/waybill-fixture-a@1.0.0"]);
+    }
+
+    #[test]
+    fn s1961_each_crypto_check_refuses_naming_the_item() {
+        let with = |path: &str, value: Value| {
+            let mut a = crypto_asset();
+            let mut at = &mut a;
+            let parts: Vec<&str> = path.split('.').collect();
+            for part in &parts[..parts.len() - 1] {
+                at = &mut at[*part];
+            }
+            at[parts[parts.len() - 1]] = value;
+            a
+        };
+        let cases: Vec<(Value, &str)> = vec![
+            (with("asset_type", json!("certificate")), "asset_type \"certificate\" is not algorithm or protocol"),
+            (with("name", json!(" ")), "name is empty"),
+            (with("crypto_properties", json!([])), "crypto_properties is not an object"),
+            (with("crypto_properties.assetType", json!("protocol")), "crypto_properties.assetType must be \"algorithm\""),
+            (with("crypto_properties.relatedCryptoMaterialProperties", json!({"type": "secret-key"})), "relatedCryptoMaterialProperties is refused"),
+            (with("crypto_properties.algorithmProperties.value", json!("AAAA")), "holds a \"value\" field"),
+            (with("id", json!("crypto/algorithm/sha256")), "id must be \"crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1\""),
+            (with("providers", json!(["not a purl"])), "provider \"not a purl\""),
+            (with("occurrences", json!([{"path": "/etc/x", "symbol": "s", "level": "used"}])), "occurrences[0] path \"/etc/x\": absolute"),
+            (with("occurrences", json!([{"path": "../x", "symbol": "s", "level": "used"}])), "contains .."),
+            (with("occurrences", json!([{"path": "x", "symbol": "s", "level": "called"}])), "level \"called\" is not one of imported, linked, used"),
+        ];
+        for (asset, reason) in cases {
+            let e = refused(doc_with("crypto_assets", json!([crypto_asset(), asset])));
+            assert!(e.contains("crypto_assets[1]") && e.contains(reason), "{reason}: {e}");
+        }
+        // An unknown field in an asset or an occurrence.
+        let e = refused(doc_with("crypto_assets", json!([with("extra", json!(1))])));
+        assert!(e.contains("extra"), "{e}");
+        let e = refused(doc_with("crypto_assets", json!([with("occurrences", json!([{"path": "x", "symbol": "s", "level": "used", "value": "k"}]))])));
+        assert!(e.contains("value"), "{e}");
     }
 
     #[test]

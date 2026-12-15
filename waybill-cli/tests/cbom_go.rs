@@ -648,3 +648,134 @@ fn s1961_us5_an_archive_member_merges_by_identity() {
     );
     assert_eq!(names(&docs.cdx).iter().filter(|n| *n == "ML-KEM").count(), 1);
 }
+
+// ---------------------------------------------------------------------
+// US6: a plugin or import supplies cryptographic assets
+// ---------------------------------------------------------------------
+
+const SHA256_OID: &str = "2.16.840.1.101.3.4.2.1";
+
+/// A cataloger document with one entry (the crypto library) and `assets`.
+fn crypto_document(assets: Value) -> Value {
+    serde_json::json!({
+        "schema": "waybill-cataloger-document/v1", "waybill_version": "0.0.0",
+        "cataloger": "waybill-fixture-crypto", "status": "ran",
+        "entries": [{
+            "purl": "pkg:generic/waybill-fixture-cryptolib@1.0.0", "name": "waybill-fixture-cryptolib",
+            "version": "1.0.0", "source_path": "lib/waybill-fixture-cryptolib.txt", "sbom_tier": "source",
+        }],
+        "crypto_assets": assets,
+    })
+}
+
+/// SHA-256 as an import states it: another spelling of its name, level
+/// `used`, provided by the document's own entry.
+fn imported_sha256() -> Value {
+    serde_json::json!({
+        "id": format!("crypto/algorithm/sha-256@{SHA256_OID}"), "asset_type": "algorithm", "name": "Sha-256",
+        "crypto_properties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "hash"}, "oid": SHA256_OID},
+        "providers": ["pkg:generic/waybill-fixture-cryptolib@1.0.0"],
+        "occurrences": [{"path": "lib/waybill-fixture-cryptolib.txt", "symbol": "waybill_fixture_sha256", "level": "used"}],
+    })
+}
+
+fn write_document(dir: &Path, doc: &Value) -> PathBuf {
+    let p = dir.join("waybill-fixture-crypto.json");
+    std::fs::write(&p, serde_json::to_vec_pretty(doc).unwrap()).unwrap();
+    p
+}
+
+/// US6 acceptance 1: an imported asset and its `provides` edge appear in
+/// all three formats, merged by identity with the same asset `go_crypto`
+/// found. The built-in finding's name and properties win; occurrences and
+/// providers are unioned, and the strongest level is `used`. C331 names
+/// the import as a detector.
+#[test]
+fn s1961_us6_an_imported_asset_merges_with_a_found_one() {
+    let (d, root) = copy_of("source");
+    std::fs::create_dir_all(root.join("lib")).unwrap();
+    std::fs::write(root.join("lib/waybill-fixture-cryptolib.txt"), b"waybill-fixture\n").unwrap();
+    let doc = write_document(d.path(), &crypto_document(serde_json::json!([imported_sha256()])));
+    let docs = cbom(&root, &["--import-catalogers", doc.to_str().unwrap()]);
+    let sha = asset(&docs.cdx, "SHA-256");
+    assert!(assets(&docs.cdx).iter().all(|a| a["name"] != "Sha-256"), "the built-in name wins");
+    assert_eq!(sha["cryptoProperties"]["algorithmProperties"]["primitive"], "hash");
+    assert!(sha["cryptoProperties"]["algorithmProperties"].get("cryptoFunctions").is_some(), "the built-in properties win");
+    assert_eq!(evidence(sha), Some("used"));
+    assert!(occurrences(sha).contains(&("lib/waybill-fixture-cryptolib.txt".to_string(), "used".to_string())));
+    assert!(occurrences(sha).contains(&("main.go".to_string(), "imported".to_string())));
+    assert_eq!(provided_by(&docs.cdx, "pkg:generic/waybill-fixture-cryptolib@1.0.0"), ["SHA-256"]);
+    assert!(provided_by(&docs.cdx, STDLIB).contains(&"SHA-256".to_string()));
+    let b6 = common::installed_lib::row_all_formats(&docs, "B6");
+    assert!(b6.contains(&format!("pkg:generic/waybill-fixture-cryptolib@1.0.0->crypto/algorithm/sha-256@{SHA256_OID}")), "{b6:?}");
+    common::parity::assert_parity(write_docs(&docs).path());
+    assert_eq!(crypto_coverage(&docs).unwrap()["detectors"], serde_json::json!(["go_crypto", "waybill-fixture-crypto"]));
+}
+
+/// An imported asset is emitted without `--cbom` too: the import is the
+/// request. No coverage record is written without `--cbom`.
+#[test]
+fn s1961_us6_an_import_needs_no_cbom() {
+    let (d, root) = root_with(&[("lib/waybill-fixture-cryptolib.txt", b"waybill-fixture\n")]);
+    let doc = write_document(d.path(), &crypto_document(serde_json::json!([imported_sha256()])));
+    let docs = scan_with("--path", &root, &["--import-catalogers", doc.to_str().unwrap()]);
+    assert_eq!(names(&docs.cdx), ["Sha-256"]);
+    assert_eq!(crypto_coverage(&docs), None);
+}
+
+/// US6 acceptance 2: key material is refused, naming the item, before a
+/// document is written.
+#[test]
+fn s1961_us6_key_material_is_refused() {
+    let material = serde_json::json!({
+        "id": "crypto/related-crypto-material/waybill-fixture-key", "asset_type": "related-crypto-material", "name": "waybill-fixture-key",
+        "crypto_properties": {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": {"type": "secret-key"}},
+    });
+    let mut valued = imported_sha256();
+    valued["crypto_properties"]["algorithmProperties"]["value"] = serde_json::json!("AAAA");
+    for (asset, reason) in [(material, "is not algorithm or protocol"), (valued, "holds a \"value\" field")] {
+        let (d, root) = root_with(&[("lib/waybill-fixture-cryptolib.txt", b"waybill-fixture\n")]);
+        let doc = write_document(d.path(), &crypto_document(serde_json::json!([imported_sha256(), asset])));
+        let out = d.path().join("out.cdx.json");
+        let o = std::process::Command::new(env!("CARGO_BIN_EXE_waybill"))
+            .args(["--offline", "sbom", "scan", "--cbom", "--import-catalogers"])
+            .arg(&doc)
+            .arg("--path")
+            .arg(&root)
+            .arg("--output")
+            .arg(&out)
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(1), "{err}");
+        assert!(err.contains("crypto_assets[1]") && err.contains(reason), "{reason}: {err}");
+        assert!(!out.exists());
+    }
+}
+
+/// T025: the dump writes `go_crypto`'s assets, and the document validates
+/// against the committed schema; the schema refuses key material.
+#[test]
+fn s1961_us6_the_dump_writes_the_section() {
+    let (d, root) = copy_of("source");
+    let dump = d.path().join("dump");
+    std::fs::create_dir_all(&dump).unwrap();
+    cbom(&root, &["--dump-catalogers", dump.to_str().unwrap()]);
+    let doc: Value = serde_json::from_slice(&std::fs::read(dump.join("go_crypto.json")).unwrap()).unwrap();
+    let ids: Vec<&str> = doc["crypto_assets"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap()).collect();
+    assert_eq!(ids.len(), 6);
+    assert!(ids.contains(&"crypto/algorithm/argon2") && ids.contains(&"crypto/protocol/tls"), "{ids:?}");
+    let md5 = doc["crypto_assets"].as_array().unwrap().iter().find(|a| a["name"] == "MD5").unwrap();
+    assert_eq!(md5["occurrences"], serde_json::json!([{"path": "util/hash_test.go", "symbol": "crypto/md5", "level": "imported", "test_only": true}]));
+    let schema: Value = serde_json::from_str(
+        &std::fs::read_to_string(common::workspace_root().join("docs/reference/cataloger-document.schema.json")).unwrap(),
+    )
+    .unwrap();
+    let v = jsonschema::validator_for(&schema).unwrap();
+    let errors: Vec<String> = v.iter_errors(&doc).map(|e| format!("{}: {e}", e.instance_path())).collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    // Control: the schema refuses related material.
+    let mut bad = doc.clone();
+    bad["crypto_assets"][0]["crypto_properties"]["relatedCryptoMaterialProperties"] = serde_json::json!({"type": "secret-key"});
+    assert!(!v.is_valid(&bad));
+}
