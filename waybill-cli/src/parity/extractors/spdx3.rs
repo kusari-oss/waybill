@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::common::{
-    extract_mikebom_annotation_values, normalize_alg, spdx_relationship_edges,
+    extract_mikebom_annotation_values, normalize_alg, spdx_relationship_edges, spdx_relationship_edges_commented,
     walk_spdx3_packages,
 };
 
@@ -430,6 +430,11 @@ pub(super) fn spdx3_dev_deps(doc: &Value) -> BTreeSet<String> {
 
 pub(super) fn spdx3_containment(doc: &Value) -> BTreeSet<String> {
     spdx_relationship_edges(doc, "", "contains")
+}
+
+/// B5 `provides` (spec 1960): `other` with comment `provides`.
+pub(super) fn spdx3_provides(doc: &Value) -> BTreeSet<String> {
+    spdx_relationship_edges_commented(doc, "", "other", Some("provides"))
 }
 
 pub(super) fn spdx3_root(doc: &Value) -> BTreeSet<String> {
@@ -937,6 +942,8 @@ spdx3_anno!(c323_spdx3, "waybill:version-status", component);
 spdx3_anno!(c324_spdx3, "waybill:yocto-layer-version-missing", component);
 spdx3_anno!(c325_spdx3, "waybill:imported-by", component);
 spdx3_anno!(c326_spdx3, "waybill:imported-documents", document);
+spdx3_anno!(c327_spdx3, "waybill:imported-relationships", document);
+spdx3_anno!(c328_spdx3, "waybill:imported-relationships-dropped", document);
 spdx3_anno!(c42_spdx3, "waybill:lifecycle-scope", component);
 spdx3_anno!(c194_spdx3_raw, "waybill:derivation", document);
 spdx3_anno!(c195_spdx3, "waybill:go-mod-why", document);

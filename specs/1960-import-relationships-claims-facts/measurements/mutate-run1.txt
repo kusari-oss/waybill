@@ -1,0 +1,201 @@
+subset: --lib --bins --test imported_graph --test plugin_runs --test imported_documents --test example_plugin --test plugin_docs_warning --test cataloger_documents --test cdx_regression --test spdx_regression --test spdx3_regression --test mapping_doc_bidirectional --test sbom_format_mapping_coverage
+(k1) claims.os accepted: killed; Summary [  12.865s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_claims
+      waybill::imported_graph s1960_us2_claim_refusals_and_a_missing_path
+(k2) claim paths not checked: killed; Summary [  12.920s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_claims
+      waybill::imported_graph s1960_us2_claim_refusals_and_a_missing_path
+(k3) a waybill: fact key accepted: killed; Summary [  13.130s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_fact_keys
+      waybill::imported_graph s1960_us3_fact_key_refusals
+(k4) another prefix accepted: killed; Summary [  13.164s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_fact_keys
+      waybill::imported_graph s1960_us3_fact_key_refusals
+(k5) a repeated key accepted: killed; Summary [  13.273s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_fact_keys
+(k6) an empty key accepted: killed; Summary [  13.228s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_fact_keys
+(k7) relationship ends not checked: killed; Summary [  13.288s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_relationship_refusals_name_the_item
+      waybill::imported_graph s1960_us1_relationship_refusals
+(k8) an unknown type read as depends_on: killed; Summary [  13.161s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_relationship_refusals_name_the_item
+      waybill::imported_graph s1960_us1_relationship_refusals
+(k9) provides maps to depends_on: killed; Summary [  12.999s] 7102 tests run: 7095 passed, 7 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_relationships_are_read_for_every_kind
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_the_cataloger_returns_relationships_claims_and_facts
+      waybill::imported_graph s1960_us1_a_provided_entry_takes_no_dependency_scope
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us3_the_dump_holds_relationships_and_claims
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(j1) a dangling edge is kept: killed; Summary [  12.973s] 7102 tests run: 7099 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_joining_keeps_drops_and_records
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+(j2) C328 not recorded: killed; Summary [  13.155s] 7102 tests run: 7099 passed, 3 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_joining_keeps_drops_and_records
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+(j3) C327 not recorded: killed; Summary [  12.950s] 7102 tests run: 7095 passed, 7 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_joining_keeps_drops_and_records
+      waybill::imported_graph s1960_us1_a_dependency_edge_joins_the_graph
+      waybill::imported_graph s1960_us1_an_edge_to_a_built_in_component
+      waybill::imported_graph s1960_us1_split_follows_provides
+      waybill::imported_graph s1960_us1_the_same_edge_from_two_documents
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(j4) duplicates added twice: killed; Summary [  12.896s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_joining_keeps_drops_and_records
+(j5) every cataloger's edges recorded: killed; Summary [  12.891s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_joining_keeps_drops_and_records
+(j6) relationships not joined: killed; Summary [  12.912s] 7102 tests run: 7092 passed, 10 failed, 8 skipped
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_a_dependency_edge_joins_the_graph
+      waybill::imported_graph s1960_us1_a_provided_entry_takes_no_dependency_scope
+      waybill::imported_graph s1960_us1_an_edge_to_a_built_in_component
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us1_split_follows_provides
+      waybill::imported_graph s1960_us1_the_same_edge_from_two_documents
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(j7) C327/C328 not inserted: killed; Summary [  12.963s] 7102 tests run: 7094 passed, 8 failed, 8 skipped
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_a_dependency_edge_joins_the_graph
+      waybill::imported_graph s1960_us1_an_edge_to_a_built_in_component
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+      waybill::imported_graph s1960_us1_split_follows_provides
+      waybill::imported_graph s1960_us1_the_same_edge_from_two_documents
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(j8) no provenance source: killed; Summary [  12.873s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_the_cataloger_returns_relationships_claims_and_facts
+(j9) the cataloger returns no relationships: killed (did not compile); 
+(e1) C327/C328 not in CycloneDX: killed; Summary [  13.000s] 7102 tests run: 7094 passed, 8 failed, 8 skipped
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_a_dependency_edge_joins_the_graph
+      waybill::imported_graph s1960_us1_an_edge_to_a_built_in_component
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+      waybill::imported_graph s1960_us1_split_follows_provides
+      waybill::imported_graph s1960_us1_the_same_edge_from_two_documents
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(e2) C327/C328 not in SPDX 2.3: killed; Summary [  12.855s] 7102 tests run: 7095 passed, 7 failed, 8 skipped
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_a_dependency_edge_joins_the_graph
+      waybill::imported_graph s1960_us1_an_edge_to_a_built_in_component
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+      waybill::imported_graph s1960_us1_the_same_edge_from_two_documents
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(e3) C327/C328 not in SPDX 3: killed; Summary [  12.816s] 7102 tests run: 7095 passed, 7 failed, 8 skipped
+      waybill::imported_graph s1960_us1_a_dangling_edge_is_dropped_and_recorded
+      waybill::imported_graph s1960_us1_a_dependency_edge_joins_the_graph
+      waybill::imported_graph s1960_us1_an_edge_to_a_built_in_component
+      waybill::imported_graph s1960_us1_an_edge_to_a_later_component_is_dropped
+      waybill::imported_graph s1960_us1_the_same_edge_from_two_documents
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(v1) CycloneDX writes provides as dependsOn: killed; Summary [  12.768s] 7102 tests run: 7098 passed, 4 failed, 8 skipped
+      waybill::bin/waybill generate::cyclonedx::dependencies::tests::s1960_provides_is_its_own_field
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(v2) SPDX 2.3 writes provides as DEPENDS_ON: killed; Summary [  12.830s] 7102 tests run: 7098 passed, 4 failed, 8 skipped
+      waybill::bin/waybill generate::spdx::relationships::tests::s1960_provides_is_other_with_its_comment
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(v3) SPDX 2.3 OTHER without its comment: killed; Summary [  12.992s] 7102 tests run: 7098 passed, 4 failed, 8 skipped
+      waybill::bin/waybill generate::spdx::relationships::tests::s1960_provides_is_other_with_its_comment
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(v4) SPDX 3 writes provides as dependsOn: killed; Summary [  12.868s] 7102 tests run: 7098 passed, 4 failed, 8 skipped
+      waybill::bin/waybill generate::spdx::v3_relationships::tests::s1960_provides_is_other_with_its_comment
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(v5) SPDX 3 other without its comment: killed; Summary [  12.912s] 7102 tests run: 7098 passed, 4 failed, 8 skipped
+      waybill::bin/waybill generate::spdx::v3_relationships::tests::s1960_provides_is_other_with_its_comment
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(v6) graph completeness does not follow provides: killed; Summary [  13.608s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill generate::graph_completeness::bfs::tests::every_relationship_variant_is_a_graph_edge
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+(v7) scope propagation follows provides: killed; Summary [  12.784s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us1_a_provided_entry_takes_no_dependency_scope
+(v8) --split does not follow provides: killed; Summary [  12.988s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us1_split_follows_provides
+(v9) provides is a dependency: killed; Summary [  12.810s] 7102 tests run: 7096 passed, 6 failed, 8 skipped
+      waybill::bin/waybill generate::cyclonedx::dependencies::tests::s1960_provides_is_its_own_field
+      waybill::bin/waybill generate::spdx::v3_relationships::tests::s1960_provides_is_other_with_its_comment
+      waybill::imported_graph s1960_us1_a_provided_entry_takes_no_dependency_scope
+      waybill::imported_graph s1960_us1_provides_is_native_and_reaches_its_target
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(v10) survived the subset; running the whole workspace
+(v10) shipped files follow provides: SURVIVED; Summary [ 226.572s] 11348 tests run: 11348 passed (1 slow), 62 skipped
+(v11) survived the subset; running the whole workspace
+(v11) test-scope naming holds through provides: SURVIVED; Summary [ 222.026s] 11348 tests run: 11348 passed, 62 skipped
+(o1) survived the subset; running the whole workspace
+(o1) imports run after the built-ins: SURVIVED; Summary [ 222.082s] 11348 tests run: 11348 passed, 62 skipped
+(o2) survived the subset; running the whole workspace
+(o2) imported entries not last: SURVIVED; Summary [ 227.146s] 11348 tests run: 11348 passed, 62 skipped
+(c1) an import claims as Other: killed; Summary [  12.861s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_the_cataloger_returns_relationships_claims_and_facts
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+(c2) no imported claim set: killed; Summary [  12.895s] 7102 tests run: 7100 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::dispatch::tests::s1960_imported_claims_form_their_own_set
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+(c3) no inode: killed; Summary [  13.014s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_the_cataloger_returns_relationships_claims_and_facts
+(c4) survived the subset; running the whole workspace
+(c4) no canonical form: SURVIVED; Summary [ 227.846s] 11348 tests run: 11348 passed, 62 skipped
+(c5) Maven reads claimed jars: killed; Summary [  12.933s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+(c6) Maven reads claimed poms: killed; Summary [  12.910s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+(c7) the Go-binary reader reads claimed binaries: killed; Summary [  12.931s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+(c8) the licence reader reads claimed files: killed; Summary [  12.995s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+(c9) no WARN for a missing path: killed; Summary [  12.846s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us2_claim_refusals_and_a_missing_path
+(c10) the cataloger returns no claims: killed; Summary [  13.438s] 7102 tests run: 7095 passed, 7 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_the_cataloger_returns_relationships_claims_and_facts
+      waybill::imported_graph s1960_us2_a_claimed_library_is_not_listed_by_the_binary_tier
+      waybill::imported_graph s1960_us2_claim_refusals_and_a_missing_path
+      waybill::imported_graph s1960_us2_the_other_readers_skip_imported_claims
+      waybill::imported_graph s1960_us3_the_dump_holds_relationships_and_claims
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(f1) a bare key not prefixed: killed; Summary [  13.028s] 7102 tests run: 7094 passed, 8 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1958_an_entry_converts_and_back
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_fact_keys
+      waybill::example_plugin s1958_us4_the_example_imports
+      waybill::imported_documents s1958_us1_imported_entries_join_the_scan
+      waybill::imported_graph s1960_us3_facts_are_document_rows
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1959_us1_a_plugin_joins_the_scan
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(f2) facts not in CycloneDX: killed; Summary [  12.955s] 7102 tests run: 7099 passed, 3 failed, 8 skipped
+      waybill::imported_graph s1960_us3_facts_are_document_rows
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(f3) facts not in SPDX 2.3: killed; Summary [  12.892s] 7102 tests run: 7099 passed, 3 failed, 8 skipped
+      waybill::imported_graph s1960_us3_facts_are_document_rows
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(f4) facts not in SPDX 3: killed; Summary [  12.987s] 7102 tests run: 7099 passed, 3 failed, 8 skipped
+      waybill::imported_graph s1960_us3_facts_are_document_rows
+      waybill::imported_graph s1960_us4_a_cbom_shaped_document
+      waybill::plugin_runs s1960_us4_a_cbom_shaped_plugin
+(f5) facts not dumped: killed; Summary [  12.825s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::imported_graph s1960_us3_facts_are_document_rows
+(f6) facts not sorted: killed; Summary [  12.965s] 7102 tests run: 7101 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1960_plugin_fact_rows_are_sorted_across_documents
+restored tree: Summary [  13.025s] 7102 tests run: 7102 passed, 8 skipped (failed 0)
+45 of 50 mutations killed

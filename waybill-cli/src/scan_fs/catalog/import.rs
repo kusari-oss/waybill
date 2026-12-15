@@ -16,8 +16,10 @@ use anyhow::{anyhow, bail, Context};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use super::document::{CatalogDocument, Entry, Role, Status, COMPONENT_ROLE_KEY, MAIN_MODULE_ROLE, SCHEMA};
-use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, Tag};
+use super::document::{
+    CatalogDocument, Entry, RelationshipKind, Role, Status, COMPONENT_ROLE_KEY, MAIN_MODULE_ROLE, SCHEMA,
+};
+use super::{CatalogContext, CatalogError, CatalogOutput, Cataloger, CatalogerId, ClaimKind, PathClaims, Tag};
 use crate::scan_fs::package_db::PackageDbEntry;
 use crate::scan_fs::walk_registry::{ReaderId, ReaderRegistration};
 
@@ -51,6 +53,28 @@ pub(crate) struct ImportedDocument {
     /// Spec 1959: the SHA-256 of the plugin file whose run wrote this
     /// document (C326's `plugin`). `None` for a document read from a file.
     pub(crate) plugin: Option<String>,
+    /// Spec 1960: its relationships, checked, ends as canonical package
+    /// URLs.
+    pub(crate) relationships: Vec<ImportedRelationship>,
+    /// Spec 1960: the paths it claims, still relative to the scan root.
+    pub(crate) claims: Vec<String>,
+    /// Spec 1960: its document facts, keys as emitted (`<cataloger>:<key>`)
+    /// and leaked once, as the id is (one small string per fact).
+    pub(crate) facts: Vec<(&'static str, serde_json::Value)>,
+}
+
+/// One relationship of an imported document, checked (spec 1960).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ImportedRelationship {
+    pub(crate) from: String,
+    pub(crate) to: String,
+    pub(crate) kind: RelationshipKind,
+}
+
+/// What [`check`] found valid, in the forms the scan uses.
+struct Checked {
+    relationships: Vec<ImportedRelationship>,
+    facts: Vec<(String, serde_json::Value)>,
 }
 
 /// Only the version, read first, so a document of another version is
@@ -92,9 +116,18 @@ pub(crate) fn parse_document(bytes: &[u8], label: &str, file: &Path) -> anyhow::
             serde_json::to_string(&doc.status).unwrap_or_default()
         );
     }
-    check(&doc).map_err(|problem| anyhow!("{label}: {problem}"))?;
+    let checked = check(&doc).map_err(|problem| anyhow!("{label}: {problem}"))?;
     let id = ReaderId::new(Box::leak(doc.cataloger.into_boxed_str()));
-    Ok(ImportedDocument { id, sha256, file: file.to_path_buf(), entries: doc.entries, plugin: None })
+    Ok(ImportedDocument {
+        id,
+        sha256,
+        file: file.to_path_buf(),
+        entries: doc.entries,
+        plugin: None,
+        relationships: checked.relationships,
+        claims: doc.claims.other,
+        facts: checked.facts.into_iter().map(|(k, v)| (&*Box::leak(k.into_boxed_str()), v)).collect(),
+    })
 }
 
 impl ImportedDocument {
@@ -142,23 +175,129 @@ pub(crate) static IMPORTED_DOCUMENTS_DOC: super::facts::DocumentFact<Vec<Importe
         rebase: None,
     };
 
+/// C327 (spec 1960, research R8): the edges imports supplied that the scan
+/// kept.
+pub(crate) const IMPORTED_RELATIONSHIPS_KEY: &str = "waybill:imported-relationships";
+
+/// C328 (spec 1960, clarification 1): the edges imports supplied that the
+/// scan left out, because an end is not in it.
+pub(crate) const IMPORTED_RELATIONSHIPS_DROPPED_KEY: &str = "waybill:imported-relationships-dropped";
+
+/// One imported edge as C327 and C328 record it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+pub(crate) struct EdgeRecord {
+    pub(crate) cataloger: String,
+    pub(crate) from: String,
+    pub(crate) to: String,
+    #[serde(rename = "type")]
+    pub(crate) kind: &'static str,
+}
+
+/// What became of the imported edges: kept, and dropped.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct ImportedEdges {
+    pub(crate) kept: Vec<EdgeRecord>,
+    pub(crate) dropped: Vec<EdgeRecord>,
+}
+
+/// C327 and C328, a document fact (spec 1722). Each key is absent when its
+/// list is empty. Not merged out of an archive member, whose scan imports
+/// nothing.
+pub(crate) static IMPORTED_RELATIONSHIPS_DOC: super::facts::DocumentFact<ImportedEdges> =
+    super::facts::DocumentFact {
+        id: "imported-relationships",
+        keys: &[IMPORTED_RELATIONSHIPS_KEY, IMPORTED_RELATIONSHIPS_DROPPED_KEY],
+        rows: |edges| {
+            let mut rows = Vec::new();
+            for (key, list) in [(IMPORTED_RELATIONSHIPS_KEY, &edges.kept), (IMPORTED_RELATIONSHIPS_DROPPED_KEY, &edges.dropped)] {
+                if !list.is_empty() {
+                    rows.push(super::facts::Row::new(key, serde_json::to_value(list).unwrap_or_default()));
+                }
+            }
+            rows
+        },
+        across: super::facts::Across::ParentOnly,
+        rebase: None,
+    };
+
+/// Joins the relationships catalogers returned to the scan's graph (spec
+/// 1960, research R1). An edge whose end is not a component's package URL
+/// is left out, with a WARN; one already present is not added twice. The
+/// edges of `imported` catalogers are recorded, kept or dropped, under
+/// each cataloger that supplied them (research R8).
+pub(crate) fn join_relationships(
+    returned: Vec<(&'static str, waybill_common::resolution::Relationship)>,
+    components: &[waybill_common::resolution::ResolvedComponent],
+    relationships: &mut Vec<waybill_common::resolution::Relationship>,
+    imported: &[ImportedDocument],
+) -> ImportedEdges {
+    let present: std::collections::HashSet<&str> = components.iter().map(|c| c.purl.as_str()).collect();
+    let mut seen: std::collections::HashSet<(String, String, waybill_common::resolution::RelationshipType)> =
+        relationships.iter().map(|r| (r.from.clone(), r.to.clone(), r.relationship_type.clone())).collect();
+    let mut edges = ImportedEdges::default();
+    for (cataloger, r) in returned {
+        let record = EdgeRecord {
+            cataloger: cataloger.to_string(),
+            from: r.from.clone(),
+            to: r.to.clone(),
+            kind: RelationshipKind::of(&r.relationship_type).as_str(),
+        };
+        let recorded = imported.iter().any(|d| d.id.as_str() == cataloger);
+        let missing: Vec<&str> = [r.from.as_str(), r.to.as_str()].into_iter().filter(|end| !present.contains(end)).collect();
+        if !missing.is_empty() {
+            tracing::warn!(
+                cataloger,
+                from = r.from.as_str(),
+                to = r.to.as_str(),
+                r#type = record.kind,
+                missing = ?missing,
+                "a relationship names a package URL that is not in the scan; it is left out",
+            );
+            if recorded {
+                edges.dropped.push(record);
+            }
+            continue;
+        }
+        if seen.insert((r.from.clone(), r.to.clone(), r.relationship_type.clone())) {
+            relationships.push(r);
+        }
+        if recorded {
+            edges.kept.push(record);
+        }
+    }
+    for list in [&mut edges.kept, &mut edges.dropped] {
+        list.sort();
+        list.dedup();
+    }
+    edges
+}
+
+/// Spec 1960 (clarification 4): every import's own document facts as rows,
+/// keyed as emitted and sorted by key, for the emitters to write beside
+/// C326. None when the scan imported nothing.
+pub(crate) fn plugin_fact_rows(facts: &super::facts::DocumentFacts) -> Vec<super::facts::Row> {
+    let mut rows: Vec<super::facts::Row> = facts
+        .get(&IMPORTED_DOCUMENTS_DOC)
+        .into_iter()
+        .flatten()
+        .flat_map(|doc| doc.facts.iter().map(|(key, value)| super::facts::Row::new(key, value.clone())))
+        .collect();
+    rows.sort_by(|a, b| a.key.cmp(b.key));
+    rows
+}
+
 /// Ids an import may not take, because the id becomes its key prefix:
 /// waybill's own namespace, and two that read as the formats' own.
 const RESERVED_IDS: [&str; 3] = ["waybill", "cdx", "spdx"];
 
-/// The checks after parsing (research R4). The message names what is
-/// wrong and where; the caller adds the file.
-fn check(doc: &CatalogDocument) -> Result<(), String> {
-    // FR-010: entries only.
-    let sections: [(&str, bool); 5] = [
-        ("records", doc.records.is_empty()),
-        ("components", doc.components.is_empty()),
-        ("relationships", doc.relationships.is_empty()),
-        ("claims", doc.claims.os.is_empty() && doc.claims.other.is_empty()),
-        ("facts", doc.facts.is_empty()),
-    ];
+/// The checks after parsing (research R4; spec 1960 research R10). The
+/// message names what is wrong and where; the caller adds the file.
+fn check(doc: &CatalogDocument) -> Result<Checked, String> {
+    // FR-010 (spec 1958); spec 1960 accepts relationships, ordinary claims
+    // and facts.
+    let sections: [(&str, bool); 2] = [("records", doc.records.is_empty()), ("components", doc.components.is_empty())];
     if let Some((name, _)) = sections.iter().find(|(_, empty)| !empty) {
-        return Err(format!("an imported document may hold only entries; {name} is not empty"));
+        return Err(format!("an imported document may not hold {name}; {name} is not empty"));
     }
     // FR-006.
     let id = doc.cataloger.as_str();
@@ -199,7 +338,52 @@ fn check(doc: &CatalogDocument) -> Result<(), String> {
             }
         }
     }
-    Ok(())
+    // Spec 1960 FR-002, research R10: ends and type checked here, so the
+    // message names the item.
+    let mut relationships = Vec::with_capacity(doc.relationships.len());
+    for (i, r) in doc.relationships.iter().enumerate() {
+        let end = |which: &str, text: &str| {
+            waybill_common::types::purl::Purl::new(text)
+                .map(|p| p.as_str().to_string())
+                .map_err(|err| format!("relationships[{i}]: {which} {text:?}: {err}"))
+        };
+        let from = end("from", &r.from)?;
+        let to = end("to", &r.to)?;
+        let kind = RelationshipKind::parse(&r.kind).ok_or_else(|| {
+            let known: Vec<&str> = RelationshipKind::ALL.iter().map(|k| k.as_str()).collect();
+            format!("relationships[{i}]: type {:?} is not one of {}", r.kind, known.join(", "))
+        })?;
+        relationships.push(ImportedRelationship { from, to, kind });
+    }
+    // FR-008: ordinary claims only.
+    if !doc.claims.os.is_empty() {
+        return Err("claims.os is not empty; an imported document may not make OS-package-database claims".to_string());
+    }
+    for (i, path) in doc.claims.other.iter().enumerate() {
+        if let Some(problem) = path_problem(path) {
+            return Err(format!("claims.other[{i}] ({path:?}): {problem}"));
+        }
+    }
+    // FR-010, FR-011: keys as for annotations, each once.
+    let mut facts: Vec<(String, serde_json::Value)> = Vec::with_capacity(doc.facts.len());
+    for (i, f) in doc.facts.iter().enumerate() {
+        let at = |problem: String| format!("facts[{i}] ({:?}): {problem}", f.id);
+        let name = match f.id.split_once(':') {
+            Some(("waybill", _)) => return Err(at("waybill: keys are waybill's own".to_string())),
+            Some((prefix, name)) if prefix == id => name,
+            Some(_) => return Err(at(format!("a key's prefix must be the cataloger id {id:?}, or none"))),
+            None => f.id.as_str(),
+        };
+        if name.is_empty() {
+            return Err(at("the key is empty".to_string()));
+        }
+        let key = prefixed(&f.id, id);
+        if let Some(j) = facts.iter().position(|(k, _)| *k == key) {
+            return Err(at(format!("{key:?} is also facts[{j}]; each key may appear once")));
+        }
+        facts.push((key, f.value.clone()));
+    }
+    Ok(Checked { relationships, facts })
 }
 
 /// Why a document path cannot be used, if it cannot (FR-008). A path is
@@ -260,10 +444,15 @@ fn absolute(path: &str, root: &Path) -> String {
 /// An annotation key as emitted (decision B): a bare key goes under the
 /// cataloger id. Any key with a prefix has been checked to carry the id's.
 fn emitted_key(key: &str, id: CatalogerId) -> String {
+    prefixed(key, id.as_str())
+}
+
+/// `key` under the cataloger id `id`, unless it already has a prefix.
+fn prefixed(key: &str, id: &str) -> String {
     if key.contains(':') {
         key.to_string()
     } else {
-        format!("{}:{key}", id.as_str())
+        format!("{id}:{key}")
     }
 }
 
@@ -313,8 +502,9 @@ pub(crate) fn to_entry(e: &Entry, doc: &ImportedDocument, root: &Path) -> Packag
 }
 
 /// An imported document as a cataloger of the scan (research R1): no
-/// walk, no claims, no inputs; its entries reach the dispatcher like a
-/// built-in reader's.
+/// walk and no inputs; its entries reach the dispatcher like a built-in
+/// reader's. Spec 1960: so do its relationships and claims, and its facts
+/// for the dump.
 pub(crate) struct ImportedCataloger<'a> {
     pub(crate) doc: &'a ImportedDocument,
 }
@@ -333,9 +523,74 @@ impl Cataloger for ImportedCataloger<'_> {
         Ok(ReaderRegistration::no_walk(self.id()))
     }
 
-    fn finalize(&self, ctx: &CatalogContext<'_>, _registration: &ReaderRegistration) -> Result<CatalogOutput, CatalogError> {
-        Ok(CatalogOutput::from_entries(self.doc.entries.iter().map(|e| to_entry(e, self.doc, ctx.root)).collect()))
+    /// Spec 1960 (clarification 3): imports run first, entries last.
+    fn entries_last(&self) -> bool {
+        true
     }
+
+    /// Spec 1960 (research R5): `Imported` when the document claims
+    /// anything.
+    fn claims(&self) -> ClaimKind {
+        if self.doc.claims.is_empty() {
+            ClaimKind::None
+        } else {
+            ClaimKind::Imported
+        }
+    }
+
+    fn finalize(&self, ctx: &CatalogContext<'_>, _registration: &ReaderRegistration) -> Result<CatalogOutput, CatalogError> {
+        let entries = self.doc.entries.iter().map(|e| to_entry(e, self.doc, ctx.root)).collect();
+        let relationships = self.doc.relationships.iter().map(|r| to_relationship(r, self.doc.id)).collect();
+        Ok(CatalogOutput::from_entries(entries)
+            .with_relationships(relationships)
+            .with_claims(claims_under(&self.doc.claims, ctx.root, self.doc.id))
+            .with_plugin_facts(self.doc.facts.clone()))
+    }
+}
+
+/// The `provenance.source` of an edge an import supplied.
+pub(crate) fn edge_source(id: CatalogerId) -> String {
+    format!("cataloger:{}", id.as_str())
+}
+
+/// One checked relationship as the scan's (spec 1960, research R1).
+fn to_relationship(r: &ImportedRelationship, id: CatalogerId) -> waybill_common::resolution::Relationship {
+    waybill_common::resolution::Relationship {
+        from: r.from.clone(),
+        to: r.to.clone(),
+        relationship_type: r.kind.to_type(),
+        provenance: waybill_common::resolution::EnrichmentProvenance {
+            source: edge_source(id),
+            data_type: "imported-relationship".to_string(),
+        },
+    }
+}
+
+/// The claimed paths under the scan root, each as given and resolved, and
+/// on Unix by inode when the file exists (research R5). A path that does
+/// not exist matches nothing; it is kept, with a WARN.
+fn claims_under(paths: &[String], root: &Path, id: CatalogerId) -> PathClaims {
+    let mut claims = PathClaims::default();
+    for path in paths {
+        let joined = PathBuf::from(absolute(path, root));
+        match std::fs::canonicalize(&joined) {
+            Ok(canonical) => {
+                #[cfg(unix)]
+                if let Ok(meta) = std::fs::metadata(&canonical) {
+                    use std::os::unix::fs::MetadataExt;
+                    claims.inodes.insert((meta.dev(), meta.ino()));
+                }
+                claims.paths.insert(canonical);
+            }
+            Err(_) => tracing::warn!(
+                cataloger = id.as_str(),
+                path = path.as_str(),
+                "imported claim names a path that does not exist under the scan root; it matches nothing",
+            ),
+        }
+        claims.paths.insert(joined);
+    }
+    claims
 }
 
 #[cfg(test)]
@@ -436,6 +691,9 @@ mod tests {
             file: PathBuf::from("waybill-fixture.json"),
             entries: doc.entries,
             plugin: None,
+            relationships: Vec::new(),
+            claims: Vec::new(),
+            facts: Vec::new(),
         }
     }
 
@@ -517,13 +775,9 @@ mod tests {
 
     #[test]
     fn s1958_sections_other_than_entries_are_refused() {
-        for (section, value) in [
-            ("records", json!([{"reason": "deselected"}])),
-            ("components", json!([{}])),
-            ("relationships", json!([{"from": "a", "to": "b", "relationship_type": "depends_on", "provenance": {"source": "waybill-fixture", "data_type": "x"}}])),
-            ("claims", json!({"os": ["a"]})),
-            ("facts", json!([{"id": "x", "value": 1}])),
-        ] {
+        // Spec 1960: relationships, claims and facts are accepted now (their
+        // own tests below); records and components are still refused.
+        for (section, value) in [("records", json!([{"reason": "deselected"}])), ("components", json!([{}]))] {
             let mut d = doc_json("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]);
             d[section] = value;
             let dir = tempfile::tempdir().unwrap();
@@ -531,7 +785,7 @@ mod tests {
             match read_document(&p) {
                 Err(e) => {
                     let e = format!("{e:#}");
-                    assert!(e.contains(&format!("{section} is not empty")), "{section}: {e}");
+                    assert!(e.contains(&format!("may not hold {section}; {section} is not empty")), "{section}: {e}");
                 }
                 Ok(_) => panic!("{section} was accepted"),
             }
@@ -656,5 +910,226 @@ mod tests {
         let e = format!("{:#}", check_unique(&[a.clone(), b]).unwrap_err());
         assert!(e.contains("waybill-fixture-a.json") && e.contains("waybill-fixture-plugin.sh") && e.contains("\"waybill-fixture-x\""), "{e}");
         assert!(check_unique(&[a]).is_ok());
+    }
+
+    // ----- Spec 1960 -----
+
+    fn rel(from: &str, to: &str, kind: &str) -> Value {
+        json!({"from": from, "to": to, "type": kind})
+    }
+
+    fn doc_with(section: &str, value: Value) -> Value {
+        let mut d = doc_json("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]);
+        d[section] = value;
+        d
+    }
+
+    fn read_ok(doc: &Value) -> ImportedDocument {
+        let dir = tempfile::tempdir().unwrap();
+        read_document(&write(dir.path(), "d.json", doc)).unwrap()
+    }
+
+    #[test]
+    fn s1960_relationships_are_read_for_every_kind() {
+        let a = "pkg:generic/waybill-fixture-a@1.0.0";
+        let b = "pkg:generic/waybill-fixture-b@1.0.0";
+        for kind in RelationshipKind::ALL {
+            let d = read_ok(&doc_with("relationships", json!([rel(a, b, kind.as_str())])));
+            assert_eq!(d.relationships, [ImportedRelationship { from: a.into(), to: b.into(), kind }]);
+            assert_eq!(RelationshipKind::of(&kind.to_type()), kind, "{kind:?} maps both ways");
+        }
+    }
+
+    #[test]
+    fn s1960_relationship_refusals_name_the_item() {
+        let a = "pkg:generic/waybill-fixture-a@1.0.0";
+        for (r, says) in [
+            (rel("not a purl", a, "depends_on"), "relationships[1]: from \"not a purl\""),
+            (rel(a, "also not", "depends_on"), "relationships[1]: to \"also not\""),
+            (rel(a, a, "uses"), "relationships[1]: type \"uses\" is not one of depends_on, dev_depends_on"),
+        ] {
+            let e = refused(doc_with("relationships", json!([rel(a, a, "provides"), r])));
+            assert!(e.contains(says), "{says}: {e}");
+        }
+        let e = refused(doc_with("relationships", json!([{"from": a, "to": a}])));
+        assert!(e.contains("missing field") && e.contains("type"), "{e}");
+    }
+
+    #[test]
+    fn s1960_claims() {
+        let d = read_ok(&doc_with("claims", json!({"other": ["lib/x.so", "certs/y.crt"]})));
+        assert_eq!(d.claims, ["lib/x.so", "certs/y.crt"]);
+        let e = refused(doc_with("claims", json!({"os": ["var/lib/dpkg/status"]})));
+        assert!(e.contains("claims.os is not empty") && e.contains("OS-package-database"), "{e}");
+        for path in ["", "/abs", "../x", "a/../b", "outside-scan-root:x"] {
+            let e = refused(doc_with("claims", json!({"other": ["ok", path]})));
+            assert!(e.contains(&format!("claims.other[1] ({path:?})")), "{path:?}: {e}");
+        }
+    }
+
+    #[test]
+    fn s1960_fact_keys() {
+        let d = read_ok(&doc_with(
+            "facts",
+            json!([{"id": "coverage", "value": {"n": 1}}, {"id": "waybill-fixture-x:note", "value": "v"}]),
+        ));
+        assert_eq!(
+            d.facts,
+            [("waybill-fixture-x:coverage", json!({"n": 1})), ("waybill-fixture-x:note", json!("v"))]
+        );
+        for (facts, says) in [
+            (json!([{"id": "waybill:x", "value": 1}]), "facts[0] (\"waybill:x\"): waybill: keys are waybill's own"),
+            (json!([{"id": "other:x", "value": 1}]), "facts[0] (\"other:x\"): a key's prefix must be the cataloger id"),
+            (json!([{"id": "", "value": 1}]), "facts[0] (\"\"): the key is empty"),
+            (json!([{"id": "waybill-fixture-x:", "value": 1}]), "the key is empty"),
+            (
+                json!([{"id": "x", "value": 1}, {"id": "waybill-fixture-x:x", "value": 2}]),
+                "facts[1] (\"waybill-fixture-x:x\"): \"waybill-fixture-x:x\" is also facts[0]",
+            ),
+        ] {
+            let e = refused(doc_with("facts", facts));
+            assert!(e.contains(says), "{says}: {e}");
+        }
+    }
+
+    #[test]
+    fn s1960_the_schema_relationship_types_equal_the_kinds() {
+        let schema: Value =
+            serde_json::from_str(include_str!("../../../../docs/reference/cataloger-document.schema.json")).unwrap();
+        let mut in_schema: Vec<&str> = schema["$defs"]["relationship"]["properties"]["type"]["enum"]
+            .as_array()
+            .expect("the schema's relationship type enum")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let mut kinds: Vec<&str> = RelationshipKind::ALL.iter().map(|k| k.as_str()).collect();
+        in_schema.sort_unstable();
+        kinds.sort_unstable();
+        assert_eq!(in_schema, kinds);
+    }
+
+    fn with_parts(rels: Vec<ImportedRelationship>, claims: Vec<&str>, facts: Vec<(&'static str, Value)>) -> ImportedDocument {
+        let mut d = imported("waybill-fixture-x", vec![entry_json("waybill-fixture-a")]);
+        d.relationships = rels;
+        d.claims = claims.into_iter().map(str::to_string).collect();
+        d.facts = facts;
+        d
+    }
+
+    #[test]
+    fn s1960_the_cataloger_returns_relationships_claims_and_facts() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        std::fs::create_dir_all(root.join("lib")).unwrap();
+        std::fs::write(root.join("lib/x.so"), b"x").unwrap();
+        let a = "pkg:generic/waybill-fixture-a@1.0.0".to_string();
+        let doc = with_parts(
+            vec![ImportedRelationship { from: a.clone(), to: a.clone(), kind: RelationshipKind::Provides }],
+            vec!["lib/x.so", "lib/absent.so"],
+            vec![("waybill-fixture-x:coverage", json!(1))],
+        );
+        let c = ImportedCataloger { doc: &doc };
+        assert_eq!(c.claims(), ClaimKind::Imported);
+        assert!(c.entries_last());
+        let exclude = crate::scan_fs::package_db::exclude_path::ExclusionSet::default();
+        let ctx = CatalogContext::for_resolved_phase(
+            &root,
+            &exclude,
+            &crate::scan_fs::file_tier::FileTierOptions::OFF,
+            &super::super::ResolvedSet::EMPTY,
+        );
+        let out = c.finalize(&ctx, &ReaderRegistration::no_walk(c.id())).unwrap();
+        assert_eq!(out.relationships.len(), 1);
+        let r = &out.relationships[0];
+        assert_eq!(r.relationship_type, waybill_common::resolution::RelationshipType::Provides);
+        assert_eq!(r.provenance.source, "cataloger:waybill-fixture-x");
+        assert!(out.claims.holds(&root.join("lib/x.so")), "an existing claimed file is held");
+        assert!(out.claims.paths.contains(&root.join("lib/absent.so")), "a missing path is kept");
+        #[cfg(unix)]
+        assert_eq!(out.claims.inodes.len(), 1, "the existing file's inode, only");
+        assert_eq!(out.plugin_facts, [("waybill-fixture-x:coverage", json!(1))]);
+        // Research R5: a path through a symlink is claimed in its resolved
+        // form too.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(root.join("lib"), root.join("link")).unwrap();
+            let doc = with_parts(vec![], vec!["link/x.so"], vec![]);
+            let c = ImportedCataloger { doc: &doc };
+            let out = c.finalize(&ctx, &ReaderRegistration::no_walk(c.id())).unwrap();
+            assert!(out.claims.paths.contains(&root.join("lib/x.so")), "{:?}", out.claims.paths);
+            assert!(out.claims.paths.contains(&root.join("link/x.so")));
+        }
+        let none = imported("waybill-fixture-y", vec![]);
+        assert_eq!(ImportedCataloger { doc: &none }.claims(), ClaimKind::None);
+    }
+
+    #[test]
+    fn s1960_joining_keeps_drops_and_records() {
+        use waybill_common::resolution::RelationshipType;
+        let a = "pkg:generic/waybill-fixture-a@1.0.0";
+        let b = "pkg:generic/waybill-fixture-b@1.0.0";
+        let gone = "pkg:generic/waybill-fixture-gone@1.0.0";
+        let docs = vec![with_parts(vec![], vec![], vec![]), imported("waybill-fixture-y", vec![])];
+        let edge = |from: &str, to: &str, t: RelationshipType| waybill_common::resolution::Relationship {
+            from: from.into(),
+            to: to.into(),
+            relationship_type: t,
+            provenance: waybill_common::resolution::EnrichmentProvenance { source: "s".into(), data_type: "d".into() },
+        };
+        let components = [
+            crate::scan_fs::catalog::testing::component("waybill-fixture-a"),
+            crate::scan_fs::catalog::testing::component("waybill-fixture-b"),
+        ];
+        let mut relationships = vec![edge(a, b, RelationshipType::DependsOn)];
+        let returned = vec![
+            ("waybill-fixture-x", edge(a, b, RelationshipType::DependsOn)),
+            ("waybill-fixture-y", edge(a, b, RelationshipType::DependsOn)),
+            ("waybill-fixture-x", edge(a, b, RelationshipType::Provides)),
+            ("waybill-fixture-x", edge(a, gone, RelationshipType::DependsOn)),
+            ("waybill-fixture-x", edge(gone, b, RelationshipType::Provides)),
+            ("built-in", edge(b, gone, RelationshipType::DependsOn)),
+        ];
+        let edges = join_relationships(returned, &components, &mut relationships, &docs);
+        let pairs: Vec<(&str, &str, &RelationshipType)> =
+            relationships.iter().map(|r| (r.from.as_str(), r.to.as_str(), &r.relationship_type)).collect();
+        assert_eq!(pairs, [(a, b, &RelationshipType::DependsOn), (a, b, &RelationshipType::Provides)], "kept once each");
+        let rec = |c: &str, f: &str, t: &str, k: &'static str| EdgeRecord { cataloger: c.into(), from: f.into(), to: t.into(), kind: k };
+        assert_eq!(
+            edges.kept,
+            [
+                rec("waybill-fixture-x", a, b, "depends_on"),
+                rec("waybill-fixture-x", a, b, "provides"),
+                rec("waybill-fixture-y", a, b, "depends_on"),
+            ],
+            "a duplicate is listed under each cataloger that supplied it"
+        );
+        assert_eq!(
+            edges.dropped,
+            [rec("waybill-fixture-x", a, gone, "depends_on"), rec("waybill-fixture-x", gone, b, "provides")],
+            "a built-in cataloger's dropped edge is not recorded as imported"
+        );
+        let mut facts = super::super::facts::DocumentFacts::default();
+        facts.insert(&IMPORTED_RELATIONSHIPS_DOC, edges);
+        let keys: Vec<&str> = facts.rows(&IMPORTED_RELATIONSHIPS_DOC).iter().map(|r| r.key).collect();
+        assert_eq!(keys, [IMPORTED_RELATIONSHIPS_KEY, IMPORTED_RELATIONSHIPS_DROPPED_KEY]);
+        let mut only_kept = super::super::facts::DocumentFacts::default();
+        only_kept.insert(&IMPORTED_RELATIONSHIPS_DOC, ImportedEdges { kept: vec![rec("x", a, b, "provides")], dropped: vec![] });
+        let keys: Vec<&str> = only_kept.rows(&IMPORTED_RELATIONSHIPS_DOC).iter().map(|r| r.key).collect();
+        assert_eq!(keys, [IMPORTED_RELATIONSHIPS_KEY], "an empty list writes no row");
+    }
+
+    #[test]
+    fn s1960_plugin_fact_rows_are_sorted_across_documents() {
+        let x = with_parts(vec![], vec![], vec![("waybill-fixture-x:z", json!(1)), ("waybill-fixture-x:a", json!("s"))]);
+        let mut y = imported("waybill-fixture-y", vec![]);
+        y.facts = vec![("waybill-fixture-y:m", json!({"k": true}))];
+        let mut facts = super::super::facts::DocumentFacts::default();
+        assert!(plugin_fact_rows(&facts).is_empty());
+        facts.insert(&IMPORTED_DOCUMENTS_DOC, vec![y, x]);
+        let rows: Vec<(&str, Value)> = plugin_fact_rows(&facts).into_iter().map(|r| (r.key, r.value)).collect();
+        assert_eq!(
+            rows,
+            [("waybill-fixture-x:a", json!("s")), ("waybill-fixture-x:z", json!(1)), ("waybill-fixture-y:m", json!({"k": true}))]
+        );
     }
 }

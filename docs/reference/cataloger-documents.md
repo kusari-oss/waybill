@@ -35,9 +35,10 @@ A scan re-runs the catalogers on each archive member it opens; those member runs
 | `entries[].role` | `main-module` for a project's main module. It stands for the annotation `waybill:component-role` = `main-module`; other roles stay annotations. |
 | `entries[].annotations` | The entry's annotations: catalogued `waybill:` keys and keys outside the namespace. |
 | `entries[].process_state` | Markers waybill's own passes read, which no SBOM carries (the internal keys in `waybill-common/src/types/annotation_keys.rs`). |
-| `components`, `relationships` | Resolved components and edges, for a cataloger that returns them (no built-in does yet). |
+| `components` | Resolved components, for a cataloger that returns them (no built-in does yet). |
+| `relationships` | Edges between package URLs: `{"from", "to", "type"}`, `type` one of `depends_on`, `dev_depends_on`, `build_depends_on`, `test_depends_on`, `optional_depends_on`, `provides`. No built-in cataloger returns any yet; an import may. |
 | `claims` | The paths the cataloger claims, so other catalogers do not report them again. `os` holds an OS package database's claims, `other` everything else. |
-| `facts` | Document facts it reported, by id. Facts waybill keeps internal are not written. |
+| `facts` | Document facts it reported, by id. Facts waybill keeps internal are not written. An import's facts are written with their emitted keys. |
 
 ### Paths
 
@@ -59,12 +60,14 @@ jq '{cataloger, status, found: (.entries // [] | length)}' /tmp/catalogers/*.jso
 
 > **Read [Trust](#trust) first.** A plugin is arbitrary code, and waybill accepts its document as written.
 
-`sbom scan --import-catalogers <FILE>` (repeatable, unstable) adds a document's entries to the scan, as a cataloger of its own. Any program, in any language, can contribute to a scan this way by writing a document first; waybill itself runs nothing. A worked example is in [`examples/plugins/waybill-fixture-deps/`](../../examples/plugins/waybill-fixture-deps/README.md).
+`sbom scan --import-catalogers <FILE>` (repeatable, unstable) adds a document's entries, relationships, path claims and facts to the scan, as a cataloger of its own. Any program, in any language, can contribute to a scan this way by writing a document first; waybill itself runs nothing. A worked example is in [`examples/plugins/waybill-fixture-deps/`](../../examples/plugins/waybill-fixture-deps/README.md).
 
 **How an import joins the scan.** Its entries join where a built-in cataloger's do, before any cross-reader pass:
 - de-duplication, scope assignment, graph completeness and root selection all apply to them;
 - a main module (`"role": "main-module"`) is chosen as the root by the same rules as a built-in one;
 - built-in findings come first, so a plugin contributes but does not get the last word.
+
+Imports run before every built-in cataloger, so their claims are seen by every reader of claims; their entries still join after the built-in catalogers' entries, so a built-in finding wins a de-duplication tie.
 
 An import applies to the scan's own run, not to the scans of archive members it opens. It cannot be combined with `--no-package-db`, which skips the readers' pass it joins.
 
@@ -74,16 +77,35 @@ An import applies to the scan's own run, not to the scans of archive members it 
 |---|---|
 | `schema` | exactly `waybill-cataloger-document/v1` |
 | `status` | `ran` |
-| content | `entries` only: `records`, `components`, `relationships`, `claims`, `facts` and `process_state` must be absent or empty |
+| content | `entries`, `relationships`, `claims.other` and `facts`: `records`, `components`, `claims.os` and `process_state` must be absent or empty |
+| relationships | `from` and `to` valid package URLs; `type` one of the six above; refusals name `relationships[i]` |
+| claims | paths as below; refusals name `claims.other[i]` |
+| facts | keys as annotation keys, each once in the document after a bare key is prefixed; refusals name `facts[i]` |
 | `cataloger` | matches `^[a-z0-9_-]+$`; not a built-in cataloger's id; not another import's; not `waybill`, `cdx` or `spdx` |
 | annotation keys | a bare key (emitted as `<cataloger>:<key>`) or `<cataloger>:<key>`; a `waybill:` key or another prefix is refused |
 | paths | relative to the scan root, `/`-separated, inside it: not absolute, no `..`, not `outside-scan-root:…` |
 | values | known fields only; closed values, package URLs, licences and hashes valid |
 | size | at most 64 MiB |
 
+### What an import may supply besides entries
+
+**Relationships.** An edge between two package URLs joins the scan's graph after the edges waybill derived from entries, and before the passes that read the graph:
+- **Ends:** either may be one of the import's entries or a component waybill found itself, from its package readers or its binary tier. Components added later in the scan cannot be named: the file tier's (which have no package URL), opened archive members', the Nix closure's and `--supplement-cdx`'s.
+- **A dangling edge:** an edge with an end not in the scan is left out. A WARN line names it, and the SBOM lists it in `waybill:imported-relationships-dropped` (C328). The scan completes.
+- **Duplicates:** an edge already present, from another import or from waybill, is in the graph once.
+- **`provides`:** "the source provides or implements the target", for example a library providing an interface. It is not a dependency. CycloneDX writes it in the provider's `dependencies[].provides`; SPDX 2.3 and SPDX 3 as `OTHER` / `other` with the comment `provides`, their own form for a relationship their lists lack (row B5). Graph completeness, orphan reasons and `--split` follow it, so a provided component is reached through its provider. Scope propagation and the other dependency passes do not, so it never takes its provider's scope.
+
+**Path claims** (`claims.other`). waybill does not report a file an import claims. Its readers of claims all skip it: the binary tier, Maven (jars), the Go-binary reader and the licence-file reader. The file tier does not read claims; it already skips a file an entry names. A claimed path that does not exist matches nothing, and a WARN names it. An import may not make OS-package-database claims (`claims.os`).
+
+**Facts.** Each fact becomes one document-scope property (CycloneDX) or annotation (SPDX 2.3, SPDX 3), keyed `<cataloger>:<key>`: a bare key is prefixed with the cataloger id, as annotation keys are. CycloneDX writes a string value as itself and any other value as compact JSON; SPDX writes the value itself. Facts have no catalog row: the key names the cataloger, and C326 its document.
+
+**For a Cryptographic Bill of Materials.** A plugin can already report crypto libraries and certificate files as entries, say what a library provides, claim the binaries it reported, and state how complete its inventory is as a fact. Native cryptographic-asset components are not supported yet (#1810), and nothing here implies how an algorithm should be identified. waybill lists no certificate or key file itself, so a plugin's entry is such a file's only listing.
+
 **What the SBOM says about it.**
 - every component an import contributed carries `waybill:imported-by` (C325), naming each document by cataloger and SHA-256;
 - the document carries `waybill:imported-documents` (C326);
+- `waybill:imported-relationships` (C327) lists every edge an import supplied that the scan kept, under each cataloger that supplied it, and `waybill:imported-relationships-dropped` (C328) the ones it left out;
+- each import's facts are document rows under its cataloger's prefix;
 - `waybill:catalogers-selected` (C256) lists the imported catalogers in `added`;
 - stderr says, for every imported document, that its contents were not produced by waybill.
 
@@ -132,7 +154,7 @@ Use the supplement to add or correct a few components by hand. Use an import whe
 - **The plugin system is not stabilized.** The document format and the `--import-catalogers` and `--plugin` options may change.
 - **A plugin is arbitrary code.** Whatever produced a document ran with the permissions of whoever ran it, and could do anything they can. With `--plugin`, that is waybill running it, with your permissions: it can read, write and send anything you can.
 - **`--offline` is a request to a plugin, not a guarantee.** waybill passes it on, and cannot stop a plugin using the network.
-- **waybill accepts the document's claims as written.** A malicious or broken document can add, hide or misstate components; the checks above catch mistakes, not intent.
+- **waybill accepts the document's claims as written.** A malicious or broken document can add, hide or misstate components and relationships, and can claim files so that waybill does not report them; the checks above catch mistakes, not intent.
 - **Run only plugins you trust completely and have verified yourself.**
 
 Sandboxing waybill or its plugins is not offered yet.

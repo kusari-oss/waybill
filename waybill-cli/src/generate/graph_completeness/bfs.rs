@@ -264,17 +264,18 @@ pub(super) fn build_edge_adjacency(relationships: &[Relationship]) -> HashMap<St
         // `dependencies[]` found 23, and `lablup/backend.ai` reported 37
         // against 34, which is what #892 was originally filed for.
         //
-        // Every variant of this enum is a dependency flavour today, so the
-        // filter has nothing to exclude. It is written as an exhaustive match
-        // rather than deleted so that adding a NON-dependency variant later
-        // forces a decision here at compile time instead of silently
-        // shrinking or widening what reachability means.
+        // Written as an exhaustive match so that a new variant forces a
+        // decision here at compile time instead of silently shrinking or
+        // widening what reachability means. Spec 1960 (clarification 2):
+        // `provides` is not a dependency, but a provided component is
+        // reached through its provider.
         let is_dep_edge = match rel.relationship_type {
             RT::DependsOn
             | RT::DevDependsOn
             | RT::BuildDependsOn
             | RT::TestDependsOn
-            | RT::OptionalDependsOn => true,
+            | RT::OptionalDependsOn
+            | RT::Provides => true,
         };
         if !is_dep_edge {
             continue;
@@ -327,6 +328,8 @@ mod tests {
             RT::BuildDependsOn,
             RT::TestDependsOn,
             RT::OptionalDependsOn,
+            // Spec 1960 (clarification 2): reached through its provider.
+            RT::Provides,
         ] {
             let label = format!("{rt:?}");
             assert!(

@@ -64,12 +64,12 @@ pub fn build_dependencies(
     // Also include the target ref (the build artifact itself).
     dep_map.entry(target_ref.to_string()).or_default();
 
-    // Populate relationships.
+    // Populate relationships. Spec 1960 (research R2): `provides` is
+    // CycloneDX's own field, not a dependency.
+    let mut provides_map: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for rel in relationships {
-        dep_map
-            .entry(rel.from.clone())
-            .or_default()
-            .insert(rel.to.clone());
+        let map = if rel.relationship_type.is_dependency() { &mut dep_map } else { &mut provides_map };
+        map.entry(rel.from.clone()).or_default().insert(rel.to.clone());
     }
 
     // Spec 1537 (#1566), research R2: the root's synthesized targets come
@@ -101,9 +101,9 @@ pub fn build_dependencies(
     // (`waybill:cross-ecosystem-inference-ambiguous`) as
     // `dependencies[i].properties[]` objects. Per-edge disambiguation
     // via the `target_purl` field inside the property value payload.
-    let dep_map = match bom_refs {
-        Some(index) => resolve_bom_refs(dep_map, index),
-        None => dep_map,
+    let (dep_map, provides_map) = match bom_refs {
+        Some(index) => (resolve_bom_refs(dep_map, index), resolve_bom_refs(provides_map, index)),
+        None => (dep_map, provides_map),
     };
     let entries: Vec<serde_json::Value> = dep_map
         .into_iter()
@@ -134,18 +134,18 @@ pub fn build_dependencies(
                     props
                 })
                 .unwrap_or_default();
-            if properties.is_empty() {
-                json!({
-                    "ref": ref_str,
-                    "dependsOn": dep_vec,
-                })
-            } else {
-                json!({
-                    "ref": ref_str,
-                    "dependsOn": dep_vec,
-                    "properties": properties,
-                })
+            let provides: Vec<&String> = provides_map.get(&ref_str).map(|s| s.iter().collect()).unwrap_or_default();
+            let mut entry = json!({
+                "ref": ref_str,
+                "dependsOn": dep_vec,
+            });
+            if !provides.is_empty() {
+                entry["provides"] = json!(provides);
             }
+            if !properties.is_empty() {
+                entry["properties"] = json!(properties);
+            }
+            entry
         })
         .collect();
 
@@ -409,5 +409,36 @@ mod tests {
         // BTreeMap ensures alphabetical ordering by ref.
         let refs: Vec<&str> = deps.iter().map(|d| d["ref"].as_str().unwrap()).collect();
         assert!(refs.windows(2).all(|w| w[0] <= w[1]));
+    }
+
+    /// Spec 1960 (research R2): a `provides` edge is CycloneDX's own
+    /// `provides`, sorted, and never in `dependsOn`; an object with none
+    /// has no `provides` key.
+    #[test]
+    fn s1960_provides_is_its_own_field() {
+        let components = vec![
+            make_component("cryptolib", "3.1.0"),
+            make_component("api-b", "1.0"),
+            make_component("api-a", "1.0"),
+            make_component("zlib", "1.3"),
+        ];
+        let edge = |to: &str, t: RelationshipType| Relationship {
+            from: "pkg:cargo/cryptolib@3.1.0".to_string(),
+            to: to.to_string(),
+            relationship_type: t,
+            provenance: EnrichmentProvenance { source: "test".to_string(), data_type: "test".to_string() },
+        };
+        let relationships = vec![
+            edge("pkg:cargo/api-b@1.0", RelationshipType::Provides),
+            edge("pkg:cargo/zlib@1.3", RelationshipType::DependsOn),
+            edge("pkg:cargo/api-a@1.0", RelationshipType::Provides),
+        ];
+        let result = build_dependencies(&components, &relationships, "myapp@0.1.0", None, None, &[]);
+        let deps = result.as_array().unwrap();
+        let lib = deps.iter().find(|d| d["ref"] == "pkg:cargo/cryptolib@3.1.0").unwrap();
+        assert_eq!(lib["dependsOn"], serde_json::json!(["pkg:cargo/zlib@1.3"]));
+        assert_eq!(lib["provides"], serde_json::json!(["pkg:cargo/api-a@1.0", "pkg:cargo/api-b@1.0"]));
+        let zlib = deps.iter().find(|d| d["ref"] == "pkg:cargo/zlib@1.3").unwrap();
+        assert!(zlib.get("provides").is_none(), "{zlib}");
     }
 }

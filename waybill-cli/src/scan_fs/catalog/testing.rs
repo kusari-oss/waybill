@@ -122,10 +122,14 @@ pub(crate) struct Synthetic {
     /// Spec 1696: what `reads_claims()` returns. When set, `finalize`
     /// stores the claims it was handed in `seen_claims`.
     pub(crate) reads_claims: bool,
+    /// Spec 1960: what `entries_last()` returns.
+    pub(crate) entries_last: bool,
     /// The claims the last `finalize` was handed.
     pub(crate) seen_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1699: the OS-only claims the last `finalize` was handed.
     pub(crate) seen_os_claims: Arc<Mutex<Option<PathClaims>>>,
+    /// Spec 1960: the imported claims it was handed.
+    pub(crate) seen_imported_claims: Arc<Mutex<Option<PathClaims>>>,
     /// Spec 1696: what `claims()` returns, when not what the behaviour
     /// implies (a cataloger that declares claims and fails).
     pub(crate) declares: Option<ClaimKind>,
@@ -145,8 +149,10 @@ impl Synthetic {
             inputs: &[],
             produces: None,
             reads_claims: false,
+            entries_last: false,
             seen_claims: Arc::default(),
             seen_os_claims: Arc::default(),
+            seen_imported_claims: Arc::default(),
             declares: None,
         }
     }
@@ -177,6 +183,11 @@ impl Synthetic {
     /// Spec 1696: this cataloger reads the claims of those before it.
     pub(crate) fn reading_claims(mut self) -> Self {
         self.reads_claims = true;
+        self
+    }
+
+    pub(crate) fn entries_last(mut self) -> Self {
+        self.entries_last = true;
         self
     }
 
@@ -335,6 +346,10 @@ impl Cataloger for Synthetic {
         self.reads_claims
     }
 
+    fn entries_last(&self) -> bool {
+        self.entries_last
+    }
+
     fn registration(&self, _ctx: &CatalogContext<'_>) -> anyhow::Result<ReaderRegistration> {
         if self.behaviour == Behaviour::FailRegistration {
             anyhow::bail!("waybill-fixture registration failure");
@@ -374,6 +389,7 @@ impl Cataloger for Synthetic {
         found.sort();
         *self.seen_claims.lock().unwrap() = Some(ctx.claims.clone());
         *self.seen_os_claims.lock().unwrap() = Some(ctx.os_claims.clone());
+        *self.seen_imported_claims.lock().unwrap() = Some(ctx.imported_claims.clone());
         if matches!(self.behaviour, Behaviour::Fail | Behaviour::PushesThenFails) {
             let error = CatalogError::recoverable(Reason::UnsupportedLockfileVersion, "waybill-fixture failure");
             return Err(match found.first() {

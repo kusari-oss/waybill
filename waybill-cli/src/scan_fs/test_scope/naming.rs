@@ -93,7 +93,11 @@ pub(crate) struct Closure {
 fn runtime_dependency(t: &RelationshipType) -> bool {
     match t {
         RelationshipType::DependsOn | RelationshipType::OptionalDependsOn => true,
-        RelationshipType::DevDependsOn | RelationshipType::BuildDependsOn | RelationshipType::TestDependsOn => false,
+        // Spec 1960: `provides` is not a dependency, so it holds nothing.
+        RelationshipType::DevDependsOn
+        | RelationshipType::BuildDependsOn
+        | RelationshipType::TestDependsOn
+        | RelationshipType::Provides => false,
     }
 }
 
@@ -546,5 +550,14 @@ mod tests {
         let namers: BTreeSet<usize> = [0, 1].into_iter().collect();
         let c = idx.closure(&cs, &namers);
         assert_eq!(c.scoped[&2], vec![(PathBuf::from("share/d/a"), 0, Arm::SameDirectory)]);
+    }
+
+    /// Spec 1960 (clarification 2): `provides` is not a dependency, so it
+    /// holds nothing out of test scope.
+    #[test]
+    fn s1960_provides_is_not_a_runtime_dependency() {
+        use waybill_common::resolution::RelationshipType;
+        assert!(!runtime_dependency(&RelationshipType::Provides));
+        assert!(runtime_dependency(&RelationshipType::DependsOn), "control");
     }
 }

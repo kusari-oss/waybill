@@ -859,6 +859,29 @@ pub enum RelationshipType {
     /// under `--spdx2-relationship-compat=full`; collapses to
     /// natural-direction `DEPENDS_ON` under `basic` per m228.
     OptionalDependsOn,
+    /// Spec 1960: `from` provides or implements `to` (CBOM: a library
+    /// provides an algorithm). Not a dependency: graph completeness,
+    /// orphan classification and `--split` follow it; the dependency
+    /// passes do not. CycloneDX `dependencies[].provides`; SPDX `OTHER` /
+    /// `other` with comment `provides`.
+    Provides,
+}
+
+impl RelationshipType {
+    /// Spec 1960: whether this is a dependency. `Provides` is not: the
+    /// dependency passes (scope propagation, edge typing, test scope) and
+    /// CycloneDX's `dependsOn` leave it out, while reachability follows
+    /// it. Exhaustive, so a new type is decided here.
+    pub fn is_dependency(&self) -> bool {
+        match self {
+            RelationshipType::DependsOn
+            | RelationshipType::DevDependsOn
+            | RelationshipType::BuildDependsOn
+            | RelationshipType::TestDependsOn
+            | RelationshipType::OptionalDependsOn => true,
+            RelationshipType::Provides => false,
+        }
+    }
 }
 
 /// Provenance tracking for enriched data (Constitution Principle X).

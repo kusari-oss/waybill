@@ -19,7 +19,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use waybill_common::resolution::{BinaryRole, BuildInclusion, LifecycleScope, Relationship};
+use waybill_common::resolution::{BinaryRole, BuildInclusion, LifecycleScope, Relationship, RelationshipType};
 use waybill_common::types::annotation_keys::{key_kind, KeyKind};
 use waybill_common::types::hash::ContentHash;
 use waybill_common::types::license::SpdxExpression;
@@ -59,8 +59,9 @@ pub(crate) struct CatalogDocument {
     /// `process_state`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) components: Vec<Value>,
+    /// Spec 1960: relationships between package URLs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) relationships: Vec<Relationship>,
+    pub(crate) relationships: Vec<RelationshipDoc>,
     #[serde(default, skip_serializing_if = "Claims::is_empty")]
     pub(crate) claims: Claims,
     /// Document facts, by id. Internal facts are not written.
@@ -138,6 +139,89 @@ pub(crate) struct Claims {
 impl Claims {
     fn is_empty(&self) -> bool {
         self.os.is_empty() && self.other.is_empty()
+    }
+}
+
+/// Spec 1960 (research R7): a relationship. The ends are package URLs and
+/// `type` one of [`RelationshipKind`]'s. All three are text here and checked
+/// after parsing, so a refusal can name the item (research R10).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RelationshipDoc {
+    pub(crate) from: String,
+    pub(crate) to: String,
+    #[serde(rename = "type")]
+    pub(crate) kind: String,
+}
+
+impl RelationshipDoc {
+    pub(crate) fn of(r: &Relationship) -> RelationshipDoc {
+        RelationshipDoc {
+            from: r.from.clone(),
+            to: r.to.clone(),
+            kind: RelationshipKind::of(&r.relationship_type).as_str().to_string(),
+        }
+    }
+}
+
+/// Spec 1960 (research R7): the relationship types a document may hold.
+/// Apart from waybill's `RelationshipType`, so a new internal type joins
+/// the format only by a decision here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RelationshipKind {
+    DependsOn,
+    DevDependsOn,
+    BuildDependsOn,
+    TestDependsOn,
+    OptionalDependsOn,
+    Provides,
+}
+
+impl RelationshipKind {
+    pub(crate) const ALL: [RelationshipKind; 6] = [
+        RelationshipKind::DependsOn,
+        RelationshipKind::DevDependsOn,
+        RelationshipKind::BuildDependsOn,
+        RelationshipKind::TestDependsOn,
+        RelationshipKind::OptionalDependsOn,
+        RelationshipKind::Provides,
+    ];
+
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            RelationshipKind::DependsOn => "depends_on",
+            RelationshipKind::DevDependsOn => "dev_depends_on",
+            RelationshipKind::BuildDependsOn => "build_depends_on",
+            RelationshipKind::TestDependsOn => "test_depends_on",
+            RelationshipKind::OptionalDependsOn => "optional_depends_on",
+            RelationshipKind::Provides => "provides",
+        }
+    }
+
+    pub(crate) fn parse(text: &str) -> Option<RelationshipKind> {
+        RelationshipKind::ALL.into_iter().find(|k| k.as_str() == text)
+    }
+
+    pub(crate) fn of(t: &RelationshipType) -> RelationshipKind {
+        match t {
+            RelationshipType::DependsOn => RelationshipKind::DependsOn,
+            RelationshipType::DevDependsOn => RelationshipKind::DevDependsOn,
+            RelationshipType::BuildDependsOn => RelationshipKind::BuildDependsOn,
+            RelationshipType::TestDependsOn => RelationshipKind::TestDependsOn,
+            RelationshipType::OptionalDependsOn => RelationshipKind::OptionalDependsOn,
+            RelationshipType::Provides => RelationshipKind::Provides,
+        }
+    }
+
+    pub(crate) fn to_type(self) -> RelationshipType {
+        match self {
+            RelationshipKind::DependsOn => RelationshipType::DependsOn,
+            RelationshipKind::DevDependsOn => RelationshipType::DevDependsOn,
+            RelationshipKind::BuildDependsOn => RelationshipType::BuildDependsOn,
+            RelationshipKind::TestDependsOn => RelationshipType::TestDependsOn,
+            RelationshipKind::OptionalDependsOn => RelationshipType::OptionalDependsOn,
+            RelationshipKind::Provides => RelationshipType::Provides,
+        }
     }
 }
 
@@ -405,7 +489,7 @@ impl Entry {
 pub(crate) struct Captured {
     entries: Vec<Entry>,
     components: Vec<Value>,
-    relationships: Vec<Relationship>,
+    relationships: Vec<RelationshipDoc>,
     claims: Claims,
     facts: Vec<FactRow>,
 }
@@ -439,12 +523,14 @@ impl Captured {
             })
             .collect();
         components.sort_by_key(|c| c["purl"].as_str().unwrap_or_default().to_string());
-        let mut relationships = output.relationships.clone();
-        relationships.sort_by_key(|r| serde_json::to_string(r).unwrap_or_default());
+        let mut relationships: Vec<RelationshipDoc> = output.relationships.iter().map(RelationshipDoc::of).collect();
+        relationships.sort_by(|a, b| (&a.from, &a.to, &a.kind).cmp(&(&b.from, &b.to, &b.kind)));
         let mut facts: Vec<FactRow> = output
             .facts
             .iter()
             .filter_map(|f| f.json.clone().map(|value| FactRow { id: f.id.to_string(), value }))
+            // Spec 1960 (research R9): an import's own facts, by their keys.
+            .chain(output.plugin_facts.iter().map(|(key, value)| FactRow { id: key.to_string(), value: value.clone() }))
             .collect();
         facts.sort_by(|a, b| a.id.cmp(&b.id));
         Captured {

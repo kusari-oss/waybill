@@ -390,6 +390,19 @@ pub(super) fn spdx_relationship_edges(
     rel_type_2_3: &str,
     rel_type_3: &str,
 ) -> BTreeSet<String> {
+    spdx_relationship_edges_commented(doc, rel_type_2_3, rel_type_3, None)
+}
+
+/// [`spdx_relationship_edges`], keeping only relationships whose `comment`
+/// is `comment` when one is given (spec 1960: `OTHER` / `other` with
+/// comment `provides`).
+pub(super) fn spdx_relationship_edges_commented(
+    doc: &Value,
+    rel_type_2_3: &str,
+    rel_type_3: &str,
+    comment: Option<&str>,
+) -> BTreeSet<String> {
+    let comment_matches = |el: &Value| comment.is_none_or(|c| el.get("comment").and_then(|v| v.as_str()) == Some(c));
     if doc.get("@graph").is_some() {
         // SPDX 3
         let mut out = BTreeSet::new();
@@ -413,7 +426,7 @@ pub(super) fn spdx_relationship_edges(
             if el.get("type").and_then(|v| v.as_str()) != Some("Relationship") {
                 continue;
             }
-            if el.get("relationshipType").and_then(|v| v.as_str()) != Some(rel_type_3) {
+            if el.get("relationshipType").and_then(|v| v.as_str()) != Some(rel_type_3) || !comment_matches(el) {
                 continue;
             }
             let from_iri = el.get("from").and_then(|v| v.as_str());
@@ -483,7 +496,7 @@ pub(super) fn spdx_relationship_edges(
             return out;
         };
         for r in rels {
-            if r.get("relationshipType").and_then(|v| v.as_str()) != Some(rel_type_2_3) {
+            if r.get("relationshipType").and_then(|v| v.as_str()) != Some(rel_type_2_3) || !comment_matches(r) {
                 continue;
             }
             let Some(from) = r.get("spdxElementId").and_then(|v| v.as_str()) else {

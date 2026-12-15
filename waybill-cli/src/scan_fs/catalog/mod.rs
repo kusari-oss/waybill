@@ -95,6 +95,10 @@ pub struct CatalogContext<'a> {
     /// Spec 1699: of those, the claims of installed operating-system
     /// packages (a subset of `claims`). Empty when `claims` is.
     pub os_claims: &'a PathClaims,
+    /// Spec 1960 (clarification 5): of those, the claims of imported
+    /// documents and plugins (a subset of `claims`). A reader of claims
+    /// does not report a file in it. Empty when `claims` is.
+    pub imported_claims: &'a PathClaims,
     /// Spec 1699: `--include-test-binaries` (the binary tier's skip of
     /// binaries under test-input directories).
     pub include_test_binaries: bool,
@@ -155,6 +159,7 @@ impl<'a> CatalogContext<'a> {
             os_id: None,
             claims: PathClaims::none(),
             os_claims: PathClaims::none(),
+            imported_claims: PathClaims::none(),
             include_test_binaries: false,
             file_tier,
             resolved,
@@ -216,6 +221,19 @@ impl PathClaims {
         self.paths.is_empty() && no_inodes
     }
 
+    /// Whether `path` is claimed, as given, resolved, or (on Unix) by
+    /// inode. False at once for an empty set, so a scan without the claims
+    /// does no extra work (spec 1960).
+    pub(crate) fn holds(&self, path: &Path) -> bool {
+        !self.is_empty()
+            && crate::scan_fs::binary::is_path_claimed(
+                path,
+                &self.paths,
+                #[cfg(unix)]
+                &self.inodes,
+            )
+    }
+
     fn extend_from(&mut self, other: &PathClaims) {
         self.paths.extend(other.paths.iter().cloned());
         #[cfg(unix)]
@@ -240,13 +258,19 @@ pub(crate) enum ClaimKind {
     Os,
     /// Any other claim. It reaches the shared set only.
     Other,
+    /// Spec 1960: an imported document's or plugin's claims. They reach
+    /// the shared set and the imported set, whose files no reader of
+    /// claims reports (clarification 5).
+    Imported,
 }
 
-/// The two claim sets a scan ends with: what OS packages own, and every
-/// claim. The first is a subset of the second.
+/// The claim sets a scan ends with: what OS packages own, what imports
+/// claim (spec 1960), and every claim. The first two are subsets of the
+/// last.
 #[derive(Debug, Default)]
 pub(crate) struct ClaimUnions {
     pub(crate) os: PathClaims,
+    pub(crate) imported: PathClaims,
     pub(crate) all: PathClaims,
 }
 
@@ -262,6 +286,10 @@ pub(crate) struct CatalogOutput {
     os_claims: PathClaims,
     /// Spec 1690: document-scope facts.
     facts: Vec<facts::Fact>,
+    /// Spec 1960 (research R9): an import's own document facts, by their
+    /// emitted keys, for the dump. They reach the SBOM with the imported
+    /// document (C326), not through the dispatcher.
+    plugin_facts: Vec<(&'static str, serde_json::Value)>,
     /// Spec 1698: files this cataloger could not read while returning the
     /// rest of its output.
     known_gaps: Vec<(KnownGap, PathBuf)>,
@@ -305,8 +333,20 @@ impl CatalogOutput {
         self
     }
 
+    /// Relationships between components, by package URL (spec 1960).
+    pub(crate) fn with_relationships(mut self, relationships: Vec<Relationship>) -> Self {
+        self.relationships = relationships;
+        self
+    }
+
+    /// An import's own document facts, for the dump (spec 1960).
+    pub(crate) fn with_plugin_facts(mut self, facts: Vec<(&'static str, serde_json::Value)>) -> Self {
+        self.plugin_facts = facts;
+        self
+    }
+
     /// Paths this cataloger's findings own. The cataloger declares
-    /// [`ClaimKind::Other`].
+    /// [`ClaimKind::Other`] or [`ClaimKind::Imported`].
     pub(crate) fn with_claims(mut self, claims: PathClaims) -> Self {
         self.claims = claims;
         self
@@ -331,7 +371,7 @@ impl CatalogOutput {
     /// The kind of claims this output carries that `declared` does not
     /// allow, if any.
     fn undeclared_claims(&self, declared: ClaimKind) -> bool {
-        (!self.claims.is_empty() && declared != ClaimKind::Other)
+        (!self.claims.is_empty() && !matches!(declared, ClaimKind::Other | ClaimKind::Imported))
             || (!self.os_claims.is_empty() && declared != ClaimKind::Os)
     }
 }
@@ -496,6 +536,14 @@ pub(crate) trait Cataloger: Send + Sync {
         false
     }
 
+    /// Spec 1960 (clarification 3): runs where it is listed, but its
+    /// entries join after every other cataloger's. An import runs first, so
+    /// every reader of claims sees its claims, and its entries still come
+    /// last, so built-in findings win de-duplication ties.
+    fn entries_last(&self) -> bool {
+        false
+    }
+
     /// The shared-walker registration: patterns, callbacks, state. Called
     /// once per scan, before the walk.
     fn registration(&self, ctx: &CatalogContext<'_>) -> anyhow::Result<ReaderRegistration>;
@@ -545,6 +593,7 @@ mod s1700_tests {
             os_id,
             claims,
             os_claims,
+            imported_claims,
             include_test_binaries,
             file_tier,
             resolved: got,
@@ -559,7 +608,7 @@ mod s1700_tests {
         assert!(!include_dev && !include_declared_deps && !offline && !include_vendored && !include_test_binaries);
         assert_eq!(scan_mode, crate::scan_fs::ScanMode::Path);
         assert!(scan_target_name.is_none() && flags == selection::FlagState::DEFAULT && distro_version.is_none() && os_id.is_none());
-        assert!(inputs.items.is_empty() && claims.is_empty() && os_claims.is_empty());
+        assert!(inputs.items.is_empty() && claims.is_empty() && os_claims.is_empty() && imported_claims.is_empty());
         assert!(std::ptr::eq(gradle, &crate::scan_fs::package_db::gradle::OPTIONS_OFF));
         assert!(std::ptr::eq(rpm, &crate::scan_fs::package_db::rpm_file::CONFIG_DEFAULT));
         assert!(std::ptr::eq(go, &crate::scan_fs::package_db::golang::GO_OPTIONS_OFF));

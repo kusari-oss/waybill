@@ -760,7 +760,7 @@ fn resolved_phase(
     s.failures.extend(outputs.take_failures());
     let rest = outputs.finish();
     s.components.extend(rest.components);
-    s.relationships.extend(rest.relationships);
+    s.relationships.extend(rest.relationships.into_iter().map(|(_, r)| r));
     Ok(())
 }
 

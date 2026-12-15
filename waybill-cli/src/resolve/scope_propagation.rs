@@ -232,7 +232,9 @@ impl PropagationSummary {
 /// True when this edge may be traversed — i.e. when it was read from a
 /// manifest or lockfile rather than inferred by waybill (FR-002b).
 fn is_declared_edge(r: &Relationship) -> bool {
-    !INFERRED_EDGE_DATA_TYPES.contains(&r.provenance.data_type.as_str())
+    // Spec 1960 (clarification 2): a provided component does not take its
+    // provider's scope.
+    r.relationship_type.is_dependency() && !INFERRED_EDGE_DATA_TYPES.contains(&r.provenance.data_type.as_str())
 }
 
 /// Panics if an anchoring edge reached this pass. See
@@ -316,7 +318,7 @@ fn shipped_packages(components: &[ResolvedComponent], relationships: &[Relations
         .filter_map(|c| c.parent_purl.clone());
     relationships
         .iter()
-        .filter(|r| runtime_files.contains(r.from.as_str()))
+        .filter(|r| r.relationship_type.is_dependency() && runtime_files.contains(r.from.as_str()))
         .map(|r| r.to.clone())
         .chain(containers)
         .collect()
@@ -1976,5 +1978,19 @@ mod tests {
         let comps = vec![mk_component(S1642_ANCHORED), scoped(S1642_DEV, LifecycleScope::Optional)];
         let got = anchor_seeds(&comps, &[S1642_ANCHORED.to_string(), S1642_DEV.to_string()], &[]);
         assert_eq!(got, seeds(&[S1642_ANCHORED]));
+    }
+
+    /// Spec 1960 (clarification 2): a runtime file that provides a package
+    /// does not make it shipped; one that depends on it does.
+    #[test]
+    fn s1960_shipped_files_do_not_follow_provides() {
+        let file = "pkg:generic/waybill-fixture-lib.so?file-sha256=00";
+        let pkg = "pkg:generic/waybill-fixture-api@1";
+        let components = [mk_component(file), mk_component(pkg)];
+        let mut edge = mk_rel(file, pkg);
+        edge.relationship_type = RelationshipType::Provides;
+        assert!(shipped_packages(&components, std::slice::from_ref(&edge)).is_empty());
+        edge.relationship_type = RelationshipType::DependsOn;
+        assert_eq!(shipped_packages(&components, &[edge]), [pkg.to_string()].into());
     }
 }

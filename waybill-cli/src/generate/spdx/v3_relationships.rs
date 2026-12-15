@@ -288,13 +288,14 @@ pub fn build_dependency_relationships(
         let Some(to_iri) = package_iri_by_purl.get(&rel.to) else {
             continue;
         };
-        let mut element = build_relationship(
-            from_iri,
-            "dependsOn",
-            to_iri,
-            doc_iri,
-            creation_info_id,
-        );
+        // Spec 1960 (research R2): SPDX 3 has no `provides`; `other` with a
+        // comment is its own form for a type it lacks. Grouping leaves it
+        // alone (it is not `dependsOn`).
+        let rel_type = if rel.relationship_type.is_dependency() { "dependsOn" } else { "other" };
+        let mut element = build_relationship(from_iri, rel_type, to_iri, doc_iri, creation_info_id);
+        if rel.relationship_type == RelationshipType::Provides {
+            element["comment"] = json!(super::relationships::PROVIDES_COMMENT);
+        }
         // Milestone 052/part-2: native LifecycleScopeType field.
         // Milestone 085: corrected to use the SPDX 3.0.1
         // `LifecycleScopedRelationship` element type (a subtype of
@@ -323,7 +324,7 @@ pub fn build_dependency_relationships(
             RelationshipType::DevDependsOn => Some("development"),
             RelationshipType::BuildDependsOn => Some("build"),
             RelationshipType::TestDependsOn => Some("test"),
-            RelationshipType::DependsOn | RelationshipType::OptionalDependsOn => None,
+            RelationshipType::DependsOn | RelationshipType::OptionalDependsOn | RelationshipType::Provides => None,
         } {
             element["type"] = json!("LifecycleScopedRelationship");
             element["scope"] = json!(scope);
@@ -508,6 +509,30 @@ mod tests {
             out[0]
         );
     }
+    /// Spec 1960 (research R2): `provides` is `other` with the comment
+    /// `provides`, and grouping leaves it alone.
+    #[test]
+    fn s1960_provides_is_other_with_its_comment() {
+        let rels = vec![
+            mk_rel("pkg:cargo/my-app@1", "pkg:cargo/foo@1", RelationshipType::Provides),
+            mk_rel("pkg:cargo/my-app@1", "pkg:cargo/foo@1", RelationshipType::DependsOn),
+        ];
+        let out = build_dependency_relationships(&rels, &mk_iri_map(), "spdx:Doc", "_:ci");
+        let other: Vec<&Value> = out.iter().filter(|r| r["relationshipType"] == "other").collect();
+        assert_eq!(other.len(), 1, "{out:?}");
+        assert_eq!(other[0]["comment"], "provides");
+        assert_eq!(other[0]["type"], "Relationship");
+        assert!(other[0].get("scope").is_none());
+        let grouped = super::group_dependency_relationships(
+            out.clone(),
+            &Default::default(),
+            None,
+            &mk_iri_map(),
+            "spdx:Doc",
+            "_:ci",
+        );
+        assert_eq!(grouped.iter().filter(|r| r["relationshipType"] == "other").count(), 1, "{grouped:?}");
+    }
 }
 
 // Milestone 1069 (#878) — dependency relationships grouped per component and
@@ -682,4 +707,5 @@ mod m1069_tests {
         assert_eq!(deps_from(&out, "spdx:App")[0]["completeness"], "incomplete");
         assert_eq!(deps_from(&out, "spdx:A")[0]["completeness"], "complete");
     }
+
 }

@@ -131,8 +131,13 @@ impl crate::scan_fs::catalog::Cataloger for MavenCataloger {
         ctx: &crate::scan_fs::catalog::CatalogContext<'_>,
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
+        // Spec 1960 (clarification 5): a file an import claims is not
+        // reported, so no `co-owned-by` is guessed for it.
+        let mut paths = extract_paths(registration);
+        paths.pom_files.retain(|p| !ctx.imported_claims.holds(p));
+        paths.jar_files.retain(|p| !ctx.imported_claims.holds(p));
         let (entries, scan_target_coord) = finalize(
-            extract_paths(registration),
+            paths,
             ctx.root,
             ctx.include_dev,
             ctx.include_declared_deps,
