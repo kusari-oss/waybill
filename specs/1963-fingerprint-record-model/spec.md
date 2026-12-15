@@ -45,6 +45,15 @@ From spec 1962 (#1995, merged `5dee7bbc`). Not reopened here:
 4. **Exchange format (#1832 question 3).** Keep waybill's own format. The 2026-12-04 survey found no public fingerprint-to-identity specification; an optional one-way YARA-X export is a later choice.
 5. **The engine stays code; records are data.** A record chooses from fixed sets (evidence kinds, discriminator kinds) and carries no code.
 
+## Clarifications
+
+### Session 2026-12-15
+
+- Q: How does a document state an identification that stays ambiguous (for example a symbol set OpenSSL, LibreSSL and BoringSSL all fit)? → A: One component; nothing is concluded. It keeps its file-level identity, and each remaining candidate is listed as a possible identity with its confidence: native in CycloneDX (`evidence.identity[]`, `concludedValue`), a `waybill:` row in SPDX. Once narrowed to one, the component takes that library's identity. No component per candidate, and no candidate presented as the identity.
+- Q: Where do the 29 current records go, and what happens to `--fingerprints-*`? → A: All 29 (7 built-in, 15 bundled, 7 external) move into the identity corpus as data in the implementation spec, joining their libraries' entries. `--fingerprints-corpus`, `--fingerprints-source`, `--fingerprints-source-no-default` and `--fingerprints-rev` become deprecated aliases of their `--corpus-*` equivalents, with a warning, for one release, then are removed.
+- Q: Build on milestone 110's version-2 record code, or replace it? → A: Replace it. The target is spec 1962's library entry. Each version-2 field carries over only through its FR-005 disposition. The version-2 loader, record type and multi-source fetch are retired in the implementation spec, and matcher logic worth keeping (for example exact-hash indicators) is ported.
+- Q: Does version inference from symbol ranges enter the model? → A: Only for a library whose versions the measurements show symbol ranges tell apart, and then as a range (for example `>=3.0, <3.2`) with its evidence. A library they cannot separate gets no version, as today.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Decide the record model on evidence (Priority: P1)
@@ -74,7 +83,7 @@ A person reading an SBOM sees a component a fingerprint identified. When the evi
 **Acceptance Scenarios**:
 
 1. **Given** an identification narrowed to one library, **When** it is written, **Then** the note's shape shows the library, the evidence used, and a confidence.
-2. **Given** an identification that stays ambiguous, **When** it is written, **Then** the note's shape lists the remaining candidates. It neither picks one silently nor drops the component, and says which of the options in Open questions was chosen.
+2. **Given** an identification that stays ambiguous, **When** it is written, **Then** the note's shape is one component that keeps its file-level identity and lists each remaining candidate as a possible identity with its confidence (clarification 1). It does not pick one, add a component per candidate, or drop the candidates.
 
 ---
 
@@ -92,7 +101,8 @@ A maintainer planning the implementation sees where each of today's records goes
 
 **Acceptance Scenarios**:
 
-1. **Given** the 29 current records, **When** the migration table is read, **Then** each has a destination and states whether its emitted identity would change.
+1. **Given** the 29 current records, **When** the migration table is read, **Then** each has a destination in the identity corpus (clarification 2) and states whether its emitted identity would change.
+3. **Given** each `--fingerprints-*` flag, **When** the migration table is read, **Then** it names the `--corpus-*` flag it becomes an alias of for one release, or says why it has none.
 2. **Given** the `libcurl`/`curl` slug, **When** the note is read, **Then** one slug is chosen with its effect on existing documents.
 
 ---
@@ -130,13 +140,19 @@ Someone revisiting the design after a dataset or a format changes re-runs a meas
   - name the inputs by version and digest.
 - **FR-003**: Every number in the note MUST trace to a committed observation under `measurements/`. Derived arithmetic and predictions MUST be labelled as such and kept out of tables presented as data.
 - **FR-004**: The note MUST say how a symbol set satisfied by several libraries is expressed under one entry file per library (Decision 2). If the measurements show that cannot work, it MUST say so, with the evidence, and propose the smallest change.
-- **FR-005**: The note MUST give a disposition (keep, change, drop) and a reason for every field of milestone 110's version-2 model: the indicators, `version_range`, `purl_aliases`, `cpe_candidates`, `architectures`, `abi`, `collision.look_alikes`, provenance tiers and `suppress_when_self_identity_matches`.
+- **FR-005**: The note MUST give a disposition (keep, change, drop) and a reason for every field of milestone 110's version-2 model: the indicators, `version_range`, `purl_aliases`, `cpe_candidates`, `architectures`, `abi`, `collision.look_alikes`, provenance tiers and `suppress_when_self_identity_matches`. The model replaces the version-2 record (clarification 3), so a "keep" or "change" says where in the library entry the field goes. The note also lists which version-2 code is retired and which matcher logic is ported.
 - **FR-006**: The note MUST evaluate each discriminator on real trees and report two things: how often it is present, and how often it is decisive. The discriminators are version strings, file names and sonames, symbols present or absent, ELF symbol versions, section contents, and build IDs. It MUST also state whether waybill reads ELF symbol versions today.
-- **FR-007**: The note MUST state whether symbols added or removed across releases tell versions apart, measured on at least two libraries across several releases. Version inference enters the model only if measured as decisive.
+- **FR-007**: The note MUST state whether symbols added or removed across releases tell versions apart, measured on at least two libraries across several releases.
+  - **Where the measurements show they do** (clarification 4), version inference enters the model for that library, as a range (for example `>=3.0, <3.2`) carried with its evidence.
+  - **Where they don't,** the library gets no version from symbols, as today. The note lists which measured libraries fall on each side.
 - **FR-008**: The note MUST give the output shape for a narrowed and for an ambiguous identification in CycloneDX 1.6 and 1.7, SPDX 2.3 and SPDX 3.0.1. Each shape uses native fields first, with the Principle V audit for any `waybill:` row.
+  - **Narrowed:** the component takes the library's identity, with the evidence used and a confidence.
+  - **Ambiguous (clarification 1):** one component, keeping its file-level identity, with each remaining candidate listed as a possible identity and its confidence: `evidence.identity[]` with `concludedValue` in CycloneDX, a `waybill:` row in SPDX if the audit finds no native field.
 - **FR-009**: The note MUST include a migration table covering every current record, the `--fingerprints-*` flags, the `libcurl`/`curl` slug, and milestone 110's version-2 code. For each item it states the destination and whether emitted identities would change.
+  - **Records (clarification 2):** all 29 move into the identity corpus as data, each joining its library's entry; none stays in waybill's code.
+  - **Flags (clarification 2):** each `--fingerprints-*` flag maps to its `--corpus-*` equivalent, as a deprecated alias with a warning for one release, then removed. Where a flag has no equivalent, the note says so: `--fingerprints-corpus` only opted in to data the embedded snapshot will carry, and `--fingerprints-source-no-default` drops the default source, which `--corpus-source` does not offer.
 - **FR-010**: Measurements of TheRock MUST run only through the fixture repository's workflows; nothing from TheRock is fetched or scanned locally.
-- **FR-011**: How a consumer treats several candidates on one component, against one component per candidate, MAY be measured, but results naming other tools MUST stay out of public artifacts. The note records only the decision and a neutral reason.
+- **FR-011**: How consumers read the chosen ambiguous shape (clarification 1) MAY be measured, but results naming other tools MUST stay out of public artifacts. The note records only what the shape needs, with a neutral reason.
 - **FR-012**: The investigation MUST NOT change any document waybill emits. A probe that needs code in waybill keeps it behind a test-only or debug-only path, as spec 1643's census did.
 - **FR-013**: No new Cargo dependency.
 - **FR-014**: On completion, an implementation issue MUST be filed whose scope is taken from the note, so implementation is a separate spec (#1832's "done when").
@@ -160,13 +176,6 @@ Someone revisiting the design after a dataset or a format changes re-runs a meas
 - **SC-005**: Re-running any committed probe on its recorded inputs reproduces its recorded numbers.
 - **SC-006**: Documents emitted before and after the investigation's changes are identical; if no waybill source changes, the check is trivial.
 - **SC-007**: An implementation issue exists, linked from #1832, whose scope the note determines.
-
-## Open questions (for `/speckit-clarify`)
-
-- **Ambiguity in a document:** one component listing its candidates, one component per candidate, or no identification until narrowed?
-- **Migration:** do the 7 built-in and 15 bundled records move into the corpus repository in the implementation spec? Does `--fingerprints-*` become a deprecated alias for `--corpus-*`?
-- **Version inference from symbol ranges:** in the model now, or deferred until measured as decisive? FR-007 already requires the measurement.
-- **Milestone 110's version-2 code:** build on it, or replace it?
 
 ## Out of scope
 

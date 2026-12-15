@@ -32,5 +32,5 @@
 ## Notes
 
 - **Field names in an investigation spec:** this is an investigation into a data format, so the spec names the existing record sets and milestone 110's fields; the investigation's subject is those fields. It prescribes no implementation, and the design is the deliverable. Same convention as spec 1962.
-- **Open questions:** the questions the user listed are carried as "Open questions (for `/speckit-clarify`)" rather than as markers, since each has an informed default the clarify session can confirm. #1832's questions 3–5 are recorded as decided by spec 1962.
+- **Open questions:** the questions the user listed were resolved by `/speckit-clarify` (four clarifications, 2026-12-15). #1832's questions 3–5 are recorded as decided by spec 1962.
 - **Decision 2:** spec 1962's clarification 5 already decided that symbol records join the library entry file. FR-004 asks the note to show how a symbol set shared across libraries works under that, or to evidence why it cannot.
