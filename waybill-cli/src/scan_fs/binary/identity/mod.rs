@@ -328,6 +328,7 @@ impl IdentityCatalog {
     }
 
     /// Every entry, sorted by slug.
+    #[cfg(test)]
     pub fn entries(&self) -> &[LibraryEntry] {
         &self.entries
     }
@@ -355,6 +356,7 @@ impl IdentityCatalog {
     /// [`build`](Self::build), kept for the process, then every sample of
     /// every entry checked through the engine (FR-003, FR-015): it must
     /// identify its entry at its version, and no other entry.
+    #[cfg(test)]
     pub fn load(layers: Vec<Layer>) -> Result<&'static IdentityCatalog, CatalogError> {
         IdentityCatalog::load_with(record::CorpusInfo::default(), layers)
     }
@@ -389,6 +391,7 @@ impl IdentityCatalog {
     }
 
     /// Every anchor symbol any entry names.
+    #[cfg(test)]
     pub fn anchor_symbols(&self) -> &[String] {
         &self.anchor_symbols
     }
@@ -404,6 +407,7 @@ impl IdentityCatalog {
     }
 
     /// The local source an entry came from (`local:<digest>`), if any.
+    #[cfg(test)]
     pub fn origin(&self, slug: &str) -> Option<&str> {
         self.get(slug)?.origin.as_deref()
     }
@@ -429,10 +433,10 @@ pub fn short(commit: &str) -> &str {
 
 /// A cached commit as the corpus layer, with its date.
 fn cached_layer(root: &std::path::Path, commit: &str) -> Result<(Layer, Option<String>), String> {
-    let (files, date) = cache::read(root, commit)?;
+    let cached = cache::read(root, commit)?;
     let shown = format!("the identity corpus at {}", short(commit));
-    let layer = decode::layer_from_files(&files, "corpus", &shown).map_err(|e| format!("{shown}: {e}"))?;
-    Ok((layer, date))
+    let layer = decode::layer_from_files(&cached.files, "corpus", &shown).map_err(|e| format!("{shown}: {e}"))?;
+    Ok((layer, cached.date))
 }
 
 /// Fetches the commit `rev` names (`None`: the newest) into the cache,
@@ -552,7 +556,7 @@ pub fn status(now: chrono::DateTime<chrono::Utc>) -> Status {
     let cached = cache::current(&root)
         .ok()
         .flatten()
-        .and_then(|c| cache::read(&root, &c.commit).ok().map(|(_, date)| (c.commit, date)));
+        .and_then(|c| cache::read(&root, &c.commit).ok().map(|cached| (c.commit, cached.date)));
     let info = match cached {
         Some((commit, date)) => record::CorpusInfo { commit, date, origin: record::Origin::Cache },
         None => decode::snapshot_info().unwrap_or_default(),

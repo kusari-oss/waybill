@@ -117,8 +117,15 @@ pub fn find(root: &Path, rev: &str) -> Option<String> {
     (matches.len() == 1).then(|| matches.remove(0))
 }
 
-/// A cached commit's entries, by file name, and its date.
-pub fn read(root: &Path, commit: &str) -> Result<(BTreeMap<String, Vec<u8>>, Option<String>), String> {
+/// A cached commit: its entries' files, by name, and its date.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Cached {
+    pub files: BTreeMap<String, Vec<u8>>,
+    pub date: Option<String>,
+}
+
+/// A cached commit's entries and date.
+pub fn read(root: &Path, commit: &str) -> Result<Cached, String> {
     let dir = root.join(commit);
     let meta_path = dir.join("meta.json");
     let meta: Meta = serde_json::from_slice(&std::fs::read(&meta_path).map_err(|e| io(&meta_path, e))?)
@@ -127,7 +134,7 @@ pub fn read(root: &Path, commit: &str) -> Result<(BTreeMap<String, Vec<u8>>, Opt
         return Err(io(&meta_path, format!("names commit {}", meta.commit)));
     }
     let files = super::decode::json_files(&dir.join("libraries")).map_err(|e| e.to_string())?;
-    Ok((files, meta.date))
+    Ok(Cached { files, date: meta.date })
 }
 
 /// `current.json`, if `waybill corpus update` has written one.
@@ -158,7 +165,7 @@ mod tests {
         let files: BTreeMap<String, Vec<u8>> = [("index.json".to_string(), b"{}".to_vec())].into_iter().collect();
         store(root, &sha, Some("2026-12-01T00:00:00Z"), &files).unwrap();
         store(root, &sha, None, &BTreeMap::new()).unwrap();
-        assert_eq!(read(root, &sha).unwrap(), (files, Some("2026-12-01T00:00:00Z".into())), "a stored commit is not rewritten");
+        assert_eq!(read(root, &sha).unwrap(), Cached { files, date: Some("2026-12-01T00:00:00Z".into()) }, "a stored commit is not rewritten");
         assert_eq!(find(root, "ab00"), Some(sha.clone()));
         assert_eq!(find(root, &sha), Some(sha.clone()));
         assert_eq!(find(root, "cd00"), None);

@@ -15,20 +15,16 @@
       "required": [
         "banner"
       ],
-      "not": {
-        "required": [
-          "anchor"
-        ]
+      "properties": {
+        "banner": true
       }
     },
     {
       "required": [
         "anchor"
       ],
-      "not": {
-        "required": [
-          "banner"
-        ]
+      "properties": {
+        "anchor": true
       }
     }
   ],
@@ -103,38 +99,6 @@
         "kind",
         "candidate"
       ],
-      "oneOf": [
-        {
-          "properties": {
-            "kind": {
-              "const": "text"
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "not": {
-            "required": [
-              "symbols"
-            ]
-          }
-        },
-        {
-          "properties": {
-            "kind": {
-              "const": "symbols"
-            }
-          },
-          "required": [
-            "symbols"
-          ],
-          "not": {
-            "required": [
-              "text"
-            ]
-          }
-        }
-      ],
       "properties": {
         "kind": {
           "enum": [
@@ -167,6 +131,47 @@
         "census_without_anchor": {
           "type": "boolean",
           "description": "The census reports this candidate form when the anchor is missing."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": true
+          }
+        },
+        {
+          "required": [
+            "symbols"
+          ],
+          "properties": {
+            "symbols": true
+          }
+        }
+      ],
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "text"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": true
+        }
+      },
+      "else": {
+        "required": [
+          "symbols"
+        ],
+        "properties": {
+          "symbols": true
         }
       }
     },
