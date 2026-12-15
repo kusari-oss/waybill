@@ -1,0 +1,107 @@
+# Spec 1961 (#1810, research R9): Go packages and the cryptographic assets they provide.
+#
+# Written from each package's own documentation (pkg.go.dev, Go 1.27 standard
+# library and golang.org/x/crypto). One row per (package, asset). Columns:
+#   package     Go import path; a trailing "/..." covers the package and every subpackage (asset_type "none" only)
+#   asset_type  algorithm | protocol | none (a package with no algorithm meaning)
+#   name        canonical name
+#   family      CycloneDX 1.7 algorithmFamily, only where its vocabulary has one, else "-"
+#   kind        algorithm: CycloneDX primitive; protocol: protocolProperties.type
+#   oid         where one names exactly this algorithm, else "-"
+#   quantum     nistQuantumSecurityLevel, only where a source fixes it whatever the parameters, else "-"
+#   source      citation for the oid and quantum level on this row
+#
+# Sources: CSOR = NIST Computer Security Objects Register (hash and SHAKE OIDs);
+# RFC3279, RFC8017, RFC8018, RFC8410 (OIDs); IR8547 = NIST IR 8547, Transition
+# to Post-Quantum Cryptography Standards: RSA, DSA, ECDSA, EdDSA, DH and ECDH are
+# broken by a cryptographically relevant quantum computer (level 0).
+#
+# package	asset_type	name	family	kind	oid	quantum	source
+crypto	none	-	-	-	-	-	-
+crypto/aes	algorithm	AES	AES	block-cipher	-	-	-
+crypto/cipher	none	-	-	-	-	-	-
+crypto/des	algorithm	DES	DES	block-cipher	-	-	-
+crypto/des	algorithm	3DES	3DES	block-cipher	-	-	-
+crypto/dsa	algorithm	DSA	DSA	signature	-	0	IR8547
+crypto/ecdh	algorithm	ECDH	ECDH	key-agree	-	0	IR8547
+crypto/ecdsa	algorithm	ECDSA	ECDSA	signature	-	0	IR8547
+crypto/ed25519	algorithm	Ed25519	EdDSA	signature	1.3.101.112	0	RFC8410; IR8547
+crypto/elliptic	none	-	-	-	-	-	-
+crypto/fips140	none	-	-	-	-	-	-
+crypto/hkdf	algorithm	HKDF	HKDF	kdf	-	-	-
+crypto/hmac	algorithm	HMAC	HMAC	mac	-	-	-
+crypto/hpke	algorithm	HPKE	-	pke	-	-	-
+crypto/md5	algorithm	MD5	MD5	hash	1.2.840.113549.2.5	-	RFC3279
+crypto/mldsa	algorithm	ML-DSA	ML-DSA	signature	-	-	-
+crypto/mlkem	algorithm	ML-KEM	ML-KEM	kem	-	-	-
+crypto/mlkem/mlkemtest	none	-	-	-	-	-	-
+crypto/pbkdf2	algorithm	PBKDF2	PBKDF2	kdf	1.2.840.113549.1.5.12	-	RFC8018
+crypto/rand	none	-	-	-	-	-	-
+crypto/rc4	algorithm	RC4	RC4	stream-cipher	-	-	-
+crypto/rsa	algorithm	RSAES-OAEP	RSAES-OAEP	pke	1.2.840.113549.1.1.7	0	RFC8017; IR8547
+crypto/rsa	algorithm	RSAES-PKCS1	RSAES-PKCS1	pke	1.2.840.113549.1.1.1	0	RFC8017; IR8547
+crypto/rsa	algorithm	RSASSA-PKCS1	RSASSA-PKCS1	signature	-	0	IR8547
+crypto/rsa	algorithm	RSASSA-PSS	RSASSA-PSS	signature	1.2.840.113549.1.1.10	0	RFC8017; IR8547
+crypto/sha1	algorithm	SHA-1	SHA-1	hash	1.3.14.3.2.26	-	RFC3279
+crypto/sha256	algorithm	SHA-224	SHA-2	hash	2.16.840.1.101.3.4.2.4	-	CSOR
+crypto/sha256	algorithm	SHA-256	SHA-2	hash	2.16.840.1.101.3.4.2.1	-	CSOR
+crypto/sha3	algorithm	SHA3-224	SHA-3	hash	2.16.840.1.101.3.4.2.7	-	CSOR
+crypto/sha3	algorithm	SHA3-256	SHA-3	hash	2.16.840.1.101.3.4.2.8	-	CSOR
+crypto/sha3	algorithm	SHA3-384	SHA-3	hash	2.16.840.1.101.3.4.2.9	-	CSOR
+crypto/sha3	algorithm	SHA3-512	SHA-3	hash	2.16.840.1.101.3.4.2.10	-	CSOR
+crypto/sha3	algorithm	SHAKE128	SHA-3	xof	2.16.840.1.101.3.4.2.11	-	CSOR
+crypto/sha3	algorithm	SHAKE256	SHA-3	xof	2.16.840.1.101.3.4.2.12	-	CSOR
+crypto/sha512	algorithm	SHA-384	SHA-2	hash	2.16.840.1.101.3.4.2.2	-	CSOR
+crypto/sha512	algorithm	SHA-512	SHA-2	hash	2.16.840.1.101.3.4.2.3	-	CSOR
+crypto/sha512	algorithm	SHA-512/224	SHA-2	hash	2.16.840.1.101.3.4.2.5	-	CSOR
+crypto/sha512	algorithm	SHA-512/256	SHA-2	hash	2.16.840.1.101.3.4.2.6	-	CSOR
+crypto/subtle	none	-	-	-	-	-	-
+crypto/tls	protocol	TLS	-	tls	-	-	-
+crypto/tls/fipsonly	none	-	-	-	-	-	-
+crypto/x509	none	-	-	-	-	-	-
+crypto/x509/pkix	none	-	-	-	-	-	-
+golang.org/x/crypto/acme/...	none	-	-	-	-	-	-
+golang.org/x/crypto/argon2	algorithm	Argon2	-	kdf	-	-	-
+golang.org/x/crypto/bcrypt	algorithm	bcrypt	bcrypt	kdf	-	-	-
+golang.org/x/crypto/blake2b	algorithm	BLAKE2b	BLAKE2	hash	-	-	-
+golang.org/x/crypto/blake2s	algorithm	BLAKE2s	BLAKE2	hash	-	-	-
+golang.org/x/crypto/blowfish	algorithm	Blowfish	Blowfish	block-cipher	-	-	-
+golang.org/x/crypto/bn256	none	-	-	-	-	-	-
+golang.org/x/crypto/cast5	algorithm	CAST5	CAST5	block-cipher	-	-	-
+golang.org/x/crypto/chacha20	algorithm	ChaCha20	ChaCha20	stream-cipher	-	-	-
+golang.org/x/crypto/chacha20poly1305	algorithm	ChaCha20-Poly1305	ChaCha20	ae	-	-	-
+golang.org/x/crypto/cryptobyte/...	none	-	-	-	-	-	-
+golang.org/x/crypto/curve25519	algorithm	X25519	ECDH	key-agree	1.3.101.110	0	RFC8410; IR8547
+golang.org/x/crypto/ed25519	algorithm	Ed25519	EdDSA	signature	1.3.101.112	0	RFC8410; IR8547
+golang.org/x/crypto/hkdf	algorithm	HKDF	HKDF	kdf	-	-	-
+golang.org/x/crypto/md4	algorithm	MD4	MD4	hash	1.2.840.113549.2.4	-	RFC3279
+golang.org/x/crypto/nacl/auth	algorithm	HMAC	HMAC	mac	-	-	-
+golang.org/x/crypto/nacl/box	algorithm	X25519	ECDH	key-agree	1.3.101.110	0	RFC8410; IR8547
+golang.org/x/crypto/nacl/box	algorithm	XSalsa20-Poly1305	Salsa20	ae	-	-	-
+golang.org/x/crypto/nacl/secretbox	algorithm	XSalsa20-Poly1305	Salsa20	ae	-	-	-
+golang.org/x/crypto/nacl/sign	algorithm	Ed25519	EdDSA	signature	1.3.101.112	0	RFC8410; IR8547
+golang.org/x/crypto/ocsp	none	-	-	-	-	-	-
+golang.org/x/crypto/openpgp/...	none	-	-	-	-	-	-
+golang.org/x/crypto/otr	none	-	-	-	-	-	-
+golang.org/x/crypto/pbkdf2	algorithm	PBKDF2	PBKDF2	kdf	1.2.840.113549.1.5.12	-	RFC8018
+golang.org/x/crypto/pkcs12/...	none	-	-	-	-	-	-
+golang.org/x/crypto/poly1305	algorithm	Poly1305	Poly1305	mac	-	-	-
+golang.org/x/crypto/ripemd160	algorithm	RIPEMD-160	RIPEMD	hash	1.3.36.3.2.1	-	RFC3279
+golang.org/x/crypto/salsa20	algorithm	Salsa20	Salsa20	stream-cipher	-	-	-
+golang.org/x/crypto/salsa20/salsa	algorithm	Salsa20	Salsa20	stream-cipher	-	-	-
+golang.org/x/crypto/scrypt	algorithm	scrypt	-	kdf	-	-	-
+golang.org/x/crypto/sha3	algorithm	SHA3-224	SHA-3	hash	2.16.840.1.101.3.4.2.7	-	CSOR
+golang.org/x/crypto/sha3	algorithm	SHA3-256	SHA-3	hash	2.16.840.1.101.3.4.2.8	-	CSOR
+golang.org/x/crypto/sha3	algorithm	SHA3-384	SHA-3	hash	2.16.840.1.101.3.4.2.9	-	CSOR
+golang.org/x/crypto/sha3	algorithm	SHA3-512	SHA-3	hash	2.16.840.1.101.3.4.2.10	-	CSOR
+golang.org/x/crypto/sha3	algorithm	SHAKE128	SHA-3	xof	2.16.840.1.101.3.4.2.11	-	CSOR
+golang.org/x/crypto/sha3	algorithm	SHAKE256	SHA-3	xof	2.16.840.1.101.3.4.2.12	-	CSOR
+golang.org/x/crypto/ssh	protocol	SSH	-	ssh	-	-	-
+golang.org/x/crypto/ssh/agent	none	-	-	-	-	-	-
+golang.org/x/crypto/ssh/knownhosts	none	-	-	-	-	-	-
+golang.org/x/crypto/ssh/terminal	none	-	-	-	-	-	-
+golang.org/x/crypto/tea	algorithm	TEA	-	block-cipher	-	-	-
+golang.org/x/crypto/twofish	algorithm	Twofish	Twofish	block-cipher	-	-	-
+golang.org/x/crypto/x509roots/...	none	-	-	-	-	-	-
+golang.org/x/crypto/xtea	algorithm	XTEA	-	block-cipher	-	-	-
+golang.org/x/crypto/xts	none	-	-	-	-	-	-

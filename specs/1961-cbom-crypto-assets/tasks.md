@@ -21,7 +21,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Re-derive research's measured facts at the branch head, correcting `research.md` where one has moved:
+- [X] T001 Re-derive research's measured facts at the branch head, correcting `research.md` where one has moved:
   - **R3/R4:** `measurements/go-probe/probe.py` on the fixture repository's `go/binaries/*`.
   - **R5:** where `extract_go_imports` lives, and the shared walker's default `vendor/` skip.
   - **R6:** every place that builds `ScanArtifacts`, `ScanResult` or `DbScanResult`, and every emitter entry point.
@@ -30,13 +30,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T002 Write unit tests first in `waybill-common/src/crypto.rs`:
+- [X] T002 Write unit tests first in `waybill-common/src/crypto.rs`:
   - **Identity:** the identity form `crypto/<asset_type>/<name lowercased>[@<oid>]`.
   - **Merging by identity:** occurrences unioned by (path, symbol), providers unioned and sorted, strongest level kept.
   - **Order:** `imported < linked < used`.
   - **Serde:** `AssetType` and `EvidenceLevel` round-trip; unknown values refused.
-- [ ] T003 Implement `waybill-common/src/crypto.rs`: `CryptoAsset`, `AssetType` (`algorithm`, `protocol`; the other two reserved), `EvidenceLevel`, `Occurrence`, the identity builder and `merge`. T002 passes.
-- [ ] T004 Write the package table and its loader (research R9):
+- [X] T003 Implement `waybill-common/src/crypto.rs`: `CryptoAsset`, `AssetType` (`algorithm`, `protocol`; the other two reserved), `EvidenceLevel`, `Occurrence`, the identity builder and `merge`. T002 passes.
+- [X] T004 Write the package table and its loader (research R9):
   - **`waybill-cli/src/scan_fs/package_db/go_crypto/packages.tsv`:** every Go 1.27 public crypto package (the list in `measurements/go-binaries.md`) and the `golang.org/x/crypto` packages that implement an algorithm or protocol. Generic packages are `none`, by name. A `source` column cites NIST IR 8547, FIPS 203 or FIPS 204 on every row that states a quantum level.
   - **`go_crypto/table.rs`:** loads it with `include_str!`.
   - **Unit tests:**

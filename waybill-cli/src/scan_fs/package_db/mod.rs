@@ -56,6 +56,7 @@ pub mod exclude_path;
 pub mod file_hashes;
 pub mod gem;
 pub mod go_binary;
+pub mod go_crypto;
 pub mod golang;
 pub mod gradle;
 pub mod haskell;

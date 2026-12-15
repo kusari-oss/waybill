@@ -1,6 +1,6 @@
 # Research: CBOM, cryptographic assets starting with Go
 
-Read at `7aaf3423` (main `82995a0a` plus this spec). Measurements in `measurements/`; the official CycloneDX examples were fetched from `CycloneDX/bom-examples` (`CBOM/Algorithm`, `CBOM/Example-With-Dependencies`, `CBOM/Protocol`, all `specVersion` 1.7) on 2026-12-15.
+Read at `7aaf3423` (main `82995a0a` plus this spec). Re-checked by T001 at `9003126c`: no source had changed; the shared walker skips `vendor/`, `target/`, `dist/`, `build/` and `out/` by default (`project_roots::should_skip_default_descent`); `extract_go_imports` is at `golang/legacy.rs:2996`; `ScanArtifacts` is built once in production (`scan_cmd.rs`) and in five test helpers. Measurements in `measurements/`; the official CycloneDX examples were fetched from `CycloneDX/bom-examples` (`CBOM/Algorithm`, `CBOM/Example-With-Dependencies`, `CBOM/Protocol`, all `specVersion` 1.7) on 2026-12-15.
 
 ## R1. The shape consumers expect (measured: the official CBOM examples)
 
