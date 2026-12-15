@@ -71,12 +71,14 @@ Neither defines a cryptographic type or field.
   - from source, the stdlib component of the nearest enclosing `go.mod` (the Go reader's).
 - **`golang.org/x/crypto/...`:** the `pkg:golang/golang.org/x/crypto@<version>` component, matched the same way.
 - **None found:** the asset is still emitted, with no `provides` edge, and counted in the coverage record (`providers_unresolved`).
+- **Where it runs** (analysis U3): a declared component pass after de-duplication. Crypto assets are a resource of `ComponentPassState`, so the pass sees components and assets together. An archive member's scan resolves its own providers before the merge rebases its paths.
 
 ## R8. Evidence levels (clarification 3)
 
 **Decision:** per occurrence, `imported` (source) or `linked` (binary); `used` only from imports and plugins.
 - **CycloneDX:** `evidence.occurrences[]`, with `location` (the relative path), `symbol` (the Go package path) and `additionalContext` (the level). The asset's strongest level is C330 `waybill:crypto-evidence`; CycloneDX has no ladder vocabulary.
 - **SPDX:** inside C329's object, and C330.
+- **Test-only** (analysis U1): an asset whose occurrences are all `test_only` carries CycloneDX's native `scope: "excluded"`. Each test-only occurrence's `additionalContext` reads `<level>, test`; SPDX keeps `test_only` per occurrence in C329.
 
 ## R9. The package-to-asset table
 
@@ -148,7 +150,7 @@ The dump writes the section.
 | C330 | `waybill:crypto-evidence` | component | three |
 | C331 | `waybill:crypto-coverage` | document | three |
 
-All carry extractors.
+All carry extractors, keyed by asset id (analysis U2): B6 as `<provider purl>-><asset id>`, C329 and C330 as `<asset id>=<value>`. The existing component-scope extractor (`cdx_property_values`) collects a set of values across components, which would let two assets with swapped levels agree. Both keys are listed in `annotation_keys.rs` (analysis I2).
 
 ## R16. Iteration
 

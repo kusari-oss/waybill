@@ -32,7 +32,7 @@ Only public crypto packages count (R4). Packages map to assets through a committ
 
 - **Language/Version:** Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189).
 - **Primary dependencies:** existing only.
-  - `object` (already used by the binary readers) or plain byte search for the function table;
+  - a header search over the bytes the Go-binary reader already holds, for the function table (research R3);
   - `serde`/`serde_json`, `tracing`, `clap` (the flag);
   - specs 1689–1960's catalog interfaces (cataloger, inputs, facts, document, import);
   - spec 1960's `provides`.

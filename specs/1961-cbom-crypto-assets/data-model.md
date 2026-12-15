@@ -14,6 +14,10 @@
 
 **Identity:** asset type + canonical name + known parameters (clarification 2). Two findings with the same id are one asset.
 
+**Merge:** occurrences unioned by (path, symbol); providers unioned; strongest level kept; name and `crypto_properties` from the first finding in entry order, so a built-in finding wins over an import's (spec 1960's entries-last order).
+
+**Test-only:** an asset is test-only when every occurrence is `test_only`.
+
 ## Occurrence
 
 | Field | Type | Notes |

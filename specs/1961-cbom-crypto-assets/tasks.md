@@ -74,20 +74,20 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
   - **Finalize:** each file's crypto imports go through the table and become assets. Each occurrence has its relative path, `symbol` = the package path, level `imported`, and `test_only` for `_test.go` files.
   - **Counted:** unmapped crypto packages, as an internal fact for the coverage record.
   - **Placement:** in the built-in lists, after `golang`.
-- [ ] T010 [US1] The provider pass (research R7), a declared component pass:
+- [ ] T010 [US1] The provider pass (research R7): a declared component pass after de-duplication, with crypto assets as a resource of `ComponentPassState` (so an archive member's scan resolves its own providers before the merge):
   - **Source finding:** the `pkg:golang/stdlib@…` component, or for x/crypto the `pkg:golang/golang.org/x/crypto@…` component, of the nearest enclosing `go.mod`.
   - **Binary finding:** the component whose source path is the binary.
   - **Unresolved:** counted.
 - [ ] T011 [US1] CycloneDX emission (contract `output.md`), in `waybill-cli/src/generate/cyclonedx/`:
-  - **Components:** `cryptographic-asset`, `bom-ref` = id, `name`, `cryptoProperties`, `evidence.occurrences` (`location`, `symbol`, `additionalContext` = level), property C330 `waybill:crypto-evidence`.
+  - **Components:** `cryptographic-asset`, `bom-ref` = id, `name`, `cryptoProperties`, `evidence.occurrences` (`location`, `symbol`, `additionalContext` = level, or `<level>, test`), property C330 `waybill:crypto-evidence`; `scope: "excluded"` when every occurrence is test-only.
   - **Dependencies:** `provides` on each provider's entry, merged with spec 1960's `provides`; an own entry for each asset.
   - **Composition:** `{"aggregate": "incomplete", "assemblies": [ids]}`.
   - **1.6 output:** drops `algorithmFamily` and `ellipticCurve`, and maps `key-wrap` to `other`.
   - **Never** writes `relatedCryptoMaterialProperties` or `value`.
 - [ ] T012 [US1] Catalog rows and keys:
   - **Rows:** B6 (crypto `provides` edge, relationship scope), C329 `waybill:crypto-asset` and C330 `waybill:crypto-evidence` (component scope) in `docs/reference/sbom-format-mapping.md`, marked KEEP-NO-NATIVE for SPDX.
-  - **Keys:** C330 in `waybill-common/src/types/annotation_keys.rs`.
-  - **CycloneDX extractors.** The SPDX extractors come in T023.
+  - **Keys:** C329 and C330 in `waybill-common/src/types/annotation_keys.rs` (both are component-scope keys; spec 1955's source audit fails without them).
+  - **CycloneDX extractors, keyed by asset id:** B6 as `<provider purl>-><asset id>`, C329 and C330 as `<asset id>=<value>`. The existing component-scope extractor collects a set of values across components, which cannot tell assets apart. The SPDX extractors come in T023.
 - [ ] T013 [US1] Write `waybill-cli/tests/cbom_go.rs` (not platform-gated) and the source fixture `tests/fixtures/cbom_go/source/`:
   - **The fixture tree:**
     - `go.mod` for module `example.invalid/waybill-fixture-cbom`, requiring `golang.org/x/crypto`, with a `go.sum`;
@@ -98,7 +98,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
   - **Tests `s1961_us1_*`:**
     - the exact asset set (SC-001), with `crypto/des` absent;
     - SHA-256 is one asset with two occurrences;
-    - MD5 is test-only;
+    - MD5 is test-only: `scope: "excluded"`, occurrence context `imported, test`; SHA-256, imported from production and test files alike, is not;
     - `provides` comes from the stdlib and x/crypto components;
     - every asset's level is `imported`;
     - the output validates against CycloneDX 1.6 and 1.7 (SC-005);
@@ -127,6 +127,8 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
   - **Built in the test when Go is present** (`measurements/go-probe` sources copied to `tests/fixtures/cbom_go/programs/`): `none` gives no assets; `sha` gives SHA-256 (plus SHA-224 if the table maps both) and nothing from `crypto/internal`.
   - **Providers and archives:** the provider is the binary's stdlib component; a binary inside a tar archive has occurrence path `<archive>!/<member>`.
   - **Unread binaries:** an ELF with Go build information and no function table is counted unread.
+  - **A non-Go binary** (`common::installed_lib::elf_shared_lib`) under `--cbom`: no assets, and not counted unread.
+  - **An image:** the fixture Go binary inside a synthetic image (`common::synthetic_image`) gives the same assets, occurrence paths relative to the image's root.
 
   Subset green. Commit.
 
@@ -170,11 +172,13 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 - [ ] T021 [US5] SPDX 2.3 (`waybill-cli/src/generate/spdx/`):
   - **Package per asset:** `downloadLocation: NOASSERTION`, `filesAnalyzed: false`, `primaryPackagePurpose: OTHER`, no package URL.
-  - **Annotations:** C329 (`{id, cryptoProperties, occurrences}`) and C330.
+  - **Annotations:** C329 (`{id, cryptoProperties, occurrences}`, each occurrence with `test_only`) and C330.
   - **Edges:** `OTHER` + comment `provides` from each provider.
   - **Document annotation:** C331.
 - [ ] T022 [US5] SPDX 3: `software_Package` with `software_primaryPurpose: other`; the same annotations; `other` + comment `provides`; C331 on the document. `spdx3-validate` passes on the fixture's output.
-- [ ] T023 [US5] SPDX extractors for B6, C329, C330 and C331, keyed by asset id. In `cbom_go.rs`, `s1961_us5_*`: `row_all_formats` agrees on B6, C329, C330 and C331 for the source and binary fixtures.
+- [ ] T023 [US5] SPDX extractors for B6, C329, C330 and C331, keyed by asset id. In `cbom_go.rs`, `s1961_us5_*`:
+  - `row_all_formats` agrees on B6, C329, C330 and C331 for the source and binary fixtures;
+  - control: two assets with their levels swapped in one format's document fail the comparison (U2: agreement is per asset).
 - [ ] T024 [US5] `--split` and archives:
   - **`generate/split.rs`:** an asset goes into each split document that holds one of its providers.
   - **`scan_fs/archive/merge.rs`:** a member's assets are merged by identity, with occurrence paths rebased.
@@ -201,6 +205,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
   - **Unit tests** for every check.
 - [ ] T026 [US6] In `cbom_go.rs`, `s1961_us6_*`:
   - **An imported asset** at level `used`, with a provider entry, appears in all three formats and merges with the same asset found by `go_crypto` (strongest `used`).
+  - **Merge precedence:** the imported copy states a different `name`; the built-in finding's name and properties win, and occurrences and providers are unioned.
   - **Refused:** a `related-crypto-material` asset, and one with a `value`.
 
   Subset green. Commit.

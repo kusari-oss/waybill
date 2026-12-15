@@ -62,7 +62,7 @@ A security engineer scans a Go project and gets cryptographic-asset components f
 **Acceptance scenarios:**
 1. **Given** a Go module whose production code imports `crypto/sha256`, **when** it is scanned, **then** the CycloneDX document holds a `cryptographic-asset` component with `assetType: algorithm` naming SHA-256, a `provides` edge from what provides it, and the evidence level that was established.
 2. **Given** a module importing `crypto/tls`, **when** it is scanned, **then** a protocol asset for TLS is reported.
-3. **Given** a crypto package imported only from `_test.go` files, **when** it is scanned, **then** the asset says it is test-only, by the scope rules waybill already applies to Go test imports.
+3. **Given** a crypto package imported only from `_test.go` files, **when** it is scanned, **then** the asset is marked test-only (CycloneDX's native `scope: excluded`; each occurrence names its level and `test`), by the scope rules waybill already applies to Go test imports. An asset with any non-test occurrence is not marked.
 4. **Given** the same algorithm imported from several packages of the project, **when** it is scanned, **then** it is one asset, with an occurrence for each place it was seen and a `provides` edge from each package that provides it (clarification 2).
 5. **Given** a module with no cryptographic imports, **when** it is scanned, **then** the documents are byte-identical to today's.
 
@@ -144,13 +144,12 @@ A plugin for another language, or a dedicated crypto tool, writes a cataloger do
 
 - **Vendored `golang.org/x/crypto`** (a `vendor/` copy): the same assets as a module dependency, with no double count.
 - **Build tags and generated code:** imports behind a build tag still count as imported. Whether the tag is set is not decided at scan time; the evidence level says "imported".
-- **`crypto/rand` and other non-algorithm packages:** mapped as the plan's table decides (for example, `crypto/rand` as a random bit generator). A package with no algorithm meaning gives no asset.
+- **`crypto/rand` and other non-algorithm packages:** a package with no algorithm meaning gives no asset, by the plan's table. For example `crypto/rand`, which reads the operating system's random source, and `crypto/cipher`, a toolkit of modes.
 - **Deprecated or weak algorithms** (MD5, SHA-1, DES, RC4): reported like any other. No verdict is attached: waybill states facts, scanners judge (no vulnerability work in waybill).
-- **Go's FIPS module and BoringCrypto builds:** detected as what they are where the binary says so, otherwise not guessed.
 - **A binary built with cgo that links OpenSSL:** out of scope for the Go detector; the existing binary readers already report the library.
 - **Archives and images:** detection applies inside image layers as for any Go binary; inside archive members as other readers do.
 - **`--split`:** an asset goes with what provides it.
-- **The same asset from a plugin and from the built-in detector:** de-duplicated by its identity, with the built-in finding first, as for entries (spec 1960).
+- **The same asset from a plugin and from the built-in detector:** de-duplicated by its identity. The built-in finding's name and properties win, as built-in entries do (spec 1960); occurrences and providers are unioned, and the level is the strongest.
 
 ## Requirements *(mandatory)*
 
@@ -219,6 +218,7 @@ A plugin for another language, or a dedicated crypto tool, writes a cataloger do
 
 - Languages other than Go.
 - Certificate and key files as assets (the next spec, clarification 5).
+- Marking FIPS 140 or BoringCrypto builds. Measured: Go's FIPS module is linked by any crypto use, so only a binary's build settings (`GOFIPS140`, `GOEXPERIMENT=boringcrypto`) could say it; a later spec.
 - Policy: weakness, deprecation or migration verdicts (scanners judge; waybill states facts, including an algorithm's published security levels).
 - Evidence above "package linked" from waybill's own detectors: call sites and parameters (a later spec; until then only plugins and imports supply "algorithm used").
 - Inferring algorithm use from configuration files.
