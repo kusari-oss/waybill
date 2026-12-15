@@ -84,6 +84,8 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:cpe-provenance", Component),
     ("waybill:cross-ecosystem-inference", Component),
     ("waybill:cross-ecosystem-inference-ambiguous", Component),
+    ("waybill:crypto-asset", Component),
+    ("waybill:crypto-evidence", Component),
     ("waybill:declared-as", Component),
     ("waybill:declared-hashes", Component),
     ("waybill:declared-version", Component),

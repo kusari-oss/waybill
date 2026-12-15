@@ -25,6 +25,7 @@
 //! is the authoritative cross-format contract these serializers honor.
 
 pub mod annotations;
+pub(crate) mod crypto;
 pub mod document;
 mod document_name;
 pub mod ids;
@@ -393,6 +394,7 @@ mod tests {
         integ: &'a TraceIntegrity,
     ) -> ScanArtifacts<'a> {
         ScanArtifacts {
+            crypto_assets: &[],
             document_facts: &crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS,
             target_name: "demo",
             components: comps,

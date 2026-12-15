@@ -94,6 +94,9 @@ pub const PACKAGE_DB_CONFIDENCE: f64 = 0.85;
 /// walks that only find artefact files.
 pub struct ScanResult {
     pub components: Vec<ResolvedComponent>,
+    /// Spec 1961: cryptographic assets (with `--cbom`), beside the
+    /// components; no pass keyed on package URLs sees them.
+    pub crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
     /// Milestone 867 (#886) — how many declared dependency names resolved to
     /// no component in this scan. Always present, including zero: an absent
     /// count cannot be told apart from a scan that had nothing to resolve,
@@ -553,6 +556,8 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     let mut cataloger_failures: Vec<catalog::failures::CatalogFailure> = Vec::new();
     // Spec 1722: empty when the package readers did not run.
     let mut document_facts = catalog::facts::DocumentFacts::default();
+    // Spec 1961: empty without --cbom or when the package readers did not run.
+    let mut crypto_assets: Vec<waybill_common::crypto::CryptoAsset> = Vec::new();
     // Spec 1717: what became of each cataloger, for the component passes.
     // Empty when nothing was dispatched (`--no-package-db`). Kept to this
     // call: an opened archive member's scan runs its own passes on its own.
@@ -645,6 +650,8 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         );
         // Spec 1960: each with its cataloger, until they join the graph.
         let catalog_relationships = std::mem::take(&mut scan_result.catalog_relationships);
+        // Spec 1961: cryptographic assets, carried beside the components.
+        crypto_assets = std::mem::take(&mut scan_result.crypto_assets);
         git_submodule_dirs = std::mem::take(&mut scan_result.diagnostics.git_submodule_dirs);
         cmake_links = std::mem::take(&mut scan_result.diagnostics.cmake_links);
         cmake_compile_edges = std::mem::take(&mut scan_result.diagnostics.cmake_compile_edges);
@@ -1509,6 +1516,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     // declared passes (`component_passes`), in the order they were called.
     let mut state = component_passes::ComponentPassState {
         components,
+        crypto_assets,
         relationships,
         root: root.to_path_buf(),
         scan_mode,
@@ -1528,6 +1536,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     catalog::passes::run_passes(&order, &mut state, &mut cataloger_failures).map_err(package_db::PackageDbError::from)?;
     let component_passes::ComponentPassState {
         components,
+        crypto_assets,
         relationships,
         document_facts,
         root_anchors: declared_root_anchors,
@@ -1582,6 +1591,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         (read, status)
     };
     Ok(ScanResult {
+        crypto_assets,
         unresolved_declared_dep_count,
         declared_root_anchors,
         non_runtime_declared_anchors,

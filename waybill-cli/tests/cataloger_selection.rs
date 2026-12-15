@@ -307,7 +307,7 @@ fn s1703_the_listing_names_every_cataloger_once_with_its_measured_tags() {
         })
         .collect();
     assert_eq!(listed, measured_tags(), "the listing's tags are not the measured table");
-    assert_eq!(rows.len(), 45);
+    assert_eq!(rows.len(), 46);
 }
 
 #[test]
@@ -316,7 +316,7 @@ fn s1703_the_listing_says_what_runs_by_default_and_what_each_reads() {
     let row = |id: &str| rows.iter().find(|r| r["id"] == id).unwrap().clone();
     let not_default: Vec<&str> =
         rows.iter().filter(|r| r["default"] == false).map(|r| r["id"].as_str().unwrap()).collect();
-    assert_eq!(not_default, ["nix_closure"], "only the closure read needs a flag to run");
+    assert_eq!(not_default, ["go_crypto", "nix_closure"], "only the Go crypto cataloger (--cbom) and the closure read need a flag to run");
     assert_eq!(row("binary")["inputs"], serde_json::json!(["pip", "installed-lib", "therock", "claims"]));
     assert_eq!(row("go_binary")["inputs"], serde_json::json!(["pip", "claims"]));
     assert_eq!(row("maven")["inputs"], serde_json::json!(["claims"]));

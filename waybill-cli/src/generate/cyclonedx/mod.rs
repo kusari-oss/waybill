@@ -11,6 +11,7 @@
 mod licenses;
 pub mod builder;
 pub mod compositions;
+pub(crate) mod crypto;
 pub mod dependencies;
 pub mod evidence;
 pub mod metadata;
@@ -98,6 +99,8 @@ impl SbomSerializer for CycloneDxJsonSerializer {
             // `waybill:go-transitive-fallback-count` metadata property.
             .with_unresolved_declared_dep_count(scan.unresolved_declared_dep_count)
             .with_document_facts(scan.document_facts.clone())
+            // Spec 1961: cryptographic assets (with --cbom).
+            .with_crypto_assets(scan.crypto_assets.to_vec())
             .with_resolve_identity(scan.resolve_identity.clone())
             // Milestone 173 — propagate the doc-scope Go cache-warming
             // outcome from ScanArtifacts into the builder for the

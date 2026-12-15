@@ -286,6 +286,9 @@ pub(crate) struct CatalogOutput {
     os_claims: PathClaims,
     /// Spec 1690: document-scope facts.
     facts: Vec<facts::Fact>,
+    /// Spec 1961: cryptographic assets, beside the components (no package
+    /// URL; research R6).
+    crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
     /// Spec 1960 (research R9): an import's own document facts, by their
     /// emitted keys, for the dump. They reach the SBOM with the imported
     /// document (C326), not through the dispatcher.
@@ -336,6 +339,12 @@ impl CatalogOutput {
     /// Relationships between components, by package URL (spec 1960).
     pub(crate) fn with_relationships(mut self, relationships: Vec<Relationship>) -> Self {
         self.relationships = relationships;
+        self
+    }
+
+    /// Cryptographic assets (spec 1961).
+    pub(crate) fn with_crypto_assets(mut self, assets: Vec<waybill_common::crypto::CryptoAsset>) -> Self {
+        self.crypto_assets = assets;
         self
     }
 

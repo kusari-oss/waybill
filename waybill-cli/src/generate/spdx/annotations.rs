@@ -1084,6 +1084,10 @@ pub fn annotate_document(
     for row in crate::scan_fs::catalog::import::plugin_fact_rows(artifacts.document_facts) {
         push(&mut out, row.key, row.value);
     }
+    // Spec 1961: C331, the crypto inventory's coverage (with --cbom).
+    for row in artifacts.document_facts.rows(&crate::scan_fs::package_db::go_crypto::COVERAGE_DOC) {
+        push(&mut out, row.key, row.value);
+    }
 
     // Milestone 1050 (#1039, #1040): the declaration pass's record (C188),
     // the acceptance record (C187) and the grade of its CVE claims (C189).

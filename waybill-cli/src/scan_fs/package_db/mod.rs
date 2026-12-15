@@ -56,6 +56,7 @@ pub mod exclude_path;
 pub mod file_hashes;
 pub mod gem;
 pub mod go_binary;
+pub mod go_crypto;
 pub mod golang;
 pub mod gradle;
 pub mod haskell;
@@ -355,6 +356,9 @@ pub struct DbScanResult {
     /// for every built-in cataloger; `scan_path` consumes them in #1483
     /// slice 3.
     pub catalog_components: Vec<waybill_common::resolution::ResolvedComponent>,
+    /// Spec 1961: cryptographic assets, merged by identity (built-in
+    /// findings first).
+    pub crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
     /// Spec 1689: relationships a cataloger returned. Spec 1960: each with
     /// the cataloger that returned it; `scan_path` joins them to the graph.
     pub catalog_relationships: Vec<(&'static str, waybill_common::resolution::Relationship)>,
@@ -1634,7 +1638,7 @@ fn read_all_with(
         include_declared_deps: _,
         scan_target_name: _,
         exclude_set,
-        flags: _,
+        flags,
         gradle: _,
         offline: _,
         include_vendored: _,
@@ -2021,6 +2025,12 @@ fn read_all_with(
     if let Some(mode) = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE) {
         document_facts.insert(&helm::EXTRACTION_MODE_DOC, mode);
     }
+    // Spec 1961 (research R11): C331 whenever --cbom is given; with no
+    // detector listed when go_crypto did not run (deselected or lost).
+    if flags.cbom_requested {
+        let coverage = shared_pilot.catalog.resolve(&go_crypto::COVERAGE).unwrap_or_default();
+        document_facts.insert(&go_crypto::COVERAGE_DOC, coverage);
+    }
     // Spec 1696: maven is a cataloger that reads the claims of the
     // catalogers listed before it.
     let maven_entries = shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::MAVEN);
@@ -2224,6 +2234,11 @@ fn read_all_with(
         .unwrap_or_else(|e| panic!("the built-in entry passes are refused (a test guards this): {e}"));
     crate::scan_fs::catalog::passes::run_passes(&order, &mut pass_state, &mut cataloger_failures)?;
     let entry_passes::EntryPassState { entries: out, mut diagnostics, mut cmake_fetches, mut document_facts, .. } = pass_state;
+    // Spec 1961: C331 names every cataloger that supplied assets, imports
+    // included.
+    if let Some(coverage) = document_facts.get_mut(&go_crypto::COVERAGE_DOC) {
+        coverage.detectors.extend(catalog_rest.crypto_detectors.iter().map(|id| id.as_str().to_string()));
+    }
     if let Some(wire) = cmake_fetches.wire() {
         document_facts.insert(&cmake::fetches::FETCH_COVERAGE_DOC, wire);
     }
@@ -2241,6 +2256,7 @@ fn read_all_with(
         entries: out,
         catalog_components: catalog_rest.components,
         catalog_relationships: catalog_rest.relationships.into_iter().map(|(c, r)| (c.as_str(), r)).collect(),
+        crypto_assets: waybill_common::crypto::CryptoAsset::merge_all(catalog_rest.crypto_assets),
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
         document_facts,
         cataloger_failures,

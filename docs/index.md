@@ -69,6 +69,9 @@ the way it did, or contribute to the pipeline.
   per-format envelope-decode rules and the 7 inherent format-spec asymmetries.
 - [Ecosystems](ecosystems.md) — per-ecosystem coverage matrix for all nine
   supported ecosystems.
+- [Cryptographic inventory](cbom.md) — `sbom scan --cbom`: the algorithms and
+  protocols Go source imports and Go binaries link, as CycloneDX
+  cryptographic assets, with what each finding establishes.
 - [Architecture overview](architecture/overview.md) — architectural decisions at the
   cross-cutting level. Maven layered resolution, source-type markers,
   CycloneDX shape decisions, known limitations.

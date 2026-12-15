@@ -785,6 +785,7 @@ Exactly one of `--path` or `--image` is required.
 | `--no-binary-scan <MODE>` | enum (`go`, `all`) | (unset) | Skip binary-scanning reader(s). `all` drops the entire binary tier for max speed; `go` is a component filter (deprecated as perf lever post-[#781](https://github.com/kusari-oss/waybill/issues/781)). Also via `WAYBILL_NO_BINARY_SCAN=<MODE>`. See [`--no-binary-scan`](#--no-binary-scan-mode). |
 | `--fail-on-lost-reader` | bool | off | Exit with status 3 when a reader's results are missing from the documents the scan wrote. Also `WAYBILL_FAIL_ON_LOST_READER=1`. See [`--fail-on-lost-reader`](#--fail-on-lost-reader). |
 | `--catalogers <TERMS>` | string | (the default set) | Choose which catalogers run, by identifier or `key:value` tag. See [`--catalogers`](#--catalogers-terms). |
+| `--cbom` | bool | off | Add the cryptography the scanned software uses or ships: algorithms and protocols from Go source imports and Go binaries, as CycloneDX `cryptographic-asset` components (SPDX: packages with annotations). Also `WAYBILL_CBOM=1`. Not with `--no-package-db`. See [Cryptographic inventory](../cbom.md). |
 | `--dump-catalogers <DIR>` | path | (off) | **[unstable]** Write one document per cataloger into `DIR`: what each returned before any cross-reader pass, with its status. The SBOMs are unchanged. See [Cataloger documents](../reference/cataloger-documents.md). |
 | `--import-catalogers <FILE>` | path | (none) | **[unstable]** Add a cataloger document's entries, relationships, path claims and facts to the scan, as a cataloger of its own; repeatable. A plugin is arbitrary code: read [Trust](../reference/cataloger-documents.md#trust) first. See [Importing a document](../reference/cataloger-documents.md#importing-a-document---import-catalogers). |
 | `--plugin <PATH[@sha256:HEX]>` | string | (none) | **[unstable]** Run a cataloger plugin once per scan and import the document it writes to stdout; repeatable. A plugin is arbitrary code that waybill runs with your permissions: read [Trust](../reference/cataloger-documents.md#trust) first. See [Running a plugin](../reference/cataloger-documents.md#running-a-plugin---plugin). |
@@ -1164,7 +1165,8 @@ tier or the Nix closure read. `waybill catalogers list` names them all.
 **The default set** is every cataloger that no other flag turns off:
 `--no-binary-scan` (go_binary, and the binary tier under `all`),
 `--no-package-db` (every reader and the binary tier), `--file-inventory=off`
-(the file tier), and the absence of `--nix-closure` (the closure read).
+(the file tier), the absence of `--nix-closure` (the closure read), and the
+absence of `--cbom` (`go_crypto`, the Go crypto detector).
 
 **Terms** are comma-separated. Each is a cataloger's identifier (`npm`,
 `go_binary`) or a `key:value` tag (`ecosystem:pypi`, `tier:deployed`,

@@ -1,0 +1,88 @@
+subset: --lib --bins --test cbom_go --test imported_documents --test cataloger_documents --test cataloger_selection --test archives --test cdx_regression --test spdx_regression --test spdx3_regression --test mapping_doc_bidirectional --test sbom_format_mapping_coverage --test split_modes
+(c1) the id is not lowercased: killed; Summary [  18.521s] 7206 tests run: 7197 passed, 9 failed, 8 skipped
+      waybill-common crypto::tests::s1961_identity_form
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1961_a_crypto_asset_is_read
+      waybill::bin/waybill scan_fs::catalog::import::tests::s1961_each_crypto_check_refuses_naming_the_item
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_a_row_becomes_an_asset
+      waybill::cbom_go s1961_us5_the_three_formats_agree
+      waybill::cbom_go s1961_us6_an_import_needs_no_cbom
+      waybill::cbom_go s1961_us6_an_imported_asset_merges_with_a_found_one
+      waybill::cbom_go s1961_us6_key_material_is_refused
+      waybill::cbom_go s1961_us6_the_dump_writes_the_section
+(c2) a merge keeps the first level: killed; Summary [  19.247s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill-common crypto::tests::s1961_merge_by_identity
+(c3) a merge is test-only if either is: killed; Summary [  18.924s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill-common crypto::tests::s1961_merge_by_identity
+(c4) merge_all keeps the first copy only: killed; Summary [  18.756s] 7206 tests run: 7200 passed, 6 failed, 8 skipped
+      waybill-common crypto::tests::s1961_merge_by_identity
+      waybill::bin/waybill scan_fs::package_db::go_crypto::tests::s1961_source_findings
+      waybill::cbom_go s1961_us1_source_imports_become_assets
+      waybill::cbom_go s1961_us3_the_strongest_level_and_each_occurrences_own
+      waybill::cbom_go s1961_us5_an_archive_member_merges_by_identity
+      waybill::cbom_go s1961_us6_an_imported_asset_merges_with_a_found_one
+(c5) the strongest level is the weakest: killed; Summary [  18.597s] 7206 tests run: 7203 passed, 3 failed, 8 skipped
+      waybill-common crypto::tests::s1961_merge_by_identity
+      waybill::cbom_go s1961_us3_the_strongest_level_and_each_occurrences_own
+      waybill::cbom_go s1961_us6_an_imported_asset_merges_with_a_found_one
+(c6) test-only if any occurrence is: killed; Summary [  18.570s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::cbom_go s1961_us1_source_imports_become_assets
+(t1) internal packages count: killed; Summary [  18.658s] 7206 tests run: 7202 passed, 4 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_the_three_layouts_in_both_byte_orders
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_public_packages_and_their_provider
+      waybill::bin/waybill scan_fs::package_db::go_crypto::tests::s1961_source_findings
+      waybill::cbom_go s1961_us2_built_programs
+(t2) vendor/ is not normalised: killed; Summary [  18.404s] 7206 tests run: 7202 passed, 4 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_the_three_layouts_in_both_byte_orders
+      waybill::bin/waybill scan_fs::package_db::go_crypto::providers::tests::s1961_providers
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_lookup
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_public_packages_and_their_provider
+(t3) prefix rows are not read: killed; Summary [  18.387s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_lookup
+(t4) no quantum level: killed; Summary [  18.321s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_a_row_becomes_an_asset
+(t5) no oid: killed; Summary [  18.356s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_a_row_becomes_an_asset
+(t6) vendored x/crypto is not the stdlib's: killed; Summary [  18.049s] 7206 tests run: 7202 passed, 4 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::providers::tests::s1961_providers
+      waybill::bin/waybill scan_fs::package_db::go_crypto::table::tests::s1961_public_packages_and_their_provider
+      waybill::cbom_go s1961_us2_a_binary_inside_an_archive
+      waybill::cbom_go s1961_us2_fixture_binaries_stripped_or_not
+(i1) line comments are not skipped: killed; Summary [  18.056s] 7206 tests run: 7200 passed, 6 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::imports::tests::s1961_comments_and_build_constraints_are_skipped
+      waybill::cbom_go s1961_us1_source_imports_become_assets
+      waybill::cbom_go s1961_us5_agreement_is_per_asset
+      waybill::cbom_go s1961_us5_the_three_formats_agree
+      waybill::cbom_go s1961_us6_an_imported_asset_merges_with_a_found_one
+      waybill::cbom_go s1961_us6_the_dump_writes_the_section
+(i2) block comments are not skipped: killed; Summary [  18.222s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::imports::tests::s1961_comments_and_build_constraints_are_skipped
+(i3) a group stops after its first spec: killed; Summary [  18.221s] 7206 tests run: 7197 passed, 9 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::imports::tests::s1961_comments_and_build_constraints_are_skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::imports::tests::s1961_named_dot_blank_raw_and_cgo
+      waybill::bin/waybill scan_fs::package_db::go_crypto::imports::tests::s1961_single_and_grouped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::tests::s1961_source_findings
+      waybill::cbom_go s1961_us1_source_imports_become_assets
+      waybill::cbom_go s1961_us5_agreement_is_per_asset
+      waybill::cbom_go s1961_us5_the_three_formats_agree
+      waybill::cbom_go s1961_us6_an_imported_asset_merges_with_a_found_one
+      waybill::cbom_go s1961_us6_the_dump_writes_the_section
+(i4) survived the subset; running the whole workspace
+(i4) escapes are not read: SURVIVED; Summary [ 254.235s] 11409 tests run: 11409 passed (1 slow), 62 skipped
+(i5) survived the subset; running the whole workspace
+(i5) no package clause is needed: SURVIVED; Summary [ 306.075s] 11409 tests run: 11409 passed, 62 skipped
+(p1) the 1.16 layout read with textStart: killed; Summary [  19.902s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_the_three_layouts_in_both_byte_orders
+(p2) big-endian is not searched: killed; Summary [  20.985s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_the_three_layouts_in_both_byte_orders
+(p3) survived the subset; running the whole workspace
+(p3) offsets out of order accepted: SURVIVED; Summary [ 247.091s] 11409 tests run: 11409 passed, 62 skipped
+(p4) a table past the file accepted: killed; Summary [  18.895s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_inconsistent_headers_are_rejected
+(p5) generic instantiations kept: killed; Summary [  18.977s] 7206 tests run: 7204 passed, 2 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_package_of
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_the_three_layouts_in_both_byte_orders
+(p6) internal packages linked: killed; Summary [  19.782s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_the_three_layouts_in_both_byte_orders
+(p7) a Go 1.2 table read as none: killed; Summary [  21.300s] 7206 tests run: 7205 passed, 1 failed, 8 skipped
+      waybill::bin/waybill scan_fs::package_db::go_crypto::pclntab::tests::s1961_a_go_1_2_table_is_unread
+(p8) survived the subset; running the whole workspace

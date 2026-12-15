@@ -1106,6 +1106,8 @@ pub fn build_metadata(
     // Spec 1960: C327/C328, then each import's own facts (clarification 4).
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::catalog::import::IMPORTED_RELATIONSHIPS_DOC));
     crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, crate::scan_fs::catalog::import::plugin_fact_rows(document_facts));
+    // Spec 1961: C331, the crypto inventory's coverage (with --cbom).
+    crate::scan_fs::catalog::facts::Row::push_cdx(&mut properties, document_facts.rows(&crate::scan_fs::package_db::go_crypto::COVERAGE_DOC));
 
     // Milestone 1050 (#1039, #1040): what the declaration pass saw (C188),
     // whether the build accepted a package nixpkgs marks insecure (C187),

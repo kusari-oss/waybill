@@ -62,6 +62,9 @@ pub(crate) struct CatalogDocument {
     /// Spec 1960: relationships between package URLs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) relationships: Vec<RelationshipDoc>,
+    /// Spec 1961: cryptographic assets (contract `document.md`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) crypto_assets: Vec<CryptoAssetDoc>,
     #[serde(default, skip_serializing_if = "Claims::is_empty")]
     pub(crate) claims: Claims,
     /// Document facts, by id. Internal facts are not written.
@@ -152,6 +155,54 @@ pub(crate) struct RelationshipDoc {
     pub(crate) to: String,
     #[serde(rename = "type")]
     pub(crate) kind: String,
+}
+
+/// Spec 1961: one cryptographic asset. Its type and each occurrence's level
+/// are text, checked on import, so a refusal names the item.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CryptoAssetDoc {
+    pub(crate) id: String,
+    pub(crate) asset_type: String,
+    pub(crate) name: String,
+    pub(crate) crypto_properties: Value,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) providers: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) occurrences: Vec<OccurrenceDoc>,
+}
+
+/// Spec 1961: where an asset was seen, and what that established.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct OccurrenceDoc {
+    pub(crate) path: String,
+    pub(crate) symbol: String,
+    pub(crate) level: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) test_only: bool,
+}
+
+impl CryptoAssetDoc {
+    pub(crate) fn of(a: &waybill_common::crypto::CryptoAsset) -> CryptoAssetDoc {
+        CryptoAssetDoc {
+            id: a.id.clone(),
+            asset_type: a.asset_type.as_str().to_string(),
+            name: a.name.clone(),
+            crypto_properties: a.crypto_properties.clone(),
+            providers: a.providers.clone(),
+            occurrences: a
+                .occurrences
+                .iter()
+                .map(|o| OccurrenceDoc {
+                    path: o.path.clone(),
+                    symbol: o.symbol.clone(),
+                    level: o.level.as_str().to_string(),
+                    test_only: o.test_only,
+                })
+                .collect(),
+        }
+    }
 }
 
 impl RelationshipDoc {
@@ -490,6 +541,7 @@ pub(crate) struct Captured {
     entries: Vec<Entry>,
     components: Vec<Value>,
     relationships: Vec<RelationshipDoc>,
+    crypto_assets: Vec<CryptoAssetDoc>,
     claims: Claims,
     facts: Vec<FactRow>,
 }
@@ -525,6 +577,8 @@ impl Captured {
         components.sort_by_key(|c| c["purl"].as_str().unwrap_or_default().to_string());
         let mut relationships: Vec<RelationshipDoc> = output.relationships.iter().map(RelationshipDoc::of).collect();
         relationships.sort_by(|a, b| (&a.from, &a.to, &a.kind).cmp(&(&b.from, &b.to, &b.kind)));
+        let mut crypto_assets: Vec<CryptoAssetDoc> = output.crypto_assets.iter().map(CryptoAssetDoc::of).collect();
+        crypto_assets.sort_by(|a, b| a.id.cmp(&b.id));
         let mut facts: Vec<FactRow> = output
             .facts
             .iter()
@@ -537,6 +591,7 @@ impl Captured {
             entries,
             components,
             relationships,
+            crypto_assets,
             claims: Claims {
                 os: sorted_paths(output.os_claims.paths.iter().cloned(), roots),
                 other: sorted_paths(output.claims.paths.iter().cloned(), roots),
@@ -565,6 +620,7 @@ pub(crate) fn document(
         entries: Vec::new(),
         components: Vec::new(),
         relationships: Vec::new(),
+        crypto_assets: Vec::new(),
         claims: Claims::default(),
         facts: Vec::new(),
     });
@@ -577,6 +633,7 @@ pub(crate) fn document(
         entries: c.entries,
         components: c.components,
         relationships: c.relationships,
+        crypto_assets: c.crypto_assets,
         claims: c.claims,
         facts: c.facts,
     }
@@ -837,8 +894,16 @@ mod tests {
                 .collect()
         };
         let texts = |t: &[&str]| -> BTreeSet<String> { t.iter().map(|s| s.to_string()).collect() };
-        let cases: [(&str, BTreeSet<String>); 9] = [
+        let cases: [(&str, BTreeSet<String>); 11] = [
             ("/$defs/entry/properties/role/enum", texts(&["main-module"])),
+            (
+                "/$defs/crypto_asset/properties/asset_type/enum",
+                waybill_common::crypto::AssetType::ALL.iter().map(|t| t.as_str().to_string()).collect(),
+            ),
+            (
+                "/$defs/crypto_occurrence/properties/level/enum",
+                waybill_common::crypto::EvidenceLevel::ALL.iter().map(|l| l.as_str().to_string()).collect(),
+            ),
             ("/properties/status/enum", Status::ALL.iter().map(|s| s.as_str().to_string()).collect()),
             ("/$defs/entry/properties/sbom_tier/enum", texts(SbomTier::TEXTS)),
             ("/$defs/entry/properties/evidence_kind/enum", texts(EvidenceKind::TEXTS)),

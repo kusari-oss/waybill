@@ -166,7 +166,7 @@ pub fn build_supplement_service_annotations(
 
 /// Build a single SPDX 3 `Annotation` element wrapping the shared
 /// `MikebomAnnotationCommentV1` envelope.
-fn build_annotation(
+pub(crate) fn build_annotation(
     subject_iri: &str,
     doc_iri: &str,
     creation_info_id: &str,
@@ -1053,6 +1053,10 @@ fn push_document_fields(
         push(out, row.key, row.value);
     }
     for row in crate::scan_fs::catalog::import::plugin_fact_rows(scan.document_facts) {
+        push(out, row.key, row.value);
+    }
+    // Spec 1961: C331, the crypto inventory's coverage (with --cbom).
+    for row in scan.document_facts.rows(&crate::scan_fs::package_db::go_crypto::COVERAGE_DOC) {
         push(out, row.key, row.value);
     }
 

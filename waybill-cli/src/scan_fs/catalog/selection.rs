@@ -37,6 +37,8 @@ pub(crate) struct FlagState {
     pub(crate) file_tier_off: bool,
     /// `--nix-closure`.
     pub(crate) closure_requested: bool,
+    /// Spec 1961: `--cbom`.
+    pub(crate) cbom_requested: bool,
 }
 
 impl FlagState {
@@ -47,6 +49,7 @@ impl FlagState {
         package_db_off: false,
         file_tier_off: false,
         closure_requested: false,
+        cbom_requested: false,
     };
 
     /// The state of a scan given these flags. The one place a
@@ -65,7 +68,13 @@ impl FlagState {
             package_db_off,
             file_tier_off,
             closure_requested,
+            cbom_requested: false,
         }
+    }
+
+    /// Spec 1961: with `--cbom`, the crypto cataloger runs.
+    pub(crate) fn with_cbom(self, cbom_requested: bool) -> FlagState {
+        FlagState { cbom_requested, ..self }
     }
 
     /// The flag that keeps `cataloger` out of the default set, if any.
@@ -77,6 +86,10 @@ impl FlagState {
     pub(crate) fn keeps_out(&self, id: ReaderId) -> Option<&'static str> {
         if id == ReaderId::NIX_CLOSURE {
             return (!self.closure_requested).then_some("the absence of --nix-closure");
+        }
+        // Spec 1961 (FR-016): crypto detection runs only when asked.
+        if id == ReaderId::GO_CRYPTO && !self.cbom_requested {
+            return Some("the absence of --cbom");
         }
         if id == ReaderId::FILE_TIER {
             return self.file_tier_off.then_some("--file-inventory=off");
@@ -337,14 +350,18 @@ mod tests {
     }
 
     #[test]
-    fn the_default_set_is_every_cataloger_but_the_closure_read() {
+    fn the_default_set_is_every_cataloger_but_the_closure_read_and_go_crypto() {
         let s = Selection::default_for(&FlagState::DEFAULT);
-        assert_eq!(s.ran().len(), ALL_CATALOGERS.len() - 1);
+        assert_eq!(s.ran().len(), ALL_CATALOGERS.len() - 2);
         assert!(!s.runs(ReaderId::NIX_CLOSURE));
+        assert!(!s.runs(ReaderId::GO_CRYPTO), "spec 1961: only with --cbom");
         assert!(!s.differs());
         assert!(s.deselected().is_empty() && s.added().is_empty());
         let with_closure = FlagState { closure_requested: true, ..FlagState::DEFAULT };
-        assert_eq!(Selection::default_for(&with_closure).ran().len(), ALL_CATALOGERS.len());
+        assert_eq!(Selection::default_for(&with_closure).ran().len(), ALL_CATALOGERS.len() - 1);
+        let with_both = FlagState::DEFAULT.with_cbom(true);
+        let with_both = FlagState { closure_requested: true, ..with_both };
+        assert_eq!(Selection::default_for(&with_both).ran().len(), ALL_CATALOGERS.len());
     }
 
     #[test]
@@ -366,7 +383,7 @@ mod tests {
         let s = parse("npm,cargo").unwrap();
         assert_eq!(ids(s.ran()), ["cargo", "npm"]);
         assert!(s.differs());
-        assert_eq!(s.deselected().len(), ALL_CATALOGERS.len() - 1 - 2);
+        assert_eq!(s.deselected().len(), ALL_CATALOGERS.len() - 2 - 2);
         assert!(s.added().is_empty());
     }
 
@@ -400,12 +417,27 @@ mod tests {
         assert!(!s.differs(), "the closure read is not in the default set without --nix-closure");
     }
 
+    /// Spec 1961 (FR-016): `go_crypto` runs only with `--cbom`. Without it,
+    /// naming it is refused as kept out; with it, `-go_crypto` deselects it.
+    #[test]
+    fn s1961_go_crypto_needs_cbom() {
+        assert_eq!(
+            Selection::parse("+go_crypto", &FlagState::DEFAULT).unwrap_err(),
+            SelectionError::Contradicts { term: "+go_crypto".into(), flag: "the absence of --cbom" }
+        );
+        let cbom = FlagState::DEFAULT.with_cbom(true);
+        assert!(Selection::default_for(&cbom).runs(ReaderId::GO_CRYPTO));
+        let off = Selection::parse("-go_crypto", &cbom).unwrap();
+        assert!(!off.runs(ReaderId::GO_CRYPTO));
+        assert_eq!(off.deselected(), [ReaderId::GO_CRYPTO].into());
+    }
+
     #[test]
     fn removing_everything_is_allowed() {
         let all: Vec<String> = ALL_CATALOGERS.iter().map(|c| format!("-{}", c.id().as_str())).collect();
         let s = parse(&all.join(",")).unwrap();
         assert!(s.ran().is_empty());
-        assert_eq!(s.deselected().len(), ALL_CATALOGERS.len() - 1);
+        assert_eq!(s.deselected().len(), ALL_CATALOGERS.len() - 2);
     }
 
     #[test]

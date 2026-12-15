@@ -173,6 +173,7 @@ fn parent_only<T>(field: &str, child: Option<T>, not_merged: &mut usize) {
 pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_>) {
     let ScanResult {
         mut components,
+        crypto_assets,
         unresolved_declared_dep_count,
         relationships,
         inventory_evidence,
@@ -209,6 +210,18 @@ pub(crate) fn merge(parent: &mut ScanResult, child: ScanResult, mount: &Mount<'_
     }
     parent.components.extend(components);
     parent.relationships.extend(relationships);
+    // Spec 1961: a member's crypto assets, occurrence paths under the
+    // archive, merged by identity with the parent's.
+    if !crypto_assets.is_empty() {
+        let rebased = crypto_assets.into_iter().map(|mut a| {
+            for o in &mut a.occurrences {
+                o.path = mount.rel_str(&o.path);
+            }
+            a
+        });
+        let have = std::mem::take(&mut parent.crypto_assets);
+        parent.crypto_assets = waybill_common::crypto::CryptoAsset::merge_all(have.into_iter().chain(rebased));
+    }
     parent
         .binary_test_inputs_skipped
         .extend(binary_test_inputs_skipped.iter().map(|p| mount.path(p)));

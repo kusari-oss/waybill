@@ -1205,6 +1205,7 @@ cdx_anno!(c325_cdx, "waybill:imported-by", component);
 cdx_anno!(c326_cdx, "waybill:imported-documents", document);
 cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
 cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
+cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);
@@ -1365,6 +1366,10 @@ pub(super) fn d2_cdx(doc: &Value) -> BTreeSet<String> {
     // pom.xml occurrence is asymmetrically present on the SPDX side
     // only. Milestone 133 US2.3.
     for component in walk_cdx_components_and_main_module(doc) {
+        // Spec 1961: a cryptographic asset's occurrences are C329's.
+        if component.get("type").and_then(|t| t.as_str()) == Some("cryptographic-asset") {
+            continue;
+        }
         let Some(occurrences) = component
             .get("evidence")
             .and_then(|e| e.get("occurrences"))

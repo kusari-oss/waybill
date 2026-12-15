@@ -1213,10 +1213,24 @@ fn emit_groups(
 
     // Per-group emission.
     for group in groups.iter() {
+        // Spec 1961: an asset goes with what provides it, into each document
+        // holding one of its providers; one with no provider in the scan
+        // cannot be attributed, so it goes into every document (C331 counts
+        // its occurrences as `providers_unresolved`).
+        let group_crypto: Vec<waybill_common::crypto::CryptoAsset> = {
+            let purls: std::collections::HashSet<&str> = group.components.iter().map(|c| c.purl.as_str()).collect();
+            base_artifacts
+                .crypto_assets
+                .iter()
+                .filter(|a| a.providers.is_empty() || a.providers.iter().any(|p| purls.contains(p.as_str())))
+                .cloned()
+                .collect()
+        };
         let mut sub_artifacts = base_artifacts.narrow(
             &group.components,
             &group.relationships,
         );
+        sub_artifacts.crypto_assets = &group_crypto;
 
         // Issue #914 (m912) T019-T021 — say which resolve this document is.
         //
