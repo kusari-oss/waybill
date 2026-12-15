@@ -871,6 +871,11 @@ pub fn build_document(
         });
     }
 
+    // Spec 1961: a package per cryptographic asset, and its providers'
+    // `provides` edges (with --cbom).
+    let (mut packages, mut relationships) = (packages, relationships);
+    super::crypto::extend(&mut packages, &mut relationships, artifacts.crypto_assets, &annotator, &date);
+
     let mut document = SpdxDocument {
         spdx_version: "SPDX-2.3",
         data_license: "CC0-1.0",

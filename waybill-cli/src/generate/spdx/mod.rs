@@ -25,6 +25,7 @@
 //! is the authoritative cross-format contract these serializers honor.
 
 pub mod annotations;
+pub(crate) mod crypto;
 pub mod document;
 mod document_name;
 pub mod ids;

@@ -172,17 +172,19 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 **Independent test:** `cargo nextest run --test cbom_go -E 'test(/s1961_us5/)'`.
 
-- [ ] T021 [US5] SPDX 2.3 (`waybill-cli/src/generate/spdx/`):
+- [X] T021 [US5] SPDX 2.3 (`waybill-cli/src/generate/spdx/`):
   - **Package per asset:** `downloadLocation: NOASSERTION`, `filesAnalyzed: false`, `primaryPackagePurpose: OTHER`, no package URL.
   - **Annotations:** C329 (`{id, cryptoProperties, occurrences}`, each occurrence with `test_only`) and C330.
   - **Edges:** `OTHER` + comment `provides` from each provider.
   - **Document annotation:** C331.
-- [ ] T022 [US5] SPDX 3: `software_Package` with `software_primaryPurpose: other`; the same annotations; `other` + comment `provides`; C331 on the document. `spdx3-validate` passes on the fixture's output.
-- [ ] T023 [US5] SPDX extractors for B6, C329, C330 and C331, keyed by asset id. In `cbom_go.rs`, `s1961_us5_*`:
+- [X] T022 [US5] SPDX 3: `software_Package` with `software_primaryPurpose: other`; the same annotations; `other` + comment `provides`; C331 on the document. `spdx3-validate` passes on the fixture's output.
+- [X] T023 [US5] SPDX extractors for B6, C329, C330 and C331, keyed by asset id. In `cbom_go.rs`, `s1961_us5_*`:
   - `row_all_formats` agrees on B6, C329, C330 and C331 for the source and binary fixtures;
   - control: two assets with their levels swapped in one format's document fail the comparison (U2: agreement is per asset).
-- [ ] T024 [US5] `--split` and archives:
+- [X] T024 [US5] `--split` and archives:
   - **`generate/split.rs`:** an asset goes into each split document that holds one of its providers.
+  - **Decided at implementation:** an asset with no provider anywhere in the scan cannot be attributed to a subproject, so it goes into every split document; C331's `providers_unresolved` counts its occurrences.
+  - **Found:** D2's CycloneDX extractor counted the assets' `evidence.occurrences`; it now skips `cryptographic-asset` components, whose occurrences are C329's (row D2 says so).
   - **`scan_fs/archive/merge.rs`:** a member's assets are merged by identity, with occurrence paths rebased.
   - **Tests** for both.
 

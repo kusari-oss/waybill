@@ -1366,6 +1366,10 @@ pub(super) fn d2_cdx(doc: &Value) -> BTreeSet<String> {
     // pom.xml occurrence is asymmetrically present on the SPDX side
     // only. Milestone 133 US2.3.
     for component in walk_cdx_components_and_main_module(doc) {
+        // Spec 1961: a cryptographic asset's occurrences are C329's.
+        if component.get("type").and_then(|t| t.as_str()) == Some("cryptographic-asset") {
+            continue;
+        }
         let Some(occurrences) = component
             .get("evidence")
             .and_then(|e| e.get("occurrences"))

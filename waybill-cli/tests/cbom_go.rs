@@ -509,3 +509,142 @@ fn s1961_us3_unread_binaries_are_listed() {
         serde_json::json!([{"path": "bin/hello", "reason": "no-table"}])
     );
 }
+
+// ---------------------------------------------------------------------
+// US5: SPDX documents say what they can
+// ---------------------------------------------------------------------
+
+/// The source fixture with the stripped fixture binary beside it: assets
+/// at both levels, from the stdlib and from x/crypto.
+fn source_and_binary() -> (tempfile::TempDir, PathBuf) {
+    let (d, root) = copy_of("source");
+    std::fs::create_dir_all(root.join("bin")).unwrap();
+    std::fs::write(root.join("bin/hello"), fixture_binary("stripped-hello-linux-amd64")).unwrap();
+    (d, root)
+}
+
+/// The three documents written as `sbom parity-check` expects them.
+fn write_docs(docs: &Docs) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for (name, doc) in [("waybill.cdx.json", &docs.cdx), ("waybill.spdx.json", &docs.spdx23), ("waybill.spdx3.json", &docs.spdx3)] {
+        std::fs::write(dir.path().join(name), serde_json::to_vec_pretty(doc).unwrap()).unwrap();
+    }
+    dir
+}
+
+/// SC-006: every catalog row agrees across the three formats, and the crypto
+/// rows carry the assets, keyed by asset id.
+#[test]
+fn s1961_us5_the_three_formats_agree() {
+    for (what, (_d, root)) in [("source", copy_of("source")), ("source and binary", source_and_binary())] {
+        let docs = cbom(&root, &[]);
+        common::parity::assert_parity(write_docs(&docs).path());
+        let n = assets(&docs.cdx).len();
+        assert_eq!(common::installed_lib::row_all_formats(&docs, "C329").len(), n, "{what}");
+        assert_eq!(common::installed_lib::row_all_formats(&docs, "C330").len(), n, "{what}");
+        let b6 = common::installed_lib::row_all_formats(&docs, "B6");
+        assert!(b6.iter().any(|e| e.starts_with("pkg:golang/stdlib@v1.27->crypto/algorithm/sha-256")), "{what}: {b6:?}");
+        assert!(b6.iter().any(|e| e.starts_with("pkg:golang/golang.org/x/crypto@v0.31.0->crypto/algorithm/argon2")), "{what}: {b6:?}");
+        assert_eq!(common::installed_lib::row_all_formats(&docs, "C331").len(), 1, "{what}");
+    }
+}
+
+/// Analysis U2: agreement is per asset. Two assets with their levels
+/// swapped in one format hold the same set of levels, and still disagree.
+#[test]
+fn s1961_us5_agreement_is_per_asset() {
+    let (_d, root) = source_and_binary();
+    let docs = cbom(&root, &[]);
+    let c330 = waybill::parity::extractors::EXTRACTORS.iter().find(|e| e.row_id == "C330").unwrap();
+    assert_eq!((c330.cdx)(&docs.cdx), (c330.spdx23)(&docs.spdx23));
+    // Swap Argon2 (imported) and ML-KEM (linked) in SPDX 2.3.
+    let mut swapped = docs.spdx23.clone();
+    let level_of = |p: &Value| -> Option<(usize, String)> {
+        p["annotations"].as_array()?.iter().enumerate().find_map(|(i, a)| {
+            let env: Value = serde_json::from_str(a["comment"].as_str()?).ok()?;
+            (env["field"] == "waybill:crypto-evidence").then(|| (i, env["value"].as_str().unwrap().to_string()))
+        })
+    };
+    let index = |name: &str| swapped["packages"].as_array().unwrap().iter().position(|p| p["name"] == name).unwrap();
+    let (argon, mlkem) = (index("Argon2"), index("ML-KEM"));
+    let (ai, al) = level_of(&swapped["packages"][argon]).unwrap();
+    let (mi, ml) = level_of(&swapped["packages"][mlkem]).unwrap();
+    assert_ne!(al, ml);
+    let set = |p: &str, level: &str| {
+        let env = serde_json::json!({"schema": "waybill-annotation/v1", "field": "waybill:crypto-evidence", "value": level});
+        (p.to_string(), env.to_string())
+    };
+    let (_, a_env) = set("a", &ml);
+    let (_, m_env) = set("m", &al);
+    swapped["packages"][argon]["annotations"][ai]["comment"] = Value::String(a_env);
+    swapped["packages"][mlkem]["annotations"][mi]["comment"] = Value::String(m_env);
+    let levels = |v: std::collections::BTreeSet<String>| -> std::collections::BTreeSet<String> {
+        v.into_iter().map(|e| e.rsplit_once('=').unwrap().1.to_string()).collect()
+    };
+    assert_eq!(levels((c330.cdx)(&docs.cdx)), levels((c330.spdx23)(&swapped)), "the same levels overall");
+    assert_ne!((c330.cdx)(&docs.cdx), (c330.spdx23)(&swapped), "and still a disagreement, per asset");
+}
+
+/// SC-005 for SPDX 3: the document validates.
+#[test]
+fn s1961_us5_spdx3_validates() {
+    let validator = common::workspace_root().join(".venv/spdx3-validate/bin/spdx3-validate");
+    if !validator.exists() {
+        assert!(
+            std::env::var("WAYBILL_REQUIRE_SPDX3_VALIDATOR").ok().as_deref() != Some("1"),
+            "spdx3-validate not found at {} and WAYBILL_REQUIRE_SPDX3_VALIDATOR=1",
+            validator.display()
+        );
+        eprintln!("[cbom_go] S1961-SPDX3-VALIDATOR-SKIPPED");
+        return;
+    }
+    let (_d, root) = source_and_binary();
+    let docs = cbom(&root, &[]);
+    let out = tempfile::tempdir().unwrap();
+    let doc = out.path().join("d.spdx3.json");
+    std::fs::write(&doc, serde_json::to_vec(&docs.spdx3).unwrap()).unwrap();
+    let o = common::spdx3_validate::command(&validator).arg("--quiet").arg("-j").arg(&doc).output().unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert!(o.status.success() && !text.contains("Violation of type"), "spdx3-validate:\n{text}");
+}
+
+/// `--split`: an asset goes into the document holding what provides it.
+#[test]
+fn s1961_us5_split_follows_providers() {
+    let (_d, root) = root_with(&[
+        ("a/go.mod", b"module example.invalid/waybill-fixture-a\n\ngo 1.27\n"),
+        ("a/main.go", b"package main\n\nimport \"crypto/sha256\"\n\nvar _ = sha256.Sum256\n\nfunc main() {}\n"),
+        ("b/go.mod", b"module example.invalid/waybill-fixture-b\n\ngo 1.26\n"),
+        ("b/main.go", b"package main\n\nimport \"crypto/md5\"\n\nvar _ = md5.Sum\n\nfunc main() {}\n"),
+    ]);
+    let out = tempfile::tempdir().unwrap();
+    let o = std::process::Command::new(env!("CARGO_BIN_EXE_waybill"))
+        .env("HOME", out.path())
+        .args(["--offline", "sbom", "scan", "--cbom", "--split", "--no-deep-hash", "--format", "cyclonedx-json", "--path"])
+        .arg(&root)
+        .arg("--output-dir")
+        .arg(out.path().join("docs"))
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let read = |name: &str| -> Value {
+        serde_json::from_slice(&std::fs::read(out.path().join("docs").join(name)).unwrap()).unwrap()
+    };
+    assert_eq!(names(&read("example.invalid-waybill-fixture-a.golang.cdx.json")), ["SHA-224", "SHA-256"]);
+    assert_eq!(names(&read("example.invalid-waybill-fixture-b.golang.cdx.json")), ["MD5"]);
+}
+
+/// A binary on disk and the same binary inside an archive: one asset each,
+/// both occurrences on it.
+#[test]
+fn s1961_us5_an_archive_member_merges_by_identity() {
+    let binary = fixture_binary("stripped-hello-linux-amd64");
+    let archive = common::archives::tar(&[common::archives::file("bin/hello", &binary)]);
+    let (_d, root) = root_with(&[("bin/hello", &binary), ("dist/app.tar", &archive)]);
+    let docs = cbom(&root, &[]);
+    assert_eq!(
+        occurrences(asset(&docs.cdx, "ML-KEM")),
+        [("bin/hello".to_string(), "linked".to_string()), ("dist/app.tar!/bin/hello".to_string(), "linked".to_string())]
+    );
+    assert_eq!(names(&docs.cdx).iter().filter(|n| *n == "ML-KEM").count(), 1);
+}

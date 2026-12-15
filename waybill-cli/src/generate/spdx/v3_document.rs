@@ -882,6 +882,18 @@ pub fn build_document(
             all_relationships.push(rel);
         }
     }
+    // Spec 1961: a package per cryptographic asset, its providers'
+    // `provides` edges and its annotations (with --cbom).
+    let mut crypto_annotations: Vec<Value> = Vec::new();
+    super::crypto::extend_v3(
+        scan.crypto_assets,
+        &package_iri_by_purl,
+        &doc_iri,
+        CREATION_INFO_ID,
+        &mut graph,
+        &mut all_relationships,
+        &mut crypto_annotations,
+    );
     all_relationships.sort_by(|a, b| {
         let key = |v: &Value| v["spdxId"].as_str().unwrap_or("").to_string();
         key(a).cmp(&key(b))
@@ -918,6 +930,7 @@ pub fn build_document(
         &doc_iri,
         CREATION_INFO_ID,
     ));
+    annotations.extend(crypto_annotations);
     // Milestone 080 — user-supplied --metadata-comment + --annotator/
     // --annotation-comment pairs land as Annotation elements pointed
     // at the SpdxDocument. Each annotator references the corresponding

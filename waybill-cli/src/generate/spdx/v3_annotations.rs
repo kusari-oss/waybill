@@ -166,7 +166,7 @@ pub fn build_supplement_service_annotations(
 
 /// Build a single SPDX 3 `Annotation` element wrapping the shared
 /// `MikebomAnnotationCommentV1` envelope.
-fn build_annotation(
+pub(crate) fn build_annotation(
     subject_iri: &str,
     doc_iri: &str,
     creation_info_id: &str,

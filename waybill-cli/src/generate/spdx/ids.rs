@@ -68,6 +68,13 @@ impl SpdxId {
         SpdxId(format!("LicenseRef-{prefix}"))
     }
 
+    /// Spec 1961: a cryptographic asset's package, from its asset id
+    /// (`crypto/<type>/<name>[@<oid>]`), as a package URL derives one.
+    pub fn for_crypto_asset(asset_id: &str) -> Self {
+        let prefix = hash_prefix(asset_id.as_bytes(), PURL_HASH_PREFIX_LEN);
+        SpdxId(format!("SPDXRef-Crypto-{prefix}"))
+    }
+
     /// The SPDX-spec-required document-level identifier.
     /// Always returns the literal string `SPDXRef-DOCUMENT`.
     pub fn document() -> Self {
@@ -124,7 +131,7 @@ impl SpdxId {
 /// kinds use byte-identical hashing (same function, same
 /// encoding, same prefix length) — which means a stable ID scheme
 /// across waybill's SPDX output surface.
-fn hash_prefix(input: &[u8], chars: usize) -> String {
+pub(crate) fn hash_prefix(input: &[u8], chars: usize) -> String {
     let digest = Sha256::digest(input);
     let encoded = BASE32_NOPAD.encode(&digest);
     encoded[..chars].to_string()
