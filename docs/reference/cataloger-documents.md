@@ -36,6 +36,7 @@ A scan re-runs the catalogers on each archive member it opens; those member runs
 | `entries[].annotations` | The entry's annotations: catalogued `waybill:` keys and keys outside the namespace. |
 | `entries[].process_state` | Markers waybill's own passes read, which no SBOM carries (the internal keys in `waybill-common/src/types/annotation_keys.rs`). |
 | `components` | Resolved components, for a cataloger that returns them (no built-in does yet). |
+| `crypto_assets` | Cryptographic assets, algorithms and protocols, with no package URL: `{"id", "asset_type", "name", "crypto_properties", "providers", "occurrences"}`, each occurrence `{"path", "symbol", "level", "test_only"}`. `go_crypto` returns them under `--cbom` ([Cryptographic inventory](../cbom.md)); an import may. |
 | `relationships` | Edges between package URLs: `{"from", "to", "type"}`, `type` one of `depends_on`, `dev_depends_on`, `build_depends_on`, `test_depends_on`, `optional_depends_on`, `provides`. No built-in cataloger returns any yet; an import may. |
 | `claims` | The paths the cataloger claims, so other catalogers do not report them again. `os` holds an OS package database's claims, `other` everything else. |
 | `facts` | Document facts it reported, by id. Facts waybill keeps internal are not written. An import's facts are written with their emitted keys. |
@@ -99,7 +100,12 @@ An import applies to the scan's own run, not to the scans of archive members it 
 
 **Facts.** Each fact becomes one document-scope property (CycloneDX) or annotation (SPDX 2.3, SPDX 3), keyed `<cataloger>:<key>`: a bare key is prefixed with the cataloger id, as annotation keys are. CycloneDX writes a string value as itself and any other value as compact JSON; SPDX writes the value itself. Facts have no catalog row: the key names the cataloger, and C326 its document.
 
-**For a Cryptographic Bill of Materials.** A plugin can already report crypto libraries and certificate files as entries, say what a library provides, claim the binaries it reported, and state how complete its inventory is as a fact. Native cryptographic-asset components are not supported yet (#1810), and nothing here implies how an algorithm should be identified. waybill lists no certificate or key file itself, so a plugin's entry is such a file's only listing.
+**Cryptographic assets** (`crypto_assets`, spec 1961). Algorithms and protocols, as [Cryptographic inventory](../cbom.md) describes them:
+- **Identity:** `id` must be `crypto/<asset_type>/<name, lowercased>[@<oid>]`, from its type, name and `crypto_properties.oid`, so an asset merges with waybill's own finding of it. The built-in finding's name and properties win; occurrences and providers are unioned, and the strongest level is kept.
+- **Checks:** `asset_type` is `algorithm` or `protocol` (certificates and related material are refused for now); `crypto_properties.assetType` agrees with it; `relatedCryptoMaterialProperties`, and a `value` field anywhere in `crypto_properties`, are refused, so no key material reaches a document; providers are package URLs; occurrence paths follow the path rules above; `level` is `imported`, `linked` or `used`.
+- **Emission:** an import's assets are emitted with or without `--cbom`; `--cbom` turns on waybill's own detector. A provider that is one of the scan's components gets a `provides` edge to the asset.
+
+A plugin can also report crypto libraries and certificate files as entries, and claim the binaries it reported. waybill lists no certificate or key file itself, so a plugin's entry is such a file's only listing.
 
 **What the SBOM says about it.**
 - every component an import contributed carries `waybill:imported-by` (C325), naming each document by cataloger and SHA-256;

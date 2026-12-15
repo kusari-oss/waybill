@@ -220,7 +220,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 ## Phase 9: Polish
 
-- [ ] T027 Docs:
+- [X] T027 Docs:
   - **`docs/cbom.md`** (new):
     - what is inventoried, and that it is opt-in (`--cbom`);
     - the evidence ladder;
