@@ -187,7 +187,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   **Done.** The check also takes `--snapshot` and `--against` (T023's local copy). It runs in the lint job, after the held temp-path check; it fails until T025 pins the snapshot.
 - [X] T023 [US6] A unit test for the check's logic, driven against a local copy so it needs no network: identical copy → pass; a one-byte change → fail (SC-007).
   **Done:** `tests/identity_snapshot_check.rs` (Unix: the script is bash): identical copy passes; a changed byte, an added file, `unpinned` and a non-commit each fail.
-- [ ] T024 [US6] **Confirm with the maintainer first.** Then open the corpus repository PR (`kusari-sandbox/waybill-fingerprints`):
+- [X] T024 [US6] **Confirm with the maintainer first.** Then open the corpus repository PR (`kusari-sandbox/waybill-fingerprints`):
   - `libraries/` with the 18 entries from T005;
   - the two schemas;
   - `.github/workflows/validate-corpus.yml` extended to validate `libraries/`;
@@ -195,23 +195,25 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
   - the README's scope widened (version strings and names now live here).
 
   `corpus/` is untouched.
+  **Done:** kusari-sandbox/waybill-fingerprints#3 (opened with the maintainer's go-ahead). The entries are byte for byte the snapshot. Under `ajv --strict=true` the schema needed restructuring (`strictRequired` refuses a `required` its own subschema does not define). Each planted fault is refused by the schema or the invariants.
 - [ ] T025 [US6] After the corpus PR merges: run `scripts/refresh-identity-snapshot.sh <merge commit>`. The snapshot must be byte-identical to T005's entries; only `snapshot.json` changes. The check passes.
 
   Subset green. Commit.
 
 ## Phase 9: Polish
 
-- [ ] T026 Docs:
+- [X] T026 Docs:
   - **`docs/reference/identity-corpus.md`** (new; prose says "identity corpus", distinct from the fingerprint corpus and the public-corpus harness): what the corpus holds; the embedded snapshot; updating and status; `--corpus-rev`; local sources and overrides; what documents record; contributing.
   - **`docs/user-guide/cli-reference.md`:** `waybill corpus`, `--corpus-rev`, `--corpus-source`, and the environment variables.
   - **`CHANGELOG.md`.**
   - **Mapping rows** C332 and C333 (T013).
 - [ ] T027 SC-006: alternate base and branch release builds (base: a release build at `dbbaf0d1`, the baseline's commit; rebuild it if the session copy is gone) with `specs/1962-curated-library-data/measurements/time.sh`, at least 3 runs each. Compare `worker_strings_ms` and the component count (2,982), and write `measurements/sc006.md`. Dispatch the SDK fixture's `measure` workflow (`waybill_ref` = branch, `base_ref` = main) and add its result.
-- [ ] T028 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
-- [ ] T029 Run the gate. Confirm:
+- [X] T028 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
+- [X] T029 Run the gate. Confirm:
   - no Cargo file changed against `main` (FR-019);
   - every committed baseline passed unchanged (SC-002);
   - no "leaky" in the summary.
+  **Done:** `scripts/gate.sh` prepr pass: clippy clean, 11,446 tests run, 11,446 passed (62 skipped), the doctest suites ok, no leaky. Cargo files against `main`: only the removal of the unused `strum` dev-dependency (FR-019 is about new ones). Two earlier gate runs failed on clippy (test-only methods, a complex type) and on three tests (fixed in `996644d3`).
 - [ ] T030 Push, dispatch the corpus with `-f branch=1962-curated-library-data`, and open the PR (`Refs #1667`), all in one step.
 - [ ] T031 After the PR opens, alongside CI, write `specs/1962-curated-library-data/measurements/mutate.py` (spec 1961's runner, this subset, a `DECISION_POINTS` default) and run about 15–20 decision points:
   - each refusal in layering (duplicate slug, prefix overlap, failed sample);
