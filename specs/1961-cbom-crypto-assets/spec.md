@@ -45,6 +45,10 @@
 - Q: How do SPDX 2.3 and SPDX 3 carry crypto assets? → A: Each asset is an SPDX package with purpose `OTHER` / `other`, its crypto properties in one `waybill:` row, so the three formats carry every asset and `provides` edges have a target. Neither SPDX version models cryptography; #1993 tracks moving to SPDX's native fields once it defines them.
 - Q: Which asset types does this spec cover? → A: Algorithms and protocols, which is what the Go detector finds. Certificate and key files come in the next spec: they are not Go-specific and carry their own secret-handling risk. The never-emit-secrets rule applies here regardless.
 
+### Decided at plan (2026-12-15)
+
+- Q: Does the Go crypto cataloger run on every scan? → A: No: opt-in with `sbom scan --cbom`, as `--nix-closure` is. Measured: a Go binary that uses TLS links ~17 public crypto packages, so on by default every such SBOM would gain ~15–20 assets unasked. Without `--cbom` no document changes.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The cryptography a Go project's source uses (Priority: P1)
@@ -178,7 +182,8 @@ A plugin for another language, or a dedicated crypto tool, writes a cataloger do
 - **FR-013**: Every doc that mentions plugins MUST keep or link the trust warning.
 
 **Scope**
-- **FR-014**: Without cryptographic findings, every SBOM MUST be byte-identical to today's.
+- **FR-014**: Without `--cbom`, every SBOM MUST be byte-identical to today's. With it, a tree with no Go cryptography gains only the coverage record (FR-011).
+- **FR-016**: Crypto detection MUST run only when asked (`sbom scan --cbom`); otherwise the crypto cataloger is kept out, as `--nix-closure` keeps the closure reader out.
 - **FR-015**: No policy verdict (such as "weak", "deprecated" or "must migrate") is attached to any asset. Security levels are algorithm facts from a cited source, written in CycloneDX's native fields (FR-009); judging them is the consumer's.
 
 ### Key Entities
@@ -196,7 +201,7 @@ A plugin for another language, or a dedicated crypto tool, writes a cataloger do
 - **SC-001**: Every cryptographic import in the fixture Go module is reported, and nothing it does not import: 100% recall, no false positives on the fixture.
 - **SC-002**: A stripped and an unstripped build of the same program give the same assets (when FR-008's measurement holds).
 - **SC-003**: No byte of key material from the fixture's key file, source literal or keystore appears in any output, raw, base64 or hex.
-- **SC-004**: Every committed SBOM baseline is byte-identical (FR-014).
+- **SC-004**: Every committed SBOM baseline, all scanned without `--cbom`, is byte-identical (FR-014).
 - **SC-005**: Every CycloneDX document with assets validates against the 1.6 and 1.7 schemas.
 - **SC-006**: The three formats agree on every asset and every `provides` edge.
 - **SC-007**: Every mutation of the new logic is caught by a test.
