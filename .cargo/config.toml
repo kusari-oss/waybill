@@ -17,3 +17,13 @@
 # debug info by default, so the shipped binary is unaffected.
 [target.'cfg(target_os = "macos")']
 rustflags = ["-C", "split-debuginfo=packed"]
+
+# Spec 1962: everything cargo runs (tests, `cargo run`) reads the identity
+# corpus cache in the workspace, never the user's `~/.cache/waybill/identity`.
+# Without this, a developer who ran an installed `waybill corpus update` would
+# have most test suites (they do not isolate HOME) scan with that cache's data
+# instead of the embedded snapshot. An explicitly set variable still wins
+# (`force` is false). `identity_corpus::s1962_tests_never_read_the_user_cache`
+# checks it.
+[env]
+WAYBILL_IDENTITY_CACHE_DIR = { value = "target/identity-cache", relative = true }

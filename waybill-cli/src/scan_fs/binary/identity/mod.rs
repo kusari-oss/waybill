@@ -217,7 +217,7 @@ pub struct SourceReport {
 
 /// Why a catalog could not be built. Each names the source and the entry.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
-pub enum CatalogError {
+pub enum IdentityError {
     #[error("{from}: entry {slug:?} appears twice")]
     DuplicateSlug { from: String, slug: String },
     #[error("{from}: entry {slug:?} has prefix {prefix:?}, which overlaps entry {other:?}'s {other_prefix:?}")]
@@ -251,7 +251,7 @@ impl IdentityCatalog {
     /// new slug adds a library, one with an existing slug overrides it. A
     /// duplicate slug within one layer, or two prefixes where one equals or
     /// begins the other, is refused (FR-015, research R4).
-    pub fn build(layers: Vec<Layer>) -> Result<IdentityCatalog, CatalogError> {
+    pub fn build(layers: Vec<Layer>) -> Result<IdentityCatalog, IdentityError> {
         // slug -> (entry, source, how a refusal names it, layer position)
         let mut by_slug: BTreeMap<String, (LibraryEntry, String, String, usize)> = BTreeMap::new();
         let mut sources = Vec::new();
@@ -260,7 +260,7 @@ impl IdentityCatalog {
             let mut seen: BTreeSet<&str> = BTreeSet::new();
             for e in &layer.entries {
                 if !seen.insert(e.slug.as_str()) {
-                    return Err(CatalogError::DuplicateSlug { from: layer.shown.clone(), slug: e.slug.clone() });
+                    return Err(IdentityError::DuplicateSlug { from: layer.shown.clone(), slug: e.slug.clone() });
                 }
             }
             let mut report = SourceReport { source: layer.source.clone(), added: Vec::new(), overrides: Vec::new() };
@@ -293,7 +293,7 @@ impl IdentityCatalog {
             for b in &banners[i + 1..] {
                 if a.1.starts_with(b.1) || b.1.starts_with(a.1) {
                     let (blamed, other) = if a.3 >= b.3 { (a, b) } else { (b, a) };
-                    return Err(CatalogError::PrefixOverlap {
+                    return Err(IdentityError::PrefixOverlap {
                         from: blamed.2.to_string(),
                         slug: blamed.0.to_string(),
                         prefix: blamed.1.to_string(),
@@ -357,12 +357,12 @@ impl IdentityCatalog {
     /// every entry checked through the engine (FR-003, FR-015): it must
     /// identify its entry at its version, and no other entry.
     #[cfg(test)]
-    pub fn load(layers: Vec<Layer>) -> Result<&'static IdentityCatalog, CatalogError> {
+    pub fn load(layers: Vec<Layer>) -> Result<&'static IdentityCatalog, IdentityError> {
         IdentityCatalog::load_with(record::CorpusInfo::default(), layers)
     }
 
     /// [`load`](Self::load), recording `corpus` as the corpus in use.
-    pub fn load_with(corpus: record::CorpusInfo, layers: Vec<Layer>) -> Result<&'static IdentityCatalog, CatalogError> {
+    pub fn load_with(corpus: record::CorpusInfo, layers: Vec<Layer>) -> Result<&'static IdentityCatalog, IdentityError> {
         let mut built = IdentityCatalog::build(layers)?;
         built.corpus = corpus;
         let catalog: &'static IdentityCatalog = Box::leak(Box::new(built));
@@ -378,7 +378,7 @@ impl IdentityCatalog {
                     None
                 };
                 if let Some(problem) = problem {
-                    return Err(CatalogError::Sample {
+                    return Err(IdentityError::Sample {
                         from: catalog.shown[i].clone(),
                         slug: lib.slug().to_string(),
                         text: sample.text.clone(),
@@ -697,13 +697,13 @@ mod tests {
         let dup = layer("local:aa", vec![banner_entry("x", "X "), banner_entry("x", "Y ")]);
         assert_eq!(
             IdentityCatalog::build(vec![dup]).unwrap_err(),
-            CatalogError::DuplicateSlug { from: "local:aa".into(), slug: "x".into() }
+            IdentityError::DuplicateSlug { from: "local:aa".into(), slug: "x".into() }
         );
         let overlap = layer("local:bb", vec![banner_entry("pcre-fixture", "deflate 2 ")]);
         let e = IdentityCatalog::build(vec![corpus.clone(), overlap]).unwrap_err();
         assert_eq!(
             e,
-            CatalogError::PrefixOverlap {
+            IdentityError::PrefixOverlap {
                 from: "local:bb".into(),
                 slug: "pcre-fixture".into(),
                 prefix: "deflate 2 ".into(),
@@ -713,7 +713,7 @@ mod tests {
             "the later source's entry is named"
         );
         let equal = layer("local:cc", vec![banner_entry("other", "deflate ")]);
-        assert!(matches!(IdentityCatalog::build(vec![corpus, equal]).unwrap_err(), CatalogError::PrefixOverlap { .. }));
+        assert!(matches!(IdentityCatalog::build(vec![corpus, equal]).unwrap_err(), IdentityError::PrefixOverlap { .. }));
     }
 
     /// The embedded snapshot decodes, builds and passes its own samples:

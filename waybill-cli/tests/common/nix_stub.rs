@@ -119,6 +119,10 @@ pub struct NixStub<'a> {
     /// Spec 1650 — the binary to run. `None` is the one under test; a control
     /// points it at another build, such as `main`'s.
     pub bin: Option<PathBuf>,
+    /// Spec 1962 — run with the placeholder switch (spec 1691), so the
+    /// document leaves out the identity-corpus record, as every golden written
+    /// with the switch does.
+    pub placeholder_version: bool,
 }
 
 impl Default for NixStub<'_> {
@@ -146,6 +150,7 @@ impl Default for NixStub<'_> {
             declarations: None,
             hackage_url: None,
             bin: None,
+            placeholder_version: false,
         }
     }
 }
@@ -365,6 +370,9 @@ esac
         };
         if let Some(store) = &self.store_dir {
             cmd.env("NIX_STORE_DIR", store);
+        }
+        if self.placeholder_version {
+            cmd.env("WAYBILL_PLACEHOLDER_VERSION", "1");
         }
         let out = cmd
             .args(["sbom", "scan", "--path"])

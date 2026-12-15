@@ -841,3 +841,31 @@ fn s1962_us6_the_snapshot_is_valid_against_the_schemas() {
     newer["version"] = json!(2);
     assert!(!errors(&index_schema, &newer).is_empty(), "a newer index format was accepted");
 }
+
+/// Principle VII: a test never reads the developer's own identity cache.
+/// `.cargo/config.toml`'s `[env]` points `WAYBILL_IDENTITY_CACHE_DIR` into the
+/// workspace for everything cargo runs; a child that inherits the test's
+/// environment and has a fully usable cache in its `HOME` still reports
+/// the embedded snapshot.
+#[test]
+fn s1962_tests_never_read_the_user_cache() {
+    let home = tempfile::tempdir().unwrap();
+    let user = home.path().join(".cache/waybill/identity");
+    let sha = "7".repeat(40);
+    std::fs::create_dir_all(user.join(&sha).join("libraries")).unwrap();
+    std::fs::write(user.join(&sha).join("meta.json"), json!({"commit": sha, "date": null}).to_string()).unwrap();
+    std::fs::write(user.join("current.json"), json!({"commit": sha, "date": null, "fetched_at": "2026-12-15T00:00:00Z"}).to_string())
+        .unwrap();
+    let cfg = std::env::var_os("WAYBILL_IDENTITY_CACHE_DIR").expect("set by .cargo/config.toml [env]");
+    assert!(Path::new(&cfg).ends_with("target/identity-cache"), "{cfg:?}");
+    // The child inherits the test's environment, as most suites' children do.
+    let out = Command::new(common::bin())
+        .env("HOME", home.path())
+        .env_remove("XDG_CACHE_HOME")
+        .args(["--offline", "corpus", "status", "--json"])
+        .output()
+        .unwrap();
+    let status: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(status["origin"], "embedded", "{status}");
+    assert_eq!(status["cache_dir"], json!(cfg.to_str().unwrap()));
+}
