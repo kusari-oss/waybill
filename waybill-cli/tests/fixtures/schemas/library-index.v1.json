@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kusari-sandbox/waybill-fingerprints/schema/library-index.v1.json",
+  "title": "waybill identity corpus: libraries/index.json (format 1)",
+  "description": "The entries of libraries/, one file each. version is the format version: a waybill that reads a lower one refuses the corpus.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "entries"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "path"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.+-]*$"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.+-]*\\.json$"
+          }
+        }
+      }
+    }
+  }
+}

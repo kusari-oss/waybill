@@ -788,3 +788,56 @@ fn s1962_us4_the_staleness_note() {
     let wide = [env[0], env[1], ("WAYBILL_CORPUS_STALE_DAYS", "100000")];
     assert!(!run(root.path(), &[], &wide).docs().stderr.contains(&note));
 }
+
+// ---------------------------------------------------------------------
+// US6: the corpus repository's format
+// ---------------------------------------------------------------------
+
+fn schema(name: &str) -> jsonschema::Validator {
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas").join(name);
+    let v: Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
+    jsonschema::options().build(&v).unwrap()
+}
+
+fn errors(v: &jsonschema::Validator, doc: &Value) -> Vec<String> {
+    v.iter_errors(doc).map(|e| format!("{}: {e}", e.instance_path())).collect()
+}
+
+/// FR-014: the embedded snapshot's index and every entry it lists are valid
+/// against the corpus repository's schemas; each control fails.
+#[test]
+fn s1962_us6_the_snapshot_is_valid_against_the_schemas() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/scan_fs/binary/identity/snapshot/libraries");
+    let (entry_schema, index_schema) = (schema("library-entry.v1.json"), schema("library-index.v1.json"));
+    let index: Value = serde_json::from_slice(&std::fs::read(dir.join("index.json")).unwrap()).unwrap();
+    assert_eq!(errors(&index_schema, &index), Vec::<String>::new());
+    let listed = index["entries"].as_array().unwrap();
+    assert_eq!(listed.len(), 18);
+    let on_disk = std::fs::read_dir(&dir).unwrap().filter(|e| e.as_ref().unwrap().file_name() != "index.json").count();
+    assert_eq!(on_disk, listed.len(), "the index lists every entry file");
+    for item in listed {
+        let e: Value = serde_json::from_slice(&std::fs::read(dir.join(item["path"].as_str().unwrap())).unwrap()).unwrap();
+        assert_eq!(errors(&entry_schema, &e), Vec::<String>::new(), "{}", item["path"]);
+        assert_eq!(e["slug"], item["slug"]);
+    }
+
+    // Controls: each change must be refused.
+    let zlib: Value = serde_json::from_slice(&std::fs::read(dir.join("zlib.json")).unwrap()).unwrap();
+    let liblzma: Value = serde_json::from_slice(&std::fs::read(dir.join("liblzma.json")).unwrap()).unwrap();
+    let mut extra = zlib.clone();
+    extra["priority"] = json!(1);
+    let mut both = zlib.clone();
+    both["anchor"] = liblzma["anchor"].clone();
+    let mut no_samples = zlib.clone();
+    no_samples["evidence"]["samples"] = json!([]);
+    let mut symbols_and_text = liblzma.clone();
+    symbols_and_text["anchor"]["text"] = json!("lzma");
+    let mut bad_boundary = zlib.clone();
+    bad_boundary["banner"]["boundary"] = json!("whole-string");
+    for (what, doc) in [("an extra field", extra), ("banner and anchor", both), ("no samples", no_samples), ("symbols and text", symbols_and_text), ("an unknown boundary", bad_boundary)] {
+        assert!(!errors(&entry_schema, &doc).is_empty(), "{what} was accepted");
+    }
+    let mut newer = index.clone();
+    newer["version"] = json!(2);
+    assert!(!errors(&index_schema, &newer).is_empty(), "a newer index format was accepted");
+}

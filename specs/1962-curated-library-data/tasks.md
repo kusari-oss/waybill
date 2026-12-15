@@ -178,12 +178,15 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
 **Independent test:** the repository's CI validates the entries; the snapshot check passes on the pinned commit and fails on a one-byte change.
 
-- [ ] T021 [US6] Write the schemas `schema/library-entry.v1.json` and `schema/library-index.v1.json` (contract `entry-format.md`) as copies in `waybill-cli/tests/fixtures/schemas/`. Validate the snapshot's 18 entries against them in a test, with a control: an entry with an extra field fails.
-- [ ] T022 [US6] `scripts/refresh-identity-snapshot.sh <commit>` and `scripts/check-identity-snapshot.sh`:
+- [X] T021 [US6] Write the schemas `schema/library-entry.v1.json` and `schema/library-index.v1.json` (contract `entry-format.md`) as copies in `waybill-cli/tests/fixtures/schemas/`. Validate the snapshot's 18 entries against them in a test, with a control: an entry with an extra field fails.
+  **Done:** `s1962_us6_the_snapshot_is_valid_against_the_schemas`, with five entry controls and one index control. Grammars, candidates and anchor kinds are enums in the schema, so a typo fails the corpus repository's CI; a new grammar is a schema change made with its waybill change.
+- [X] T022 [US6] `scripts/refresh-identity-snapshot.sh <commit>` and `scripts/check-identity-snapshot.sh`:
   - **Refresh:** fetches the archive at a commit, replaces `identity/snapshot/libraries/`, writes `snapshot.json` with the commit and its date.
   - **Check:** fails on `"commit": "unpinned"`; otherwise downloads the archive at `snapshot.json`'s commit and fails on any difference.
   - **CI:** add the check as a step in `.github/workflows/ci.yml`'s lint job.
-- [ ] T023 [US6] A unit test for the check's logic, driven against a local copy so it needs no network: identical copy → pass; a one-byte change → fail (SC-007).
+  **Done.** The check also takes `--snapshot` and `--against` (T023's local copy). It runs in the lint job, after the held temp-path check; it fails until T025 pins the snapshot.
+- [X] T023 [US6] A unit test for the check's logic, driven against a local copy so it needs no network: identical copy → pass; a one-byte change → fail (SC-007).
+  **Done:** `tests/identity_snapshot_check.rs` (Unix: the script is bash): identical copy passes; a changed byte, an added file, `unpinned` and a non-commit each fail.
 - [ ] T024 [US6] **Confirm with the maintainer first.** Then open the corpus repository PR (`kusari-sandbox/waybill-fingerprints`):
   - `libraries/` with the 18 entries from T005;
   - the two schemas;
