@@ -349,6 +349,10 @@ enum Commands {
     /// The catalogers a scan can run, and what `sbom scan --catalogers`
     /// selects them by (spec 1703).
     Catalogers(cli::catalogers_cmd::CatalogersCommand),
+    /// The identity corpus: the curated libraries' entries a scan
+    /// identifies them by. `update` fetches newer data on request; scans
+    /// never fetch it by themselves (spec 1962).
+    Corpus(cli::corpus_cmd::CorpusCommand),
 }
 
 #[tokio::main]
@@ -479,6 +483,7 @@ async fn main() -> anyhow::Result<std::process::ExitCode> {
         Commands::Debug(cmd) => cli::debug_cmd::execute(cmd),
         Commands::Repo(cmd) => cli::report_cmd::execute(cmd),
         Commands::Catalogers(cmd) => cli::catalogers_cmd::execute(cmd),
+        Commands::Corpus(cmd) => cli::corpus_cmd::execute(cmd, cli.offline),
     }
 }
 

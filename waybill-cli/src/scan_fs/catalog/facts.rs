@@ -190,6 +190,7 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC,
     &crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC,
     &crate::scan_fs::package_db::go_crypto::COVERAGE_DOC,
+    &crate::scan_fs::binary::identity::record::CORPUS_DOC,
 ];
 
 /// A document fact without its type, for the declared list and its audits.

@@ -20,6 +20,7 @@ pub mod cargo_auditable;
 pub(crate) mod device_code;
 pub mod elf;
 pub(crate) mod fingerprints;
+pub(crate) mod identity;
 pub(crate) mod source_binding;
 pub mod jdk_collapse;
 pub mod linkage;
@@ -319,6 +320,7 @@ impl crate::scan_fs::catalog::Cataloger for BinaryTierCataloger {
                 lookup: embedded_paths::Lookup { names: &embedded_names, submodules: submodule_paths },
                 findings: &mut findings,
             }),
+            ctx.identity,
         );
         Ok(crate::scan_fs::catalog::CatalogOutput::from_entries(entries)
             .with_fact(&OWNED, owned_binaries)
@@ -341,7 +343,7 @@ use entry::{
 use predicates::{
     detect_rootfs_kind, has_rpmdb_at, is_host_system_path, is_os_managed_directory, RootfsKind,
 };
-use scan::{is_go_binary, scan_binary};
+use scan::is_go_binary;
 
 /// Check whether the walker's discovered path is covered by a claim
 /// recorded by any installed-package-db reader.
@@ -418,6 +420,7 @@ pub fn read(
     exclude_set: &crate::scan_fs::package_db::exclude_path::ExclusionSet,
     test_inputs: Option<discover::TestInputs<'_>>,
     mut embedded: Option<embedded_paths::EmbeddedPathsCtx<'_>>,
+    catalog: &'static identity::IdentityCatalog,
 ) -> (Vec<PackageDbEntry>, Vec<owned::OwnedBinary>, crate::scan_fs::archive::ArchiveFindings) {
     let mut out = Vec::new();
     let mut owned_out: Vec<owned::OwnedBinary> = Vec::new();
@@ -694,7 +697,7 @@ pub fn read(
     let names = embedded.as_ref().map(|ctx| ctx.lookup);
     for chunk in eligible.chunks(PREPARE_CHUNK) {
         let t = std::time::Instant::now();
-        let prepared = prepare_chunk(chunk, names);
+        let prepared = prepare_chunk(chunk, names, catalog);
         timing.prepare_wall += t.elapsed();
         for (path, prep) in chunk.iter().zip(prepared) {
         let path = path.clone();
@@ -1503,22 +1506,27 @@ fn prepare(
     path: &std::path::Path,
     names: Option<embedded_paths::Lookup<'_>>,
     budget: &ReadBudget,
+    catalog: &'static identity::IdentityCatalog,
 ) -> Option<Prepared> {
     let size = std::fs::metadata(path).map_or(0, |m| m.len());
     budget.acquire(size);
-    let p = prepare_held(path, names);
+    let p = prepare_held(path, names, catalog);
     budget.release(size);
     p
 }
 
 /// [`prepare`] once the file's bytes are budgeted. The bytes are dropped
 /// before it returns.
-fn prepare_held(path: &std::path::Path, names: Option<embedded_paths::Lookup<'_>>) -> Option<Prepared> {
+fn prepare_held(
+    path: &std::path::Path,
+    names: Option<embedded_paths::Lookup<'_>>,
+    catalog: &'static identity::IdentityCatalog,
+) -> Option<Prepared> {
     let t = std::time::Instant::now();
     let bytes = std::fs::read(path).ok()?;
     let read = t.elapsed();
     let t = std::time::Instant::now();
-    let scan = scan_binary(path, &bytes);
+    let scan = scan::scan_binary_with(path, &bytes, catalog);
     let parse = t.elapsed();
     let mut p = Prepared {
         len: bytes.len() as u64,
@@ -1549,15 +1557,15 @@ fn prepare_held(path: &std::path::Path, names: Option<embedded_paths::Lookup<'_>
     p.hash = t.elapsed();
     drop(bytes);
     let t = std::time::Instant::now();
-    p.version_matches = version_strings::scan(&scan.string_region);
+    p.version_matches = version_strings::scan(catalog, &scan.string_region);
     // Spec 1644: a whole-string library is versioned only when its anchor is
     // in this binary and exactly one candidate is left (FR-005, FR-005a).
-    let anchored = version_strings::anchored_verdicts(&scan.string_region, &scan.anchor_symbols);
+    let anchored = version_strings::anchored_verdicts(catalog, &scan.string_region, &scan.anchor_symbols);
     p.version_matches.extend(anchored.iter().filter_map(|v| v.version_match()));
     // Spec 1643 census: every curated pattern occurrence with the byte
     // before it. Off unless `waybill::version_census=debug` is enabled.
     if tracing::enabled!(target: "waybill::version_census", tracing::Level::DEBUG) {
-        for hit in version_strings::census(&scan.string_region) {
+        for hit in version_strings::census(catalog, &scan.string_region) {
             tracing::debug!(target: "waybill::version_census", path = %path.display(), hit = %hit.to_json());
         }
         // Spec 1644 FR-010: each anchored library's evidence and verdict.
@@ -1569,10 +1577,9 @@ fn prepare_held(path: &std::path::Path, names: Option<embedded_paths::Lookup<'_>
         if let Some(j) = version_strings::liblzma_static_event(&scan.anchor_symbols, scan.elf_type, &anchored) {
             tracing::debug!(target: "waybill::version_census", path = %path.display(), liblzma_static = %j);
         }
-        let bare = version_strings::bzip2_form_without_anchor(&scan.string_region);
-        if !bare.is_empty() {
+        for (lib, bare) in version_strings::forms_without_anchor(catalog, &scan.string_region, &scan.anchor_symbols) {
             let j = serde_json::json!({
-                "library": "bzip2",
+                "library": lib.slug(),
                 "candidates": bare.iter().map(|c| serde_json::json!({"value": c.string, "offset": c.offset, "preceding": c.preceding})).collect::<Vec<_>>(),
             });
             tracing::debug!(target: "waybill::version_census", path = %path.display(), unanchored = %j);
@@ -1610,11 +1617,12 @@ fn device_file(bytes: &[u8]) -> Result<(device_code::DeviceCode, Option<device_c
 fn prepare_chunk(
     paths: &[std::path::PathBuf],
     names: Option<embedded_paths::Lookup<'_>>,
+    catalog: &'static identity::IdentityCatalog,
 ) -> Vec<Option<Prepared>> {
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8).min(paths.len().max(1));
     let budget = ReadBudget::new(READ_BUDGET_BYTES);
     if workers == 1 {
-        return paths.iter().map(|p| prepare(p, names, &budget)).collect();
+        return paths.iter().map(|p| prepare(p, names, &budget, catalog)).collect();
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut done: Vec<(usize, Option<Prepared>)> = std::thread::scope(|s| {
@@ -1625,7 +1633,7 @@ fn prepare_chunk(
                     loop {
                         let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         let Some(path) = paths.get(i) else { break };
-                        mine.push((i, prepare(path, names, &budget)));
+                        mine.push((i, prepare(path, names, &budget, catalog)));
                     }
                     mine
                 })
@@ -2031,7 +2039,7 @@ mod tests {
         }
         // Repeated: one schedule can come back in order by luck.
         for _ in 0..20 {
-            let got = prepare_chunk(&paths, None);
+            let got = prepare_chunk(&paths, None, identity::embedded());
             assert_eq!(got.len(), paths.len());
             for (i, r) in got.iter().enumerate() {
                 match r {
@@ -2067,6 +2075,7 @@ mod tests {
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             None, // test_inputs
             None, // embedded paths (spec 1534)
+            identity::embedded(),
         )
         .0
         .is_empty());
@@ -2086,6 +2095,7 @@ mod tests {
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             None, // test_inputs
             None, // embedded paths (spec 1534)
+            identity::embedded(),
         )
         .0
         .is_empty());
@@ -2123,6 +2133,7 @@ mod tests {
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             None, // test_inputs
             None, // embedded paths (spec 1534)
+            identity::embedded(),
         )
         .0
         .is_empty());
@@ -2147,6 +2158,7 @@ mod tests {
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             None, // test_inputs
             None, // embedded paths (spec 1534)
+            identity::embedded(),
         )
         .0;
         assert_eq!(entries.len(), 1, "expected exactly the cpython umbrella");
@@ -2175,6 +2187,7 @@ mod tests {
             &crate::scan_fs::package_db::exclude_path::ExclusionSet::default(),
             None, // test_inputs
             None, // embedded paths (spec 1534)
+            identity::embedded(),
         )
         .0
         .is_empty());

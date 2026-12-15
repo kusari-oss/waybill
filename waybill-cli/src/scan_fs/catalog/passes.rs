@@ -127,6 +127,8 @@ pub(crate) enum Resource {
     /// The OS package databases' path claims.
     OsClaims,
     LicenceCoverage,
+    /// Spec 1962: the identity catalog the scan uses.
+    IdentityCatalog,
     /// Where the binary tier's entries start in the entry list.
     BinaryStart,
     EmbeddedFindings,

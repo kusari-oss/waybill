@@ -2323,6 +2323,27 @@ The env-var `WAYBILL_NO_BINARY_SCAN=<mode>` provides the same value; the CLI fla
     #[arg(long, value_name = "PATH[@sha256:HEX]", action = clap::ArgAction::Append)]
     pub plugin: Vec<String>,
 
+    /// Spec 1962: layer a local directory of identity-corpus entries
+    /// (`index.json` and one `<slug>.json` per library, the layout of the
+    /// corpus repository's `libraries/`) over the corpus in use. Repeatable,
+    /// in order; `WAYBILL_CORPUS_SOURCES` adds more (a path list, `:`- or,
+    /// on Windows, `;`-separated) after the flags. An entry with a new slug
+    /// adds a library, one with an existing slug overrides it; the document
+    /// records both. A source is data, never code. Every source is checked
+    /// before the scan reads anything; a mistake ends the scan, naming the
+    /// source and the entry. See docs/reference/identity-corpus.md.
+    #[arg(long = "corpus-source", value_name = "DIR", action = clap::ArgAction::Append)]
+    pub corpus_source: Vec<PathBuf>,
+
+    /// Spec 1962: scan with the identity corpus at this commit (full or
+    /// short SHA): the data a past document names in
+    /// `waybill:identity-corpus`, so its identifications can be reproduced.
+    /// Fetched into the cache when not there (a fetch you asked for); never
+    /// changes what `waybill corpus update` took. With --offline, a commit
+    /// that is not cached ends the scan before anything is read.
+    #[arg(long = "corpus-rev", env = "WAYBILL_CORPUS_REV", value_name = "COMMIT")]
+    pub corpus_rev: Option<String>,
+
     /// Spec 1959: the time budget, in seconds, for each --plugin run,
     /// covering its output. A plugin past it is stopped and the scan ends.
     #[arg(long, value_name = "SECS", default_value_t = crate::scan_fs::catalog::plugin::DEFAULT_TIMEOUT_SECS, value_parser = clap::value_parser!(u64).range(1..))]
@@ -3495,6 +3516,20 @@ pub async fn execute(
     if !args.plugin.is_empty() && args.no_package_db {
         anyhow::bail!("--plugin cannot be used with --no-package-db: a plugin's document joins the package readers' pass");
     }
+    // Spec 1962: the identity catalog, every --corpus-source checked, before
+    // anything is read (FR-015). The flags' directories, then the
+    // environment's.
+    let identity = {
+        let mut sources = args.corpus_source.clone();
+        if let Some(list) = std::env::var_os("WAYBILL_CORPUS_SOURCES") {
+            sources.extend(std::env::split_paths(&list).filter(|p| !p.as_os_str().is_empty()));
+        }
+        scan_fs::binary::identity::for_scan(args.corpus_rev.as_deref(), offline, &sources).map_err(anyhow::Error::msg)?
+    };
+    // Spec 1962 (FR-020): one note when the data in use is old.
+    if let Some(note) = scan_fs::binary::identity::staleness_note(identity.corpus(), chrono::Utc::now()) {
+        tracing::info!("{note}");
+    }
     // Spec 1959: every --plugin is parsed (a malformed pin refused) before
     // anything runs.
     let plugins = args
@@ -4278,6 +4313,7 @@ pub async fn execute(
         flags,
         dump: dump_sink.as_deref(),
         imports: &imports,
+        identity,
         archive_budget: scan_fs::archive::Budget {
             max_bytes: args.archive_max_bytes,
             max_members: args.archive_max_members,
@@ -4308,8 +4344,16 @@ pub async fn execute(
         archives: archive_findings,
         nix_closure: closure_read,
         nix_closure_status,
-        document_facts,
+        mut document_facts,
     } = scan_result;
+    // Spec 1962 (FR-012): C332, the identity data this scan used, once for
+    // the scan; not under the placeholder switch (research R11).
+    if scan_fs::binary::identity::record::recording() {
+        document_facts.insert(
+            &scan_fs::binary::identity::record::CORPUS_DOC,
+            scan_fs::binary::identity::record::CorpusRecord::of(identity),
+        );
+    }
     // Spec 1683 (C252): the archives not descended into, with their reasons.
     let archives_not_opened = scan_fs::archive::not_opened_wire(&archive_findings.not_opened);
     // Spec 1713 (C264): licence files not attached, and Homebrew's counts.
@@ -8289,6 +8333,8 @@ mod tests {
             dump_catalogers: None,
             import_catalogers: Vec::new(),
             plugin: Vec::new(),
+            corpus_source: Vec::new(),
+            corpus_rev: None,
             plugin_timeout_secs: crate::scan_fs::catalog::plugin::DEFAULT_TIMEOUT_SECS,
             no_go_proxy_fetch: false,
             fail_on_lost_reader: false,

@@ -1,0 +1,23 @@
+{
+  "slug": "curl",
+  "names": [
+    "curl"
+  ],
+  "banner": {
+    "prefix": "libcurl/",
+    "grammar": "dotted-triple",
+    "boundary": "nul-only"
+  },
+  "evidence": {
+    "provenance": [
+      "milestone 004 research R6 (specs/004-rpm-binary-sboms/research.md): curated version-string patterns",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class"
+    ],
+    "samples": [
+      {
+        "text": "libcurl/8.5.0",
+        "version": "8.5.0"
+      }
+    ]
+  }
+}

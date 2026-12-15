@@ -94,7 +94,7 @@ fn fetch_corpus_blocking(
     extract_to_cache(sha, &body, cache_root)
 }
 
-fn build_client() -> Result<reqwest::blocking::Client, FetchError> {
+pub(crate) fn build_client() -> Result<reqwest::blocking::Client, FetchError> {
     reqwest::blocking::Client::builder()
         .timeout(REQUEST_TIMEOUT)
         .redirect(reqwest::redirect::Policy::limited(MAX_REDIRECTS))
@@ -116,6 +116,16 @@ fn perform_get_with_retry(
     url: &str,
     sha: &CorpusSha,
 ) -> Result<reqwest::blocking::Response, FetchError> {
+    get_with_retry(client, url, || FetchError::NotFound { sha: sha.to_full_hex() })
+}
+
+/// [`perform_get_with_retry`]'s policy for any URL; `not_found` is the
+/// error a 404 becomes (spec 1962 reuses it for the identity corpus).
+pub(crate) fn get_with_retry(
+    client: &reqwest::blocking::Client,
+    url: &str,
+    not_found: impl Fn() -> FetchError,
+) -> Result<reqwest::blocking::Response, FetchError> {
     let mut last_status: Option<u16> = None;
     for attempt in 0..MAX_RETRY_ATTEMPTS {
         match client.get(url).send() {
@@ -125,9 +135,7 @@ fn perform_get_with_retry(
                     return Ok(response);
                 }
                 if status.as_u16() == 404 {
-                    return Err(FetchError::NotFound {
-                        sha: sha.to_full_hex(),
-                    });
+                    return Err(not_found());
                 }
                 if status.as_u16() == 429 {
                     let retry_after = response
@@ -269,6 +277,33 @@ fn extract_corpus_into(body: &[u8], staging_corpus: &Path) -> Result<(), FetchEr
         ));
     }
     Ok(())
+}
+
+/// Spec 1962: the `libraries/<file>.json` entries of a corpus archive, by
+/// file name. Nothing outside `libraries/`, nothing nested deeper.
+pub(crate) fn libraries_from_tarball(body: &[u8]) -> Result<std::collections::BTreeMap<String, Vec<u8>>, FetchError> {
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(body));
+    let entries = archive.entries().map_err(|e| FetchError::Decompression(e.to_string()))?;
+    let mut out = std::collections::BTreeMap::new();
+    for entry in entries {
+        let mut entry = entry.map_err(|e| FetchError::Extraction(e.to_string()))?;
+        let path = entry.path().map_err(|e| FetchError::Extraction(e.to_string()))?.into_owned();
+        let mut parts = path.components();
+        let (Some(_), Some(dir), Some(file), None) = (parts.next(), parts.next(), parts.next(), parts.next()) else {
+            continue;
+        };
+        let Some(name) = file.as_os_str().to_str().filter(|n| n.ends_with(".json")) else { continue };
+        if dir.as_os_str() != "libraries" {
+            continue;
+        }
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes).map_err(|e| FetchError::Extraction(e.to_string()))?;
+        out.insert(name.to_string(), bytes);
+    }
+    if out.is_empty() {
+        return Err(FetchError::Extraction("the archive holds no libraries/*.json entries".to_string()));
+    }
+    Ok(out)
 }
 
 /// Strip the top-level `<repo>-<short-sha>/` directory prefix and

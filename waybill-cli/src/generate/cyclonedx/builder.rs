@@ -1434,6 +1434,12 @@ impl CycloneDxBuilder {
                 // would double-stamp and produce value drift.
                 continue;
             }
+            if key == crate::scan_fs::binary::identity::record::SOURCE_KEY {
+                // Spec 1962: CycloneDX names the source natively, in the
+                // component's `evidence.identity[].tools` (below). C333 is
+                // the SPDX formats' bridge.
+                continue;
+            }
             if key == crate::scan_fs::package_db::licence_files::ANN_LICENCE_FILES {
                 // Spec 1713: CycloneDX carries these paths natively, as each
                 // licence's `url` (above). C263 is the SPDX formats' bridge.
@@ -1758,6 +1764,7 @@ impl CycloneDxBuilder {
             // came from, in CycloneDX's own `evidence.identity[]`.
             if let Some(ev) = entry.get_mut("evidence") {
                 super::evidence::append_cpe_identity(ev, component);
+                super::evidence::append_identity_source(ev, component);
             }
 
             // Milestone 052/part-2: native CDX `scope` field. Per

@@ -1059,6 +1059,10 @@ fn push_document_fields(
     for row in scan.document_facts.rows(&crate::scan_fs::package_db::go_crypto::COVERAGE_DOC) {
         push(out, row.key, row.value);
     }
+    // Spec 1962: C332, the identity data the scan used.
+    for row in scan.document_facts.rows(&crate::scan_fs::binary::identity::record::CORPUS_DOC) {
+        push(out, row.key, row.value);
+    }
 
     // Milestone 1050 (#1039, #1040): the declaration pass's record (C188),
     // the acceptance record (C187) and the grade of its CVE claims (C189).

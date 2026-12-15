@@ -285,9 +285,43 @@ pub fn mask_nondeterministic(v: &serde_json::Value) -> serde_json::Value {
     cloned
 }
 
+/// Spec 1962: whether `a` is an SPDX annotation (2.3 `comment`, 3
+/// `statement`) whose envelope carries C332, the identity data a scan used.
+fn is_identity_corpus_annotation(a: &serde_json::Value) -> bool {
+    ["comment", "statement"]
+        .iter()
+        .filter_map(|k| a.get(*k).and_then(|v| v.as_str()))
+        .filter_map(|s| serde_json::from_str::<serde_json::Value>(s).ok())
+        .any(|env| env.get("field").and_then(|f| f.as_str()) == Some("waybill:identity-corpus"))
+}
+
 pub(crate) fn walk_mask(v: &mut serde_json::Value) {
     match v {
         serde_json::Value::Object(map) => {
+            // Spec 1962: the identity data a scan used. C332, and the
+            // CycloneDX `data` tool components naming the corpus and any
+            // local source, are DROPPED, not masked. A release build writes
+            // them on every scan, the corpus lane runs a release build (so
+            // the placeholder switch that keeps them out of debug-built
+            // goldens has no effect there), and the commit they state changes
+            // whenever the embedded snapshot is refreshed, which must change
+            // no golden. `tests/identity_corpus.rs` pins the records instead.
+            if let Some(props) = map.get_mut("properties").and_then(|v| v.as_array_mut()) {
+                props.retain(|p| p.get("name").and_then(|n| n.as_str()) != Some("waybill:identity-corpus"));
+            }
+            if let Some(tools) = map
+                .get_mut("tools")
+                .and_then(|t| t.get_mut("components"))
+                .and_then(|c| c.as_array_mut())
+            {
+                tools.retain(|t| t.get("type").and_then(|x| x.as_str()) != Some("data"));
+            }
+            for key in ["annotations", "@graph"] {
+                if let Some(arr) = map.get_mut(key).and_then(|v| v.as_array_mut()) {
+                    arr.retain(|a| !is_identity_corpus_annotation(a));
+                }
+            }
+
             let volatile_keys: &[&str] = &[
                 "serialNumber",
                 "timestamp",

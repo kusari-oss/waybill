@@ -54,6 +54,8 @@ pub(crate) struct JoinedEntryState {
     pub(crate) licence_coverage: package_db::licence_files::attach::Coverage,
     /// What became of each cataloger in this scan's dispatch.
     pub(crate) statuses: BTreeMap<CatalogerId, CatalogerStatus>,
+    /// Spec 1962: the identity catalog the scan uses (library names).
+    pub(crate) identity: &'static crate::scan_fs::binary::identity::IdentityCatalog,
     // Written by the passes.
     pub(crate) binary_start: usize,
     pub(crate) installed_tree: InstalledTree,
@@ -85,6 +87,7 @@ impl JoinedEntryState {
         #[cfg(unix)] os_claimed_inodes: HashSet<(u64, u64)>,
         licence_coverage: package_db::licence_files::attach::Coverage,
         statuses: BTreeMap<CatalogerId, CatalogerStatus>,
+        identity: &'static crate::scan_fs::binary::identity::IdentityCatalog,
     ) -> Self {
         JoinedEntryState {
             entries,
@@ -98,6 +101,7 @@ impl JoinedEntryState {
             os_claimed_inodes,
             licence_coverage,
             statuses,
+            identity,
             binary_start: 0,
             installed_tree: InstalledTree::NotRecognised,
             binary_test_inputs_skipped: Vec::new(),
@@ -139,6 +143,7 @@ impl PassState for JoinedEntryState {
         Resource::ScanMode,
         Resource::OsClaims,
         Resource::LicenceCoverage,
+        Resource::IdentityCatalog,
     ];
     const INPUTS: &'static [CatalogerId] = &[ReaderId::BINARY_TIER, ReaderId::INSTALLED_LIB, ReaderId::LICENCE_FILES];
     /// No entries-stage pass may fail (FR-010, `measurements/steps.md`):
@@ -185,7 +190,7 @@ impl Pass<JoinedEntryState> for Simple {
 
 use Resource::{
     ArchiveEntries, Archives, BinaryStart, BinaryTestInputsSkipped, BinaryTier, EmbeddedFindings, Entries,
-    FileAttributions, FileOwners, InstalledLibCoverage, InstalledLibRecords, InstalledTree as InstalledTreeRes,
+    FileAttributions, FileOwners, IdentityCatalog, InstalledLibCoverage, InstalledLibRecords, InstalledTree as InstalledTreeRes,
     LicenceCoverage, LicenceFiles, OsClaims as OsClaimsRes, OwnedBinaries, PythonOwnedCoverage, Root,
     ScanMode as ScanModeRes, TestDeclarations as TestDeclarationsRes, TherockSysdepsOwners,
 };
@@ -271,12 +276,12 @@ static INSTALLED_LIB_RESOLVE: Simple = Simple {
 /// differently become one component.
 static LIBRARY_IDENTITY: Simple = Simple {
     id: "pass:library-identity",
-    reads: &[Entries],
+    reads: &[Entries, IdentityCatalog],
     writes: &[Entries],
     inputs: &[],
     after: &[],
     run: |s| {
-        library_identity::reconcile(&mut s.entries, false);
+        library_identity::reconcile(&mut s.entries, false, s.identity);
     },
 };
 
@@ -628,6 +633,7 @@ mod tests {
             HashSet::new(),
             package_db::licence_files::attach::Coverage::default(),
             statuses.iter().copied().collect(),
+            crate::scan_fs::binary::identity::embedded(),
         )
     }
 

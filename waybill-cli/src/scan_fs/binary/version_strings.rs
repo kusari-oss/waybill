@@ -1,40 +1,29 @@
-//! Curated embedded-version-string scanner. Per research R6 / FR-025.
-//! Patterns for well-known self-identifying libraries:
+//! The banner engine: finds the curated libraries' embedded version strings.
+//! Per milestone 004 research R6 / FR-025.
 //!
-//! | Library   | Signature                                                    | Boundary |
-//! |-----------|--------------------------------------------------------------|----------|
-//! | OpenSSL   | `OpenSSL X.Y.Z[letter] [DD MMM YYYY]`                        | NUL-only |
-//! | BoringSSL | `BoringSSL <40-char-sha>`                                    | NUL-only |
-//! | zlib      | ` deflate X.Y.Z[letter] Copyright ...` (one leading space)  | anchored |
-//! | SQLite    | `SQLite version X.Y.Z[.W]`                                   | NUL-only |
-//! | curl      | `libcurl/X.Y.Z`                                              | NUL-only |
-//! | PCRE      | `PCRE X.Y YYYY-MM-DD`                                        | NUL-only |
-//! | PCRE2     | `PCRE2 X.Y YYYY-MM-DD`                                       | NUL-only |
-//! | GnuTLS    | `GnuTLS X.Y.Z`                                               | NUL-only |
-//! | LibreSSL  | `LibreSSL X.Y.Z`                                             | NUL-only |
-//! | LLVM      | `LLVM version X.Y.Z[suffix]`, as stated (#1662)             | NUL-only |
-//! | OpenJDK   | `OpenJDK X.Y.Z[+B]` (modern) or `OpenJDK 8uX[-bY]` (legacy)  | NUL-only |
-//! | PHP       | `X-Powered-By: PHP/X.Y.Z` (#1258)                            | NUL-only |
-//! | Node.js   | `node.js/vX.Y.Z` (the compiled-in default User-Agent)        | NUL-only |
-//! | expat     | `expat_X.Y.Z` (#1526)                                        | anchored |
-//! | ncurses   | `ncurses X.Y[.YYYYMMDD]`, as stated (#1526, #1662)          | anchored |
-//! | bzip2     | `X.Y.Z, DD-Mon-YYYY` + anchor `bzip2/libbzip2` (#1641)      | whole string |
-//! | GMP       | `X.Y.Z` + anchor `GNU MP:` (#1641)                          | whole string |
-//! | liblzma   | `X.Y.Z[alpha|beta]` + a defined `lzma_version_*` (#1641)    | whole string |
+//! Which libraries it knows is data (spec 1962): each is a
+//! [`LibraryEntry`](super::identity::LibraryEntry) in the identity catalog
+//! in use, decoded from the identity corpus's `libraries/` entries (the
+//! embedded snapshot, an updated cache or `--corpus-rev`) plus any
+//! `--corpus-source` directories. An entry names a banner (a prefix, one of
+//! the [`Grammar`]s below, a boundary class) or an anchor. What stays code
+//! is the engine: the grammars, the boundary rules, the whole-string and
+//! shared-candidate verdicts, and the census.
 //!
-//! **Whole string** (spec 1644). A bare version names no library, so these
-//! three never match through the prefix scan. [`anchored_verdicts`]
-//! versions one only when its anchor is in the same binary and exactly one
-//! whole-string candidate is left (see [`Boundary::WholeString`]).
+//! **Whole string** (spec 1644). A bare version names no library, so an
+//! anchored entry never matches through the prefix scan.
+//! [`anchored_verdicts`] versions one only when its anchor is in the same
+//! binary and exactly one whole-string candidate is left (see
+//! [`Boundary::WholeString`]).
 //!
 //! **Boundary** (spec 1643, #1568, #1641). A NUL-only pattern must start a
 //! string: the byte before it is NUL, or it starts the region. An anchored
 //! pattern is fixed at both ends (its name starts it; a fixed suffix or a
 //! required NUL ends it), so any preceding byte but `[A-Za-z0-9_]` is
 //! accepted. The read-only sections mix strings with other constant data,
-//! so a real banner can follow any byte. For zlib the test applies to the
-//! byte before its leading space; its form without the space keeps the NUL
-//! rule. See [`CuratedLibrary::boundary`].
+//! so a real banner can follow any byte. For an entry with a leading space
+//! (zlib) the test applies to the byte before that space; its form without
+//! the space keeps the NUL rule. See [`CuratedLibrary::boundary`].
 //!
 //! Scanning runs ONLY against format-appropriate read-only string sections (ELF `.rodata` + `.data.rel.ro`, Mach-O `__TEXT,__cstring` + `__TEXT,__const`, PE `.rdata`) — never against the full binary image (Q4 resolution / FR-025). This bounds the false-positive surface. Control-set validation per SC-005.
 //
@@ -50,10 +39,12 @@
 //   - V8:     version strings buried in stack-trace formatting code;
 //             tend to be non-deterministic across builds. May
 //             require an inline-data scan rather than a string scan.
-//             NOTE: the `Node` pattern below reads the Node.js runtime's
-//             OWN version, not the V8 it embeds. A node binary matching
+//             NOTE: the `node` entry reads the Node.js runtime's OWN
+//             version, not the V8 it embeds. A node binary matching
 //             `node` says nothing about its V8, which stays deferred.
 // Tracking: `docs/architecture/licenses.md` sbomqs deferred list.
+
+use super::identity::{AnchorEvidence, Banner, BannerBoundary, Grammar, IdentityCatalog, LibraryEntry, Sample, Terminator};
 
 /// One match from the curated scanner. Converted to a
 /// `PackageDbEntry` with `pkg:generic/<library>@<version>` and
@@ -65,139 +56,79 @@ pub struct EmbeddedVersionMatch {
     pub version: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-// `EnumIter` is test-only (#1246): the whole-set checks over this enum
-// must not be able to miss a variant added after they were written, and
-// a hand-written list of variants always can — that is the defect
-// #1246 was filed against. `strum::iter()` is derived from the enum
-// itself, so there is no list to forget.
-#[cfg_attr(test, derive(strum::EnumIter))]
-pub enum CuratedLibrary {
-    OpenSsl,
-    BoringSsl,
-    Zlib,
-    Sqlite,
-    Curl,
-    Pcre,
-    Pcre2,
-    // Milestone 026 — easy-4 cohort.
-    GnuTls,
-    LibreSsl,
-    Llvm,
-    OpenJdk,
-    // #1258 — the PHP interpreter. Unlike every entry above it this is a
-    // runtime rather than a linked library, and it is here for the same
-    // reason: the official `php:*` images compile it into `/usr/local`,
-    // so no OS package reader claims it and the binary walker had nothing
-    // to version it by.
-    Php,
-    // Issue #1244 — the Node.js runtime, which official `node:*`
-    // images install outside any package manager.
-    Node,
-    // #1526 — libraries commonly bundled as private copies.
-    Expat,
-    Ncurses,
-    // Spec 1644 (#1641) — libraries whose version is a bare string with no
-    // name beside it. Each is versioned only through a second anchor in the
-    // same binary ([`Boundary::WholeString`], [`anchored_verdicts`]).
-    Bzip2,
-    Gmp,
-    Liblzma,
+/// A library the catalog in use knows: a handle on its entry. Compared,
+/// hashed and ordered by slug, which is unique within a catalog.
+#[derive(Clone, Copy)]
+pub struct CuratedLibrary(&'static LibraryEntry);
+
+impl PartialEq for CuratedLibrary {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.slug == other.0.slug
+    }
+}
+
+impl Eq for CuratedLibrary {}
+
+impl std::hash::Hash for CuratedLibrary {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.0.slug.hash(state);
+    }
+}
+
+impl std::fmt::Debug for CuratedLibrary {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "CuratedLibrary({})", self.0.slug)
+    }
 }
 
 impl CuratedLibrary {
+    pub(crate) fn of(entry: &'static LibraryEntry) -> Self {
+        CuratedLibrary(entry)
+    }
+
     pub fn slug(self) -> &'static str {
-        match self {
-            CuratedLibrary::OpenSsl => "openssl",
-            CuratedLibrary::BoringSsl => "boringssl",
-            CuratedLibrary::Zlib => "zlib",
-            CuratedLibrary::Sqlite => "sqlite",
-            CuratedLibrary::Curl => "curl",
-            CuratedLibrary::Pcre => "pcre",
-            CuratedLibrary::Pcre2 => "pcre2",
-            CuratedLibrary::GnuTls => "gnutls",
-            CuratedLibrary::LibreSsl => "libressl",
-            CuratedLibrary::Llvm => "llvm",
-            CuratedLibrary::OpenJdk => "openjdk",
-            CuratedLibrary::Php => "php",
-            CuratedLibrary::Node => "node",
-            CuratedLibrary::Expat => "expat",
-            CuratedLibrary::Ncurses => "ncurses",
-            CuratedLibrary::Bzip2 => "bzip2",
-            CuratedLibrary::Gmp => "gmp",
-            CuratedLibrary::Liblzma => "liblzma",
-        }
+        &self.0.slug
     }
 
     /// Spec 1645 FR-004: every name upstream's own build gives this library,
     /// slug first. An installed-library record (pkg-config, CMake) claiming
     /// the file a banner was read from is the same library only under one of
     /// these names; the shared file alone cannot tell the library from one
-    /// that bundles it statically. A closed list with a source per entry,
-    /// never a pattern.
-    pub fn names(self) -> &'static [&'static str] {
-        match self {
-            CuratedLibrary::OpenSsl => &["openssl"],
-            CuratedLibrary::BoringSsl => &["boringssl"],
-            CuratedLibrary::Zlib => &["zlib"],
-            CuratedLibrary::Sqlite => &["sqlite"],
-            CuratedLibrary::Curl => &["curl"],
-            CuratedLibrary::Pcre => &["pcre"],
-            CuratedLibrary::Pcre2 => &["pcre2"],
-            CuratedLibrary::GnuTls => &["gnutls"],
-            CuratedLibrary::LibreSsl => &["libressl"],
-            CuratedLibrary::Llvm => &["llvm"],
-            CuratedLibrary::OpenJdk => &["openjdk"],
-            CuratedLibrary::Php => &["php"],
-            CuratedLibrary::Node => &["node"],
-            CuratedLibrary::Expat => &["expat"],
-            // ncurses `INSTALL` ($Id: INSTALL,v 1.267 2026/05/30), at
-            // https://invisible-island.net/ncurses/INSTALL.html:
-            // "If you configure using the --enable-widec option, a "w" is
-            // appended to the library names (e.g., libncursesw.a)" (the
-            // default since 6.5); "If you configure using the --with-pthread
-            // option, a "t" is appended to the library names (e.g.,
-            // libncursest.a, libncursestw.a)"; `--disable-lib-suffixes`
-            // suppresses 'the "w", "t" or "tw" suffixes'. Operator-chosen
-            // suffixes (`--with-extra-suffix`, `--with-pc-suffix`) are not
-            // listed: such a record stays unmerged.
-            CuratedLibrary::Ncurses => &["ncurses", "ncursesw", "ncursest", "ncursestw"],
-            CuratedLibrary::Bzip2 => &["bzip2"],
-            CuratedLibrary::Gmp => &["gmp"],
-            CuratedLibrary::Liblzma => &["liblzma"],
+    /// that bundles it statically. Each name but the slug carries its source
+    /// in the entry's evidence.
+    pub fn names(self) -> &'static [String] {
+        &self.0.names
+    }
+
+    pub fn entry(self) -> &'static LibraryEntry {
+        self.0
+    }
+
+    /// The local source whose entry this is (`local:<12-hex>`), if any.
+    pub fn origin(self) -> Option<&'static str> {
+        self.0.origin.as_deref()
+    }
+
+    /// The pattern's boundary class (spec 1643 FR-001).
+    pub fn boundary(self) -> Boundary {
+        match &self.0.banner {
+            Some(b) => match b.boundary {
+                BannerBoundary::Anchored => Boundary::Anchored,
+                BannerBoundary::NulOnly => Boundary::NulOnly,
+            },
+            None => Boundary::WholeString,
         }
     }
 
-    /// The library whose [`slug`](Self::slug) is `slug`. Names other than the
-    /// slug are not slugs: `from_slug("ncursesw")` is `None`.
-    pub fn from_slug(slug: &str) -> Option<Self> {
-        Some(match slug {
-            "openssl" => CuratedLibrary::OpenSsl,
-            "boringssl" => CuratedLibrary::BoringSsl,
-            "zlib" => CuratedLibrary::Zlib,
-            "sqlite" => CuratedLibrary::Sqlite,
-            "curl" => CuratedLibrary::Curl,
-            "pcre" => CuratedLibrary::Pcre,
-            "pcre2" => CuratedLibrary::Pcre2,
-            "gnutls" => CuratedLibrary::GnuTls,
-            "libressl" => CuratedLibrary::LibreSsl,
-            "llvm" => CuratedLibrary::Llvm,
-            "openjdk" => CuratedLibrary::OpenJdk,
-            "php" => CuratedLibrary::Php,
-            "node" => CuratedLibrary::Node,
-            "expat" => CuratedLibrary::Expat,
-            "ncurses" => CuratedLibrary::Ncurses,
-            "bzip2" => CuratedLibrary::Bzip2,
-            "gmp" => CuratedLibrary::Gmp,
-            "liblzma" => CuratedLibrary::Liblzma,
-            _ => return None,
-        })
+    /// The boundary applies to the byte before one leading space (zlib).
+    fn leading_space(self) -> bool {
+        self.0.banner.as_ref().is_some_and(|b| b.leading_space)
     }
 }
 
 /// Scan a read-only string region for curated version signatures.
 /// Dedupes matches by (library, version) within a single binary.
-pub fn scan(region: &[u8]) -> Vec<EmbeddedVersionMatch> {
+pub fn scan(catalog: &'static IdentityCatalog, region: &[u8]) -> Vec<EmbeddedVersionMatch> {
     let mut out = Vec::new();
     let mut seen: std::collections::HashSet<(CuratedLibrary, String)> =
         std::collections::HashSet::new();
@@ -206,7 +137,7 @@ pub fn scan(region: &[u8]) -> Vec<EmbeddedVersionMatch> {
     // length requirements. Using `windows` would drop positions near
     // the end of the region where fewer than 16 bytes remain.
     for i in 0..region.len() {
-        if let Some(m) = match_prefix(region, i) {
+        if let Some(m) = match_prefix(catalog, region, i) {
             if seen.insert((m.library, m.version.clone())) {
                 out.push(m);
             }
@@ -220,17 +151,18 @@ pub fn scan(region: &[u8]) -> Vec<EmbeddedVersionMatch> {
 /// The byte before `pos` alone decides which patterns could be accepted, so
 /// most positions are rejected before any prefix is compared: after NUL (or
 /// at the region's start) every pattern is tried; after an identifier byte
-/// none can be; after any other byte only the anchored ones, plus zlib when
-/// the byte is the space its literal begins with. Trying every prefix at
-/// every byte made `scan` 18 times slower (spec 1643 SC-006,
+/// none can be; after any other byte only the anchored ones, plus an entry
+/// with a leading space when the byte is that space. Only entries whose
+/// prefix starts with the byte at `pos` are compared at all. Trying every
+/// prefix at every byte made `scan` 18 times slower (spec 1643 SC-006,
 /// `measurements/therock.md`). The result equals `pattern_at` followed by
 /// `new_rule_accepts`, which the census uses and a test compares.
-fn match_prefix(region: &[u8], pos: usize) -> Option<EmbeddedVersionMatch> {
+fn match_prefix(catalog: &'static IdentityCatalog, region: &[u8], pos: usize) -> Option<EmbeddedVersionMatch> {
     let m = match pos.checked_sub(1).map(|i| region[i]) {
-        None | Some(0) => pattern_at(region, pos, |_| true)?,
+        None | Some(0) => pattern_at(catalog, region, pos, |_| true)?,
         Some(prev) if is_identifier(prev) => return None,
-        Some(prev) => pattern_at(region, pos, |lib| {
-            lib.boundary() == Boundary::Anchored || (prev == b' ' && lib == CuratedLibrary::Zlib)
+        Some(prev) => pattern_at(catalog, region, pos, |b| {
+            b.boundary == BannerBoundary::Anchored || (prev == b' ' && b.leading_space)
         })?,
     };
     new_rule_accepts(m.library, region, pos).then_some(m)
@@ -273,320 +205,151 @@ fn is_identifier(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
 
-impl CuratedLibrary {
-    /// The pattern's boundary class (spec 1643 FR-001). Exhaustive with no
-    /// wildcard arm, so a new variant cannot compile until it is classified
-    /// (FR-004).
-    pub fn boundary(self) -> Boundary {
-        match self {
-            CuratedLibrary::Zlib | CuratedLibrary::Expat | CuratedLibrary::Ncurses => Boundary::Anchored,
-            CuratedLibrary::OpenSsl
-            | CuratedLibrary::BoringSsl
-            | CuratedLibrary::Sqlite
-            | CuratedLibrary::Curl
-            | CuratedLibrary::Pcre
-            | CuratedLibrary::Pcre2
-            | CuratedLibrary::GnuTls
-            | CuratedLibrary::LibreSsl
-            | CuratedLibrary::Llvm
-            | CuratedLibrary::OpenJdk
-            | CuratedLibrary::Php
-            | CuratedLibrary::Node => Boundary::NulOnly,
-            CuratedLibrary::Bzip2 | CuratedLibrary::Gmp | CuratedLibrary::Liblzma => Boundary::WholeString,
-        }
-    }
-}
-
 /// The rule before spec 1643, kept frozen for the census (research R5):
-/// every pattern needs a NUL (or the region's start) before it; zlib may
-/// instead have one leading space with a NUL before that (#1525).
+/// every pattern needs a NUL (or the region's start) before it; an entry
+/// with a leading space (zlib) may instead have that space with a NUL
+/// before it (#1525).
 fn main_rule_accepts(library: CuratedLibrary, region: &[u8], pos: usize) -> bool {
     let at_boundary = Boundary::NulOnly.accepts(region, pos);
-    match library {
-        CuratedLibrary::Zlib => {
-            at_boundary || (pos >= 1 && region[pos - 1] == b' ' && Boundary::NulOnly.accepts(region, pos - 1))
-        }
-        _ => at_boundary,
+    if library.leading_space() {
+        at_boundary || (pos >= 1 && region[pos - 1] == b' ' && Boundary::NulOnly.accepts(region, pos - 1))
+    } else {
+        at_boundary
     }
 }
 
 /// Spec 1643's rule (FR-002, FR-003). zlib's literal is `" deflate …"`, so
-/// for it the class applies to the byte before the leading space; its form
-/// without the space keeps the NUL rule.
+/// for an entry with a leading space the class applies to the byte before
+/// that space; its form without the space keeps the NUL rule.
 fn new_rule_accepts(library: CuratedLibrary, region: &[u8], pos: usize) -> bool {
     let class = library.boundary();
-    match library {
-        CuratedLibrary::Zlib => {
-            Boundary::NulOnly.accepts(region, pos)
-                || (pos >= 1 && region[pos - 1] == b' ' && class.accepts(region, pos - 1))
-        }
-        _ => class.accepts(region, pos),
+    if library.leading_space() {
+        Boundary::NulOnly.accepts(region, pos) || (pos >= 1 && region[pos - 1] == b' ' && class.accepts(region, pos - 1))
+    } else {
+        class.accepts(region, pos)
     }
 }
 
 /// The curated pattern among those `want` admits whose prefix starts at
-/// `pos`, with its parsed version, whatever precedes it. For zlib, `pos` is
-/// at `deflate `. No two prefixes can both match at one position (`PCRE2 `
-/// is tried before `PCRE `, which it does not start with).
+/// `pos`, with its parsed version, whatever precedes it. For an entry with
+/// a leading space, `pos` is after it. No prefix equals or begins another
+/// (the catalog refuses that: spec 1962 research R4), so at most one entry
+/// can match at a position.
 fn pattern_at(
+    catalog: &'static IdentityCatalog,
     region: &[u8],
     pos: usize,
-    want: impl Fn(CuratedLibrary) -> bool,
+    want: impl Fn(&Banner) -> bool,
 ) -> Option<EmbeddedVersionMatch> {
     let window = &region[pos..];
-
-    // zlib — "deflate ". Its literal is " deflate X.Y.Z Copyright ..." (#1525).
-    if want(CuratedLibrary::Zlib) && window.starts_with(b"deflate ") {
-        let tail = &region[pos + 8..];
-        if let Some(v) = parse_zlib_version(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Zlib,
-                version: v,
-            });
+    let first = *window.first()?;
+    for entry in catalog.banners_starting_with(first) {
+        let Some(banner) = &entry.banner else { continue };
+        if !want(banner) {
+            continue;
+        }
+        let Some(tail) = window.strip_prefix(banner.prefix.as_bytes()) else { continue };
+        if let Some(version) = banner_version(banner, tail) {
+            return Some(EmbeddedVersionMatch { library: CuratedLibrary::of(entry), version });
         }
     }
-
-    // expat — "expat_X.Y.Z", a whole string (#1526).
-    if let Some(tail) = window.strip_prefix(b"expat_").filter(|_| want(CuratedLibrary::Expat)) {
-        if let Some(v) = parse_semver_triple(tail).filter(|v| tail.get(v.len()) == Some(&0)) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Expat,
-                version: v,
-            });
-        }
-    }
-    // ncurses — "ncurses X.Y.YYYYMMDD", a whole string (#1526). Spec 1645
-    // FR-013: the version as stated, patch date included; the CPE puts the
-    // date in its update field (FR-008).
-    if let Some(tail) = window.strip_prefix(b"ncurses ").filter(|_| want(CuratedLibrary::Ncurses)) {
-        if let Some(v) = parse_ncurses_full(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Ncurses,
-                version: v,
-            });
-        }
-    }
-
-    // OpenSSL — "OpenSSL "
-    if want(CuratedLibrary::OpenSsl) && window.starts_with(b"OpenSSL ") {
-        let tail = &region[pos + 8..];
-        if let Some(v) = parse_openssl_version(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::OpenSsl,
-                version: v,
-            });
-        }
-    }
-    // BoringSSL — "BoringSSL "
-    if want(CuratedLibrary::BoringSsl) && window.starts_with(b"BoringSSL ") {
-        let tail = &region[pos + 10..];
-        if let Some(sha) = parse_git_sha(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::BoringSsl,
-                version: sha,
-            });
-        }
-    }
-    // SQLite — "SQLite version "
-    if want(CuratedLibrary::Sqlite) && region.len() >= pos + 15 && &region[pos..pos + 15] == b"SQLite version " {
-        let tail = &region[pos + 15..];
-        if let Some(v) = parse_sqlite_version(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Sqlite,
-                version: v,
-            });
-        }
-    }
-    // curl — "libcurl/"
-    if want(CuratedLibrary::Curl) && window.starts_with(b"libcurl/") {
-        let tail = &region[pos + 8..];
-        if let Some(v) = parse_semver_triple(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Curl,
-                version: v,
-            });
-        }
-    }
-    // PCRE2 (check first — PCRE prefix is a subset)
-    if want(CuratedLibrary::Pcre2) && window.starts_with(b"PCRE2 ") {
-        let tail = &region[pos + 6..];
-        if let Some(v) = parse_pcre_version(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Pcre2,
-                version: v,
-            });
-        }
-    }
-    // PCRE
-    if want(CuratedLibrary::Pcre) && window.starts_with(b"PCRE ") {
-        let tail = &region[pos + 5..];
-        if let Some(v) = parse_pcre_version(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Pcre,
-                version: v,
-            });
-        }
-    }
-    // GnuTLS — "GnuTLS " (milestone 026).
-    if want(CuratedLibrary::GnuTls) && window.starts_with(b"GnuTLS ") {
-        let tail = &region[pos + 7..];
-        if let Some(v) = parse_semver_triple(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::GnuTls,
-                version: v,
-            });
-        }
-    }
-    // LibreSSL — "LibreSSL " (milestone 026).
-    if want(CuratedLibrary::LibreSsl) && window.starts_with(b"LibreSSL ") {
-        let tail = &region[pos + 9..];
-        if let Some(v) = parse_semver_triple(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::LibreSsl,
-                version: v,
-            });
-        }
-    }
-    // LLVM — "LLVM version " (milestone 026). Strict prefix; bare
-    // "LLVM " is too noisy (matches "LLVM ERROR:", "LLVM IR ...").
-    // Spec 1645 FR-002: the version as stated, suffix included (`23.0.0git`).
-    if want(CuratedLibrary::Llvm) && window.starts_with(b"LLVM version ") {
-        let tail = &region[pos + 13..];
-        if let Some(v) = parse_llvm_version(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Llvm,
-                version: v,
-            });
-        }
-    }
-    // OpenJDK — "OpenJDK " (milestone 026). Two-scheme parser handles
-    // both modern JEP 322 (X.Y.Z+B) and legacy Java-8 (8uXXX-bXX).
-    if want(CuratedLibrary::OpenJdk) && window.starts_with(b"OpenJDK ") {
-        let tail = &region[pos + 8..];
-        if let Some(v) = parse_openjdk_version(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::OpenJdk,
-                version: v,
-            });
-        }
-    }
-    // PHP — `X-Powered-By: PHP/` (#1258). PHP's compiled-in response
-    // header, and the whole prefix is the anchor rather than just `PHP/`:
-    // a bare `8.3.35` occurs twice more in the same binary, and `PHP ` on
-    // its own appears in diagnostics and INI comments. Measured on
-    // `php:8.3.35-fpm` and `php:8.3.35-fpm-alpine`, glibc and musl alike,
-    // this exact string occurs once per binary in `/usr/local/bin/php`
-    // and `/usr/local/sbin/php-fpm`, NUL-delimited in `.rodata`.
-    if want(CuratedLibrary::Php) && window.starts_with(b"X-Powered-By: PHP/") {
-        let tail = &region[pos + 18..];
-        if let Some(v) = parse_semver_triple(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Php,
-                version: v,
-            });
-        }
-    }
-    // Node.js — "node.js/v" (issue #1244). This is Node's compiled-in
-    // default HTTP User-Agent, which is why it carries the `node.js/`
-    // context that a bare `v24.14.1` lacks; the module's contract is
-    // that a version matches only behind a self-identifying prefix.
-    //
-    // Measured in node 24.14.1 (official linux-x64 ELF, `.rodata`) and
-    // node 22.23.1 (Mach-O arm64): exactly one distinct `node.js/v<ver>`
-    // per binary, every occurrence NUL-preceded, so the NUL rule holds.
-    // One of the two occurrences is NOT NUL-terminated (it abuts the
-    // next literal), which `parse_semver_triple` handles by stopping at
-    // the first byte that is neither a digit nor a dot.
-    //
-    // A nightly build's `node.js/v25.0.0-nightly…` yields the triple
-    // `25.0.0` and drops the prerelease tag — the same lossy-but-correct
-    // behaviour the other semver-triple patterns have.
-    if want(CuratedLibrary::Node) && window.starts_with(b"node.js/v") {
-        let tail = &region[pos + 9..];
-        if let Some(v) = parse_semver_triple(tail) {
-            return Some(EmbeddedVersionMatch {
-                library: CuratedLibrary::Node,
-                version: v,
-            });
-        }
-    }
-
     None
 }
 
-/// Spec 1644 FR-003 (research R3): the symbols that anchor liblzma. Both
-/// are in liblzma's `XZ_5.0` node, and both return its version, so a binary
-/// that *defines* one is liblzma. A binary that imports one only links it.
-pub const ANCHOR_SYMBOLS: &[&str] = &["lzma_version_string", "lzma_version_number"];
-
-/// Evidence naming a [`Boundary::WholeString`] library without its version.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum AnchorKind {
-    /// Text anywhere in the read-only region, as a substring (FR-002).
-    Text(&'static str),
-    /// A defined symbol from [`ANCHOR_SYMBOLS`] (FR-003).
-    Symbol,
-}
-
-impl CuratedLibrary {
-    /// The library's anchor; `None` for every self-naming pattern.
-    /// Exhaustive with no wildcard arm (FR-009).
-    fn anchor(self) -> Option<AnchorKind> {
-        match self {
-            CuratedLibrary::Bzip2 => Some(AnchorKind::Text("bzip2/libbzip2")),
-            CuratedLibrary::Gmp => Some(AnchorKind::Text("GNU MP:")),
-            CuratedLibrary::Liblzma => Some(AnchorKind::Symbol),
-            CuratedLibrary::OpenSsl
-            | CuratedLibrary::BoringSsl
-            | CuratedLibrary::Zlib
-            | CuratedLibrary::Sqlite
-            | CuratedLibrary::Curl
-            | CuratedLibrary::Pcre
-            | CuratedLibrary::Pcre2
-            | CuratedLibrary::GnuTls
-            | CuratedLibrary::LibreSsl
-            | CuratedLibrary::Llvm
-            | CuratedLibrary::OpenJdk
-            | CuratedLibrary::Php
-            | CuratedLibrary::Node
-            | CuratedLibrary::Expat
-            | CuratedLibrary::Ncurses => None,
-        }
-    }
-
-    /// The version `s` states, when `s` is a whole string of this library's
-    /// candidate shape (FR-004); `None` for every self-naming pattern.
-    fn candidate_version(self, s: &[u8]) -> Option<String> {
-        match self {
-            CuratedLibrary::Bzip2 => parse_bzip2_candidate(s),
-            CuratedLibrary::Gmp => parse_dotted_triple(s).filter(|t| t.len() == s.len()).map(str::to_string),
-            CuratedLibrary::Liblzma => {
-                let t = parse_dotted_triple(s)?;
-                matches!(&s[t.len()..], b"" | b"alpha" | b"beta").then(|| String::from_utf8_lossy(s).into_owned())
-            }
-            CuratedLibrary::OpenSsl
-            | CuratedLibrary::BoringSsl
-            | CuratedLibrary::Zlib
-            | CuratedLibrary::Sqlite
-            | CuratedLibrary::Curl
-            | CuratedLibrary::Pcre
-            | CuratedLibrary::Pcre2
-            | CuratedLibrary::GnuTls
-            | CuratedLibrary::LibreSsl
-            | CuratedLibrary::Llvm
-            | CuratedLibrary::OpenJdk
-            | CuratedLibrary::Php
-            | CuratedLibrary::Node
-            | CuratedLibrary::Expat
-            | CuratedLibrary::Ncurses => None,
-        }
+/// The version a banner's grammar reads from the text after its prefix.
+///
+/// The grammars, each with the reasons it has its shape:
+/// - `zlib`: `X.Y.Z[letter]`, then ` Copyright` (#1525), so a `deflate
+///   X.Y.Z` in a help string does not match.
+/// - `ncurses`: `X.Y[.YYYYMMDD]` then NUL, as stated, patch date included
+///   (#1526; spec 1645 FR-013: the CPE puts the date in its update field).
+/// - `llvm`: `X.Y.Z` and any attached `[a-z0-9]` suffix, as stated (spec
+///   1645 FR-002, `23.0.0git`). The prefix is `LLVM version `, because a
+///   bare `LLVM ` matches `LLVM ERROR:`.
+/// - `openjdk`: JEP 322 `X.Y.Z[+B]` or Java 8 `8uN[-bB]` (milestone 026).
+/// - `dotted-triple`: `X.Y.Z`; a terminator `nul` also requires a NUL right
+///   after it (expat, #1526). Node's `node.js/v` banner is its compiled-in
+///   default User-Agent (#1244): a nightly's prerelease tag is dropped.
+///   PHP's is the compiled-in `X-Powered-By: PHP/` header (#1258): a bare
+///   `8.3.35` occurs twice more in the same binary.
+fn banner_version(banner: &Banner, tail: &[u8]) -> Option<String> {
+    let v = match banner.grammar {
+        Grammar::DottedTriple => parse_semver_triple(tail),
+        Grammar::Zlib => parse_zlib_version(tail),
+        Grammar::Ncurses => parse_ncurses_full(tail),
+        Grammar::Openssl => parse_openssl_version(tail),
+        Grammar::GitSha => parse_git_sha(tail),
+        Grammar::Sqlite => parse_sqlite_version(tail),
+        Grammar::Pcre => parse_pcre_version(tail),
+        Grammar::Llvm => parse_llvm_version(tail),
+        Grammar::Openjdk => parse_openjdk_version(tail),
+        Grammar::Bzip2Date | Grammar::WholeTriple | Grammar::TriplePrerelease => None,
+    }?;
+    match banner.terminator {
+        Terminator::None => Some(v),
+        Terminator::Nul => (tail.get(v.len()) == Some(&0)).then_some(v),
     }
 }
 
-/// The libraries [`CuratedLibrary::anchor`] names. A test checks this list
-/// against every variant whose class is [`Boundary::WholeString`].
-const WHOLE_STRING_LIBRARIES: [CuratedLibrary; 3] =
-    [CuratedLibrary::Bzip2, CuratedLibrary::Gmp, CuratedLibrary::Liblzma];
+/// The version `s` states, when `s` is a whole string of `grammar`'s
+/// candidate shape (spec 1644 FR-004).
+fn candidate_version(grammar: Grammar, s: &[u8]) -> Option<String> {
+    match grammar {
+        Grammar::Bzip2Date => parse_bzip2_candidate(s),
+        Grammar::WholeTriple => parse_dotted_triple(s).filter(|t| t.len() == s.len()).map(str::to_string),
+        Grammar::TriplePrerelease => {
+            let t = parse_dotted_triple(s)?;
+            matches!(&s[t.len()..], b"" | b"alpha" | b"beta").then(|| String::from_utf8_lossy(s).into_owned())
+        }
+        Grammar::DottedTriple
+        | Grammar::Zlib
+        | Grammar::Ncurses
+        | Grammar::Openssl
+        | Grammar::GitSha
+        | Grammar::Sqlite
+        | Grammar::Pcre
+        | Grammar::Llvm
+        | Grammar::Openjdk => None,
+    }
+}
+
+/// Spec 1962 FR-003: what a sample identifies, as `(slug, version)` pairs.
+/// A banner sample is scanned as a NUL-bounded string. An anchored sample
+/// is scanned beside its entry's anchor: the text anchor as a string before
+/// it, or the anchor symbols as defined symbols.
+pub(crate) fn sample_identifications(
+    catalog: &'static IdentityCatalog,
+    library: CuratedLibrary,
+    sample: &Sample,
+) -> Vec<(&'static str, String)> {
+    let mut region = vec![0u8];
+    let mut symbols = Vec::new();
+    match library.entry().anchor.as_ref().map(|a| &a.evidence) {
+        Some(AnchorEvidence::Text(t)) => {
+            region.extend_from_slice(t.as_bytes());
+            region.push(0);
+        }
+        Some(AnchorEvidence::Symbols(names)) => {
+            symbols.extend(names.iter().map(|n| AnchorSymbol {
+                name: n.clone(),
+                table: SymbolTable::Dynsym,
+                binding: Binding::Global,
+            }));
+        }
+        None => {}
+    }
+    region.extend_from_slice(sample.text.as_bytes());
+    region.push(0);
+    let mut out: Vec<(&'static str, String)> =
+        scan(catalog, &region).into_iter().map(|m| (m.library.slug(), m.version)).collect();
+    out.extend(
+        anchored_verdicts(catalog, &region, &symbols)
+            .iter()
+            .filter_map(AnchoredVerdict::version_match)
+            .map(|m| (m.library.slug(), m.version)),
+    );
+    out
+}
 
 /// `X.Y.Z` at the start of `s`, each part 1-4 ASCII digits, returned as the
 /// matched prefix. What follows it is the caller's to judge.
@@ -673,8 +436,8 @@ impl Binding {
     }
 }
 
-/// Spec 1647 (data-model): a **defined** symbol named in [`ANCHOR_SYMBOLS`],
-/// with where it was found. An undefined (imported) symbol is never one.
+/// Spec 1647 (data-model): a **defined** symbol an entry names as its anchor
+/// ([`IdentityCatalog::anchor_symbols`]), with where it was found. An undefined (imported) symbol is never one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnchorSymbol {
     pub name: String,
@@ -819,8 +582,9 @@ impl AnchoredVerdict {
 
 /// Spec 1644: every [`Boundary::WholeString`] library whose anchor is in
 /// this binary, with its candidates and verdict. `anchor_symbols` holds the
-/// binary's *defined* symbols named in [`ANCHOR_SYMBOLS`]; the verdict keys
-/// on their names only, and the table each came from is reported.
+/// binary's *defined* symbols that some entry names as its anchor; the
+/// verdict keys on their names only, and the table each came from is
+/// reported.
 ///
 /// A binary with no anchor costs one substring search per text anchor and
 /// returns nothing. Only an anchored binary has its region split into
@@ -828,23 +592,17 @@ impl AnchoredVerdict {
 /// region or follows a NUL (FR-004); one another anchored library also
 /// accepts versions neither (FR-005a); a library left with two or more
 /// versions gets none (FR-005).
-pub fn anchored_verdicts(region: &[u8], anchor_symbols: &[AnchorSymbol]) -> Vec<AnchoredVerdict> {
-    let mut found: Vec<(CuratedLibrary, Vec<Anchor>)> = Vec::new();
-    for lib in WHOLE_STRING_LIBRARIES {
-        let anchors: Vec<Anchor> = match lib.anchor() {
-            Some(AnchorKind::Text(needle)) => memchr::memmem::find(region, needle.as_bytes())
-                .map(|offset| Anchor::Text { value: needle, offset })
-                .into_iter()
-                .collect(),
-            Some(AnchorKind::Symbol) => ANCHOR_SYMBOLS
-                .iter()
-                .flat_map(|s| anchor_symbols.iter().filter(move |d| d.name == *s))
-                .map(|d| Anchor::Symbol { value: d.name.clone(), table: d.table, binding: d.binding })
-                .collect(),
-            None => Vec::new(),
-        };
+pub fn anchored_verdicts(
+    catalog: &'static IdentityCatalog,
+    region: &[u8],
+    anchor_symbols: &[AnchorSymbol],
+) -> Vec<AnchoredVerdict> {
+    let mut found: Vec<(CuratedLibrary, Grammar, Vec<Anchor>)> = Vec::new();
+    for lib in catalog.libraries() {
+        let Some(anchor) = &lib.entry().anchor else { continue };
+        let anchors = anchors_in(&anchor.evidence, region, anchor_symbols);
         if !anchors.is_empty() {
-            found.push((lib, anchors));
+            found.push((lib, anchor.candidate, anchors));
         }
     }
     if found.is_empty() {
@@ -854,8 +612,8 @@ pub fn anchored_verdicts(region: &[u8], anchor_symbols: &[AnchorSymbol]) -> Vec<
     // Every candidate of every anchored library, deduplicated by string.
     let mut cands: Vec<Vec<Candidate>> = vec![Vec::new(); found.len()];
     for (offset, s, preceding) in whole_strings(region) {
-        for (i, (lib, _)) in found.iter().enumerate() {
-            if let Some(version) = lib.candidate_version(s) {
+        for (i, (_, grammar, _)) in found.iter().enumerate() {
+            if let Some(version) = candidate_version(*grammar, s) {
                 let string = String::from_utf8_lossy(s).into_owned();
                 if !cands[i].iter().any(|c| c.string == string) {
                     cands[i].push(Candidate { string, version, offset, preceding });
@@ -865,7 +623,7 @@ pub fn anchored_verdicts(region: &[u8], anchor_symbols: &[AnchorSymbol]) -> Vec<
     }
 
     let mut out = Vec::new();
-    for (i, (lib, anchors)) in found.iter().enumerate() {
+    for (i, (lib, _, anchors)) in found.iter().enumerate() {
         let mut candidates = Vec::new();
         let mut shared = Vec::new();
         for c in &cands[i] {
@@ -873,7 +631,7 @@ pub fn anchored_verdicts(region: &[u8], anchor_symbols: &[AnchorSymbol]) -> Vec<
                 .iter()
                 .enumerate()
                 .find(|(j, _)| *j != i && cands[*j].iter().any(|o| o.string == c.string))
-                .map(|(_, (l, _))| *l);
+                .map(|(_, (l, _, _))| *l);
             match other {
                 Some(with) => shared.push((c.clone(), with)),
                 None => candidates.push(c.clone()),
@@ -891,6 +649,23 @@ pub fn anchored_verdicts(region: &[u8], anchor_symbols: &[AnchorSymbol]) -> Vec<
         out.push(AnchoredVerdict { library: *lib, anchors: anchors.clone(), candidates, shared, verdict });
     }
     out
+}
+
+/// The anchors `evidence` names that this binary holds: a text anchor's
+/// first occurrence, or each named symbol the binary defines, in the
+/// entry's order.
+fn anchors_in(evidence: &'static AnchorEvidence, region: &[u8], anchor_symbols: &[AnchorSymbol]) -> Vec<Anchor> {
+    match evidence {
+        AnchorEvidence::Text(needle) => memchr::memmem::find(region, needle.as_bytes())
+            .map(|offset| Anchor::Text { value: needle.as_str(), offset })
+            .into_iter()
+            .collect(),
+        AnchorEvidence::Symbols(names) => names
+            .iter()
+            .flat_map(|s| anchor_symbols.iter().filter(move |d| d.name == *s))
+            .map(|d| Anchor::Symbol { value: d.name.clone(), table: d.table, binding: d.binding })
+            .collect(),
+    }
 }
 
 /// Spec 1647 census (contracts/wire.md): the `liblzma_static` event for a
@@ -930,23 +705,34 @@ pub fn liblzma_static_event(
     Some(j.to_string())
 }
 
-/// Spec 1644 census only (FR-001, FR-006): bzip2 date-form strings in a
-/// binary that lacks bzip2's anchor. They are never emitted; the census
-/// counts them to test whether the form could stand alone. GMP's and xz's
-/// bare `X.Y.Z` is not reported this way: it occurs in unrelated binaries
-/// too often to say anything.
-pub fn bzip2_form_without_anchor(region: &[u8]) -> Vec<Candidate> {
-    let Some(AnchorKind::Text(anchor)) = CuratedLibrary::Bzip2.anchor() else { return Vec::new() };
-    if memchr::memmem::find(region, anchor.as_bytes()).is_some() {
-        return Vec::new();
-    }
-    let mut out: Vec<Candidate> = Vec::new();
-    for (offset, s, preceding) in whole_strings(region) {
-        if let Some(version) = CuratedLibrary::Bzip2.candidate_version(s) {
-            let string = String::from_utf8_lossy(s).into_owned();
-            if !out.iter().any(|c| c.string == string) {
-                out.push(Candidate { string, version, offset, preceding });
+/// Spec 1644 census only (FR-001, FR-006): candidate-form strings of each
+/// entry with `census_without_anchor` (bzip2's date form) in a binary that
+/// lacks that entry's anchor. They are never emitted; the census counts them
+/// to test whether the form could stand alone. GMP's and xz's bare `X.Y.Z`
+/// is not reported this way: it occurs in unrelated binaries too often to
+/// say anything.
+pub fn forms_without_anchor(
+    catalog: &'static IdentityCatalog,
+    region: &[u8],
+    anchor_symbols: &[AnchorSymbol],
+) -> Vec<(CuratedLibrary, Vec<Candidate>)> {
+    let mut out = Vec::new();
+    for lib in catalog.libraries() {
+        let Some(anchor) = lib.entry().anchor.as_ref().filter(|a| a.census_without_anchor) else { continue };
+        if !anchors_in(&anchor.evidence, region, anchor_symbols).is_empty() {
+            continue;
+        }
+        let mut found: Vec<Candidate> = Vec::new();
+        for (offset, s, preceding) in whole_strings(region) {
+            if let Some(version) = candidate_version(anchor.candidate, s) {
+                let string = String::from_utf8_lossy(s).into_owned();
+                if !found.iter().any(|c| c.string == string) {
+                    found.push(Candidate { string, version, offset, preceding });
+                }
             }
+        }
+        if !found.is_empty() {
+            out.push((lib, found));
         }
     }
     out
@@ -959,8 +745,8 @@ pub fn bzip2_form_without_anchor(region: &[u8]) -> Vec<Candidate> {
 pub struct CensusHit {
     pub library: CuratedLibrary,
     pub version: String,
-    /// Offset of the literal's first byte in the region (zlib's leading
-    /// space, when it has one).
+    /// Offset of the literal's first byte in the region (the leading space,
+    /// for an entry with one, when it is there).
     pub offset: usize,
     /// `start`, `nul`, `whitespace`, `other_non_identifier` or `identifier`.
     pub preceding: &'static str,
@@ -989,11 +775,11 @@ impl CensusHit {
 
 /// Every curated pattern occurrence in `region`, whatever precedes it, with
 /// the preceding byte's class and both rules' verdicts.
-pub fn census(region: &[u8]) -> Vec<CensusHit> {
+pub fn census(catalog: &'static IdentityCatalog, region: &[u8]) -> Vec<CensusHit> {
     let mut out = Vec::new();
     for pos in 0..region.len() {
-        let Some(m) = pattern_at(region, pos, |_| true) else { continue };
-        let start = if m.library == CuratedLibrary::Zlib && pos >= 1 && region[pos - 1] == b' ' {
+        let Some(m) = pattern_at(catalog, region, pos, |_| true) else { continue };
+        let start = if m.library.leading_space() && pos >= 1 && region[pos - 1] == b' ' {
             pos - 1
         } else {
             pos
@@ -1312,35 +1098,47 @@ fn parse_git_sha(tail: &[u8]) -> Option<String> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
+    use crate::scan_fs::binary::identity::{self, IdentityCatalog};
 
-    /// Two variants sharing a slug would make the slug ambiguous as a
-    /// mapping-table key, and the curated CPE table (`generate/cpe_table.toml`) is keyed by slug.
-    ///
-    /// `CuratedLibrary::iter()` rather than any list of variants: see
-    /// the derive's comment above the enum, and
-    /// `generate::cpe::tests::mappings_cover_all_curated_libraries`,
-    /// which is the check #1246 is actually about.
+    /// The embedded snapshot's catalog, which every test here reads.
+    fn cat() -> &'static IdentityCatalog {
+        identity::embedded()
+    }
+
+    fn lib(slug: &str) -> CuratedLibrary {
+        cat().library(slug).unwrap_or_else(|| panic!("no entry {slug:?} in the embedded snapshot"))
+    }
+
+    fn scan(region: &[u8]) -> Vec<EmbeddedVersionMatch> {
+        super::scan(cat(), region)
+    }
+
+    fn census(region: &[u8]) -> Vec<CensusHit> {
+        super::census(cat(), region)
+    }
+
+    fn anchored_verdicts(region: &[u8], syms: &[AnchorSymbol]) -> Vec<AnchoredVerdict> {
+        super::anchored_verdicts(cat(), region, syms)
+    }
+
+    /// Spec 1962 (FR-015): slugs are unique, and each has the form the
+    /// data model allows. The curated CPE table (`generate/cpe_table.toml`)
+    /// and the record merge key on them. Iterates the catalog, so a library
+    /// the corpus adds is checked too (#1246's concern, now data).
     #[test]
-    fn slugs_are_unique_and_lowercase() {
-        use strum::IntoEnumIterator;
-
-        let mut slugs: Vec<&str> = CuratedLibrary::iter().map(|l| l.slug()).collect();
-        assert!(!slugs.is_empty(), "CuratedLibrary::iter() yielded nothing");
+    fn slugs_are_unique_and_well_formed() {
+        let mut slugs: Vec<&str> = cat().libraries().map(|l| l.slug()).collect();
+        assert!(!slugs.is_empty(), "the embedded catalog is empty");
         let before = slugs.len();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(
-            slugs.len(),
-            before,
-            "two CuratedLibrary variants share a slug"
-        );
+        assert_eq!(slugs.len(), before, "two entries share a slug");
         for slug in &slugs {
+            let mut chars = slug.chars();
             assert!(
-                !slug.is_empty()
-                    && slug
-                        .chars()
-                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()),
-                "slug {slug:?} is not a lowercase ASCII table key"
+                chars.next().is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                    && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || ".+-".contains(c)),
+                "slug {slug:?} is not a lowercase table key"
             );
         }
     }
@@ -1359,7 +1157,7 @@ mod tests {
         let r = region(b"OpenSSL 3.0.11 19 Sep 2023");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::OpenSsl);
+        assert_eq!(hits[0].library, lib("openssl"));
         assert_eq!(hits[0].version, "3.0.11");
     }
 
@@ -1384,7 +1182,7 @@ mod tests {
         let with_copyright = region(b"deflate 1.2.13 Copyright 1995-2022");
         let without = region(b"deflate 1.2.13 status unavailable");
         assert_eq!(scan(&with_copyright).len(), 1);
-        assert_eq!(scan(&with_copyright)[0].library, CuratedLibrary::Zlib);
+        assert_eq!(scan(&with_copyright)[0].library, lib("zlib"));
         assert_eq!(scan(&with_copyright)[0].version, "1.2.13");
         assert!(scan(&without).is_empty());
     }
@@ -1402,7 +1200,7 @@ mod tests {
         for (bytes, want) in [(&real_132[..], "1.3.2"), (&real_131[..], "1.3.1")] {
             let hits = scan(bytes);
             assert_eq!(hits.len(), 1, "{want}: {hits:?}");
-            assert_eq!(hits[0].library, CuratedLibrary::Zlib);
+            assert_eq!(hits[0].library, lib("zlib"));
             assert_eq!(hits[0].version, want);
         }
     }
@@ -1427,11 +1225,11 @@ mod tests {
     #[test]
     fn s1526_expat_and_ncurses_real_literals() {
         let cases: [(&[u8], CuratedLibrary, &str); 3] = [
-            (b"\0expat_2.9.0\0", CuratedLibrary::Expat, "2.9.0"),
-            (b"\0expat_2.7.5\0", CuratedLibrary::Expat, "2.7.5"),
+            (b"\0expat_2.9.0\0", lib("expat"), "2.9.0"),
+            (b"\0expat_2.7.5\0", lib("expat"), "2.7.5"),
             // Spec 1645 FR-013: as stated, patch date included. NVD's CPEs
             // carry the date in the update field (FR-008).
-            (b"\0ncurses 6.6.20251230\0", CuratedLibrary::Ncurses, "6.6.20251230"),
+            (b"\0ncurses 6.6.20251230\0", lib("ncurses"), "6.6.20251230"),
         ];
         for (bytes, lib, want) in cases {
             let hits = scan(bytes);
@@ -1459,7 +1257,7 @@ mod tests {
         let r = region(b"SQLite version 3.44.2");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::Sqlite);
+        assert_eq!(hits[0].library, lib("sqlite"));
         assert_eq!(hits[0].version, "3.44.2");
     }
 
@@ -1476,7 +1274,7 @@ mod tests {
         let r = region(b"libcurl/8.4.0");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::Curl);
+        assert_eq!(hits[0].library, lib("curl"));
         assert_eq!(hits[0].version, "8.4.0");
     }
 
@@ -1484,9 +1282,9 @@ mod tests {
     fn pcre_vs_pcre2_disambiguation() {
         let r1 = region(b"PCRE 8.45 2021-06-15");
         let r2 = region(b"PCRE2 10.42 2022-12-11");
-        assert_eq!(scan(&r1)[0].library, CuratedLibrary::Pcre);
+        assert_eq!(scan(&r1)[0].library, lib("pcre"));
         assert_eq!(scan(&r1)[0].version, "8.45");
-        assert_eq!(scan(&r2)[0].library, CuratedLibrary::Pcre2);
+        assert_eq!(scan(&r2)[0].library, lib("pcre2"));
         assert_eq!(scan(&r2)[0].version, "10.42");
     }
 
@@ -1496,7 +1294,7 @@ mod tests {
         let r = region(b"BoringSSL aaaabbbbccccddddeeeeffff0000111122223333");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::BoringSsl);
+        assert_eq!(hits[0].library, lib("boringssl"));
         assert_eq!(hits[0].version, "aaaabbbbccccddddeeeeffff0000111122223333");
     }
 
@@ -1553,7 +1351,7 @@ mod tests {
         let r = region(b"GnuTLS 3.7.10");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::GnuTls);
+        assert_eq!(hits[0].library, lib("gnutls"));
         assert_eq!(hits[0].version, "3.7.10");
     }
 
@@ -1569,7 +1367,7 @@ mod tests {
         let r = region(b"LibreSSL 3.8.2");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::LibreSsl);
+        assert_eq!(hits[0].library, lib("libressl"));
         assert_eq!(hits[0].version, "3.8.2");
     }
 
@@ -1587,8 +1385,8 @@ mod tests {
         assert_eq!(hits.len(), 2, "expected 2 matches (LibreSSL + OpenSSL); got {hits:?}");
         let libs: std::collections::HashSet<CuratedLibrary> =
             hits.iter().map(|h| h.library).collect();
-        assert!(libs.contains(&CuratedLibrary::LibreSsl));
-        assert!(libs.contains(&CuratedLibrary::OpenSsl));
+        assert!(libs.contains(&lib("libressl")));
+        assert!(libs.contains(&lib("openssl")));
     }
 
     #[test]
@@ -1596,7 +1394,7 @@ mod tests {
         let r = region(b"LLVM version 17.0.6");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::Llvm);
+        assert_eq!(hits[0].library, lib("llvm"));
         assert_eq!(hits[0].version, "17.0.6");
     }
 
@@ -1617,7 +1415,7 @@ mod tests {
         let r = region(b"OpenJDK 21.0.1+12");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::OpenJdk);
+        assert_eq!(hits[0].library, lib("openjdk"));
         assert_eq!(hits[0].version, "21.0.1+12");
     }
 
@@ -1626,7 +1424,7 @@ mod tests {
         let r = region(b"OpenJDK 17.0.5");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::OpenJdk);
+        assert_eq!(hits[0].library, lib("openjdk"));
         assert_eq!(hits[0].version, "17.0.5");
     }
 
@@ -1636,7 +1434,7 @@ mod tests {
         let r = region(b"X-Powered-By: PHP/8.3.35");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1, "got {hits:?}");
-        assert_eq!(hits[0].library, CuratedLibrary::Php);
+        assert_eq!(hits[0].library, lib("php"));
         assert_eq!(hits[0].version, "8.3.35");
     }
 
@@ -1668,7 +1466,7 @@ mod tests {
         let r = region(b"OpenJDK 8u362-b09");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::OpenJdk);
+        assert_eq!(hits[0].library, lib("openjdk"));
         assert_eq!(hits[0].version, "8u362-b09");
     }
 
@@ -1685,7 +1483,7 @@ mod tests {
         let r = region(b"node.js/v24.14.1");
         let hits = scan(&r);
         assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].library, CuratedLibrary::Node);
+        assert_eq!(hits[0].library, lib("node"));
         assert_eq!(hits[0].version, "24.14.1");
     }
 
@@ -1745,10 +1543,10 @@ mod tests {
         assert_eq!(hits.len(), 2, "got {hits:?}");
         assert!(hits
             .iter()
-            .any(|h| h.library == CuratedLibrary::Node && h.version == "24.14.1"));
+            .any(|h| h.library == lib("node") && h.version == "24.14.1"));
         assert!(hits
             .iter()
-            .any(|h| h.library == CuratedLibrary::OpenSsl && h.version == "3.5.5"));
+            .any(|h| h.library == lib("openssl") && h.version == "3.5.5"));
     }
 
     #[test]
@@ -1783,7 +1581,7 @@ mod tests {
     #[test]
     fn s1643_census_nul_preceded_ncurses() {
         let h = one_hit(b"lead\0ncurses 6.6.20251230\0");
-        assert_eq!((h.library, h.version.as_str(), h.preceding), (CuratedLibrary::Ncurses, "6.6.20251230", "nul"));
+        assert_eq!((h.library, h.version.as_str(), h.preceding), (lib("ncurses"), "6.6.20251230", "nul"));
         assert!(h.accepted_main && h.accepted_new);
         assert_eq!(h.offset, 5);
         assert_eq!(h.context_before, b"lead\0");
@@ -1813,7 +1611,7 @@ mod tests {
     #[test]
     fn s1643_census_zlib_classifies_the_byte_before_its_space() {
         let dash = one_hit(b"lead- deflate 1.3.2 Copyright 1995-2026 \0");
-        assert_eq!((dash.library, dash.preceding, dash.offset), (CuratedLibrary::Zlib, "other_non_identifier", 5));
+        assert_eq!((dash.library, dash.preceding, dash.offset), (lib("zlib"), "other_non_identifier", 5));
         assert!(!dash.accepted_main && dash.accepted_new);
         let nul = one_hit(b"lead\0 deflate 1.3.2 Copyright 1995-2026 \0");
         assert_eq!(nul.preceding, "nul");
@@ -1823,7 +1621,7 @@ mod tests {
     #[test]
     fn s1643_census_openssl_keeps_the_nul_rule() {
         let h = one_hit(b"lead-OpenSSL 3.0.11\0");
-        assert_eq!((h.library, h.preceding), (CuratedLibrary::OpenSsl, "other_non_identifier"));
+        assert_eq!((h.library, h.preceding), (lib("openssl"), "other_non_identifier"));
         assert!(!h.accepted_main && !h.accepted_new);
     }
 
@@ -1842,31 +1640,47 @@ mod tests {
         }
     }
 
-    /// Spec 1643: one canonical banner per variant. Exhaustive with no
-    /// wildcard arm, so a new variant needs a sample before this compiles.
-    fn sample(lib: CuratedLibrary) -> &'static [u8] {
-        match lib {
-            CuratedLibrary::OpenSsl => b"OpenSSL 3.0.11\0",
-            CuratedLibrary::BoringSsl => b"BoringSSL 0123456789abcdef0123456789abcdef01234567\0",
-            CuratedLibrary::Zlib => b" deflate 1.3.2 Copyright 1995-2026 Jean-loup Gailly and Mark Adler \0",
-            CuratedLibrary::Sqlite => b"SQLite version 3.44.2\0",
-            CuratedLibrary::Curl => b"libcurl/8.5.0\0",
-            CuratedLibrary::Pcre => b"PCRE 8.45 2021-06-15\0",
-            CuratedLibrary::Pcre2 => b"PCRE2 10.42 2022-12-11\0",
-            CuratedLibrary::GnuTls => b"GnuTLS 3.8.3\0",
-            CuratedLibrary::LibreSsl => b"LibreSSL 3.8.2\0",
-            CuratedLibrary::Llvm => b"LLVM version 17.0.6\0",
-            CuratedLibrary::OpenJdk => b"OpenJDK 21.0.1+12\0",
-            CuratedLibrary::Php => b"X-Powered-By: PHP/8.3.35\0",
-            CuratedLibrary::Node => b"node.js/v24.14.1\0",
-            CuratedLibrary::Expat => b"expat_2.7.5\0",
-            CuratedLibrary::Ncurses => b"ncurses 6.6.20251230\0",
-            // Anchor and candidate together: the prefix scan must still
-            // find nothing (spec 1644).
-            CuratedLibrary::Bzip2 => b"bzip2/libbzip2: internal error\x001.0.8, 13-Jul-2019\0",
-            CuratedLibrary::Gmp => b"GNU MP: Cannot allocate memory\x006.3.0\0",
-            CuratedLibrary::Liblzma => b"5.8.1\0",
+    /// Spec 1962 (T031 survivor e2): an entry whose banner requires a NUL
+    /// right after the version (`terminator: nul`, expat's whole-string
+    /// literal, #1526) identifies its sample only when the NUL follows.
+    /// Generated over the catalog; expat must be among them.
+    #[test]
+    fn s1962_a_nul_terminator_is_required() {
+        use crate::scan_fs::binary::identity::Terminator;
+        let nul: Vec<CuratedLibrary> = cat()
+            .libraries()
+            .filter(|l| l.entry().banner.as_ref().is_some_and(|b| b.terminator == Terminator::Nul))
+            .collect();
+        assert!(nul.contains(&lib("expat")), "{nul:?}");
+        for l in nul {
+            let text = l.entry().evidence.samples[0].text.as_bytes();
+            let whole = [b"\0".as_slice(), text, b"\0"].concat();
+            assert!(finds(&whole, l), "{l:?}: the sample as a whole string");
+            for after in [b"x".as_slice(), b".1", b"_compat", b" "] {
+                let longer = [b"\0".as_slice(), text, after, b"\0"].concat();
+                assert!(!finds(&longer, l), "{l:?}: followed by {:?}", String::from_utf8_lossy(after));
+            }
         }
+    }
+
+    /// Spec 1962 (FR-003): each entry's first sample as a region, generated
+    /// from the entry. A banner sample is the string, NUL-terminated. An
+    /// anchored sample follows its text anchor (the prefix scan must still
+    /// find nothing, spec 1644); a symbol anchor is not in the region.
+    fn sample(lib: CuratedLibrary) -> Vec<u8> {
+        let e = lib.entry();
+        let mut r = Vec::new();
+        if let Some(crate::scan_fs::binary::identity::AnchorSpec {
+            evidence: crate::scan_fs::binary::identity::AnchorEvidence::Text(t),
+            ..
+        }) = &e.anchor
+        {
+            r.extend_from_slice(t.as_bytes());
+            r.push(0);
+        }
+        r.extend_from_slice(e.evidence.samples[0].text.as_bytes());
+        r.push(0);
+        r
     }
 
     fn behind(prev: Option<u8>, literal: &[u8]) -> Vec<u8> {
@@ -1880,58 +1694,75 @@ mod tests {
         scan(region).iter().any(|m| m.library == lib)
     }
 
-    /// FR-001's anchored libraries, written out from the spec's table.
-    const ANCHORED: [CuratedLibrary; 3] = [CuratedLibrary::Zlib, CuratedLibrary::Expat, CuratedLibrary::Ncurses];
+    /// The entries the data classes anchored (spec 1643 FR-001), read from
+    /// the entry itself, not from `CuratedLibrary::boundary`, which the
+    /// scanner reads: comparing the scanner with `boundary()` would pass
+    /// whatever `boundary()` said (spec 1643 mutations M2-M5).
+    fn anchored() -> Vec<CuratedLibrary> {
+        cat()
+            .libraries()
+            .filter(|l| {
+                l.entry().banner.as_ref().is_some_and(|b| b.boundary == crate::scan_fs::binary::identity::BannerBoundary::Anchored)
+            })
+            .collect()
+    }
 
-    /// Spec 1644's whole-string libraries, written out from its data model.
-    const WHOLE_STRING: [CuratedLibrary; 3] = [CuratedLibrary::Bzip2, CuratedLibrary::Gmp, CuratedLibrary::Liblzma];
-
-    /// Spec 1643 FR-001/FR-004 (R3): every variant behind NUL matches, and
-    /// behind `-` matches exactly when FR-001's table classes it anchored.
-    /// The expectation is the spec's table (`ANCHORED`), not
-    /// `CuratedLibrary::boundary`, which the scanner itself reads: comparing
-    /// the scanner with `boundary()` would pass whatever `boundary()` said
-    /// (mutations M2-M5, `measurements/mutations.md`).
+    /// Spec 1643's and 1644's classes of the snapshot's libraries, as their
+    /// tables state them. A refresh may add libraries; these keep theirs.
     #[test]
-    fn s1643_every_variant_follows_its_class() {
-        use strum::IntoEnumIterator;
-        for lib in CuratedLibrary::iter() {
-            let anchored = ANCHORED.contains(&lib);
-            assert_eq!(lib.boundary() == Boundary::Anchored, anchored, "{lib:?}: class differs from FR-001");
-            // Spec 1644: a whole-string library never matches through the
-            // prefix scan, whatever precedes its sample.
-            let whole = WHOLE_STRING.contains(&lib);
-            assert_eq!(lib.boundary() == Boundary::WholeString, whole, "{lib:?}: class differs from spec 1644");
-            if whole {
+    fn s1962_the_snapshot_keeps_its_classes() {
+        for slug in ["zlib", "expat", "ncurses"] {
+            assert_eq!(lib(slug).boundary(), Boundary::Anchored, "{slug}");
+        }
+        for slug in ["bzip2", "gmp", "liblzma"] {
+            assert_eq!(lib(slug).boundary(), Boundary::WholeString, "{slug}");
+        }
+        for slug in ["openssl", "boringssl", "sqlite", "curl", "pcre", "pcre2", "gnutls", "libressl", "llvm", "openjdk", "php", "node"] {
+            assert_eq!(lib(slug).boundary(), Boundary::NulOnly, "{slug}");
+        }
+    }
+
+    /// Spec 1643 FR-001/FR-004 (R3), generated over the catalog (spec 1962
+    /// FR-003): every banner entry behind NUL matches, and behind `-`
+    /// matches exactly when its data classes it anchored. An anchored-entry
+    /// (spec 1644) never matches through the prefix scan, whatever precedes
+    /// its sample.
+    #[test]
+    fn s1643_every_entry_follows_its_class() {
+        let anchored = anchored();
+        for lib in cat().libraries() {
+            if lib.entry().anchor.is_some() {
                 for prev in [None, Some(0), Some(b'-')] {
-                    let r = if prev.is_none() { sample(lib).to_vec() } else { behind(prev, sample(lib)) };
+                    let r = if prev.is_none() { sample(lib) } else { behind(prev, &sample(lib)) };
                     assert!(!finds(&r, lib), "{lib:?} found by the prefix scan behind {prev:?}");
                 }
                 continue;
             }
-            assert!(finds(&behind(Some(0), sample(lib)), lib), "{lib:?} behind NUL");
-            let dash = finds(&behind(Some(b'-'), sample(lib)), lib);
-            assert_eq!(dash, anchored, "{lib:?} behind '-'");
+            assert!(finds(&behind(Some(0), &sample(lib)), lib), "{lib:?} behind NUL");
+            let dash = finds(&behind(Some(b'-'), &sample(lib)), lib);
+            assert_eq!(dash, anchored.contains(&lib), "{lib:?} behind '-'");
         }
     }
 
     /// Spec 1643 FR-002: an anchored pattern behind any non-identifier byte.
     #[test]
     fn s1643_anchored_patterns_accept_a_non_identifier_byte() {
-        for lib in ANCHORED {
+        let anchored = anchored();
+        assert!(!anchored.is_empty());
+        for lib in anchored {
             for prev in [0u8, b'-', 0xff, b' ', b'/', b'.', b':', 0x80] {
-                assert!(finds(&behind(Some(prev), sample(lib)), lib), "{lib:?} behind {prev:#04x}");
+                assert!(finds(&behind(Some(prev), &sample(lib)), lib), "{lib:?} behind {prev:#04x}");
             }
-            assert!(finds(sample(lib), lib), "{lib:?} at the region's start");
+            assert!(finds(&sample(lib), lib), "{lib:?} at the region's start");
         }
     }
 
     /// Spec 1643 FR-002: an identifier character still rejects.
     #[test]
     fn s1643_anchored_patterns_reject_an_identifier_byte() {
-        for lib in ANCHORED {
+        for lib in anchored() {
             for &prev in b"xL9_" {
-                assert!(!finds(&behind(Some(prev), sample(lib)), lib), "{lib:?} behind {:?}", prev as char);
+                assert!(!finds(&behind(Some(prev), &sample(lib)), lib), "{lib:?} behind {:?}", prev as char);
             }
         }
     }
@@ -1940,9 +1771,9 @@ mod tests {
     /// NUL rule.
     #[test]
     fn s1643_zlib_without_its_space_keeps_the_nul_rule() {
-        let bare = &sample(CuratedLibrary::Zlib)[1..];
-        assert!(finds(&behind(Some(0), bare), CuratedLibrary::Zlib));
-        assert!(!finds(&behind(Some(b'-'), bare), CuratedLibrary::Zlib));
+        let bare = &sample(lib("zlib"))[1..];
+        assert!(finds(&behind(Some(0), bare), lib("zlib")));
+        assert!(!finds(&behind(Some(b'-'), bare), lib("zlib")));
     }
 
     /// Spec 1643 (analysis I1, SC-006): the census's `accepted_new` hits are
@@ -1954,11 +1785,10 @@ mod tests {
     #[test]
     fn s1643_census_agrees_with_the_scanner() {
         use std::collections::HashSet;
-        use strum::IntoEnumIterator;
-        for lib in CuratedLibrary::iter() {
+        for lib in cat().libraries() {
             let prevs = std::iter::once(None).chain((0..=255u8).map(Some));
             for prev in prevs {
-                let r = if prev.is_none() { sample(lib).to_vec() } else { behind(prev, sample(lib)) };
+                let r = if prev.is_none() { sample(lib) } else { behind(prev, &sample(lib)) };
                 let from_scan: HashSet<(CuratedLibrary, String)> =
                     scan(&r).into_iter().map(|m| (m.library, m.version)).collect();
                 let from_census: HashSet<(CuratedLibrary, String)> = census(&r)
@@ -1993,7 +1823,7 @@ mod tests {
         liblzma_static_event(syms, Some("exec"), &current).map(|j| serde_json::from_str(&j).unwrap())
     }
 
-    fn lib<'a>(e: &'a serde_json::Value, rule: &str, library: &str) -> Option<&'a serde_json::Value> {
+    fn lib_in<'a>(e: &'a serde_json::Value, rule: &str, library: &str) -> Option<&'a serde_json::Value> {
         e[rule].as_array()?.iter().find(|v| v["library"] == library)
     }
 
@@ -2012,7 +1842,7 @@ mod tests {
     #[test]
     fn s1647_rule_a_versions_from_symtab() {
         let e = event(b"\x005.4.5\0", &[symtab("lzma_version_string")]).unwrap();
-        let a = lib(&e, "current", "liblzma").unwrap();
+        let a = lib_in(&e, "current", "liblzma").unwrap();
         assert_eq!(a["verdict"], "versioned");
         assert_eq!(a["version"], "5.4.5");
         assert_eq!(e["rule_a"], e["current"]);
@@ -2044,8 +1874,8 @@ mod tests {
         // S5's shape: on main GMP alone is anchored and takes 5.4.5; with the
         // static anchor both libraries accept it, so neither keeps it.
         let e = event(b"GNU MP:\x005.4.5\0", &[symtab("lzma_version_string")]).unwrap();
-        assert_eq!(lib(&e, "current", "gmp").unwrap()["verdict"], "ambiguous-shared");
-        assert_eq!(lib(&e, "current", "liblzma").unwrap()["verdict"], "ambiguous-shared");
+        assert_eq!(lib_in(&e, "current", "gmp").unwrap()["verdict"], "ambiguous-shared");
+        assert_eq!(lib_in(&e, "current", "liblzma").unwrap()["verdict"], "ambiguous-shared");
         // Without the static anchor, as on main, GMP takes it.
         let main = anchored_verdicts(b"GNU MP:\x005.4.5\0", &[]);
         assert_eq!(main[0].verdict, Verdict::Versioned("5.4.5".into()));
@@ -2055,15 +1885,14 @@ mod tests {
         verdicts(region, syms).into_iter().find(|v| v.library == lib).map(|v| v.verdict)
     }
 
-    /// FR-009: the production list is exactly the whole-string class, and
-    /// each member has an anchor; no other variant has one.
+    /// FR-009, now from the data: an entry is in the whole-string class
+    /// exactly when it has an anchor, and then it has no banner.
     #[test]
-    fn s1644_whole_string_list_matches_the_class() {
-        use strum::IntoEnumIterator;
-        for lib in CuratedLibrary::iter() {
+    fn s1644_whole_string_class_is_the_anchored_entries() {
+        for lib in cat().libraries() {
             let whole = lib.boundary() == Boundary::WholeString;
-            assert_eq!(WHOLE_STRING_LIBRARIES.contains(&lib), whole, "{lib:?}");
-            assert_eq!(lib.anchor().is_some(), whole, "{lib:?} anchor");
+            assert_eq!(lib.entry().anchor.is_some(), whole, "{lib:?} anchor");
+            assert_eq!(lib.entry().banner.is_none(), whole, "{lib:?} banner");
         }
     }
 
@@ -2071,13 +1900,13 @@ mod tests {
     fn s1644_each_library_versioned_with_anchor_and_one_candidate() {
         let v = Verdict::Versioned;
         assert_eq!(
-            verdict_of(b"\0\n\nbzip2/libbzip2: internal error number %d.\n\x001.0.8, 13-Jul-2019\0", &[], CuratedLibrary::Bzip2),
+            verdict_of(b"\0\n\nbzip2/libbzip2: internal error number %d.\n\x001.0.8, 13-Jul-2019\0", &[], lib("bzip2")),
             Some(v("1.0.8".into()))
         );
-        assert_eq!(verdict_of(b"GNU MP: Cannot allocate memory\x006.3.0\0", &[], CuratedLibrary::Gmp), Some(v("6.3.0".into())));
-        assert_eq!(verdict_of(b"5.8.1\0", &["lzma_version_string"], CuratedLibrary::Liblzma), Some(v("5.8.1".into())));
-        assert_eq!(verdict_of(b"5.7.1alpha\0", &["lzma_version_number"], CuratedLibrary::Liblzma), Some(v("5.7.1alpha".into())));
-        assert_eq!(verdict_of(b"5.7.2beta\0", &["lzma_version_number"], CuratedLibrary::Liblzma), Some(v("5.7.2beta".into())));
+        assert_eq!(verdict_of(b"GNU MP: Cannot allocate memory\x006.3.0\0", &[], lib("gmp")), Some(v("6.3.0".into())));
+        assert_eq!(verdict_of(b"5.8.1\0", &["lzma_version_string"], lib("liblzma")), Some(v("5.8.1".into())));
+        assert_eq!(verdict_of(b"5.7.1alpha\0", &["lzma_version_number"], lib("liblzma")), Some(v("5.7.1alpha".into())));
+        assert_eq!(verdict_of(b"5.7.2beta\0", &["lzma_version_number"], lib("liblzma")), Some(v("5.7.2beta".into())));
     }
 
     #[test]
@@ -2097,7 +1926,7 @@ mod tests {
 
     #[test]
     fn s1644_a_repeated_candidate_counts_once() {
-        assert_eq!(verdict_of(b"GNU MP:\x006.3.0\x006.3.0\0", &[], CuratedLibrary::Gmp), Some(Verdict::Versioned("6.3.0".into())));
+        assert_eq!(verdict_of(b"GNU MP:\x006.3.0\x006.3.0\0", &[], lib("gmp")), Some(Verdict::Versioned("6.3.0".into())));
     }
 
     /// FR-005a: a string both anchored libraries accept versions neither.
@@ -2111,32 +1940,32 @@ mod tests {
         }
         // A candidate only one of them accepts is unaffected.
         assert_eq!(
-            verdict_of(b"GNU MP:\x005.8.1\x005.7.1alpha\0", &["lzma_version_string"], CuratedLibrary::Liblzma),
+            verdict_of(b"GNU MP:\x005.8.1\x005.7.1alpha\0", &["lzma_version_string"], lib("liblzma")),
             Some(Verdict::Versioned("5.7.1alpha".into()))
         );
         assert_eq!(
-            verdict_of(b"GNU MP:\x005.8.1\x005.7.1alpha\0", &["lzma_version_string"], CuratedLibrary::Gmp),
+            verdict_of(b"GNU MP:\x005.8.1\x005.7.1alpha\0", &["lzma_version_string"], lib("gmp")),
             Some(Verdict::AmbiguousShared)
         );
     }
 
     #[test]
     fn s1644_anchor_with_no_candidate() {
-        assert_eq!(verdict_of(b"GNU MP:\0requires 6.3.0 or later\0", &[], CuratedLibrary::Gmp), Some(Verdict::NoCandidate));
-        assert_eq!(verdict_of(b"4.999.8beta-21-g1d92\0", &["lzma_version_string"], CuratedLibrary::Liblzma), Some(Verdict::NoCandidate));
-        assert_eq!(verdict_of(b"bzip2/libbzip2\x001.0.8\0", &[], CuratedLibrary::Bzip2), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"GNU MP:\0requires 6.3.0 or later\0", &[], lib("gmp")), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"4.999.8beta-21-g1d92\0", &["lzma_version_string"], lib("liblzma")), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"bzip2/libbzip2\x001.0.8\0", &[], lib("bzip2")), Some(Verdict::NoCandidate));
     }
 
     /// FR-004: whole strings only. The region's start counts as a boundary;
     /// an unterminated tail does not.
     #[test]
     fn s1644_candidate_boundaries() {
-        assert_eq!(verdict_of(b"6.3.0\0GNU MP:\0", &[], CuratedLibrary::Gmp), Some(Verdict::Versioned("6.3.0".into())));
-        assert_eq!(verdict_of(b"GNU MP:\x006.3.0", &[], CuratedLibrary::Gmp), Some(Verdict::NoCandidate));
-        assert_eq!(verdict_of(b"GNU MP:\0x6.3.0\0", &[], CuratedLibrary::Gmp), Some(Verdict::NoCandidate));
-        assert_eq!(verdict_of(b"GNU MP:\x006.3.0x\0", &[], CuratedLibrary::Gmp), Some(Verdict::NoCandidate));
-        assert_eq!(verdict_of(b"GNU MP:\x006.3\0", &[], CuratedLibrary::Gmp), Some(Verdict::NoCandidate));
-        assert_eq!(verdict_of(b"GNU MP:\x0012345.3.0\0", &[], CuratedLibrary::Gmp), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"6.3.0\0GNU MP:\0", &[], lib("gmp")), Some(Verdict::Versioned("6.3.0".into())));
+        assert_eq!(verdict_of(b"GNU MP:\x006.3.0", &[], lib("gmp")), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"GNU MP:\0x6.3.0\0", &[], lib("gmp")), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"GNU MP:\x006.3.0x\0", &[], lib("gmp")), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"GNU MP:\x006.3\0", &[], lib("gmp")), Some(Verdict::NoCandidate));
+        assert_eq!(verdict_of(b"GNU MP:\x0012345.3.0\0", &[], lib("gmp")), Some(Verdict::NoCandidate));
     }
 
     /// FR-004 as amended: a binary byte may precede a candidate (GMP's
@@ -2156,7 +1985,7 @@ mod tests {
             let mut r = b"GNU MP:\0\xff".to_vec();
             r.push(prev);
             r.extend_from_slice(b"6.3.0\0");
-            assert_eq!(verdict_of(&r, &[], CuratedLibrary::Gmp), Some(Verdict::NoCandidate), "behind {:?}", prev as char);
+            assert_eq!(verdict_of(&r, &[], lib("gmp")), Some(Verdict::NoCandidate), "behind {:?}", prev as char);
         }
         assert_eq!(verdicts(b"GNU MP:\x006.3.0\0", &[])[0].candidates[0].preceding, "nul");
         assert_eq!(verdicts(b"6.3.0\0GNU MP:\0", &[])[0].candidates[0].preceding, "start");
@@ -2169,10 +1998,10 @@ mod tests {
             let mut r = anchor.clone();
             r.extend_from_slice(bad);
             r.push(0);
-            assert_eq!(verdict_of(&r, &[], CuratedLibrary::Bzip2), Some(Verdict::NoCandidate), "{}", String::from_utf8_lossy(bad));
+            assert_eq!(verdict_of(&r, &[], lib("bzip2")), Some(Verdict::NoCandidate), "{}", String::from_utf8_lossy(bad));
         }
         assert_eq!(
-            verdict_of(b"bzip2/libbzip2\x001.0.6, 6-Sept-2010\x001.0.6, 6-Sep-2010\0", &[], CuratedLibrary::Bzip2),
+            verdict_of(b"bzip2/libbzip2\x001.0.6, 6-Sept-2010\x001.0.6, 6-Sep-2010\0", &[], lib("bzip2")),
             Some(Verdict::Versioned("1.0.6".into()))
         );
     }
@@ -2192,26 +2021,27 @@ mod tests {
 
     #[test]
     fn s1644_bzip2_form_without_anchor_is_census_only() {
-        let c = bzip2_form_without_anchor(b"x\x001.0.8, 13-Jul-2019\0");
+        let c = super::forms_without_anchor(cat(), b"x\x001.0.8, 13-Jul-2019\0", &[]);
         assert_eq!(c.len(), 1);
-        assert_eq!(c[0].version, "1.0.8");
-        assert!(bzip2_form_without_anchor(b"bzip2/libbzip2\x001.0.8, 13-Jul-2019\0").is_empty());
+        assert_eq!(c[0].0, lib("bzip2"));
+        assert_eq!(c[0].1.len(), 1);
+        assert_eq!(c[0].1[0].version, "1.0.8");
+        assert!(super::forms_without_anchor(cat(), b"bzip2/libbzip2\x001.0.8, 13-Jul-2019\0", &[]).is_empty());
         assert!(scan(b"x\x001.0.8, 13-Jul-2019\0").is_empty());
     }
 
     #[test]
     fn s1645_names_and_slugs_round_trip() {
-        use strum::IntoEnumIterator;
-        for lib in CuratedLibrary::iter() {
-            assert_eq!(CuratedLibrary::from_slug(lib.slug()), Some(lib), "{lib:?}");
-            assert_eq!(lib.names().first(), Some(&lib.slug()), "{lib:?}: the slug is not first");
+        for lib in cat().libraries() {
+            assert_eq!(cat().library(lib.slug()), Some(lib), "{lib:?}");
+            assert_eq!(lib.names().first().map(String::as_str), Some(lib.slug()), "{lib:?}: the slug is not first");
             for n in lib.names() {
                 assert_eq!(*n, n.to_lowercase(), "{lib:?}: {n} is not lowercase");
             }
         }
-        assert_eq!(CuratedLibrary::Ncurses.names(), ["ncurses", "ncursesw", "ncursest", "ncursestw"]);
-        assert_eq!(CuratedLibrary::from_slug("ncursesw"), None);
-        assert_eq!(CuratedLibrary::from_slug("waybill-fixture-x"), None);
+        assert_eq!(lib("ncurses").names(), ["ncurses", "ncursesw", "ncursest", "ncursestw"]);
+        assert_eq!(cat().library("ncursesw"), None);
+        assert_eq!(cat().library("waybill-fixture-x"), None);
     }
 
     #[test]

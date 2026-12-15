@@ -585,6 +585,9 @@ async fn s1721_the_closure_join_with_hackage_asked_and_opted_out() {
             closure: &closure,
             package_set: Some((&packages, "{ }\n")),
             hackage_url: Some(server.uri()),
+            // Spec 1962: the baselines (and the log's element count) were
+            // written without the identity-corpus record.
+            placeholder_version: true,
             ..Default::default()
         }
         .scan(&args);

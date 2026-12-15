@@ -88,7 +88,14 @@ fn doc_rows(s: &Scan) -> [BTreeMap<String, String>; 3] {
         .filter(|e| e["type"] == "Annotation" && e["subject"].as_str().is_some_and(|x| docs.contains(x)))
         .filter_map(|e| envelope(e["statement"].as_str()?))
         .collect();
-    [cdx, spdx23, spdx3]
+    // Spec 1962: the identity-corpus record (C332) is on every document a
+    // scan without the placeholder switch writes; `identity_corpus.rs` pins
+    // it, and the baseline predates it.
+    let mut rows: [BTreeMap<String, String>; 3] = [cdx, spdx23, spdx3];
+    for r in &mut rows {
+        r.remove("waybill:identity-corpus");
+    }
+    rows
 }
 
 /// C249 in each format, asserted equal across the three.

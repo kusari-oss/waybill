@@ -27,6 +27,39 @@ fn external_document_ref_checksums_are_masked_and_package_checksums_are_not() {
     assert_eq!(m["packages"][0]["checksums"][0]["checksumValue"], "abc123");
 }
 
+/// Spec 1962: C332 and the `data` tool components are dropped in all three
+/// formats, and nothing else with them.
+#[test]
+fn identity_corpus_records_are_dropped() {
+    let env = |field: &str| json!({"schema": "waybill-annotation/v1", "field": field, "value": {"commit": "a"}}).to_string();
+    let cdx = json!({"metadata": {
+        "tools": {"components": [
+            {"type": "application", "name": "waybill", "version": "1.0.0"},
+            {"type": "data", "name": "waybill-fingerprints", "version": "a"}
+        ]},
+        "properties": [
+            {"name": "waybill:identity-corpus", "value": "{}"},
+            {"name": "waybill:generation-context", "value": "filesystem-scan"}
+        ]
+    }});
+    let m = mask_nondeterministic(&cdx);
+    assert_eq!(m["metadata"]["tools"]["components"].as_array().unwrap().len(), 1);
+    assert_eq!(m["metadata"]["tools"]["components"][0]["name"], "waybill");
+    assert_eq!(m["metadata"]["properties"], json!([{"name": "waybill:generation-context", "value": "filesystem-scan"}]));
+
+    let spdx23 = json!({"annotations": [
+        {"comment": env("waybill:identity-corpus")},
+        {"comment": env("waybill:graph-completeness")}
+    ]});
+    assert_eq!(mask_nondeterministic(&spdx23)["annotations"].as_array().unwrap().len(), 1);
+    let spdx3 = json!({"@graph": [
+        {"type": "Annotation", "statement": env("waybill:identity-corpus")},
+        {"type": "Annotation", "statement": env("waybill:graph-completeness")},
+        {"type": "software_Package", "name": "waybill-fixture"}
+    ]});
+    assert_eq!(mask_nondeterministic(&spdx3)["@graph"].as_array().unwrap().len(), 2);
+}
+
 /// #1067: outside regen mode a missing golden fails, and nothing is
 /// written. It used to be written from whatever machine ran the test,
 /// and the test passed.

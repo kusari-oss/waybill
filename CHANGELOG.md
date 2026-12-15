@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **The curated libraries are data: the identity corpus (#1667; spec 1962).** See [The identity corpus](docs/reference/identity-corpus.md). Identifications are unchanged.
+  - **What moved:** the 18 libraries of embedded-version-string detection (names, banner or anchor, evidence and samples) are entries in `libraries/` of the corpus repository `kusari-sandbox/waybill-fingerprints`, decoded into a typed model. The grammars, boundary rules and verdicts stay in waybill. Each release embeds a snapshot at a pinned commit, checked in CI.
+  - **Updating, on request only:** `waybill corpus update [--rev]` takes the newest commit (or one named), checked before it is used; `waybill corpus status` shows the data in use. No scan fetches by itself. A scan notes once when the data is older than 90 days (`WAYBILL_CORPUS_STALE_DAYS`, `0` off).
+  - **Reproducing a scan:** `sbom scan --corpus-rev <commit>` uses the data a past document names.
+  - **Local and private sources:** `sbom scan --corpus-source <DIR>` (repeatable; `WAYBILL_CORPUS_SOURCES`) adds or overrides libraries. Every source is checked before the scan reads anything, and a refusal names the source and the entry. A source is data, never code.
+  - **Recorded in every document:** `waybill:identity-corpus` (C332) in all three formats, and in CycloneDX a `data` tool component naming the corpus commit. A component a local source identified names that source: CycloneDX `evidence.identity[].tools`, SPDX `waybill:identity-source` (C333).
 - **`sbom scan --cbom`: a cryptographic inventory, starting with Go (#1810; spec 1961).** See [Cryptographic inventory](docs/cbom.md). Opt-in: without `--cbom` every document is unchanged.
   - **What:** algorithms and protocols from Go source imports and from the packages Go binaries link (read from Go's function table, which survives stripping; Go 1.16 and later). A committed table maps each public crypto package to its assets; internal packages and packages with no algorithm meaning give none.
   - **Assets:** one per algorithm or protocol across the scan (`crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1`), with an occurrence per file or binary, each at its evidence level (`imported`, `linked`, `used`). The stdlib or `golang.org/x/crypto` component provides it. Test-only assets are CycloneDX `scope: excluded`. NIST quantum security levels only where NIST IR 8547 fixes them; no verdicts; no key material, ever.

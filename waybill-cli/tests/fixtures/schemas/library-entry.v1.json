@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kusari-sandbox/waybill-fingerprints/schema/library-entry.v1.json",
+  "title": "waybill identity corpus: one library entry (format 1)",
+  "description": "A library waybill's banner engine identifies: its names, its banner (a prefix and a version grammar) or its anchor, and the evidence behind it. An entry is data; it carries no code. Adding a grammar is a waybill change and a schema change together; a waybill that does not know a grammar skips the entry and records it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "names",
+    "evidence"
+  ],
+  "oneOf": [
+    {
+      "required": [
+        "banner"
+      ],
+      "properties": {
+        "banner": true
+      }
+    },
+    {
+      "required": [
+        "anchor"
+      ],
+      "properties": {
+        "anchor": true
+      }
+    }
+  ],
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.+-]*$",
+      "description": "The library's key: the CPE table, the document's component name."
+    },
+    "names": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Every name upstream's own build gives the library, slug first. Each other name needs a source in evidence.alias_sources."
+    },
+    "banner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prefix",
+        "grammar",
+        "boundary"
+      ],
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Text the banner starts with. No prefix may equal or begin another entry's."
+        },
+        "grammar": {
+          "enum": [
+            "dotted-triple",
+            "zlib",
+            "ncurses",
+            "openssl",
+            "git-sha",
+            "sqlite",
+            "pcre",
+            "llvm",
+            "openjdk"
+          ],
+          "description": "The version form after the prefix."
+        },
+        "boundary": {
+          "enum": [
+            "nul-only",
+            "anchored"
+          ],
+          "description": "nul-only: only NUL or the region's start may precede the prefix. anchored: any byte but [A-Za-z0-9_]."
+        },
+        "leading_space": {
+          "type": "boolean",
+          "description": "The boundary applies to the byte before one leading space (zlib)."
+        },
+        "terminator": {
+          "enum": [
+            "none",
+            "nul"
+          ],
+          "description": "nul: a NUL must follow the version (dotted-triple only)."
+        }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "candidate"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "text",
+            "symbols"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A substring of the read-only region that names the library."
+        },
+        "symbols": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Symbols the binary defines (never imports)."
+        },
+        "candidate": {
+          "enum": [
+            "bzip2-date",
+            "whole-triple",
+            "triple-prerelease"
+          ],
+          "description": "The whole-string version form the anchor makes meaningful."
+        },
+        "census_without_anchor": {
+          "type": "boolean",
+          "description": "The census reports this candidate form when the anchor is missing."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": true
+          }
+        },
+        {
+          "required": [
+            "symbols"
+          ],
+          "properties": {
+            "symbols": true
+          }
+        }
+      ],
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "text"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": true
+        }
+      },
+      "else": {
+        "required": [
+          "symbols"
+        ],
+        "properties": {
+          "symbols": true
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provenance",
+        "samples"
+      ],
+      "properties": {
+        "provenance": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Where the pattern was established."
+        },
+        "observed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "build",
+              "version"
+            ],
+            "properties": {
+              "build": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "date": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "samples": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "version"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "Each text must identify this entry at version, and no other entry. waybill checks this; the schema cannot."
+        },
+        "alias_sources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

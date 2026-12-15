@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "slug": "boringssl",
+      "path": "boringssl.json"
+    },
+    {
+      "slug": "bzip2",
+      "path": "bzip2.json"
+    },
+    {
+      "slug": "curl",
+      "path": "curl.json"
+    },
+    {
+      "slug": "expat",
+      "path": "expat.json"
+    },
+    {
+      "slug": "gmp",
+      "path": "gmp.json"
+    },
+    {
+      "slug": "gnutls",
+      "path": "gnutls.json"
+    },
+    {
+      "slug": "liblzma",
+      "path": "liblzma.json"
+    },
+    {
+      "slug": "libressl",
+      "path": "libressl.json"
+    },
+    {
+      "slug": "llvm",
+      "path": "llvm.json"
+    },
+    {
+      "slug": "ncurses",
+      "path": "ncurses.json"
+    },
+    {
+      "slug": "node",
+      "path": "node.json"
+    },
+    {
+      "slug": "openjdk",
+      "path": "openjdk.json"
+    },
+    {
+      "slug": "openssl",
+      "path": "openssl.json"
+    },
+    {
+      "slug": "pcre",
+      "path": "pcre.json"
+    },
+    {
+      "slug": "pcre2",
+      "path": "pcre2.json"
+    },
+    {
+      "slug": "php",
+      "path": "php.json"
+    },
+    {
+      "slug": "sqlite",
+      "path": "sqlite.json"
+    },
+    {
+      "slug": "zlib",
+      "path": "zlib.json"
+    }
+  ]
+}

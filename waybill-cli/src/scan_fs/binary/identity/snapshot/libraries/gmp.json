@@ -1,0 +1,22 @@
+{
+  "slug": "gmp",
+  "names": [
+    "gmp"
+  ],
+  "anchor": {
+    "kind": "text",
+    "text": "GNU MP:",
+    "candidate": "whole-triple"
+  },
+  "evidence": {
+    "provenance": [
+      "spec 1644 (specs/1644-bare-version-anchors): anchor and whole-string candidate"
+    ],
+    "samples": [
+      {
+        "text": "6.3.0",
+        "version": "6.3.0"
+      }
+    ]
+  }
+}

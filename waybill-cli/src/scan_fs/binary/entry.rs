@@ -316,7 +316,16 @@ pub(super) fn version_match_to_entry(
         npm_role: None,
         co_owned_by: None,
         hashes: Vec::new(),
-        extra_annotations: Default::default(),
+        // Spec 1962 (C333): an identification by a local source's entry
+        // names that source; none is recorded under the placeholder switch.
+        extra_annotations: m
+            .library
+            .origin()
+            .filter(|_| super::identity::record::recording())
+            .map(|source| {
+                std::iter::once((super::identity::record::SOURCE_KEY.to_string(), serde_json::json!(source))).collect()
+            })
+            .unwrap_or_default(),
         binary_role: None,
     })
 }

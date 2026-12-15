@@ -1,0 +1,32 @@
+{
+  "slug": "liblzma",
+  "names": [
+    "liblzma"
+  ],
+  "anchor": {
+    "kind": "symbols",
+    "symbols": [
+      "lzma_version_string",
+      "lzma_version_number"
+    ],
+    "candidate": "triple-prerelease"
+  },
+  "evidence": {
+    "provenance": [
+      "spec 1644 (specs/1644-bare-version-anchors): anchor and whole-string candidate",
+      "spec 1647 (specs/1647-static-liblzma-anchor): defined symbols in .symtab too"
+    ],
+    "observed": [
+      {
+        "build": "TheRock SDK therock-dist-linux-gfx1150-7.14.0a20260612 (spec 1644 measurements/census.md)",
+        "version": "5.8.1"
+      }
+    ],
+    "samples": [
+      {
+        "text": "5.8.1",
+        "version": "5.8.1"
+      }
+    ]
+  }
+}

@@ -644,6 +644,7 @@ mod tests {
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
         }
     }
 

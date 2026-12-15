@@ -479,7 +479,7 @@ pub(crate) fn match_defined(defined: &[String]) -> Vec<SymbolFingerprintMatch> {
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-    use crate::scan_fs::binary::version_strings::CuratedLibrary;
+    use crate::scan_fs::binary::identity::embedded;
 
     fn names(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
@@ -522,13 +522,13 @@ mod tests {
     #[test]
     fn s1685_table_curated_libraries_share_slug_and_names() {
         for f in BUNDLED_LIBRARIES {
-            if let Some(c) = CuratedLibrary::from_slug(f.library) {
+            if let Some(c) = embedded().library(f.library) {
                 assert_eq!(c.slug(), f.library);
-                assert_eq!(c.names(), f.record_names, "{}", f.library);
+                assert!(c.names().iter().map(String::as_str).eq(f.record_names.iter().copied()), "{}", f.library);
             }
         }
         for slug in ["expat", "gmp", "liblzma", "ncurses"] {
-            assert!(by_library(slug).is_some() && CuratedLibrary::from_slug(slug).is_some(), "{slug}");
+            assert!(by_library(slug).is_some() && embedded().library(slug).is_some(), "{slug}");
         }
     }
 

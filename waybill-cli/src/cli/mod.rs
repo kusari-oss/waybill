@@ -1,5 +1,6 @@
 pub mod attestation_cmd;
 pub mod catalogers_cmd;
+pub mod corpus_cmd;
 pub mod fingerprints_cmd;
 pub mod sbom_cmd;
 pub mod trace_cmd;

@@ -1,0 +1,29 @@
+{
+  "slug": "bzip2",
+  "names": [
+    "bzip2"
+  ],
+  "anchor": {
+    "kind": "text",
+    "text": "bzip2/libbzip2",
+    "candidate": "bzip2-date",
+    "census_without_anchor": true
+  },
+  "evidence": {
+    "provenance": [
+      "spec 1644 (specs/1644-bare-version-anchors): anchor and whole-string candidate"
+    ],
+    "observed": [
+      {
+        "build": "TheRock SDK therock-dist-linux-gfx1150-7.14.0a20260612 (spec 1644 measurements/census.md)",
+        "version": "1.0.8"
+      }
+    ],
+    "samples": [
+      {
+        "text": "1.0.8, 13-Jul-2019",
+        "version": "1.0.8"
+      }
+    ]
+  }
+}
