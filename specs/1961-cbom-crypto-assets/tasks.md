@@ -250,7 +250,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
   Every survivor is explained or killed (SC-007).
   - **Changed at implementation (2026-12-14):** run 1 went through all 86 in order and was stopped at p8, after 24 (21 killed; i4, i5 and p3 survived and got unit tests, as did p8). At ~50 s a mutation plus ~5 min per survivor's whole-workspace re-run, the list would have kept the PR waiting over an hour. The runner now runs 22 decision points by default (run 1's four survivors among them), reports a survivor from the subset, and runs after the PR opens, alongside CI and the corpus.
 - [X] T029 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
-- [ ] T030 Run the gate. Confirm:
+- [X] T030 Run the gate. Confirm:
   - no Cargo file changed against `main` (SC-008);
   - every committed baseline passed unchanged (SC-004);
   - no "leaky" in the summary.
