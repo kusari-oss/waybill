@@ -244,6 +244,10 @@ impl ReaderId {
     /// Spec 1713 (#1900): licence files in `<P>/share/doc/<name>/`.
     pub const LICENCE_FILES: ReaderId = ReaderId::new("licence_files");
 
+    /// Spec 1961 (#1810): cryptographic assets in Go source and binaries,
+    /// with `--cbom`.
+    pub const GO_CRYPTO: ReaderId = ReaderId::new("go_crypto");
+
     /// Installed-library reader (spec 1531, #1531) — `*.pc`,
     /// `*ConfigVersion.cmake` and `*-config-version.cmake`. The walker pass
     /// only collects paths; parsing, OS-ownership filtering and `Requires`
@@ -398,6 +402,7 @@ pub(crate) const ALL_READER_IDS: &[ReaderId] = &[
     ReaderId::CONAN,
     ReaderId::GIT_SUBMODULE,
     ReaderId::THEROCK,
+    ReaderId::GO_CRYPTO,
     ReaderId::INSTALLED_LIB,
     ReaderId::BAZEL,
     ReaderId::CMAKE,

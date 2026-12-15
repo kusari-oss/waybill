@@ -118,6 +118,8 @@ pub(crate) static SCAN_CATALOGERS: std::sync::LazyLock<Vec<&'static dyn Cataloge
     // `scan_path` attaches what it collects), and it reads the OS packages'
     // claims (FR-010), so it follows every reader.
     all.push(&licence_files::LicenceFilesCataloger);
+    // Spec 1961: crypto assets, with --cbom (kept out otherwise).
+    all.push(&crate::scan_fs::package_db::go_crypto::GoCryptoCataloger);
     all.push(&crate::scan_fs::binary::BinaryTierCataloger);
     all
 });
@@ -186,7 +188,7 @@ mod tests {
     fn s1699_the_binary_tier_is_last_in_the_scans_list_only() {
         let tier = crate::scan_fs::walk_registry::ReaderId::BINARY_TIER;
         assert!(BUILTIN_CATALOGERS.iter().all(|c| c.id() != tier), "the default list holds the binary tier");
-        assert_eq!(SCAN_CATALOGERS.len(), BUILTIN_CATALOGERS.len() + 2, "the licence-file cataloger and the tier");
+        assert_eq!(SCAN_CATALOGERS.len(), BUILTIN_CATALOGERS.len() + 3, "the licence-file and Go crypto catalogers, and the tier");
         let last = SCAN_CATALOGERS[SCAN_CATALOGERS.len() - 1];
         assert_eq!(last.id(), tier);
         assert!(last.reads_claims());
@@ -217,7 +219,7 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), all.len(), "a cataloger is in two lists");
-        assert_eq!(all.len(), 45);
+        assert_eq!(all.len(), 46);
     }
 
     #[test]

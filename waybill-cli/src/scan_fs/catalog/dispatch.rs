@@ -50,6 +50,9 @@ pub(crate) struct Remainder {
     pub(crate) components: Vec<ResolvedComponent>,
     /// Spec 1960: each with the cataloger that returned it.
     pub(crate) relationships: Vec<(CatalogerId, Relationship)>,
+    /// Spec 1961: every cataloger's cryptographic assets, in dispatch order
+    /// (entries-last catalogers after the others, as their entries are).
+    pub(crate) crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
     /// Facts nobody took: the producing cataloger, the fact's identifier
     /// and its serialised value (spec 1690).
     pub(crate) facts: Vec<(CatalogerId, &'static str, serde_json::Value)>,
@@ -155,8 +158,15 @@ impl CatalogOutputs {
     /// Everything not yet taken: the entries of catalogers no caller
     /// pinned, and every cataloger's components and relationships.
     pub(crate) fn finish(&mut self) -> Remainder {
-        let mut rest = Remainder { entries: Vec::new(), components: Vec::new(), relationships: Vec::new(), facts: Vec::new() };
+        let mut rest = Remainder {
+            entries: Vec::new(),
+            components: Vec::new(),
+            relationships: Vec::new(),
+            crypto_assets: Vec::new(),
+            facts: Vec::new(),
+        };
         let mut last_entries = Vec::new();
+        let mut last_crypto = Vec::new();
         for (id, o) in std::mem::take(&mut self.outputs) {
             debug_assert!(
                 !self.pinned.contains(&id) || o.entries.is_empty(),
@@ -165,8 +175,10 @@ impl CatalogOutputs {
             );
             if self.last.contains(&id) {
                 last_entries.extend(o.entries);
+                last_crypto.extend(o.crypto_assets);
             } else {
                 rest.entries.extend(o.entries);
+                rest.crypto_assets.extend(o.crypto_assets);
             }
             rest.components.extend(o.components);
             rest.relationships.extend(o.relationships.into_iter().map(|r| (id, r)));
@@ -175,6 +187,7 @@ impl CatalogOutputs {
             rest.facts.extend(o.facts.into_iter().filter_map(|f| f.json.map(|json| (id, f.id, json))));
         }
         rest.entries.extend(last_entries);
+        rest.crypto_assets.extend(last_crypto);
         rest
     }
 

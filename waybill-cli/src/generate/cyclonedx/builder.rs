@@ -173,6 +173,8 @@ pub struct CycloneDxBuilder {
     licence_coverage: Option<String>,
     /// Spec 1692 (C255).
     cataloger_failures: Vec<crate::scan_fs::catalog::failures::CatalogFailure>,
+    /// Spec 1961: cryptographic assets, added after assembly (`crypto::extend`).
+    crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
     /// C256 (spec 1703).
     catalogers_selected: Option<String>,
     /// C230 (spec 1536).
@@ -271,6 +273,7 @@ impl CycloneDxBuilder {
             archives_not_opened: None,
             licence_coverage: None,
             cataloger_failures: Vec::new(),
+            crypto_assets: Vec::new(),
             catalogers_selected: None,
             python_owned_binaries: None,
             closure_ecosystem_identity: None,
@@ -448,6 +451,12 @@ impl CycloneDxBuilder {
         self
     }
     /// C255 (spec 1692).
+    /// Spec 1961: cryptographic assets (with `--cbom`).
+    pub fn with_crypto_assets(mut self, assets: Vec<waybill_common::crypto::CryptoAsset>) -> Self {
+        self.crypto_assets = assets;
+        self
+    }
+
     pub fn with_cataloger_failures(mut self, value: Vec<crate::scan_fs::catalog::failures::CatalogFailure>) -> Self {
         self.cataloger_failures = value;
         self
@@ -1099,6 +1108,8 @@ impl CycloneDxBuilder {
             "dependencies": deps,
             "vulnerabilities": vulnerabilities
         });
+        // Spec 1961: cryptographic assets, their `provides` and composition.
+        super::crypto::extend(&mut bom, &self.crypto_assets, self.config.version);
         // Milestone 119 (#326) — supplement-declared `services[]`. The
         // section is omitted entirely when no supplement is in effect
         // OR the supplement declared zero services, preserving byte-

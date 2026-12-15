@@ -45,12 +45,12 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
     - every `primitive` is in CycloneDX 1.7's enum;
     - no row states `classicalSecurityLevel`;
     - each package's asset names are unique.
-- [ ] T005 Add the flag (contract `cli.md`):
+- [X] T005 Add the flag (contract `cli.md`):
   - **`waybill-cli/src/cli/scan_cmd.rs`:** `--cbom` and `WAYBILL_CBOM`; refused with `--no-package-db`.
   - **`scan_fs/catalog/selection.rs`:** `FlagState.cbom_requested`, and `kept_out_by` for `go_crypto` ("the absence of --cbom"); update every `FlagState::new` caller.
   - **`waybill catalogers list`** shows `go_crypto`.
   - **Tests:** without `--cbom`, naming `go_crypto` in `--catalogers` is refused as kept out; with it, `--catalogers=-go_crypto` deselects.
-- [ ] T006 Plumbing (research R6):
+- [X] T006 Plumbing (research R6):
   - **`scan_fs/catalog/mod.rs`:** `CatalogOutput::with_crypto_assets`.
   - **`scan_fs/catalog/dispatch.rs`:** the dispatcher's remainder collects them with their cataloger.
   - **Carried through:** `DbScanResult`, `ScanResult` and `ScanArtifacts.crypto_assets`, merged by identity.
@@ -64,31 +64,32 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 **Independent test:** `cargo nextest run --test cbom_go -E 'test(/s1961_us1/)'`.
 
-- [ ] T007 [US1] Write unit tests first in `waybill-cli/src/scan_fs/package_db/go_crypto/imports.rs`:
+- [X] T007 [US1] Write unit tests first in `waybill-cli/src/scan_fs/package_db/go_crypto/imports.rs`:
   - **Forms:** single, grouped, aliased, dot and blank imports; `import "C"`.
   - **Not counted:** an `import` inside a comment, a crypto path inside a string literal, and anything after the first non-import top-level declaration.
   - **Build-constraint lines** are not counted, and do not stop the scan.
-- [ ] T008 [US1] Implement the bounded import scanner in `go_crypto/imports.rs` (research R5). T007 passes.
-- [ ] T009 [US1] Implement the cataloger in `go_crypto/mod.rs`:
+- [X] T008 [US1] Implement the bounded import scanner in `go_crypto/imports.rs` (research R5). T007 passes.
+- [X] T009 [US1] Implement the cataloger in `go_crypto/mod.rs`:
   - **Registration:** `ReaderId::GO_CRYPTO` (wire id `go_crypto`), registered for `*.go` through the shared walker; tags `golang`, `source`, `binary`, `cbom`; covers `golang`.
   - **Finalize:** each file's crypto imports go through the table and become assets. Each occurrence has its relative path, `symbol` = the package path, level `imported`, and `test_only` for `_test.go` files.
   - **Counted:** unmapped crypto packages, as an internal fact for the coverage record.
   - **Placement:** in the built-in lists, after `golang`.
-- [ ] T010 [US1] The provider pass (research R7): a declared component pass after de-duplication, with crypto assets as a resource of `ComponentPassState` (so an archive member's scan resolves its own providers before the merge):
+  - **Done differently:** `covers()` is empty (the cataloger inventories no package type, so its failure must not make Go's packages incomplete); its tags follow the licence-file cataloger's (`ecosystem:golang`, `tier:analyzed`, `tier:source`, `evidence:binary`, `evidence:file`; there is no `cbom` tag key), added to spec 1703's `tags.tsv` as `read`. It is in the scan's list after the licence-file cataloger, so after `go_binary`, whose fact US2 reads.
+- [X] T010 [US1] The provider pass (research R7): a declared component pass after de-duplication, with crypto assets as a resource of `ComponentPassState` (so an archive member's scan resolves its own providers before the merge):
   - **Source finding:** the `pkg:golang/stdlib@…` component, or for x/crypto the `pkg:golang/golang.org/x/crypto@…` component, of the nearest enclosing `go.mod`.
   - **Binary finding:** the component whose source path is the binary.
   - **Unresolved:** counted.
-- [ ] T011 [US1] CycloneDX emission (contract `output.md`), in `waybill-cli/src/generate/cyclonedx/`:
+- [X] T011 [US1] CycloneDX emission (contract `output.md`), in `waybill-cli/src/generate/cyclonedx/`:
   - **Components:** `cryptographic-asset`, `bom-ref` = id, `name`, `cryptoProperties`, `evidence.occurrences` (`location`, `symbol`, `additionalContext` = level, or `<level>, test`), property C330 `waybill:crypto-evidence`; `scope: "excluded"` when every occurrence is test-only.
   - **Dependencies:** `provides` on each provider's entry, merged with spec 1960's `provides`; an own entry for each asset.
   - **Composition:** `{"aggregate": "incomplete", "assemblies": [ids]}`.
   - **1.6 output:** drops `algorithmFamily` and `ellipticCurve`, and maps `key-wrap` to `other`.
   - **Never** writes `relatedCryptoMaterialProperties` or `value`.
-- [ ] T012 [US1] Catalog rows and keys:
+- [X] T012 [US1] Catalog rows and keys:
   - **Rows:** B6 (crypto `provides` edge, relationship scope), C329 `waybill:crypto-asset` and C330 `waybill:crypto-evidence` (component scope) in `docs/reference/sbom-format-mapping.md`, marked KEEP-NO-NATIVE for SPDX.
   - **Keys:** C329 and C330 in `waybill-common/src/types/annotation_keys.rs` (both are component-scope keys; spec 1955's source audit fails without them).
   - **CycloneDX extractors, keyed by asset id:** B6 as `<provider purl>-><asset id>`, C329 and C330 as `<asset id>=<value>`. The existing component-scope extractor collects a set of values across components, which cannot tell assets apart. The SPDX extractors come in T023.
-- [ ] T013 [US1] Write `waybill-cli/tests/cbom_go.rs` (not platform-gated) and the source fixture `tests/fixtures/cbom_go/source/`:
+- [X] T013 [US1] Write `waybill-cli/tests/cbom_go.rs` (not platform-gated) and the source fixture `tests/fixtures/cbom_go/source/`:
   - **The fixture tree:**
     - `go.mod` for module `example.invalid/waybill-fixture-cbom`, requiring `golang.org/x/crypto`, with a `go.sum`;
     - `main.go` importing `crypto/sha256`, `crypto/aes`, `crypto/tls` and `golang.org/x/crypto/argon2`;

@@ -47,6 +47,7 @@
 
 mod cdx;
 mod common;
+mod crypto;
 pub use common::derivation_parity_projection;
 mod spdx2;
 mod spdx3;
@@ -146,6 +147,7 @@ pub static EXTRACTORS: &[ParityExtractor] = &[
     // enforcement.
     ParityExtractor { row_id: "B4",  label: "image / filesystem root", cdx: cdx_root,        spdx23: spdx23_root,        spdx3: spdx3_root,        directional: Directionality::PresenceOnly, order_sensitive: false, scope: Scope::Relationship },
     ParityExtractor { row_id: "B5",  label: "provides edge",           cdx: cdx_provides,    spdx23: spdx23_provides,    spdx3: spdx3_provides,    directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Relationship },
+    ParityExtractor { row_id: "B6",  label: "crypto provides edge",    cdx: crypto::b6_cdx,  spdx23: crypto::b6_spdx,    spdx3: crypto::b6_spdx,    directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Relationship },
     // Section C — waybill-specific annotations
     ParityExtractor { row_id: "C1",  label: "waybill:source-type",     cdx: c1_cdx,  spdx23: c1_spdx23,  spdx3: c1_spdx3,  directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     ParityExtractor { row_id: "C2",  label: "waybill:source-connection-ids", cdx: c2_cdx,  spdx23: c2_spdx23,  spdx3: c2_spdx3,  directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
@@ -947,6 +949,8 @@ pub static EXTRACTORS: &[ParityExtractor] = &[
     ParityExtractor { row_id: "C326", label: "waybill:imported-documents", cdx: c326_cdx, spdx23: c326_spdx23, spdx3: c326_spdx3, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Document },
     ParityExtractor { row_id: "C327", label: "waybill:imported-relationships", cdx: c327_cdx, spdx23: c327_spdx23, spdx3: c327_spdx3, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Document },
     ParityExtractor { row_id: "C328", label: "waybill:imported-relationships-dropped", cdx: c328_cdx, spdx23: c328_spdx23, spdx3: c328_spdx3, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Document },
+    ParityExtractor { row_id: "C329", label: "waybill:crypto-asset", cdx: crypto::c329_cdx, spdx23: crypto::c329_spdx, spdx3: crypto::c329_spdx, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
+    ParityExtractor { row_id: "C330", label: "waybill:crypto-evidence", cdx: crypto::c330_cdx, spdx23: crypto::c330_spdx, spdx3: crypto::c330_spdx, directional: Directionality::SymmetricEqual, order_sensitive: false, scope: Scope::Component },
     // Section D — Evidence
     // D1 evidence shape diverges — CDX `evidence.identity[].{field,
     // confidence, methods[]}` is the full CDX evidence model;

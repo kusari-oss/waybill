@@ -84,6 +84,8 @@ impl FixedPoint {
 pub(crate) enum Resource {
     /// The entry list.
     Entries,
+    /// Spec 1961: the scan's cryptographic assets.
+    CryptoAssets,
     /// The scan's diagnostics.
     Diagnostics,
     /// The Go reader's signals (imports, main modules).

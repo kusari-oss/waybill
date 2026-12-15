@@ -356,6 +356,9 @@ pub struct DbScanResult {
     /// for every built-in cataloger; `scan_path` consumes them in #1483
     /// slice 3.
     pub catalog_components: Vec<waybill_common::resolution::ResolvedComponent>,
+    /// Spec 1961: cryptographic assets, merged by identity (built-in
+    /// findings first).
+    pub crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
     /// Spec 1689: relationships a cataloger returned. Spec 1960: each with
     /// the cataloger that returned it; `scan_path` joins them to the graph.
     pub catalog_relationships: Vec<(&'static str, waybill_common::resolution::Relationship)>,
@@ -2242,6 +2245,7 @@ fn read_all_with(
         entries: out,
         catalog_components: catalog_rest.components,
         catalog_relationships: catalog_rest.relationships.into_iter().map(|(c, r)| (c.as_str(), r)).collect(),
+        crypto_assets: waybill_common::crypto::CryptoAsset::merge_all(catalog_rest.crypto_assets),
         catalog_facts: catalog_rest.facts.into_iter().map(|(c, f, v)| (c.as_str(), f, v)).collect(),
         document_facts,
         cataloger_failures,

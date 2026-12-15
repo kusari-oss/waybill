@@ -720,6 +720,18 @@ pub struct ScanArgs {
     #[arg(long = "nix-closure", default_value_t = false)]
     pub nix_closure: bool,
 
+    /// [unstable] Spec 1961 (#1810): add a cryptographic inventory (a CBOM)
+    /// for Go: the cryptographic algorithms and protocols Go source imports
+    /// and Go binaries link, as CycloneDX `cryptographic-asset` components
+    /// (SPDX: packages with purpose OTHER). Each says what was established:
+    /// `imported` or `linked` (code in the binary, not necessarily called).
+    /// Key material is never read or written. Off by default: without it,
+    /// no output changes. See docs/cbom.md.
+    ///
+    /// Also enabled via `WAYBILL_CBOM=1` (or `true`, `yes`, `on`).
+    #[arg(long = "cbom", env = "WAYBILL_CBOM", value_parser = clap::builder::BoolishValueParser::new())]
+    pub cbom: bool,
+
     /// The flake attribute whose closure to take: a name under
     /// `packages.<system>` (defaults to `default`), or a full output path
     /// whose first segment is a standard flake output, e.g.
@@ -3466,7 +3478,12 @@ pub async fn execute(
         scan_fs::file_tier::FileInventoryMode::parse(&args.file_inventory)
             == Some(scan_fs::file_tier::FileInventoryMode::Off),
         args.nix_closure,
-    );
+    )
+    .with_cbom(args.cbom);
+    // Spec 1961: --cbom adds a cataloger to the package readers' pass.
+    if args.cbom && args.no_package_db {
+        anyhow::bail!("--cbom cannot be used with --no-package-db: crypto detection runs in the package readers' pass");
+    }
     // Spec 1958: imported documents are read and checked before anything
     // else runs or is written (FR-002). They join the package readers'
     // pass, which `--no-package-db` skips (research R2).
@@ -4273,6 +4290,7 @@ pub async fn execute(
     .with_context(|| format!("scan failed for {}", root_path.display()))?;
     let scan_fs::ScanResult {
         components,
+        crypto_assets,
         relationships,
         unresolved_declared_dep_count,
         inventory_evidence,
@@ -4970,6 +4988,7 @@ pub async fn execute(
     let cpe_coverage_json = cpe_coverage.wire();
 
     let artifacts = ScanArtifacts {
+        crypto_assets: &crypto_assets,
         document_facts: &document_facts,
         nix_eval_tier: nix_eval_tier_json.as_deref(),
         nix_eval_system,
@@ -8109,6 +8128,7 @@ mod tests {
             nix_eval_system: None,
             nix_eval_timeout_secs: None,
             nix_closure: false,
+            cbom: false,
             nix_closure_attr: None,
             nix_closure_timeout_secs: None,
             nix_closure_require_root_contents: false,

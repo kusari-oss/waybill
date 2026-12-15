@@ -26,6 +26,11 @@ use super::{cmake_fetch_attach, cmake_link_attach, cmake_search_pair, declared_a
 /// locals in before the list runs and takes them back after.
 pub(crate) struct ComponentPassState {
     pub(crate) components: Vec<ResolvedComponent>,
+    /// Spec 1961: cryptographic assets, beside the components; the provider
+    /// pass resolves their providers to components.
+    pub(crate) crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
+    /// Spec 1961: occurrences whose provider was not found (C331).
+    pub(crate) crypto_providers_unresolved: usize,
     pub(crate) relationships: Vec<Relationship>,
     pub(crate) root: PathBuf,
     pub(crate) scan_mode: ScanMode,
@@ -50,6 +55,7 @@ impl PassState for ComponentPassState {
     const PLACE: Place = Place::Components;
     const START: &'static [Resource] = &[
         Resource::Components,
+        Resource::CryptoAssets,
         Resource::Relationships,
         Resource::Root,
         Resource::ScanMode,
@@ -272,6 +278,22 @@ static SOURCE_FILES_UNION: Simple = Simple {
     run: |s| crate::resolve::deduplicator::canonicalize_source_files_by_purl(&mut s.components),
 };
 
+/// Spec 1961 (research R7): each crypto asset's providers, on the merged
+/// components (after de-duplication and the source-files union, so every
+/// manifest and binary path is on its component).
+static CRYPTO_PROVIDERS: Simple = Simple {
+    id: "pass:crypto-providers",
+    reads: &[Components, Resource::CryptoAssets, Root],
+    writes: &[Resource::CryptoAssets],
+    run: |s| {
+        if s.crypto_assets.is_empty() {
+            return;
+        }
+        let unresolved = crate::scan_fs::package_db::go_crypto::providers::resolve(&mut s.crypto_assets, &s.components, &s.root);
+        s.crypto_providers_unresolved = unresolved;
+    },
+};
+
 /// CPEs on the merged set.
 static CPE_SYNTHESIS: Simple = Simple {
     id: "pass:cpe-synthesis",
@@ -344,6 +366,7 @@ pub(crate) static COMPONENT_PASSES: &[Step<ComponentPassState>] = &[
     Step::Pass(&DESIGN_SOURCE_RECONCILE),
     Step::Pass(&PANTS_GO_ENRICH),
     Step::Pass(&SOURCE_FILES_UNION),
+    Step::Pass(&CRYPTO_PROVIDERS),
     Step::Pass(&CPE_SYNTHESIS),
     Step::Pass(&SCAN_TARGET_COORD),
     Step::Pass(&WORKSPACE_ROOT_TAG),
@@ -397,6 +420,7 @@ mod tests {
                 "pass:design-source-reconcile",
                 "pass:pants-go-enrich",
                 "pass:source-files-union",
+                "pass:crypto-providers",
                 "pass:cpe-synthesis",
                 "pass:scan-target-coord",
                 "pass:workspace-root-tag",
@@ -473,6 +497,8 @@ mod tests {
     fn state(root: &std::path::Path, components: Vec<ResolvedComponent>) -> ComponentPassState {
         ComponentPassState {
             components,
+            crypto_assets: Vec::new(),
+            crypto_providers_unresolved: 0,
             relationships: Vec::new(),
             root: root.to_path_buf(),
             scan_mode: ScanMode::Path,
