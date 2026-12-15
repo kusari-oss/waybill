@@ -1,0 +1,28 @@
+{
+  "slug": "expat",
+  "names": [
+    "expat"
+  ],
+  "banner": {
+    "prefix": "expat_",
+    "grammar": "dotted-triple",
+    "boundary": "anchored",
+    "terminator": "nul"
+  },
+  "evidence": {
+    "provenance": [
+      "#1526: a whole-string literal",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class"
+    ],
+    "samples": [
+      {
+        "text": "expat_2.7.5",
+        "version": "2.7.5"
+      },
+      {
+        "text": "expat_2.9.0",
+        "version": "2.9.0"
+      }
+    ]
+  }
+}

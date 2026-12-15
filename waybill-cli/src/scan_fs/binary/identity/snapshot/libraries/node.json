@@ -1,0 +1,33 @@
+{
+  "slug": "node",
+  "names": [
+    "node"
+  ],
+  "banner": {
+    "prefix": "node.js/v",
+    "grammar": "dotted-triple",
+    "boundary": "nul-only"
+  },
+  "evidence": {
+    "provenance": [
+      "#1244: Node's compiled-in default HTTP User-Agent",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class"
+    ],
+    "observed": [
+      {
+        "build": "node 24.14.1, official linux-x64 ELF",
+        "version": "24.14.1"
+      },
+      {
+        "build": "node 22.23.1, Mach-O arm64",
+        "version": "22.23.1"
+      }
+    ],
+    "samples": [
+      {
+        "text": "node.js/v24.14.1",
+        "version": "24.14.1"
+      }
+    ]
+  }
+}

@@ -118,6 +118,9 @@ pub struct CatalogContext<'a> {
     /// document. `None` unless `--dump-catalogers` was given, and always for
     /// an archive member's scan.
     pub dump: Option<&'a document::DumpSink>,
+    /// Spec 1962: the identity catalog in use: the curated libraries the
+    /// binary tier identifies.
+    pub identity: &'static crate::scan_fs::binary::identity::IdentityCatalog,
 }
 
 /// Spec 1703: no cataloger deselected. Every context built outside a scan.
@@ -166,6 +169,7 @@ impl<'a> CatalogContext<'a> {
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &NONE_DESELECTED,
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
         }
     }
 }
@@ -609,6 +613,7 @@ mod s1700_tests {
             nix_closure,
             deselected,
             dump,
+            identity: _,
         } = ctx;
         assert!(deselected.is_empty() && dump.is_none());
         assert_eq!(root, Path::new("/waybill-fixture-root"));

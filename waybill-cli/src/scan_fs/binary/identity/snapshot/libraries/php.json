@@ -1,0 +1,33 @@
+{
+  "slug": "php",
+  "names": [
+    "php"
+  ],
+  "banner": {
+    "prefix": "X-Powered-By: PHP/",
+    "grammar": "dotted-triple",
+    "boundary": "nul-only"
+  },
+  "evidence": {
+    "provenance": [
+      "#1258: the compiled-in X-Powered-By response header",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class"
+    ],
+    "observed": [
+      {
+        "build": "php:8.3.35-fpm, /usr/local/bin/php and /usr/local/sbin/php-fpm",
+        "version": "8.3.35"
+      },
+      {
+        "build": "php:8.3.35-fpm-alpine",
+        "version": "8.3.35"
+      }
+    ],
+    "samples": [
+      {
+        "text": "X-Powered-By: PHP/8.3.35",
+        "version": "8.3.35"
+      }
+    ]
+  }
+}

@@ -81,7 +81,16 @@ pub(super) fn has_fat_macho_magic(bytes: &[u8]) -> bool {
     )
 }
 
+/// [`scan_binary_with`] the embedded identity catalog's anchor symbols. For
+/// callers that read other facts of a binary (the Nix closure contents, the
+/// probes); the binary tier passes the catalog in use.
 pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
+    scan_binary_with(path, bytes, super::identity::embedded())
+}
+
+/// A binary's facts. `catalog` decides which defined symbols are anchors
+/// (spec 1644, spec 1962).
+pub(super) fn scan_binary_with(path: &Path, bytes: &[u8], catalog: &super::identity::IdentityCatalog) -> Option<BinaryScan> {
     use object::Object;
 
     // Fat Mach-O requires slice iteration — object's top-level
@@ -368,14 +377,13 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // (Since spec 1688 `symbol_names` holds defined symbols too; the
     // anchors keep their own per-table reading for the binding.)
     let mut anchor_symbols: Vec<AnchorSymbol> = {
-        use super::version_strings::ANCHOR_SYMBOLS;
         use object::Object;
         use object::ObjectSymbol;
         let mut v: Vec<AnchorSymbol> = if class == BinaryClass::Elf {
             file.dynamic_symbols()
                 .filter(|s| !s.is_undefined())
                 .filter_map(|s| {
-                    let name = s.name().ok().filter(|n| ANCHOR_SYMBOLS.contains(n))?;
+                    let name = s.name().ok().filter(|n| catalog.is_anchor_symbol(n))?;
                     Some(AnchorSymbol { name: name.to_string(), table: SymbolTable::Dynsym, binding: binding_of(&s) })
                 })
                 .collect()
@@ -383,7 +391,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
             file.symbols()
                 .filter(|s| s.is_global() && !s.is_undefined())
                 .filter_map(|s| {
-                    let name = s.name().ok().map(strip_macho_underscore_prefix).filter(|n| ANCHOR_SYMBOLS.contains(n))?;
+                    let name = s.name().ok().map(strip_macho_underscore_prefix).filter(|n| catalog.is_anchor_symbol(n))?;
                     Some(AnchorSymbol { name: name.to_string(), table: SymbolTable::MachoSymtab, binding: Binding::Global })
                 })
                 .collect()
@@ -391,7 +399,7 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
             // Export names are defined by construction.
             symbol_names
                 .iter()
-                .filter(|n| ANCHOR_SYMBOLS.contains(&n.as_str()))
+                .filter(|n| catalog.is_anchor_symbol(n))
                 .map(|n| AnchorSymbol { name: n.clone(), table: SymbolTable::PeExport, binding: Binding::Unknown })
                 .collect()
         } else {
@@ -405,21 +413,21 @@ pub(super) fn scan_binary(path: &Path, bytes: &[u8]) -> Option<BinaryScan> {
     // defines in its static symbol table, where a static link leaves
     // liblzma's. `.symtab` can be large (every internal function of an
     // unstripped program), so it is iterated only when its string table
-    // holds `lzma_version_` at all: one substring search per ELF file. An
-    // undefined entry is an import and never anchors.
+    // holds one of the catalog's gates at all (`lzma_version_`, the anchor
+    // symbols' common prefix): one substring search per gate per ELF file.
+    // An undefined entry is an import and never anchors.
     let symtab_anchor_symbols: Vec<AnchorSymbol> = if class == BinaryClass::Elf {
-        use super::version_strings::ANCHOR_SYMBOLS;
         use object::Object;
         use object::ObjectSymbol;
         let gate = file
             .section_by_name(".strtab")
             .and_then(|s| s.data().ok())
-            .is_some_and(|d| memchr::memmem::find(d, b"lzma_version_").is_some());
+            .is_some_and(|d| catalog.symbol_gates().iter().any(|g| memchr::memmem::find(d, g.as_bytes()).is_some()));
         let mut v: Vec<AnchorSymbol> = if gate {
             file.symbols()
                 .filter(|s| !s.is_undefined())
                 .filter_map(|s| {
-                    let name = s.name().ok().filter(|n| ANCHOR_SYMBOLS.contains(n))?;
+                    let name = s.name().ok().filter(|n| catalog.is_anchor_symbol(n))?;
                     Some(AnchorSymbol { name: name.to_string(), table: SymbolTable::Symtab, binding: binding_of(&s) })
                 })
                 .collect()

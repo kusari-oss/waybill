@@ -1658,6 +1658,7 @@ fn read_all_with(
         // Read by `build_pilot_registry` and `finalize_all` through `ctx`.
         deselected: _,
         dump: _,
+        identity: _,
     } = *ctx;
     let mut out = Vec::new();
     let mut claimed: std::collections::HashSet<std::path::PathBuf> =
@@ -2958,6 +2959,7 @@ mod tests {
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
         })
         .unwrap();
 
@@ -3024,6 +3026,7 @@ Architecture: arm64
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
         })
         .unwrap();
 
@@ -3127,6 +3130,7 @@ o:waybill-fixture-ssl
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
         })
         .unwrap();
 
@@ -3208,6 +3212,7 @@ A:x86_64
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
         })
         .unwrap();
 
@@ -4274,6 +4279,7 @@ mod catalog_tests {
             nix_closure: crate::scan_fs::package_db::nix::closure::ClosureOptions::off(),
             deselected: &crate::scan_fs::catalog::NONE_DESELECTED,
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
         }
     }
 

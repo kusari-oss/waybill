@@ -4278,6 +4278,8 @@ pub async fn execute(
         flags,
         dump: dump_sink.as_deref(),
         imports: &imports,
+        // Spec 1962: the embedded snapshot until `--corpus-*` (T009, T015).
+        identity: crate::scan_fs::binary::identity::embedded(),
         archive_budget: scan_fs::archive::Budget {
             max_bytes: args.archive_max_bytes,
             max_members: args.archive_max_members,

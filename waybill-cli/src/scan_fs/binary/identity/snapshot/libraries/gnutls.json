@@ -1,0 +1,23 @@
+{
+  "slug": "gnutls",
+  "names": [
+    "gnutls"
+  ],
+  "banner": {
+    "prefix": "GnuTLS ",
+    "grammar": "dotted-triple",
+    "boundary": "nul-only"
+  },
+  "evidence": {
+    "provenance": [
+      "milestone 026 (specs/026-version-string-library-expansion/spec.md)",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class"
+    ],
+    "samples": [
+      {
+        "text": "GnuTLS 3.8.3",
+        "version": "3.8.3"
+      }
+    ]
+  }
+}

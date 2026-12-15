@@ -21,7 +21,7 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
 ## Phase 1: Setup
 
-- [ ] T001 Re-derive research's measured facts at the branch head, and correct `specs/1962-curated-library-data/research.md` wherever one has moved:
+- [X] T001 Re-derive research's measured facts at the branch head, and correct `specs/1962-curated-library-data/research.md` wherever one has moved:
   - **Libraries and grammars:** 18 curated libraries and 12 grammars (R2).
   - **No prefix overlap:** no banner prefix equals or begins another (R4).
   - **The corpus repository:** still at `fff39c6`, with v1 `additionalProperties: false` (R5).
@@ -30,23 +30,24 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
 ## Phase 2: Foundational (blocking every story)
 
-- [ ] T002 Write unit tests first in `waybill-cli/src/scan_fs/binary/identity/mod.rs` and `decode.rs`:
+- [X] T002 Write unit tests first in `waybill-cli/src/scan_fs/binary/identity/mod.rs` and `decode.rs`:
   - **Decoding:** every field of data-model.md decodes; an unknown field is refused; an unknown grammar or anchor kind is kept as text.
   - **Exclusivity:** exactly one of `banner` and `anchor`; within an anchor, exactly one of `text` and `symbols`.
   - **Slugs and names:** a slug pattern violation is refused; a name with no `alias_sources` entry is refused.
-- [ ] T003 Implement the typed model and the one format boundary (`decode_json`, plus the index reader for `index.json`) in `waybill-cli/src/scan_fs/binary/identity/{mod.rs,decode.rs}` (R13). T002 passes.
-- [ ] T004 Write unit tests first, then implement `IdentityCatalog` in `waybill-cli/src/scan_fs/binary/identity/mod.rs` (data-model "Source"):
+- [X] T003 Implement the typed model and the one format boundary (`decode_json`, plus the index reader for `index.json`) in `waybill-cli/src/scan_fs/binary/identity/{mod.rs,decode.rs}` (R13). T002 passes.
+- [X] T004 Write unit tests first, then implement `IdentityCatalog` in `waybill-cli/src/scan_fs/binary/identity/mod.rs` (data-model "Source"):
   - **Layering:** sources layered in order; a new slug adds, an existing slug overrides, and each override is recorded.
   - **Refusals:** a duplicate slug within one source; a prefix that equals or begins another after layering; a sample that does not yield its own entry at its stated version, or that yields another entry. Each refusal names the source and the entry.
   - **Skipped:** entries with an unknown grammar or anchor kind are skipped and recorded (FR-018).
   - **Indexes:** by slug and by first byte of each prefix.
-- [ ] T005 Author the 18 entries from today's code in `waybill-cli/src/scan_fs/binary/identity/snapshot/libraries/<slug>.json`, with `libraries/index.json` and `snapshot.json`. Until T025 pins it, `snapshot.json` is `{"commit": "unpinned", "date": null}`, which C332 records as is. `scripts/check-identity-snapshot.sh` (T022) fails on `unpinned`, so the PR cannot go green before the pin:
+- [X] T005 Author the 18 entries from today's code in `waybill-cli/src/scan_fs/binary/identity/snapshot/libraries/<slug>.json`, with `libraries/index.json` and `snapshot.json`. Until T025 pins it, `snapshot.json` is `{"commit": "unpinned", "date": null}`, which C332 records as is. `scripts/check-identity-snapshot.sh` (T022) fails on `unpinned`, so the PR cannot go green before the pin:
   - **Prefixes, grammars and boundaries:** copied from `pattern_at`; zlib `leading_space: true`; expat `terminator: "nul"`.
   - **Anchors:** bzip2, GMP, liblzma, with `census_without_anchor` for bzip2.
   - **Names:** from `CuratedLibrary::names()`, each alias with spec 1645's cited source.
   - **Samples and observations:** from the existing banner tests and fixtures, naming the build and version each was observed in.
   - **Embedding:** `include_str!` from `identity/snapshot/`.
-- [ ] T006 Replace the `CuratedLibrary` enum with the catalog (R14):
+  **Done with two changes:** samples are `{text, version}` objects (data-model and `entry-format.md` updated), `evidence.provenance` is required and `observed` lists only recorded builds (php, node, bzip2, liblzma). The snapshot is embedded with `include_bytes!` of each file with every byte inverted, not `include_str!`: stored as text, zlib's sample made waybill identify zlib in itself (`measurements/byte-identity.md`).
+- [X] T006 Replace the `CuratedLibrary` enum with the catalog (R14):
   - **The banner engine** (`waybill-cli/src/scan_fs/binary/version_strings.rs`) dispatches on the prefix's first byte (R15), and reads boundary, leading space, terminator, anchor and candidate grammar from the entry.
   - **Parsers:** unchanged, selected by `Grammar`. The census and `bzip2_form_without_anchor` read the entry's flag.
   - **The binary tier** receives the catalog through `waybill-cli/src/scan_fs/catalog/context.rs`; an archive member's scan shares its parent's.
@@ -56,21 +57,24 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-008 are te
 
   Subset green, with every baseline unchanged. Commit.
 
+  **Done.** The handle keeps the name `CuratedLibrary` (a `&'static LibraryEntry`, compared by slug); a catalog is `&'static` (`IdentityCatalog::load` leaks it once per scan). The Nix closure contents path and the probes call `scan_binary`, which uses the embedded catalog: they keep only `cargo_auditable`, which no catalog affects. `.symtab` is gated on the anchor symbols' common prefix (`lzma_version_`, one search, as before). The unused `strum` dev-dependency is removed.
 ## Phase 3: User Story 2: existing scans do not change (P1)
 
 **Goal:** moving facts to data moves no result.
 
 **Independent test:** every committed baseline is unchanged; each library's positive controls give today's identification.
 
-- [ ] T007 [US2] Generated tests in `waybill-cli/src/scan_fs/binary/identity/mod.rs` replace the enum's exhaustive tests (SC-005):
+- [X] T007 [US2] Generated tests in `waybill-cli/src/scan_fs/binary/identity/mod.rs` replace the enum's exhaustive tests (SC-005):
   - for every entry, each sample yields its own slug at its stated version and no other entry;
   - slugs unique; no prefix overlap;
   - every anchored entry has an anchor and a candidate grammar;
   - every name beyond the slug has a source.
-- [ ] T008 [US2] Run the baseline suites: CycloneDX, SPDX 2.3 and SPDX 3 regression, `library_identity`, the banner and anchor suites of specs 1643–1647, the fixture-backed binary suites. Confirm every one passes unchanged, and record the list run in `specs/1962-curated-library-data/measurements/byte-identity.md`.
+  **Done** in `identity/mod.rs` (`s1962_every_entry_passes_its_generated_checks`, `s1962_the_snapshot_loads`) and `version_strings.rs` (`s1643_every_entry_follows_its_class`, `s1962_the_snapshot_keeps_its_classes`, slug and name checks over the catalog).
+- [X] T008 [US2] Run the baseline suites: CycloneDX, SPDX 2.3 and SPDX 3 regression, `library_identity`, the banner and anchor suites of specs 1643–1647, the fixture-backed binary suites. Confirm every one passes unchanged, and record the list run in `specs/1962-curated-library-data/measurements/byte-identity.md`.
 
   Commit.
 
+  **Done:** 24 suites, 360 passed (`measurements/byte-identity.md`).
 ## Phase 4: User Story 1: teach waybill a library with data alone (P1) 🎯 MVP
 
 **Goal:** a new library, or a new name, from a data entry alone.

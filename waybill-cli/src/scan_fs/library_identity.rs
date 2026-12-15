@@ -21,6 +21,7 @@ use std::collections::BTreeMap;
 
 use waybill_common::types::purl::{encode_purl_segment, Purl};
 
+use crate::scan_fs::binary::identity::IdentityCatalog;
 use crate::scan_fs::binary::version_strings::CuratedLibrary;
 use crate::scan_fs::package_db::PackageDbEntry;
 
@@ -90,7 +91,7 @@ impl Finding {
                 serde_json::json!({
                     "mechanism": record_mechanism(r),
                     "name": r.name,
-                    "name_qualifies": self.library.names().contains(&r.name.as_str()),
+                    "name_qualifies": self.library.names().contains(&r.name),
                     "version": r.version,
                     "version_agrees": versions_agree(&c.version, &r.version),
                 })
@@ -107,13 +108,13 @@ impl Finding {
 }
 
 /// Every shared file and its verdict, in entry order.
-pub(crate) fn findings(entries: &[PackageDbEntry]) -> Vec<Finding> {
+pub(crate) fn findings(entries: &[PackageDbEntry], catalog: &'static IdentityCatalog) -> Vec<Finding> {
     let mut out = Vec::new();
     for (ci, c) in entries.iter().enumerate() {
         if c.evidence_kind != Some(CURATED_EVIDENCE) {
             continue;
         }
-        let Some(library) = CuratedLibrary::from_slug(&c.name) else { continue };
+        let Some(library) = catalog.library(&c.name) else { continue };
         let file = &c.source_path;
         let mut records: Vec<usize> = entries
             .iter()
@@ -131,7 +132,7 @@ pub(crate) fn findings(entries: &[PackageDbEntry]) -> Vec<Finding> {
             key(a).cmp(&key(b))
         });
         let named: Vec<usize> =
-            records.iter().copied().filter(|&i| library.names().contains(&entries[i].name.as_str())).collect();
+            records.iter().copied().filter(|&i| library.names().contains(&entries[i].name)).collect();
         let agreeing: Vec<usize> =
             named.iter().copied().filter(|&i| versions_agree(&c.version, &entries[i].version)).collect();
         let verdict = match (named.is_empty(), agreeing.len()) {
@@ -148,8 +149,8 @@ pub(crate) fn findings(entries: &[PackageDbEntry]) -> Vec<Finding> {
 
 /// Spec 1645: log every shared file, and unless `log_only`, rewrite each
 /// `merge` pair to one PURL. Returns the number of pairs rewritten.
-pub(crate) fn reconcile(entries: &mut [PackageDbEntry], log_only: bool) -> usize {
-    let found = findings(entries);
+pub(crate) fn reconcile(entries: &mut [PackageDbEntry], log_only: bool, catalog: &'static IdentityCatalog) -> usize {
+    let found = findings(entries, catalog);
     if tracing::enabled!(target: "waybill::version_census", tracing::Level::DEBUG) {
         for f in &found {
             tracing::debug!(target: "waybill::version_census", shared_file = %f.to_json(entries));
@@ -361,7 +362,7 @@ mod tests {
     }
 
     fn verdicts(entries: &[PackageDbEntry]) -> Vec<Verdict> {
-        findings(entries).into_iter().map(|f| f.verdict).collect()
+        findings(entries, crate::scan_fs::binary::identity::embedded()).into_iter().map(|f| f.verdict).collect()
     }
 
     #[test]
@@ -421,9 +422,9 @@ mod tests {
             formw,
             curated("ncurses", "6.6.20251230", LIB),
         ];
-        assert_eq!(reconcile(&mut e, true), 0, "log-only rewrites nothing");
+        assert_eq!(reconcile(&mut e, true, crate::scan_fs::binary::identity::embedded()), 0, "log-only rewrites nothing");
         assert_eq!(e[0].purl.as_str(), "pkg:generic/ncursesw@6.6.20251230");
-        assert_eq!(reconcile(&mut e, false), 1);
+        assert_eq!(reconcile(&mut e, false, crate::scan_fs::binary::identity::embedded()), 1);
         assert_eq!(e[0].purl.as_str(), "pkg:generic/ncurses@6.6.20251230");
         assert_eq!(e[0].name, "ncurses");
         assert_eq!(e[2].purl, e[0].purl);
@@ -434,7 +435,7 @@ mod tests {
     fn s1645_a_prefix_merge_takes_the_record_version() {
         let file = "/t/lib/libexpat.so.1";
         let mut e = vec![record("pkg-config", "expat", "2.7.5.1", &[file]), curated("expat", "2.7.5", file)];
-        assert_eq!(reconcile(&mut e, false), 1);
+        assert_eq!(reconcile(&mut e, false, crate::scan_fs::binary::identity::embedded()), 1);
         assert_eq!(e[1].purl.as_str(), "pkg:generic/expat@2.7.5.1");
         assert_eq!(e[1].version, "2.7.5.1");
         assert_eq!(e[0].purl, e[1].purl);
@@ -449,7 +450,7 @@ mod tests {
         ] {
             let before = r.purl.clone();
             let mut e = vec![r, c.clone()];
-            assert_eq!(reconcile(&mut e, false), 0);
+            assert_eq!(reconcile(&mut e, false, crate::scan_fs::binary::identity::embedded()), 0);
             assert_eq!(e[0].purl, before);
             assert_eq!(e[1].purl.as_str(), "pkg:generic/ncurses@6.6.20251230");
         }
@@ -458,13 +459,13 @@ mod tests {
             record("cmake-package-version", "ncursestw", "6.6.20251230", &[LIB]),
             c.clone(),
         ];
-        assert_eq!(reconcile(&mut two, false), 0, "ambiguous");
+        assert_eq!(reconcile(&mut two, false, crate::scan_fs::binary::identity::embedded()), 0, "ambiguous");
     }
 
     #[test]
     fn s1645_census_json() {
         let e = [record("pkg-config", "ncursesw", "6.6.20251230", &[LIB]), curated("ncurses", "6.6.20251230", LIB)];
-        let f = findings(&e);
+        let f = findings(&e, crate::scan_fs::binary::identity::embedded());
         let j = f[0].to_json(&e);
         for needle in [
             r#""curated":{"library":"ncurses","version":"6.6.20251230"}"#,

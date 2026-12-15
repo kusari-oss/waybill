@@ -1,0 +1,32 @@
+{
+  "slug": "ncurses",
+  "names": [
+    "ncurses",
+    "ncursesw",
+    "ncursest",
+    "ncursestw"
+  ],
+  "banner": {
+    "prefix": "ncurses ",
+    "grammar": "ncurses",
+    "boundary": "anchored"
+  },
+  "evidence": {
+    "provenance": [
+      "#1526",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class",
+      "spec 1645 (specs/1645-split-library-identity): names and stated version"
+    ],
+    "samples": [
+      {
+        "text": "ncurses 6.6.20251230",
+        "version": "6.6.20251230"
+      }
+    ],
+    "alias_sources": {
+      "ncursesw": "ncurses INSTALL ($Id: INSTALL,v 1.267 2026/05/30), https://invisible-island.net/ncurses/INSTALL.html: --enable-widec appends \"w\" (the default since 6.5), --with-pthread appends \"t\", together \"tw\"",
+      "ncursest": "ncurses INSTALL ($Id: INSTALL,v 1.267 2026/05/30), https://invisible-island.net/ncurses/INSTALL.html: --enable-widec appends \"w\" (the default since 6.5), --with-pthread appends \"t\", together \"tw\"",
+      "ncursestw": "ncurses INSTALL ($Id: INSTALL,v 1.267 2026/05/30), https://invisible-island.net/ncurses/INSTALL.html: --enable-widec appends \"w\" (the default since 6.5), --with-pthread appends \"t\", together \"tw\""
+    }
+  }
+}

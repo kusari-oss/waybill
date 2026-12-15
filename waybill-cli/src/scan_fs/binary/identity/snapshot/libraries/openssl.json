@@ -1,0 +1,27 @@
+{
+  "slug": "openssl",
+  "names": [
+    "openssl"
+  ],
+  "banner": {
+    "prefix": "OpenSSL ",
+    "grammar": "openssl",
+    "boundary": "nul-only"
+  },
+  "evidence": {
+    "provenance": [
+      "milestone 004 research R6 (specs/004-rpm-binary-sboms/research.md): curated version-string patterns",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class"
+    ],
+    "samples": [
+      {
+        "text": "OpenSSL 3.0.11 19 Sep 2023",
+        "version": "3.0.11"
+      },
+      {
+        "text": "OpenSSL 1.1.1w 11 Sep 2023",
+        "version": "1.1.1w"
+      }
+    ]
+  }
+}

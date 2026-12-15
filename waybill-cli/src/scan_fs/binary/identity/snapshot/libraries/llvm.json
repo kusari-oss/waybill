@@ -1,0 +1,24 @@
+{
+  "slug": "llvm",
+  "names": [
+    "llvm"
+  ],
+  "banner": {
+    "prefix": "LLVM version ",
+    "grammar": "llvm",
+    "boundary": "nul-only"
+  },
+  "evidence": {
+    "provenance": [
+      "milestone 026 (specs/026-version-string-library-expansion/spec.md)",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class",
+      "spec 1645 (specs/1645-split-library-identity): names and stated version"
+    ],
+    "samples": [
+      {
+        "text": "LLVM version 17.0.6",
+        "version": "17.0.6"
+      }
+    ]
+  }
+}

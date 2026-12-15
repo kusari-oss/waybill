@@ -26,8 +26,9 @@ Present exactly when the entry's class is `whole-string` (spec 1644).
 
 | Field | Type | Rule |
 |---|---|---|
-| `text` | string, optional | an anchor substring (bzip2, GMP) |
-| `symbols` | list of strings, optional | defined anchor symbols (liblzma); exactly one of `text` and `symbols` |
+| `kind` | `text` \| `symbols` | another kind is skipped and recorded (FR-018) |
+| `text` | string | with `kind: text`: an anchor substring (bzip2, GMP) |
+| `symbols` | non-empty list of strings | with `kind: symbols`: defined anchor symbols (liblzma) |
 | `candidate` | Grammar | `bzip2-date`, `whole-triple` or `triple-prerelease` |
 | `census_without_anchor` | bool, default false | the census reports this candidate form when the anchor is missing (bzip2) |
 
@@ -35,9 +36,10 @@ Present exactly when the entry's class is `whole-string` (spec 1644).
 
 | Field | Type | Rule |
 |---|---|---|
-| `observed` | non-empty list of `{build, version, date}` | where the banner or anchor was seen |
-| `samples` | non-empty list of strings | each must yield its entry's identification, at the stated version, and no other entry's (FR-003) |
-| `alias_sources` | map name → source | one per name other than the slug (spec 1645's rule) |
+| `provenance` | non-empty list of strings | where the pattern was established (specs, issues, research) |
+| `observed` | list of `{build, version, date?}`, default empty | builds the banner or anchor was recorded in; only recorded observations, none invented |
+| `samples` | non-empty list of `{text, version}` | each `text` must yield its entry's identification at `version`, and no other entry's (FR-003) |
+| `alias_sources` | map name → source, default empty | one per name other than the slug (spec 1645's rule) |
 
 ### Grammar (closed enum, engine)
 

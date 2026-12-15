@@ -813,8 +813,6 @@ mod tests {
     /// crate; the test reaches it via `crate::scan_fs::binary::version_strings`.
     #[test]
     fn mappings_cover_all_curated_libraries() {
-        use crate::scan_fs::binary::version_strings::CuratedLibrary;
-        use strum::IntoEnumIterator;
 
         // Documented-omission allowlist per spec Edge Cases. An entry
         // here needs a reason that survives being checked: `boringssl`
@@ -824,14 +822,14 @@ mod tests {
         // allowlist's stated reason until #1268 and was false.
         const OMITTED: &[&str] = &["boringssl"];
 
-        // `CuratedLibrary::iter()`, never a list of variants. This test
+        // Every library of the embedded catalog, never a list. This test
         // kept its own hand-written list until #1246, and by then `Php`
         // had been added to the enum, to `slug()` and to the table but
-        // not to that list — so the newest variant, the one the check
-        // existed for, was the one variant exempt from it. A derived
-        // iterator cannot drift from the enum it is derived from, which
-        // a number or a list next to the enum always can.
-        for lib in CuratedLibrary::iter() {
+        // not to that list — so the newest library, the one the check
+        // existed for, was the one exempt from it. Since spec 1962 the
+        // libraries are the identity corpus's entries, read here as the
+        // scanner reads them.
+        for lib in crate::scan_fs::binary::identity::embedded().libraries() {
             let slug = lib.slug();
             let in_table = rows().any(|(s, _)| s == slug);
             let omitted = OMITTED.contains(&slug);
@@ -856,7 +854,7 @@ mod tests {
     /// libraries. A claim that can be asserted should be.
     #[test]
     fn boringssl_has_no_release_version() {
-        use crate::scan_fs::binary::version_strings::{CuratedLibrary, scan};
+        use crate::scan_fs::binary::version_strings::scan;
 
         // A leading NUL puts the embed at a C-string boundary, which is
         // what the scanner requires.
@@ -864,10 +862,10 @@ mod tests {
         region.extend_from_slice(b"BoringSSL aaaabbbbccccddddeeeeffff0000111122223333");
         region.push(0);
 
-        let hits = scan(&region);
+        let hits = scan(crate::scan_fs::binary::identity::embedded(), &region);
         let boringssl: Vec<_> = hits
             .iter()
-            .filter(|h| h.library == CuratedLibrary::BoringSsl)
+            .filter(|h| h.library.slug() == "boringssl")
             .collect();
         assert_eq!(
             boringssl.len(),

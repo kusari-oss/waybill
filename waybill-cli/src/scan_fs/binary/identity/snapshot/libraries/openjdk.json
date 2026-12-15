@@ -1,0 +1,27 @@
+{
+  "slug": "openjdk",
+  "names": [
+    "openjdk"
+  ],
+  "banner": {
+    "prefix": "OpenJDK ",
+    "grammar": "openjdk",
+    "boundary": "nul-only"
+  },
+  "evidence": {
+    "provenance": [
+      "milestone 026 (specs/026-version-string-library-expansion/spec.md)",
+      "spec 1643 (specs/1643-version-string-boundary): boundary class"
+    ],
+    "samples": [
+      {
+        "text": "OpenJDK 21.0.1+12",
+        "version": "21.0.1+12"
+      },
+      {
+        "text": "OpenJDK 17.0.5",
+        "version": "17.0.5"
+      }
+    ]
+  }
+}
