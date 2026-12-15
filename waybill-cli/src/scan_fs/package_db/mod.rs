@@ -1638,7 +1638,7 @@ fn read_all_with(
         include_declared_deps: _,
         scan_target_name: _,
         exclude_set,
-        flags: _,
+        flags,
         gradle: _,
         offline: _,
         include_vendored: _,
@@ -2024,6 +2024,12 @@ fn read_all_with(
     out.extend(shared_pilot.catalog.take_entries(crate::scan_fs::walk_registry::ReaderId::HELM));
     if let Some(mode) = shared_pilot.catalog.resolve(&helm::EXTRACTION_MODE) {
         document_facts.insert(&helm::EXTRACTION_MODE_DOC, mode);
+    }
+    // Spec 1961 (research R11): C331 whenever --cbom is given; with no
+    // detector listed when go_crypto did not run (deselected or lost).
+    if flags.cbom_requested {
+        let coverage = shared_pilot.catalog.resolve(&go_crypto::COVERAGE).unwrap_or_default();
+        document_facts.insert(&go_crypto::COVERAGE_DOC, coverage);
     }
     // Spec 1696: maven is a cataloger that reads the claims of the
     // catalogers listed before it.

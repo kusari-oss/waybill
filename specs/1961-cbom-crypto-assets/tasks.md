@@ -139,10 +139,11 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 **Independent test:** `cargo nextest run --test cbom_go -E 'test(/s1961_us4/)'`.
 
-- [ ] T018 [US4] In `cbom_go.rs`, `s1961_us4_no_key_material`:
+- [X] T018 [US4] In `cbom_go.rs`, `s1961_us4_no_key_material`:
   - **The fixture tree:** a PEM private key file, a Go source file with a key literal constant (also importing `crypto/rsa`), and a keystore file of random bytes.
   - **Scan:** with `--cbom`, in all three formats.
   - **Check:** search every output for each secret's raw bytes, base64 and hex; zero hits.
+  - **Done:** the secrets are generated at test time (nothing key-shaped is committed), searched as hex (both cases) and base64, whole and by their first 32 characters; a control tree writes the same hex into a module path and the search finds it.
   - **Unit test:** the CycloneDX emitter never writes `value`, even if an asset carried one.
 
   Commit.
@@ -153,12 +154,12 @@ Tests are requested: the spec's acceptance scenarios and SC-001 to SC-007 are te
 
 **Independent test:** `cargo nextest run --test cbom_go -E 'test(/s1961_us3/)'`.
 
-- [ ] T019 [US3] The coverage record (research R11):
+- [X] T019 [US3] The coverage record (research R11):
   - **The fact:** C331 `waybill:crypto-coverage`, a `DocumentFact` (ParentOnly) holding `{detectors, evidence, binaries_unread, packages_unmapped, providers_unresolved}`, inserted whenever `--cbom` is given.
   - **Emitted** in the three formats.
   - **Catalog row** (document scope), with three extractors.
   - Listed in `DECLARED_DOCUMENT_FACTS`.
-- [ ] T020 [US3] In `cbom_go.rs`, tests `s1961_us3_*`:
+- [X] T020 [US3] In `cbom_go.rs`, tests `s1961_us3_*`:
   - **A tree with no Go code, under `--cbom`:** C331 present, `detectors: ["go_crypto"]`, no assets, and nothing claiming the project uses no cryptography.
   - **An x/crypto package missing from the table** (source import of `golang.org/x/crypto/waybillfixturenew`): listed in `packages_unmapped`.
   - **An asset seen both imported and linked:** its strongest level is `linked`, and each occurrence keeps its own level.

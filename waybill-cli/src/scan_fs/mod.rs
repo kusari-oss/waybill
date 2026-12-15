@@ -1517,7 +1517,6 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
     let mut state = component_passes::ComponentPassState {
         components,
         crypto_assets,
-        crypto_providers_unresolved: 0,
         relationships,
         root: root.to_path_buf(),
         scan_mode,

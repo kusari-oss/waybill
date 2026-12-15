@@ -330,3 +330,182 @@ fn s1961_us2_a_binary_in_an_image() {
     let at: std::collections::BTreeSet<String> = locations(&docs.cdx).into_iter().map(|(l, _)| l).collect();
     assert_eq!(at.into_iter().collect::<Vec<_>>(), ["usr/local/bin/hello"]);
 }
+
+// ---------------------------------------------------------------------
+// US4: secrets never reach a document
+// ---------------------------------------------------------------------
+
+/// Deterministic test bytes (a 64-bit LCG): secrets made at test time, so
+/// nothing key-shaped is committed.
+fn secret_bytes(seed: u64, n: usize) -> Vec<u8> {
+    let mut s = seed;
+    (0..n)
+        .map(|_| {
+            s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (s >> 56) as u8
+        })
+        .collect()
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn base64(b: &[u8]) -> String {
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in b.chunks(3) {
+        let n = chunk.iter().enumerate().fold(0u32, |n, (i, x)| n | (u32::from(*x) << (16 - 8 * i)));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(A[((n >> (18 - 6 * i)) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// SC-003: no key material reaches any format. The tree holds a PEM private
+/// key, a Go source file with a key literal (importing `crypto/rsa`, so it
+/// is scanned) and a keystore of random bytes.
+#[test]
+fn s1961_us4_no_key_material() {
+    let pem_key = secret_bytes(1, 96);
+    let literal = secret_bytes(2, 32);
+    let keystore = secret_bytes(3, 256);
+    let pem = format!("-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n", base64(&pem_key));
+    let source = format!(
+        "package main\n\nimport \"crypto/rsa\"\n\nconst waybillFixtureKey = \"{}\"\n\nvar _ = rsa.GenerateKey\n\nfunc main() {{}}\n",
+        hex(&literal)
+    );
+    let (_d, root) = root_with(&[
+        ("go.mod", b"module example.invalid/waybill-fixture-secrets\n\ngo 1.27\n"),
+        ("main.go", source.as_bytes()),
+        ("keys/waybill-fixture.pem", pem.as_bytes()),
+        ("keys/waybill-fixture.keystore", &keystore),
+    ]);
+    let docs = cbom(&root, &[]);
+    assert!(names(&docs.cdx).contains(&"RSASSA-PSS".to_string()), "the source file was read");
+    let mut needles: Vec<String> = Vec::new();
+    for secret in [&pem_key, &literal, &keystore] {
+        for encoded in [hex(secret), hex(secret).to_uppercase(), base64(secret)] {
+            needles.push(encoded[..32].to_string());
+            needles.push(encoded);
+        }
+    }
+    for (format, doc) in [("CycloneDX", &docs.cdx), ("SPDX 2.3", &docs.spdx23), ("SPDX 3", &docs.spdx3)] {
+        let text = doc.to_string();
+        for n in &needles {
+            assert!(!text.contains(n.as_str()), "{format} contains key material {n}");
+        }
+    }
+    // Control: the same search finds the literal's hex where waybill does
+    // write it, in a module path.
+    let leak = format!("module example.invalid/waybill-fixture-{}\n\ngo 1.27\n", &hex(&literal)[..32]);
+    let (_c, control) = root_with(&[("go.mod", leak.as_bytes())]);
+    let control = cbom(&control, &[]);
+    assert!(control.cdx.to_string().contains(&hex(&literal)[..32]), "the control leaks nothing: the search proves nothing");
+}
+
+// ---------------------------------------------------------------------
+// US3: what a finding established, and what the scan did not look for
+// ---------------------------------------------------------------------
+
+/// C331 from the three formats, which must agree. CycloneDX holds it as a
+/// JSON string; SPDX annotations as the object itself.
+fn crypto_coverage(docs: &Docs) -> Option<Value> {
+    let key = "waybill:crypto-coverage";
+    let c = common::installed_lib::cdx_doc_field(&docs.cdx, key);
+    let spdx = |doc: &Value| -> Option<Value> {
+        doc["annotations"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .chain(doc["@graph"].as_array().into_iter().flatten().filter(|e| e["type"] == "Annotation"))
+            .find_map(|a| {
+                let env: Value = serde_json::from_str(a["comment"].as_str().or_else(|| a["statement"].as_str())?).ok()?;
+                (env["field"] == key).then(|| env["value"].clone())
+            })
+    };
+    assert_eq!(c, spdx(&docs.spdx23), "C331: CycloneDX and SPDX 2.3 disagree");
+    assert_eq!(c, spdx(&docs.spdx3), "C331: CycloneDX and SPDX 3 disagree");
+    c
+}
+
+/// A tree with no Go code: the record says what was looked for, and no
+/// asset says anything about cryptography the project does not use.
+#[test]
+fn s1961_us3_no_go_code_says_what_was_looked_for() {
+    let (_d, root) = root_with(&[("README.md", b"waybill-fixture\n")]);
+    let docs = cbom(&root, &[]);
+    assert!(assets(&docs.cdx).is_empty());
+    assert_eq!(
+        crypto_coverage(&docs),
+        Some(serde_json::json!({
+            "binaries_unread": [], "detectors": ["go_crypto"], "evidence": ["imported", "linked"],
+            "packages_unmapped": [], "providers_unresolved": 0,
+        }))
+    );
+    assert!(!docs.cdx["compositions"].to_string().contains("crypto/"), "no crypto composition without assets");
+    // Without --cbom there is no record.
+    assert_eq!(crypto_coverage(&scan_with("--path", &root, &[])), None);
+}
+
+/// A crypto package the table does not map is listed, not dropped.
+#[test]
+fn s1961_us3_an_unmapped_package_is_listed() {
+    let (_d, root) = root_with(&[
+        ("go.mod", b"module example.invalid/waybill-fixture-unmapped\n\ngo 1.27\n"),
+        ("main.go", b"package main\n\nimport _ \"golang.org/x/crypto/waybillfixturenew\"\n\nfunc main() {}\n"),
+    ]);
+    let docs = cbom(&root, &[]);
+    assert!(assets(&docs.cdx).is_empty());
+    assert_eq!(crypto_coverage(&docs).unwrap()["packages_unmapped"], serde_json::json!(["golang.org/x/crypto/waybillfixturenew"]));
+}
+
+/// An asset imported in source and linked into a binary: its strongest
+/// level is `linked`, and each occurrence keeps its own.
+#[test]
+fn s1961_us3_the_strongest_level_and_each_occurrences_own() {
+    let binary = fixture_binary("stripped-hello-linux-amd64");
+    let (_d, root) = root_with(&[
+        ("go.mod", b"module example.invalid/waybill-fixture-both\n\ngo 1.27\n"),
+        ("main.go", b"package main\n\nimport \"crypto/sha256\"\n\nvar _ = sha256.Sum256\n\nfunc main() {}\n"),
+        ("bin/hello", &binary),
+    ]);
+    let docs = cbom(&root, &[]);
+    let sha = asset(&docs.cdx, "SHA-256");
+    assert_eq!(evidence(sha), Some("linked"));
+    assert_eq!(
+        occurrences(sha),
+        [("bin/hello".to_string(), "linked".to_string()), ("main.go".to_string(), "imported".to_string())]
+    );
+    // An asset only the binary links stays `linked` alone.
+    assert_eq!(occurrences(asset(&docs.cdx, "ML-KEM")), [("bin/hello".to_string(), "linked".to_string())]);
+}
+
+/// A Go binary whose function table cannot be found is listed unread; a
+/// non-Go binary is not.
+#[test]
+fn s1961_us3_unread_binaries_are_listed() {
+    let mut binary = fixture_binary("stripped-hello-linux-amd64");
+    let magic = [0xf1u8, 0xff, 0xff, 0xff, 0, 0];
+    let mut hits = 0;
+    for i in 0..binary.len().saturating_sub(magic.len()) {
+        if binary[i..i + magic.len()] == magic {
+            binary[i..i + 4].copy_from_slice(&[0, 0, 0, 0]);
+            hits += 1;
+        }
+    }
+    assert!(hits > 0, "the fixture binary has no Go 1.20+ table to remove");
+    let elf = common::installed_lib::elf_shared_lib(b"crypto/sha256.Sum256\0");
+    let (_d, root) = root_with(&[("bin/hello", &binary), ("lib/libwaybill-fixture.so", &elf)]);
+    let docs = cbom(&root, &[]);
+    assert!(assets(&docs.cdx).is_empty());
+    assert_eq!(
+        crypto_coverage(&docs).unwrap()["binaries_unread"],
+        serde_json::json!([{"path": "bin/hello", "reason": "no-table"}])
+    );
+}

@@ -1205,6 +1205,7 @@ cdx_anno!(c325_cdx, "waybill:imported-by", component);
 cdx_anno!(c326_cdx, "waybill:imported-documents", document);
 cdx_anno!(c327_cdx, "waybill:imported-relationships", document);
 cdx_anno!(c328_cdx, "waybill:imported-relationships-dropped", document);
+cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);
 cdx_anno!(c194_cdx_raw, "waybill:derivation", document);
 cdx_anno!(c195_cdx, "waybill:go-mod-why", document);
 cdx_anno!(c196_cdx, "waybill:go-mod-why-reason", document);

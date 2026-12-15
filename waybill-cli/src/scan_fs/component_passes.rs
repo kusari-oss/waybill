@@ -29,8 +29,6 @@ pub(crate) struct ComponentPassState {
     /// Spec 1961: cryptographic assets, beside the components; the provider
     /// pass resolves their providers to components.
     pub(crate) crypto_assets: Vec<waybill_common::crypto::CryptoAsset>,
-    /// Spec 1961: occurrences whose provider was not found (C331).
-    pub(crate) crypto_providers_unresolved: usize,
     pub(crate) relationships: Vec<Relationship>,
     pub(crate) root: PathBuf,
     pub(crate) scan_mode: ScanMode,
@@ -283,14 +281,17 @@ static SOURCE_FILES_UNION: Simple = Simple {
 /// manifest and binary path is on its component).
 static CRYPTO_PROVIDERS: Simple = Simple {
     id: "pass:crypto-providers",
-    reads: &[Components, Resource::CryptoAssets, Root],
-    writes: &[Resource::CryptoAssets],
+    reads: &[Components, Resource::CryptoAssets, Root, DocumentFacts],
+    writes: &[Resource::CryptoAssets, DocumentFacts],
     run: |s| {
         if s.crypto_assets.is_empty() {
             return;
         }
         let unresolved = crate::scan_fs::package_db::go_crypto::providers::resolve(&mut s.crypto_assets, &s.components, &s.root);
-        s.crypto_providers_unresolved = unresolved;
+        // C331: the occurrences with no provider.
+        if let Some(coverage) = s.document_facts.get_mut(&crate::scan_fs::package_db::go_crypto::COVERAGE_DOC) {
+            coverage.providers_unresolved += unresolved;
+        }
     },
 };
 
@@ -498,7 +499,6 @@ mod tests {
         ComponentPassState {
             components,
             crypto_assets: Vec::new(),
-            crypto_providers_unresolved: 0,
             relationships: Vec::new(),
             root: root.to_path_buf(),
             scan_mode: ScanMode::Path,

@@ -141,6 +141,75 @@ pub(crate) fn source_findings(files: &[PathBuf], root: &Path) -> Findings {
     found
 }
 
+/// Spec 1961 (research R11): what the crypto inventory covers, and what it
+/// could not read. C331, written whenever `--cbom` is given.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct CryptoCoverage {
+    /// The catalogers that looked for cryptography.
+    pub(crate) detectors: BTreeSet<String>,
+    /// The evidence levels they could establish.
+    pub(crate) evidence: BTreeSet<EvidenceLevel>,
+    /// Go binaries whose function table was not read: (path, why).
+    pub(crate) binaries_unread: BTreeSet<(String, pclntab::Unread)>,
+    /// Public crypto packages the table does not map (a newer Go release).
+    pub(crate) packages_unmapped: BTreeSet<String>,
+    /// Occurrences whose providing component was not found.
+    pub(crate) providers_unresolved: usize,
+}
+
+impl CryptoCoverage {
+    fn wire(&self) -> serde_json::Value {
+        serde_json::json!({
+            "binaries_unread": self.binaries_unread.iter().map(|(path, why)| serde_json::json!({"path": path, "reason": why.as_str()})).collect::<Vec<_>>(),
+            "detectors": self.detectors,
+            "evidence": self.evidence.iter().map(|l| l.as_str()).collect::<Vec<_>>(),
+            "packages_unmapped": self.packages_unmapped,
+            "providers_unresolved": self.providers_unresolved,
+        })
+    }
+
+    /// Across archive members: everything combined, nothing dropped.
+    fn union(a: &CryptoCoverage, b: &CryptoCoverage) -> CryptoCoverage {
+        CryptoCoverage {
+            detectors: a.detectors.union(&b.detectors).cloned().collect(),
+            evidence: a.evidence.union(&b.evidence).copied().collect(),
+            binaries_unread: a.binaries_unread.union(&b.binaries_unread).cloned().collect(),
+            packages_unmapped: a.packages_unmapped.union(&b.packages_unmapped).cloned().collect(),
+            providers_unresolved: a.providers_unresolved + b.providers_unresolved,
+        }
+    }
+
+    /// A member's binary paths, under the archive (`/`-separated).
+    fn rebase(&mut self, mount: &dyn Fn(&Path) -> PathBuf) {
+        self.binaries_unread = std::mem::take(&mut self.binaries_unread)
+            .into_iter()
+            .map(|(path, why)| (relative(&mount(Path::new(&path)), Path::new("")), why))
+            .collect();
+    }
+}
+
+/// C331's key.
+pub(crate) const COVERAGE_KEY: &str = "waybill:crypto-coverage";
+
+/// Spec 1961: the cataloger's coverage, for `read_all` (internal).
+pub(crate) static COVERAGE: crate::scan_fs::catalog::facts::FactDecl<CryptoCoverage> =
+    crate::scan_fs::catalog::facts::FactDecl {
+        id: "go-crypto-coverage",
+        rule: crate::scan_fs::catalog::facts::Rule::KeepFirst,
+        to_json: None,
+    };
+
+/// Spec 1961: C331. The provider pass adds its unresolved count; archive
+/// members' records are combined into the parent's.
+pub(crate) static COVERAGE_DOC: crate::scan_fs::catalog::facts::DocumentFact<CryptoCoverage> =
+    crate::scan_fs::catalog::facts::DocumentFact {
+        id: "go-crypto-coverage",
+        keys: &[COVERAGE_KEY],
+        rows: |c| vec![crate::scan_fs::catalog::facts::Row::new(COVERAGE_KEY, c.wire())],
+        across: crate::scan_fs::catalog::facts::Across::Union(CryptoCoverage::union),
+        rebase: Some(CryptoCoverage::rebase),
+    };
+
 /// Spec 1961: the Go crypto cataloger.
 pub(crate) struct GoCryptoCataloger;
 
@@ -180,12 +249,20 @@ impl crate::scan_fs::catalog::Cataloger for GoCryptoCataloger {
         registration: &ReaderRegistration,
     ) -> Result<crate::scan_fs::catalog::CatalogOutput, crate::scan_fs::catalog::CatalogError> {
         let mut found = source_findings(&extract_paths(registration), ctx.root);
-        let _unread = match ctx.inputs.get(&super::go_binary::LINKED_CRYPTO) {
-            crate::scan_fs::catalog::inputs::Input::Present(linked) => binary_findings(linked, ctx.root, &mut found),
-            _ => Vec::new(),
+        let mut coverage = CryptoCoverage {
+            detectors: [ReaderId::GO_CRYPTO.as_str().to_string()].into(),
+            evidence: [EvidenceLevel::Imported].into(),
+            ..CryptoCoverage::default()
         };
+        if let crate::scan_fs::catalog::inputs::Input::Present(linked) = ctx.inputs.get(&super::go_binary::LINKED_CRYPTO) {
+            coverage.evidence.insert(EvidenceLevel::Linked);
+            coverage.binaries_unread = binary_findings(linked, ctx.root, &mut found).into_iter().collect();
+        }
         let found = found.merged();
-        Ok(crate::scan_fs::catalog::CatalogOutput::default().with_crypto_assets(found.assets))
+        coverage.packages_unmapped = found.unmapped;
+        Ok(crate::scan_fs::catalog::CatalogOutput::default()
+            .with_crypto_assets(found.assets)
+            .with_fact(&COVERAGE, coverage))
     }
 }
 

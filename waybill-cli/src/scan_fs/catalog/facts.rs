@@ -62,6 +62,7 @@ pub(crate) const DECLARED_FACTS: &[&str] =
     "git-submodule-dirs",
     "therock-submodule-paths",
     "go-binary-linked-crypto",
+    "go-crypto-coverage",
     "go-binary-main-modules",
     "golang-scan-signals",
     "gradle-scan-summary",
@@ -188,6 +189,7 @@ pub(crate) static DECLARED_DOCUMENT_FACTS: &[&dyn Declared] = &[
     &crate::scan_fs::package_db::cmake::build_tree::BUILD_TREE_COVERAGE_DOC,
     &crate::scan_fs::package_db::cmake::searches::FIND_COVERAGE_DOC,
     &crate::scan_fs::package_db::maven::SCAN_TARGET_COORD_DOC,
+    &crate::scan_fs::package_db::go_crypto::COVERAGE_DOC,
 ];
 
 /// A document fact without its type, for the declared list and its audits.
@@ -706,8 +708,10 @@ mod tests {
         assert!(crate::scan_fs::package_db::nix::closure::READ.to_json.is_none());
         // Spec 1705: the submodule paths the binary scan matches.
         assert!(crate::scan_fs::package_db::therock::SUBMODULE_PATHS.to_json.is_none());
-        // Spec 1961: the Go binaries' linked crypto, for the crypto cataloger.
+        // Spec 1961: the Go binaries' linked crypto, for the crypto cataloger,
+        // and the crypto coverage, which reaches documents as C331.
         assert!(go_binary::LINKED_CRYPTO.to_json.is_none());
+        assert!(crate::scan_fs::package_db::go_crypto::COVERAGE.to_json.is_none());
         let downloads_json = (cmake_download::DECLARED_DOWNLOADS.to_json.unwrap())(&r#"{"read":1}"#.to_string());
         assert_eq!(downloads_json["read"], 1);
 
@@ -727,6 +731,7 @@ mod tests {
             pip::RECORD_OWNERS.id,
             go_binary::MAIN_MODULES.id,
             go_binary::LINKED_CRYPTO.id,
+            crate::scan_fs::package_db::go_crypto::COVERAGE.id,
             maven::SCAN_TARGET_COORD.id,
             helm::EXTRACTION_MODE.id,
             binary::OWNED.id,
