@@ -19,7 +19,7 @@
   - **Held out:** 64 of 64 builds narrowed to their own library, own share at least 0.903, others at most 0.017.
   - **Out of sample:** 13 of 88 files reach a library, every one the right one; own share at least 0.667, others at most 0.149.
   - **The 21 curated sets** carried over from waybill's records: 20 meet the own-set definition, and `libva` has no build to check.
-- **Where the data is.** `symbols/<slug>.json` in the corpus repository, 24 files, 144 KB, with its own schema. The 7.3 MB of per-build symbol lists in `observations/` are review data.
+- **Where the data is.** `symbols/<slug>.json` in the corpus repository: 24 files, 31 sets, 1,544 distinct symbols, no symbol in two libraries' sets, 267 KiB (273,075 bytes), with its own schema and no index or format version yet. (An earlier figure of 144 KB was `du`'s compressed disk usage.) The 7.3 MB of per-build symbol lists in `observations/` are review data.
 - **What waybill reads today.** Only the corpus's `libraries/` directory, whose decoder refuses any unknown field. A `libraries/` entry must have a banner or an anchor. 11 of the libraries with symbol sets have no `libraries/` entry: libblkid, libcap, libdrm, libdw, libelf, libmount, libnl, libva, mpfr, numactl, zstd.
 - **Which symbols count today.** A file's own definitions: ELF dynamic symbols, Mach-O defined globals, PE exports (spec 1688). An ELF file's full symbol table is read only behind a gate, for two specific purposes (specs 1647, 1706), because it can be large. The model also counts its global and weak definitions, the only place statically linked code shows (design section 3).
 - **No committed document holds a fingerprint match.** None of the committed fixtures, the public-corpus goldens included, contains a component whose evidence kind is `symbol-fingerprint` (checked with a positive control: the same filter finds `embedded-version-string` components). The identity changes below are therefore seen on new synthetic fixtures and on real roots through the census, not as golden churn.
@@ -38,10 +38,12 @@ From spec 1963's clarify (Mike) and design sections 2, 7 and 8:
 5. **Matching:** a file is a candidate for a library when it defines at least that set's share (`min_share`) of one of its sets. Two libraries whose sets share a symbol are refused when the data is loaded.
 
 From this spec (Mike, 2026-12-16):
-6. **The sets keep their own directory,** `symbols/<slug>.json`, beside `libraries/`. A released waybill reads only `libraries/`, so it keeps updating its corpus unaffected, and no release has to come first.
+6. **The sets keep their own directory,** `symbols/<slug>.json`, beside `libraries/`. Every waybill built since spec 1962 reads only `libraries/` (no release has the identity corpus yet; the 2026-12-16 nightly is the first build that does), so those builds keep updating their corpus unaffected, and no release has to come first.
 7. **Each library whose own set a file reaches is its own component,** as today and as design section 2 says (Mike, 2026-12-16, correcting the first answer). Own sets share no symbol, so a file reaching two sets contains both libraries (zlib and OpenSSL linked into one program), not two guesses. Alternatives, one piece of evidence fitting several libraries, need a shared set; this slice has none, so they cannot arise. Slice 3's candidate row is for them.
    - The first answer ("no component for a file with several candidates") rested on a question that confused the two cases; it would have dropped co-resident libraries waybill finds today.
 8. **A fingerprint `curl` and a banner `curl@<version>` in the same file are one component,** the versioned one.
+9. **Milestone 109's attribution is retired** with the version-2 code (Mike, 2026-12-16). It rewrote a fingerprint match to the CMake FetchContent package that built it, only under `--fingerprints-corpus`, and its end-to-end tests skip everywhere (they need a binary from a sibling repository). Later specs tie binaries to CMake fetches by other evidence (1534 embedded paths, 1673 compile edges, 1705). The flag's deprecation warning says it is gone.
+10. **The corpus change this slice needs is made in the corpus repository first** (by its own session; Mike, 2026-12-16): record names on the 11 symbols-only libraries, `libcurl` among curl's names, and a `symbols/index.json` carrying a format version, as `libraries/` has. The snapshot is then pinned to that commit.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -81,7 +83,7 @@ The 22 other records, now data in the corpus, find what they find today. They al
 
 ### User Story 3 - The corpus is the one source of fingerprint data (Priority: P2)
 
-An operator can see which corpus commit the fingerprint data came from, reproduce a scan with `--corpus-rev`, update it with `waybill corpus update`, and add a private set with `--corpus-source`, the same way as for banners (spec 1962). A released waybill keeps updating its corpus as before.
+An operator can see which corpus commit the fingerprint data came from, reproduce a scan with `--corpus-rev`, update it with `waybill corpus update`, and add a private set with `--corpus-source`, the same way as for banners (spec 1962). A waybill built before this change keeps updating its corpus as before.
 
 **Why this priority**: one source, pinned and recorded, is what makes identifications reproducible; a second copy in code is how today's records drifted.
 
@@ -91,7 +93,7 @@ An operator can see which corpus commit the fingerprint data came from, reproduc
 
 1. **Given** the default build, **When** a scan runs offline, **Then** fingerprint matching uses the embedded snapshot's symbol sets and the document records that snapshot's commit.
 2. **Given** a local corpus source holding a symbol set for a new library, **When** a scan uses it, **Then** files defining that set are identified, and the source is recorded as it is for banners.
-3. **Given** a corpus commit published after this change, **When** a waybill released before it runs `waybill corpus update`, **Then** the update still succeeds, because that waybill reads only `libraries/` (Decision 6).
+3. **Given** a corpus commit published after this change, **When** a waybill built before it (spec 1962 onward) runs `waybill corpus update`, **Then** the update still succeeds, because that waybill reads only `libraries/` (Decision 6).
 4. **Given** the embedded snapshot, **When** waybill's own binary is scanned, **Then** waybill is not identified as any library whose symbol names the snapshot holds.
 
 ---
@@ -130,8 +132,8 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 - **FR-002**: The embedded snapshot MUST include the symbol sets, pinned to one corpus commit, and the snapshot drift check and refresh script MUST cover them. Per-build observation data MUST NOT be embedded.
 - **FR-003**: Embedding the symbol sets MUST NOT make waybill identify its own binary as any library.
 - **FR-004**: Loading MUST refuse two libraries whose sets share a symbol, naming both, for curated and derived sets alike.
-- **FR-005**: waybill MUST read the symbol sets from the corpus's `symbols/<slug>.json`, a directory of its own beside `libraries/`, with its own format version (Decision 6). Fetching a corpus commit, the cache, `--corpus-rev` and local sources MUST cover it. A released waybill, which reads only `libraries/`, MUST be able to keep running `waybill corpus update` against corpus commits made after this change.
-- **FR-006**: A library with symbol sets and no banner or anchor (11 today) MUST be identifiable by its sets alone, named `pkg:generic/<slug>` as today's bundled records are, and joined with a banner or anchor entry of the same slug where one exists.
+- **FR-005**: waybill MUST read the symbol sets from the corpus's `symbols/<slug>.json`, a directory of its own beside `libraries/`, with its own format version (Decision 6). Fetching a corpus commit, the cache, `--corpus-rev` and local sources MUST cover it. A waybill built before this change, which reads only `libraries/`, MUST be able to keep running `waybill corpus update` against corpus commits made after it. A cache entry written by such a build (no symbol sets) MUST NOT be taken for a commit that has none.
+- **FR-006**: A library with symbol sets and no banner or anchor (11 today) MUST be identifiable by its sets alone, named `pkg:generic/<slug>` as today's bundled records are, and joined with a banner or anchor entry of the same slug where one exists. Its record names (for joining installed-library records, spec 1685) MUST come from the corpus: today's bundled table's names (`blkid`, `mount`, `numa`, `libnl-3.0`, …) carried as data.
 
 **Matching**
 - **FR-007**: A file MUST count as a candidate for a library when it defines at least `min_share` of one of the library's sets. Only symbols the file *defines* count: ELF dynamic definitions, ELF full-symbol-table global and weak definitions, Mach-O defined globals, and PE exports.
@@ -144,7 +146,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 - **FR-012**: Every identity change MUST be predicted per file before the change, and checked after it, on the new synthetic fixtures, the committed fixtures and the census roots. Anything that moves outside the prediction is a finding to explain before the PR.
 
 **Migration**
-- **FR-013**: Milestone 110's version-2 code MUST be retired, keeping only the corpus fetch helpers spec 1962 uses, the symbol-set matcher and the checked confidence value. waybill MUST no longer read or write the old fingerprint cache directory.
+- **FR-013**: Milestone 110's version-2 code MUST be retired, keeping only the corpus fetch helpers spec 1962 uses, the symbol-set matcher and the checked confidence value, and milestone 109's attribution with it (Decision 9). waybill MUST no longer read or write the old fingerprint cache directory.
 - **FR-014**: The deprecated flags and commands MUST behave as Decision 3 says. Each prints exactly one warning; each alias gives a document identical to the flag or command it stands for.
 - **FR-015**: The separate fingerprint-corpus pin and its build-time embedding MUST be retired.
 - **FR-016**: Output shapes MUST NOT change in this slice. A fingerprint identification is emitted as today (component, evidence kind, technique and confidence); slice 3 adds the candidate and version rows.
@@ -172,7 +174,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 ## Assumptions
 
 Recommendations from the prompt, taken as defaults; clarify may revisit them.
-- **Embedded data:** the symbol sets (144 KB) are embedded the way `libraries/` is, stored so waybill does not identify itself; `observations/` never is.
+- **Embedded data:** the symbol sets (267 KiB) are embedded the way `libraries/` is, stored so waybill does not identify itself; `observations/` never is.
 - **Overlap check:** it covers curated and derived sets alike. The curated 20 already meet the own-set definition.
 - **No minimum set size in the engine.** LibreSSL's 4-symbol `libssl` set narrowed 6 of 6 held out; the corpus repository's review check owns each set's quality.
 - **The shared-set case:** a static LibreSSL program computing one SHA-256 defines 0 of LibreSSL's 62 own symbols. Measure first whether its banner identifies it; no family entry is added unless it does not.
