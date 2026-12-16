@@ -30,4 +30,8 @@ No merge outcome moved: a moved merge would change a component's presence, `also
 
 ## Corpus goldens
 
-`public_corpus/image-postgres16` (2 components in each format) is refreshed through `public-corpus.yml` with `regen_goldens: true` (T014), then checked with this script without `--skip-dir`.
+Refreshed through `public-corpus.yml` with `regen_goldens: true` (run 49699798689, "scanned commit:" `d37e19dc`), never locally. Of the artifact's 28 targets (88 files), only `image-postgres16`'s three documents differ from the branch, as predicted. They were copied in (checked with `cmp`), and the full check over every predicted file passes:
+
+```
+checked 474 files; 0 mismatches; skipped dirs: []
+```
