@@ -1,6 +1,6 @@
 # Curated parity (T004, FR-009, SC-002)
 
-Measured before any table is deleted. The test is `symbol_fingerprint::tests::s1965_curated_parity`: it reads the pinned snapshot's `symbols/` (corpus commit `f7cf3e7`) from the source tree and compares it with today's two tables. The test is temporary and goes with the tables (T030).
+Measured before any table is deleted. The test is `symbol_fingerprint::tests::s1965_curated_parity`: it reads the pinned snapshot's `symbols/` (corpus commit `f7cf3e7`) from the source tree and compares it with today's two tables. The test is temporary and went with the tables (T030, `33d9253e7`); it runs at any commit from `86b5111dc` to `b6dcba60a`.
 
 ```
 cargo nextest run -p waybill --bins -E 'test(s1965_curated_parity)' --no-capture

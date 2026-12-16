@@ -216,7 +216,7 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 - [ ] T037 Committed documents: run the full golden suites through the gate (T040). Then run `python3 -I -B specs/1965-fingerprint-symbol-engine/measurements/check_diff.py --self-test`, then without it.
   - **Predicted:** no committed document changes.
   - **Any change is a finding:** record it in `measurements/diff.md` with its cause before going on (a committed fixture binary reaching a set through `.symtab`, Mach-O or PE, research R12).
-- [ ] T038 `CLAUDE.md` Recent Changes entry, written by hand. Tick the tasks in this file.
+- [X] T038 `CLAUDE.md` Recent Changes entry, written by hand. Tick the tasks in this file.
 - [ ] T039 Push the branch (no PR yet). Then:
   - **Census:** dispatch the fixture repository's `census-1963` workflow at `main`'s `2f1e01b7` and at the branch head, all jobs.
   - **Compare:** each root's fingerprint identifications, file by file, with `predicted_census.json`. Write `specs/1965-fingerprint-symbol-engine/measurements/census.md`.
