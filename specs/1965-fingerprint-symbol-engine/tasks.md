@@ -175,16 +175,16 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 **Independent test**: `cargo nextest run -p waybill --test fingerprint_deprecations`.
 
-- [ ] T026 [US4] `waybill-cli/src/cli/scan_cmd.rs`.
+- [X] T026 [US4] `waybill-cli/src/cli/scan_cmd.rs`.
   - **The alias:** `--fingerprints-rev` (`WAYBILL_FINGERPRINTS_REV`) becomes an alias of `--corpus-rev`, refused when both are given with different values, before anything is read.
   - **No-ops:** `--fingerprints-corpus`, `--fingerprints-source` and `--fingerprints-source-no-default`, with their environment variables, each print the contract's one WARN and do nothing else.
   - **Removed:** the milestone 108/110 environment re-exports (around the `WAYBILL_FINGERPRINTS_*` exports near the `--fingerprints-rev` handling) and `parse_fingerprints_rev`'s now-unused paths.
   - **`--help`** says "deprecated" for each.
-- [ ] T027 [US4] `waybill-cli/src/cli/fingerprints_cmd.rs`.
+- [X] T027 [US4] `waybill-cli/src/cli/fingerprints_cmd.rs`.
   - **`fetch [--rev]`:** runs exactly `waybill corpus update [--rev]` after one WARN.
   - **`list`:** prints one WARN naming `waybill corpus status`; exit 0.
   - **`cache-clear [--keep-rev]`:** prints one WARN saying nothing replaces it and naming the identity cache directory; removes nothing; exit 0.
-- [ ] T028 [US4] New suite `waybill-cli/tests/fingerprint_deprecations.rs`. Each flag, variable and command:
+- [X] T028 [US4] New suite `waybill-cli/tests/fingerprint_deprecations.rs`. Each flag, variable and command:
   - prints exactly one WARN, matched by text;
   - produces documents byte-identical to its replacement's, or to no flag where there is none (the deprecated runs mask nothing but the serial);
   - `--fingerprints-rev X --corpus-rev Y` exits 1 with nothing written;

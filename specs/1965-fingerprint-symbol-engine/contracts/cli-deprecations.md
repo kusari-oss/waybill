@@ -17,9 +17,9 @@ The documents a scan writes with a deprecated flag are byte-identical to the sam
 
 | Command | Behaviour | Warning names |
 |---|---|---|
-| `fetch [--rev <SHA>]` | Exactly `waybill corpus update [--rev <SHA>]`: same output, same exit status | `waybill corpus update` |
+| `fetch [--corpus-rev <SHA>]` (its existing flag) | Exactly `waybill corpus update [--rev <SHA>]`: same output, same exit status, `--offline` honoured | `waybill corpus update` |
 | `list` | Prints nothing else; exit 0 | `waybill corpus status` |
-| `cache-clear [--keep-rev]` | Removes nothing; exit 0 | nothing replaces it; the identity cache is a plain directory (`WAYBILL_IDENTITY_CACHE_DIR`, default `~/.cache/waybill/identity`), and `~/.cache/waybill/fingerprints/` can be deleted by hand |
+| `cache-clear [--keep-rev]` | Removes nothing; `--keep-rev` accepted and ignored; exit 0 | nothing replaces it; the identity cache is a plain directory (`WAYBILL_IDENTITY_CACHE_DIR`, default `~/.cache/waybill/identity`), and `~/.cache/waybill/fingerprints/` can be deleted by hand |
 
 ## No longer read
 

@@ -332,12 +332,8 @@ enum Commands {
     Attestation(cli::attestation_cmd::AttestationCommand),
     /// In-toto policy layout management (feature 006 US4)
     Policy(cli::policy::PolicyCommand),
-    /// Manage the external symbol-fingerprint corpus cache.
-    /// Air-gapped operators use `fingerprints fetch` to pre-populate
-    /// the cache on an internet-connected machine, then ship the
-    /// cache directory to the air-gapped destination. See
-    /// docs/reference/identifiers.md §11 for the consumer-side
-    /// verification recipe. (Milestone 108 US4.)
+    /// Deprecated (spec 1965): the symbol fingerprints are the identity
+    /// corpus's data; use `waybill corpus update` and `waybill corpus status`.
     Fingerprints(cli::fingerprints_cmd::FingerprintsCommand),
     /// Diagnostics that report what waybill's readers actually see.
     /// Calls the same functions the emitters do, so an answer here cannot
@@ -479,7 +475,7 @@ async fn main() -> anyhow::Result<std::process::ExitCode> {
             cli::policy::execute(cmd).await?;
             Ok(std::process::ExitCode::from(0))
         }
-        Commands::Fingerprints(cmd) => cli::fingerprints_cmd::execute(cmd).await,
+        Commands::Fingerprints(cmd) => cli::fingerprints_cmd::execute(cmd, cli.offline),
         Commands::Debug(cmd) => cli::debug_cmd::execute(cmd),
         Commands::Repo(cmd) => cli::report_cmd::execute(cmd),
         Commands::Catalogers(cmd) => cli::catalogers_cmd::execute(cmd),

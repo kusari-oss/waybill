@@ -1958,20 +1958,9 @@ pub struct ScanArgs {
     )]
     pub spdx2_relationship_compat: crate::generate::Spdx2RelationshipCompat,
 
-    /// Milestone 108 — opt into the external symbol-fingerprint
-    /// corpus. Defaults to false: waybill uses the in-source bundled
-    /// 7-library corpus exactly as it did pre-108 (SC-003 byte-identity
-    /// guarantee). When set, waybill loads fingerprint records from
-    /// the operator's per-host cache at the build-time-pinned SHA;
-    /// cache-miss triggers a one-shot fetch from
-    /// `kusari-sandbox/waybill-fingerprints` (skipped under `--offline`,
-    /// falls back to bundled defaults on failure). Components
-    /// identified via the symbol-fingerprint path then carry a
-    /// `waybill:fingerprint-corpus-sha` annotation (12-hex SHA or
-    /// the `bundled` sentinel) per FR-005.
-    ///
-    /// Also enabled via `WAYBILL_FINGERPRINTS_CORPUS=1` (or `true`, `yes`,
-    /// `on`; `0`, `false`, `no`, `off` leave it off).
+    /// Deprecated (spec 1965), no effect: the identity corpus's symbol sets
+    /// are always used. Milestone 109's CMake attribution, which this
+    /// enabled, is retired. Prints one warning.
     // #1815: clap's default parser for an env-bound flag accepts only
     // `true`/`false`, so the documented `=1` was rejected.
     #[arg(long, env = "WAYBILL_FINGERPRINTS_CORPUS", value_parser = clap::builder::BoolishValueParser::new())]
@@ -1995,19 +1984,9 @@ pub struct ScanArgs {
     #[arg(long, env = "WAYBILL_FAIL_ON_LOST_READER", value_parser = clap::builder::BoolishValueParser::new())]
     pub fail_on_lost_reader: bool,
 
-    /// Milestone 110 Phase 5-Slim (FR-006) — declare additional
-    /// fingerprint-corpus sources. Repeatable. Each value is a URL
-    /// pointing to a corpus tarball; the optional `=ENV_VAR` suffix
-    /// for per-source bearer-token auth is parsed but currently
-    /// warned-and-stripped (FR-007 is deferred to a follow-on slice).
-    ///
-    /// Requires `--fingerprints-corpus`. Sources from this flag are
-    /// UNION'd with `WAYBILL_FINGERPRINTS_SOURCES` and the implicit
-    /// milestone-108 default (unless `--fingerprints-source-no-default`
-    /// is set).
-    ///
-    /// Also settable via `WAYBILL_FINGERPRINTS_SOURCES` (comma-
-    /// separated).
+    /// Deprecated (spec 1965), no effect: fetch the corpus tarball and pass
+    /// the extracted directory to `--corpus-source <DIR>`. Also
+    /// `WAYBILL_FINGERPRINTS_SOURCES`. Prints one warning.
     #[arg(
         long = "fingerprints-source",
         value_name = "URL",
@@ -2015,12 +1994,8 @@ pub struct ScanArgs {
     )]
     pub fingerprints_source: Vec<String>,
 
-    /// Milestone 110 Phase 5-Slim (FR-006) — suppress the implicit
-    /// milestone-108 default fingerprint corpus. Use this for air-
-    /// gapped runs that must NOT attempt the public-corpus fetch, or
-    /// when the operator's own mirror is the only desired source.
-    ///
-    /// Also settable via `WAYBILL_FINGERPRINTS_NO_DEFAULT=1`.
+    /// Deprecated (spec 1965), no effect: a corpus source can add and
+    /// override, never disable (spec 1962). Prints one warning.
     #[arg(
         long = "fingerprints-source-no-default",
         env = "WAYBILL_FINGERPRINTS_NO_DEFAULT",
@@ -2029,17 +2004,9 @@ pub struct ScanArgs {
     )]
     pub fingerprints_source_no_default: bool,
 
-    /// Milestone 108 (US5) — override the build-time-embedded corpus
-    /// SHA with a runtime-specified one. Format: 40-char lowercase hex.
-    /// Requires `--fingerprints-corpus` (or
-    /// `WAYBILL_FINGERPRINTS_CORPUS=1`); when the override is supplied
-    /// without the opt-in, waybill emits a warning and ignores the
-    /// override (the bundled fallback path is used). Use this to test
-    /// newer corpora before they're embedded in a waybill release, or
-    /// to pin a specific corpus version for reproducibility across
-    /// machines whose embedded SHAs differ.
-    ///
-    /// Also settable via `WAYBILL_FINGERPRINTS_REV=<SHA>`.
+    /// Deprecated (spec 1965): an alias of `--corpus-rev`. Given with a
+    /// different `--corpus-rev`, the scan is refused before anything is
+    /// read. Also `WAYBILL_FINGERPRINTS_REV`. Prints one warning.
     #[arg(
         long = "fingerprints-rev",
         env = "WAYBILL_FINGERPRINTS_REV",
@@ -2404,6 +2371,39 @@ impl From<WarmGoCacheMode>
             WarmGoCacheMode::Off => Self::Off,
             WarmGoCacheMode::PerWorkspace => Self::PerWorkspace,
         }
+    }
+}
+
+/// Spec 1965 (design section 8): milestone 108/110's fingerprint flags,
+/// deprecated for one release. Each prints one warning; `--fingerprints-rev`
+/// is `--corpus-rev`. Returns the corpus revision the scan uses, or refuses
+/// two different ones, before anything is read.
+fn deprecated_fingerprint_flags(args: &ScanArgs) -> anyhow::Result<Option<String>> {
+    if args.fingerprints_corpus {
+        tracing::warn!(
+            "--fingerprints-corpus is deprecated and has no effect: the identity corpus's symbol sets are always used (spec 1965); its CMake attribution (milestone 109) is retired"
+        );
+    }
+    let sources_env = std::env::var_os("WAYBILL_FINGERPRINTS_SOURCES").is_some_and(|v| !v.is_empty());
+    if !args.fingerprints_source.is_empty() || sources_env {
+        tracing::warn!(
+            "--fingerprints-source is deprecated and has no effect: fetch the corpus tarball and pass the extracted directory to --corpus-source <DIR>"
+        );
+    }
+    if args.fingerprints_source_no_default {
+        tracing::warn!(
+            "--fingerprints-source-no-default is deprecated and has no effect: nothing replaces it; a corpus source can add and override, never disable (spec 1962)"
+        );
+    }
+    match (&args.fingerprints_rev, &args.corpus_rev) {
+        (Some(f), Some(c)) if f != c => anyhow::bail!(
+            "--fingerprints-rev {f} and --corpus-rev {c} name different commits; --fingerprints-rev is a deprecated alias of --corpus-rev"
+        ),
+        (Some(f), _) => {
+            tracing::warn!("--fingerprints-rev is deprecated: use --corpus-rev");
+            Ok(Some(f.clone()))
+        }
+        (None, c) => Ok(c.clone()),
     }
 }
 
@@ -3524,7 +3524,8 @@ pub async fn execute(
         if let Some(list) = std::env::var_os("WAYBILL_CORPUS_SOURCES") {
             sources.extend(std::env::split_paths(&list).filter(|p| !p.as_os_str().is_empty()));
         }
-        scan_fs::binary::identity::for_scan(args.corpus_rev.as_deref(), offline, &sources).map_err(anyhow::Error::msg)?
+        let rev = deprecated_fingerprint_flags(&args)?;
+        scan_fs::binary::identity::for_scan(rev.as_deref(), offline, &sources).map_err(anyhow::Error::msg)?
     };
     // Spec 1962 (FR-020): one note when the data in use is old.
     if let Some(note) = scan_fs::binary::identity::staleness_note(identity.corpus(), chrono::Utc::now()) {
@@ -3647,54 +3648,6 @@ pub async fn execute(
         }
     }
 
-    // Milestone 108 FR-002: propagate the `--fingerprints-corpus`
-    // opt-in to the env var that the binary-scan loop's fingerprint
-    // matcher reads directly. Same pattern as WAYBILL_INCLUDE_VENDORED
-    // above. Clap's `env = "WAYBILL_FINGERPRINTS_CORPUS"` derive picks
-    // up the env-set form; this re-export handles the
-    // operator-passed-the-flag-but-not-the-env form. The matcher then
-    // calls `LoadOptions::from_env()` (which also reads `WAYBILL_OFFLINE`,
-    // already set by main.rs).
-    if args.fingerprints_corpus {
-        // SAFETY: see comment above — single-threaded.
-        unsafe {
-            std::env::set_var("WAYBILL_FINGERPRINTS_CORPUS", "1");
-        }
-    }
-
-    // Milestone 110 Phase 5-Slim (FR-006): re-export the multi-source
-    // declarations to the env vars that the fingerprints subsystem's
-    // `Sources::from_env()` reads. Same pattern as the `--fingerprints-
-    // corpus` and `--fingerprints-rev` re-exports above. When the
-    // operator passed `--fingerprints-source` but not `--fingerprints-
-    // corpus`, the sources are still propagated; the corpus opt-in
-    // gate downstream will short-circuit before any fetch happens, so
-    // the env vars are inert.
-    if !args.fingerprints_source.is_empty() {
-        // SAFETY: env-mutation pattern matches WAYBILL_FINGERPRINTS_CORPUS
-        // above; called single-threaded before any scan thread spawns.
-        unsafe {
-            std::env::set_var(
-                "WAYBILL_FINGERPRINTS_SOURCES",
-                args.fingerprints_source.join(","),
-            );
-        }
-        if !args.fingerprints_corpus {
-            tracing::warn!(
-                count = args.fingerprints_source.len(),
-                "--fingerprints-source declared without --fingerprints-corpus; \
-                 the sources are parsed but no corpus loading will occur. \
-                 Add --fingerprints-corpus (or WAYBILL_FINGERPRINTS_CORPUS=1) to enable.",
-            );
-        }
-    }
-    if args.fingerprints_source_no_default {
-        // SAFETY: see comment above.
-        unsafe {
-            std::env::set_var("WAYBILL_FINGERPRINTS_NO_DEFAULT", "1");
-        }
-    }
-
     // Milestone 218 (waybill#633): bridge the FR-000
     // `--experimental-cross-ecosystem-edges` CLI flag to the env-var
     // read by `scan_fs::scan_path`'s resolver. Same env-var-bridge
@@ -3724,24 +3677,6 @@ pub async fn execute(
                 "WAYBILL_PROJECT_DISCOVERY",
                 args.project_discovery.to_string(),
             );
-        }
-    }
-
-    // Milestone 108 US5: re-export `--fingerprints-rev` to the env so
-    // the matcher's `LoadOptions::from_env()` sees the runtime
-    // override (and ignores it if the operator didn't also pass the
-    // opt-in flag — implicit-dependency warn handled inline below).
-    if let Some(ref rev) = args.fingerprints_rev {
-        if !args.fingerprints_corpus {
-            tracing::warn!(
-                rev = %rev,
-                "--fingerprints-rev provided without --fingerprints-corpus; ignoring (bundled fallback will be used)",
-            );
-        } else {
-            // SAFETY: see comment above — single-threaded.
-            unsafe {
-                std::env::set_var("WAYBILL_FINGERPRINTS_REV", rev);
-            }
         }
     }
 
