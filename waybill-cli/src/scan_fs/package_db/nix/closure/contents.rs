@@ -999,7 +999,7 @@ mod tests {
             assert_eq!(got.confidence, e.confidence);
             // Spec 1964: the scan's technique and confidence rule.
             assert_eq!(
-                (got.evidence.technique, got.evidence.confidence),
+                (got.evidence.technique.clone(), got.evidence.confidence),
                 crate::scan_fs::entry_evidence(e)
             );
             assert_eq!(got.extra_annotations, e.extra_annotations);
