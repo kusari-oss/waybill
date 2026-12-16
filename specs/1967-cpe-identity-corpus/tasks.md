@@ -138,18 +138,18 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
 
   Send it to the corpus session, or ask the user to relay it. The corpus's data PR is theirs. This task can run as soon as T007 is done, in parallel with US1.
 - [X] T022 [US2] When the corpus has a branch with the data: run `scripts/check-identity-snapshot.sh --against <their checkout>`. The `cpe/` files must equal T007's byte for byte, or the differences must be the agreed evidence-path layout only. Re-run T008 against their files, and T005's slug-and-name check against their names.
-- [ ] T023 [US2] Docs, written now and finished at T025's commit:
+- [X] T023 [US2] Docs, written now and finished at T025's commit:
   - `docs/reference/identity-corpus.md` (`cpe/`, its rules, FR-013, the cache);
   - `docs/architecture/purls-and-cpes.md`, `docs/architecture/generation.md`, `docs/user-guide/cli-reference.md` (the curated CPEs live in the corpus; the lookup's three steps; `--cpe-map` unchanged).
 - [X] T024 [US2] Wait for the corpus's data PR to merge. Record its merge commit.
-- [ ] T025 [US2] Pin it: `scripts/refresh-identity-snapshot.sh <merge>`, set `FIRST_CPE_COMMIT`, and run `scripts/check-identity-snapshot.sh` (clean). Re-run T008 (rows equal at the pin), then the committed suites and T003: 0 findings, apart from C332's commit where it is not masked.
+- [X] T025 [US2] Pin it: `scripts/refresh-identity-snapshot.sh <merge>` and run `scripts/check-identity-snapshot.sh` (clean). Re-run T008 (rows equal at the pin), then the committed suites and T003: 0 findings, apart from C332's commit where it is not masked.
 - [X] T026 [US2] Released waybills (SC-005, research R10): with the latest nightly's binary and an isolated `WAYBILL_IDENTITY_CACHE_DIR`, run:
   1. `waybill corpus update --rev <merge>`;
   2. a scan of `examples/` or a small fixture tree;
   3. the same scan with the nightly at `9aa3669`.
 
   Record the commands and results in `measurements/released_nightly.md`. First diff the two commits' `libraries/` and `symbols/`. Expected: success; if they are equal, equal documents apart from C332's commit; otherwise differences only where those directories changed.
-- [ ] T027 [US2] Remove the table:
+- [X] T027 [US2] Remove the table:
   - `waybill-cli/src/generate/cpe_table.toml`;
   - `cpe_table.rs`'s built-in half (`BUILT_IN`, `BuiltIn`, `built_in()`, `Origin::BuiltIn`'s evidence rules; keep the operator parser and its tests);
   - T008's test;

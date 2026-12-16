@@ -70,7 +70,7 @@ A maintainer of the identity corpus learns that NVD has a dictionary entry for z
 ### Edge Cases
 
 - **A cache entry from an older waybill:** an entry a waybill without CPE data wrote has no CPE directory. It must not be read as a commit that has no CPEs, which would silently drop every curated CPE. As spec 1965 does for an entry without `symbols/`: `--corpus-rev` at it fetches it again online and is refused offline; a `current.json` naming it makes the scan fall back to the embedded snapshot with a WARN naming `waybill corpus update`.
-- **A corpus commit older than the CPE data** (`--corpus-rev` at `9aa3669`, for example): refused before anything is read, naming the first commit that has CPE data, exit 1, as `--corpus-rev`'s other refusals. `waybill corpus update --rev` to such a commit is refused the same way and leaves `current.json` unchanged. A scan is never run without curated CPEs, and one document never mixes two commits' data.
+- **A corpus commit older than the CPE data** (`--corpus-rev` at `9aa3669`, for example): refused before anything is read, naming the embedded snapshot's commit (which has CPE data), exit 1, as `--corpus-rev`'s other refusals. `waybill corpus update --rev` to such a commit is refused the same way and leaves `current.json` unchanged. A scan is never run without curated CPEs, and one document never mixes two commits' data.
 - **A name listed by two libraries:** no CPE from the name. A component whose own name is a slug with CPE data still gets that slug's CPE.
 - **A name equal to one library's slug and another library's name:** the slug wins. The plan checks the corpus has none.
 - **Case:** names are matched as today's table matches them (exactly). `OpenSSL@0.0.0` stays without a CPE.
@@ -93,7 +93,7 @@ A maintainer of the identity corpus learns that NVD has a dictionary entry for z
 - **FR-010**: All 84 rows move, the 67 that are not corpus libraries included. Every pair waybill reads from the pinned commit MUST equal today's `cpe_table.toml`, row for row, in order, before the table is removed. After it is removed, waybill holds no CPE pair of its own.
 - **FR-011**: Every document change MUST be one predicted per component before regeneration (the 8 measured components and their documents' C209 counts). Committed goldens MUST NOT change.
 - **FR-012**: The secondary CPEs (#1430) and C209 `waybill:cpe-coverage` MUST follow from the same lookup, so the candidates list, the primary CPE and the coverage counts agree.
-- **FR-013**: A corpus commit with no CPE data MUST be refused by `--corpus-rev` and by `waybill corpus update`, naming the first commit that has it.
+- **FR-013**: A corpus commit with no CPE data MUST be refused by `--corpus-rev` and by `waybill corpus update`, naming a commit that has it: the embedded snapshot's, which every waybill reading CPE data embeds with its `cpe/` (changed at implementation from "the first commit that has it", which would need a constant maintained by hand).
 
 ### Key Entities
 

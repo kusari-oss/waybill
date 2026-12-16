@@ -81,7 +81,7 @@ Everything above, plus:
 
 | Situation | Behaviour |
 |---|---|
-| `--corpus-rev <commit>` whose tree has no `cpe/` | Exit 1 before anything is read: `identity corpus commit <short> has no CPE data (cpe/); use <FIRST_CPE_COMMIT short> or later`. |
+| `--corpus-rev <commit>` whose tree has no `cpe/` | Exit 1 before anything is read: `identity corpus commit <short> has no CPE data (cpe/), which this waybill reads its curated CPEs from; use <embedded snapshot short> (the embedded snapshot) or a later commit`. |
 | `waybill corpus update --rev <commit>` with no `cpe/` | Refused with the same message; `current.json` unchanged. |
 | A cache entry without `cpe/` (written by an older waybill) | As spec 1965's `OLDER_ENTRY`: `--corpus-rev` re-fetches online and is refused offline. A `current.json` pointing at it falls back to the embedded snapshot with a WARN naming `waybill corpus update`. |
 

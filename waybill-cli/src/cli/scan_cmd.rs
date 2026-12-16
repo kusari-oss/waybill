@@ -1800,9 +1800,10 @@ pub struct ScanArgs {
     )]
     pub root_cpe: Vec<String>,
 
-    /// Spec 1491 (#1413): a CPE mapping file. Same TOML schema as the
-    /// built-in curated table (`generate/cpe_table.toml`), each row keyed by
-    /// a versionless PURL; the evidence fields are optional. A matching
+    /// Spec 1491 (#1413): a CPE mapping file. TOML rows, each keyed by a
+    /// versionless PURL and listing NVD vendor and product pairs; the
+    /// evidence fields are optional. It overrides the identity corpus's
+    /// curated pairs (spec 1967). A matching
     /// component's CPEs are built from the row's pairs and its own version,
     /// and replace every non-operator CPE (FR-005). A malformed file stops
     /// the scan before it starts. Local file only; never fetched.
@@ -6171,8 +6172,8 @@ impl CpeSynthesisCoverage {
 /// # Maintenance
 ///
 /// **This is a dated observation, not a truth.** OSV adds ecosystems. Adding
-/// a row without re-probing is the defect `scripts/probe-cpe-dictionary.sh`
-/// exists to prevent, one feed over. `measurements/partition.py` holds the
+/// a row without re-probing is the defect the identity corpus's
+/// `scripts/probe-cpe-dictionary.sh` exists to prevent, one feed over. `measurements/partition.py` holds the
 /// same table and a test asserts they stay in step.
 pub(crate) const OSV_INDEXED_PURL_TYPES: &[(&str, &str)] = &[
     ("hackage", "Hackage"),

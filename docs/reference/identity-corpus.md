@@ -135,8 +135,8 @@ Under `--offline`, an uncached commit ends the scan before anything is read
 and names `waybill corpus update --rev <commit>`.
 
 A commit from before the CPE data (one with no `cpe/`) is refused by
-`--corpus-rev` and by `waybill corpus update --rev`, naming the first commit
-that has it: waybill holds no CPE pairs of its own, so such a scan could not
+`--corpus-rev` and by `waybill corpus update --rev`, naming the embedded
+snapshot's commit, which has it: waybill holds no CPE pairs of its own, so such a scan could not
 reproduce a past document's CPEs, and it is never run without them. To
 reproduce a scan made before the CPE data moved, use the waybill release
 that made it.

@@ -102,7 +102,7 @@ waybill-cli/tests/cpe_identity_corpus.rs              # new suite: US1, US2, edg
    - Accessors `cpe_pairs`, `only_library_named`.
 3. **Fetch and cache** (`fetch.rs`, `cache.rs`):
    - `CorpusFiles.cpe`.
-   - A fetched commit with no `cpe/` is refused with the FR-013 message (`FIRST_CPE_COMMIT`).
+   - A fetched commit with no `cpe/` is refused with the FR-013 message, naming the embedded snapshot's commit.
    - A cache entry without `cpe/` is `OLDER_ENTRY`.
    - `store` writes `cpe/`.
 4. **Snapshot** (`build.rs`, scripts): `cpe/` embedded inverted; refresh and check cover it. During development the converter's output stands in, unpinned (R6).

@@ -1,22 +1,18 @@
-//! Spec 1491 (#1491) — the curated CPE table as data, and the schema an
-//! operator's `--cpe-map` file shares with it.
+//! Spec 1491 (#1491) — an operator's `--cpe-map` file: TOML rows keyed by
+//! versionless PURL, each with NVD vendor and product pairs, the evidence
+//! fields optional. Contract: `specs/1491-operator-cpe-table/data-model.md`.
 //!
-//! The built-in table is `cpe_table.toml`, embedded at build time: a scan
-//! never reaches the network for it (FR-015). An operator file is the same
-//! TOML, read from disk, with the evidence fields optional. Contract:
-//! `specs/1491-operator-cpe-table/data-model.md`.
+//! The curated pairs it overrides are the identity corpus's `cpe/` (spec
+//! 1967, `scan_fs::binary::identity::cpe`), which applies the same pair
+//! rules ([`check_pair`]).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::Path;
-use std::sync::OnceLock;
 
 use serde::Deserialize;
 use waybill_common::types::purl::Purl;
 
-/// The committed table.
-const BUILT_IN: &str = include_str!("cpe_table.toml");
-
-/// One table: built-in or an operator's.
+/// An operator's table.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CpeTable {
@@ -33,8 +29,7 @@ pub(crate) struct CpeRow {
     pub(crate) pair: Vec<CpePair>,
 }
 
-/// One `(vendor, product)` and the dictionary evidence for it. The evidence
-/// fields are required in the built-in table and optional for an operator.
+/// One `(vendor, product)` and, optionally, the dictionary evidence for it.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CpePair {
@@ -42,25 +37,24 @@ pub(crate) struct CpePair {
     pub(crate) product: String,
     pub(crate) dictionary_entries: Option<u32>,
     pub(crate) observed: Option<String>,
+    /// Accepted, so an operator's file may record where a pair's evidence
+    /// is, as the corpus's rows do; never read.
+    #[allow(dead_code)]
     pub(crate) dictionary_evidence: Option<String>,
+    #[allow(dead_code)]
     pub(crate) title_evidence: Option<String>,
 }
 
-/// Where a table came from, for error messages and for the rules that
-/// differ between the two.
+/// Where a table came from, for error messages.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Origin<'a> {
-    BuiltIn,
-    /// Constructed by `--cpe-map` (spec 1491 PR B); exercised by the tests
-    /// below until then.
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// `--cpe-map <path>`.
     Operator(&'a Path),
 }
 
 impl std::fmt::Display for Origin<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::BuiltIn => f.write_str("the built-in CPE table"),
             Self::Operator(path) => write!(f, "--cpe-map {}", path.display()),
         }
     }
@@ -96,12 +90,7 @@ pub(crate) fn parse(text: &str, origin: Origin<'_>) -> Result<CpeTable, CpeTable
             key: row.key.clone(),
             reason,
         };
-        let key = parse_key(&row.key).map_err(fail)?;
-        if matches!(origin, Origin::BuiltIn)
-            && (key.ecosystem() != "generic" || key.namespace().is_some())
-        {
-            return Err(fail("a built-in key is `pkg:generic/<slug>`".to_string()));
-        }
+        parse_key(&row.key).map_err(fail)?;
         if !seen.insert(row.key.as_str()) {
             return Err(fail("the key appears more than once".to_string()));
         }
@@ -109,7 +98,7 @@ pub(crate) fn parse(text: &str, origin: Origin<'_>) -> Result<CpeTable, CpeTable
             return Err(fail("the row has no vendor/product pair".to_string()));
         }
         for pair in &row.pair {
-            validate_pair(pair, origin).map_err(fail)?;
+            validate_pair(pair).map_err(fail)?;
         }
     }
     Ok(table)
@@ -130,22 +119,8 @@ fn parse_key(raw: &str) -> Result<Purl, String> {
     Ok(purl)
 }
 
-fn validate_pair(pair: &CpePair, origin: Origin<'_>) -> Result<(), String> {
-    let who = format!("{}:{}", pair.vendor, pair.product);
-    check_pair(&pair.vendor, &pair.product, pair.dictionary_entries, pair.observed.as_deref())?;
-    if matches!(origin, Origin::BuiltIn) {
-        for (field, present) in [
-            ("dictionary_entries", pair.dictionary_entries.is_some()),
-            ("observed", pair.observed.is_some()),
-            ("dictionary_evidence", pair.dictionary_evidence.is_some()),
-            ("title_evidence", pair.title_evidence.is_some()),
-        ] {
-            if !present {
-                return Err(format!("{who}: a built-in pair needs {field}"));
-            }
-        }
-    }
-    Ok(())
+fn validate_pair(pair: &CpePair) -> Result<(), String> {
+    check_pair(&pair.vendor, &pair.product, pair.dictionary_entries, pair.observed.as_deref())
 }
 
 /// The rules every `(vendor, product)` pair meets, wherever it comes from:
@@ -184,65 +159,10 @@ fn is_iso_date(s: &str) -> bool {
             .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
 }
 
-/// The built-in table, parsed once, with a lookup by slug.
-pub(crate) struct BuiltIn {
-    /// The parsed rows, evidence included. Read by the enforcement tests;
-    /// a scan needs only `by_slug`.
-    #[cfg_attr(not(test), allow(dead_code))]
-    table: CpeTable,
-    by_slug: HashMap<String, Vec<(String, String)>>,
-}
-
-impl BuiltIn {
-    /// The `(vendor, product)` pairs for a `pkg:generic` slug, primary first.
-    pub(crate) fn pairs(&self, slug: &str) -> Option<&[(String, String)]> {
-        self.by_slug.get(slug).map(Vec::as_slice)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn table(&self) -> &CpeTable {
-        &self.table
-    }
-}
-
-/// The built-in table. A parse failure is a defect the tests catch
-/// (`the_built_in_table_parses`); at run time it is logged and the table is
-/// treated as empty. No curated CPE is the closed failure: a guessed one
-/// would assert software that may not be present (research R3).
-pub(crate) fn built_in() -> &'static BuiltIn {
-    static TABLE: OnceLock<BuiltIn> = OnceLock::new();
-    TABLE.get_or_init(|| {
-        let table = parse(BUILT_IN, Origin::BuiltIn).unwrap_or_else(|e| {
-            tracing::error!("{e}; no curated CPEs will be emitted");
-            CpeTable::default()
-        });
-        let by_slug = table
-            .row
-            .iter()
-            .filter_map(|row| {
-                let slug = row.key.strip_prefix("pkg:generic/")?;
-                let pairs = row
-                    .pair
-                    .iter()
-                    .map(|p| (p.vendor.clone(), p.product.clone()))
-                    .collect();
-                Some((slug.to_string(), pairs))
-            })
-            .collect();
-        BuiltIn { table, by_slug }
-    })
-}
-
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
     use super::*;
-
-    const EVIDENCE: &str = r#"dictionary_entries = 1, observed = "2026-11-13", dictionary_evidence = "d", title_evidence = "t""#;
-
-    fn built_in_row(key: &str, pair: &str) -> String {
-        format!("[[row]]\nkey = \"{key}\"\npair = [ {{ {pair}, {EVIDENCE} }} ]\n")
-    }
 
     fn operator(text: &str) -> Result<CpeTable, CpeTableError> {
         parse(text, Origin::Operator(Path::new("map.toml")))
@@ -255,57 +175,15 @@ mod tests {
         }
     }
 
-    /// Spec 1967 T008 (SC-001, FR-010): the identity snapshot's `cpe/`
-    /// holds this table, row for row and pair for pair, in order, with the
-    /// same evidence counts and dates. Removed with the table (T027); its
-    /// output is kept in `specs/1967-cpe-identity-corpus/measurements/`.
-    #[test]
-    fn s1967_the_embedded_cpe_data_equals_the_table() {
-        let files = crate::scan_fs::binary::identity::decode::snapshot_cpe_files().expect("the snapshot has cpe/");
-        let entries = crate::scan_fs::binary::identity::cpe::decode_cpe(&files).unwrap();
-        let table = parse(BUILT_IN, Origin::BuiltIn).unwrap();
-        assert_eq!(entries.len(), table.row.len());
-        let mut pairs = 0;
-        for (entry, row) in entries.iter().zip(&table.row) {
-            assert_eq!(format!("pkg:generic/{}", entry.slug), row.key);
-            assert_eq!(entry.pairs.len(), row.pair.len(), "{}", entry.slug);
-            for (p, q) in entry.pairs.iter().zip(&row.pair) {
-                assert_eq!((p.vendor.as_str(), p.product.as_str()), (q.vendor.as_str(), q.product.as_str()), "{}", entry.slug);
-                assert_eq!(Some(p.evidence.dictionary_entries), q.dictionary_entries, "{}", entry.slug);
-                assert_eq!(Some(p.evidence.observed.as_str()), q.observed.as_deref(), "{}", entry.slug);
-                pairs += 1;
-            }
-        }
-        println!("rows {}, pairs {pairs}: equal to cpe_table.toml", entries.len());
-        assert_eq!((entries.len(), pairs), (84, 99));
-        // The catalog serves the same pairs as the table's lookup.
-        let catalog = crate::scan_fs::binary::identity::embedded();
-        for row in &table.row {
-            let slug = row.key.trim_start_matches("pkg:generic/");
-            assert_eq!(catalog.cpe_pairs(slug), built_in().pairs(slug), "{slug}");
-        }
-    }
-
-    /// T007 — the embedded file parses as the built-in table, with every row.
-    #[test]
-    fn the_built_in_table_parses() {
-        let table = parse(BUILT_IN, Origin::BuiltIn).unwrap();
-        // Spec 1644 added `gmp` (one pair) and `liblzma` (two pairs).
-        assert_eq!(table.row.len(), 84);
-        assert_eq!(table.row.iter().map(|r| r.pair.len()).sum::<usize>(), 99);
-        // The lookup holds every row, so none was dropped by a key shape.
-        assert_eq!(built_in().by_slug.len(), 84);
-        assert_eq!(
-            built_in().pairs("curl").unwrap(),
-            &[("haxx".to_string(), "curl".to_string()), ("curl".to_string(), "curl".to_string())]
-        );
-    }
-
     /// T003 — valid tables parse; an operator row needs no evidence.
     #[test]
     fn valid_tables_parse() {
-        let text = built_in_row("pkg:generic/zlib", r#"vendor = "zlib", product = "zlib""#);
-        assert_eq!(parse(&text, Origin::BuiltIn).unwrap().row.len(), 1);
+        let with_evidence = operator(
+            "[[row]]\nkey = \"pkg:generic/zlib\"\npair = [ { vendor = \"zlib\", product = \"zlib\", \
+             dictionary_entries = 1, observed = \"2026-11-13\", dictionary_evidence = \"d\", title_evidence = \"t\" } ]\n",
+        )
+        .unwrap();
+        assert_eq!(with_evidence.row.len(), 1);
 
         let op = operator(
             "[[row]]\nkey = \"pkg:deb/debian/waybill-fixture-lib\"\n\
@@ -351,19 +229,5 @@ mod tests {
             "[[row]]\nkey = \"pkg:generic/x\"\npair = [ { vendor = \"v\", product = \"p\", observed = \"13 Nov\" } ]\n"
         ))
         .contains("not YYYY-MM-DD"));
-    }
-
-    /// T003 — the built-in table's extra rules: evidence present, and only
-    /// `pkg:generic/<slug>` keys, because it is looked up by slug.
-    #[test]
-    fn the_built_in_rules_are_enforced() {
-        let no_evidence =
-            "[[row]]\nkey = \"pkg:generic/x\"\npair = [ { vendor = \"v\", product = \"p\" } ]\n";
-        assert!(reason(parse(no_evidence, Origin::BuiltIn)).contains("needs dictionary_entries"));
-
-        let deb = built_in_row("pkg:deb/debian/x", r#"vendor = "v", product = "p""#);
-        assert!(reason(parse(&deb, Origin::BuiltIn)).contains("pkg:generic/<slug>"));
-        // CONTROL: the same row is fine for an operator.
-        assert!(operator(&deb).is_ok());
     }
 }

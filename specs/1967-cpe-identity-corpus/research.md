@@ -74,7 +74,7 @@ Unknown fields are refused. Evidence paths are relative to the corpus root. `dat
 **Decision**:
 - **Fetch:** `CorpusFiles` gains `cpe: Option<…>`, and the fetch takes `cpe/` beside `libraries/` and `symbols/`.
 - **Cache:** an entry with no `cpe/` was written by an older waybill. It is refused as `OLDER_ENTRY` (re-fetched online, or the embedded snapshot with a WARN offline), never read as a commit without CPEs.
-- **A commit with no `cpe/`** (FR-013): refused by `--corpus-rev` and `waybill corpus update` before anything is stored. The message names `FIRST_CPE_COMMIT`, a constant set when the snapshot is pinned to the data PR's merge.
+- **A commit with no `cpe/`** (FR-013): refused by `--corpus-rev` and `waybill corpus update` before anything is stored. The message names the embedded snapshot's commit, which has `cpe/` in every waybill built with this spec (changed at implementation from a `FIRST_CPE_COMMIT` constant).
 - **Local sources:** a `--corpus-source` directory's optional `cpe/` is a layer, and its files count in the source's digest under names prefixed `cpe/`, as `symbols/` does.
 
 **Measured**:
@@ -123,7 +123,7 @@ Until the corpus's data PR merges, the snapshot's `cpe/` is the converter's outp
 1. This spec writes the format (`contracts/cpe-data.md`) and a converter, `measurements/toml_to_cpe.py`. The converter writes `cpe/` from `cpe_table.toml` mechanically, rewriting evidence paths to the corpus layout.
 2. The rows-equal check runs against the converter's output before anything is removed (SC-001).
 3. The format, the converter's output and the list of evidence files go to the corpus session. Its data PR commits them with the evidence, the probe script and the checks.
-4. After the merge, waybill pins the commit, sets `FIRST_CPE_COMMIT`, and removes `cpe_table.toml`.
+4. After the merge, waybill pins the commit and removes `cpe_table.toml`. (The refusal names the embedded snapshot's commit, so no `FIRST_CPE_COMMIT` constant is kept: changed at implementation.)
 
 **Measured**: 84 rows, 99 pairs, 9 evidence files in 7 spec directories (`specs/1375-generic-cpe-table/` 4, `specs/1283-nix-allow-ifd/`, `specs/1395-nix-python-cpe/`, `specs/1644-bare-version-anchors/` 2, `specs/nix-curated-cpe-gaps/`).
 
