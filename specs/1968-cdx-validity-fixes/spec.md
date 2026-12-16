@@ -12,6 +12,7 @@
 - Q: How does one Maven package get one name? → A: The Gradle readers name a Maven component by its artifact, as the pom reader and the package URL do, with every Gradle dependency edge still resolving; the deduplicator's order becomes deterministic.
 - Q: Where does a license identifier the CycloneDX version's list lacks go? → A: `license.name`, one entry per license, so listed identifiers stay in `license.id`; the plan checks first which consumers read `license.name`.
 - Q (raised at T008, which found 9 committed documents already repeating a `bom-ref`, all #1633): fold #1633 into this spec, or narrow SC-003 to #2007's cause? → A: Fold it in. A root the selector picks from several main modules is `metadata.component` only (US3, FR-009).
+- Q (raised by the gate after the #1633 fix: the removed twin had carried the root's identity evidence in 3 documents, and its true `workspace-root` role): how to handle the subject's evidence, given single-root documents with no occurrences never had it? → A: The subject always gets the evidence its `components[]` entry would carry, and its own role (FR-010).
 
 ## Context
 
@@ -116,6 +117,7 @@ A team scans a repository whose root project has member projects, without naming
 - **FR-007**: The test validator MUST use each version's real license list, so a document with an unlisted `license.id` fails the suite.
 - **FR-008**: Every document change MUST be one predicted per component before regeneration. A masked diff with controls verifies it.
 - **FR-009**: A main module the root selector makes the document's subject MUST appear only as `metadata.component`, never also in `components[]`, whatever the number of main modules (#1633).
+- **FR-010**: `metadata.component`, when it is a resolved main module, MUST carry the `evidence` its `components[]` entry would carry and its own `waybill:component-role` (`workspace-root` for a synthesized workspace root), so removing the duplicate loses nothing.
 
 ### Key Entities
 

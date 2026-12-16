@@ -153,6 +153,17 @@
 - [X] T030 [US3] In `waybill-cli/src/generate/cyclonedx/builder.rs::build_components`, hold back the component whose package URL is `subject_main_module`, in any ecosystem, generalising spec 1618's CMake clause (research R9).
 - [X] T031 [US3] Add `s1968_a_root_picked_from_several_main_modules_appears_once` to `waybill-cli/tests/cdx_validity.rs`: a Cargo workspace with a root crate and two members. The root is `metadata.component` only, both members are in `components[]`, the root has one `dependencies` entry, no `bom-ref` repeats, and the document validates.
 - [X] T032 [US3] Extend `s1968_every_committed_cyclonedx_document_validates` to fail on any repeated `bom-ref` (SC-003). Known answer before: the 9 documents in `measurements/bom_ref_unique_before.txt` under `tests/fixtures`.
+- [X] T033 [US3] FR-010 (clarification 4). In `waybill-cli/src/generate/cyclonedx/metadata.rs`:
+  - write `metadata.component.evidence` always, built as the `components[]` entry's is;
+  - write its `waybill:component-role` from the component's own annotation;
+  - in `waybill-cli/src/parity/extractors/common.rs::walk_cdx_components_and_main_module`, admit `workspace-root` as well as `main-module`.
+- [X] T034 [US3] Update the 19 tests that found the root by searching `components[]` alone, keeping each assertion (research R9):
+  - `closure_binary_contents`, `closure_declared_cpe`, `closure_runtime_scope`, `closure_subject`;
+  - `haskell_cross_manifest_m936`, `haskell_purl_casing_m943`;
+  - `root_selection_integration` (`m1376`, renamed `m1376_a_root_elected_from_several_is_counted_once`);
+  - `scan_kotlin_dsl`, `scan_kmp_polyglot`, `archives`;
+  - C209's row in `docs/reference/sbom-format-mapping.md`.
+- [X] T035 [US3] Add the follow-on to `measurements/predictions.md` and `check_diff.py` before regenerating: the subject's evidence and role. Regenerate `cdx_regression`, `cataloger_errors`, `bsi_sha512_deployable_hash`, `root_when_reader_lost`, `document_facts`, `requirements_owner`, `wildcard_pins_note_os` and `component_passes`. `check_diff.py` against `daf77d68` must find 0 unpredicted differences (result: 28 changed files, 0).
 
 ---
 
@@ -178,7 +189,7 @@
   - `docs/reference/sbom-format-mapping.md` row A7: CycloneDX cell adds `license.name` for an identifier the version's list lacks.
 - [X] T022 [P] `CHANGELOG.md` `[Unreleased]`: both fixes, as consumer-visible changes. A Gradle-found Maven component is named by its artifact and merges with the pom's. `license.id` holds only identifiers the declared CycloneDX version lists. Closes #2007, #1928.
 - [X] T023 [P] `CLAUDE.md` Recent Changes: add the spec 1968 line in the house form (what changed, where, what was measured), at the top of the list.
-- [ ] T024 Run the gate, the only full suite:
+- [X] T024 Run the gate, the only full suite:
 
   ```sh
   ./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh

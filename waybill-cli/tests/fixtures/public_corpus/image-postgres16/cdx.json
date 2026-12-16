@@ -2668,7 +2668,7 @@
         {
           "license": {
             "acknowledgement": "declared",
-            "id": "SMAIL-GPL"
+            "name": "SMAIL-GPL"
           }
         },
         {
@@ -2686,7 +2686,7 @@
         {
           "license": {
             "acknowledgement": "concluded",
-            "id": "SMAIL-GPL"
+            "name": "SMAIL-GPL"
           }
         }
       ],
@@ -18561,7 +18561,7 @@
         {
           "license": {
             "acknowledgement": "declared",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {
@@ -18753,7 +18753,7 @@
         {
           "license": {
             "acknowledgement": "concluded",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {
@@ -30302,7 +30302,7 @@
         {
           "license": {
             "acknowledgement": "declared",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {
@@ -30494,7 +30494,7 @@
         {
           "license": {
             "acknowledgement": "concluded",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {
@@ -36079,7 +36079,7 @@
         {
           "license": {
             "acknowledgement": "declared",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {
@@ -36271,7 +36271,7 @@
         {
           "license": {
             "acknowledgement": "concluded",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {
@@ -36648,7 +36648,7 @@
         {
           "license": {
             "acknowledgement": "declared",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {
@@ -36840,7 +36840,7 @@
         {
           "license": {
             "acknowledgement": "concluded",
-            "id": "Artistic-dist"
+            "name": "Artistic-dist"
           }
         },
         {

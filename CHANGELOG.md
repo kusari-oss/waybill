@@ -24,10 +24,13 @@ Three defects that each made a CycloneDX document fail its own specification (sp
 - **A root picked from several main modules appears once (#1633).**
   - **Before:** when the root selector chose one of several main modules as the document's subject, without `--root-name`, that module was both `metadata.component` and a `components[]` entry under one `bom-ref`.
   - **Now:** it is `metadata.component` only, carrying the properties its `components[]` entry had. CycloneDX requires every `bom-ref` to be unique; its JSON schema cannot check that, so these documents validated before.
+  - **Its evidence and role:** `metadata.component` now always carries the `evidence` its `components[]` entry would. Before, a root with no occurrences (an npm, pip, Maven or uv root) had none, whether it was the only main module or one of several. It also carries its own `waybill:component-role`: a synthesized Gradle or uv workspace root reads `workspace-root`, where it always read `main-module`.
+  - **Counting components:** C209's rule (`components | length`, plus one for a real `metadata.component`) now adds one for a root elected from several main modules too.
 - **Documents:**
   - the six committed Gradle baselines change in their Maven components' names and CPEs;
   - one installed-tree baseline and the `image-postgres16` corpus golden change in license slots;
   - nine baselines lose their root's duplicate;
+  - 18 documents' `metadata.component` gains `evidence` (15 of them single-root documents);
   - every other committed document is byte-identical.
 
 ## [0.22.0] - 2026-12-16
