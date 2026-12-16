@@ -61,6 +61,7 @@ For a file's definitions `D` (spec 1965: `.dynsym` and `.symtab` global and weak
 |---|---|---|---|---|
 | Symbols only | 0.8 | `binary-analysis` 0.8 | the component's purl (`pkg:generic/<slug>`) | the symbol evidence |
 | Joined to a record | 0.85 (the record's) | `manifest-analysis` 0.85, `binary-analysis` 0.8 | the component's purl (the record's) | the symbol evidence, naming `pkg:generic/<slug>` |
+| Joined to a record, with a banner too | 0.85 | `manifest-analysis` 0.85, `binary-analysis` 0.85 (the banner's) | the component's purl | the symbol evidence |
 | Banner on the same file | 0.85 | `binary-analysis` 0.85 | the component's purl (`pkg:generic/<slug>@<version>`) | the symbol evidence |
 
 SPDX 2.3 and 3.0.1: the D1 evidence annotation carries the same technique and confidence; C283 as today.

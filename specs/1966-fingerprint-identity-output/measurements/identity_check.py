@@ -16,8 +16,10 @@ CycloneDX, for each base row found at the head:
 - its `binary-analysis` method has a value of the contract's form,
   `defines M of the T symbols in the <file> set of pkg:generic/<library>`;
 - confidences by kind: symbols-only, entry and method 0.8; manifest-sourced,
-  `manifest-analysis` 0.85 first and `binary-analysis` 0.8; banner, one
-  `binary-analysis` at 0.85;
+  `manifest-analysis` 0.85 first and `binary-analysis` 0.8, or 0.85 when a
+  version banner is also among the binary evidence (one method per technique
+  at its strongest evidence, FR-002; counted, since a document cannot say
+  which); banner, one `binary-analysis` at 0.85;
 - the primary technique and `waybill:evidence-kind` equal the base's
   (research R9: no merge winner changes).
 Every component: no `waybill:fingerprint-symbols-matched` property; no
@@ -38,6 +40,10 @@ import json
 import pathlib
 import re
 import sys
+
+# Manifest-sourced components by their binary method's confidence: 0.8,
+# symbols only; 0.85, a banner too.
+MANIFEST_BINARY = {}
 
 VALUE = re.compile(r"^defines (\d+) of the (\d+) symbols in the (\S+) set of pkg:generic/(\S+)$")
 
@@ -90,11 +96,14 @@ def check_doc(root, doc, base_rows, expect_ranges):
         if e.get("concludedValue") != purl:
             out.append(f"{root}: {purl}: concludedValue {e.get('concludedValue')!r}")
         m = [(x.get("technique"), x.get("confidence")) for x in e.get("methods", [])]
-        want = {"symbols": [("binary-analysis", 0.8)],
-                "manifest": [("manifest-analysis", 0.85), ("binary-analysis", 0.8)],
-                "banner": [("binary-analysis", 0.85)]}[row["kind"]]
-        if m != want:
-            out.append(f"{root}: {purl}: methods {m}, want {want}")
+        wants = {"symbols": [[("binary-analysis", 0.8)]],
+                 "manifest": [[("manifest-analysis", 0.85), ("binary-analysis", 0.8)],
+                              [("manifest-analysis", 0.85), ("binary-analysis", 0.85)]],
+                 "banner": [[("binary-analysis", 0.85)]]}[row["kind"]]
+        if m not in wants:
+            out.append(f"{root}: {purl}: methods {m}, want one of {wants}")
+        elif row["kind"] == "manifest":
+            MANIFEST_BINARY[m[-1][1]] = MANIFEST_BINARY.get(m[-1][1], 0) + 1
         if row["kind"] == "symbols" and e.get("confidence") != 0.8:
             out.append(f"{root}: {purl}: entry confidence {e.get('confidence')}")
         if m and row["methods"] and m[0][0] != row["methods"][0][0]:
@@ -224,6 +233,8 @@ def main():
     for cdx, s23, s3 in a.triple:
         load = lambda p: json.loads(pathlib.Path(p).read_text())
         findings += check_triple(load(cdx), load(s23), load(s3))
+    if MANIFEST_BINARY:
+        print(f"manifest-sourced components by binary-analysis confidence: {dict(sorted(MANIFEST_BINARY.items()))}")
     for x in findings:
         print(f"  FINDING {x}")
     print(f"{len(findings)} finding(s)")

@@ -34,7 +34,7 @@ The evidence text and counts above are illustrative; the measured values come fr
 
 - **Value form:** `defines <matched> of the <total> symbols in the <file> set of pkg:generic/<library>`. `matched` and `total` are the best reached set's, as C283's.
 - **Banner:** the one `binary-analysis` method keeps the banner's 0.85 and gains the `value`.
-- **Joined record:** the identity entry keeps the record's `manifest-analysis` first; the `binary-analysis` method is 0.8 with the `value`. `concludedValue` is the record's purl, and the value names the library the symbols concluded.
+- **Joined record:** the identity entry keeps the record's `manifest-analysis` first; the `binary-analysis` method is 0.8 with the `value`. `concludedValue` is the record's purl, and the value names the library the symbols concluded. When a banner also identified the file, the `binary-analysis` method is the banner's 0.85 (one method per technique, at its strongest evidence); the SDK's zlib, expat, gmp, liblzma and ncurses records are this case.
 - **Removed:** the property `waybill:fingerprint-symbols-matched` (C283). Its counts are in the method's `value`.
 - **Unchanged:** `waybill:evidence-kind`; every non-symbol component.
 

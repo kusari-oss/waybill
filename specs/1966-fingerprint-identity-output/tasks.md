@@ -135,19 +135,19 @@ Deferred: no task. Research R2 found no file where one piece of evidence fits se
   - `docs/reference/identity-corpus.md`: `versions` is now used; the rule and bounds.
   - `CHANGELOG.md` `[Unreleased]`: the four wire changes in `contracts/output.md`.
 - [X] T020 Audits: `bash scripts/check-walker-audit.sh`; `cargo clippy --workspace --all-targets`, zero warnings.
-- [ ] T021 Committed documents: the full golden suites through the gate (T024). Then:
+- [X] T021 Committed documents: the full golden suites through the gate (T024). Then:
   - **Baselines:** regenerate `pre_join_passes` (`WAYBILL_UPDATE_PRE_JOIN_PASSES=1`). Predicted: its 14 `.log.txt` baselines gain `ranges=0 ranges_declined=0`, nothing else. Check per file that removed and added lines are equal once those fields are masked.
   - **The rest:** `check_diff.py --self-test`, then without it. Predicted: no committed JSON document changes. Any change is a finding, recorded in `measurements/diff.md` before going on.
 - [X] T022 `CLAUDE.md` Recent Changes entry, written by hand. Tick the tasks in this file.
-- [ ] T023 Push the branch (no PR yet).
+- [X] T023 Push the branch (no PR yet).
   - **Census:** dispatch the fixture repository's `census-1963` at `main` (`0184a216`) and at the head, all jobs.
   - **Check:** `identity_check.py` on the head run, with `--base` on main's.
   - **SC-001:** every symbol identification states its conclusion and evidence.
   - **SC-003:** no range beside a version.
   - **R9:** C335 only on `waybill-fixture-static-sha256`, `vers:generic/>=3.5.0|<3.6.0`; no merge winner changed.
   - **Record:** write `measurements/census.md`.
-- [ ] T024 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_EXIT` and the Summary line from `target/gate/prepr.log`.
-- [ ] T025 SDK: the fixture repository's `measure-full` at the head against `main`. Compare the CycloneDX documents:
+- [X] T024 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_EXIT` and the Summary line from `target/gate/prepr.log`.
+- [X] T025 SDK: the fixture repository's `measure-full` at the head against `main`. Compare the CycloneDX documents:
   - only the predicted fields move (identity entries of symbol identifications, C283 properties);
   - timing within main's spread.
 
