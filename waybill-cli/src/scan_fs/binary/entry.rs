@@ -479,11 +479,6 @@ pub(crate) struct BinaryScan {
     /// out: a program that calls a library does not contain it. Empty for
     /// fat Mach-O and for files with no such symbols.
     pub symbol_names: Vec<String>,
-    /// Spec 1685 (research R3): the ELF `.dynsym` entries this file
-    /// DEFINES (not undefined). The bundled-library fingerprints match
-    /// these only, so a program importing a library's API never matches
-    /// it (FR-012). Empty for Mach-O, PE and fat Mach-O.
-    pub defined_symbols: Vec<String>,
     /// Spec 1965 (FR-007, research R5): the ELF `.symtab` global and weak
     /// definitions, matched against the identity corpus's symbol sets
     /// together with `symbol_names`. Statically linked code shows only
@@ -1601,7 +1596,6 @@ mod tests {
             string_region: Vec::new(),
             packer: None,
             symbol_names: Vec::new(),
-            defined_symbols: Vec::new(),
             symtab_defined: Vec::new(),
             anchor_symbols: Vec::new(),
             runner_imports: Vec::new(),

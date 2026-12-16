@@ -8908,7 +8908,6 @@ mod tests {
     use waybill_common::types::purl::Purl;
 
     /// Shared env-mutation lock for env-var-touching tests below.
-    /// Same pattern as milestone 110's `fingerprints::test_env_lock`.
     fn pkg_alias_env_lock() -> std::sync::MutexGuard<'static, ()> {
         use std::sync::Mutex;
         static LOCK: Mutex<()> = Mutex::new(());

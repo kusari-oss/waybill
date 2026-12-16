@@ -18,7 +18,7 @@
 //! `pkg:generic/<slug>` components get their CPEs from the curated table,
 //! `cpe_table.toml` (spec 1491). Each row maps a library slug, the lowercase
 //! value `version_strings::CuratedLibrary::slug()`,
-//! `symbol_fingerprint::SymbolFingerprintMatch::library` and the Nix closure
+//! `symbol_match::SymbolMatch::library` (spec 1965) and the Nix closure
 //! tier emit, to the NVD `(vendor, product)` pairs a matcher keys on, with the
 //! dictionary evidence for each pair. The file's header states its rules;
 //! the tests below enforce them.

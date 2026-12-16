@@ -19,9 +19,7 @@
 pub mod cargo_auditable;
 pub(crate) mod device_code;
 pub mod elf;
-pub(crate) mod fingerprints;
 pub(crate) mod identity;
-pub(crate) mod source_binding;
 pub mod jdk_collapse;
 pub mod linkage;
 pub mod macho;
@@ -29,8 +27,6 @@ pub mod packer; // stub
 pub mod pe;
 pub mod python_collapse;
 pub mod role;
-pub mod symbol_fingerprint;
-pub(crate) mod bundled_fingerprints;
 pub(crate) mod symbol_match;
 pub(crate) mod owned;
 pub mod version_strings;

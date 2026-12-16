@@ -13,13 +13,6 @@
 // cache path to test code via the `WAYBILL_FIXTURES_DIR` compile-time
 // env var. Cache-warm builds skip the network entirely. See
 // specs/090-split-test-fixtures-repo/contracts/fixture-path-helper.md.
-//
-// The fingerprint-corpus SHA pin reads `<workspace>/tests/fingerprints.rev`
-// and emits it as the `WAYBILL_FINGERPRINTS_CORPUS_SHA` compile-time
-// env var consumed by the runtime corpus loader. Unlike fetch_fixtures,
-// this build step does NOT touch the network — the runtime loader
-// handles cache-miss fetch when `--fingerprints-corpus` is set at
-// scan time. See specs/108-fingerprint-corpus/contracts/cache-layout.md.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -35,7 +28,6 @@ fn main() {
 
     reserve_windows_stack();
     fetch_fixtures();
-    emit_fingerprints_corpus_sha();
     emit_identity_snapshot();
     emit_waybill_version_override();
 }
@@ -328,20 +320,6 @@ fn resolve_cache_parent() -> PathBuf {
     fallback
 }
 
-/// Milestone 108 — read the pinned `kusari-sandbox/waybill-fingerprints`
-/// SHA from `<workspace>/tests/fingerprints.rev` and emit it as the
-/// `WAYBILL_FINGERPRINTS_CORPUS_SHA` compile-time env var.
-///
-/// Unlike `fetch_fixtures`, this step does NOT touch the network. The
-/// runtime corpus loader handles cache-miss fetch when an operator
-/// passes `--fingerprints-corpus` at scan time. The build only emits
-/// the pin so `env!("WAYBILL_FINGERPRINTS_CORPUS_SHA")` resolves to
-/// a known value in production code.
-///
-/// Validation: the file must contain a single 40-char lowercase hex
-/// SHA (with optional trailing newline). Anything else panics the
-/// build — the pin is reproducibility-critical and a malformed pin
-/// would silently produce broken binaries.
 /// Spec 1962 (research R8): the embedded identity snapshot's file list,
 /// generated from the snapshot directory, so refreshing the snapshot is a
 /// data change: no list of files is kept by hand. Writes
@@ -408,35 +386,4 @@ failed to read the identity snapshot at {}: {e}
     let meta = invert(&snapshot.join("snapshot.json"), "snapshot.json.meta");
     out.push_str(&format!("pub(crate) static SNAPSHOT_META: &[u8] = include_bytes!({meta:?});\n"));
     std::fs::write(out_dir.join("identity_snapshot.rs"), out).expect("write identity_snapshot.rs");
-}
-
-fn emit_fingerprints_corpus_sha() {
-    let manifest_dir = PathBuf::from(
-        std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set by cargo"),
-    );
-    let workspace_root = manifest_dir
-        .parent()
-        .expect("CARGO_MANIFEST_DIR must have a parent (the workspace root)")
-        .to_path_buf();
-    let pin_path = workspace_root.join("tests").join("fingerprints.rev");
-
-    println!("cargo:rerun-if-changed={}", pin_path.display());
-
-    let sha_raw = std::fs::read_to_string(&pin_path).unwrap_or_else(|e| {
-        panic!(
-            "\nfailed to read fingerprint-corpus pin at {}: {}\n\nThis commit predates the milestone-108 fingerprint-corpus split,\nOR the pin file is missing. Either:\n  1. Check out a post-108 waybill revision that has tests/fingerprints.rev, OR\n  2. Manually create the file with a 40-char hex SHA from\n     https://github.com/kusari-sandbox/waybill-fingerprints/commits/main\n",
-            pin_path.display(),
-            e,
-        )
-    });
-    let sha = sha_raw.trim().to_string();
-    let valid = sha.len() == 40
-        && sha
-            .chars()
-            .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c));
-    if !valid {
-        panic!("\ntests/fingerprints.rev MUST be a 40-char lowercase hex SHA; got {sha:?}\n");
-    }
-
-    println!("cargo:rustc-env=WAYBILL_FINGERPRINTS_CORPUS_SHA={sha}");
 }

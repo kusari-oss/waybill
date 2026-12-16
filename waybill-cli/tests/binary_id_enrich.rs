@@ -22,7 +22,7 @@
 //!   fingerprints (openssl/zlib/libcurl) so no spurious
 //!   `pkg:generic/openssl|zlib|libcurl` should appear. The
 //!   composite-evidence merge (Q1) is unit-tested via
-//!   `symbol_fingerprint::tests::two_libraries_both_match` and
+//!   `symbol_match::tests::two_libraries_on_one_file_are_both_identified` and
 //!   verified at the binary-scanner level by the SC-007 ≤1-spurious
 //!   bound enforced at PR-review time.
 

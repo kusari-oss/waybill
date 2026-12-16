@@ -192,14 +192,14 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 ## Phase 7: Polish, retirement and checks
 
-- [ ] T029 Retire milestone 109: delete `waybill-cli/src/scan_fs/binary/source_binding/` and its tests `waybill-cli/tests/binary_source_binding_cmake.rs` and `binary_source_binding_regression.rs`. All 7 tests skip today (research R9).
-- [ ] T030 Retire the tables and the version-2 module:
+- [X] T029 Retire milestone 109: delete `waybill-cli/src/scan_fs/binary/source_binding/` and its tests `waybill-cli/tests/binary_source_binding_cmake.rs` and `binary_source_binding_regression.rs`. All 7 tests skip today (research R9).
+- [X] T030 Retire the tables and the version-2 module:
   - **Delete:** `waybill-cli/src/scan_fs/binary/symbol_fingerprint.rs` (and T004's temporary test), `bundled_fingerprints.rs`, and `waybill-cli/src/scan_fs/binary/fingerprints/` (the helpers moved in T011).
   - **`BinaryScan.defined_symbols`:** remove it if nothing else reads it. Check with `grep -rn defined_symbols waybill-cli/src | wc -l` and read every hit; do not sample.
   - **The `Confidence` newtype** goes (research R9).
-- [ ] T031 Retire the old pin: remove `tests/fingerprints.rev`, its reading in `waybill-cli/build.rs`, and `waybill-cli/tests/hermetic_build_pin.rs`.
-- [ ] T032 Retire the suites for removed code (research R9): `fingerprints_v1_regression.rs`, `fingerprints_v2_e2e.rs`, `fingerprints_env_flags.rs`, `fingerprints_fetch_cmd.rs`, `fingerprints_list_cmd.rs`, `fingerprints_cache_clear_cmd.rs`, `scan_fingerprint_corpus_external.rs`, `scan_fingerprint_corpus_annotation_provenance.rs`, `airgapped_fingerprint_roundtrip.rs`. Before deleting each, list the behaviour it checks that T028 or T023 does not, in `specs/1965-fingerprint-symbol-engine/measurements/retired-suites.md`, and add any still-current behaviour to those suites.
-- [ ] T033 [P] `xtask/src/bench/`: remove the `fingerprints-corpus` mode (`schema.rs`, `matrix.rs`, `docs.rs`, `mod.rs`, `run.rs`), its rows in `docs/perf/baseline.json`, and its mention in `docs/perf/numbers.md`. Run `cargo nextest run -p xtask`.
+- [X] T031 Retire the old pin: remove `tests/fingerprints.rev`, its reading in `waybill-cli/build.rs`, and `waybill-cli/tests/hermetic_build_pin.rs`.
+- [X] T032 Retire the suites for removed code (research R9): `fingerprints_v1_regression.rs`, `fingerprints_v2_e2e.rs`, `fingerprints_env_flags.rs`, `fingerprints_fetch_cmd.rs`, `fingerprints_list_cmd.rs`, `fingerprints_cache_clear_cmd.rs`, `scan_fingerprint_corpus_external.rs`, `scan_fingerprint_corpus_annotation_provenance.rs`, `airgapped_fingerprint_roundtrip.rs`. Before deleting each, list the behaviour it checks that T028 or T023 does not, in `specs/1965-fingerprint-symbol-engine/measurements/retired-suites.md`, and add any still-current behaviour to those suites.
+- [X] T033 [P] `xtask/src/bench/`: remove the `fingerprints-corpus` mode (`schema.rs`, `matrix.rs`, `docs.rs`, `mod.rs`, `run.rs`), its rows in `docs/perf/baseline.json`, and its mention in `docs/perf/numbers.md`. Run `cargo nextest run -p xtask`.
 - [ ] T034 [P] Catalog and docs. In `docs/reference/sbom-format-mapping.md`:
   - C58 and C59 gain "not written since spec 1965 (the external corpus is retired)";
   - C242 gains "not written since spec 1965: own sets are disjoint; slice 3's candidate row replaces it";

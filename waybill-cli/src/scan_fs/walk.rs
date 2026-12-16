@@ -3,8 +3,8 @@
 //!
 //! Pre-114, each ecosystem reader (`cargo.rs`, `maven.rs`, `gem.rs`,
 //! `golang/legacy.rs`, `go_binary.rs`, `rpm_file.rs`, `nuget/mod.rs`,
-//! `yocto/recipe.rs`, `binary/discover.rs`, `binary/source_binding/
-//! cmake_observer.rs`, `package_db/project_roots.rs`) carried its own
+//! `yocto/recipe.rs`, `binary/discover.rs`, milestone 109's
+//! `cmake_observer.rs` (retired by spec 1965), `package_db/project_roots.rs`) carried its own
 //! `fn walk_*` recursion implementing the same canonicalize-keyed
 //! visited-set + depth-bound + skip-list machinery. The duplication was
 //! a milestone-054 hazard: a contributor adding a new reader would copy-
@@ -47,15 +47,6 @@
 //!   calls (npm-self-bundled-internals tagging — feature 005 US1).
 //!   The generic [`WalkConfig::should_skip`] can't express either
 //!   semantic. Stays hand-rolled.
-//! - `scan_fs/binary/source_binding/cmake_observer.rs::walk_for_cmake_build_dirs`
-//!   — **documented exception**: stop-at-match descent. When a
-//!   directory IS a cmake project build root (`CMakeCache.txt` + non-
-//!   empty `_deps/`), the walker records it and does NOT descend
-//!   into its `_deps/<name>-build/` subdirectories (which are sub-
-//!   builds, not independent cmake projects). [`safe_walk`]'s visit
-//!   callback fires before descent is decided, leaving no way to
-//!   "visit this dir AND suppress its child descent" in a single
-//!   pass. Stays hand-rolled.
 //! - `scan_fs/package_db/maven_sidecar.rs::walk` (impl method) —
 //!   **documented exception**: M2 cache walker that intentionally
 //!   uses `entry.file_type()` (lstat-equivalent — does NOT dereference

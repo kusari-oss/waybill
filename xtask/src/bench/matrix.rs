@@ -33,7 +33,8 @@ pub fn enumerate(
         if !matches_any_filter(filter, &fixture.name) {
             continue;
         }
-        for mode in &fixture.supported_modes {
+        // Spec 1965: a retired mode is still listed by the pinned manifest.
+        for mode in fixture.supported_modes.iter().filter(|m| **m != Mode::FingerprintsCorpus) {
             out.push((fixture.clone(), *mode));
         }
     }
@@ -136,15 +137,18 @@ mod tests {
         let path = write_manifest(tmp.path(), three_fixture_manifest_json());
 
         let out = enumerate(&path, None).unwrap();
-        assert_eq!(out.len(), 6); // 2 + 3 + 1
+        // 2 + 2 + 1: npm lists 3 modes, one of them the retired
+        // fingerprints-corpus (spec 1965), which is never run.
+        assert_eq!(out.len(), 5);
+        assert!(out.iter().all(|(_, m)| *m != Mode::FingerprintsCorpus));
 
         // Order: fixture order preserved from manifest; modes preserved per fixture.
         let names: Vec<&str> = out.iter().map(|(f, _)| f.name.as_str()).collect();
         assert_eq!(names[0], "cargo-workspace-medium");
         assert_eq!(names[1], "cargo-workspace-medium");
         assert_eq!(names[2], "npm-monorepo-medium");
-        assert_eq!(names[4], "npm-monorepo-medium");
-        assert_eq!(names[5], "debian-slim");
+        assert_eq!(names[3], "npm-monorepo-medium");
+        assert_eq!(names[4], "debian-slim");
     }
 
     #[test]
@@ -206,7 +210,7 @@ mod tests {
 
         let filter = vec!["*".to_string()];
         let out = enumerate(&path, Some(&filter)).unwrap();
-        assert_eq!(out.len(), 6); // full cartesian product
+        assert_eq!(out.len(), 5); // full product, less the retired mode
     }
 
     #[test]

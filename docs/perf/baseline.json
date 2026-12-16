@@ -660,24 +660,6 @@
       ]
     },
     {
-      "fixture_name": "cmake-project-medium",
-      "mode": "fingerprints-corpus",
-      "median_wall_clock_ms": 0,
-      "max_rss_kb": 0,
-      "output_bytes": 0,
-      "component_count": 0,
-      "exit_status": "corpus-unreachable",
-      "waybill_commit_sha": "38180b53971809d0d763c4075aed9d8a288593d3",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
       "fixture_name": "bazel-monorepo-medium",
       "mode": "default",
       "median_wall_clock_ms": 50,
@@ -822,24 +804,6 @@
       ]
     },
     {
-      "fixture_name": "conan-project-medium",
-      "mode": "fingerprints-corpus",
-      "median_wall_clock_ms": 0,
-      "max_rss_kb": 0,
-      "output_bytes": 0,
-      "component_count": 0,
-      "exit_status": "corpus-unreachable",
-      "waybill_commit_sha": "38180b53971809d0d763c4075aed9d8a288593d3",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
       "fixture_name": "vcpkg-project-medium",
       "mode": "default",
       "median_wall_clock_ms": 100,
@@ -909,24 +873,6 @@
         100,
         100,
         100
-      ]
-    },
-    {
-      "fixture_name": "vcpkg-project-medium",
-      "mode": "fingerprints-corpus",
-      "median_wall_clock_ms": 0,
-      "max_rss_kb": 0,
-      "output_bytes": 0,
-      "component_count": 0,
-      "exit_status": "corpus-unreachable",
-      "waybill_commit_sha": "38180b53971809d0d763c4075aed9d8a288593d3",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
       ]
     },
     {
@@ -1017,24 +963,6 @@
         100,
         100,
         100
-      ]
-    },
-    {
-      "fixture_name": "linux-binaries-50",
-      "mode": "fingerprints-corpus",
-      "median_wall_clock_ms": 0,
-      "max_rss_kb": 0,
-      "output_bytes": 0,
-      "component_count": 0,
-      "exit_status": "corpus-unreachable",
-      "waybill_commit_sha": "38180b53971809d0d763c4075aed9d8a288593d3",
-      "fixture_sha": "891f63429480554cd2fedd48de8e5c0bdd6ba943",
-      "raw_samples_ms": [
-        0,
-        0,
-        0,
-        0,
-        0
       ]
     }
   ]
