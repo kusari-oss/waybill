@@ -475,7 +475,7 @@ Compliance auditors need to (a) distinguish operator-asserted license conclusion
 jq '.components[]
     | select(.properties[]?
              | .name == "waybill:license-concluded-source")
-    | {purl, licenseConcluded: (.licenses[]? | .license.id // .expression)}
+    | {purl, licenseConcluded: (.licenses[]? | .license.id // .license.name // .expression)}
 ' your.cdx.json
 ```
 

@@ -168,49 +168,6 @@
       "version": "v1.21"
     },
     {
-      "bom-ref": "pkg:npm/waybill-fixture-app@1.0.0",
-      "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ]
-      },
-      "name": "waybill-fixture-app",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\".\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:component-role",
-          "value": "main-module"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:npm/waybill-fixture-app@1.0.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "pkg:npm/waybill-fixture-left@1.0.0",
       "cpe": "cpe:2.3:a:waybill-fixture-left:waybill-fixture-left:1.0.0:*:*:*:*:*:*:*",
       "evidence": {

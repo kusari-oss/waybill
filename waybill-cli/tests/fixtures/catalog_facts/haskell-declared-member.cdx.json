@@ -169,59 +169,6 @@
       "purl": "pkg:hackage/waybill-fixture-member@0.2.0",
       "type": "library",
       "version": "0.2.0"
-    },
-    {
-      "bom-ref": "pkg:hackage/waybill-fixture-rootpkg@0.2.0",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "package.yaml"
-          }
-        ]
-      },
-      "name": "waybill-fixture-rootpkg",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\"package.yaml\"]"
-        },
-        {
-          "name": "waybill:source-type",
-          "value": "hackage-main-module"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:evidence-kind",
-          "value": "hpack-manifest"
-        },
-        {
-          "name": "waybill:component-role",
-          "value": "main-module"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:hackage/waybill-fixture-rootpkg@0.2.0",
-      "type": "library",
-      "version": "0.2.0"
     }
   ],
   "compositions": [
@@ -326,6 +273,14 @@
         {
           "name": "waybill:workspace-member",
           "value": "[\".\"]"
+        },
+        {
+          "name": "waybill:source-type",
+          "value": "hackage-main-module"
+        },
+        {
+          "name": "waybill:evidence-kind",
+          "value": "hpack-manifest"
         }
       ],
       "purl": "pkg:hackage/waybill-fixture-rootpkg@0.2.0",

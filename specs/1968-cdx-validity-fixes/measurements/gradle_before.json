@@ -1,0 +1,244 @@
+[
+  {
+    "doc": "daemon.cdx.json",
+    "components": [
+      {
+        "name": "com.example.waybillfixture:direct",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:test-only",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:transitive",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      }
+    ],
+    "dependencies": [
+      {
+        "dependsOn": [
+          "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+        ],
+        "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      },
+      {
+        "dependsOn": [
+          "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+          "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+          "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+          "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+        ],
+        "ref": "waybill-fixture-gradle@0.0.0"
+      }
+    ]
+  },
+  {
+    "doc": "extra-configurations.cdx.json",
+    "components": [
+      {
+        "name": "com.example.waybillfixture:direct",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:test-only",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:transitive",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      }
+    ],
+    "dependencies": [
+      {
+        "dependsOn": [
+          "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+        ],
+        "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      },
+      {
+        "dependsOn": [
+          "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+          "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+          "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+          "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+        ],
+        "ref": "waybill-fixture-gradle@0.0.0"
+      }
+    ]
+  },
+  {
+    "doc": "none.cdx.json",
+    "components": [
+      {
+        "name": "com.example.waybillfixture:direct",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:test-only",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      }
+    ],
+    "dependencies": [
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "dependsOn": [
+          "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+          "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+          "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+          "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+        ],
+        "ref": "waybill-fixture-gradle@0.0.0"
+      }
+    ]
+  },
+  {
+    "doc": "resolve-buildscript.cdx.json",
+    "components": [
+      {
+        "name": "com.example.waybillfixture:direct",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:test-only",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:transitive",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      }
+    ],
+    "dependencies": [
+      {
+        "dependsOn": [
+          "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+        ],
+        "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      },
+      {
+        "dependsOn": [
+          "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+          "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+          "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+          "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+        ],
+        "ref": "waybill-fixture-gradle@0.0.0"
+      }
+    ]
+  },
+  {
+    "doc": "resolve.cdx.json",
+    "components": [
+      {
+        "name": "com.example.waybillfixture:direct",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:test-only",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:transitive",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      }
+    ],
+    "dependencies": [
+      {
+        "dependsOn": [
+          "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+        ],
+        "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      },
+      {
+        "dependsOn": [
+          "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+          "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+          "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+          "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+        ],
+        "ref": "waybill-fixture-gradle@0.0.0"
+      }
+    ]
+  },
+  {
+    "doc": "timeout.cdx.json",
+    "components": [
+      {
+        "name": "com.example.waybillfixture:direct",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:test-only",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "name": "com.example.waybillfixture:transitive",
+        "bom-ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      }
+    ],
+    "dependencies": [
+      {
+        "dependsOn": [
+          "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+        ],
+        "ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+      },
+      {
+        "dependsOn": [],
+        "ref": "pkg:maven/com.example.waybillfixture/transitive@0.5.0"
+      },
+      {
+        "dependsOn": [
+          "pkg:generic/file-tier?content-sha256=0aeb6e7bda86bb84102eca884bc6c6570eb1d1c22818ed736b15e847b3c78dee",
+          "pkg:generic/file-tier?content-sha256=b95b7ffd6479114b702071e50e19fcb8b8cc505c15047d8d9eff960de52028a0",
+          "pkg:maven/com.example.waybillfixture/direct@1.0.0",
+          "pkg:maven/com.example.waybillfixture/test-only@2.0.0"
+        ],
+        "ref": "waybill-fixture-gradle@0.0.0"
+      }
+    ]
+  }
+]

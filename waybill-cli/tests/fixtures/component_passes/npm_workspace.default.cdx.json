@@ -485,49 +485,6 @@
       "version": "6.0.1"
     },
     {
-      "bom-ref": "pkg:npm/waybill-fixture-pnpm-workspace@1.0.0",
-      "cpe": "cpe:2.3:a:waybill-fixture-pnpm-workspace:waybill-fixture-pnpm-workspace:1.0.0:*:*:*:*:*:*:*",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ]
-      },
-      "name": "waybill-fixture-pnpm-workspace",
-      "properties": [
-        {
-          "name": "waybill:source-files",
-          "value": "[\".\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:component-role",
-          "value": "main-module"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:npm/waybill-fixture-pnpm-workspace@1.0.0",
-      "supplier": {
-        "name": "npmjs.com"
-      },
-      "type": "library",
-      "version": "1.0.0"
-    },
-    {
       "bom-ref": "pkg:npm/waybill-fixture-runtime-member@1.0.0",
       "cpe": "cpe:2.3:a:waybill-fixture-runtime-member:waybill-fixture-runtime-member:1.0.0:*:*:*:*:*:*:*",
       "evidence": {

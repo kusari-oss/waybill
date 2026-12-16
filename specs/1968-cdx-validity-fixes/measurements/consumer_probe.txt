@@ -1,0 +1,5 @@
+sbomqs v2.1.1
+id          comp_with_licenses=5 comp_with_valid_licenses=5 comp_spdx_listed_license=5 comp_no_deprecated_licenses=10 comp_no_restrictive_licenses=5 comp_with_declared_licenses=0
+name        comp_with_licenses=5 comp_with_valid_licenses=5 comp_spdx_listed_license=5 comp_no_deprecated_licenses=10 comp_no_restrictive_licenses=5 comp_with_declared_licenses=0
+id-listed   comp_with_licenses=5 comp_with_valid_licenses=5 comp_spdx_listed_license=5 comp_no_deprecated_licenses=10 comp_no_restrictive_licenses=10 comp_with_declared_licenses=0
+name-prose  comp_with_licenses=5 comp_with_valid_licenses=0 comp_spdx_listed_license=0 comp_no_deprecated_licenses=10 comp_no_restrictive_licenses=10 comp_with_declared_licenses=0

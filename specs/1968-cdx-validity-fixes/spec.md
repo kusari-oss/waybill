@@ -1,4 +1,4 @@
-# Feature Specification: CycloneDX validity fixes (#2007, #1928)
+# Feature Specification: CycloneDX validity fixes (#2007, #1928, #1633)
 
 **Feature Branch**: `1968-cdx-validity-fixes`
 **Created**: 2026-12-16
@@ -11,6 +11,7 @@
 
 - Q: How does one Maven package get one name? → A: The Gradle readers name a Maven component by its artifact, as the pom reader and the package URL do, with every Gradle dependency edge still resolving; the deduplicator's order becomes deterministic.
 - Q: Where does a license identifier the CycloneDX version's list lacks go? → A: `license.name`, one entry per license, so listed identifiers stay in `license.id`; the plan checks first which consumers read `license.name`.
+- Q (raised at T008, which found 9 committed documents already repeating a `bom-ref`, all #1633): fold #1633 into this spec, or narrow SC-003 to #2007's cause? → A: Fold it in. A root the selector picks from several main modules is `metadata.component` only (US3, FR-009).
 
 ## Context
 
@@ -30,10 +31,16 @@
 - **Dependency names:** the Gradle readers also write a component's dependencies as `group:artifact`, and Maven edges resolve through `group:artifact` pairs (spec 1669). A name change must keep every edge resolving.
 - **Scale:** 6 committed documents (of 52 holding Maven components) contain 17 Maven components named `group:artifact`.
 
+**#1633: a root picked from several main modules appears twice** (added at implementation, T008).
+- **Measured:** 9 committed test baselines (and none of the corpus goldens, which name their root) repeat a `bom-ref`. In each, the root selector picked one of several main modules (`repo-root-main-module`, `ecosystem-priority`, `longest-common-prefix`). That module is `metadata.component` and also a `components[]` entry under the same `bom-ref`.
+- **Reproduced:** a Cargo workspace whose root crate has two members, with no `--root-name`.
+- **Cause, read from the code:** the CycloneDX builder holds a main module back from `components[]` only when it is the only one (or, since spec 1618, a CMake subject), while `metadata.rs` promotes whichever main module is the subject.
+- **Why no test saw it:** CycloneDX requires every `bom-ref` to be unique, but its JSON schema cannot express that, so the documents validate.
+
 **#1928: `license.id` holds identifiers the schema's list lacks.**
 - **The code:** the CycloneDX writer puts any identifier the SPDX License List waybill uses (3.27.0) lists in `license.id`.
 - **The schema's list:** `license.id` is an enumeration in the schema's own copy of the SPDX list, and each CycloneDX version ships its own copy. CycloneDX 1.6's lacks 69 identifiers waybill's list has; 1.7's lacks 7.
-- **A committed golden fails:** `image-postgres16`'s corpus golden fails the official 1.6 schema, with 5 `licenses` violations from `SMAIL-GPL` and `Artistic-dist`. It is the only committed CycloneDX document carrying an identifier the 1.6 list lacks (326 checked).
+- **Committed documents fail:** `image-postgres16`'s corpus golden fails the official 1.6 schema, with 5 `licenses` violations from `SMAIL-GPL` and `Artistic-dist`. Re-measured at plan time (research R6), 2 of 417 committed CycloneDX documents carry an identifier their version's list lacks: that golden (`Artistic-dist` ×8, `SMAIL-GPL` ×2) and `installed_tree_licences/brew_forms.cdx.json` (`HPND-export2-US` ×1), which is newer than #1928.
 - **Why no test sees it:** the test validator replaces the schema's license list with "any string".
 - **A shape constraint:** in CycloneDX 1.6 a component's `licenses` holds either license entries or one expression, never both. So an unlisted identifier among listed ones cannot simply move to the expression form.
 
@@ -72,6 +79,21 @@ A consumer validates a waybill CycloneDX document against the official schema of
 
 ---
 
+### User Story 3 - The document root appears once (Priority: P1)
+
+A team scans a repository whose root project has member projects, without naming the root. The CycloneDX document names the root project as its subject (`metadata.component`) and lists it nowhere else, so every `bom-ref` in it is unique.
+
+**Why this priority**: a repeated `bom-ref` makes the document invalid CycloneDX, as in US1, and a consumer resolving the root's `bom-ref` finds two components.
+
+**Independent Test**: scan a Cargo workspace whose root crate has two members. The root is `metadata.component`, not a `components[]` entry; both members are in `components[]`; no `bom-ref` repeats.
+
+**Acceptance Scenarios**:
+
+1. **Given** a repository with several main modules and a root the selector picks from them, **When** it is scanned, **Then** the root appears once, as `metadata.component`.
+2. **Given** a single main module, or `--root-name`, **When** it is scanned, **Then** the document is unchanged (those paths already list the root once).
+
+---
+
 ### Edge Cases
 
 - **An identifier on no list at all** (a `LicenseRef-`, prose): unchanged; it already goes to `license.name`.
@@ -93,6 +115,7 @@ A consumer validates a waybill CycloneDX document against the official schema of
 - **FR-006**: An identifier the version's list lacks MUST still be recorded, in `license.name`, one entry per license as today; listed identifiers of the same component stay in `license.id`.
 - **FR-007**: The test validator MUST use each version's real license list, so a document with an unlisted `license.id` fails the suite.
 - **FR-008**: Every document change MUST be one predicted per component before regeneration. A masked diff with controls verifies it.
+- **FR-009**: A main module the root selector makes the document's subject MUST appear only as `metadata.component`, never also in `components[]`, whatever the number of main modules (#1633).
 
 ### Key Entities
 
@@ -103,11 +126,11 @@ A consumer validates a waybill CycloneDX document against the official schema of
 
 ### Measurable Outcomes
 
-- **SC-001**: Every committed CycloneDX document validates against the official schema of the version it declares, with the real license lists (known answer before: 1 of 326 fails).
+- **SC-001**: Every committed CycloneDX document validates against the official schema of the version it declares, with the real license lists (known answer before: 2 of 417 carry an unlisted `license.id`, research R6).
 - **SC-002**: The reproduction tree gives one component for the shared dependency, and three scans give identical documents.
-- **SC-003**: No component in a committed document has more than one entry sharing a `bom-ref`.
+- **SC-003**: No component in a committed document has more than one entry sharing a `bom-ref` (known answer before: 9 under `tests/fixtures`, all #1633).
 - **SC-004**: Every dependency edge in the 6 committed documents with Gradle-named Maven components still resolves after the change.
-- **SC-005**: Documents change only as predicted: the Maven names and merges of US1, and the license slots of US2. A masked diff with a control shows nothing else moves.
+- **SC-005**: Documents change only as predicted: the Maven names and merges of US1, the license slots of US2, and the root's single placement of US3. A masked diff with a control shows nothing else moves.
 
 ## Assumptions
 

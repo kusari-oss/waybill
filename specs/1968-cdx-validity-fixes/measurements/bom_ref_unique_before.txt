@@ -1,0 +1,17 @@
+specs/924-repo-observation-report/measurements/baseline/poly.cyclonedx-json.json: {'pkg:golang/github.com/harness/gitness@093d1ba': 2}
+specs/924-repo-observation-report/measurements/baseline/self.cyclonedx-json.json: {'pkg:cargo/app@0.1.0': 2}
+waybill-cli/tests/fixtures/catalog_facts/haskell-declared-member.cdx.json: {'pkg:hackage/waybill-fixture-rootpkg@0.2.0': 2}
+waybill-cli/tests/fixtures/component_passes/no_build_files.default.cdx.json: {'pkg:npm/waybill-fixture-app@1.0.0': 2}
+waybill-cli/tests/fixtures/component_passes/npm_workspace.default.cdx.json: {'pkg:npm/waybill-fixture-pnpm-workspace@1.0.0': 2}
+waybill-cli/tests/fixtures/component_passes/npm_workspace.no-binary-scan-all.cdx.json: {'pkg:npm/waybill-fixture-pnpm-workspace@1.0.0': 2}
+waybill-cli/tests/fixtures/root_when_reader_lost/g-ecosystem-control.cdx.json: {'pkg:golang/example.invalid/waybill-fixture/app@v0.0.0-unknown': 2}
+waybill-cli/tests/fixtures/root_when_reader_lost/g-ecosystem-lost.cdx.json: {'pkg:golang/example.invalid/waybill-fixture/app@v0.0.0-unknown': 2}
+waybill-cli/tests/fixtures/root_when_reader_lost/g-lcp-control.cdx.json: {'pkg:golang/example.invalid/waybill-fixture/svc@v0.0.0-unknown': 2}
+waybill-cli/tests/fixtures/root_when_reader_lost/g-repo-root-control.cdx.json: {'pkg:pypi/waybill-fixture-app@1.0.0': 2}
+waybill-cli/tests/fixtures/root_when_reader_lost/g-repo-root-lost.cdx.json: {'pkg:pypi/waybill-fixture-app@1.0.0': 2}
+417 CycloneDX documents, 11 with a repeated bom-ref
+
+# Control: a copy of catalog_facts/gradle_options/none.cdx.json with components[0] appended again
+<scratch>/dup-control.cdx.json: {'pkg:maven/com.example.waybillfixture/direct@1.0.0': 2}
+
+# Every repeated bom-ref above is #1633 (a root picked from several main modules is both metadata.component and a components[] entry); none involves Maven or Gradle, so #2007 adds none to committed documents.

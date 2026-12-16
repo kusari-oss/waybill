@@ -3,8 +3,9 @@
 //! check what each output format emits.
 //!
 //! - #1410: CycloneDX `license.id` is constrained to the SPDX License List,
-//!   which has no `+` forms. The test validator stubs `spdx.schema.json`, so
-//!   this file asserts list membership directly with the `spdx` crate.
+//!   which has no `+` forms. The test validator stubbed `spdx.schema.json`
+//!   until spec 1968, so this file asserts list membership directly with the
+//!   `spdx` crate.
 //! - #1411: joining several licenses with ` AND ` must bracket an OR operand,
 //!   in both SPDX emitters.
 

@@ -201,6 +201,9 @@ pub struct MetadataExtras<'a> {
     pub scope_exemptions: Option<&'a str>,
     /// C220 (m1436) — backport claims no statement could be scoped to.
     pub vex_claims_unscoped: Option<&'a str>,
+    /// Spec 1968 (#1928): the version written, whose own license list
+    /// decides which identifiers `metadata.component`'s `license.id` takes.
+    pub cyclonedx_version: super::CycloneDxVersion,
 }
 /// Build the CycloneDX `metadata` section.
 ///
@@ -278,6 +281,7 @@ pub fn build_metadata(
         nixpkgs_haskell_closure,
         scope_exemptions,
         vex_claims_unscoped,
+        cyclonedx_version,
     } = extras;
     // Spec 1722: absent reads as an empty set (`sbom generate`, tests).
     let document_facts = document_facts.unwrap_or(&crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS);
@@ -1700,7 +1704,7 @@ pub fn build_metadata(
         // licenses (from Cargo.toml `license` field, etc.) propagate
         // exactly the same way; behavior is byte-identical when the
         // scanner had nothing AND no supplement was supplied (FR-013).
-        let license_array = build_metadata_component_licenses(c);
+        let license_array = build_metadata_component_licenses(c, cyclonedx_version);
         if !license_array.is_empty() {
             metadata["component"]["licenses"] = json!(license_array);
         }
@@ -1873,8 +1877,9 @@ pub fn build_metadata(
 /// `build_components`, so the same declared value had two shapes in one document.
 fn build_metadata_component_licenses(
     c: &ResolvedComponent,
+    version: super::CycloneDxVersion,
 ) -> Vec<serde_json::Value> {
-    super::licenses::render_licenses(&c.licenses, &c.concluded_licenses)
+    super::licenses::render_licenses(&c.licenses, &c.concluded_licenses, version)
 }
 
 /// Per research §1, CDX 1.6 `bom.annotations[]` is the

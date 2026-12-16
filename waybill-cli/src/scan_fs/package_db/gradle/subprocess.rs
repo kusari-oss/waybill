@@ -384,7 +384,12 @@ fn build_entry(
         depends_ecosystem: None,
         build_inclusion: None,
         purl,
-        name: format!("{}:{}", entry.group, entry.artifact),
+        // Spec 1968 (#2007): the artifact, as the pom and `gradle.lockfile`
+        // readers and the package URL name it. `group:artifact` kept a
+        // package found by Gradle and a pom from ever merging. Dependency
+        // names stay `group:artifact`; they resolve through the edge
+        // index's `<namespace>:<name>` key.
+        name: entry.artifact.clone(),
         version: entry.version.clone(),
         arch: None,
         source_path: source_path.to_string(),
@@ -671,6 +676,22 @@ pub fn resolve_via_subprocess(
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+    /// Spec 1968 (#2007): a Maven component is named by its artifact, as the
+    /// package URL and the pom reader name it.
+    #[test]
+    fn s1968_component_named_by_artifact() {
+        let parsed = super::ParsedDepEntry {
+            group: "waybill-fixture.group".into(),
+            artifact: "waybill-fixture-lib".into(),
+            version: "1.0".into(),
+            depth: 1,
+            edge_marker: super::EdgeMarker::Normal,
+        };
+        let entry = super::build_entry(&parsed, "build.gradle", super::EdgeScope::Runtime).unwrap();
+        assert_eq!(entry.name, "waybill-fixture-lib");
+        assert_eq!(entry.name, entry.purl.name());
+    }
+
     #[test]
     fn dependency_resolution_passes_gradles_own_offline_when_the_scan_is_offline() {
         // `--offline` promises no outbound network calls. `gradlew

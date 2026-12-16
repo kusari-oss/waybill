@@ -106,7 +106,12 @@ fn census_binary_merge(site: &str, best: &ResolvedComponent, other: &ResolvedCom
 type DedupKey = (String, String, String, Option<String>, Option<String>, Option<String>);
 
 /// Spec 1542: PURL, then container, then content hash, then first source
-/// path. Distinct components differ in at least one.
+/// path. Spec 1968 (#2007): those four do not tell every pair apart. Two
+/// records of one Maven package, kept apart by different names, tied on all
+/// four once milestone 148 had given both the same source files, and came
+/// out in either order from scan to scan. So the name, then the whole
+/// component, break any remaining tie: two components equal on all six are
+/// identical, and their order cannot be seen.
 fn total_order(a: &ResolvedComponent, b: &ResolvedComponent) -> std::cmp::Ordering {
     a.purl
         .as_str()
@@ -114,6 +119,16 @@ fn total_order(a: &ResolvedComponent, b: &ResolvedComponent) -> std::cmp::Orderi
         .then_with(|| a.parent_purl.cmp(&b.parent_purl))
         .then_with(|| content_hash(&a.purl).cmp(&content_hash(&b.purl)))
         .then_with(|| a.evidence.source_file_paths.first().cmp(&b.evidence.source_file_paths.first()))
+        .then_with(|| a.name.cmp(&b.name))
+        .then_with(|| canonical(a).cmp(&canonical(b)))
+}
+
+/// A component's serialisation, the last tie-breaker of `total_order`. Only
+/// reached when the first five keys tie. `ResolvedComponent`'s fields are a
+/// fixed struct, and its maps (`extra_annotations`) serialise sorted, so the
+/// string is a function of the component's value.
+fn canonical(c: &ResolvedComponent) -> String {
+    serde_json::to_string(c).unwrap_or_default()
 }
 
 /// Spec 1542 (#1600): the `file-sha256` qualifier of a component that names
@@ -195,7 +210,10 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
     // qualifier. Without it here they merge into one. Only that qualifier is
     // added: keying on the whole PURL would also split qualifier-only
     // variants elsewhere (e.g. deb `?arch=`) and change non-Pants output.
-    let mut groups: HashMap<DedupKey, Vec<ResolvedComponent>> = HashMap::new();
+    // Spec 1968: a sorted map, so the groups are merged in one order on
+    // every scan. The output sort below decides the emitted order; this fixes
+    // the order `fold_declared_not_cached` sees before it.
+    let mut groups: BTreeMap<DedupKey, Vec<ResolvedComponent>> = BTreeMap::new();
 
     for component in components {
         // Spec 1613 (#1610): a PyPI name is case- and separator-insensitive
@@ -386,6 +404,19 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
                 if best_is_analyzed && other_is_source {
                     best.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
                 }
+            }
+            // Spec 1968 (#2007): the same rule for Maven, one step earlier in
+            // the ladder. A package declared by a Gradle build script
+            // (`design`, read without resolution) and pinned by a pom
+            // (`source`, build-authoritative) is one component since the
+            // Gradle readers name it by artifact. Both are read at 0.85 and
+            // the Gradle cataloger runs first, so its record wins; the pom's
+            // tier is the stronger statement and is kept.
+            if best.purl.ecosystem() == "maven"
+                && matches!(best.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Design))
+                && matches!(other.sbom_tier, Some(waybill_common::types::vocab::SbomTier::Source))
+            {
+                best.sbom_tier = Some(waybill_common::types::vocab::SbomTier::Source);
             }
 
             // Milestone 109 — preserve LOSER-side `extra_annotations`
@@ -892,6 +923,60 @@ mod tests {
             mk("vers:generic/>=4.1.0", "series 4.1: y", "/b/lib.so"),
         ]);
         assert!(!open[0].extra_annotations.contains_key(VERSION_RANGE_KEY), "a span that states nothing is dropped");
+    }
+
+    /// Spec 1968 (#2007): a Maven package read at `design` from a Gradle
+    /// build and at `source` from a pom merges at `source`, in either order;
+    /// another ecosystem keeps the winner's tier.
+    #[test]
+    fn s1968_maven_design_and_source_merge_at_source() {
+        use waybill_common::types::vocab::SbomTier;
+        let mk = |purl: &str, tier: SbomTier, path: &str| {
+            let mut c = make_component(purl, ResolutionTechnique::PackageDatabase, 0.85, vec![], vec![path]);
+            c.sbom_tier = Some(tier);
+            c
+        };
+        let maven = "pkg:maven/waybill-fixture.group/waybill-fixture-lib@1.0";
+        for (first, second) in [(SbomTier::Design, SbomTier::Source), (SbomTier::Source, SbomTier::Design)] {
+            let merged = deduplicate(vec![mk(maven, first, "gradle/build.gradle"), mk(maven, second, "maven/pom.xml")]);
+            assert_eq!(merged.len(), 1);
+            assert_eq!(merged[0].sbom_tier, Some(SbomTier::Source), "{first:?} then {second:?}");
+        }
+        // Control: the rule is Maven's; an npm pair keeps the winner's tier.
+        let npm = "pkg:npm/waybill-fixture-lib@1.0.0";
+        let merged = deduplicate(vec![mk(npm, SbomTier::Design, "a/package.json"), mk(npm, SbomTier::Source, "b/package-lock.json")]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].sbom_tier, Some(SbomTier::Design));
+    }
+
+    /// Spec 1968 (#2007): components tied on package URL, parent, hash and
+    /// first source path come out in one order, whichever order they went in.
+    #[test]
+    fn s1968_ties_are_ordered() {
+        let purl = "pkg:maven/waybill-fixture.group/waybill-fixture-lib@1.0";
+        let mut by_name = make_component(purl, ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["x"]);
+        by_name.name = "waybill-fixture.group:waybill-fixture-lib".into();
+        // Different names keep them in separate groups, as #2007's two did.
+        let plain = make_component(purl, ResolutionTechnique::PackageDatabase, 0.85, vec![], vec!["x"]);
+        let forward = deduplicate(vec![by_name.clone(), plain.clone()]);
+        let backward = deduplicate(vec![plain.clone(), by_name.clone()]);
+        assert_eq!(forward.len(), 2);
+        assert_eq!(forward, backward);
+        // The comparison itself, so a lost tie-breaker fails every run rather
+        // than whenever the hash order happens to differ.
+        assert_ne!(total_order(&by_name, &plain), std::cmp::Ordering::Equal);
+
+        // Equal names too: only the rest of the component tells them apart.
+        // They share a group, so they merge; the order of the merge's input
+        // must not change the result either.
+        let mut annotated = plain.clone();
+        annotated.extra_annotations.insert("waybill:fixture".into(), serde_json::json!("a"));
+        assert_eq!(
+            deduplicate(vec![annotated.clone(), plain.clone()]),
+            deduplicate(vec![annotated.clone(), plain.clone()])
+        );
+        assert_eq!(total_order(&annotated, &plain), total_order(&plain, &annotated).reverse());
+        assert_ne!(total_order(&annotated, &plain), std::cmp::Ordering::Equal);
     }
 
     fn make_component(

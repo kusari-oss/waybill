@@ -145,14 +145,14 @@ Output: `{"src/frontend": ["CVE-2024-1234"], "src/backend": ["CVE-2024-1234", "C
 jq -r '
   .components[]
   | (.properties[]? | select(.name == "waybill:workspace-member") | .value | fromjson) as $wss
-  | .licenses[]?.license.id? as $lic
+  | .licenses[]?.license | (.id // .name) as $lic
   | select($lic)
   | $wss[] as $ws
   | [$ws, $lic] | @tsv
 ' scan.cdx.json | sort -u
 ```
 
-Output: TSV of `(workspace, license_spdx_id)` unique pairs — a per-subproject license report.
+Output: TSV of `(workspace, license)` unique pairs — a per-subproject license report. A license is in `license.id` when the document's CycloneDX version lists its SPDX identifier, and in `license.name` otherwise (an identifier that version's list lacks, a `LicenseRef-`, or prose), so the recipe reads both.
 
 ## 6. What C120/C121 do NOT restructure
 

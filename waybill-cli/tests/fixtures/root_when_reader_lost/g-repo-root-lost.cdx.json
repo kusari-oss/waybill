@@ -103,53 +103,6 @@
       "purl": "pkg:golang/stdlib@v1.21",
       "type": "library",
       "version": "v1.21"
-    },
-    {
-      "bom-ref": "pkg:pypi/waybill-fixture-app@1.0.0",
-      "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ]
-      },
-      "name": "waybill-fixture-app",
-      "properties": [
-        {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*\"]"
-        },
-        {
-          "name": "waybill:source-files",
-          "value": "[\".\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:component-role",
-          "value": "main-module"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:pypi/waybill-fixture-app@1.0.0",
-      "supplier": {
-        "name": "PyPI"
-      },
-      "type": "library",
-      "version": "1.0.0"
     }
   ],
   "compositions": [
