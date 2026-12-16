@@ -35,6 +35,20 @@ libraries/            # unchanged, except curl's names
 
 The other four bundled libraries (expat, gmp, liblzma, ncurses) already list the same names in their `libraries/` entry. waybill takes a library's names from both files, so they need nothing in `symbols/`.
 
+## Names for the libraries the old built-in records covered (census, T039)
+
+waybill joins a fingerprint match with an installed-library record by `names` (spec 1685) for **every** library with symbol sets; before spec 1965 only the 15 bundled ones were joined. A record whose name a library does not list counts as unrelated, and when it lists only the matched file it is renamed `pkg:generic/<slug>@<version>` (C253), the rule meant for renamed copies such as `rocm_sysdeps_blkid.pc`. The census found this on the Homebrew Cellar: `sqlite3.pc` renamed `pkg:generic/sqlite@3.54.1` (`measurements/census.md`). So each such library needs, in `symbols/<slug>.json` `names`, every name it is installed under:
+
+| `symbols/<slug>.json` | `names` | Source |
+|---|---|---|
+| sqlite | `["sqlite3"]` | measured: Cellar `sqlite3.pc`; SDK CMake package `sqlite3` |
+| openssl | `["libcrypto", "libssl"]` | `libssl` measured (Cellar `openssl@3`, `openssl@4`); `libcrypto`, OpenSSL's own `.pc` |
+| libressl | `["libcrypto", "libssl", "libtls"]` | measured: Cellar `libressl` |
+| pcre2 | `["libpcre2-8", "libpcre2-16", "libpcre2-32", "libpcre2-posix"]` | `libpcre2-8` measured (Cellar); the rest, PCRE2's own `.pc` files (not measured here) |
+| pcre | `["libpcre", "libpcre16", "libpcre32", "libpcrecpp", "libpcreposix"]` | PCRE's own `.pc` files (not measured here) |
+
+`openssl`, `curl`/`libcurl`, `zlib`, `gnutls`, `expat`, `gmp`, `liblzma` and `ncurses` are already in `libraries/`. BoringSSL installs no pkg-config module. LibreSSL also installs an `openssl.pc`; no census record under that name listed a LibreSSL file, so it is left out. A name may belong to two libraries (`libcrypto`): a record joins the library whose match lists its file.
+
 ## What waybill does with it
 
 - **Reads:** `symbols/` from the embedded snapshot, the cache, a fetched commit (`--corpus-rev`, `waybill corpus update`) and a local source's `symbols/` subdirectory.

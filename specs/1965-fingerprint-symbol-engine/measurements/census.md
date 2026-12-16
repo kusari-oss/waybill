@@ -67,3 +67,12 @@ The names these records carry, measured: `sqlite3` (sqlite), `libssl` (openssl),
 
 - **SDK documents** (`measure-full` run 49729348133, base against head, CycloneDX): 3,989 components each, none differs in any field; dependencies and compositions equal; only C332 and the `waybill-fingerprints` data tool's version differ (`8dad4d6c` → `f7cf3e76`). The binary tier's timing: `symtab-cost.md`.
 - **Corpus goldens** (`public-corpus.yml` `regen_goldens`, run 49729352256, scanned commit `d3d044ca`): 88 of 88 regenerated files byte-identical to the committed ones, as research R12 predicted (no committed document holds a fingerprint match; the golden mask drops C332).
+
+## After the names fix: prediction (written before the re-run)
+
+Mike chose to fix the finding in the corpus data (2026-12-16): the names in `contracts/corpus-symbols.md`, "Names for the libraries the old built-in records covered", added by the corpus session, then the snapshot re-pinned. Predicted, against the head run above:
+
+- **Cellar:** the reconciliation line `merged=8 renamed=0 name_unrelated=0` (from `merged=2 renamed=1 name_unrelated=5`). `sqlite3.pc` is no longer renamed: `pkg:generic/sqlite3@3.54.1` lists the dylib, `sqlite3.pc` and `FindSQLite3.cmake` again, as at base, now with C283. The six other records join their fingerprint components (`libssl@3.5.10`, `libssl@4.1.1`, LibreSSL's `libcrypto@4.4.1`, `libssl@4.4.1`, `libtls@4.4.1`, `libpcre2-8@10.49`).
+- **SDK:** `merged=10 name_unrelated=0` (from 9 and 1). The fingerprint component `pkg:generic/sqlite` (one file, `librocm_sysdeps_sqlite3.so`, no edges either way) joins the CMake package record `pkg:generic/sqlite3@3.51.3`: 3,989 → 3,988 components, the record gains C283 `10/10`. Nothing else in the document moves.
+- **Per file, by name:** no change from the head run (every file stays named by the same libraries; `sqlite3.pc` stays named sqlite through `sqlite3`).
+- **Committed documents and corpus goldens:** no change (no committed document holds a fingerprint match).
