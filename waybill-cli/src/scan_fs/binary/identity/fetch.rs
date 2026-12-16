@@ -267,9 +267,12 @@ pub(crate) mod tests {
         archive_dirs(&[("libraries", files)])
     }
 
+    /// One directory of an archive: its name and its `(file, bytes)`.
+    pub(crate) type ArchiveDir<'a> = (&'a str, &'a [(&'a str, &'a [u8])]);
+
     /// A gzipped tar holding each directory's files under `<wrapper>/<dir>/`,
     /// plus a file outside them that must be ignored.
-    pub(crate) fn archive_dirs(dirs: &[(&str, &[(&str, &[u8])])]) -> Vec<u8> {
+    pub(crate) fn archive_dirs(dirs: &[ArchiveDir<'_>]) -> Vec<u8> {
         let mut tar = tar::Builder::new(Vec::new());
         let mut add = |path: &str, bytes: &[u8]| {
             let mut h = tar::Header::new_gnu();

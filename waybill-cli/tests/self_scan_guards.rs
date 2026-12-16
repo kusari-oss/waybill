@@ -109,7 +109,7 @@ fn guard_no_spurious_symbol_fingerprints(sbom: &Value) -> GuardResult {
     // functions (rustls, Rust's own regex), and the embedded sets are stored
     // inverted, so a match here means the sets leaked into the binary or the
     // matcher counted something it should not.
-    fn walk<'a>(cs: &'a [Value], out: &mut Vec<String>) {
+    fn walk(cs: &[Value], out: &mut Vec<String>) {
         for c in cs {
             let kind = c["properties"]
                 .as_array()

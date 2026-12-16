@@ -40,3 +40,5 @@ always	max	1310	25	106	0	68
 - **`symbols_ms` is 0 in both arms:** Go binaries on Linux skip secondary evidence, matching included, and this tree has no other binaries. The matcher's own cost is measured after T015 (below).
 
 **Decision (T013):** read `.symtab` whenever present, with no gate. It costs no more than the run-to-run spread. The SDK arm (T043) checks it at scale.
+
+**After T036:** the `off` arm's switch is removed from waybill, so `symtab_cost.py` reproduces only against a build of the commits that carried it (`86b5111dc` to `33d9253e7`).

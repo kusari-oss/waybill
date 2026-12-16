@@ -366,10 +366,10 @@ pub(super) fn scan_binary_with(path: &Path, bytes: &[u8], catalog: &super::ident
     // Spec 1965 (FR-007, research R5): the ELF `.symtab` global and weak
     // definitions, for the identity corpus's symbol sets. Local symbols
     // (every static function of an unstripped program) are never counted.
-    // WAYBILL_PROBE_1965_SYMTAB=off is a measurement switch (T013), removed
-    // before the PR.
+    // Read for every ELF, with no gate: T013 measured the cost
+    // (specs/1965-fingerprint-symbol-engine/measurements/symtab-cost.md).
     let symtab_defined: Vec<String> =
-        if class == BinaryClass::Elf && std::env::var("WAYBILL_PROBE_1965_SYMTAB").as_deref() != Ok("off") {
+        if class == BinaryClass::Elf {
             use object::Object;
             use object::ObjectSymbol;
             let mut v: Vec<String> = file

@@ -71,8 +71,11 @@ mod tests {
     use crate::scan_fs::binary::identity::{symbols, IdentityCatalog, Layer};
     use std::collections::BTreeMap;
 
-    /// A catalog from `(slug, [(defined, min_share)])`.
-    fn catalog(libs: &[(&str, &[(&[&str], f64)])]) -> IdentityCatalog {
+    /// A library's sets: `(defined, min_share)` each.
+    type Sets<'a> = &'a [(&'a [&'a str], f64)];
+
+    /// A catalog from `(slug, sets)`.
+    fn catalog(libs: &[(&str, Sets<'_>)]) -> IdentityCatalog {
         let mut files = BTreeMap::new();
         let entries: Vec<serde_json::Value> =
             libs.iter().map(|(slug, _)| serde_json::json!({"slug": slug, "path": format!("{slug}.json")})).collect();

@@ -115,7 +115,9 @@ fn s1965_us4_scan_flags_and_variables() {
     assert!(base.docs.as_ref().unwrap()[0].to_string().contains("pkg:generic/zlib"), "CONTROL: the scan identifies zlib");
     assert_eq!(warns(&base.stderr, "deprecated"), 0, "{}", base.stderr);
 
-    let no_ops: [(&[&str], &[(&str, &str)], &str); 6] = [
+    // (arguments, environment, the warning)
+    type NoOp<'a> = (&'a [&'a str], &'a [(&'a str, &'a str)], &'a str);
+    let no_ops: [NoOp<'_>; 6] = [
         (&["--fingerprints-corpus"], &[], "--fingerprints-corpus is deprecated"),
         (&[], &[("WAYBILL_FINGERPRINTS_CORPUS", "1")], "--fingerprints-corpus is deprecated"),
         (&["--fingerprints-source", "https://waybill-fixture.invalid/corpus.tar.gz"], &[], "--fingerprints-source is deprecated"),

@@ -200,19 +200,19 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 - [X] T031 Retire the old pin: remove `tests/fingerprints.rev`, its reading in `waybill-cli/build.rs`, and `waybill-cli/tests/hermetic_build_pin.rs`.
 - [X] T032 Retire the suites for removed code (research R9): `fingerprints_v1_regression.rs`, `fingerprints_v2_e2e.rs`, `fingerprints_env_flags.rs`, `fingerprints_fetch_cmd.rs`, `fingerprints_list_cmd.rs`, `fingerprints_cache_clear_cmd.rs`, `scan_fingerprint_corpus_external.rs`, `scan_fingerprint_corpus_annotation_provenance.rs`, `airgapped_fingerprint_roundtrip.rs`. Before deleting each, list the behaviour it checks that T028 or T023 does not, in `specs/1965-fingerprint-symbol-engine/measurements/retired-suites.md`, and add any still-current behaviour to those suites.
 - [X] T033 [P] `xtask/src/bench/`: remove the `fingerprints-corpus` mode (`schema.rs`, `matrix.rs`, `docs.rs`, `mod.rs`, `run.rs`), its rows in `docs/perf/baseline.json`, and its mention in `docs/perf/numbers.md`. Run `cargo nextest run -p xtask`.
-- [ ] T034 [P] Catalog and docs. In `docs/reference/sbom-format-mapping.md`:
+- [X] T034 [P] Catalog and docs. In `docs/reference/sbom-format-mapping.md`:
   - C58 and C59 gain "not written since spec 1965 (the external corpus is retired)";
   - C242 gains "not written since spec 1965: own sets are disjoint; slice 3's candidate row replaces it";
   - C333 mentions fingerprint identifications from a local source.
 
   Update `docs/reference/binary-identity.md`, `docs/reference/identifiers.md` and `docs/ecosystems.md` where they describe the old records, flags or commands. Run `cargo nextest run -p waybill --lib -E 'test(parity) | test(catalog) | test(s1955)'`.
-- [ ] T035 Walker and dead-code audits: `bash scripts/check-walker-audit.sh`, and `cargo clippy --workspace --all-targets`, zero warnings. Then grep the tree for leftovers:
+- [X] T035 Walker and dead-code audits: `bash scripts/check-walker-audit.sh`, and `cargo clippy --workspace --all-targets`, zero warnings. Then grep the tree for leftovers:
   - `fingerprints::`, `symbol_fingerprint::`, `bundled_fingerprints::`, `source_binding::`;
   - `WAYBILL_FINGERPRINTS_` outside the deprecation code and its tests;
   - `fingerprints.rev`.
 
   Read every hit; pipe to `wc -l`, never `head`.
-- [ ] T036 Remove T013's probe switch (`WAYBILL_PROBE_1965_SYMTAB`) and keep only the decided path. Confirm with `grep -rn WAYBILL_PROBE_1965 waybill-cli | wc -l` → 0.
+- [X] T036 Remove T013's probe switch (`WAYBILL_PROBE_1965_SYMTAB`) and keep only the decided path. Confirm with `grep -rn WAYBILL_PROBE_1965 waybill-cli | wc -l` → 0.
 - [ ] T037 Committed documents: run the full golden suites through the gate (T040). Then run `python3 -I -B specs/1965-fingerprint-symbol-engine/measurements/check_diff.py --self-test`, then without it.
   - **Predicted:** no committed document changes.
   - **Any change is a finding:** record it in `measurements/diff.md` with its cause before going on (a committed fixture binary reaching a set through `.symtab`, Mach-O or PE, research R12).
