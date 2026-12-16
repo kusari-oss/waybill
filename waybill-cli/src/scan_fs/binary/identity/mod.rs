@@ -17,6 +17,7 @@ pub(crate) mod cache;
 pub(crate) mod decode;
 pub(crate) mod fetch;
 pub(crate) mod record;
+pub(crate) mod symbols;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -205,6 +206,8 @@ pub struct Layer {
     pub shown: String,
     pub entries: Vec<LibraryEntry>,
     pub skipped: Vec<Skipped>,
+    /// The layer's symbol sets (spec 1965), one per library.
+    pub symbols: Vec<symbols::LibrarySymbols>,
 }
 
 /// What a local source contributed (C332's `sources`).
@@ -224,6 +227,20 @@ pub enum IdentityError {
     PrefixOverlap { from: String, slug: String, prefix: String, other: String, other_prefix: String },
     #[error("{from}: entry {slug:?}: sample {text:?} {problem}")]
     Sample { from: String, slug: String, text: String, problem: String },
+    /// Spec 1965 (FR-004): two libraries' symbol sets share a symbol, so a
+    /// file defining it could be either.
+    #[error("{from}: library {slug:?}'s symbol set shares {symbol:?} with library {other:?}'s")]
+    SymbolOverlap { from: String, slug: String, other: String, symbol: String },
+}
+
+/// One library's symbol sets in use (spec 1965), after layering.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SymbolLibrary {
+    pub slug: String,
+    pub sets: Vec<symbols::SymbolSet>,
+    /// The local source the sets came from (`local:<12-hex>`); `None` for
+    /// the corpus in use (C333).
+    pub origin: Option<String>,
 }
 
 /// The entries in use for one scan, after layering.
@@ -238,6 +255,10 @@ pub struct IdentityCatalog {
     anchor_symbols: Vec<String>,
     /// What `.strtab` must contain before `.symtab` is read for anchors.
     symbol_gates: Vec<String>,
+    /// Spec 1965: libraries with symbol sets, sorted by slug.
+    symbol_libraries: Vec<SymbolLibrary>,
+    /// Every name of each library: its entry's, then its symbol file's.
+    names: HashMap<String, Vec<String>>,
     /// The corpus in use (C332).
     corpus: record::CorpusInfo,
     /// How a refusal names each entry's source, by entry index.
@@ -254,6 +275,8 @@ impl IdentityCatalog {
     pub fn build(layers: Vec<Layer>) -> Result<IdentityCatalog, IdentityError> {
         // slug -> (entry, source, how a refusal names it, layer position)
         let mut by_slug: BTreeMap<String, (LibraryEntry, String, String, usize)> = BTreeMap::new();
+        // Spec 1965: slug -> (sets, source, how a refusal names it, layer position)
+        let mut symbols_by_slug: BTreeMap<String, (symbols::LibrarySymbols, String, String, usize)> = BTreeMap::new();
         let mut sources = Vec::new();
         let mut skipped = Vec::new();
         for (position, layer) in layers.into_iter().enumerate() {
@@ -263,15 +286,32 @@ impl IdentityCatalog {
                     return Err(IdentityError::DuplicateSlug { from: layer.shown.clone(), slug: e.slug.clone() });
                 }
             }
+            let mut seen_symbols: BTreeSet<&str> = BTreeSet::new();
+            for l in &layer.symbols {
+                if !seen_symbols.insert(l.slug.as_str()) {
+                    return Err(IdentityError::DuplicateSlug { from: layer.shown.clone(), slug: l.slug.clone() });
+                }
+            }
             let mut report = SourceReport { source: layer.source.clone(), added: Vec::new(), overrides: Vec::new() };
-            for e in layer.entries {
-                let slug = e.slug.clone();
-                let was = by_slug.insert(slug.clone(), (e, layer.source.clone(), layer.shown.clone(), position));
-                if was.is_some() {
+            // A slug the layer brings as an entry, symbol sets or both is
+            // added when no earlier layer had it, else an override.
+            let known = |slug: &str| by_slug.contains_key(slug) || symbols_by_slug.contains_key(slug);
+            let brought: BTreeSet<String> =
+                layer.entries.iter().map(|e| e.slug.clone()).chain(layer.symbols.iter().map(|l| l.slug.clone())).collect();
+            for slug in brought {
+                if known(&slug) {
                     report.overrides.push(slug);
                 } else {
                     report.added.push(slug);
                 }
+            }
+            for e in layer.entries {
+                let slug = e.slug.clone();
+                by_slug.insert(slug, (e, layer.source.clone(), layer.shown.clone(), position));
+            }
+            for l in layer.symbols {
+                let slug = l.slug.clone();
+                symbols_by_slug.insert(slug, (l, layer.source.clone(), layer.shown.clone(), position));
             }
             skipped.extend(layer.skipped);
             if layer.source != "corpus" {
@@ -303,7 +343,54 @@ impl IdentityCatalog {
                 }
             }
         }
+        // Spec 1965 (FR-004): no symbol in two libraries' sets, across
+        // everything layered. The refusal names the library from the later
+        // source, as the prefix check does.
+        let mut owner: BTreeMap<&str, (&str, &str, usize)> = BTreeMap::new();
+        for (slug, (l, _, shown, position)) in &symbols_by_slug {
+            for set in &l.sets {
+                for symbol in &set.defined {
+                    match owner.get(symbol.as_str()) {
+                        Some((other, other_shown, other_position)) if *other != slug.as_str() => {
+                            let (blamed, blamed_shown, other) = if *position >= *other_position {
+                                (slug.as_str(), shown.as_str(), *other)
+                            } else {
+                                (*other, *other_shown, slug.as_str())
+                            };
+                            return Err(IdentityError::SymbolOverlap {
+                                from: blamed_shown.to_string(),
+                                slug: blamed.to_string(),
+                                other: other.to_string(),
+                                symbol: symbol.clone(),
+                            });
+                        }
+                        _ => {
+                            owner.insert(symbol, (slug, shown, *position));
+                        }
+                    }
+                }
+            }
+        }
         let mut catalog = IdentityCatalog { by_first_byte: vec![Vec::new(); 256], sources, ..IdentityCatalog::default() };
+        for (slug, (entry, ..)) in &by_slug {
+            catalog.names.insert(slug.clone(), entry.names.clone());
+        }
+        for (slug, (l, source, _, _)) in symbols_by_slug {
+            let names = catalog.names.entry(slug.clone()).or_default();
+            for n in &l.names {
+                if !names.contains(n) {
+                    names.push(n.clone());
+                }
+            }
+            if names.is_empty() {
+                names.push(slug.clone());
+            }
+            catalog.symbol_libraries.push(SymbolLibrary {
+                slug,
+                sets: l.sets,
+                origin: (source != "corpus").then_some(source),
+            });
+        }
         skipped.sort();
         catalog.skipped = skipped;
         let mut symbols: BTreeSet<String> = BTreeSet::new();
@@ -412,6 +499,17 @@ impl IdentityCatalog {
         self.get(slug)?.origin.as_deref()
     }
 
+    /// Spec 1965: every library with symbol sets, in slug order.
+    pub fn symbol_libraries(&self) -> &[SymbolLibrary] {
+        &self.symbol_libraries
+    }
+
+    /// Spec 1965: every name of library `slug`, its entry's and then its
+    /// symbol file's (spec 1685's record names); empty for an unknown slug.
+    pub fn names(&self, slug: &str) -> &[String] {
+        self.names.get(slug).map(Vec::as_slice).unwrap_or(&[])
+    }
+
     /// The corpus in use: commit, date and origin (C332).
     pub fn corpus(&self) -> &record::CorpusInfo {
         &self.corpus
@@ -435,7 +533,8 @@ pub fn short(commit: &str) -> &str {
 fn cached_layer(root: &std::path::Path, commit: &str) -> Result<(Layer, Option<String>), String> {
     let cached = cache::read(root, commit)?;
     let shown = format!("the identity corpus at {}", short(commit));
-    let layer = decode::layer_from_files(&cached.files, "corpus", &shown).map_err(|e| format!("{shown}: {e}"))?;
+    let layer = decode::layer_from_files(&cached.files.libraries, cached.files.symbols.as_ref(), "corpus", &shown)
+        .map_err(|e| format!("{shown}: {e}"))?;
     Ok((layer, cached.date))
 }
 
@@ -451,12 +550,13 @@ pub fn fetch_into_cache(root: &std::path::Path, rev: Option<&str>) -> Result<fet
 }
 
 fn store_commit(root: &std::path::Path, endpoints: &fetch::Endpoints, commit: &fetch::Commit) -> Result<(), String> {
-    if cache::find(root, &commit.sha).is_some() {
+    if cache::is_complete(root, &commit.sha) {
         return Ok(());
     }
-    let files = fetch::libraries(endpoints, &commit.sha).map_err(|e| e.to_string())?;
+    let files = fetch::corpus_files(endpoints, &commit.sha).map_err(|e| e.to_string())?;
     let shown = format!("the identity corpus at {}", short(&commit.sha));
-    let layer = decode::layer_from_files(&files, "corpus", &shown).map_err(|e| format!("{shown}: {e}"))?;
+    let layer = decode::layer_from_files(&files.libraries, files.symbols.as_ref(), "corpus", &shown)
+        .map_err(|e| format!("{shown}: {e}"))?;
     let info = record::CorpusInfo { commit: commit.sha.clone(), date: commit.date.clone(), origin: record::Origin::Cache };
     IdentityCatalog::load_with(info, vec![layer]).map_err(|e| e.to_string())?;
     cache::store(root, &commit.sha, commit.date.as_deref(), &files)
@@ -473,7 +573,17 @@ fn corpus_in_use(rev: Option<&str>, offline: bool) -> Result<Option<(Layer, reco
             return Err(format!("--corpus-rev {rev:?}: not a commit (4 to 40 lowercase hex digits)"));
         }
         let commit = match cache::find(&root, rev) {
-            Some(c) => c,
+            Some(c) if cache::is_complete(&root, &c) => c,
+            // Spec 1965: an older waybill's entry is fetched again, as an
+            // uncached commit is, or refused offline.
+            Some(c) if offline => {
+                return Err(format!(
+                    "--corpus-rev {rev}: {} in the identity cache at {}, and --offline forbids fetching it again; run `waybill corpus update --rev {rev}` first",
+                    cache::OLDER_ENTRY.split(';').next().unwrap_or("cached by an older waybill"),
+                    root.join(c).display()
+                ))
+            }
+            Some(c) => fetch_into_cache(&root, Some(&c)).map_err(|e| format!("--corpus-rev {rev}: {e}"))?.sha,
             None if offline => {
                 return Err(format!(
                     "--corpus-rev {rev}: not in the identity cache at {}, and --offline forbids fetching it; run `waybill corpus update --rev {rev}` first",
@@ -667,7 +777,7 @@ mod tests {
     }
 
     fn layer(source: &str, entries: Vec<LibraryEntry>) -> Layer {
-        Layer { source: source.into(), shown: source.into(), entries, skipped: Vec::new() }
+        Layer { source: source.into(), shown: source.into(), entries, symbols: Vec::new(), skipped: Vec::new() }
     }
 
     #[test]
@@ -798,5 +908,74 @@ mod tests {
         });
         let c = IdentityCatalog::build(vec![layer("corpus", vec![e])]).unwrap();
         assert_eq!(c.anchor_symbols(), ["lzma_version_number", "lzma_version_string"]);
+    }
+
+    /// A symbol-set layer for slug `slug`, from JSON through the decoder.
+    fn symbols_layer(source: &str, libs: &[(&str, &[&str], &[&str])]) -> Layer {
+        let mut files = BTreeMap::new();
+        let entries: Vec<serde_json::Value> =
+            libs.iter().map(|(slug, ..)| serde_json::json!({"slug": slug, "path": format!("{slug}.json")})).collect();
+        files.insert("index.json".to_string(), serde_json::to_vec(&serde_json::json!({"version": 1, "entries": entries})).unwrap());
+        for (slug, names, defined) in libs {
+            let doc = serde_json::json!({"slug": slug, "names": names, "symbols": [{
+                "file": "libwaybill-fixture", "defined": defined, "min_share": 0.5, "builds": [],
+                "curated": {"record": "r", "waybill_file": "f.rs", "waybill_file_sha256": "0".repeat(64), "required": 1}}]});
+            files.insert(format!("{slug}.json"), serde_json::to_vec(&doc).unwrap());
+        }
+        let mut l = layer(source, Vec::new());
+        l.symbols = symbols::decode_symbols(&files).unwrap();
+        l
+    }
+
+    /// Spec 1965 (T012, FR-004): sets of two libraries may not share a
+    /// symbol; one library's own sets may.
+    #[test]
+    fn s1965_overlapping_sets_are_refused_naming_both() {
+        let ok = symbols_layer("corpus", &[("waybill-fixture-a", &[], &["a1", "a2"]), ("waybill-fixture-b", &[], &["b1"])]);
+        assert!(IdentityCatalog::build(vec![ok.clone()]).is_ok());
+        let local = symbols_layer("local:0123456789ab", &[("waybill-fixture-c", &[], &["a2", "c1"])]);
+        let e = IdentityCatalog::build(vec![ok, local]).unwrap_err();
+        assert_eq!(
+            e,
+            IdentityError::SymbolOverlap {
+                from: "local:0123456789ab".into(),
+                slug: "waybill-fixture-c".into(),
+                other: "waybill-fixture-a".into(),
+                symbol: "a2".into()
+            }
+        );
+    }
+
+    /// Spec 1965 (T012): a local source's sets for a slug replace the
+    /// corpus's and are recorded; names are the entry's then the sets'.
+    #[test]
+    fn s1965_layering_names_and_origin() {
+        let mut entry = banner_entry("waybill-fixture-a", "WaybillFixtureA ");
+        entry.names = vec!["waybill-fixture-a".into(), "wfa".into()];
+        let mut corpus = symbols_layer("corpus", &[("waybill-fixture-a", &["wfa", "libwfa"], &["a1", "a2"])]);
+        corpus.entries.push(entry);
+        let local = symbols_layer("local:0123456789ab", &[("waybill-fixture-a", &[], &["a9"]), ("waybill-fixture-new", &[], &["n1"])]);
+        let c = IdentityCatalog::build(vec![corpus, local]).unwrap();
+        let libs = c.symbol_libraries();
+        assert_eq!(libs.iter().map(|l| l.slug.as_str()).collect::<Vec<_>>(), ["waybill-fixture-a", "waybill-fixture-new"]);
+        assert_eq!(libs[0].sets[0].defined, ["a9"], "the local set replaces the corpus's");
+        assert_eq!(libs[0].origin.as_deref(), Some("local:0123456789ab"));
+        assert_eq!(c.names("waybill-fixture-a"), ["waybill-fixture-a", "wfa"], "the local file brings no names");
+        assert_eq!(c.names("waybill-fixture-new"), ["waybill-fixture-new"], "a library with no names is named by its slug");
+        assert_eq!(c.sources()[0].added, ["waybill-fixture-new"]);
+        assert_eq!(c.sources()[0].overrides, ["waybill-fixture-a"]);
+    }
+
+    /// Spec 1965 (T012): the embedded snapshot carries the pinned commit's
+    /// 24 libraries and 31 sets, with the 11 symbols-only libraries' names.
+    #[test]
+    fn s1965_the_embedded_catalog_has_the_symbol_sets() {
+        let c = embedded();
+        assert_eq!(c.symbol_libraries().len(), 24);
+        assert_eq!(c.symbol_libraries().iter().map(|l| l.sets.len()).sum::<usize>(), 31);
+        assert_eq!(c.names("libblkid"), ["blkid"]);
+        assert_eq!(c.names("numactl"), ["numa"]);
+        assert_eq!(c.names("curl"), ["curl", "libcurl"]);
+        assert!(c.symbol_libraries().iter().all(|l| l.origin.is_none()));
     }
 }

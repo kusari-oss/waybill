@@ -386,6 +386,25 @@ failed to read the identity snapshot at {}: {e}
         out.push_str(&format!("    ({name:?}, include_bytes!({to:?})),\n"));
     }
     out.push_str("];\n");
+    // Spec 1965: `symbols/`, under names of their own (both directories
+    // hold an `index.json`). Absent at commits before the symbol sets.
+    let symbols = snapshot.join("symbols");
+    let mut symbol_names: Vec<String> = match std::fs::read_dir(&symbols) {
+        Ok(entries) => entries
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".json"))
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    symbol_names.sort();
+    out.push_str(&format!("pub(crate) static SNAPSHOT_HAS_SYMBOLS: bool = {};\n", symbols.is_dir()));
+    out.push_str("pub(crate) static SNAPSHOT_SYMBOL_FILES: &[(&str, &[u8])] = &[\n");
+    for name in &symbol_names {
+        let to = invert(&symbols.join(name), &format!("symbols-{name}"));
+        out.push_str(&format!("    ({name:?}, include_bytes!({to:?})),\n"));
+    }
+    out.push_str("];\n");
     let meta = invert(&snapshot.join("snapshot.json"), "snapshot.json.meta");
     out.push_str(&format!("pub(crate) static SNAPSHOT_META: &[u8] = include_bytes!({meta:?});\n"));
     std::fs::write(out_dir.join("identity_snapshot.rs"), out).expect("write identity_snapshot.rs");
