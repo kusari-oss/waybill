@@ -425,6 +425,34 @@ pub fn deduplicate(components: Vec<ResolvedComponent>) -> Vec<ResolvedComponent>
                     best.extra_annotations.insert(key, merged);
                     continue;
                 }
+                // Spec 1966 (C335): a component several files make up
+                // carries the span of their ranges, never one file's (which
+                // could exclude another's version). A span that states
+                // nothing is dropped.
+                if key == crate::scan_fs::binary::symbol_match::VERSION_RANGE_KEY {
+                    use crate::scan_fs::binary::identity::symbols::VersionRange;
+                    let parse = |v: &serde_json::Value| serde_json::from_value::<VersionRange>(v.clone()).ok();
+                    match best.extra_annotations.get(&key) {
+                        None => {
+                            best.extra_annotations.insert(key, value);
+                        }
+                        Some(existing) => match (parse(existing), parse(&value)) {
+                            (Some(a), Some(b)) => match a.span(&b).and_then(|s| serde_json::to_value(s).ok()) {
+                                Some(v) => {
+                                    best.extra_annotations.insert(key, v);
+                                }
+                                None => {
+                                    best.extra_annotations.remove(&key);
+                                }
+                            },
+                            // Not a range this build wrote: keep neither.
+                            _ => {
+                                best.extra_annotations.remove(&key);
+                            }
+                        },
+                    }
+                    continue;
+                }
                 if key == crate::scan_fs::package_db::pants_resolve::ANNOTATION_KEY {
                     let merged = match best.extra_annotations.get(&key) {
                         Some(existing) => {
@@ -839,6 +867,32 @@ mod tests {
     use waybill_common::resolution::{ResolutionEvidence, ResolutionTechnique};
     use waybill_common::types::hash::ContentHash;
     use waybill_common::types::purl::Purl;
+
+    /// Spec 1966 (C335): two files of one purl merge into the span of
+    /// their ranges, never one file's; a span that states nothing is dropped.
+    #[test]
+    fn s1966_version_ranges_merge_as_a_span() {
+        use crate::scan_fs::binary::symbol_match::VERSION_RANGE_KEY;
+        let mk = |range: &str, ev: &str, path: &str| {
+            let mut c = make_component("pkg:generic/openssl", ResolutionTechnique::BinaryAnalysis, 0.8, vec![], vec![path]);
+            c.extra_annotations.insert(VERSION_RANGE_KEY.to_string(), serde_json::json!({"evidence": ev, "range": range}));
+            c
+        };
+        let merged = deduplicate(vec![
+            mk("vers:generic/>=3.5.0|<3.6.0", "series 3.5: x", "/a/lib.so"),
+            mk("vers:generic/>=3.6.0|<4.0.0", "series 3.6: y", "/b/lib.so"),
+        ]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(
+            merged[0].extra_annotations[VERSION_RANGE_KEY],
+            serde_json::json!({"evidence": "series 3.5: x; series 3.6: y", "range": "vers:generic/>=3.5.0|<4.0.0"})
+        );
+        let open = deduplicate(vec![
+            mk("vers:generic/<3.0.0", "series 1.1: x", "/a/lib.so"),
+            mk("vers:generic/>=4.1.0", "series 4.1: y", "/b/lib.so"),
+        ]);
+        assert!(!open[0].extra_annotations.contains_key(VERSION_RANGE_KEY), "a span that states nothing is dropped");
+    }
 
     fn make_component(
         purl_str: &str,

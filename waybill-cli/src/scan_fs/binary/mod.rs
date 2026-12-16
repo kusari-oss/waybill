@@ -1181,6 +1181,11 @@ pub fn read(
                     continue;
                 }
                 let library_key = m.library.clone();
+                if m.version_range.is_some() {
+                    timing.ranges += 1;
+                } else if m.range_declined {
+                    timing.ranges_declined += 1;
+                }
                 if let Some(entry) = symbol_match_to_entry(&m, &path) {
                     by_library.insert(library_key, entry);
                 }
@@ -1702,6 +1707,12 @@ struct TierTiming {
     bundled_matched: usize,
     bundled_corroborated: usize,
     bundled_per_library: std::collections::BTreeMap<String, usize>,
+    /// Spec 1966 (FR-012): versionless symbol entries given a version range,
+    /// and those whose library's series placed them nowhere a range states.
+    /// Counted where the entry is made; a record's version may later replace
+    /// a range (`reconcile_fingerprints`).
+    ranges: usize,
+    ranges_declined: usize,
     bytes: u64,
     /// Spec 1965: files whose `.symtab` held global or weak definitions.
     symtab_files: usize,
@@ -1773,6 +1784,8 @@ impl TierTiming {
         tracing::info!(
             matched = self.bundled_matched,
             corroborated = self.bundled_corroborated,
+            ranges = self.ranges,
+            ranges_declined = self.ranges_declined,
             per_library = %per_library,
             "binary tier symbol sets (spec 1965)"
         );

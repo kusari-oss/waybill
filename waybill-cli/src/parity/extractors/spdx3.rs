@@ -947,6 +947,7 @@ spdx3_anno!(c328_spdx3, "waybill:imported-relationships-dropped", document);
 spdx3_anno!(c331_spdx3, "waybill:crypto-coverage", document);
 spdx3_anno!(c332_spdx3, "waybill:identity-corpus", document);
 spdx3_anno!(c333_spdx3, "waybill:identity-source", component);
+spdx3_anno!(c335_spdx3, "waybill:version-range", component);
 spdx3_anno!(c42_spdx3, "waybill:lifecycle-scope", component);
 spdx3_anno!(c194_spdx3_raw, "waybill:derivation", document);
 spdx3_anno!(c195_spdx3, "waybill:go-mod-why", document);

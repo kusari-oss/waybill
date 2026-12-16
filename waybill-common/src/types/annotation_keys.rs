@@ -267,6 +267,7 @@ pub const COMPONENT_KEYS: &[(&str, KeyKind)] = &[
     ("waybill:vendoring-project", Internal),
     ("waybill:version-absence", Component),
     ("waybill:version-constraint", Component),
+    ("waybill:version-range", Component),
     ("waybill:version-status", Component),
     ("waybill:workspace-member", Component),
     ("waybill:yarn-alias", Component),

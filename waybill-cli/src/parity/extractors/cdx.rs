@@ -1229,6 +1229,9 @@ cdx_anno!(c331_cdx, "waybill:crypto-coverage", document);
 // Spec 1962: C332, the identity data the scan used.
 cdx_anno!(c332_cdx, "waybill:identity-corpus", document);
 
+// Spec 1966: C335, a versionless symbol identification's version range.
+cdx_anno!(c335_cdx, "waybill:version-range", component);
+
 /// Spec 1962: C333's sources. CycloneDX carries them natively: each
 /// component's `evidence.identity[].tools` refers to a `data` component in
 /// `metadata.tools.components`, whose version is the source

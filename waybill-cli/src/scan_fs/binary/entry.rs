@@ -97,6 +97,12 @@ pub(super) fn symbol_match_to_entry(m: &super::symbol_match::SymbolMatch, path: 
     }
     // Spec 1966: what the symbols concluded, for CycloneDX's identity method.
     extra.insert(super::symbol_match::SYMBOL_EVIDENCE_KEY.to_string(), m.evidence());
+    // Spec 1966 (C335): the series the file's symbols place it in.
+    if let Some(r) = &m.version_range {
+        if let Ok(v) = serde_json::to_value(r) {
+            extra.insert(super::symbol_match::VERSION_RANGE_KEY.to_string(), v);
+        }
+    }
     Some(PackageDbEntry {
         extra_source_paths: Vec::new(),
         depends_ecosystem: None,
@@ -2040,6 +2046,8 @@ mod tests {
             file: "libwaybill-fixture-ssl".to_string(),
             target_purl: "pkg:generic/waybill-fixture-ssl".to_string(),
             origin: None,
+            version_range: None,
+            range_declined: false,
         };
         let e = super::symbol_match_to_entry(&m, std::path::Path::new("/usr/lib/libwaybill-fixture.so")).unwrap();
         assert_eq!(e.purl.as_str(), "pkg:generic/waybill-fixture-ssl");

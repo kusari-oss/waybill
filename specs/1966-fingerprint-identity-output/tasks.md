@@ -88,7 +88,7 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
 
 **Independent test**: the US2 cases in `fingerprint_identity_output.rs` and the per-series known answer.
 
-- [ ] T013 [P] [US2] Tests first, in the same suite. Binaries are built from the snapshot's `versions`: a series' build defines its cumulative exported set, which reaches the `libcrypto` set. Cases:
+- [X] T013 [P] [US2] Tests first, in the same suite. Binaries are built from the snapshot's `versions`: a series' build defines its cumulative exported set, which reaches the `libcrypto` set. Cases:
   - **Each series without a banner:** the range per research R4: `1.1` → `vers:generic/<3.0.0`; `3.5` → `>=3.5.0|<3.6.0`; `3.6` → `>=3.6.0|<4.0.0`; `4.1` → `>=4.1.0`. Same value in all three formats, through C335's extractors.
   - **With a banner:** the banner's version, no C335.
   - **Partial static program:** a subset reaching the set with one series' added symbols gets that series' range.
@@ -102,25 +102,25 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
     - **negative controls (SC-005):** one deliberately broken document per validator is rejected, so a validator that accepts anything fails the test.
 
   They fail before T014–T017.
-- [ ] T014 [US2] `waybill-cli/src/scan_fs/binary/symbol_match.rs`: when the reached library's `SeriesTable.file` is a reached set's file, compute the consistent series and the range (data-model.md, research R4). `SymbolMatch` gains `Option<VersionRange>`. Unit tests:
+- [X] T014 [US2] `waybill-cli/src/scan_fs/binary/symbol_match.rs`: when the reached library's `SeriesTable.file` is a reached set's file, compute the consistent series and the range (data-model.md, research R4). `SymbolMatch` gains `Option<VersionRange>`. Unit tests:
   - each series of a three-series fixture is placed alone;
   - the lacks half (a symbol a series lacks excludes it);
   - the added half (no added symbol excludes it);
   - first open below, last open above;
   - both open → none; none consistent → none;
   - the evidence text for a placed file: the series, how many of its added symbols the file defines, and none of the known symbols it lacks (FR-008).
-- [ ] T015 [US2] C335:
+- [X] T015 [US2] C335:
   - `entry.rs`: `symbol_match_to_entry` writes `waybill:version-range` `{range, evidence}` when ranged; banner corroboration (`binary/mod.rs`) does not copy it.
   - `annotation_keys.rs`: the key, component scope.
   - Catalog row C335 in `docs/reference/sbom-format-mapping.md` (Principle V clause per `contracts/output.md`).
   - Extractors via `cdx_anno!`/`spdx23_anno!`/`spdx3_anno!` in `parity/extractors/{cdx,spdx2,spdx3}.rs`, registered in `mod.rs`, `SymmetricEqual`, component scope.
   - Run the T011 test filter.
-- [ ] T016 [US2] Merges:
+- [X] T016 [US2] Merges:
   - `waybill-cli/src/scan_fs/library_identity.rs`: `reconcile_fingerprints` removes C335 when the target record has a version.
   - `waybill-cli/src/resolve/deduplicator.rs`: C335 merges as the span of both ranges, open where either is open, removed if fully open; a per-key rule beside the existing ones. The merged `evidence` is both evidences, sorted, de-duplicated, joined with `; `.
   - Unit tests for both.
-- [ ] T017 [US2] `waybill-cli/src/scan_fs/binary/mod.rs`: the `binary tier symbol sets (spec 1965)` line gains `ranges` and `ranges_declined`. A unit or integration check reads them.
-- [ ] T018 [US2] Known answer: a test reads the embedded snapshot's `versions` and, for each series, builds its exported set. It checks that only that series is consistent and that the range has R4's bounds. This is research R3's result in-tree; `version_rule.py` keeps the observed builds.
+- [X] T017 [US2] `waybill-cli/src/scan_fs/binary/mod.rs`: the `binary tier symbol sets (spec 1965)` line gains `ranges` and `ranges_declined`. A unit or integration check reads them.
+- [X] T018 [US2] Known answer: a test reads the embedded snapshot's `versions` and, for each series, builds its exported set. It checks that only that series is consistent and that the range has R4's bounds. This is research R3's result in-tree; `version_rule.py` keeps the observed builds.
 
 **Checkpoint**: US1 and US2 complete; subset as in T012 plus the new suite.
 

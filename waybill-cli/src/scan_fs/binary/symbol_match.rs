@@ -21,6 +21,10 @@ use super::identity::IdentityCatalog;
 /// method's value (contract `output.md`).
 pub(crate) const SYMBOL_EVIDENCE_KEY: &str = "waybill:symbol-evidence";
 
+/// Spec 1966 (C335): a versionless symbol identification's version range,
+/// from the identity corpus's `versions` (`identity::symbols::VersionRange`).
+pub(crate) const VERSION_RANGE_KEY: &str = "waybill:version-range";
+
 /// The value of [`SYMBOL_EVIDENCE_KEY`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -62,6 +66,12 @@ pub(crate) struct SymbolMatch {
     pub(crate) target_purl: String,
     /// The local source the set came from (C333); `None` for the corpus.
     pub(crate) origin: Option<String>,
+    /// Spec 1966: the range the library's series place the file in, when it
+    /// has series for a set the file reached.
+    pub(crate) version_range: Option<super::identity::symbols::VersionRange>,
+    /// The library has series for a reached set, and they placed the file
+    /// nowhere a range could state (counted `ranges_declined`).
+    pub(crate) range_declined: bool,
 }
 
 impl SymbolMatch {
@@ -88,11 +98,13 @@ pub(crate) fn match_symbols(names: &[String], symtab: &[String], catalog: &Ident
     for lib in catalog.symbol_libraries() {
         // The reached set with the highest share; a tie keeps the first.
         let mut best: Option<(usize, usize, &str)> = None;
+        let mut reached: Vec<&str> = Vec::new();
         for set in &lib.sets {
             let count = set.defined.iter().filter(|s| defined.contains(s.as_str())).count();
             if !set.reaches(count) {
                 continue;
             }
+            reached.push(set.file.as_str());
             let total = set.defined.len();
             let better = best.is_none_or(|(m, t, _)| count * t > m * total);
             if better {
@@ -100,6 +112,16 @@ pub(crate) fn match_symbols(names: &[String], symtab: &[String], catalog: &Ident
             }
         }
         if let Some((matched_count, total_count, file)) = best {
+            // Spec 1966: series for a set the file reached place it.
+            let (version_range, range_declined) =
+                match lib.versions.as_ref().filter(|v| reached.contains(&v.file.as_str())) {
+                    Some(t) => {
+                        let r = t.range(&defined);
+                        let declined = r.is_none();
+                        (r, declined)
+                    }
+                    None => (None, false),
+                };
             out.push(SymbolMatch {
                 library: lib.slug.clone(),
                 matched_count,
@@ -107,6 +129,8 @@ pub(crate) fn match_symbols(names: &[String], symtab: &[String], catalog: &Ident
                 file: file.to_string(),
                 target_purl: format!("pkg:generic/{}", encode_purl_segment(&lib.slug)),
                 origin: lib.origin.clone(),
+                version_range,
+                range_declined,
             });
         }
     }
