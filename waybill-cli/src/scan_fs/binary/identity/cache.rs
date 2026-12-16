@@ -74,12 +74,12 @@ fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), String> {
 /// its `symbols/` directory are both there.
 pub fn is_complete(root: &Path, commit: &str) -> bool {
     let dest = root.join(commit);
-    dest.join("meta.json").is_file() && dest.join("symbols").is_dir()
+    dest.join("meta.json").is_file() && dest.join("symbols").is_dir() && dest.join("cpe").is_dir()
 }
 
 /// Stores commit `commit`'s files. A commit already cached is left as it
 /// is: a commit's contents never change. An entry an older waybill wrote
-/// (no `symbols/`) is replaced.
+/// (no `symbols/`, or since spec 1967 no `cpe/`) is replaced.
 pub fn store(root: &Path, commit: &str, date: Option<&str>, files: &super::fetch::CorpusFiles) -> Result<(), String> {
     let dest = root.join(commit);
     if is_complete(root, commit) {
@@ -89,7 +89,11 @@ pub fn store(root: &Path, commit: &str, date: Option<&str>, files: &super::fetch
     let staging = root.join(format!(".tmp-{}", uuid::Uuid::new_v4()));
     let write = || -> Result<(), String> {
         let empty = BTreeMap::new();
-        for (dir, dir_files) in [("libraries", &files.libraries), ("symbols", files.symbols.as_ref().unwrap_or(&empty))] {
+        for (dir, dir_files) in [
+            ("libraries", &files.libraries),
+            ("symbols", files.symbols.as_ref().unwrap_or(&empty)),
+            ("cpe", files.cpe.as_ref().unwrap_or(&empty)),
+        ] {
             let into = staging.join(dir);
             std::fs::create_dir_all(&into).map_err(|e| io(&into, e))?;
             for (name, bytes) in dir_files {
@@ -147,10 +151,11 @@ pub struct Cached {
 
 /// Why a cached commit cannot be read, when an older waybill wrote it.
 pub const OLDER_ENTRY: &str =
-    "cached by a waybill from before symbol sets (no symbols/); `waybill corpus update` fetches it again";
+    "cached by a waybill from before the CPE data (no cpe/); `waybill corpus update` fetches it again";
 
 /// A cached commit's files and date. An entry an older waybill wrote is
-/// refused ([`OLDER_ENTRY`]), never read as a commit with no symbol sets.
+/// refused ([`OLDER_ENTRY`]), never read as a commit with no symbol sets or
+/// no CPE data (spec 1967: such a commit is refused before it is stored).
 pub fn read(root: &Path, commit: &str) -> Result<Cached, String> {
     let dir = root.join(commit);
     let meta_path = dir.join("meta.json");
@@ -159,13 +164,15 @@ pub fn read(root: &Path, commit: &str) -> Result<Cached, String> {
     if meta.commit != commit {
         return Err(io(&meta_path, format!("names commit {}", meta.commit)));
     }
-    if !dir.join("symbols").is_dir() {
+    if !dir.join("symbols").is_dir() || !dir.join("cpe").is_dir() {
         return Err(io(&dir, OLDER_ENTRY));
     }
     let libraries = super::decode::json_files(&dir.join("libraries")).map_err(|e| e.to_string())?;
     let symbols = super::decode::json_files(&dir.join("symbols")).map_err(|e| e.to_string())?;
     let symbols = (!symbols.is_empty()).then_some(symbols);
-    Ok(Cached { files: super::fetch::CorpusFiles { libraries, symbols }, date: meta.date })
+    let cpe = super::decode::json_files(&dir.join("cpe")).map_err(|e| e.to_string())?;
+    let cpe = (!cpe.is_empty()).then_some(cpe);
+    Ok(Cached { files: super::fetch::CorpusFiles { libraries, symbols, cpe }, date: meta.date })
 }
 
 /// `current.json`, if `waybill corpus update` has written one.
@@ -194,7 +201,7 @@ mod tests {
         let root = tmp.path();
         let sha = format!("ab{}", "0".repeat(38));
         let libraries: BTreeMap<String, Vec<u8>> = [("index.json".to_string(), b"{}".to_vec())].into_iter().collect();
-        let files = super::super::fetch::CorpusFiles { libraries, symbols: None };
+        let files = super::super::fetch::CorpusFiles { libraries, symbols: None, cpe: None };
         store(root, &sha, Some("2026-12-01T00:00:00Z"), &files).unwrap();
         store(root, &sha, None, &Default::default()).unwrap();
         assert_eq!(read(root, &sha).unwrap(), Cached { files, date: Some("2026-12-01T00:00:00Z".into()) }, "a stored commit is not rewritten");
@@ -212,7 +219,11 @@ mod tests {
         std::fs::write(root.join("current.json"), b"{").unwrap();
         assert!(current(root).is_err());
         assert!(!std::fs::read_dir(root).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with(".tmp-")));
-        let bad = super::super::fetch::CorpusFiles { libraries: [("../x.json".to_string(), Vec::new())].into_iter().collect(), symbols: None };
+        let bad = super::super::fetch::CorpusFiles {
+            libraries: [("../x.json".to_string(), Vec::new())].into_iter().collect(),
+            symbols: None,
+            cpe: None,
+        };
         assert!(store(root, &"c".repeat(40), None, &bad).is_err());
     }
 
@@ -230,16 +241,44 @@ mod tests {
         std::fs::write(dir.join("libraries/index.json"), b"{}").unwrap();
         std::fs::write(dir.join("meta.json"), format!("{{\"commit\": \"{sha}\", \"date\": null}}")).unwrap();
         assert!(!is_complete(root, &sha));
-        assert!(read(root, &sha).unwrap_err().contains("before symbol sets"));
+        assert!(read(root, &sha).unwrap_err().contains("before the CPE data"));
         let symbols: BTreeMap<String, Vec<u8>> = [("index.json".to_string(), b"{}".to_vec())].into_iter().collect();
         let libraries: BTreeMap<String, Vec<u8>> = [("index.json".to_string(), b"{}".to_vec())].into_iter().collect();
-        let files = super::super::fetch::CorpusFiles { libraries: libraries.clone(), symbols: Some(symbols) };
+        let files = super::super::fetch::CorpusFiles { libraries: libraries.clone(), symbols: Some(symbols), cpe: None };
         store(root, &sha, None, &files).unwrap();
         assert!(is_complete(root, &sha));
         assert_eq!(read(root, &sha).unwrap().files, files);
         let none = "f".repeat(40);
-        store(root, &none, None, &super::super::fetch::CorpusFiles { libraries, symbols: None }).unwrap();
+        store(root, &none, None, &super::super::fetch::CorpusFiles { libraries, symbols: None, cpe: None }).unwrap();
         assert!(is_complete(root, &none));
         assert_eq!(read(root, &none).unwrap().files.symbols, None);
+    }
+
+    /// Spec 1967 (T017): an entry a spec 1965 or 1966 waybill wrote has
+    /// `symbols/` and no `cpe/`. Reading it is refused, never read as a
+    /// commit with no CPE data; storing the commit again replaces it, and
+    /// a full entry reads back equal.
+    #[test]
+    fn s1967_an_entry_without_cpe_is_older() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let sha = "d".repeat(40);
+        let dir = root.join(&sha);
+        for d in ["libraries", "symbols"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+            std::fs::write(dir.join(d).join("index.json"), b"{}").unwrap();
+        }
+        std::fs::write(dir.join("meta.json"), format!("{{\"commit\": \"{sha}\", \"date\": null}}")).unwrap();
+        assert!(!is_complete(root, &sha));
+        assert_eq!(read(root, &sha).unwrap_err(), io(&dir, OLDER_ENTRY));
+        let one = |n: &str| -> BTreeMap<String, Vec<u8>> { [(n.to_string(), b"{}".to_vec())].into_iter().collect() };
+        let files = super::super::fetch::CorpusFiles {
+            libraries: one("index.json"),
+            symbols: Some(one("index.json")),
+            cpe: Some(one("index.json")),
+        };
+        store(root, &sha, None, &files).unwrap();
+        assert!(is_complete(root, &sha));
+        assert_eq!(read(root, &sha).unwrap().files, files);
     }
 }

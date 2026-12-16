@@ -1,0 +1,6 @@
+Spec 1967 T015: with the full lookup (own name, then the one library that lists the name), every committed document is unchanged.
+
+Run: every suite of the workspace once, with all 51 WAYBILL_UPDATE_* variables set to 1, then measurements/check_diff.py against f7772d3b.
+Suite: 11339 tests run: 11339 passed (1 slow), 62 skipped.
+Masked diff: compared 1389 base files; 0 finding(s). (Research R3 predicted none: none of the 8 components that gain a CPE is in a committed document.)
+Before T014, the US1 integration cases were checked to fail without the unique-name step: 6 of 8 failed; the two that passed assert that no CPE is given (a shared name, an unknown name).

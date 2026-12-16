@@ -1,0 +1,13 @@
+{
+  "slug": "libxslt",
+  "pairs": [
+    {
+      "vendor": "xmlsoft",
+      "product": "libxslt",
+      "dictionary_entries": 97,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

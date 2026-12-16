@@ -1,0 +1,23 @@
+Spec 1967 T008 (SC-001, FR-010): the identity snapshot's cpe/ against cpe_table.toml.
+
+Test: generate::cpe_table::tests::s1967_the_embedded_cpe_data_equals_the_table
+Snapshot cpe/: measurements/toml_to_cpe.py output (unpinned; snapshot.json names 9aa3669)
+Result: rows 84, pairs 99: equal to cpe_table.toml
+  - every row's key equals pkg:generic/<slug>, in the table's order;
+  - every pair's vendor, product, dictionary_entries and observed equal, in order;
+  - the catalog's cpe_pairs(slug) equals the table lookup's pairs(slug) for all 84.
+To re-run at the pin (T025): cargo nextest run -p waybill --bins -E 'test(=generate::cpe_table::tests::s1967_the_embedded_cpe_data_equals_the_table)' --no-capture
+
+T022 (2026-12-16): the corpus branch `cpe-data` at 41d1f4f (kusari-sandbox/waybill-fingerprints, built on 9aa3669),
+read from git objects in this session's own clone (git archive 41d1f4f libraries symbols cpe):
+  scripts/check-identity-snapshot.sh --snapshot <copy of the snapshot> --against <archive>: "identity snapshot matches",
+  for libraries/, symbols/ and cpe/ byte for byte. libraries/ and symbols/ are unchanged from 9aa3669.
+  So the rows-equal result above holds for the branch's files.
+  Pairs: 99, of which 96 are distinct vendor:product pairs; 3 appear in two rows each
+  (python:python in python3 and python3-minimal; tukaani:xz and xz_project:xz in liblzma and xz).
+  The slug-and-name property: libraries/ and symbols/ names are 9aa3669's, which s1967_no_slug_is_another_librarys_name
+  checks on the embedded catalog; the corpus's checker enforces it over cpe/, libraries/ and symbols/.
+
+T025 (2026-12-16): pinned to the corpus merge commit 6e18c19c1a7ff4d1703421ac80464cf26bdc13ce (kusari-sandbox/waybill-fingerprints#11).
+  scripts/check-identity-snapshot.sh (against GitHub): "identity snapshot matches 6e18c19c...". Only snapshot.json changed in the snapshot.
+  Rows-equal test at the pin: rows 84, pairs 99: equal to cpe_table.toml.

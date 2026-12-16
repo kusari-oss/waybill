@@ -1122,8 +1122,8 @@ mod tests {
     }
 
     /// Spec 1962 (FR-015): slugs are unique, and each has the form the
-    /// data model allows. The curated CPE table (`generate/cpe_table.toml`)
-    /// and the record merge key on them. Iterates the catalog, so a library
+    /// data model allows. The curated CPE pairs (the identity corpus's
+    /// `cpe/`) and the record merge key on them. Iterates the catalog, so a library
     /// the corpus adds is checked too (#1246's concern, now data).
     #[test]
     fn slugs_are_unique_and_well_formed() {

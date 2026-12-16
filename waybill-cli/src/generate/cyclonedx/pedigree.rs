@@ -62,7 +62,7 @@ mod tests {
     fn components() -> Vec<waybill_common::resolution::ResolvedComponent> {
         let raw = RawClosure::parse(CLOSURE).unwrap();
         let roles = classify(&raw);
-        emit::components(&ClassifiedClosure {
+        emit::components_embedded(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,

@@ -1,0 +1,21 @@
+{
+  "slug": "jq",
+  "pairs": [
+    {
+      "vendor": "jqlang",
+      "product": "jq",
+      "dictionary_entries": 25,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    },
+    {
+      "vendor": "jq_project",
+      "product": "jq",
+      "dictionary_entries": 1,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

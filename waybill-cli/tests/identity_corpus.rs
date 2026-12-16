@@ -343,6 +343,8 @@ fn corpus_archive(entries: &[Value], format_version: u32) -> Vec<u8> {
             e.to_string().as_bytes(),
         );
     }
+    // Spec 1967: every corpus commit waybill accepts has CPE data.
+    add("waybill-fingerprints-fixture/cpe/index.json", json!({"version": 1, "entries": []}).to_string().as_bytes());
     let raw = tar.into_inner().unwrap();
     let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
     std::io::Write::write_all(&mut gz, &raw).unwrap();
@@ -909,8 +911,14 @@ fn defining(symbols: &[&str]) -> Vec<u8> {
     elf_shared_lib_with_dynsym(b"\0waybill-fixture\0", symbols, &[])
 }
 
-/// A corpus archive with `libraries/` and, when given, `symbols/`.
+/// A corpus archive with `libraries/`, `symbols/` when given, and an empty
+/// `cpe/` (spec 1967: every corpus commit waybill accepts has CPE data).
 fn corpus_archive_symbols(entries: &[Value], symbols: Option<&[Value]>) -> Vec<u8> {
+    corpus_archive_full(entries, symbols, Some(&[]))
+}
+
+/// A corpus archive with `libraries/`, and `symbols/` and `cpe/` when given.
+fn corpus_archive_full(entries: &[Value], symbols: Option<&[Value]>, cpe: Option<&[Value]>) -> Vec<u8> {
     let mut tar = tar::Builder::new(Vec::new());
     let mut add = |path: &str, bytes: &[u8]| {
         let mut h = tar::Header::new_gnu();
@@ -919,7 +927,7 @@ fn corpus_archive_symbols(entries: &[Value], symbols: Option<&[Value]>) -> Vec<u
         h.set_cksum();
         tar.append_data(&mut h, path, bytes).unwrap();
     };
-    for (dir, docs) in [("libraries", Some(entries)), ("symbols", symbols)] {
+    for (dir, docs) in [("libraries", Some(entries)), ("symbols", symbols), ("cpe", cpe)] {
         let Some(docs) = docs else { continue };
         let index: Vec<Value> =
             docs.iter().map(|e| json!({"slug": e["slug"], "path": format!("{}.json", e["slug"].as_str().unwrap())})).collect();
@@ -1019,7 +1027,8 @@ fn s1965_us3_update_stores_symbols() {
 }
 
 /// FR-005: a cache entry an older waybill wrote (no `symbols/`) is never
-/// read as a commit with no sets. A scan falls back to the embedded
+/// read as a commit with no sets. Since spec 1967 the message names the CPE
+/// data, which every complete entry holds beside the symbol sets. A scan falls back to the embedded
 /// snapshot with a WARN; `--corpus-rev` at it is refused offline and
 /// fetched again online.
 #[test]
@@ -1042,7 +1051,7 @@ fn s1965_us3_an_older_cache_entry() {
     // A scan: the embedded snapshot, with the WARN naming `corpus update`.
     let docs = run(root.path(), &[], &[("WAYBILL_IDENTITY_CACHE_DIR", &cache_dir)]).docs();
     assert_eq!(corpus_record(&docs)["origin"], "embedded");
-    assert!(docs.stderr.contains("before symbol sets") && docs.stderr.contains("waybill corpus update"), "{}", docs.stderr);
+    assert!(docs.stderr.contains("before the CPE data") && docs.stderr.contains("waybill corpus update"), "{}", docs.stderr);
     assert_eq!(named(&docs.cdx, "zlib"), ["pkg:generic/zlib"]);
 
     // `--corpus-rev` at it, offline: refused.
@@ -1059,5 +1068,139 @@ fn s1965_us3_an_older_cache_entry() {
     let docs = run_scan(root.path(), &["--corpus-rev", &sha], &env, false).docs();
     assert_eq!(named(&docs.cdx, "waybill-fixture-symlib"), ["pkg:generic/waybill-fixture-symlib"], "{}", docs.stderr);
     assert!(dir.join("symbols").is_dir());
+    server.verify();
+}
+
+// ---------------------------------------------------------------------
+// Spec 1967: the CPE data (`cpe/`) travels with the corpus.
+
+/// A `cpe/<slug>.json` document with one pair.
+fn cpe_doc(slug: &str, vendor: &str) -> Value {
+    json!({"slug": slug, "pairs": [{"vendor": vendor, "product": slug, "dictionary_entries": 1, "observed": "2026-12-16",
+        "dictionary_evidence": "measurements/cpe/waybill-fixture/counts.tsv", "title_evidence": "measurements/cpe/waybill-fixture/titles.txt"}]})
+}
+
+/// A tree with one pkg-config record of `name` at `version`.
+fn pc_tree(name: &str, version: &str) -> tempfile::TempDir {
+    tree(&[(&format!("lib/pkgconfig/{name}.pc"), format!("Version: {version}\n").into_bytes())])
+}
+
+/// The primary CPE of the CycloneDX component whose purl is `purl`.
+fn primary_cpe(docs: &Docs, purl: &str) -> Option<String> {
+    cdx_components(&docs.cdx).into_iter().find(|c| c["purl"] == purl).and_then(|c| c["cpe"].as_str().map(str::to_string))
+}
+
+/// FR-013: `--corpus-rev` at a commit with no `cpe/` is refused, naming the
+/// embedded snapshot's commit, and nothing is cached.
+#[test]
+fn s1967_corpus_rev_without_cpe_is_refused() {
+    let server = Server::start();
+    let sha = "5".repeat(40);
+    server.commit("5555", &sha, "2026-12-01T00:00:00Z");
+    server.archive(&sha, corpus_archive_full(&[fixture_entry()], Some(&[]), None), 1);
+    let cache = tempfile::tempdir().unwrap();
+    let url = server.url();
+    let env = [("WAYBILL_IDENTITY_CACHE_DIR", cache.path().to_str().unwrap()), ("WAYBILL_IDENTITY_CORPUS_URL", url.as_str())];
+    let root = pc_tree("zlib", "1.3.2");
+    let r = run_scan(root.path(), &["--corpus-rev", "5555"], &env, false);
+    let err = r.refused();
+    let embedded = embedded_commit();
+    assert!(err.contains("has no CPE data (cpe/)") && err.contains(&embedded[..12]), "{err}");
+    assert!(!cache.path().join(&sha).exists(), "a refused commit is never cached");
+}
+
+/// FR-013: `waybill corpus update --rev` to such a commit is refused too,
+/// and `current.json` is unchanged.
+#[test]
+fn s1967_corpus_update_without_cpe_is_refused() {
+    let server = Server::start();
+    let sha = "4".repeat(40);
+    server.commit("4444", &sha, "2026-12-01T00:00:00Z");
+    server.archive(&sha, corpus_archive_full(&[fixture_entry()], Some(&[]), None), 1);
+    let cache = tempfile::tempdir().unwrap();
+    let url = server.url();
+    let env = [("WAYBILL_IDENTITY_CACHE_DIR", cache.path().to_str().unwrap()), ("WAYBILL_IDENTITY_CORPUS_URL", url.as_str())];
+    let o = corpus(&["update", "--rev", "4444"], &env, false);
+    let stderr = String::from_utf8_lossy(&o.stderr);
+    assert!(!o.status.success() && stderr.contains("has no CPE data (cpe/)"), "{stderr}");
+    assert!(!cache.path().join("current.json").exists());
+    assert!(!cache.path().join(&sha).exists());
+}
+
+/// An entry a spec 1965 or 1966 waybill wrote: `symbols/` and no `cpe/`.
+fn older_entry(cache: &Path, sha: &str) {
+    let dir = cache.join(sha);
+    for d in ["libraries", "symbols"] {
+        std::fs::create_dir_all(dir.join(d)).unwrap();
+        std::fs::write(dir.join(d).join("index.json"), json!({"version": 1, "entries": []}).to_string()).unwrap();
+    }
+    std::fs::write(dir.join("meta.json"), json!({"commit": sha, "date": null}).to_string()).unwrap();
+}
+
+/// `--corpus-rev` at an older entry, offline: refused, naming `corpus update`.
+#[test]
+fn s1967_an_older_cache_entry_is_refused_offline() {
+    let cache = tempfile::tempdir().unwrap();
+    let sha = "3".repeat(40);
+    older_entry(cache.path(), &sha);
+    let dir = cache.path().to_str().unwrap().to_string();
+    let root = pc_tree("zlib", "1.3.2");
+    let r = run(root.path(), &["--corpus-rev", &sha], &[("WAYBILL_IDENTITY_CACHE_DIR", &dir)]);
+    let err = r.refused();
+    assert!(err.contains("before the CPE data") && err.contains("waybill corpus update --rev"), "{err}");
+}
+
+/// `--corpus-rev` at an older entry, online: fetched again and replaced.
+#[test]
+fn s1967_an_older_cache_entry_is_fetched_again() {
+    let cache = tempfile::tempdir().unwrap();
+    let sha = "2".repeat(40);
+    older_entry(cache.path(), &sha);
+    let server = Server::start();
+    server.commit(&sha, &sha, "2026-12-01T00:00:00Z");
+    server.archive(&sha, corpus_archive_full(&[fixture_entry()], Some(&[]), Some(&[cpe_doc("zlib", "waybill-fixture-vendor")])), 1);
+    let url = server.url();
+    let env = [("WAYBILL_IDENTITY_CACHE_DIR", cache.path().to_str().unwrap()), ("WAYBILL_IDENTITY_CORPUS_URL", url.as_str())];
+    let root = pc_tree("zlib", "1.3.2");
+    let docs = run_scan(root.path(), &["--corpus-rev", &sha], &env, false).docs();
+    assert_eq!(primary_cpe(&docs, "pkg:generic/zlib@1.3.2").as_deref(), Some("cpe:2.3:a:waybill-fixture-vendor:zlib:1.3.2:*:*:*:*:*:*:*"));
+    assert!(cache.path().join(&sha).join("cpe/zlib.json").is_file(), "the entry was replaced");
+    server.verify();
+}
+
+/// A `current.json` naming an older entry: the embedded snapshot, with a
+/// WARN naming `waybill corpus update`; the snapshot's CPEs apply.
+#[test]
+fn s1967_current_naming_an_older_entry_falls_back() {
+    let cache = tempfile::tempdir().unwrap();
+    let sha = "1".repeat(40);
+    older_entry(cache.path(), &sha);
+    std::fs::write(cache.path().join("current.json"), json!({"commit": sha, "date": null, "fetched_at": "2026-12-15T00:00:00Z"}).to_string())
+        .unwrap();
+    let dir = cache.path().to_str().unwrap().to_string();
+    let root = pc_tree("zlib", "1.3.2");
+    let docs = run(root.path(), &[], &[("WAYBILL_IDENTITY_CACHE_DIR", &dir)]).docs();
+    assert_eq!(corpus_record(&docs)["origin"], "embedded");
+    assert!(docs.stderr.contains("before the CPE data") && docs.stderr.contains("waybill corpus update"), "{}", docs.stderr);
+    assert_eq!(primary_cpe(&docs, "pkg:generic/zlib@1.3.2").as_deref(), Some("cpe:2.3:a:zlib:zlib:1.3.2:*:*:*:*:*:*:*"));
+}
+
+/// A fetched commit's `cpe/` supplies the CPEs, and C332 names the commit.
+#[test]
+fn s1967_a_fetched_commit_brings_its_cpe_data() {
+    let server = Server::start();
+    let sha = "9".repeat(40);
+    server.commit("9999", &sha, "2026-12-16T00:00:00Z");
+    server.archive(&sha, corpus_archive_full(&[fixture_entry()], Some(&[]), Some(&[cpe_doc("zlib", "waybill-fixture-vendor")])), 1);
+    let cache = tempfile::tempdir().unwrap();
+    let url = server.url();
+    let env = [("WAYBILL_IDENTITY_CACHE_DIR", cache.path().to_str().unwrap()), ("WAYBILL_IDENTITY_CORPUS_URL", url.as_str())];
+    let root = pc_tree("zlib", "1.3.2");
+    let docs = run_scan(root.path(), &["--corpus-rev", "9999"], &env, false).docs();
+    assert_eq!(corpus_record(&docs)["commit"], json!(sha));
+    assert_eq!(primary_cpe(&docs, "pkg:generic/zlib@1.3.2").as_deref(), Some("cpe:2.3:a:waybill-fixture-vendor:zlib:1.3.2:*:*:*:*:*:*:*"));
+    // CONTROL: the embedded snapshot's pair, without the commit.
+    let plain = run(root.path(), &[], &[]).docs();
+    assert_eq!(primary_cpe(&plain, "pkg:generic/zlib@1.3.2").as_deref(), Some("cpe:2.3:a:zlib:zlib:1.3.2:*:*:*:*:*:*:*"));
     server.verify();
 }

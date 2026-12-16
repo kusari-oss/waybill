@@ -1,0 +1,13 @@
+{
+  "slug": "giflib",
+  "pairs": [
+    {
+      "vendor": "giflib_project",
+      "product": "giflib",
+      "dictionary_entries": 40,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/nix-curated-cpe-gaps/nvd-titles.txt"
+    }
+  ]
+}

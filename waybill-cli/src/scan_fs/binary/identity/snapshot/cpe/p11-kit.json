@@ -1,0 +1,13 @@
+{
+  "slug": "p11-kit",
+  "pairs": [
+    {
+      "vendor": "p11-kit_project",
+      "product": "p11-kit",
+      "dictionary_entries": 93,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1283-nix-allow-ifd/nvd-titles.txt"
+    }
+  ]
+}

@@ -134,6 +134,9 @@ pub(crate) struct PreJoinState {
     pub(crate) components: Vec<ResolvedComponent>,
     pub(crate) relationships: Vec<Relationship>,
     pub(crate) failures: Vec<CatalogFailure>,
+    /// Spec 1967: the scan's identity catalog; the closure join compares
+    /// declared CPEs with its curated ones.
+    pub(crate) identity: &'static crate::scan_fs::binary::identity::IdentityCatalog,
     pub(crate) root_path: PathBuf,
     pub(crate) scan_mode: scan_fs::ScanMode,
     pub(crate) target_name: String,
@@ -212,6 +215,7 @@ impl PassState for PreJoinState {
         Components,
         Relationships,
         Failures,
+        Resource::IdentityCatalog,
         Root,
         ScanMode,
         ScanTarget,
@@ -1348,7 +1352,7 @@ fn nixpkgs_haskell_edges(state: &mut PreJoinState) -> Result<(), PassError> {
 /// asked for must say so above INFO.
 static CLOSURE_MERGE: Simple = Simple {
     id: "pass:closure-merge",
-    reads: &[NixClosure, Components, ScanTarget],
+    reads: &[NixClosure, Components, ScanTarget, Resource::IdentityCatalog],
     writes: &[Components, ScanTarget, AppendedIdentities],
     after: &[Anchor::Pass(PassId::new("pass:nixpkgs-haskell-edges"))],
     before: &[],
@@ -1367,8 +1371,8 @@ fn closure_merge(s: &mut PreJoinState) -> Result<(), PassError> {
             reason.explanation().map(|e| format!(" {e}")).unwrap_or_default()
         ),
         Some(Ok(classified)) => {
-            let added = scan_fs::package_db::nix::closure::emit::components(classified);
-            let (merged, appended, appended_identities) = merge_closure_components(&mut s.components, added);
+            let added = scan_fs::package_db::nix::closure::emit::components(classified, s.identity);
+            let (merged, appended, appended_identities) = merge_closure_components(&mut s.components, added, s.identity);
             // Milestone 1377 (#1398) — a resolved closure names the subject:
             // the derivation the evaluated attribute built, which
             // `emit::components` tagged. Set only here, so a degraded or
@@ -1809,6 +1813,7 @@ mod tests {
             components: Vec::new(),
             relationships: Vec::new(),
             failures: Vec::new(),
+            identity: crate::scan_fs::binary::identity::embedded(),
             root_path: PathBuf::from("/waybill-fixture-root"),
             scan_mode: scan_fs::ScanMode::Path,
             target_name: "waybill-fixture-target".to_string(),

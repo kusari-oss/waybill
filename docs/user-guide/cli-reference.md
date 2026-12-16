@@ -1653,9 +1653,10 @@ waybill sbom scan --path . --root-name widget-svc --root-version 1.2.3 \
 
 ### `--cpe-map <PATH>`
 
-A CPE mapping file for components (spec 1491, #1413). It uses the schema of
-waybill's built-in curated table, `waybill-cli/src/generate/cpe_table.toml`,
-with the evidence fields optional:
+A CPE mapping file for components (spec 1491, #1413). It is TOML, a list of
+rows keyed by versionless PURL, with the evidence fields optional. The
+built-in curated pairs it overrides are the identity corpus's `cpe/` (spec
+1967; see the [identity corpus](../reference/identity-corpus.md#cpe-pairs)):
 
 ```toml
 [[row]]

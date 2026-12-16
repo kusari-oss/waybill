@@ -1,0 +1,22 @@
+components:     2832, with a CPE:      435
+without a CPE, by reason:
+2333 no-identity-data
+  43 corpus-library-no-row
+   8 shared-name
+   8 name-of-row-library
+   5 row-but-no-cpe
+named by one library that has a row:
+   1   libpcre2-16 -> name-of-row-library(pcre2)
+   1   libpcre2-32 -> name-of-row-library(pcre2)
+   1   libpcre2-8 -> name-of-row-library(pcre2)
+   1   libpcre2-posix -> name-of-row-library(pcre2)
+   1   libtls -> name-of-row-library(libressl)
+   3   sqlite3 -> name-of-row-library(sqlite)
+symbol evidence naming another library (no CPE, versioned):
+   2   libnl-3.0 -> libnl (no row)
+   1   libpcre2-8 -> pcre2 (has a row)
+   1   libtls -> libressl (has a row)
+   2   numa -> numactl (no row)
+   3   sqlite3 -> sqlite (has a row)
+table rows that are corpus libraries:       17 of       84
+corpus libraries with no row: boringssl libblkid libcap libdrm libdw libelf libmount libnl libva mpfr numactl zstd 

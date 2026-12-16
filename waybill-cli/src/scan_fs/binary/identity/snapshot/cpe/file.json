@@ -1,0 +1,29 @@
+{
+  "slug": "file",
+  "pairs": [
+    {
+      "vendor": "file_project",
+      "product": "file",
+      "dictionary_entries": 85,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    },
+    {
+      "vendor": "christos_zoulas",
+      "product": "file",
+      "dictionary_entries": 20,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    },
+    {
+      "vendor": "gentoo",
+      "product": "file",
+      "dictionary_entries": 1,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

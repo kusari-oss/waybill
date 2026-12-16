@@ -1,0 +1,21 @@
+{
+  "slug": "libuv",
+  "pairs": [
+    {
+      "vendor": "libuv",
+      "product": "libuv",
+      "dictionary_entries": 152,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    },
+    {
+      "vendor": "libuv_project",
+      "product": "libuv",
+      "dictionary_entries": 1,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

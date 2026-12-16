@@ -805,7 +805,7 @@ mod tests {
     fn i1430_curated_secondary_cpes_are_further_cpe_refs() {
         use crate::scan_fs::package_db::nix::closure::identifiers as ids;
         let mut c = mk_component("pkg:generic/unzip@9.9.9", "unzip", "9.9.9");
-        c.cpes = crate::generate::cpe::synthesize_cpes(&c);
+        c.cpes = crate::generate::cpe::synthesize_cpes(&c, crate::scan_fs::binary::identity::embedded());
         c.extra_annotations.insert(ids::ANN_CURATED_CPE.to_string(), serde_json::json!(true));
         let refs = secondary_cpe_external_refs(&c);
         let locators: Vec<&str> = refs.iter().map(|r| r.locator.as_str()).collect();
@@ -815,7 +815,7 @@ mod tests {
             && r.comment.as_deref() == Some("CPE from waybill's curated CPE table")));
 
         let mut deb = mk_component("pkg:deb/debian/jq@1.6-2.1?distro=bookworm", "jq", "1.6-2.1");
-        deb.cpes = crate::generate::cpe::synthesize_cpes(&deb);
+        deb.cpes = crate::generate::cpe::synthesize_cpes(&deb, crate::scan_fs::binary::identity::embedded());
         assert_eq!(deb.cpes.len(), 2, "CONTROL: {:?}", deb.cpes);
         assert!(secondary_cpe_external_refs(&deb).is_empty());
     }

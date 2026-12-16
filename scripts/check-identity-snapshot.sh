@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Spec 1962 (#1667, FR-005): the identity snapshot a release embeds must be
-# byte for byte the identity corpus repository's libraries/ and symbols/
-# (spec 1965) at the commit snapshot.json names. Run by CI's lint job.
+# byte for byte the identity corpus repository's libraries/, symbols/
+# (spec 1965) and cpe/ (spec 1967) at the commit snapshot.json names. Run
+# by CI's lint job.
 #
 #   scripts/check-identity-snapshot.sh [--snapshot DIR] [--against DIR]
 #
 # --snapshot: the snapshot directory (default: the one waybill embeds).
 # --against:  a corpus root (holding libraries/ and, at commits that have
-#             it, symbols/) to compare with instead of downloading the
+#             them, symbols/ and cpe/) to compare with instead of downloading the
 #             commit (the tests use it; no network).
 #
 # Fails when the snapshot is unpinned ("commit": "unpinned"), and on any
@@ -46,7 +47,7 @@ if [ -z "$against" ]; then
 fi
 
 status=0
-for d in libraries symbols; do
+for d in libraries symbols cpe; do
   if [ ! -e "$against/$d" ] && [ ! -e "$snap/$d" ]; then
     continue
   fi

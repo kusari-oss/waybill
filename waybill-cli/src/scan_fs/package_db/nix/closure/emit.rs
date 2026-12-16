@@ -523,7 +523,14 @@ pub(crate) fn is_hash_keyed_member(drv: &RawDerivation) -> bool {
 ///
 /// Returns them rather than mutating a caller's vector, so the supplementing
 /// relationship is visible at the call site instead of buried here.
-pub(crate) fn components(closure: &ClassifiedClosure) -> Vec<ResolvedComponent> {
+/// [`components`] against the embedded identity catalog, for tests.
+#[cfg(test)]
+pub(crate) fn components_embedded(closure: &ClassifiedClosure) -> Vec<ResolvedComponent> {
+    components(closure, crate::scan_fs::binary::identity::embedded())
+}
+
+/// `catalog` holds the curated CPEs a declared CPE is compared with (spec 1967).
+pub(crate) fn components(closure: &ClassifiedClosure, catalog: &crate::scan_fs::binary::identity::IdentityCatalog) -> Vec<ResolvedComponent> {
     // Keyed by the identity a consumer sees, not by derivation, because a
     // closure holds several derivations per `(pname, version)` — build
     // variants. Measured on a real closure: 497 derivations emitted 348
@@ -752,7 +759,7 @@ pub(crate) fn components(closure: &ClassifiedClosure) -> Vec<ResolvedComponent> 
                     // What the curated table would have given this
                     // component, recorded when the declaration differs:
                     // bash's `5.3p9` against nixpkgs' `5.3` update `9`.
-                    let curated = crate::generate::cpe::synthesize_cpes(&component);
+                    let curated = crate::generate::cpe::synthesize_cpes(&component, catalog);
                     let overrode = curated.first().map(|c| c.as_str()).filter(|c| *c != cpe.as_str());
                     component.extra_annotations.insert(
                         super::identifiers::ANN_DECLARED_CPE.to_string(),
@@ -972,7 +979,7 @@ mod tests {
     fn built() -> Vec<ResolvedComponent> {
         let raw = RawClosure::parse(CLOSURE).unwrap();
         let roles = classify(&raw);
-        components(&ClassifiedClosure {
+        components_embedded(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,
@@ -1055,7 +1062,7 @@ mod tests {
             "expected both sdk derivations admitted by the graph, got {graph_admitted:?}"
         );
 
-        let built = components(&ClassifiedClosure {
+        let built = components_embedded(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,
@@ -1114,7 +1121,7 @@ mod tests {
         assert_eq!(roles["v1.drv"], DerivationRole::ArtifactInput);
         assert_eq!(roles["v2.drv"], DerivationRole::BuildTooling);
 
-        let c = components(&ClassifiedClosure {
+        let c = components_embedded(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,
@@ -1172,7 +1179,7 @@ mod tests {
         assert_eq!(roles["d-orph.drv"], DerivationRole::Unreferenced);
         assert_eq!(roles["d-fix.drv"], DerivationRole::Unreferenced);
 
-        let names: Vec<&str> = components(&ClassifiedClosure {
+        let names: Vec<&str> = components_embedded(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,
@@ -1234,7 +1241,7 @@ mod tests {
     fn backport_components() -> Vec<ResolvedComponent> {
         let raw = RawClosure::parse(&backport_closure()).unwrap();
         let roles = classify(&raw);
-        components(&ClassifiedClosure {
+        components_embedded(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,

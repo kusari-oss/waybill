@@ -61,6 +61,8 @@ pub(crate) struct CommandState {
     /// phase adds the file tier's. Not a pass resource: nothing reads it.
     pub(crate) dump: Option<std::sync::Arc<crate::scan_fs::catalog::document::DumpSink>>,
     // Filled before the list (START).
+    /// Spec 1967: the scan's identity catalog, whose CPE data the CPE passes read.
+    pub(crate) identity: &'static crate::scan_fs::binary::identity::IdentityCatalog,
     pub(crate) components: Vec<ResolvedComponent>,
     pub(crate) relationships: Vec<Relationship>,
     /// Spec 1722: the scan's document facts, carried through to the
@@ -121,6 +123,7 @@ impl PassState for CommandState {
         Components,
         Relationships,
         DocumentFactsRes,
+        Resource::IdentityCatalog,
         NixClosure,
         ClosureContents,
         ClosureCompilersRes,
@@ -213,12 +216,12 @@ static ROOT_CONTENTS_VERDICT: Simple = Simple {
 /// After the closure's identity pass, which is before the closure join.
 static FILL_MISSING_CPES: Simple = Simple {
     id: "pass:fill-missing-cpes",
-    reads: &[Components],
+    reads: &[Components, Resource::IdentityCatalog],
     writes: &[Components],
     after: &[],
     before: &[],
     run: |s| {
-        fill_missing_cpes(&mut s.components);
+        fill_missing_cpes(&mut s.components, s.identity);
         Ok(())
     },
 };
@@ -264,12 +267,12 @@ static ROOT_CPES: Simple = Simple {
 /// both sources have run.
 static CLOSURE_CPE_SOURCES: Simple = Simple {
     id: "pass:closure-cpe-sources",
-    reads: &[Components],
+    reads: &[Components, Resource::IdentityCatalog],
     writes: &[Components],
     after: &[],
     before: &[],
     run: |s| {
-        record_closure_cpe_sources(&mut s.components);
+        record_closure_cpe_sources(&mut s.components, s.identity);
         Ok(())
     },
 };
@@ -992,6 +995,7 @@ mod tests {
     fn empty() -> CommandState {
         CommandState {
             dump: None,
+            identity: crate::scan_fs::binary::identity::embedded(),
             components: Vec::new(),
             relationships: Vec::new(),
             document_facts: Default::default(),

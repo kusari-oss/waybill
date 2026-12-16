@@ -1,0 +1,21 @@
+{
+  "slug": "libarchive",
+  "pairs": [
+    {
+      "vendor": "libarchive",
+      "product": "libarchive",
+      "dictionary_entries": 53,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    },
+    {
+      "vendor": "freebsd",
+      "product": "libarchive",
+      "dictionary_entries": 2,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "slug": "less",
+  "pairs": [
+    {
+      "vendor": "gnu",
+      "product": "less",
+      "dictionary_entries": 5,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    },
+    {
+      "vendor": "greenwoodsoftware",
+      "product": "less",
+      "dictionary_entries": 416,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

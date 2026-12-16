@@ -15,13 +15,15 @@
 //!
 //! # The curated table
 //!
-//! `pkg:generic/<slug>` components get their CPEs from the curated table,
-//! `cpe_table.toml` (spec 1491). Each row maps a library slug, the lowercase
-//! value `version_strings::CuratedLibrary::slug()`,
-//! `symbol_match::SymbolMatch::library` (spec 1965) and the Nix closure
-//! tier emit, to the NVD `(vendor, product)` pairs a matcher keys on, with the
-//! dictionary evidence for each pair. The file's header states its rules;
-//! the tests below enforce them.
+//! `pkg:generic/<slug>` components get their CPEs from the curated pairs,
+//! the identity corpus's `cpe/` (spec 1967; before it, a table compiled into waybill,
+//! spec 1491), read with the corpus in use (`IdentityCatalog::cpe_pairs`).
+//! Each entry maps a library slug, the lowercase name the version-string
+//! scanner, `symbol_match::SymbolMatch::library` (spec 1965) and the Nix
+//! closure tier emit, to the NVD `(vendor, product)` pairs a matcher keys
+//! on, with the dictionary evidence for each pair. The corpus's own checks
+//! enforce the evidence; `cpe_slug` says which slug a component's CPEs come
+//! from.
 //!
 //! The table records where NVD's *dictionary* has a pair. It deliberately
 //! does not record whether a pair carries advisories: dictionary presence
@@ -54,7 +56,7 @@
 //! **The general rule this row stands for**: a library whose only
 //! observable version is not a release identifier gets no CPE,
 //! whether or not a namespace exists for it. The namespace question is
-//! settled by `scripts/probe-cpe-dictionary.sh`; it is necessary and
+//! settled by the identity corpus's `scripts/probe-cpe-dictionary.sh`; it is necessary and
 //! not sufficient. The inverse reading — "I could not find an NVD
 //! namespace, so I left it out" — is the unverified assumption the
 //! probe exists to prevent, and is how upstream shipped `expat:expat`
@@ -77,9 +79,9 @@
 //! ## Names deliberately absent (milestone 1375, #1381)
 //!
 //! Each is in NVD's dictionary and each would be wrong. They are recorded
-//! here rather than only in a spec directory because a contributor adding
-//! one will be editing *this file*, and all three are attractive: the name
-//! matches and the entry counts look convincing.
+//! here, and in the identity corpus's `measurements/cpe/rejected.json`, whose
+//! checks refuse an entry for any of them: all three are attractive, since
+//! the name matches and the entry counts look convincing.
 //!
 //! - **`ninja`** — 126 entries across three vendors, and all three are other
 //!   products: "Ninja Framework Ninja 7.0.0" (a Java web framework), "ITRS
@@ -119,11 +121,13 @@
 use waybill_common::resolution::ResolvedComponent;
 use waybill_common::types::cpe::Cpe;
 
+use crate::scan_fs::binary::identity::IdentityCatalog;
+
 
 /// Build the set of CPE 2.3 candidate strings for a resolved component.
 /// Returns empty when the component is in an ecosystem the synthesizer
 /// has no opinion on (generic/unknown PURLs).
-pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
+pub fn synthesize_cpes(component: &ResolvedComponent, catalog: &IdentityCatalog) -> Vec<Cpe> {
     let ecosystem = component.purl.ecosystem();
     let name = &component.name;
     let version = &component.version;
@@ -197,7 +201,7 @@ pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
         // `cpe:2.3:a:haskell:base:<v>:*:*:*:*:*:*:*` for precisely the
         // packages in this closure that have known vulnerabilities, and it
         // would match nothing — a silent zero, indistinguishable from a clean
-        // component. That is the failure `scripts/probe-cpe-dictionary.sh`
+        // component. That is the failure the corpus's `scripts/probe-cpe-dictionary.sh`
         // exists to prevent, and whose header records upstream shipping it
         // twice.
         //
@@ -261,14 +265,19 @@ pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
             // no CPE (FR-003 silent-skip) so non-tracked generic PURLs
             // (e.g. `pkg:generic/weird@1.0.0`) continue to produce an
             // empty Vec just as they did before milestone 097.
-            // Spec 1645 FR-008: ncurses `X.Y.YYYYMMDD` in NVD's form, the
-            // release in version and the patch date in update.
-            if let Some(split) = ncurses_split_cpes(component) {
-                return split;
-            }
-            let Some(pairs) = crate::generate::cpe_table::built_in().pairs(name) else {
+            // Spec 1967: the pairs come from the identity corpus, under the
+            // slug the component was identified as (`cpe_slug`).
+            let Some(slug) = cpe_slug(component, catalog) else {
                 return Vec::new();
             };
+            let Some(pairs) = catalog.cpe_pairs(slug) else {
+                return Vec::new();
+            };
+            // Spec 1645 FR-008: ncurses `X.Y.YYYYMMDD` in NVD's form, the
+            // release in version and the patch date in update.
+            if let Some(split) = ncurses_split_cpes(slug, version, pairs) {
+                return split;
+            }
             // OpenJDK build-suffix special-case: NVD records for Java
             // vulns inconsistently encode the `+<build>` suffix —
             // some use `update_<n>`, some omit it entirely. Stripping
@@ -276,7 +285,7 @@ pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
             // false-negative CPE-matching against scanners that key
             // on the canonical-version form. The full version stays
             // verbatim on the component's PURL.
-            let cpe_version: String = if name == "openjdk" {
+            let cpe_version: String = if slug == "openjdk" {
                 version
                     .split(|c: char| !c.is_ascii_digit() && c != '.')
                     .next()
@@ -316,7 +325,7 @@ pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
 /// See `specs/1430-secondary-cpe-carrier/`.
 ///
 /// **Only `pkg:generic` components.** Their CPEs come solely from
-/// the curated table (`cpe_table.toml`), whose every pair was probed against NVD's
+/// the curated pairs (the identity corpus's `cpe/`), whose every pair was probed against NVD's
 /// dictionary. Every other ecosystem's extra candidates are vendor guesses
 /// (`debian:jq`, `python-<name>`), and grype's apk matcher matches every CPE
 /// it is given, so exposing those is a separate decision with its own
@@ -389,14 +398,30 @@ pub(crate) fn ncurses_release_and_date(version: &str) -> Option<(&str, &str)> {
     (release_ok && date.len() == 8 && numeric(date)).then_some((release, date))
 }
 
-/// The curated table's ncurses CPEs in NVD's split form, or `None` when the
-/// component is not a `pkg:generic/ncurses` at an `X.Y.YYYYMMDD` version.
-fn ncurses_split_cpes(component: &ResolvedComponent) -> Option<Vec<Cpe>> {
-    if component.purl.ecosystem() != "generic" || component.name != "ncurses" {
+/// Spec 1967: the slug whose CPE pairs a `pkg:generic` component takes, the
+/// library it was identified as: its own name, when the identity corpus has
+/// pairs for that slug; otherwise the one library that lists its name
+/// (`sqlite3` is SQLite's), when that library has pairs. A name two
+/// libraries list (`libcrypto`) gives none.
+///
+/// A record a symbol match joined needs no step of its own: spec 1965 joins
+/// one only under a name exactly one library lists, which the second step
+/// already resolves to that library (research R2).
+fn cpe_slug<'a>(component: &'a ResolvedComponent, catalog: &'a IdentityCatalog) -> Option<&'a str> {
+    let name = component.name.as_str();
+    if catalog.cpe_pairs(name).is_some() {
+        return Some(name);
+    }
+    catalog.only_library_named(name).filter(|slug| catalog.cpe_pairs(slug).is_some())
+}
+
+/// ncurses' CPEs in NVD's split form, or `None` when the slug is not
+/// `ncurses` or the version is not `X.Y.YYYYMMDD`.
+fn ncurses_split_cpes(slug: &str, version: &str, pairs: &[(String, String)]) -> Option<Vec<Cpe>> {
+    if slug != "ncurses" {
         return None;
     }
-    let (release, date) = ncurses_release_and_date(&component.version)?;
-    let pairs = crate::generate::cpe_table::built_in().pairs("ncurses")?;
+    let (release, date) = ncurses_release_and_date(version)?;
     Some(
         pairs
             .iter()
@@ -430,6 +455,11 @@ fn cpe_escape(input: &str) -> String {
 mod tests {
     use super::*;
     use waybill_common::resolution::{ResolutionEvidence, ResolutionTechnique};
+
+    /// The lookup against the embedded identity catalog (spec 1967).
+    fn synthesize_cpes(c: &ResolvedComponent) -> Vec<Cpe> {
+        super::synthesize_cpes(c, crate::scan_fs::binary::identity::embedded())
+    }
     use waybill_common::types::purl::Purl;
 
     fn make_component(purl_str: &str) -> ResolvedComponent {
@@ -477,26 +507,6 @@ mod tests {
             extra_annotations: Default::default(),
             binary_role: None,
         }
-    }
-
-    fn table() -> &'static crate::generate::cpe_table::CpeTable {
-        crate::generate::cpe_table::built_in().table()
-    }
-
-    /// `(slug, pairs)` for every built-in row.
-    fn rows() -> impl Iterator<Item = (&'static str, &'static [crate::generate::cpe_table::CpePair])> {
-        table().row.iter().map(|r| {
-            (r.key.strip_prefix("pkg:generic/").unwrap(), r.pair.as_slice())
-        })
-    }
-
-    fn repo_root() -> std::path::PathBuf {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
-    }
-
-    fn read_evidence(path: &str) -> String {
-        std::fs::read_to_string(repo_root().join(path))
-            .unwrap_or_else(|e| panic!("evidence {path}: {e}"))
     }
 
     /// #1430 — a curated row's second vendor is handed to the matcher; the
@@ -727,78 +737,6 @@ mod tests {
         assert_eq!(cpes[0], "cpe:2.3:a:openssl:openssl:3.0.13:*:*:*:*:*:*:*");
     }
 
-    /// T011 — FR-002 maintainability: the v1 mapping table is sorted
-    /// alphabetically by library_slug for diff-friendliness. New rows
-    /// must keep the sort; this test fails the build when they don't.
-    #[test]
-    fn mappings_alphabetically_sorted() {
-        let rows = &table().row;
-        // CONTROL: the table is there, or an empty one passes vacuously.
-        assert!(rows.len() > 1, "the curated table has {} rows", rows.len());
-        let unsorted: Vec<&str> = rows
-            .windows(2)
-            .filter(|w| w[0].key >= w[1].key)
-            .map(|w| w[0].key.as_str())
-            .collect();
-        assert!(
-            unsorted.is_empty(),
-            "cpe_table.toml is not sorted by key. \
-             Offending row(s): {unsorted:?}. Reorder the table."
-        );
-    }
-
-    /// T012 — SC-002: every row in the mapping table emits a
-    /// syntactically valid CPE 2.3 string. Loop guard against a future
-    /// maintainer adding a row whose vendor or product slug breaks the
-    /// `format_cpe` template. CPE 2.3 has 13 colon-separated segments
-    /// (`cpe:2.3:a:vendor:product:version:update:edition:lang:sw_edition:target_sw:target_hw:other`).
-    #[test]
-    fn mappings_all_emit_valid_cpe23() {
-        for (slug, pairs) in rows() {
-            let c = make_component(&format!("pkg:generic/{slug}@1.2.3"));
-            let cpes = synthesize_cpes(&c);
-            assert!(
-                !cpes.is_empty(),
-                "row {slug:?} produced no CPE candidates"
-            );
-            assert_eq!(
-                cpes.len(),
-                pairs.len(),
-                "row {slug:?}: expected {} candidates, got {}",
-                pairs.len(),
-                cpes.len(),
-            );
-            for cpe in &cpes {
-                assert!(
-                    cpe.as_str().starts_with("cpe:2.3:a:"),
-                    "row {slug:?} produced non-cpe23 string: {cpe}"
-                );
-                // CPE 2.3 formatted-string binding: 13 segments total,
-                // separated by 12 unescaped colons. Escaped colons
-                // (`\:`) inside an attribute don't count as separators.
-                let mut separator_count = 0usize;
-                let bytes = cpe.as_str().as_bytes();
-                let mut i = 0;
-                while i < bytes.len() {
-                    if bytes[i] == b'\\' && i + 1 < bytes.len() {
-                        // Skip escaped char.
-                        i += 2;
-                        continue;
-                    }
-                    if bytes[i] == b':' {
-                        separator_count += 1;
-                    }
-                    i += 1;
-                }
-                assert_eq!(
-                    separator_count, 12,
-                    "row {slug:?}: CPE 2.3 must have 13 segments (12 unescaped colons), \
-                     got {separator_count} in {cpe}"
-                );
-            }
-        }
-    }
-
     /// T013 — FR-002 / A1: the v1 mapping table must cover every
     /// curated-library slug emitted by the milestone-096 / earlier
     /// version-string scanner, EXCEPT for the documented-omission
@@ -831,13 +769,13 @@ mod tests {
         // scanner reads them.
         for lib in crate::scan_fs::binary::identity::embedded().libraries() {
             let slug = lib.slug();
-            let in_table = rows().any(|(s, _)| s == slug);
+            let in_table = crate::scan_fs::binary::identity::embedded().cpe_pairs(slug).is_some();
             let omitted = OMITTED.contains(&slug);
             assert!(
                 in_table || omitted,
                 "curated library slug {slug:?} is missing from \
-                 cpe_table.toml AND not on the OMITTED allowlist. \
-                 Add a mapping row OR extend the allowlist with a documented rationale."
+                 the identity corpus's cpe/ AND not on the OMITTED allowlist. \
+                 Add a row to the corpus OR extend the allowlist with a documented rationale."
             );
         }
     }
@@ -881,7 +819,7 @@ mod tests {
                     .bytes()
                     .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()),
             "BoringSSL's extracted version {version:?} is no longer a git SHA. \
-             The `boringssl` omission in cpe_table.toml rests on it being one; \
+             The `boringssl` omission from the curated CPE pairs rests on it being one; \
              if the scanner now yields a release identifier, decide whether \
              `google:boringssl` (2 NVD dictionary entries, CVE-2018-12440 as of \
              2026-10-24) should get a mapping row instead (#1268)."
@@ -890,87 +828,6 @@ mod tests {
             !version.contains('.'),
             "BoringSSL's extracted version {version:?} looks release-shaped; see above (#1268)"
         );
-    }
-
-    /// T008 (FR-006) — the vendor is NVD's, not the component name.
-    ///
-    /// These are the rows a future edit is most likely to "correct" to
-    /// `(name, name)`. Each such correction would match nothing, silently.
-    #[test]
-    fn m1375_the_vendor_is_nvds_not_the_component_name() {
-        for (slug, want_vendor) in [
-            ("bash", "gnu"),
-            // NVD files expat's CVEs under `libexpat_project:libexpat`;
-            // `libexpat:expat` exists in the dictionary with 0 (2026-11-12).
-            ("expat", "libexpat_project"),
-            ("libxml2", "xmlsoft"),
-            ("brotli", "google"),
-            ("gawk", "fossies"),
-            ("compiler-rt", "llvm"),
-        ] {
-            let row = rows()
-                .find(|(s, _)| *s == slug)
-                .unwrap_or_else(|| panic!("no table row for {slug}"));
-            let vendors: Vec<&str> = row.1.iter().map(|p| p.vendor.as_str()).collect();
-            assert!(
-                vendors.contains(&want_vendor),
-                "{slug} must emit vendor {want_vendor}, got {vendors:?} — \
-                 NVD does not file it under its own name"
-            );
-            assert!(
-                !vendors.contains(&slug),
-                "{slug} emits vendor {slug}, which NVD does not have. A pair \
-                 NVD lacks matches nothing, silently."
-            );
-        }
-    }
-
-    /// T009 — no duplicate slug, so a second row cannot shadow the first.
-    #[test]
-    fn m1375_no_duplicate_slug() {
-        let mut seen = std::collections::HashSet::new();
-        for (slug, _) in rows() {
-            assert!(seen.insert(slug), "duplicate slug {slug} in the table");
-        }
-        // CONTROL: the loop saw the whole table.
-        assert_eq!(seen.len(), table().row.len());
-    }
-
-    /// T009a (FR-002, SC-002) — every row's **product** has a committed title
-    /// query behind it.
-    ///
-    /// The dictionary guard proves a pair is *in* NVD; it cannot prove the
-    /// pair is the right *product* — `ninja` would satisfy it three times
-    /// over. That judgement is in `research.md` R4; this asserts its
-    /// traceability, which is the machine-checkable half.
-    ///
-    /// **Keyed on the product, not the slug.** `node`'s slug is `node` while
-    /// its product is `node.js`; a slug-keyed check reports zero entries for
-    /// a correct row.
-    #[test]
-    fn m1375_every_product_has_a_committed_title_query() {
-        // CONTROL: a known row's title file holds its query, or every check
-        // below could pass over files that were never read.
-        let bash = rows().find(|(s, _)| *s == "bash").unwrap().1;
-        assert!(
-            read_evidence(bash[0].title_evidence.as_deref().unwrap()).contains("=== bash ("),
-            "bash's title evidence does not hold its query; the checks below would be vacuous"
-        );
-
-        for (slug, pairs) in rows() {
-            for pair in pairs {
-                let path = pair.title_evidence.as_deref().unwrap();
-                assert!(
-                    read_evidence(path).contains(&format!("=== {} (", pair.product)),
-                    "table row {slug:?} emits product {:?}, whose title_evidence \
-                     {path} has no title query for it. Run `cpe-titles.py {}` and \
-                     record it — an entry count says a pair exists, not that \
-                     it is the same software.",
-                    pair.product,
-                    pair.product,
-                );
-            }
-        }
     }
 
     /// T016 (SC-003) — the three rejected names emit nothing.
@@ -994,178 +851,10 @@ mod tests {
                  row here would assert software is present that is not."
             );
             assert!(
-                !rows().any(|(s, _)| s == name),
+                crate::scan_fs::binary::identity::embedded().cpe_pairs(name).is_none(),
                 "{name} was added to the table; #1381 rejected it"
             );
         }
-    }
-
-    /// #1246: every `(vendor, product)` the table emits must be one NVD
-    /// actually has. A pair NVD has never heard of returns zero from any
-    /// CPE matcher, which reads as "no known vulnerabilities" — the
-    /// failure is silent and on the safe-looking side.
-    ///
-    /// Hermetic: each pair records a probe's observation, and its evidence
-    /// file is committed. What this enforces is "no pair without a recorded
-    /// observation"; `scripts/probe-cpe-dictionary.sh` is how one is made.
-    #[test]
-    fn every_table_pair_exists_in_the_nvd_dictionary() {
-        for (slug, pairs) in rows() {
-            for pair in pairs {
-                let entries = pair.dictionary_entries.unwrap_or_else(|| {
-                    panic!(
-                        "row {slug:?} emits {}:{} with no dictionary_entries. Run \
-                         `scripts/probe-cpe-dictionary.sh {}:{}` and record the \
-                         result — a pair NVD does not have can only ever match zero.",
-                        pair.vendor, pair.product, pair.vendor, pair.product,
-                    )
-                });
-                assert!(
-                    entries > 0,
-                    "{}:{} (row {slug:?}) was probed and NVD's dictionary has no \
-                     such pair, so the candidate is dead. Remove it, or correct \
-                     the vendor/product.",
-                    pair.vendor,
-                    pair.product,
-                );
-            }
-        }
-    }
-
-    /// Spec 1491 FR-013 — every evidence file a pair names is committed.
-    #[test]
-    fn m1491_every_evidence_path_exists() {
-        let mut checked = 0;
-        for (slug, pairs) in rows() {
-            for pair in pairs {
-                for path in [&pair.dictionary_evidence, &pair.title_evidence] {
-                    let path = path.as_deref().unwrap();
-                    assert!(
-                        repo_root().join(path).is_file(),
-                        "row {slug:?} ({}:{}) names evidence {path}, which is not a \
-                         committed file",
-                        pair.vendor,
-                        pair.product,
-                    );
-                    checked += 1;
-                }
-            }
-        }
-        // CONTROL: two paths for each of the 99 pair occurrences.
-        assert_eq!(checked, 2 * 99);
-    }
-
-    /// Spec 1491 FR-013, research R1 — every recorded count is the count its
-    /// dictionary evidence holds.
-    ///
-    /// Reads the evidence by its header (`product`, `vendor`,
-    /// `dictionary-entries`) and skips `#` lines. The census's
-    /// `# control+  openssl:openssl  330` line is a vulnerability count, and
-    /// reading by position or pattern would take it for a second
-    /// `openssl:openssl` count.
-    #[test]
-    fn m1491_every_count_matches_its_evidence() {
-        let mut files: std::collections::HashMap<String, std::collections::HashMap<(String, String), u32>> =
-            std::collections::HashMap::new();
-        for (slug, pairs) in rows() {
-            for pair in pairs {
-                let path = pair.dictionary_evidence.clone().unwrap();
-                let counts = files
-                    .entry(path.clone())
-                    .or_insert_with(|| dictionary_counts(&read_evidence(&path)));
-                // CONTROL: the evidence parsed to rows, and to a known one.
-                assert!(
-                    counts.len() >= 95 && counts.contains_key(&("gnu".into(), "bash".into())),
-                    "{path} parsed to {} rows without gnu:bash; the check would be vacuous",
-                    counts.len(),
-                );
-                let want = counts.get(&(pair.vendor.clone(), pair.product.clone()));
-                assert_eq!(
-                    want.copied(),
-                    pair.dictionary_entries,
-                    "row {slug:?}: {}:{} records {:?} dictionary entries, but {path} \
-                     holds {want:?}",
-                    pair.vendor,
-                    pair.product,
-                    pair.dictionary_entries,
-                );
-            }
-        }
-    }
-
-    /// Spec 1491 FR-013 — a pair two rows share carries the same evidence in
-    /// both, so the two rows cannot disagree about one observation.
-    #[test]
-    fn m1491_shared_pairs_agree() {
-        let mut seen: std::collections::HashMap<(&str, &str), &crate::generate::cpe_table::CpePair> =
-            std::collections::HashMap::new();
-        let mut shared = 0;
-        for (slug, pairs) in rows() {
-            for pair in pairs {
-                let key = (pair.vendor.as_str(), pair.product.as_str());
-                if let Some(first) = seen.insert(key, pair) {
-                    shared += 1;
-                    assert_eq!(
-                        (&first.dictionary_entries, &first.observed, &first.dictionary_evidence),
-                        (&pair.dictionary_entries, &pair.observed, &pair.dictionary_evidence),
-                        "row {slug:?} records {}:{} differently from an earlier row",
-                        pair.vendor,
-                        pair.product,
-                    );
-                }
-            }
-        }
-        // CONTROL: python:python is shared by python3 and python3-minimal;
-        // tukaani:xz and xz_project:xz by xz and liblzma (spec 1644).
-        assert_eq!(shared, 3, "expected three shared pairs (python:python, tukaani:xz, xz_project:xz)");
-    }
-
-    /// Spec 1491 FR-011, research R10 — the table holds identifiers and
-    /// dictionary evidence only. No field is about vulnerabilities, and no
-    /// line carries an advisory identifier or a count of them.
-    #[test]
-    fn m1491_the_table_carries_no_vulnerability_data() {
-        let text = include_str!("cpe_table.toml");
-        let banned_key = regex::Regex::new(r"(?im)^\s*\{?.*\b(cves?|advisor\w*|vuln\w*)\s*=").unwrap();
-        let advisory_id = regex::Regex::new(r"(?i)\b(cve|ghsa|osv)-\d").unwrap();
-        let count = regex::Regex::new(r"(?i)\b\d+\s+(cves?|advisories|vulnerabilities)\b").unwrap();
-        for (i, line) in text.lines().enumerate() {
-            for (what, re) in
-                [("a vulnerability field", &banned_key), ("an advisory identifier", &advisory_id), ("a vulnerability count", &count)]
-            {
-                assert!(!re.is_match(line), "cpe_table.toml line {} holds {what}: {line}", i + 1);
-            }
-        }
-        // CONTROL: the patterns fire on what they are meant to catch.
-        assert!(banned_key.is_match("  { vendor = \"v\", cves = 3 },"));
-        assert!(advisory_id.is_match("# see CVE-2026-1"));
-        assert!(count.is_match("# 28 CVEs under invisible-island"));
-    }
-
-    /// The census shape: `# product<TAB>vendor<TAB>dictionary-entries...`
-    /// header, `#` comments skipped.
-    fn dictionary_counts(text: &str) -> std::collections::HashMap<(String, String), u32> {
-        let mut header: Vec<&str> = Vec::new();
-        let mut out = std::collections::HashMap::new();
-        for line in text.lines() {
-            if let Some(h) = line.strip_prefix("# product\t") {
-                header = std::iter::once("product").chain(h.split('\t')).collect();
-                continue;
-            }
-            if line.is_empty() || line.starts_with('#') || header.is_empty() {
-                continue;
-            }
-            let rec: std::collections::HashMap<&str, &str> =
-                header.iter().copied().zip(line.split('\t')).collect();
-            if let (Some(p), Some(v), Some(n)) =
-                (rec.get("product"), rec.get("vendor"), rec.get("dictionary-entries"))
-            {
-                if let Ok(n) = n.parse() {
-                    out.insert(((*v).to_string(), (*p).to_string()), n);
-                }
-            }
-        }
-        out
     }
 
     /// T015 — FR-004 / SC-003: a component with `pkg:generic/<lib>`
@@ -1321,7 +1010,7 @@ mod tests {
         }
         for name in ["warp", "cmark-gfm"] {
             assert!(
-                !rows().any(|(s, _)| s == name),
+                crate::scan_fs::binary::identity::embedded().cpe_pairs(name).is_none(),
                 "{name} was added to the table; specs/nix-curated-cpe-gaps/ rejected it"
             );
         }
@@ -1365,10 +1054,38 @@ mod tests {
         assert_eq!(ncurses_release_and_date("6.x.20251230"), None);
     }
 
+    /// Spec 1967 T014: the lookup's two steps, each alone, in order, and a
+    /// shared name.
+    #[test]
+    fn s1967_the_lookup_key() {
+        let catalog = crate::scan_fs::binary::identity::embedded();
+        let key = |purl: &str| cpe_slug(&make_component(purl), catalog).map(str::to_string);
+        assert_eq!(key("pkg:generic/zlib@1.3.2").as_deref(), Some("zlib"), "step 1: its own name");
+        assert_eq!(key("pkg:generic/sqlite3@3.54.1").as_deref(), Some("sqlite"), "step 2: the one library that lists it");
+        assert_eq!(key("pkg:generic/libtls@4.4.1").as_deref(), Some("libressl"));
+        assert_eq!(key("pkg:generic/libcrypto@3.5.10"), None, "a name two libraries list");
+        assert_eq!(key("pkg:generic/numa@2.0.19"), None, "a name of a library with no CPE data");
+        assert_eq!(key("pkg:generic/waybill-fixture-unknown@1.0"), None);
+        // Names match exactly (the pkg-config reader lowercases its own).
+        assert_eq!(key("pkg:generic/SQLite3@3.54.1"), None);
+        assert_eq!(key("pkg:generic/OpenSSL@3.5.10"), None);
+        // Step 1 before step 2: `openssl` is its own slug (and no other library's name).
+        assert_eq!(key("pkg:generic/openssl@3.5.10").as_deref(), Some("openssl"));
+        // The whole path, with the version.
+        let c = synthesize_cpes(&make_component("pkg:generic/sqlite3@3.54.1"));
+        assert_eq!(c.iter().map(|x| x.as_str()).collect::<Vec<_>>(), ["cpe:2.3:a:sqlite:sqlite:3.54.1:*:*:*:*:*:*:*"]);
+    }
+
     #[test]
     fn s1645_ncurses_split_cpes() {
-        let c = make_component("pkg:generic/ncurses@6.4.20221231");
-        let got: Vec<String> = ncurses_split_cpes(&c).unwrap().iter().map(|x| x.as_str().to_string()).collect();
+        let catalog = crate::scan_fs::binary::identity::embedded();
+        let split = |purl: &str| {
+            let c = make_component(purl);
+            let slug = cpe_slug(&c, catalog)?;
+            ncurses_split_cpes(slug, &c.version, catalog.cpe_pairs(slug)?)
+        };
+        let got: Vec<String> =
+            split("pkg:generic/ncurses@6.4.20221231").unwrap().iter().map(|x| x.as_str().to_string()).collect();
         assert_eq!(
             got,
             [
@@ -1377,8 +1094,12 @@ mod tests {
                 "cpe:2.3:a:gnu:ncurses:6.4:20221231:*:*:*:*:*:*",
             ]
         );
-        assert!(ncurses_split_cpes(&make_component("pkg:generic/ncurses@6.6")).is_none());
-        assert!(ncurses_split_cpes(&make_component("pkg:generic/zlib@1.3.2")).is_none());
-        assert!(ncurses_split_cpes(&make_component("pkg:generic/ncursesw@6.6.20251230")).is_none());
+        assert!(split("pkg:generic/ncurses@6.6").is_none());
+        assert!(split("pkg:generic/zlib@1.3.2").is_none());
+        // Spec 1967: `ncursesw` is a name of ncurses, so the split form follows
+        // the slug the lookup found.
+        let wide: Vec<String> =
+            split("pkg:generic/ncursesw@6.6.20251230").unwrap().iter().map(|x| x.as_str().to_string()).collect();
+        assert_eq!(wide[0], "cpe:2.3:a:invisible-island:ncurses:6.6:20251230:*:*:*:*:*:*");
     }
 }

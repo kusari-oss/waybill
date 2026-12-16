@@ -1800,9 +1800,10 @@ pub struct ScanArgs {
     )]
     pub root_cpe: Vec<String>,
 
-    /// Spec 1491 (#1413): a CPE mapping file. Same TOML schema as the
-    /// built-in curated table (`generate/cpe_table.toml`), each row keyed by
-    /// a versionless PURL; the evidence fields are optional. A matching
+    /// Spec 1491 (#1413): a CPE mapping file. TOML rows, each keyed by a
+    /// versionless PURL and listing NVD vendor and product pairs; the
+    /// evidence fields are optional. It overrides the identity corpus's
+    /// curated pairs (spec 1967). A matching
     /// component's CPEs are built from the row's pairs and its own version,
     /// and replace every non-operator CPE (FR-005). A malformed file stops
     /// the scan before it starts. Local file only; never fetched.
@@ -4436,6 +4437,7 @@ pub async fn execute(
         components,
         relationships,
         failures: cataloger_failures,
+        identity,
         root_path: root_path.clone(),
         scan_mode,
         target_name: target_name.clone(),
@@ -4582,6 +4584,7 @@ pub async fn execute(
         .collect();
     let mut state = super::command_passes::CommandState {
         dump: dump_sink.clone(),
+        identity,
         components,
         relationships,
         document_facts,
@@ -4744,7 +4747,7 @@ pub async fn execute(
             use scan_fs::package_db::nix::closure;
             let patched = closure::patches::attribute(&classified.raw);
             let mut summary =
-                closure::summary::NixClosureSummary::build(classified, &patched);
+                closure::summary::NixClosureSummary::build(classified, &patched, identity);
             // Milestone 1423 — C216, decided by the scope pass above.
             summary.scope_method = closure_scope_method.take();
             tracing::info!(
@@ -6169,8 +6172,8 @@ impl CpeSynthesisCoverage {
 /// # Maintenance
 ///
 /// **This is a dated observation, not a truth.** OSV adds ecosystems. Adding
-/// a row without re-probing is the defect `scripts/probe-cpe-dictionary.sh`
-/// exists to prevent, one feed over. `measurements/partition.py` holds the
+/// a row without re-probing is the defect the identity corpus's
+/// `scripts/probe-cpe-dictionary.sh` exists to prevent, one feed over. `measurements/partition.py` holds the
 /// same table and a test asserts they stay in step.
 pub(crate) const OSV_INDEXED_PURL_TYPES: &[(&str, &str)] = &[
     ("hackage", "Hackage"),
@@ -6347,7 +6350,10 @@ fn is_release_shaped(version: &str) -> bool {
 /// `package_db::read_all` has two production callers — `scan_fs/mod.rs` and
 /// `report/mod.rs`. Moving the pass would strip CPEs from the report path,
 /// which has nothing to do with this defect.
-pub(super) fn fill_missing_cpes(components: &mut [waybill_common::resolution::ResolvedComponent]) {
+pub(super) fn fill_missing_cpes(
+    components: &mut [waybill_common::resolution::ResolvedComponent],
+    catalog: &crate::scan_fs::binary::identity::IdentityCatalog,
+) {
     for c in components.iter_mut() {
         if !c.cpes.is_empty() {
             // An earlier pass, or the operator. Not ours to recompute.
@@ -6373,7 +6379,7 @@ pub(super) fn fill_missing_cpes(components: &mut [waybill_common::resolution::Re
         ) {
             continue;
         }
-        let synthesized = crate::generate::cpe::synthesize_cpes(c);
+        let synthesized = crate::generate::cpe::synthesize_cpes(c, catalog);
         if !synthesized.is_empty() {
             c.cpes = synthesized;
         }
@@ -6530,7 +6536,10 @@ pub(super) fn apply_root_cpes(
 /// value) gets no closure provenance, so the record always describes the CPE
 /// actually emitted (FR-013). Components without C182, which is every
 /// component of a scan without a closure, are untouched (FR-011).
-pub(super) fn record_closure_cpe_sources(components: &mut [waybill_common::resolution::ResolvedComponent]) {
+pub(super) fn record_closure_cpe_sources(
+    components: &mut [waybill_common::resolution::ResolvedComponent],
+    catalog: &crate::scan_fs::binary::identity::IdentityCatalog,
+) {
     use scan_fs::package_db::nix::closure::identifiers as ids;
     for c in components.iter_mut() {
         if c.cpes.is_empty() {
@@ -6544,7 +6553,7 @@ pub(super) fn record_closure_cpe_sources(components: &mut [waybill_common::resol
         }
         if let Some(prov) = c.extra_annotations.get(ids::ANN_DECLARED_CPE) {
             let basis = ids::provenance_basis(prov).unwrap_or(ids::JoinBasis::NameVersion);
-            let curated = crate::generate::cpe::synthesize_cpes(c);
+            let curated = crate::generate::cpe::synthesize_cpes(c, catalog);
             let overrode = curated.first().filter(|cur| Some(*cur) != c.cpes.first()).cloned();
             c.extra_annotations.insert(
                 ids::ANN_DECLARED_CPE.to_string(),
@@ -6560,7 +6569,7 @@ pub(super) fn record_closure_cpe_sources(components: &mut [waybill_common::resol
             .get("waybill:source-tier")
             .and_then(|v| v.as_str())
             == Some("declared");
-        if closure_member && !operator && c.cpes == crate::generate::cpe::synthesize_cpes(c) {
+        if closure_member && !operator && c.cpes == crate::generate::cpe::synthesize_cpes(c, catalog) {
             c.extra_annotations
                 .insert(ids::ANN_CURATED_CPE.to_string(), serde_json::Value::Bool(true));
         }
@@ -6728,6 +6737,7 @@ pub(super) fn warn_if_root_heuristic_outranked(
 pub(super) fn merge_closure_components(
     components: &mut Vec<waybill_common::resolution::ResolvedComponent>,
     added: Vec<waybill_common::resolution::ResolvedComponent>,
+    catalog: &crate::scan_fs::binary::identity::IdentityCatalog,
 ) -> (usize, usize, std::collections::HashSet<(String, String)>) {
     let index: std::collections::HashMap<(String, String), usize> = components
         .iter()
@@ -6764,7 +6774,7 @@ pub(super) fn merge_closure_components(
                     ) {
                         c.cpes.first().cloned()
                     } else {
-                        crate::generate::cpe::synthesize_cpes(&c).first().cloned()
+                        crate::generate::cpe::synthesize_cpes(&c, catalog).first().cloned()
                     };
                     crate::generate::cpe_source::note_displaced(&mut components[i], would_have.as_ref());
                 }
@@ -6800,7 +6810,7 @@ pub(super) fn merge_closure_components(
                         crate::generate::cpe_source::operator_surface(existing).is_some();
                     let replaceable = !operator_asserted
                         && (existing.cpes.is_empty()
-                            || existing.cpes == crate::generate::cpe::synthesize_cpes(existing));
+                            || existing.cpes == crate::generate::cpe::synthesize_cpes(existing, catalog));
                     if replaceable {
                         // `overrode` describes THIS component: what the
                         // curated table gave it, if that differs.
@@ -8932,7 +8942,7 @@ mod tests {
         let mut from_closure = make_component("pkg:generic/held@1.0");
         from_closure.licenses = vec![mit.clone()];
         let (merged, appended, _) =
-            merge_closure_components(&mut existing, vec![from_closure]);
+            merge_closure_components(&mut existing, vec![from_closure], crate::scan_fs::binary::identity::embedded());
         assert_eq!((merged, appended), (1, 0));
         assert_eq!(
             existing[0].licenses.iter().map(|e| e.as_str()).collect::<Vec<_>>(),
@@ -8946,7 +8956,7 @@ mod tests {
         assert!(bare[0].licenses.is_empty());
         let mut from_closure = make_component("pkg:generic/bare@1.0");
         from_closure.licenses = vec![mit.clone()];
-        merge_closure_components(&mut bare, vec![from_closure]);
+        merge_closure_components(&mut bare, vec![from_closure], crate::scan_fs::binary::identity::embedded());
         assert_eq!(
             bare[0].licenses.iter().map(|e| e.as_str()).collect::<Vec<_>>(),
             vec!["MIT"],
@@ -8993,7 +9003,7 @@ mod tests {
             serde_json::json!({"nix_drv": DRV, "claims": ["CVE-2099-0001"], "unscoped": []}),
         );
 
-        let (merged, appended, _) = merge_closure_components(&mut components, vec![member]);
+        let (merged, appended, _) = merge_closure_components(&mut components, vec![member], crate::scan_fs::binary::identity::embedded());
         // CONTROL: it merged, rather than being appended beside the reader's.
         assert_eq!((merged, appended), (1, 0));
 
@@ -9029,7 +9039,7 @@ mod tests {
         fragment
             .extra_annotations
             .insert(ANN_MEMBER_ROLE.to_string(), serde_json::Value::from("fragment"));
-        let (merged, appended, _) = merge_closure_components(&mut existing, vec![fragment]);
+        let (merged, appended, _) = merge_closure_components(&mut existing, vec![fragment], crate::scan_fs::binary::identity::embedded());
         assert_eq!((merged, appended), (0, 1));
         assert!(!existing[0].extra_annotations.contains_key(ANN_MEMBER_ROLE));
 
@@ -9039,6 +9049,7 @@ mod tests {
         let (merged, appended, _) = merge_closure_components(
             &mut existing,
             vec![named("pkg:generic/waybill-fixture-clock-c10ck")],
+            crate::scan_fs::binary::identity::embedded(),
         );
         assert_eq!((merged, appended), (1, 0));
     }
@@ -9065,11 +9076,12 @@ mod tests {
     fn m1377_a_declared_cpe_replaces_an_existing_curated_cpe() {
         use crate::scan_fs::package_db::nix::closure::identifiers as ids;
         let mut existing = vec![make_component("pkg:generic/zlib@9.9.9")];
-        existing[0].cpes = crate::generate::cpe::synthesize_cpes(&existing[0]);
+        existing[0].cpes = crate::generate::cpe::synthesize_cpes(&existing[0], crate::scan_fs::binary::identity::embedded());
         let curated = existing[0].cpes.first().cloned().expect("zlib is curated");
         merge_closure_components(
             &mut existing,
             vec![m1377_declared("pkg:generic/zlib@9.9.9", M1377_DECLARED, None)],
+            crate::scan_fs::binary::identity::embedded(),
         );
         assert_eq!(existing[0].cpes, vec![waybill_common::types::cpe::Cpe::parse(M1377_DECLARED).unwrap()]);
         assert_eq!(
@@ -9087,6 +9099,7 @@ mod tests {
         merge_closure_components(
             &mut existing,
             vec![m1377_declared("pkg:generic/waybill-fixture-x@1.0", cpe, None)],
+            crate::scan_fs::binary::identity::embedded(),
         );
         assert_eq!(existing[0].cpes, vec![waybill_common::types::cpe::Cpe::parse(cpe).unwrap()]);
         assert_eq!(
@@ -9106,6 +9119,7 @@ mod tests {
         merge_closure_components(
             &mut existing,
             vec![m1377_declared("pkg:generic/zlib@9.9.9", M1377_DECLARED, None)],
+            crate::scan_fs::binary::identity::embedded(),
         );
         assert_eq!(existing[0].cpes, vec![waybill_common::types::cpe::Cpe::parse(reader).unwrap()]);
         assert!(!existing[0].extra_annotations.contains_key(ids::ANN_DECLARED_CPE));
@@ -9122,12 +9136,13 @@ mod tests {
         use crate::generate::cpe_source::{mark_operator, OperatorSurface};
         use crate::scan_fs::package_db::nix::closure::identifiers as ids;
         let mut existing = vec![make_component("pkg:generic/zlib@9.9.9")];
-        existing[0].cpes = crate::generate::cpe::synthesize_cpes(&existing[0]);
+        existing[0].cpes = crate::generate::cpe::synthesize_cpes(&existing[0], crate::scan_fs::binary::identity::embedded());
         let operator = existing[0].cpes.clone();
         mark_operator(&mut existing[0], OperatorSurface::Supplement, None);
         merge_closure_components(
             &mut existing,
             vec![m1377_declared("pkg:generic/zlib@9.9.9", M1377_DECLARED, None)],
+            crate::scan_fs::binary::identity::embedded(),
         );
         assert_eq!(existing[0].cpes, operator);
         // Spec 1491 FR-009: the member would have carried nixpkgs' CPE, and
@@ -9158,6 +9173,7 @@ mod tests {
                 "cpe:2.3:a:zlib:zlib:9.9.9:*:*:*:*:*:*:*",
                 None,
             )],
+            crate::scan_fs::binary::identity::embedded(),
         );
         assert_eq!(existing[0].cpes[0].as_str(), operator);
 
@@ -9169,6 +9185,7 @@ mod tests {
                 "cpe:2.3:a:zlib:zlib:9.9.9:*:*:*:*:*:*:*",
                 None,
             )],
+            crate::scan_fs::binary::identity::embedded(),
         );
         assert_eq!(control[0].cpes[0].as_str(), "cpe:2.3:a:zlib:zlib:9.9.9:*:*:*:*:*:*:*");
     }
@@ -9181,7 +9198,7 @@ mod tests {
         use crate::generate::cpe_source::{set_operator_cpes, OperatorSurface};
         use crate::scan_fs::package_db::nix::closure::identifiers as ids;
         let mut c = make_component("pkg:generic/zlib@9.9.9");
-        c.cpes = crate::generate::cpe::synthesize_cpes(&c);
+        c.cpes = crate::generate::cpe::synthesize_cpes(&c, crate::scan_fs::binary::identity::embedded());
         let curated = c.cpes[0].as_str().to_string();
         set_operator_cpes(
             &mut c,
@@ -9194,7 +9211,7 @@ mod tests {
         let before = c.extra_annotations.get(ids::ANN_DECLARED_CPE).cloned();
         assert_eq!(before, Some(ids::provenance_with("cpe-map", Some(&curated))));
         let mut v = vec![c];
-        record_closure_cpe_sources(&mut v);
+        record_closure_cpe_sources(&mut v, crate::scan_fs::binary::identity::embedded());
         assert_eq!(v[0].extra_annotations.get(ids::ANN_DECLARED_CPE).cloned(), before);
     }
 
@@ -10031,9 +10048,9 @@ mod closure_ecosystem_identity_tests {
             ),
             ..classified
         };
-        let added = scan_fs::package_db::nix::closure::emit::components(&classified);
+        let added = scan_fs::package_db::nix::closure::emit::components_embedded(&classified);
         let mut components: Vec<ResolvedComponent> = Vec::new();
-        let (_, _, appended) = merge_closure_components(&mut components, added);
+        let (_, _, appended) = merge_closure_components(&mut components, added, crate::scan_fs::binary::identity::embedded());
         (classified, components, appended)
     }
 
@@ -10372,7 +10389,7 @@ mod cpe_coverage_tests {
     #[test]
     fn a_mapped_name_with_a_nix_version_gets_nothing() {
         let mut c = vec![component("openssl", "0-unstable-2018-06-17")];
-        fill_missing_cpes(&mut c);
+        fill_missing_cpes(&mut c, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&c);
         assert!(c[0].cpes.is_empty());
         assert_eq!(cov.with_candidates, 0);
@@ -10403,7 +10420,7 @@ mod cpe_coverage_tests {
             "waybill:closure-member-role".to_string(),
             serde_json::Value::from("source"),
         );
-        fill_missing_cpes(&mut c);
+        fill_missing_cpes(&mut c, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&c);
         assert!(
             c[0].cpes.is_empty(),
@@ -10416,7 +10433,7 @@ mod cpe_coverage_tests {
     #[test]
     fn an_unmapped_name_is_counted_not_ignored() {
         let mut c = vec![component("waybill-fixture-unmapped", "1.2.3")];
-        fill_missing_cpes(&mut c);
+        fill_missing_cpes(&mut c, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&c);
         assert!(c[0].cpes.is_empty());
         assert_eq!(cov.with_candidates, 0);
@@ -10432,7 +10449,7 @@ mod cpe_coverage_tests {
     #[test]
     fn a_curated_name_with_a_release_version_gets_candidates() {
         let mut c = vec![component("openssl", "3.6.2")];
-        fill_missing_cpes(&mut c);
+        fill_missing_cpes(&mut c, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&c);
         assert!(
             c[0].cpes.iter().any(|v| v.as_str().starts_with("cpe:2.3:a:openssl:openssl:3.6.2")),
@@ -10454,7 +10471,7 @@ mod cpe_coverage_tests {
         let mut c = vec![component("openssl", "3.6.2")];
         c[0].cpes = vec![waybill_common::types::cpe::Cpe::parse(supplied).unwrap()];
 
-        fill_missing_cpes(&mut c);
+        fill_missing_cpes(&mut c, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&c);
 
         assert_eq!(
@@ -10470,7 +10487,7 @@ mod cpe_coverage_tests {
     #[test]
     fn candidates_are_free_of_duplicates() {
         let mut c = vec![component("openssl", "3.6.2")];
-        fill_missing_cpes(&mut c);
+        fill_missing_cpes(&mut c, crate::scan_fs::binary::identity::embedded());
         let mut seen = std::collections::HashSet::new();
         for v in &c[0].cpes {
             assert!(seen.insert(v), "duplicate CPE {v} in {:?}", c[0].cpes);
@@ -10485,7 +10502,7 @@ mod cpe_coverage_tests {
     fn the_record_distinguishes_nothing_to_do_from_did_not_run() {
         let nothing = cpe_coverage(&[]);
         let mut unmapped = vec![component("waybill-fixture-unmapped", "1.0")];
-        fill_missing_cpes(&mut unmapped);
+        fill_missing_cpes(&mut unmapped, crate::scan_fs::binary::identity::embedded());
         let did_nothing = cpe_coverage(&unmapped);
 
         assert_eq!(nothing.with_candidates, 0);
@@ -10528,7 +10545,7 @@ mod cpe_coverage_tests {
         );
 
         let mut v = vec![c];
-        fill_missing_cpes(&mut v);
+        fill_missing_cpes(&mut v, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&v);
         assert_eq!(cov.with_candidates, 1);
         assert_eq!(cov.addressable_without_cpe, 0);
@@ -10565,7 +10582,7 @@ mod cpe_coverage_tests {
         );
 
         let mut v = vec![c];
-        fill_missing_cpes(&mut v);
+        fill_missing_cpes(&mut v, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&v);
         assert_eq!(
             cov.addressable_without_cpe, 1,
@@ -10652,7 +10669,7 @@ mod cpe_coverage_tests {
             typed("pkg:github/kusari-oss/waybill@1.0.0", "waybill", "1.0.0"),
         ];
         let n = v.len();
-        fill_missing_cpes(&mut v);
+        fill_missing_cpes(&mut v, crate::scan_fs::binary::identity::embedded());
         let cov = cpe_coverage(&v);
 
         assert_eq!(
@@ -10948,9 +10965,9 @@ mod closure_contents_tests {
             degraded_licenses: None,
             license_coverage: Default::default(),
         };
-        let added = scan_fs::package_db::nix::closure::emit::components(&classified);
+        let added = scan_fs::package_db::nix::closure::emit::components_embedded(&classified);
         let mut components = Vec::new();
-        merge_closure_components(&mut components, added);
+        merge_closure_components(&mut components, added, crate::scan_fs::binary::identity::embedded());
         (classified, components)
     }
 

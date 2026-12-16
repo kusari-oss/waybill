@@ -1,0 +1,13 @@
+Spec 1967 T011: the CPE data read from the identity catalog (lookup step 1 only) leaves every committed document unchanged.
+
+Run: every suite of the workspace once, with all 51 WAYBILL_UPDATE_* variables set to 1
+     (enumerated with grep -rhoE 'WAYBILL_UPDATE_[A-Z0-9_]+' waybill-cli/tests waybill-cli/src | sort -u),
+     then measurements/check_diff.py against f7772d3b.
+Suite: 11325 tests run: 11323 passed (4 slow), 2 failed, 62 skipped.
+  The 2 failures were this spec's cache change, not documents:
+  - identity_corpus s1965_us3_an_older_cache_entry asserted the older-entry message's old wording;
+  - fingerprint_deprecations s1965_us4_scan_flags_and_variables built a pinned cache entry without cpe/,
+    which now reads as an older waybill's entry.
+  Both tests were updated (the entry gains the snapshot's cpe/; the assertion names the CPE data).
+Masked diff: compared 1389 base files; 0 finding(s).
+Self-test controls (a component's name, a component's cpe, an unrelated file): each reported.

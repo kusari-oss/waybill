@@ -27,10 +27,11 @@ in `libraries/`:
 Two JSON Schemas describe them, `schema/library-entry.v1.json` and
 `schema/library-index.v1.json`. Beside it, `symbols/` holds the symbol sets
 (`index.json` and `<slug>.json`; `schema/symbol-index.v1.json` and
-`schema/symbol-sets.v1.json`).
+`schema/symbol-sets.v1.json`), and `cpe/` the curated CPE pairs
+(`index.json` and `<slug>.json`; spec 1967, [below](#cpe-pairs)).
 
-Each waybill release embeds a **snapshot**: a copy of `libraries/` and
-`symbols/` at one pinned commit of that repository, stored so waybill's own
+Each waybill release embeds a **snapshot**: a copy of `libraries/`,
+`symbols/` and `cpe/` at one pinned commit of that repository, stored so waybill's own
 binary does not carry the data as text. A release's CI checks the copy
 against the commit byte for byte (`scripts/check-identity-snapshot.sh`).
 The repository's `observations/` and `measurements/` are review data and
@@ -104,12 +105,13 @@ takes precedence when set, and `WAYBILL_IDENTITY_CACHE_DIR` overrides both.
 |---|---|
 | `<commit>/libraries/` | one commit's entries |
 | `<commit>/symbols/` | its symbol sets; empty when the commit has none |
+| `<commit>/cpe/` | its CPE pairs |
 | `<commit>/meta.json` | that commit's date |
 | `current.json` | the commit `update` took |
 
 A commit's directory is written whole, then renamed into place, and is
-never rewritten. A directory with no `symbols/` was written by a waybill
-from before symbol sets, and is never read as a commit that has none: a
+never rewritten. A directory with no `cpe/` (or no `symbols/`) was written
+by an older waybill, and is never read as a commit without that data: a
 scan using it falls back to the embedded snapshot with a warning,
 `--corpus-rev` at it fetches it again (refused under `--offline`), and
 `update` replaces it. Only `update` writes `current.json`; `--corpus-rev` adds
@@ -132,6 +134,13 @@ An uncached commit is fetched once, on this request, and kept in the cache.
 Under `--offline`, an uncached commit ends the scan before anything is read
 and names `waybill corpus update --rev <commit>`.
 
+A commit from before the CPE data (one with no `cpe/`) is refused by
+`--corpus-rev` and by `waybill corpus update --rev`, naming the embedded
+snapshot's commit, which has it: waybill holds no CPE pairs of its own, so such a scan could not
+reproduce a past document's CPEs, and it is never run without them. To
+reproduce a scan made before the CPE data moved, use the waybill release
+that made it.
+
 ## Local and private sources
 
 ```
@@ -139,9 +148,10 @@ waybill sbom scan --path . --corpus-source ./my-entries --corpus-source ./team-e
 ```
 
 A source is a directory with the layout of the repository's `libraries/`:
-an `index.json` and one file per entry. It may also hold a `symbols/`
-subdirectory with the layout of the repository's `symbols/`; its sets
-layer like entries, and count in the source's digest. `WAYBILL_CORPUS_SOURCES` adds more
+an `index.json` and one file per entry. It may also hold `symbols/` and
+`cpe/` subdirectories with the layout of the repository's; their sets and
+pairs layer like entries (a slug's pairs are replaced whole, never merged),
+and count in the source's digest. `WAYBILL_CORPUS_SOURCES` adds more
 sources after the flags; it is a path list, separated by `:`, or `;` on
 Windows.
 
@@ -163,6 +173,9 @@ naming the source and the entry:
 - a slug twice in one source;
 - two banner prefixes where one equals or begins the other;
 - two libraries' symbol sets sharing a symbol;
+- a CPE pair that is not a valid CPE 2.3 name, a `dictionary_entries` of 0,
+  a date that is not `YYYY-MM-DD`, an empty evidence path, or a pair twice
+  in one slug;
 - a sample that does not identify its own entry at its stated version, or
   that identifies another entry.
 
@@ -224,6 +237,40 @@ engine, and an entry can only choose among them:
 - **Reaching a set:** a set is reached when the file defines at least `min_share` of it, compared exactly.
 - **Identifying a library:** a library is identified when any of its sets is reached. `waybill:fingerprint-symbols-matched` gives the best set's count.
 - **Several libraries in one file:** no two libraries' sets share a symbol (refused when the data loads), so a file reaching two libraries' sets contains both, and each is identified.
+
+## CPE pairs
+
+```json
+{
+  "slug": "curl",
+  "pairs": [
+    {"vendor": "haxx", "product": "curl", "dictionary_entries": 228, "observed": "2026-11-13",
+     "dictionary_evidence": "measurements/cpe/…/nvd-vendor-cves-2026-11-13.tsv",
+     "title_evidence": "measurements/cpe/…/nvd-titles-existing.txt"}
+  ]
+}
+```
+
+The NVD vendor and product pairs a CPE matcher keys on, for a
+`pkg:generic/<slug>` component, primary first; the CPE's version is the
+component's own. Every field is required: the pair's NVD dictionary entry
+count, the date it was observed, and the corpus files recording the count
+and the title query that shows the pair names this software. A pair is added
+only once it has been probed against NVD's dictionary and its titles read.
+A wrong vendor matches nothing, which looks the same as a clean component.
+
+**Which slug a component's CPE comes from** (spec 1967):
+1. its own name, when `cpe/` has that slug;
+2. otherwise the one library whose names list its name, from `libraries/`
+   and `symbols/`. So `pkg:generic/sqlite3@3.54.1`, a pkg-config record,
+   gets SQLite's CPE.
+
+A name two libraries list (`libcrypto`: OpenSSL and LibreSSL) gives none,
+because the name does not say which. Names match exactly. ncurses' patch
+date goes in the CPE's update field and OpenJDK's build suffix is dropped,
+whichever of the library's names the component has. An operator's
+`--cpe-map` file still replaces the corpus's pairs for the components it
+names.
 
 ## What documents record
 

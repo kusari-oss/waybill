@@ -383,6 +383,24 @@ failed to read the identity snapshot at {}: {e}
         out.push_str(&format!("    ({name:?}, include_bytes!({to:?})),\n"));
     }
     out.push_str("];\n");
+    // Spec 1967: `cpe/`, the curated CPE pairs, likewise.
+    let cpe = snapshot.join("cpe");
+    let mut cpe_names: Vec<String> = match std::fs::read_dir(&cpe) {
+        Ok(entries) => entries
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".json"))
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    cpe_names.sort();
+    out.push_str(&format!("pub(crate) static SNAPSHOT_HAS_CPE: bool = {};\n", cpe.is_dir()));
+    out.push_str("pub(crate) static SNAPSHOT_CPE_FILES: &[(&str, &[u8])] = &[\n");
+    for name in &cpe_names {
+        let to = invert(&cpe.join(name), &format!("cpe-{name}"));
+        out.push_str(&format!("    ({name:?}, include_bytes!({to:?})),\n"));
+    }
+    out.push_str("];\n");
     let meta = invert(&snapshot.join("snapshot.json"), "snapshot.json.meta");
     out.push_str(&format!("pub(crate) static SNAPSHOT_META: &[u8] = include_bytes!({meta:?});\n"));
     std::fs::write(out_dir.join("identity_snapshot.rs"), out).expect("write identity_snapshot.rs");

@@ -714,7 +714,7 @@ mod tests {
         )
         .expect("seed closure parses");
         let roles = classify(&raw);
-        let mut c = emit::components(&ClassifiedClosure {
+        let mut c = emit::components_embedded(&ClassifiedClosure {
             runtime: None,
             attribute: "default".into(),
             raw,

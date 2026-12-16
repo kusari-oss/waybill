@@ -1,0 +1,13 @@
+{
+  "slug": "pcre",
+  "pairs": [
+    {
+      "vendor": "pcre",
+      "product": "pcre",
+      "dictionary_entries": 91,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles-existing.txt"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "slug": "gmp",
+  "pairs": [
+    {
+      "vendor": "gmplib",
+      "product": "gmp",
+      "dictionary_entries": 35,
+      "observed": "2026-11-22",
+      "dictionary_evidence": "measurements/cpe/1644-bare-version-anchors/nvd-vendor-cves-2026-11-22.tsv",
+      "title_evidence": "measurements/cpe/1644-bare-version-anchors/nvd-titles-2026-11-22.txt"
+    }
+  ]
+}

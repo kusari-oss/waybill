@@ -1,0 +1,13 @@
+{
+  "slug": "nghttp2",
+  "pairs": [
+    {
+      "vendor": "nghttp2",
+      "product": "nghttp2",
+      "dictionary_entries": 134,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

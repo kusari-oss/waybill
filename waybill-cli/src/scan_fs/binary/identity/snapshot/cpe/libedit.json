@@ -1,0 +1,13 @@
+{
+  "slug": "libedit",
+  "pairs": [
+    {
+      "vendor": "libedit_project",
+      "product": "libedit",
+      "dictionary_entries": 2,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles.txt"
+    }
+  ]
+}

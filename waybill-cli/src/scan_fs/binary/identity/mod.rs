@@ -14,6 +14,7 @@
 //! carries no code.
 
 pub(crate) mod cache;
+pub(crate) mod cpe;
 pub(crate) mod decode;
 pub(crate) mod fetch;
 pub(crate) mod record;
@@ -208,6 +209,8 @@ pub struct Layer {
     pub skipped: Vec<Skipped>,
     /// The layer's symbol sets (spec 1965), one per library.
     pub symbols: Vec<symbols::LibrarySymbols>,
+    /// The layer's CPE entries (spec 1967), one per slug.
+    pub cpes: Vec<cpe::CpeEntry>,
 }
 
 /// What a local source contributed (C332's `sources`).
@@ -263,6 +266,11 @@ pub struct IdentityCatalog {
     symbol_libraries: Vec<SymbolLibrary>,
     /// Every name of each library: its entry's, then its symbol file's.
     names: HashMap<String, Vec<String>>,
+    /// Spec 1967: the CPE pairs in use for each slug, primary first.
+    cpes: HashMap<String, Vec<(String, String)>>,
+    /// Spec 1967: every slug that lists each name, each slug counting as
+    /// its own name; sorted. The CPE lookup's third step reads it.
+    by_name: HashMap<String, Vec<String>>,
     /// The corpus in use (C332).
     corpus: record::CorpusInfo,
     /// How a refusal names each entry's source, by entry index.
@@ -281,6 +289,8 @@ impl IdentityCatalog {
         let mut by_slug: BTreeMap<String, (LibraryEntry, String, String, usize)> = BTreeMap::new();
         // Spec 1965: slug -> (sets, source, how a refusal names it, layer position)
         let mut symbols_by_slug: BTreeMap<String, (symbols::LibrarySymbols, String, String, usize)> = BTreeMap::new();
+        // Spec 1967: slug -> pairs. A later layer replaces a slug's pairs whole.
+        let mut cpes_by_slug: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
         let mut sources = Vec::new();
         let mut skipped = Vec::new();
         for (position, layer) in layers.into_iter().enumerate() {
@@ -296,12 +306,26 @@ impl IdentityCatalog {
                     return Err(IdentityError::DuplicateSlug { from: layer.shown.clone(), slug: l.slug.clone() });
                 }
             }
+            let mut seen_cpes: BTreeSet<&str> = BTreeSet::new();
+            for c in &layer.cpes {
+                if !seen_cpes.insert(c.slug.as_str()) {
+                    return Err(IdentityError::DuplicateSlug { from: layer.shown.clone(), slug: c.slug.clone() });
+                }
+            }
             let mut report = SourceReport { source: layer.source.clone(), added: Vec::new(), overrides: Vec::new() };
-            // A slug the layer brings as an entry, symbol sets or both is
-            // added when no earlier layer had it, else an override.
-            let known = |slug: &str| by_slug.contains_key(slug) || symbols_by_slug.contains_key(slug);
-            let brought: BTreeSet<String> =
-                layer.entries.iter().map(|e| e.slug.clone()).chain(layer.symbols.iter().map(|l| l.slug.clone())).collect();
+            // A slug the layer brings as an entry, symbol sets, CPE pairs or
+            // any of them is added when no earlier layer had it, else an
+            // override.
+            let known = |slug: &str| {
+                by_slug.contains_key(slug) || symbols_by_slug.contains_key(slug) || cpes_by_slug.contains_key(slug)
+            };
+            let brought: BTreeSet<String> = layer
+                .entries
+                .iter()
+                .map(|e| e.slug.clone())
+                .chain(layer.symbols.iter().map(|l| l.slug.clone()))
+                .chain(layer.cpes.iter().map(|c| c.slug.clone()))
+                .collect();
             for slug in brought {
                 if known(&slug) {
                     report.overrides.push(slug);
@@ -316,6 +340,9 @@ impl IdentityCatalog {
             for l in layer.symbols {
                 let slug = l.slug.clone();
                 symbols_by_slug.insert(slug, (l, layer.source.clone(), layer.shown.clone(), position));
+            }
+            for c in layer.cpes {
+                cpes_by_slug.insert(c.slug, c.pairs.into_iter().map(|p| (p.vendor, p.product)).collect());
             }
             skipped.extend(layer.skipped);
             if layer.source != "corpus" {
@@ -398,6 +425,18 @@ impl IdentityCatalog {
         }
         skipped.sort();
         catalog.skipped = skipped;
+        catalog.cpes = cpes_by_slug.into_iter().collect();
+        for (slug, names) in &catalog.names {
+            for name in std::iter::once(slug).chain(names) {
+                let slugs = catalog.by_name.entry(name.clone()).or_default();
+                if !slugs.contains(slug) {
+                    slugs.push(slug.clone());
+                }
+            }
+        }
+        for slugs in catalog.by_name.values_mut() {
+            slugs.sort();
+        }
         let mut symbols: BTreeSet<String> = BTreeSet::new();
         for (slug, (mut entry, source, shown, _)) in by_slug {
             let index = catalog.entries.len();
@@ -522,6 +561,20 @@ impl IdentityCatalog {
         self.names.values().filter(|ns| ns.iter().any(|n| n == name)).take(2).count() > 1
     }
 
+    /// Spec 1967: the CPE pairs for `slug`, primary first.
+    pub fn cpe_pairs(&self, slug: &str) -> Option<&[(String, String)]> {
+        self.cpes.get(slug).map(Vec::as_slice)
+    }
+
+    /// Spec 1967: the one library that lists `name` (a library's slug
+    /// counts as its name); `None` when no library or several do.
+    pub fn only_library_named(&self, name: &str) -> Option<&str> {
+        match self.by_name.get(name).map(Vec::as_slice) {
+            Some([one]) => Some(one.as_str()),
+            _ => None,
+        }
+    }
+
     /// The corpus in use: commit, date and origin (C332).
     pub fn corpus(&self) -> &record::CorpusInfo {
         &self.corpus
@@ -536,6 +589,19 @@ impl IdentityCatalog {
     }
 }
 
+/// Spec 1967 (FR-013): why a commit with no `cpe/` is refused. It names the
+/// embedded snapshot's commit, which every waybill reading CPE data embeds
+/// with its `cpe/`.
+fn no_cpe_data(commit: &str) -> String {
+    let embedded = decode::snapshot_info().map(|i| i.commit).unwrap_or_default();
+    format!(
+        "identity corpus commit {} has no CPE data (cpe/), which this waybill reads its curated CPEs from; \
+         use {} (the embedded snapshot) or a later commit",
+        short(commit),
+        short(&embedded)
+    )
+}
+
 /// At most the first 12 characters of a commit, for messages.
 pub fn short(commit: &str) -> &str {
     commit.get(..12).unwrap_or(commit)
@@ -545,7 +611,7 @@ pub fn short(commit: &str) -> &str {
 fn cached_layer(root: &std::path::Path, commit: &str) -> Result<(Layer, Option<String>), String> {
     let cached = cache::read(root, commit)?;
     let shown = format!("the identity corpus at {}", short(commit));
-    let layer = decode::layer_from_files(&cached.files.libraries, cached.files.symbols.as_ref(), "corpus", &shown)
+    let layer = decode::layer_from_files(&cached.files.libraries, cached.files.symbols.as_ref(), cached.files.cpe.as_ref(), "corpus", &shown)
         .map_err(|e| format!("{shown}: {e}"))?;
     Ok((layer, cached.date))
 }
@@ -566,8 +632,13 @@ fn store_commit(root: &std::path::Path, endpoints: &fetch::Endpoints, commit: &f
         return Ok(());
     }
     let files = fetch::corpus_files(endpoints, &commit.sha).map_err(|e| e.to_string())?;
+    // Spec 1967 (FR-013): waybill holds no CPE pairs of its own, so a commit
+    // from before the CPE data is refused, never used without them.
+    if files.cpe.is_none() {
+        return Err(no_cpe_data(&commit.sha));
+    }
     let shown = format!("the identity corpus at {}", short(&commit.sha));
-    let layer = decode::layer_from_files(&files.libraries, files.symbols.as_ref(), "corpus", &shown)
+    let layer = decode::layer_from_files(&files.libraries, files.symbols.as_ref(), files.cpe.as_ref(), "corpus", &shown)
         .map_err(|e| format!("{shown}: {e}"))?;
     let info = record::CorpusInfo { commit: commit.sha.clone(), date: commit.date.clone(), origin: record::Origin::Cache };
     IdentityCatalog::load_with(info, vec![layer]).map_err(|e| e.to_string())?;
@@ -789,7 +860,7 @@ mod tests {
     }
 
     fn layer(source: &str, entries: Vec<LibraryEntry>) -> Layer {
-        Layer { source: source.into(), shown: source.into(), entries, symbols: Vec::new(), skipped: Vec::new() }
+        Layer { source: source.into(), shown: source.into(), entries, symbols: Vec::new(), skipped: Vec::new(), cpes: Vec::new() }
     }
 
     #[test]
@@ -941,6 +1012,90 @@ mod tests {
 
     /// Spec 1965 (T012, FR-004): sets of two libraries may not share a
     /// symbol; one library's own sets may.
+    fn cpe_layer(source: &str, rows: &[(&str, &[&str])]) -> Layer {
+        let mut l = layer(source, Vec::new());
+        l.cpes = rows
+            .iter()
+            .map(|(slug, vendors)| cpe::CpeEntry {
+                slug: (*slug).into(),
+                pairs: vendors
+                    .iter()
+                    .map(|v| cpe::CpePair {
+                        vendor: (*v).into(),
+                        product: (*slug).into(),
+                        evidence: cpe::PairEvidence {
+                            dictionary_entries: 1,
+                            observed: "2026-12-16".into(),
+                            dictionary_evidence: "e".into(),
+                            title_evidence: "t".into(),
+                        },
+                    })
+                    .collect(),
+            })
+            .collect();
+        l
+    }
+
+    /// Spec 1967: a later layer replaces a slug's pairs whole, and a local
+    /// source's CPE slugs count as added or overriding (C332).
+    #[test]
+    fn s1967_cpe_layers_replace_whole_and_are_reported() {
+        let c = IdentityCatalog::build(vec![
+            cpe_layer("corpus", &[("waybill-fixture-a", &["v1", "v2"]), ("waybill-fixture-b", &["v3"])]),
+            cpe_layer("local:000000000001", &[("waybill-fixture-a", &["v9"]), ("waybill-fixture-c", &["v4"])]),
+        ])
+        .unwrap();
+        let pairs = |slug: &str| c.cpe_pairs(slug).map(|p| p.iter().map(|(v, _)| v.as_str()).collect::<Vec<_>>());
+        assert_eq!(pairs("waybill-fixture-a"), Some(vec!["v9"]), "replaced whole, not merged");
+        assert_eq!(pairs("waybill-fixture-b"), Some(vec!["v3"]));
+        assert_eq!(pairs("waybill-fixture-c"), Some(vec!["v4"]));
+        assert_eq!(c.cpe_pairs("waybill-fixture-d"), None);
+        assert_eq!(c.sources().len(), 1);
+        assert_eq!(c.sources()[0].overrides, vec!["waybill-fixture-a".to_string()]);
+        assert_eq!(c.sources()[0].added, vec!["waybill-fixture-c".to_string()]);
+        // A slug twice in one layer is refused.
+        let twice = cpe_layer("corpus", &[("waybill-fixture-a", &["v1"]), ("waybill-fixture-a", &["v2"])]);
+        assert!(matches!(IdentityCatalog::build(vec![twice]), Err(IdentityError::DuplicateSlug { .. })));
+    }
+
+    /// Spec 1967: the name index on the embedded catalog.
+    #[test]
+    fn s1967_only_library_named_on_the_embedded_catalog() {
+        let c = embedded();
+        assert_eq!(c.only_library_named("sqlite3"), Some("sqlite"), "a name one library lists");
+        assert_eq!(c.only_library_named("libpcre2-16"), Some("pcre2"));
+        assert_eq!(c.only_library_named("libtls"), Some("libressl"));
+        assert_eq!(c.only_library_named("zlib"), Some("zlib"), "a slug is its own name");
+        assert_eq!(c.only_library_named("libcrypto"), None, "a name two libraries list");
+        assert_eq!(c.only_library_named("libssl"), None);
+        assert_eq!(c.only_library_named("waybill-fixture-unknown"), None);
+        assert!(c.shares_name("libcrypto"), "spec 1965's guard is unchanged");
+    }
+
+    /// Spec 1967 (spec edge case): no name of the embedded catalog is one
+    /// library's slug and another library's name, so the lookup's first and
+    /// third steps never disagree about which library a name is.
+    #[test]
+    fn s1967_no_slug_is_another_librarys_name() {
+        let c = embedded();
+        let mut clashes = Vec::new();
+        for (slug, names) in &c.names {
+            for (other, other_names) in &c.names {
+                if other != slug && other_names.contains(slug) && !names.is_empty() {
+                    clashes.push(format!("{slug} is also a name of {other}"));
+                }
+            }
+        }
+        clashes.sort();
+        assert!(clashes.is_empty(), "{clashes:?}");
+        // CONTROL: the check finds a clash when there is one.
+        let mut with = std::collections::HashMap::new();
+        with.insert("a".to_string(), vec!["a".to_string()]);
+        with.insert("b".to_string(), vec!["b".to_string(), "a".to_string()]);
+        let found = with.iter().any(|(slug, _)| with.iter().any(|(o, ns)| o != slug && ns.contains(slug)));
+        assert!(found);
+    }
+
     #[test]
     fn s1965_overlapping_sets_are_refused_naming_both() {
         let ok = symbols_layer("corpus", &[("waybill-fixture-a", &[], &["a1", "a2"]), ("waybill-fixture-b", &[], &["b1"])]);
