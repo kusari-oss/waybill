@@ -29,6 +29,7 @@ A reader uses that technique to judge how the identity was reached.
 1. **The technique is `hash-comparison`** (Mike, 2026-12-16), the same as the file tier's.
    - **Why:** the identity is the file's own hash, and nothing about it comes from a manifest.
    - **The alternative, `binary-analysis`,** describes evidence that reads a binary's contents (banners, symbols, linkage). These components don't.
+2. **Confidence 1.0** (Mike, 2026-12-16: chose `/speckit-plan` when it was offered as "if you take 1.0"). It matches the file tier: the package URL names the file by its hash, so the identity is certain.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -75,7 +76,7 @@ A maintainer regenerating the committed documents sees exactly the predicted cha
 
 - **FR-001**: Every component waybill builds whose package URL carries `file-sha256` MUST name `hash-comparison` as its identity technique, in CycloneDX 1.6, CycloneDX 1.7, SPDX 2.3 and SPDX 3.
 - **FR-002**: The set of such components MUST be listed from the code before the change, with the technique and confidence each sets today. Components identified from a file's contents MUST keep their technique.
-- **FR-003**: The confidence these components carry MUST be decided at clarify. Recommended: 1.0, matching the file tier, since the identity is the hash itself.
+- **FR-003**: These components MUST carry confidence 1.0 (Decision 2), in the identity entry and its method alike, matching the file tier.
 - **FR-004**: Before the change, every place a `file-sha256` component can merge with another MUST be found. Whether the new technique and confidence change the merge outcome MUST be predicted for each, and the prediction MUST be verified on the committed fixtures.
 - **FR-005**: Before regenerating, the change to each committed document MUST be predicted: which components, which fields. This covers the CycloneDX identity method and confidence, the SPDX 2.3 and SPDX 3 D1 annotation, and the public-corpus goldens.
 - **FR-006**: After regenerating, a diff that masks only the predicted fields MUST show no difference in any committed document. Anything else that moves is a finding and MUST be explained before the PR.
