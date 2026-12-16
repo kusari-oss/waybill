@@ -31,5 +31,5 @@
 
 ## Notes
 
-- The three markers were answered by Mike on 2026-12-16 (Decisions 6–8): FR-005 `symbols/` stays its own directory; FR-008 no component for several candidates, counted; FR-011 one versioned curl component.
+- The three markers were answered by Mike on 2026-12-16 (Decisions 6–8): FR-005 `symbols/` stays its own directory; FR-008 one component per library a file reaches (corrected at plan: the first answer confused co-resident libraries with alternatives); FR-011 one versioned curl component.
 - Binary formats, corpus paths and flag names are named because they are the user-visible surface of a CLI that reads binaries and a public corpus, as in specs 1962–1964. No code structure is specified.

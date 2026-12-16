@@ -39,7 +39,8 @@ From spec 1963's clarify (Mike) and design sections 2, 7 and 8:
 
 From this spec (Mike, 2026-12-16):
 6. **The sets keep their own directory,** `symbols/<slug>.json`, beside `libraries/`. A released waybill reads only `libraries/`, so it keeps updating its corpus unaffected, and no release has to come first.
-7. **A file that is a candidate for several libraries gets no fingerprint component** in this slice; a DEBUG census line counts it. Slice 3 decides how candidates appear.
+7. **Each library whose own set a file reaches is its own component,** as today and as design section 2 says (Mike, 2026-12-16, correcting the first answer). Own sets share no symbol, so a file reaching two sets contains both libraries (zlib and OpenSSL linked into one program), not two guesses. Alternatives, one piece of evidence fitting several libraries, need a shared set; this slice has none, so they cannot arise. Slice 3's candidate row is for them.
+   - The first answer ("no component for a file with several candidates") rested on a question that confused the two cases; it would have dropped co-resident libraries waybill finds today.
 8. **A fingerprint `curl` and a banner `curl@<version>` in the same file are one component,** the versioned one.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -113,7 +114,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 
 ### Edge Cases
 
-- **A file reaching several libraries' sets.** Measured out of sample, no file reached the wrong library. Such a file gets no fingerprint component in this slice, and is counted (Decision 7).
+- **A file reaching several libraries' sets.** It contains each of them, and each is its own component (Decision 7). Measured out of sample, no file reached the wrong library.
 - **A set with no observed build** (`libva`). It is matched like the others; the corpus records that no build was checked.
 - **A corpus commit with no symbol sets.** `--corpus-rev` at a commit older than the symbol sets (for example spec 1962's pin `8dad4d6c`) gives a scan with no fingerprint identifications. The document records that commit.
 - **A local source overriding a set.** It replaces the corpus's set for that library and is recorded, as a banner override is (spec 1962).
@@ -134,7 +135,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 
 **Matching**
 - **FR-007**: A file MUST count as a candidate for a library when it defines at least `min_share` of one of the library's sets. Only symbols the file *defines* count: ELF dynamic definitions, ELF full-symbol-table global and weak definitions, Mach-O defined globals, and PE exports.
-- **FR-008**: A file that is a candidate for exactly one library MUST be identified as that library. A file that is a candidate for several MUST get no fingerprint component, and MUST be counted, with its candidates, in a DEBUG census line (Decision 7).
+- **FR-008**: Each library whose own set a file reaches MUST be identified on that file, one component each, as today (Decision 7). A file reaching two libraries' sets yields both.
 - **FR-009**: Each of today's 22 curated records MUST identify exactly the files it identifies today, measured on synthetic fixtures for every record before the derived sets are added.
 - **FR-010**: Reading ELF full symbol tables MUST be measured on the TheRock SDK (through the fixture repository's workflows) and on a Homebrew Cellar, by phase and over at least three runs, and gated if that cost is not acceptable.
 
