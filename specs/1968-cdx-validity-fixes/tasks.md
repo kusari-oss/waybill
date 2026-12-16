@@ -196,7 +196,7 @@
   ```
 
   Read `GATE_RESULT`. On failure, fix and re-run the gate.
-- [ ] T025 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, open the PR ("Closes #2007, Closes #1928"). The body ends with the attribution line, and has no tool comparisons and no session link. In the same step, dispatch `public-corpus.yml` `regen_goldens` with `-f branch=1968-cdx-validity-fixes`.
+- [X] T025 Commit (`Assisted-by: Claude:claude-opus-5-5`), push, open the PR ("Closes #2007, Closes #1928"). The body ends with the attribution line, and has no tool comparisons and no session link. In the same step, dispatch `public-corpus.yml` `regen_goldens` with `-f branch=1968-cdx-validity-fixes`.
 - [ ] T026 Census and SDK through the fixture repository (kusari-sandbox/waybill-fixture-therock-sdk):
   - dispatch `census-1963` at main and at the branch, and `measure-full` at the branch;
   - for the Cellar root: the `aws-lambda-java-core` component is one, at `source`, and no `bom-ref` repeats (T008's script);
@@ -207,7 +207,7 @@
   - a second regen, identical;
   - `rsync -a --delete` install, commit;
   - a final read-only run. No commit after it unless a fix is needed.
-- [ ] T028 Mutations, after the PR opens, on the decision points only. Each is applied with an edit, its build-time subset run, and reverted with `cp` and checked with `cmp`, recorded in `measurements/mutations.md`:
+- [X] T028 Mutations, after the PR opens, on the decision points only. Each is applied with an edit, its build-time subset run, and reverted with `cp` and checked with `cmp`, recorded in `measurements/mutations.md`:
   - the Gradle name back to `group:artifact` at each of the three sites;
   - Gradle dependency names changed to the bare artifact (must break edge tests);
   - for both of the above, the subset includes `--test gradle_ladder` (the cache reader's edge) and `s1968_two_groups_one_artifact`;

@@ -796,4 +796,18 @@ runtimeClasspath - Runtime classpath.
         assert!(edges[0].source.as_str().contains("direct"));
         assert!(edges[0].target.as_str().contains("transitive"));
     }
+
+    /// Spec 1968 (#2007): the parent's dependency names are `group:artifact`,
+    /// though the components are named by artifact. The scan resolves them
+    /// through the edge index's `<group>:<name>` key, which is unique per
+    /// group. A bare artifact would also resolve, but only while one group
+    /// ships that name: two groups' `common` would share it, and the last
+    /// indexed would answer for both.
+    #[test]
+    fn s1968_dependency_names_keep_the_group() {
+        let entries = parse_dependencies_output(SIMPLE_TREE, "runtimeClasspath").unwrap();
+        let (components, _) = assemble_graph(entries, "/tmp/x", EdgeScope::Runtime);
+        let direct = components.iter().find(|c| c.name == "direct").unwrap();
+        assert_eq!(direct.depends, ["com.example:transitive"]);
+    }
 }
