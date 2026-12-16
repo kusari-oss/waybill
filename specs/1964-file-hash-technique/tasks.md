@@ -105,8 +105,8 @@ description: "Tasks for spec 1964: file-level components name hash-comparison"
 
 ## Phase 5: Polish
 
-- [ ] T012 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_EXIT` and the summary line from `target/gate/prepr.log`.
-- [ ] T013 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
+- [X] T012 Run the gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_EXIT` and the summary line from `target/gate/prepr.log`.
+- [X] T013 Add the `CLAUDE.md` Recent Changes entry by hand, and tick the tasks.
 - [ ] T014 Push the branch, then refresh the corpus goldens through CI and open the PR.
   1. **Refresh:** dispatch `gh workflow run public-corpus.yml --ref 1964-file-hash-technique -f branch=1964-file-hash-technique -f regen_goldens=true`, and confirm its "scanned commit:" line names the head.
   2. **Take the refreshed goldens from the artifact:** download them (`gh run download`), copy only the `public_corpus` goldens over the branch's, run `check_diff.py` over everything, then commit and push.
