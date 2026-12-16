@@ -49,7 +49,7 @@ For a file's definitions `D` (spec 1965: `.dynsym` and `.symtab` global and weak
 
 **Merge rules (deduplicator):**
 - `waybill:symbol-evidence`, C283: first wins, as today.
-- C335: span. The lower bound is the lower of the two, absent if either is absent; the upper bound likewise. If both bounds are then absent, the key is removed.
+- C335: span. The lower bound is the lower of the two, absent if either is absent; the upper bound likewise. If both bounds are then absent, the key is removed. The `evidence` is both evidences, sorted, de-duplicated, joined with `; `.
 
 **Removal:**
 - **Banner corroboration** keeps the banner entry and does not copy C335.

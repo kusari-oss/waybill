@@ -19,9 +19,9 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
 
   It must reproduce research R1's counts (36, 17, 32, 1). This is the base T023 compares against.
 - [ ] T002 [P] `specs/1966-fingerprint-identity-output/measurements/identity_check.py`. Given a census run, check every component with symbol evidence against `contracts/output.md`:
-  - CycloneDX: `concludedValue` equals the purl; the `binary-analysis` method's `value` has the contract's form with the C283 counts SPDX shows; confidences by kind; no C283 property.
-  - SPDX 2.3 (and 3 where scanned): C283 present.
+  - CycloneDX: `concludedValue` equals the purl; the `binary-analysis` method's `value` has the contract's form; confidences by kind; no C283 property.
   - C335 only where predicted.
+  - SPDX, on three-format documents only: C283 present and equal to the value's counts. `census-1963` writes CycloneDX alone, so the SPDX checks run on `measure-full`'s documents (T025).
 
   `--base <run>` also checks that each joined record's primary technique and evidence kind equal the base's (research R9: no merge winner changes). `--self-test` holds three controls that must each be reported: a missing value, a C283 property left in CycloneDX, and a range on a versioned component.
 - [ ] T003 [P] `specs/1966-fingerprint-identity-output/measurements/check_diff.py`: spec 1965's, with the base `0184a216`. `--self-test` keeps its two controls and gains `--expect` for the `pre_join_passes` census fields (T021).
@@ -36,7 +36,8 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   Unit tests:
   - the cumulative sets on a three-series fixture, one series removing a symbol;
   - `known`;
-  - `name` parsed as `X.Y`.
+  - `name` parsed as `X.Y`;
+  - a `versions` with one series is refused at load (the schema's `minItems: 2`), naming the library.
 - [ ] T005 `waybill-cli/src/scan_fs/binary/identity/mod.rs`: `SymbolLibrary` carries `Option<SeriesTable>`. Layering is unchanged: a local source's symbols file replaces the slug's, so its `versions` (or their absence) replace too. Unit test: a local source with no `versions` leaves the library without a table; the embedded catalog's `openssl` has one with 10 series.
 - [ ] T006 `waybill-common/src/types/annotation_keys.rs`: add `waybill:symbol-evidence` as `KeyKind::Internal`. C335's key lands with its catalog row in T015, since spec 1955's test needs both.
 
@@ -67,6 +68,7 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   - `waybill-cli/src/scan_fs/binary/entry.rs`: `symbol_match_to_entry` writes the internal `waybill:symbol-evidence` `{library, file, matched, total}` beside C283.
   - `waybill-cli/src/scan_fs/binary/mod.rs`: banner corroboration copies it with C283.
   - Unit tests in `entry.rs`.
+  - **Round trips:** spec 1955's deserialization boundary refuses an internal `waybill:` key. List every path that deserializes a `ResolvedComponent` (grep, counted with `wc -l`, each hit read). Confirm none carries a scan's symbol entries, as with spec 1714's internal keys.
 - [ ] T010 [US1] CycloneDX:
   - `waybill-cli/src/generate/cyclonedx/evidence.rs`: `append_symbol_evidence(evidence, component)` sets `concludedValue` (the component's purl) on the purl identity entry, and `value` on its `binary-analysis` method, per `contracts/output.md`. It does nothing without `waybill:symbol-evidence`.
   - Call it where `append_identity_source` is called (`builder.rs`) and in `metadata.rs` beside `append_cpe_identity`.
@@ -76,7 +78,7 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   - `waybill-cli/src/parity/extractors/cdx.rs`: `c283_cdx` reads `M/T` from the `binary-analysis` method values (a `cdx_anno!` no longer applies).
   - `docs/reference/sbom-format-mapping.md`: C283's CycloneDX cell names `evidence.identity[].methods[].value`.
   - Run `cargo nextest run -p waybill --lib -E 'test(parity) | test(catalog) | test(s1955) | test(mapping)'`.
-- [ ] T012 [US1] Existing suites that read C283 from CycloneDX: list them (`grep -rln 'fingerprint-symbols-matched' waybill-cli/tests`, counted with `wc -l`, each read). Each reads it through a helper that takes the CycloneDX method value or the SPDX annotation, with no assertion weakened. Record the list in `measurements/kept-suites.md`. Then run the subset: `--bins --test fingerprint_identity_output --test fingerprint_symbol_sets --test bundled_fingerprints --test defined_symbol_fingerprints --test binary_id_enrich --test self_scan_guards`.
+- [ ] T012 [US1] Existing suites that read C283 from CycloneDX: list them (`grep -rln 'fingerprint-symbols-matched' waybill-cli/tests`, counted with `wc -l`, each read). Each reads it through a helper that takes the CycloneDX method value or the SPDX annotation, with no assertion weakened. Record the list in `measurements/kept-suites.md`. Then run the subset: `--bins --test fingerprint_identity_output --test fingerprint_symbol_sets --test bundled_fingerprints --test defined_symbol_fingerprints --test binary_id_enrich --test self_scan_guards`. `fingerprint_symbol_sets` keeps spec 1965's shared-name tests, which guard FR-015.
 
 **Checkpoint**: US1 complete and testable alone.
 
@@ -94,7 +96,10 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   - **Two files, one purl:** two versionless `pkg:generic/openssl` files in different series merge into one component whose range spans both.
   - **Joined into a versioned record:** no C335.
   - **Local source with no `versions`:** no range.
-  - **Validation:** CycloneDX 1.6 and 1.7.
+  - **Validation:**
+    - CycloneDX 1.6 and 1.7;
+    - SPDX 3.0.1 through `common::spdx3_validate`, using the repository's `.venv/spdx3-validate`. When it is absent the check is skipped with a printed line; `WAYBILL_REQUIRE_SPDX3_VALIDATOR=1` makes it required, as in `binary_hashes_version_files.rs`;
+    - **negative controls (SC-005):** one deliberately broken document per validator is rejected, so a validator that accepts anything fails the test.
 
   They fail before T014–T017.
 - [ ] T014 [US2] `waybill-cli/src/scan_fs/binary/symbol_match.rs`: when the reached library's `SeriesTable.file` is a reached set's file, compute the consistent series and the range (data-model.md, research R4). `SymbolMatch` gains `Option<VersionRange>`. Unit tests:
@@ -102,7 +107,8 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   - the lacks half (a symbol a series lacks excludes it);
   - the added half (no added symbol excludes it);
   - first open below, last open above;
-  - both open → none; none consistent → none.
+  - both open → none; none consistent → none;
+  - the evidence text for a placed file: the series, how many of its added symbols the file defines, and none of the known symbols it lacks (FR-008).
 - [ ] T015 [US2] C335:
   - `entry.rs`: `symbol_match_to_entry` writes `waybill:version-range` `{range, evidence}` when ranged; banner corroboration (`binary/mod.rs`) does not copy it.
   - `annotation_keys.rs`: the key, component scope.
@@ -111,7 +117,7 @@ description: "Tasks for spec 1966: fingerprint identities and versions in the ou
   - Run the T011 test filter.
 - [ ] T016 [US2] Merges:
   - `waybill-cli/src/scan_fs/library_identity.rs`: `reconcile_fingerprints` removes C335 when the target record has a version.
-  - `waybill-cli/src/resolve/deduplicator.rs`: C335 merges as the span of both ranges, open where either is open, removed if fully open; a per-key rule beside the existing ones.
+  - `waybill-cli/src/resolve/deduplicator.rs`: C335 merges as the span of both ranges, open where either is open, removed if fully open; a per-key rule beside the existing ones. The merged `evidence` is both evidences, sorted, de-duplicated, joined with `; `.
   - Unit tests for both.
 - [ ] T017 [US2] `waybill-cli/src/scan_fs/binary/mod.rs`: the `binary tier symbol sets (spec 1965)` line gains `ranges` and `ranges_declined`. A unit or integration check reads them.
 - [ ] T018 [US2] Known answer: a test reads the embedded snapshot's `versions` and, for each series, builds its exported set. It checks that only that series is consistent and that the range has R4's bounds. This is research R3's result in-tree; `version_rule.py` keeps the observed builds.
@@ -148,7 +154,7 @@ Deferred: no task. Research R2 found no file where one piece of evidence fits se
   Add it to `measurements/census.md`.
 - [ ] T026 The PR, with **`Closes #1999`** (the last slice).
   - **Corpus run:** dispatch `public-corpus.yml` read-only at the head; that is the final run. Predicted: every golden unchanged, since the corpus documents hold no symbol identification. A regen runs only if that run differs, and then the difference is a finding.
-  - **Description:** the census check, the version rule's known answer (R3), the SDK comparison, the wire changes, the attribution line.
+  - **Description:** the census check; the version rule on the observed builds (R3's `version_rule.py`: 0 of 18 excluding, the evidence for SC-002 beside T018); the SDK comparison; the wire changes; the attribution line.
 - [ ] T027 Mutations, after the PR opens, on the decision points only. Each runs on the build-time subset (`--bins --test fingerprint_identity_output --test fingerprint_symbol_sets`), reverted with `cp`, checked with `cmp`:
   1. symbol evidence at 0.85 (the confidence by kind dropped);
   2. the series rule's lacks half removed;

@@ -33,7 +33,7 @@
 From spec 1963's design (section 6) and its clarification session (Mike):
 - **Narrowed identity** (one library concluded): CycloneDX `evidence.identity[]` concludes the library's package URL (`concludedValue`) at confidence 0.8, through a `binary-analysis` method at 0.8 whose `value` states the observed evidence, for example "defines 534 of the 534 symbols of OpenSSL's libcrypto set" (#1442: a method states what was observed). SPDX carries the identity as it does today: name, package URL, evidence kind.
 - **Confidence by evidence kind:** 0.8 for own-symbol evidence at the set's `min_share`, deliberate and ordinal, as milestone 1366's 0.8; 0.85 for a banner, as today. Several candidates each keep their own evidence's confidence.
-- **Version range:** with no version from a banner or a record and a decisive `versions`, the component carries no version and a `waybill:version-range` row, `{"range": "vers:generic/>=3.6.0|<3.7.0", "evidence": …}`, in every format. The `vers` syntax is the range form.
+- **Version range:** with no version from a banner or a record and a decisive `versions`, the component carries no version and a `waybill:version-range` row, `{"range": "vers:generic/…", "evidence": …}`, in every format (the design's `>=3.6.0|<3.7.0` was an illustration; the bounds are research R4's). The `vers` syntax is the range form.
 - **Ambiguous identity** (alternatives): the file component keeps its file-level identity; CycloneDX gets one `evidence.identity[]` entry per candidate; SPDX 2.3 and 3.0.1 get `waybill:identity-candidates` `[{"purl", "confidence", "evidence"}]`. No format has a field for a possible identity in SPDX (design section 6, Principle V audit).
 - **Rows:** C334 `waybill:identity-candidates` (SPDX only; CycloneDX native) and C335 `waybill:version-range` (every format; no format has a field for it). CycloneDX 1.7's `versionRange` is for an external component's accepted range and is not used.
 
@@ -66,7 +66,7 @@ A vulnerability analyst sees `pkg:generic/openssl` with no version on a statical
 
 **Acceptance Scenarios**:
 
-1. **Given** a file defining an OpenSSL 3.6 build's `libcrypto` symbols and no banner, **When** it is scanned, **Then** the component has no version and `waybill:version-range` = `vers:generic/>=3.6.0|<3.7.0` with its evidence, in every format.
+1. **Given** a file defining an OpenSSL 3.6 build's `libcrypto` symbols and no banner, **When** it is scanned, **Then** the component has no version and `waybill:version-range` = `vers:generic/>=3.6.0|<4.0.0` with its evidence, in every format (bounds per research R4: the next series in the data is 4.0).
 2. **Given** the same file with an `OpenSSL 3.6.5` banner, **When** it is scanned, **Then** the component is `pkg:generic/openssl@3.6.5` and has no range.
 3. **Given** a static program defining only part of `libcrypto` (as the census's `waybill-fixture-static-sha256`), **When** it is scanned, **Then** its range covers every series the rule finds consistent with it, and contains its true version.
 4. **Given** a file whose symbols no series is consistent with, **When** it is scanned, **Then** no range is written, and the scan's census line counts it.
@@ -104,7 +104,7 @@ When one piece of evidence fits several libraries, a reader should see the candi
 
 **Identity**
 - **FR-001**: Every component a symbol identification produced or joined MUST carry, in CycloneDX, an identity entry concluding the component's package URL, whose `binary-analysis` method's value states the observed evidence: the library's package URL (`pkg:generic/<slug>`), the set's library file, and how many of the set's symbols the file defines. Where symbols are the component's only binary evidence, the method and the entry are at 0.8 (amended at plan, research R5).
-- **FR-002**: Confidence MUST be fixed by evidence kind: 0.8 for own-symbol evidence, 0.85 for a banner, and unchanged for every other kind. A component identified by several kinds keeps one method per kind, each with its own confidence.
+- **FR-002**: Confidence MUST be fixed by evidence kind: 0.8 for own-symbol evidence, 0.85 for a banner, and unchanged for every other kind. A component identified by several kinds keeps one method per technique, at the confidence of its strongest evidence: a banner and symbols share `binary-analysis`, at the banner's 0.85 (FR-003).
 - **FR-003**: A component that a banner or an installed-library record also identifies MUST keep that evidence unchanged. With a record, the `binary-analysis` method (0.8) sits beside `manifest-analysis`; with a banner, the one `binary-analysis` method keeps the banner's 0.85 and gains the symbols' value (one method per technique, spec 1646).
 - **FR-004**: SPDX 2.3 and 3.0.1 MUST carry a symbol identification as today (name, package URL, evidence kind, C283), with no new field, except as FR-009 and FR-011 say; their evidence annotation (D1) carries the same confidence as CycloneDX (0.8 for symbols only).
 - **FR-005**: CycloneDX MUST NOT carry `waybill:fingerprint-symbols-matched` (C283) as a property: the identity method's value carries the counts natively (Principle V, as spec 1962's C333). C283's catalog row names the native field, its CycloneDX extractor reads the counts from it, and the CHANGELOG records the wire change.
