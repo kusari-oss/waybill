@@ -122,9 +122,12 @@ impl VersionRange {
     }
 }
 
-/// The `(lower, upper)` bounds of a range this module wrote, as
-/// `(major, minor)`; `None` for anything else.
-fn bounds_of(range: &str) -> Option<(Option<(u32, u32)>, Option<(u32, u32)>)> {
+/// A series as `(major, minor)`.
+type SeriesKey = (u32, u32);
+
+/// The `(lower, upper)` bounds of a range this module wrote; `None` for
+/// anything else.
+fn bounds_of(range: &str) -> Option<(Option<SeriesKey>, Option<SeriesKey>)> {
     let mut lower = None;
     let mut upper = None;
     for c in range.strip_prefix("vers:generic/")?.split('|') {

@@ -217,7 +217,7 @@ engine, and an entry can only choose among them:
 | `slug` | The library: its component is `pkg:generic/<slug>`. Joins the `libraries/` entry of the same slug, when there is one. |
 | `names` | Optional: the names installed-library records give it, joined with the entry's `names`. A fingerprint match on a file a record lists merges with the record named one of them (spec 1685), unless another library lists that name too. |
 | `symbols` | One set per library file: `file` (informative), `defined` (sorted, unique), `min_share` (in (0, 1], four places), `builds` (the builds the set was derived from) or `curated` (the waybill record it was carried over from). |
-| `versions` | Optional: release series by the symbols each added and removed. Read and checked, not yet used. |
+| `versions` | Optional: release series by the symbols each added and removed (OpenSSL's `libcrypto` at `9aa3669`). Since spec 1966 they give a versionless identification a version range, `waybill:version-range` (C335): the series consistent with the file (it defines no known symbol the series lacks, and at least one the series added), from the lowest's `X.Y.0` to the next series in the data; the first series is open below and the last open above. |
 
 **Matching.**
 - **What counts:** a file's own definitions: ELF `.dynsym` definitions and `.symtab` global and weak definitions, Mach-O defined externals, and PE exports. Imports never count: a program that calls a library does not contain it.

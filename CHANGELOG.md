@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Added
 
+- **Symbol fingerprints are identity-corpus data, matched by one engine (#1999; spec 1965).** See [Binary identity](docs/reference/binary-identity.md#symbol-sets).
+  - **What moved:** the 29 fingerprint records (7 built-in, 15 bundled, 7 external) are each library's own symbol sets in the identity corpus's `symbols/`, embedded at a pinned commit (`9aa3669`) like `libraries/`.
+  - **Matching:** a file is identified when it defines at least `min_share` of a set, counting ELF `.dynsym` and `.symtab` global and weak definitions, Mach-O defined externals and PE exports. No symbol belongs to two libraries' sets, so each library a file reaches is its own component.
+  - **Identifications:** OpenSSL, LibreSSL and BoringSSL are told apart by each fork's own symbols (the old shared `openssl` record named LibreSSL's tools OpenSSL). Bundled copies are also found in Mach-O, PE and static code.
+- **What a symbol identification concluded, and a version range (#1999; spec 1966).**
+  - **CycloneDX:** the component's purl identity entry concludes its purl (`concludedValue`). Its `binary-analysis` method states the observed evidence as its `value`: `defines M of the T symbols in the <file> set of pkg:generic/<library>`.
+  - **`waybill:version-range` (C335):** a versionless OpenSSL found by its `libcrypto` symbols gets the release series they place it in, as a `vers:generic` range with the evidence, in all three formats, from the corpus's `versions`. A banner or a record's version always takes precedence.
 - **The curated libraries are data: the identity corpus (#1667; spec 1962).** See [The identity corpus](docs/reference/identity-corpus.md). Identifications are unchanged.
   - **What moved:** the 18 libraries of embedded-version-string detection (names, banner or anchor, evidence and samples) are entries in `libraries/` of the corpus repository `kusari-sandbox/waybill-fingerprints`, decoded into a typed model. The grammars, boundary rules and verdicts stay in waybill. Each release embeds a snapshot at a pinned commit, checked in CI.
   - **Updating, on request only:** `waybill corpus update [--rev]` takes the newest commit (or one named), checked before it is used; `waybill corpus status` shows the data in use. No scan fetches by itself. A scan notes once when the data is older than 90 days (`WAYBILL_CORPUS_STALE_DAYS`, `0` off).
@@ -62,6 +69,13 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ### Changed
 
+- **Symbol identifications (specs 1965, 1966), wire changes:**
+  - their confidence is 0.8 (was 0.85), in CycloneDX's `evidence.identity[]` and SPDX's evidence annotation; a banner stays 0.85;
+  - `waybill:fingerprint-symbols-matched` (C283) is no longer a CycloneDX property, its counts now in the identity method's `value`; SPDX keeps it;
+  - curl's fingerprint is `pkg:generic/curl` (was `pkg:generic/libcurl`);
+  - `waybill:fingerprint-corpus-sha` (C58), `waybill:fingerprint-confidence` (C59) and `waybill:fingerprint-also-matched` (C242) are no longer written;
+  - an installed-library record joins a symbol match by any library's names; a name two libraries list (`libssl`) joins neither.
+- **Deprecated for one release (spec 1965):** `--fingerprints-rev` is `--corpus-rev`; `--fingerprints-corpus`, `--fingerprints-source` and `--fingerprints-source-no-default` do nothing and warn; `waybill fingerprints fetch` is `waybill corpus update`; `fingerprints list` and `cache-clear` warn and change nothing. Milestone 109's CMake attribution is retired.
 - **`--dump-catalogers` creates its directory when the documents are written (spec 1959).** A scan that fails no longer leaves an empty directory behind. A path that exists and is not a directory is still refused before the scan.
 - **The scan's outer function runs its component passes through the pass interface (#1483 item 5, part 2a; spec 1717).**
   - **The passes:** the 14 steps that edit components several catalogers produced, from the Go module-cache filter to the root anchors, are declared passes in their old order. A pass declares the catalogers whose output it reads, and C255 records a missing one by the rule catalogers follow, now one function shared by both.

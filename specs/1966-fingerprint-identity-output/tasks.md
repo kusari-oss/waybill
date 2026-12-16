@@ -130,15 +130,15 @@ Deferred: no task. Research R2 found no file where one piece of evidence fits se
 
 ## Phase 6: Polish and checks
 
-- [ ] T019 [P] Docs:
+- [X] T019 [P] Docs:
   - `docs/reference/binary-identity.md`: what a symbol identification states, and ranges.
   - `docs/reference/identity-corpus.md`: `versions` is now used; the rule and bounds.
   - `CHANGELOG.md` `[Unreleased]`: the four wire changes in `contracts/output.md`.
-- [ ] T020 Audits: `bash scripts/check-walker-audit.sh`; `cargo clippy --workspace --all-targets`, zero warnings.
+- [X] T020 Audits: `bash scripts/check-walker-audit.sh`; `cargo clippy --workspace --all-targets`, zero warnings.
 - [ ] T021 Committed documents: the full golden suites through the gate (T024). Then:
   - **Baselines:** regenerate `pre_join_passes` (`WAYBILL_UPDATE_PRE_JOIN_PASSES=1`). Predicted: its 14 `.log.txt` baselines gain `ranges=0 ranges_declined=0`, nothing else. Check per file that removed and added lines are equal once those fields are masked.
   - **The rest:** `check_diff.py --self-test`, then without it. Predicted: no committed JSON document changes. Any change is a finding, recorded in `measurements/diff.md` before going on.
-- [ ] T022 `CLAUDE.md` Recent Changes entry, written by hand. Tick the tasks in this file.
+- [X] T022 `CLAUDE.md` Recent Changes entry, written by hand. Tick the tasks in this file.
 - [ ] T023 Push the branch (no PR yet).
   - **Census:** dispatch the fixture repository's `census-1963` at `main` (`0184a216`) and at the head, all jobs.
   - **Check:** `identity_check.py` on the head run, with `--base` on main's.
