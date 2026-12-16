@@ -1,5 +1,8 @@
 {
  "slug": "sqlite",
+ "names": [
+  "sqlite3"
+ ],
  "symbols": [
   {
    "file": "libsqlite3",

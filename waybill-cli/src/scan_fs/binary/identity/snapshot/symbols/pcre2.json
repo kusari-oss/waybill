@@ -1,5 +1,11 @@
 {
  "slug": "pcre2",
+ "names": [
+  "libpcre2-8",
+  "libpcre2-16",
+  "libpcre2-32",
+  "libpcre2-posix"
+ ],
  "symbols": [
   {
    "file": "libpcre2",

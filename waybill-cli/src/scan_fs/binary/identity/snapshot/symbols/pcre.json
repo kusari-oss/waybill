@@ -1,5 +1,12 @@
 {
  "slug": "pcre",
+ "names": [
+  "libpcre",
+  "libpcre16",
+  "libpcre32",
+  "libpcrecpp",
+  "libpcreposix"
+ ],
  "symbols": [
   {
    "file": "libpcre",

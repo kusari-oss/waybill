@@ -280,3 +280,41 @@ fn s1965_us2_output_unchanged() {
         Some(json!({"confidence": 0.85, "technique": "binary-analysis"}))
     );
 }
+
+// ---------------------------------------------------------------------
+// The census finding (T039): records under a library's installed names
+// ---------------------------------------------------------------------
+
+/// A pkg-config record under a library's own installed name joins the
+/// fingerprint match; it is not renamed. The census found the Homebrew
+/// Cellar's `sqlite3.pc` renamed `pkg:generic/sqlite@3.54.1` (C253) while
+/// sqlite's names lacked `sqlite3`; the other three are the measured
+/// records that stayed unmerged (`measurements/census.md`).
+#[test]
+fn s1965_census_records_under_installed_names_join() {
+    // (slug, set file, record name, -l name, library file, version)
+    let cases = [
+        ("sqlite", "libsqlite3", "sqlite3", "sqlite3", "libsqlite3.so.0", "3.54.1"),
+        ("openssl", "libssl", "libssl", "ssl", "libssl.so.3", "3.5.10"),
+        ("libressl", "libtls", "libtls", "tls", "libtls.so.33", "4.4.1"),
+        ("pcre2", "libpcre2", "libpcre2-8", "pcre2-8", "libpcre2-8.so.0", "10.49"),
+    ];
+    for (slug, set_file, record, l, file, version) in cases {
+        let pc = format!("Version: {version}\nLibs: -L${{pcfiledir}}/.. -l{l}\n").into_bytes();
+        let (_dir, docs) = scan(&[
+            (&format!("lib/{file}"), lib(&set_of(slug, set_file))),
+            (&format!("lib/pkgconfig/{record}.pc"), pc),
+        ]);
+        let want = format!("pkg:generic/{record}@{version}");
+        let on_file: Vec<&Value> = components(&docs.cdx)
+            .into_iter()
+            .filter(|c| c["purl"].as_str().is_some_and(|p| !p.contains("file-sha256=")))
+            .filter(|c| source_files(c).iter().any(|f| f.ends_with(file)))
+            .collect();
+        let purls: Vec<&str> = on_file.iter().filter_map(|c| c["purl"].as_str()).collect();
+        assert_eq!(purls, [want.as_str()], "{slug}: one component on {file}, the record's");
+        let c = on_file[0];
+        assert!(prop(c, "waybill:fingerprint-symbols-matched").is_some(), "{slug}: the match joins the record");
+        assert_eq!(prop(c, "waybill:record-declared-name"), None, "{slug}: not renamed");
+    }
+}

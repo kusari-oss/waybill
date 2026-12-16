@@ -1,5 +1,9 @@
 {
  "slug": "openssl",
+ "names": [
+  "libcrypto",
+  "libssl"
+ ],
  "symbols": [
   {
    "file": "libcrypto",
