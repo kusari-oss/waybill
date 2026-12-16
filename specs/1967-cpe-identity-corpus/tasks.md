@@ -176,7 +176,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   - the catalog-key guards (`annotation_key_audit`; no new key expected).
 - [X] T030 `CLAUDE.md` Recent Changes entry, written by hand. Tick the tasks in this file.
 - [X] T031 Push the branch. Census: dispatch the fixture repository's `census-1963` at `main` (`f7772d3b`) and at the head, all jobs. Run `cpe_compare.py --expect expected_additions.tsv` on the pair: exactly the 8 predicted additions, nothing else (SC-002, SC-003). Re-run `cpe_gap.sh` on the head run. Expected: 0 `name-of-row-library`, and the other counts unchanged. Write `measurements/census.md`.
-- [ ] T032 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
+- [X] T032 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`.
 - [X] T033 SDK: `measure-full` at the head against `main`. Check:
   - `cpe_compare.py` (only `sqlite3@3.51.3` gains a CPE);
   - the three formats agree on it;
