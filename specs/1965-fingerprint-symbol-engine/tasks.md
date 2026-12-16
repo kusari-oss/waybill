@@ -217,13 +217,13 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
   - **Predicted:** no committed document changes.
   - **Any change is a finding:** record it in `measurements/diff.md` with its cause before going on (a committed fixture binary reaching a set through `.symtab`, Mach-O or PE, research R12).
 - [X] T038 `CLAUDE.md` Recent Changes entry, written by hand. Tick the tasks in this file.
-- [ ] T039 Push the branch (no PR yet). Then:
+- [X] T039 Push the branch (no PR yet). Then:
   - **Census:** dispatch the fixture repository's `census-1963` workflow at `main`'s `2f1e01b7` and at the branch head, all jobs.
   - **Compare:** each root's fingerprint identifications, file by file, with `predicted_census.json`. Write `specs/1965-fingerprint-symbol-engine/measurements/census.md`.
   - **SC-001:** 0 LibreSSL files called OpenSSL, and every fork's library files identified as their own fork.
   - **SC-003:** the predicted Mach-O, PE and static identifications present, and every other difference explained.
 - [X] T040 The gate: `./scripts/gate.sh --expect '>>> all pre-PR checks passed\.' --expect '^ +Summary \[ *[0-9.]+s\] [1-9][0-9]* tests? run: [1-9][0-9]* passed( \([0-9]+ slow\))?(, [0-9]+ skipped)?$' prepr -- ./scripts/pre-pr.sh`. Read `GATE_EXIT` and the Summary line from `target/gate/prepr.log`.
-- [ ] T041 Corpus goldens.
+- [X] T041 Corpus goldens.
   - **Refresh:** dispatch `public-corpus.yml` with `regen_goldens=true` at the head, and confirm the "scanned commit:" line. Download the artifact into a new directory.
   - **Expect:** that only targets whose binaries reach a set changed. Predict which before reading the artifact, from T039's census findings and each target's binaries.
   - **Check:** copy only changed goldens, check them with `check_diff.py`, commit and push.

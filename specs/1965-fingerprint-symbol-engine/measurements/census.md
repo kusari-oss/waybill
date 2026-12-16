@@ -89,3 +89,12 @@ Against run 49760323157:
 - **Cellar:** `merged=5 renamed=0 name_unrelated=0 ambiguous=3` (the three `libssl` records). `pkg:generic/openssl` lists `libssl.3.dylib` and `libssl.4.dylib` again and `pkg:generic/libressl` lists `libssl.60.dylib`; the `libssl@<version>` records carry no C283. `sqlite3@3.54.1`, `libpcre2-8@10.49` and `libtls@4.4.1` keep their join.
 - **SDK:** unchanged from 49760323157.
 - **Per file, by name** (names at `9aa3669`, shared ones unmapped): the 70 predicted files as in the first head run, 66 exact, 4 OpenSSL programs by version string, none missing. Forks: none by two forks, none a fork's file named another fork.
+
+## After the shared-name guard: result (census run 49766343244, waybill `807fe27`)
+
+As predicted:
+- **Reconciliation:** Cellar `merged=5 renamed=0 name_unrelated=0 ambiguous=3`; SDK `merged=10 renamed=2 name_unrelated=0 ambiguous=0`.
+- **Against the prediction** (names at `9aa3669`, shared ones unmapped): 70 predicted files scanned, 66 named exactly as predicted, 0 missing, 4 OpenSSL programs named by their version string at base and head.
+- **Forks:** 68 files name a fork (openssl 54, libressl 8, boringssl 6); none by two forks; no fork's file named another fork (base: 2).
+- **SDK, against base** (CycloneDX): 3,989 → 3,988 components. `pkg:generic/sqlite` (and its empty dependency entry) is gone; `pkg:generic/sqlite3@3.51.3` gains C283 `10/10` and `binary-analysis` beside `manifest-analysis` in its identity evidence (spec 1685's merge). Nothing else differs.
+- **Base → head, per file, by name:** the first head run's changes, less the sqlite rename: boringssl +2; the Cellar's LibreSSL tools `openssl` → `libressl`, LibreSSL's `libssl.60.dylib` +libressl, OpenSSL's `libssl` dylibs +openssl, liblzma +4 (CMake's programs), zstd +2; Git for Windows, Strawberry Perl and the Windows OpenSSL install +openssl, +zstd, +mpfr; `static` +openssl, +zlib; `/usr/lib` +openssl (`libssl.so.3`), +zstd (GRUB's two modules).
