@@ -10,7 +10,7 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 **Base**: `main` at `2f1e01b7`. Corpus figures are read from commits' git objects (`git show`, `git ls-tree -l`), never from the shared clone's working tree ([[feedback-measure-shared-clone-from-commits]]).
 
-**Waits on**: the corpus change (Decision 10, `contracts/corpus-symbols.md`): merged as kusari-sandbox/waybill-fingerprints#8; the pin is the later #9. Its merge commit is **C** = `f7cf3e7689e12da04d296e4d64a2a32ec61623f3` (kusari-sandbox/waybill-fingerprints#9, which includes #8).
+**Corpus**: the change waybill needed (Decision 10, `contracts/corpus-symbols.md`) merged as kusari-sandbox/waybill-fingerprints#8. The pin is the later merge, **C** = `f7cf3e7689e12da04d296e4d64a2a32ec61623f3` (kusari-sandbox/waybill-fingerprints#9, which includes #8).
 
 ## Phase 1: Setup
 
