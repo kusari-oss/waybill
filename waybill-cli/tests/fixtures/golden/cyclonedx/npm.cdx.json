@@ -225,6 +225,20 @@
     "component": {
       "bom-ref": "pkg:npm/node-modules-walk-fixture@0.1.0",
       "cpe": "cpe:2.3:a:node-modules-walk-fixture:node-modules-walk-fixture:0.1.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
       "name": "node-modules-walk-fixture",
       "properties": [
         {

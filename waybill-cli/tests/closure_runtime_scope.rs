@@ -100,7 +100,12 @@ impl Run {
                 }
             }
         }
+        // The subject is `metadata.component` only since spec 1968 (#1633).
         let mut out = Vec::new();
+        let subject = &self.scan.cdx["metadata"]["component"];
+        if subject["bom-ref"].is_string() {
+            out.push(subject);
+        }
         walk(&self.scan.cdx, &mut out);
         out
     }

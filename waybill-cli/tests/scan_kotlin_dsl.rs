@@ -73,10 +73,17 @@ fn run_scan(root: &Path) -> (serde_json::Value, Output) {
     run_scan_with_args(root, &[])
 }
 
-fn components(cdx: &serde_json::Value) -> &Vec<serde_json::Value> {
-    cdx.get("components")
-        .and_then(|v| v.as_array())
-        .expect("components[] present")
+/// `metadata.component`, when it is a component, then `components[]`. Since
+/// spec 1968 (#1633) a workspace root picked from several main modules is
+/// `metadata.component` only.
+fn components(cdx: &serde_json::Value) -> Vec<&serde_json::Value> {
+    let subject = &cdx["metadata"]["component"];
+    subject["bom-ref"]
+        .is_string()
+        .then_some(subject)
+        .into_iter()
+        .chain(cdx.get("components").and_then(|v| v.as_array()).expect("components[] present"))
+        .collect()
 }
 
 fn component_by_purl<'a>(
@@ -84,7 +91,7 @@ fn component_by_purl<'a>(
     purl: &str,
 ) -> Option<&'a serde_json::Value> {
     components(cdx)
-        .iter()
+        .into_iter()
         .find(|c| c.get("purl").and_then(|v| v.as_str()) == Some(purl))
 }
 
@@ -258,7 +265,7 @@ fn us2_nested_gradle_workspace_emits_only_outermost_workspace_root() {
     let (cdx, _out) = run_scan(dir.path());
 
     let workspace_roots: Vec<_> = components(&cdx)
-        .iter()
+        .into_iter()
         .filter(|c| {
             component_property(c, "waybill:component-role")
                 == Some("workspace-root")
@@ -305,7 +312,7 @@ fn kotlin_dsl_unparseable_build_script_warns_and_continues() {
     let (cdx, _out) = run_scan(dir.path());
     // Workspace-root still emerges; no Maven deps.
     let maven_count = components(&cdx)
-        .iter()
+        .into_iter()
         .filter(|c| {
             c.get("purl")
                 .and_then(|v| v.as_str())
@@ -356,7 +363,7 @@ dependencies {
     let good = component_by_purl(&cdx, "pkg:maven/io.example/ok@1.0.0");
     assert!(good.is_some(), "valid catalog alias resolves");
     let maven_count = components(&cdx)
-        .iter()
+        .into_iter()
         .filter(|c| {
             c.get("purl")
                 .and_then(|v| v.as_str())

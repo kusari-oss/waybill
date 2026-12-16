@@ -87,8 +87,11 @@ fn prop_values(v: &serde_json::Value, name: &str, prop: &str) -> BTreeSet<String
     out
 }
 
+/// `metadata.component` included: since spec 1968 (#1633) a root picked from
+/// several main modules is listed only there.
 fn refs_named(v: &serde_json::Value, name: &str) -> Vec<String> {
-    v["components"].as_array().unwrap().iter()
+    std::iter::once(&v["metadata"]["component"])
+        .chain(v["components"].as_array().unwrap().iter())
         .filter(|c| c["name"].as_str() == Some(name))
         .map(|c| c["bom-ref"].as_str().unwrap_or_default().to_string())
         .collect()

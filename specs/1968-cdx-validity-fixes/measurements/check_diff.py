@@ -61,6 +61,10 @@ def us2(doc, allowed):
                 entry["license"] = {"name": lic.pop("name"), **lic}
 
 
+def prop(c, name):
+    return next((p for p in c.get("properties") or [] if p.get("name") == name), None)
+
+
 def us3(doc):
     root = doc.get("metadata", {}).get("component")
     if not isinstance(root, dict) or "bom-ref" not in root:
@@ -74,6 +78,32 @@ def us3(doc):
     for p in twin.get("properties") or []:
         if p.get("name") not in have:
             root.setdefault("properties", []).append(p)
+    # Follow-on: the subject carries the twin's evidence and its own role.
+    if "evidence" not in root and "evidence" in twin:
+        root["evidence"] = twin["evidence"]
+    role, twin_role = prop(root, "waybill:component-role"), prop(twin, "waybill:component-role")
+    if role is not None and twin_role is not None:
+        role["value"] = twin_role["value"]
+
+
+def accept_subject_follow_on(predicted_doc, new_doc):
+    """Where no twin was removed, the subject may gain `evidence` holding only
+    an `identity` whose first entry is about the purl, and a synthesized
+    workspace root's role may become `workspace-root`. Copy exactly those into
+    the prediction when the new document has that shape; anything else stays a
+    difference."""
+    pr = predicted_doc.get("metadata", {}).get("component")
+    nr = new_doc.get("metadata", {}).get("component")
+    if not isinstance(pr, dict) or not isinstance(nr, dict):
+        return
+    ev = nr.get("evidence")
+    if "evidence" not in pr and isinstance(ev, dict) and set(ev) == {"identity"} \
+            and ev["identity"] and ev["identity"][0].get("field") == "purl" \
+            and prop(pr, "waybill:component-role") is not None:
+        pr["evidence"] = ev
+    pp, np_ = prop(pr, "waybill:component-role"), prop(nr, "waybill:component-role")
+    if pp is not None and np_ is not None and pp["value"] == "main-module" and np_["value"] == "workspace-root":
+        pp["value"] = "workspace-root"
 
 
 def predicted(base, allowed):
@@ -108,7 +138,9 @@ def check(path, base_text, new_text, allowed):
     base, new = json.loads(base_text), json.loads(new_text)
     if not isinstance(base, dict) or base.get("bomFormat") != "CycloneDX":
         return [] if base == new else [f"{path}: not CycloneDX and changed"]
-    return [f"{path}: {d}" for d in differences(predicted(base, allowed), new)]
+    want = predicted(base, allowed)
+    accept_subject_follow_on(want, new)
+    return [f"{path}: {d}" for d in differences(want, new)]
 
 
 def main():

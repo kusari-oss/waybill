@@ -153,6 +153,20 @@
     "component": {
       "bom-ref": "pkg:cargo/waybill-fixture-twin@1.0.0",
       "cpe": "cpe:2.3:a:waybill-fixture-twin:waybill-fixture-twin:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
       "externalReferences": [
         {
           "type": "website",

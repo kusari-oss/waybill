@@ -222,10 +222,10 @@ fn an_evaluated_package_that_is_also_the_main_module_is_one_subject() {
     );
     assert_eq!(heuristic(&s).as_deref(), Some("nix-evaluated-package"));
     // FR-003's "no duplicate": the closure root merged into the reader's
-    // component instead of adding a `pkg:generic` twin. A subject chosen
-    // from several main-modules is also listed in `components[]`; that is
-    // today's shape for every such scan, closure or not, so it is one entry
-    // here and not zero.
+    // component instead of adding a `pkg:generic` twin. Since spec 1968
+    // (#1633) a subject chosen from several main modules is
+    // `metadata.component` only, so it is in `components[]` zero times (it
+    // was once, a second listing under the same `bom-ref`).
     let purls: Vec<&str> = s.cdx["components"]
         .as_array()
         .unwrap()
@@ -233,7 +233,11 @@ fn an_evaluated_package_that_is_also_the_main_module_is_one_subject() {
         .filter(|c| c["name"] == "waybill-fixture-roleproj")
         .filter_map(|c| c["purl"].as_str())
         .collect();
-    assert_eq!(purls, vec!["pkg:hackage/waybill-fixture-roleproj@0.1.0"]);
+    assert_eq!(purls, Vec::<&str>::new());
+    assert_eq!(
+        s.cdx.pointer("/metadata/component/purl").and_then(Value::as_str),
+        Some("pkg:hackage/waybill-fixture-roleproj@0.1.0")
+    );
 }
 
 /// The control for the test above: without `--nix-closure` the same project

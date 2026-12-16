@@ -330,10 +330,9 @@ fn envelope_value(comment: &str, name: &str) -> Option<String> {
 
 /// Every C212 value in each format, sorted, so the three can be compared.
 fn c212_values(s: &Scan) -> [Vec<String>; 3] {
-    let mut cdx: Vec<String> = s.cdx["components"]
-        .as_array()
-        .unwrap()
-        .iter()
+    // The subject is `metadata.component` only since spec 1968 (#1633).
+    let mut cdx: Vec<String> = std::iter::once(&s.cdx["metadata"]["component"])
+        .chain(s.cdx["components"].as_array().unwrap().iter())
         .flat_map(|c| c["properties"].as_array().cloned().unwrap_or_default())
         .filter(|p| p["name"] == C212)
         .filter_map(|p| p["value"].as_str().map(str::to_string))
@@ -405,7 +404,7 @@ fn every_cpe_bearing_closure_component_records_a_source() {
         assert!(spdx3_cpe_comment(&s, name).is_some(), "{name}: no SPDX 3 comment");
         checked += 1;
     }
-    // zlib, shell, openssl, skew and the subject's components[] entry.
+    // zlib, shell, openssl, skew and the subject (`metadata.component`).
     assert!(checked >= 4, "the population checked was {checked}");
 }
 

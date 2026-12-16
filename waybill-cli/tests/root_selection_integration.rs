@@ -522,13 +522,15 @@ fn m1376_a_synthetic_root_is_not_counted() {
 }
 
 /// Several main modules with one at the scan root → the milestone-127
-/// ladder elects it, and it **stays** in `components[]`. Adding one here
-/// would double-count.
+/// ladder elects it. Until spec 1968 it also **stayed** in `components[]`
+/// under the same `bom-ref` (#1633), and the documented expression added
+/// nothing for it. It is now `metadata.component` only, like a lone root, and
+/// the expression adds one: the same rule, a different shape.
 ///
 /// The recipe is not obvious: a `go.work` using `./a` and `./b` yields a
 /// *synthetic* root instead. One module must be at the scan root.
 #[test]
-fn m1376_a_duplicated_root_is_not_counted_twice() {
+fn m1376_a_root_elected_from_several_is_counted_once() {
     let home = tempfile::tempdir().unwrap();
     let proj = tempfile::tempdir().unwrap();
     fs::create_dir_all(proj.path().join("sub")).unwrap();
@@ -546,8 +548,8 @@ fn m1376_a_duplicated_root_is_not_counted_twice() {
         "out.cdx.json",
     );
 
-    // CONTROL: the root must be real AND already present, or this is not
-    // the duplicated shape and the +0 below proves nothing.
+    // CONTROL: the root must be real, or this is the synthetic shape and the
+    // +1 below proves nothing.
     let root = &doc["metadata"]["component"];
     let root_ref = root["bom-ref"].as_str();
     assert!(
@@ -555,16 +557,16 @@ fn m1376_a_duplicated_root_is_not_counted_twice() {
         "expected a REAL root; got {root}"
     );
     assert!(
-        doc["components"]
+        !doc["components"]
             .as_array()
             .unwrap()
             .iter()
             .any(|c| c["bom-ref"].as_str() == root_ref),
-        "expected the elected root to ALSO be in components[]; got {root}"
+        "the elected root must not also be in components[] (#1633); got {root}"
     );
 
     let naive = doc["components"].as_array().unwrap().len();
-    assert_eq!(c209_total(&doc), naive, "duplicated root contributes +0");
+    assert_eq!(c209_total(&doc), naive + 1, "the elected root contributes +1, like a lone root");
     assert_eq!(cdx_component_total(&doc), c209_total(&doc));
 }
 
