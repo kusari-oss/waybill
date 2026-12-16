@@ -1,0 +1,33 @@
+series: ['1.1', '3.0', '3.1', '3.2', '3.3', '3.4', '3.5', '3.6', '4.0', '4.1']; known symbols 6062; libcrypto set 534 at 0.5
+
+OpenSSL observations with no symbol list at this commit: 6
+  - sample 1.0.2g xenial:usr/bin/openssl
+  - sample 3.3.0 strawberry:c/bin/openssl.exe
+  - sample 3.5.10 static:waybill-fixture-static-tls-stripped
+  - sample 3.5.10 static:waybill-fixture-static-sha256-stripped
+  - sample 4.1.0 git:usr/bin/openssl.exe
+  - sample 4.1.0 git:ucrt64/bin/openssl.exe
+
+18 observed OpenSSL files reach the libcrypto set
+file	role	version	defines	consistent	range	contains	where
+-	sample	3.5.10	356	['3.5']	vers:generic/>=3.5.0|<3.6.0	True	static:waybill-fixture-static-sha256
+-	sample	3.5.10	425	['3.5']	vers:generic/>=3.5.0|<3.6.0	True	static:waybill-fixture-static-tls
+libcrypto	sample	1.1.0l	333	['1.1']	vers:generic/<3.0.0	True	stretch:usr/lib/x86_64-linux-gnu/libcrypto.so.1.1
+libcrypto	build	1.1.1n	534	['1.1']	vers:generic/<3.0.0	True	alpine-3.12:lib/libcrypto.so.1.1
+libcrypto	build	1.1.1w	534	['1.1']	vers:generic/<3.0.0	True	alpine-3.16:lib/libcrypto.so.1.1
+libcrypto	build	1.1.1w	534	['1.1']	vers:generic/<3.0.0	True	bullseye:usr/lib/x86_64-linux-gnu/libcrypto.so.1.1
+libcrypto	build	3.0.13	534	['3.0']	vers:generic/>=3.0.0|<3.1.0	True	usr-lib:x86_64-linux-gnu/libcrypto.so.3
+libcrypto	build	3.1.8	534	['3.1']	vers:generic/>=3.1.0|<3.2.0	True	alpine-3.18:lib/libcrypto.so.3
+libcrypto	build	3.3.0	534	['3.3']	vers:generic/>=3.3.0|<3.4.0	True	strawberry:c/bin/libcrypto-3-x64__.dll
+libcrypto	build	3.3.7	534	['3.3']	vers:generic/>=3.3.0|<3.4.0	True	alpine-3.20:lib/libcrypto.so.3
+libcrypto	build	3.5.6	534	['3.5']	vers:generic/>=3.5.0|<3.6.0	True	postgres16:usr/lib/x86_64-linux-gnu/libcrypto.so.3
+libcrypto	build	3.5.9	534	['3.5']	vers:generic/>=3.5.0|<3.6.0	True	alpine-3.22:usr/lib/libcrypto.so.3
+libcrypto	build	3.5.10	534	['3.5']	vers:generic/>=3.5.0|<3.6.0	True	brew-cellar:openssl@3/3.5.10/lib/libcrypto.3.dylib
+libcrypto	build	3.5.10	534	['3.5']	vers:generic/>=3.5.0|<3.6.0	True	static:shared/libcrypto.so.3
+libcrypto	build	3.6.5	534	['3.6']	vers:generic/>=3.6.0|<4.0.0	True	openssl:bin/libcrypto-3-x64.dll
+libcrypto	build	4.1.0	534	['4.1']	vers:generic/>=4.1.0	True	git:ucrt64/bin/libcrypto-4-x64.dll
+libcrypto	build	4.1.0	534	['4.1']	vers:generic/>=4.1.0	True	git:usr/bin/msys-crypto-4.dll
+libcrypto	build	4.1.1	534	['4.1']	vers:generic/>=4.1.0	True	brew-cellar:openssl@4/4.1.1/lib/libcrypto.4.dylib
+
+libcrypto builds placed in exactly one series: 15 of 15
+ranges excluding the true version: 0

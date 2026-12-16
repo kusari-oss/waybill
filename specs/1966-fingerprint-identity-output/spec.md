@@ -50,7 +50,7 @@ A security engineer reads a CycloneDX document for a container image and finds `
 **Acceptance Scenarios**:
 
 1. **Given** a file defining all of OpenSSL's `libcrypto` set and no banner, **When** it is scanned, **Then** the `pkg:generic/openssl` component's CycloneDX identity concludes `pkg:generic/openssl` at 0.8, through a `binary-analysis` method whose value names the set and its counts.
-2. **Given** a file whose banner names `curl 8.x` and which defines curl's set, **When** it is scanned, **Then** the one versioned component keeps its banner evidence at 0.85, and also carries the symbol method at 0.8 with its counts.
+2. **Given** a file whose banner names `curl 8.x` and which defines curl's set, **When** it is scanned, **Then** the one versioned component keeps its one `binary-analysis` method at the banner's 0.85, and that method's value states the symbol counts (amended at plan, research R5: one method per technique, spec 1646).
 3. **Given** a library joined into an installed-library record (`sqlite3.pc` listing a file that defines sqlite's set), **When** it is scanned, **Then** the record's component also states, in CycloneDX, that the symbols concluded `pkg:generic/sqlite`.
 4. **Given** a file defining two libraries' sets, **When** it is scanned, **Then** each of the two components carries its own conclusion and counts.
 
@@ -93,6 +93,7 @@ When one piece of evidence fits several libraries, a reader should see the candi
 - **A library with sets but no `versions`** (every library but OpenSSL, and OpenSSL's `libssl`): no range is ever written.
 - **A joined record with a version:** the record's version stands; no range.
 - **A local source overriding OpenSSL's symbols file** without `versions`: no range for its identifications (the data in use has none).
+- **A build newer than the last series** (a future 4.2) is consistent with 4.1 by the rule, so the last series is open above (`>=4.1.0`).
 - **Several consistent series that are not contiguous:** the range covers the lowest to the highest consistent series and is reported as such; the census line counts it.
 - **A build older than the first series:** OpenSSL 1.0.2 and 1.1.0 builds fall in series 1.1, so a range bounded below at 1.1.0 would be false for them. The first series is open below: a file whose lowest consistent series is the first gets a range with no lower bound (`vers:generic/<3.0.0` when 1.1 is its only consistent series).
 - **A file that is both narrowed by symbols and in a shared-name record** (`libssl`): the record joins neither, as in spec 1965, and the separate fork component carries the conclusion.
@@ -102,14 +103,14 @@ When one piece of evidence fits several libraries, a reader should see the candi
 ### Functional Requirements
 
 **Identity**
-- **FR-001**: Every component a symbol identification produced or joined MUST carry, in CycloneDX, an identity conclusion naming the library's package URL (`pkg:generic/<slug>`), at confidence 0.8, through a `binary-analysis` method at 0.8 whose value states the observed evidence: the library, the set's library file, and how many of the set's symbols the file defines.
+- **FR-001**: Every component a symbol identification produced or joined MUST carry, in CycloneDX, an identity entry concluding the component's package URL, whose `binary-analysis` method's value states the observed evidence: the library's package URL (`pkg:generic/<slug>`), the set's library file, and how many of the set's symbols the file defines. Where symbols are the component's only binary evidence, the method and the entry are at 0.8 (amended at plan, research R5).
 - **FR-002**: Confidence MUST be fixed by evidence kind: 0.8 for own-symbol evidence, 0.85 for a banner, and unchanged for every other kind. A component identified by several kinds keeps one method per kind, each with its own confidence.
-- **FR-003**: A component that a banner or an installed-library record also identifies MUST keep that evidence unchanged; the symbol method is added beside it.
-- **FR-004**: SPDX 2.3 and 3.0.1 MUST carry a symbol identification as today (name, package URL, evidence kind, C283), with no new field, except as FR-009 and FR-011 say.
+- **FR-003**: A component that a banner or an installed-library record also identifies MUST keep that evidence unchanged. With a record, the `binary-analysis` method (0.8) sits beside `manifest-analysis`; with a banner, the one `binary-analysis` method keeps the banner's 0.85 and gains the symbols' value (one method per technique, spec 1646).
+- **FR-004**: SPDX 2.3 and 3.0.1 MUST carry a symbol identification as today (name, package URL, evidence kind, C283), with no new field, except as FR-009 and FR-011 say; their evidence annotation (D1) carries the same confidence as CycloneDX (0.8 for symbols only).
 - **FR-005**: CycloneDX MUST NOT carry `waybill:fingerprint-symbols-matched` (C283) as a property: the identity method's value carries the counts natively (Principle V, as spec 1962's C333). C283's catalog row names the native field, its CycloneDX extractor reads the counts from it, and the CHANGELOG records the wire change.
 
 **Versions**
-- **FR-006**: For a component identified by a set whose library has `versions` for that set's file, and with no version from any other evidence, waybill MUST compute the series consistent with the file by the corpus's rule and write `waybill:version-range` (C335) covering exactly those series, from the lowest to the highest, in `vers:generic` syntax; the component carries no version. When the lowest consistent series is the first series the data has, the range has no lower bound (Clarifications).
+- **FR-006**: For a component identified by a set whose library has `versions` for that set's file, and with no version from any other evidence, waybill MUST compute the series consistent with the file by the corpus's rule and write `waybill:version-range` (C335) covering exactly those series, from the lowest to the highest, in `vers:generic` syntax; the component carries no version. Bounds (research R4): the lowest consistent series' `X.Y.0` from below, and the next series in the data from above. The first series is open below (Clarifications), and by the same principle the last is open above. A range with neither bound is not written.
 - **FR-007**: A version from a banner or an installed-library record MUST take precedence: no range is written on a component that has a version.
 - **FR-008**: The range's evidence MUST state what placed the file, for example which series' added symbols it defines and that it defines none a series lacks.
 - **FR-009**: `waybill:version-range` MUST appear in CycloneDX (property), SPDX 2.3 and SPDX 3.0.1 (annotation), with the same value in each.
@@ -119,7 +120,7 @@ When one piece of evidence fits several libraries, a reader should see the candi
 - **FR-011**: The plan MUST measure every census, SDK and corpus-golden file where one piece of evidence fits several libraries. Only if one exists: the file component keeps its file-level identity, CycloneDX carries one identity entry per candidate (each with its evidence's confidence and value), and SPDX carries `waybill:identity-candidates` (C334), `[{"purl", "confidence", "evidence"}]`, with that file as the fixture. Otherwise C334 is not built and the design keeps the shape (Clarifications).
 
 **Records and checks**
-- **FR-012**: The scan MUST log one INFO census line for this stage: symbol identifications stated, ranges written, ranges declined (no consistent series), candidates written.
+- **FR-012**: The binary tier's existing INFO line (`binary tier symbol sets`) MUST gain the ranges written and the ranges declined (no consistent series, or a range that would state nothing). Its `matched` already counts the identities stated.
 - **FR-013**: Catalog row C335 (and C334 if FR-011 builds it) MUST be added to the format mapping with its Principle V clause and parity extractors in all three formats; C283's row MUST name CycloneDX's native field. The CHANGELOG MUST record the wire changes: the confidence of symbol identifications (0.85 to 0.8), the CycloneDX identity's new conclusion and value, and C283 leaving CycloneDX's properties.
 - **FR-014**: Documents with the new shapes MUST validate against the CycloneDX 1.6 and 1.7 schemas and `spdx3-validate` 0.0.5.
 - **FR-015**: The shared-name rule of spec 1965 MUST stay: a record whose name two libraries list joins neither.
@@ -137,7 +138,7 @@ When one piece of evidence fits several libraries, a reader should see the candi
 ### Measurable Outcomes
 
 - **SC-001**: On the census roots (fixture repository `census-1963`), the TheRock SDK and the test fixtures, 100% of symbol identifications carry, in CycloneDX, their concluded library and observed counts; 0 carry the old evidence-free `binary-analysis` entry alone.
-- **SC-002**: For every OpenSSL build of known version the measurements read (design section 5's 18, plus corpus #9's 1.0.2 and 1.1.0 builds), with its banner removed, the range written contains the build's true version (1.0.2 and 1.1.0 through the open lower bound), or no range is written; never a range that excludes it.
+- **SC-002**: For every observed OpenSSL file of known version that reaches the `libcrypto` set (research R3: 18 at `9aa3669`, including 1.1.0l and the two static controls; the 1.0.2 libraries reach 46 of 534 and are not identified), with any banner removed, the range written contains the true version (1.1.0l through the open lower bound), or no range is written; never a range that excludes it.
 - **SC-003**: No component that carries a version also carries a range.
 - **SC-004**: Committed documents change only as predicted before regenerating (no committed document holds a symbol identification, so the prediction is that none changes), verified by a masked diff with controls.
 - **SC-005**: Every document written with the new shapes validates against CycloneDX 1.6 and 1.7 and `spdx3-validate` 0.0.5; one deliberately broken document per validator is rejected.
