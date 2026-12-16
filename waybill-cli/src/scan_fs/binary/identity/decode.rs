@@ -224,10 +224,11 @@ pub fn decode_entry(bytes: &[u8], file: &str) -> Result<Decoded, EntryError> {
 /// A layer from `(file name, bytes)` pairs: `index.json` and the files it
 /// lists. Every listed file must be present, and every entry's slug must
 /// equal its index line's. `symbols`, when present, is the `symbols/`
-/// directory's files (spec 1965).
+/// directory's files (spec 1965); `cpe`, the `cpe/` directory's (spec 1967).
 pub fn layer_from_files(
     files: &BTreeMap<String, Vec<u8>>,
     symbols: Option<&BTreeMap<String, Vec<u8>>>,
+    cpe: Option<&BTreeMap<String, Vec<u8>>>,
     source: &str,
     shown: &str,
 ) -> Result<Layer, EntryError> {
@@ -237,8 +238,12 @@ pub fn layer_from_files(
         Some(s) => super::symbols::decode_symbols(s)?,
         None => Vec::new(),
     };
+    let cpes = match cpe {
+        Some(c) => super::cpe::decode_cpe(c)?,
+        None => Vec::new(),
+    };
     let mut layer =
-        Layer { source: source.to_string(), shown: shown.to_string(), entries: Vec::new(), skipped: Vec::new(), symbols };
+        Layer { source: source.to_string(), shown: shown.to_string(), entries: Vec::new(), skipped: Vec::new(), symbols, cpes };
     for (slug, path) in listed {
         let bytes = files.get(&path).ok_or_else(|| err(&path, format!("listed for entry {slug:?} but missing")))?;
         match decode_entry(bytes, &path)? {
@@ -260,7 +265,7 @@ pub fn layer_from_files(
 /// as its name, a NUL, its length and its bytes. Paths never reach a
 /// document; the digest names the source reproducibly (research R10). A
 /// `symbols/` subdirectory's files count under names prefixed `symbols/`
-/// (spec 1965).
+/// (spec 1965), and a `cpe/` subdirectory's under `cpe/` (spec 1967).
 pub fn local_digest(files: &BTreeMap<String, Vec<u8>>) -> String {
     let mut h = Sha256::new();
     for (name, bytes) in files {
@@ -290,17 +295,21 @@ pub fn json_files(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>, EntryError> {
 }
 
 /// A local directory as a layer: `index.json` and the `.json` files beside
-/// it, and an optional `symbols/` subdirectory with its own `index.json`
-/// (spec 1965). Nothing else is read.
+/// it, and optional `symbols/` (spec 1965) and `cpe/` (spec 1967)
+/// subdirectories, each with its own `index.json`. Nothing else is read.
 pub fn layer_from_dir(dir: &Path) -> Result<Layer, EntryError> {
     let files = json_files(dir)?;
     let symbols = if dir.join("symbols").is_dir() { Some(json_files(&dir.join("symbols"))?) } else { None };
+    let cpe = if dir.join("cpe").is_dir() { Some(json_files(&dir.join("cpe"))?) } else { None };
     let mut digested = files.clone();
     for (name, bytes) in symbols.iter().flatten() {
         digested.insert(format!("symbols/{name}"), bytes.clone());
     }
+    for (name, bytes) in cpe.iter().flatten() {
+        digested.insert(format!("cpe/{name}"), bytes.clone());
+    }
     let source = local_digest(&digested);
-    layer_from_files(&files, symbols.as_ref(), &source, &dir.display().to_string())
+    layer_from_files(&files, symbols.as_ref(), cpe.as_ref(), &source, &dir.display().to_string())
 }
 
 mod generated {
@@ -319,6 +328,14 @@ pub fn snapshot_files() -> BTreeMap<String, Vec<u8>> {
 pub fn snapshot_symbol_files() -> Option<BTreeMap<String, Vec<u8>>> {
     generated::SNAPSHOT_HAS_SYMBOLS.then(|| {
         generated::SNAPSHOT_SYMBOL_FILES.iter().map(|(n, b)| ((*n).to_string(), b.iter().map(|x| !x).collect())).collect()
+    })
+}
+
+/// The embedded snapshot's `cpe/` files, by name (spec 1967), stored
+/// inverted like the others; `None` when the snapshot has none.
+pub fn snapshot_cpe_files() -> Option<BTreeMap<String, Vec<u8>>> {
+    generated::SNAPSHOT_HAS_CPE.then(|| {
+        generated::SNAPSHOT_CPE_FILES.iter().map(|(n, b)| ((*n).to_string(), b.iter().map(|x| !x).collect())).collect()
     })
 }
 
@@ -342,7 +359,13 @@ pub fn snapshot_info() -> Result<super::record::CorpusInfo, String> {
 
 /// The embedded snapshot as the corpus layer.
 pub fn snapshot_layer() -> Result<Layer, String> {
-    layer_from_files(&snapshot_files(), snapshot_symbol_files().as_ref(), "corpus", "the embedded identity snapshot")
+    layer_from_files(
+        &snapshot_files(),
+        snapshot_symbol_files().as_ref(),
+        snapshot_cpe_files().as_ref(),
+        "corpus",
+        "the embedded identity snapshot",
+    )
         .map_err(|e| e.to_string())
 }
 
@@ -461,22 +484,22 @@ mod tests {
         let mut files = BTreeMap::new();
         files.insert("index.json".to_string(), br#"{"version": 1, "entries": [{"slug": "waybill-fixture", "path": "waybill-fixture.json"}]}"#.to_vec());
         files.insert("waybill-fixture.json".to_string(), serde_json::to_vec(&entry_json()).unwrap());
-        let layer = layer_from_files(&files, None, "local:000000000000", "fixture").unwrap();
+        let layer = layer_from_files(&files, None, None, "local:000000000000", "fixture").unwrap();
         assert_eq!(layer.entries.len(), 1);
         assert!(local_digest(&files).starts_with("local:") && local_digest(&files).len() == 18);
 
         let mut newer = files.clone();
         newer.insert("index.json".into(), br#"{"version": 2, "entries": []}"#.to_vec());
-        assert!(layer_from_files(&newer, None, "s", "fixture").unwrap_err().to_string().contains("format version 2"));
+        assert!(layer_from_files(&newer, None, None, "s", "fixture").unwrap_err().to_string().contains("format version 2"));
         let mut missing = files.clone();
         missing.remove("waybill-fixture.json");
-        assert!(layer_from_files(&missing, None, "s", "fixture").unwrap_err().to_string().contains("missing"));
+        assert!(layer_from_files(&missing, None, None, "s", "fixture").unwrap_err().to_string().contains("missing"));
         let mut renamed = files.clone();
         renamed.insert("index.json".into(), br#"{"version": 1, "entries": [{"slug": "other", "path": "waybill-fixture.json"}]}"#.to_vec());
-        assert!(layer_from_files(&renamed, None, "s", "fixture").unwrap_err().to_string().contains("lists it as \"other\""));
+        assert!(layer_from_files(&renamed, None, None, "s", "fixture").unwrap_err().to_string().contains("lists it as \"other\""));
         let mut escape = files.clone();
         escape.insert("index.json".into(), br#"{"version": 1, "entries": [{"slug": "x", "path": "../x.json"}]}"#.to_vec());
-        assert!(layer_from_files(&escape, None, "s", "fixture").unwrap_err().to_string().contains("must be a file name"));
+        assert!(layer_from_files(&escape, None, None, "s", "fixture").unwrap_err().to_string().contains("must be a file name"));
     }
 
     /// Spec 1965 (T008): a local directory's `symbols/` subdirectory is

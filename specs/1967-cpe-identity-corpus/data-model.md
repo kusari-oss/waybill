@@ -35,7 +35,7 @@ A layer (the corpus in use, or one `--corpus-source` directory) gains `cpes: Vec
 | Added | Meaning |
 |---|---|
 | `cpes: HashMap<slug, Vec<(vendor, product)>>` | The pairs in use for each slug, after layering, in order. |
-| `by_name: HashMap<name, Vec<slug>>` | Every slug that lists the name, from `libraries/` and `symbols/` names, with each slug counting as its own name. Built once with the catalog; `shares_name` reads it. |
+| `by_name: HashMap<name, Vec<slug>>` | Every slug that lists the name, from `libraries/` and `symbols/` names, with each slug counting as its own name. Built once with the catalog. `shares_name` (spec 1965's guard) still reads the names alone, unchanged. |
 | `cpe_pairs(slug) -> Option<&[(String, String)]>` | The pairs for a slug. |
 | `only_library_named(name) -> Option<&str>` | The one slug that lists `name`; `None` when none or several do. |
 
@@ -43,8 +43,9 @@ A layer (the corpus in use, or one `--corpus-source` directory) gains `cpes: Vec
 
 The first that gives a slug with CPE data, for a `pkg:generic` component with a non-empty name and version:
 1. `component.name`, when `cpes` has it;
-2. the `library` of the component's `waybill:symbol-evidence` (spec 1966), when `cpes` has it;
-3. `only_library_named(component.name)`, when `cpes` has it.
+2. `only_library_named(component.name)`, when `cpes` has it.
+
+(A step through joined symbol evidence was dropped at implementation; research R2.)
 
 Nothing else: there is no case-folding and no prefix match. The version rules apply after the key is found, unchanged:
 - **ncurses:** the patch date goes in the update field;

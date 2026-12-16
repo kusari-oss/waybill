@@ -132,25 +132,7 @@ fn parse_key(raw: &str) -> Result<Purl, String> {
 
 fn validate_pair(pair: &CpePair, origin: Origin<'_>) -> Result<(), String> {
     let who = format!("{}:{}", pair.vendor, pair.product);
-    for (field, value) in [("vendor", &pair.vendor), ("product", &pair.product)] {
-        if value.is_empty() {
-            return Err(format!("{who}: the {field} is empty"));
-        }
-        if value.contains('*') || value.contains('?') {
-            return Err(format!("{who}: the {field} is a wildcard; name the {field}"));
-        }
-    }
-    if crate::generate::cpe::format_cpe(&pair.vendor, &pair.product, "1.0").is_none() {
-        return Err(format!("{who}: does not form a valid CPE 2.3 name"));
-    }
-    if pair.dictionary_entries == Some(0) {
-        return Err(format!("{who}: dictionary_entries is 0, so NVD does not have the pair"));
-    }
-    if let Some(date) = &pair.observed {
-        if !is_iso_date(date) {
-            return Err(format!("{who}: observed {date:?} is not YYYY-MM-DD"));
-        }
-    }
+    check_pair(&pair.vendor, &pair.product, pair.dictionary_entries, pair.observed.as_deref())?;
     if matches!(origin, Origin::BuiltIn) {
         for (field, present) in [
             ("dictionary_entries", pair.dictionary_entries.is_some()),
@@ -161,6 +143,32 @@ fn validate_pair(pair: &CpePair, origin: Origin<'_>) -> Result<(), String> {
             if !present {
                 return Err(format!("{who}: a built-in pair needs {field}"));
             }
+        }
+    }
+    Ok(())
+}
+
+/// The rules every `(vendor, product)` pair meets, wherever it comes from:
+/// an operator's `--cpe-map`, or the identity corpus's `cpe/` (spec 1967).
+pub(crate) fn check_pair(vendor: &str, product: &str, dictionary_entries: Option<u32>, observed: Option<&str>) -> Result<(), String> {
+    let who = format!("{vendor}:{product}");
+    for (field, value) in [("vendor", vendor), ("product", product)] {
+        if value.is_empty() {
+            return Err(format!("{who}: the {field} is empty"));
+        }
+        if value.contains('*') || value.contains('?') {
+            return Err(format!("{who}: the {field} is a wildcard; name the {field}"));
+        }
+    }
+    if crate::generate::cpe::format_cpe(vendor, product, "1.0").is_none() {
+        return Err(format!("{who}: does not form a valid CPE 2.3 name"));
+    }
+    if dictionary_entries == Some(0) {
+        return Err(format!("{who}: dictionary_entries is 0, so NVD does not have the pair"));
+    }
+    if let Some(date) = observed {
+        if !is_iso_date(date) {
+            return Err(format!("{who}: observed {date:?} is not YYYY-MM-DD"));
         }
     }
     Ok(())
@@ -244,6 +252,37 @@ mod tests {
         match r {
             Err(e) => e.to_string(),
             Ok(t) => panic!("expected a rejection, parsed {} rows", t.row.len()),
+        }
+    }
+
+    /// Spec 1967 T008 (SC-001, FR-010): the identity snapshot's `cpe/`
+    /// holds this table, row for row and pair for pair, in order, with the
+    /// same evidence counts and dates. Removed with the table (T027); its
+    /// output is kept in `specs/1967-cpe-identity-corpus/measurements/`.
+    #[test]
+    fn s1967_the_embedded_cpe_data_equals_the_table() {
+        let files = crate::scan_fs::binary::identity::decode::snapshot_cpe_files().expect("the snapshot has cpe/");
+        let entries = crate::scan_fs::binary::identity::cpe::decode_cpe(&files).unwrap();
+        let table = parse(BUILT_IN, Origin::BuiltIn).unwrap();
+        assert_eq!(entries.len(), table.row.len());
+        let mut pairs = 0;
+        for (entry, row) in entries.iter().zip(&table.row) {
+            assert_eq!(format!("pkg:generic/{}", entry.slug), row.key);
+            assert_eq!(entry.pairs.len(), row.pair.len(), "{}", entry.slug);
+            for (p, q) in entry.pairs.iter().zip(&row.pair) {
+                assert_eq!((p.vendor.as_str(), p.product.as_str()), (q.vendor.as_str(), q.product.as_str()), "{}", entry.slug);
+                assert_eq!(Some(p.evidence.dictionary_entries), q.dictionary_entries, "{}", entry.slug);
+                assert_eq!(Some(p.evidence.observed.as_str()), q.observed.as_deref(), "{}", entry.slug);
+                pairs += 1;
+            }
+        }
+        println!("rows {}, pairs {pairs}: equal to cpe_table.toml", entries.len());
+        assert_eq!((entries.len(), pairs), (84, 99));
+        // The catalog serves the same pairs as the table's lookup.
+        let catalog = crate::scan_fs::binary::identity::embedded();
+        for row in &table.row {
+            let slug = row.key.trim_start_matches("pkg:generic/");
+            assert_eq!(catalog.cpe_pairs(slug), built_in().pairs(slug), "{slug}");
         }
     }
 

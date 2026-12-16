@@ -1564,6 +1564,7 @@ fn scan_path_with(root: &Path, deb_codename: Option<&str>, size_cap: u64, read_p
         root_anchors: Vec::new(),
         non_runtime_root_anchors: Vec::new(),
         statuses: cataloger_statuses,
+        identity,
     };
     let order = catalog::passes::admit(&component_passes::list())
         .unwrap_or_else(|e| panic!("the built-in component passes are refused (a test guards this): {e}"));

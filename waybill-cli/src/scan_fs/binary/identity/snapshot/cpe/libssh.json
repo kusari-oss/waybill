@@ -1,0 +1,13 @@
+{
+  "slug": "libssh",
+  "pairs": [
+    {
+      "vendor": "libssh",
+      "product": "libssh",
+      "dictionary_entries": 58,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/nix-curated-cpe-gaps/nvd-titles.txt"
+    }
+  ]
+}

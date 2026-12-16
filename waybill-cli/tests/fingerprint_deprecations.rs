@@ -27,7 +27,8 @@ fn pinned_commit() -> String {
 fn cache_with_pinned() -> tempfile::TempDir {
     let cache = tempfile::tempdir().unwrap();
     let dir = cache.path().join(pinned_commit());
-    for d in ["libraries", "symbols"] {
+    // Spec 1967: a cache entry without `cpe/` is an older waybill's.
+    for d in ["libraries", "symbols", "cpe"] {
         std::fs::create_dir_all(dir.join(d)).unwrap();
         for e in std::fs::read_dir(snapshot().join(d)).unwrap() {
             let e = e.unwrap();

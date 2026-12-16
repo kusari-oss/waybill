@@ -826,7 +826,7 @@ mod t009_agreement_probe {
             license_coverage: Default::default(),
             identifiers: Default::default(),
         };
-        let emitted = crate::scan_fs::package_db::nix::closure::emit::components(&classified);
+        let emitted = crate::scan_fs::package_db::nix::closure::emit::components_embedded(&classified);
 
         // Re-associate each emitted component with the derivations behind it,
         // which is what the GHC signal reads.

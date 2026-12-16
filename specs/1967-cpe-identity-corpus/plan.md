@@ -9,8 +9,9 @@ Move the 84 curated CPE rows from `waybill-cli/src/generate/cpe_table.toml` into
 
 A `pkg:generic` component's CPE is then looked up under the first of:
 1. its own name (today's behaviour, unchanged);
-2. the library its joined symbol evidence concluded;
-3. the one library that lists its name.
+2. the one library that lists its name.
+
+(A middle step through joined symbol evidence was dropped at implementation: research R2.)
 
 **Measured effect:** 8 components gain a true CPE (`sqlite3` ×3, four `libpcre2-*`, `libtls`), no CPE changes or disappears, and committed documents are byte-identical (research R3). A corpus commit without CPE data is refused (clarification Q2).
 
@@ -106,7 +107,7 @@ waybill-cli/tests/cpe_identity_corpus.rs              # new suite: US1, US2, edg
    - `store` writes `cpe/`.
 4. **Snapshot** (`build.rs`, scripts): `cpe/` embedded inverted; refresh and check cover it. During development the converter's output stands in, unpinned (R6).
 5. **Lookup** (`generate/cpe.rs`):
-   - `synthesize_cpes(component, catalog)` finds the key (own name, symbol evidence, unique name), then applies the unchanged version rules.
+   - `synthesize_cpes(component, catalog)` finds the key (own name, then unique name), then applies the unchanged version rules, keyed on the slug found.
    - `ncurses_split_cpes` reads ncurses' pairs from the catalog.
    - A `#[cfg(test)]` wrapper uses `identity::embedded()` for the unit tests.
 6. **Threading** (R1): `Resource::IdentityCatalog` becomes a start resource of `ComponentPassState`, `PreJoinState` and `CommandState`. Each caller passes `s.identity`.
@@ -115,7 +116,7 @@ waybill-cli/tests/cpe_identity_corpus.rs              # new suite: US1, US2, edg
    1. Decoder and catalog, with tests.
    2. Converter output as the snapshot's `cpe/`; the rows-equal test (SC-001).
    3. Switch the lookup to the catalog with step 1 only. The masked diff must show every document byte-identical, with a control.
-   4. Add steps 2 and 3; predict the 8, then regenerate.
+   4. Add step 2 (unique name); predict the 8, then regenerate.
    5. Hand the format to the corpus; pin after its merge; remove the table.
 
 ## Complexity Tracking

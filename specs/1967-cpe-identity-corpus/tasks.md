@@ -14,24 +14,24 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] `specs/1967-cpe-identity-corpus/measurements/toml_to_cpe.py` (Python 3.12, `tomllib`, run with `-I -B`): read `waybill-cli/src/generate/cpe_table.toml` and write `<out>/cpe/index.json` and one `<out>/cpe/<slug>.json` per row, in the shape of `contracts/cpe-data.md`.
+- [X] T001 [P] `specs/1967-cpe-identity-corpus/measurements/toml_to_cpe.py` (Python 3.12, `tomllib`, run with `-I -B`): read `waybill-cli/src/generate/cpe_table.toml` and write `<out>/cpe/index.json` and one `<out>/cpe/<slug>.json` per row, in the shape of `contracts/cpe-data.md`.
   - Copy each pair's fields exactly, in the row's order.
   - Rewrite each evidence path `specs/<dir>/measurements/[cpe/]<file>` to `<prefix>/<dir>/<file>` (`--evidence-prefix`, default `measurements/cpe`). The per-directory level is needed: three directories hold an `nvd-titles.txt`.
   - Write `<out>/evidence.tsv` (source path → corpus path) for the handoff.
   - Refuse a key that is not `pkg:generic/<slug>`, and any evidence path outside that pattern.
   - Print the counts. Known answer: 84 rows, 99 pairs, 9 evidence files.
-- [ ] T002 [P] `specs/1967-cpe-identity-corpus/measurements/cpe_compare.py`: given a base and a head census run (or two `measure-full` document sets), compare per document, by purl, each component's:
+- [X] T002 [P] `specs/1967-cpe-identity-corpus/measurements/cpe_compare.py`: given a base and a head census run (or two `measure-full` document sets), compare per document, by purl, each component's:
   - `cpe`;
   - `waybill:cpe-candidates`;
   - the secondary-CPE properties;
   - C209's counts.
 
   Print every difference. `--expect <file>` lists the predicted (document, purl, CPE) additions; anything else is a finding. `--self-test` must report two controls: a changed CPE and a removed one.
-- [ ] T003 [P] `specs/1967-cpe-identity-corpus/measurements/check_diff.py`: spec 1966's masked diff with the base `f7772d3b`. Keep its controls.
+- [X] T003 [P] `specs/1967-cpe-identity-corpus/measurements/check_diff.py`: spec 1966's masked diff with the base `f7772d3b`. Keep its controls, and add one that changes a component's `cpe` (SC-004: the diff must detect a CPE change).
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 `waybill-cli/src/scan_fs/binary/identity/cpe.rs` (new; `mod cpe;` in `identity/mod.rs`): `CpeEntry { slug, pairs: Vec<CpePair> }`, `CpePair { vendor, product, evidence: PairEvidence }`, and `decode_cpe(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<CpeEntry>, EntryError>`.
+- [X] T004 `waybill-cli/src/scan_fs/binary/identity/cpe.rs` (new; `mod cpe;` in `identity/mod.rs`): `CpeEntry { slug, pairs: Vec<CpePair> }`, `CpePair { vendor, product, evidence: PairEvidence }`, and `decode_cpe(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<CpeEntry>, EntryError>`.
   - Apply every load rule in `contracts/cpe-data.md` with `#[serde(deny_unknown_fields)]`.
   - Validate the CPE 2.3 name with `waybill_common::types::cpe::Cpe::parse` on `cpe:2.3:a:<vendor>:<product>:*:*:*:*:*:*:*:*`.
 
@@ -47,61 +47,59 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   - `dictionary_entries` 0;
   - a bad date;
   - an empty evidence path.
-- [ ] T005 `waybill-cli/src/scan_fs/binary/identity/mod.rs`, `decode.rs`: the layer and the catalog.
+- [X] T005 `waybill-cli/src/scan_fs/binary/identity/mod.rs`, `decode.rs`: the layer and the catalog.
   - **Layer:** `Layer.cpes: Vec<cpe::CpeEntry>`. `layer_from_files` takes `cpe: Option<&BTreeMap<…>>`. `layer_from_dir` reads an optional `cpe/` subdirectory, and its files count in the local digest under names prefixed `cpe/`.
   - **Catalog build:** layers CPE entries by slug (a later layer replaces whole; `added`/`overrides` in `SourceReport`; a repeated slug within a layer is `DuplicateSlug`).
   - **Catalog fields:** keeps `cpes: HashMap<String, Vec<(String, String)>>` and `by_name: HashMap<String, Vec<String>>` (every library's names from both directories, each slug as its own name, sorted, de-duplicated).
-  - **Accessors:** `cpe_pairs(slug)`, `only_library_named(name)`. Re-implement `shares_name` on `by_name`.
+  - **Accessors:** `cpe_pairs(slug)`, `only_library_named(name)`. `shares_name` is left as it is (deviation, recorded at implementation: rebuilding it on `by_name`, which counts slugs as names, could change spec 1965's join guard).
 
   Unit tests:
   - layering (replace whole, added/overrides);
   - `by_name` for `sqlite3` (one library), `libcrypto` (two), a slug (itself);
-  - `shares_name` unchanged on the embedded catalog (every name it answered `true` before still does, and no other).
-- [ ] T006 `waybill-cli/build.rs`, `identity/decode.rs`: embed the snapshot's `cpe/` inverted (`SNAPSHOT_HAS_CPE`, `SNAPSHOT_CPE_FILES`), as `symbols/`; `snapshot_cpe_files()`; `snapshot_layer` passes it.
-- [ ] T007 Run T001 into `waybill-cli/src/scan_fs/binary/identity/snapshot/cpe/` (`snapshot.json` still names `9aa3669`: unpinned until T025). `scripts/check-identity-snapshot.sh` fails on `unpinned` until then, as for spec 1962.
-- [ ] T008 Rows-equal check (SC-001, FR-010): a unit test `s1967_the_embedded_cpe_data_equals_the_table` compares every `(slug, [(vendor, product)])` in `identity::embedded()` with `cpe_table::built_in()`, in order, and checks `dictionary_entries` and `observed` per pair (known answer 84 rows, 99 pairs). Record its output in `specs/1967-cpe-identity-corpus/measurements/rows_equal.txt`. The test is removed with the table (T027); the record stays.
-- [ ] T009 `waybill-cli/src/generate/cpe.rs`: `synthesize_cpes(component, catalog: &IdentityCatalog)`. The `generic` arm and `ncurses_split_cpes` read `catalog.cpe_pairs(..)` instead of `cpe_table::built_in()`. **Only lookup step 1 (own name).** A `#[cfg(test)] fn synthesize_cpes_embedded(c)` uses `identity::embedded()` for the existing unit tests.
-- [ ] T010 Thread the catalog (research R1): `Resource::IdentityCatalog` as a start resource and an `identity: &'static IdentityCatalog` field of:
+  - `shares_name` still answers `true` for `libcrypto`;
+  - no name in the embedded catalog is one library's slug and another library's name (the spec's edge case; expected none, with the offending names listed if any).
+- [X] T006 `waybill-cli/build.rs`, `identity/decode.rs`: embed the snapshot's `cpe/` inverted (`SNAPSHOT_HAS_CPE`, `SNAPSHOT_CPE_FILES`), as `symbols/`; `snapshot_cpe_files()`; `snapshot_layer` passes it.
+- [X] T007 Run T001 into `waybill-cli/src/scan_fs/binary/identity/snapshot/cpe/` (`snapshot.json` still names `9aa3669`: unpinned until T025). `scripts/check-identity-snapshot.sh` fails on `unpinned` until then, as for spec 1962.
+- [X] T008 Rows-equal check (SC-001, FR-010): a unit test `s1967_the_embedded_cpe_data_equals_the_table` compares every `(slug, [(vendor, product)])` in `identity::embedded()` with `cpe_table::built_in()`, in order, and checks `dictionary_entries` and `observed` per pair (known answer 84 rows, 99 pairs). Record its output in `specs/1967-cpe-identity-corpus/measurements/rows_equal.txt`. The test is removed with the table (T027); the record stays.
+- [X] T009 `waybill-cli/src/generate/cpe.rs`: `synthesize_cpes(component, catalog: &IdentityCatalog)`. The `generic` arm and `ncurses_split_cpes` read `catalog.cpe_pairs(..)` instead of `cpe_table::built_in()`. **Only lookup step 1 (own name).** A `#[cfg(test)] fn synthesize_cpes_embedded(c)` uses `identity::embedded()` for the existing unit tests.
+- [X] T010 Thread the catalog (research R1): `Resource::IdentityCatalog` as a start resource and an `identity: &'static IdentityCatalog` field of:
   - `ComponentPassState` (`scan_fs/component_passes.rs`, `pass:cpe-synthesis`);
   - `PreJoinState` (`cli/pre_join_passes.rs`; `merge_closure_components` in `cli/scan_cmd.rs`; `package_db/nix/closure/emit.rs:755`);
   - `CommandState` (`cli/command_passes.rs`; `fill_missing_cpes`, the closure CPE sources at `scan_cmd.rs:6547`, `:6563`).
 
   `scan_path_with` and `scan_cmd::execute` pass the scan's catalog. Each pass that calls the lookup declares the resource in `reads`.
-- [ ] T011 Byte-identical checkpoint (plan step 8c): `WAYBILL_UPDATE_*` regeneration of every committed golden suite, then T003. Expected: 0 findings across all committed documents, and the control reported. Record it in `measurements/step1_identical.txt`. Anything that moves stops the work until explained.
+- [X] T011 Byte-identical checkpoint (plan step 8c): `WAYBILL_UPDATE_*` regeneration of every committed golden suite (enumerated with `grep -rhoE 'WAYBILL_UPDATE_[A-Z0-9_]+' waybill-cli/tests | sort -u`), then T003. Expected: 0 findings across all committed documents, and the control reported. Record it in `measurements/step1_identical.txt`. Anything that moves stops the work until explained.
 
 **Checkpoint**: the CPE data is read from the catalog and every document is unchanged.
 
 ## Phase 3: User Story 1 — A library's CPE follows what it was identified as (P1) 🎯 MVP
 
-**Goal**: lookup steps 2 and 3 (data-model "Lookup key").
+**Goal**: lookup step 2, the unique name (data-model "Lookup key"; the symbol-evidence step was dropped, research R2).
 **Independent test**: `waybill-cli/tests/cpe_identity_corpus.rs` US1 cases; census and SDK show exactly the 8 predicted additions.
 
-- [ ] T012 [US1] Predictions first: `specs/1967-cpe-identity-corpus/measurements/expected_additions.tsv`, from `cpe_gap.txt`. One line per (root or document, purl, expected primary CPE):
+- [X] T012 [US1] Predictions first: `specs/1967-cpe-identity-corpus/measurements/expected_additions.tsv`, from `cpe_gap.txt`. One line per (root or document, purl, expected primary CPE):
   - `sqlite3` ×3 → `sqlite:sqlite`;
   - `libpcre2-8`, `-16`, `-32`, `-posix` → pcre2's primary pair;
   - `libtls` → libressl's primary pair, each at its own version.
 
   Committed goldens: none.
-- [ ] T013 [P] [US1] Tests in `waybill-cli/tests/cpe_identity_corpus.rs` (new; Unix-gated where it builds ELF files, `#![cfg(unix)]` on the file if all are). Each scans a temporary tree; the main module is a synthetic `waybill-fixture-*` project:
+- [X] T013 [P] [US1] Tests in `waybill-cli/tests/cpe_identity_corpus.rs` (new; Unix-gated where it builds ELF files, `#![cfg(unix)]` on the file if all are). Each scans a temporary tree; the main module is a synthetic `waybill-fixture-*` project:
   - `us1_a_pc_record_under_another_name` (`sqlite3.pc` 3.54.1 → sqlite's CPE at 3.54.1; purl and name unchanged);
   - `us1_a_joined_record_takes_the_symbols_library` (an ELF defining sqlite's set from the embedded snapshot, listed by a `sqlite3.pc`; reuse `tests/common/installed_lib.rs` helpers);
   - `us1_a_unique_name_without_symbols` (`libpcre2-16.pc` 10.49);
   - `us1_a_shared_name_gets_none` (`libcrypto.pc`: no CPE; control `openssl.pc` 3.5.10 gets `openssl:openssl`);
   - `us1_an_unknown_name_gets_none`;
   - `us1_a_slug_with_a_row_is_unchanged` (`zlib` 1.3.2: exactly today's pairs);
-  - `us1_the_version_rules_hold` (ncurses split, OpenJDK suffix, `libedit` date-shaped version → none);
-  - `us1_all_three_formats` (CycloneDX `cpe`, SPDX 2.3 `cpe23Type`, SPDX 3 external identifier, C209 moved by one).
+  - `us1_the_version_rules_hold` (ncurses split under `ncurses` and under its name `ncursesw`; OpenJDK's suffix dropped). The release-shaped rule belongs to `fill_missing_cpes` and keeps its unit tests;
+  - `us1_all_three_formats` (CycloneDX `cpe`, SPDX 2.3 `cpe23Type`, SPDX 3 external identifier, `waybill:cpe-candidates` equal to the CPE list, C209 moved by one);
+  - case: names match exactly, checked in `generate::cpe`'s unit test (`SQLite3`, `OpenSSL`), because the pkg-config reader lowercases module names before any lookup (found at implementation).
 
   Before T014, the name and joined cases must fail and the rest pass.
-- [ ] T014 [US1] `waybill-cli/src/generate/cpe.rs`: lookup steps 2 and 3.
-  - **Step 2:** read `waybill:symbol-evidence`'s `library` (`binary::symbol_match::SYMBOL_EVIDENCE_KEY`, parsed as `SymbolEvidence`).
-  - **Step 3:** `catalog.only_library_named(&component.name)`.
-
-  Each step applies only when `cpe_pairs` has the slug. Unit tests:
+- [X] T014 [US1] `waybill-cli/src/generate/cpe.rs`: lookup step 2, `catalog.only_library_named(&component.name)`, applied only when `cpe_pairs` has the slug. The planned symbol-evidence step is not built: research R2 (amended) shows it never decides anything. Unit tests:
   - each step alone;
-  - step 1 before 2 and 3;
+  - step 1 before step 2;
   - a shared name gives none;
-  - with steps 1 and 2 swapped, the US1 integration cases are unchanged (research R2's invariant, as a test).
+  - the version rules key on the slug found (`ncursesw` at `X.Y.YYYYMMDD` takes ncurses' split form, if `ncursesw` is an ncurses name).
 - [ ] T015 [US1] Regenerate the committed suites and run T003. Expected: 0 findings (the 8 are in no committed document). Record it in `measurements/us1_identical.txt`.
 
 **Checkpoint**: US1's tests pass; committed documents unchanged.
@@ -120,7 +118,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
 - [ ] T018 [US2] Tests in `waybill-cli/tests/identity_corpus.rs` (its wiremock corpus server):
   - `s1967_corpus_rev_without_cpe_is_refused` (exit 1, the message, no SBOM, nothing cached);
   - `s1967_corpus_update_without_cpe_is_refused` (`current.json` unchanged);
-  - `s1967_an_older_cache_entry_is_fetched_again` (online) and `…_falls_back_offline` (the WARN naming `waybill corpus update`, the embedded snapshot's CPEs);
+  - `s1967_an_older_cache_entry_is_fetched_again` (`--corpus-rev` online), `s1967_an_older_cache_entry_is_refused_offline` (`--corpus-rev --offline`: exit 1), and `s1967_current_naming_an_older_entry_falls_back` (`current.json` naming it: the WARN naming `waybill corpus update`, the embedded snapshot's CPEs);
   - `s1967_a_fetched_commit_brings_its_cpe_data` (a changed row in the served commit changes that component's CPE; C332 names the commit).
 - [ ] T019 [P] [US2] Tests in `waybill-cli/tests/cpe_identity_corpus.rs`:
   - `us2_a_local_source_overrides_one_slug` (`--corpus-source` with `cpe/zlib.json` → zlib's CPEs from it; C332 lists the digest with `zlib` under `overrides`);
@@ -139,7 +137,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   - the proposed schema files `schema/cpe-index.v1.json` and `schema/cpe-entry.v1.json`.
 
   Send it to the corpus session, or ask the user to relay it. The corpus's data PR is theirs. This task can run as soon as T007 is done, in parallel with US1.
-- [ ] T022 [US2] When the corpus has a branch with the data: run `scripts/check-identity-snapshot.sh --against <their checkout>`. The `cpe/` files must equal T007's byte for byte, or the differences must be the agreed evidence-path layout only. Re-run T008 against their files.
+- [ ] T022 [US2] When the corpus has a branch with the data: run `scripts/check-identity-snapshot.sh --against <their checkout>`. The `cpe/` files must equal T007's byte for byte, or the differences must be the agreed evidence-path layout only. Re-run T008 against their files, and T005's slug-and-name check against their names.
 - [ ] T023 [US2] Docs, written now and finished at T025's commit:
   - `docs/reference/identity-corpus.md` (`cpe/`, its rules, FR-013, the cache);
   - `docs/architecture/purls-and-cpes.md`, `docs/architecture/generation.md`, `docs/user-guide/cli-reference.md` (the curated CPEs live in the corpus; the lookup's three steps; `--cpe-map` unchanged).
@@ -150,7 +148,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   2. a scan of `examples/` or a small fixture tree;
   3. the same scan with the nightly at `9aa3669`.
 
-  Record the commands and results in `measurements/released_nightly.md`. Expected: success, and equal documents apart from C332's commit.
+  Record the commands and results in `measurements/released_nightly.md`. First diff the two commits' `libraries/` and `symbols/`. Expected: success; if they are equal, equal documents apart from C332's commit; otherwise differences only where those directories changed.
 - [ ] T027 [US2] Remove the table:
   - `waybill-cli/src/generate/cpe_table.toml`;
   - `cpe_table.rs`'s built-in half (`BUILT_IN`, `BuiltIn`, `built_in()`, `Origin::BuiltIn`'s evidence rules; keep the operator parser and its tests);
@@ -195,12 +193,12 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   - the attribution line.
 - [ ] T035 Mutations, after the PR opens, on the subset `--bins --test cpe_identity_corpus --test identity_corpus`:
   1. step 2 removed;
-  2. step 3 removed;
-  3. step 3 accepting a shared name;
-  4. step 1 moved after step 3;
+  2. step 2 accepting a shared name;
+  3. step 1 moved after step 2;
+  4. the version rules keyed on the component's name instead of the slug found;
   5. a later CPE layer merging instead of replacing;
   6. `--cpe-map` applied before the curated CPEs;
-  7. the release-shaped rule dropped;
+  7. the release-shaped rule in `fill_missing_cpes` dropped;
   8. a commit without `cpe/` accepted;
   9. a cache entry without `cpe/` read;
   10. `cpe/` left out of the local digest.

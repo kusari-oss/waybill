@@ -47,6 +47,8 @@ pub(crate) struct ComponentPassState {
     /// What became of each cataloger in this scan's dispatch (empty when
     /// nothing was dispatched).
     pub(crate) statuses: BTreeMap<CatalogerId, CatalogerStatus>,
+    /// Spec 1967: the scan's identity catalog, whose CPE data the CPE pass reads.
+    pub(crate) identity: &'static crate::scan_fs::binary::identity::IdentityCatalog,
 }
 
 impl PassState for ComponentPassState {
@@ -61,6 +63,7 @@ impl PassState for ComponentPassState {
         Resource::CmakeLinks,
         Resource::DocumentFacts,
         Resource::PantsGoBuildFiles,
+        Resource::IdentityCatalog,
     ];
     const INPUTS: &'static [CatalogerId] = &[ReaderId::PANTS_GO];
     /// No component pass may fail (FR-009, `measurements/steps.md`): none
@@ -298,11 +301,12 @@ static CRYPTO_PROVIDERS: Simple = Simple {
 /// CPEs on the merged set.
 static CPE_SYNTHESIS: Simple = Simple {
     id: "pass:cpe-synthesis",
-    reads: &[Components],
+    reads: &[Components, Resource::IdentityCatalog],
     writes: &[Components],
     run: |s| {
+        let catalog = s.identity;
         for c in s.components.iter_mut() {
-            c.cpes = crate::generate::cpe::synthesize_cpes(c);
+            c.cpes = crate::generate::cpe::synthesize_cpes(c, catalog);
         }
     },
 };
@@ -512,6 +516,7 @@ mod tests {
             root_anchors: Vec::new(),
             non_runtime_root_anchors: Vec::new(),
             statuses: BTreeMap::new(),
+            identity: crate::scan_fs::binary::identity::embedded(),
         }
     }
 

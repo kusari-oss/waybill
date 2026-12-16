@@ -112,6 +112,8 @@ pub struct CorpusFiles {
     pub libraries: BTreeMap<String, Vec<u8>>,
     /// `None` when the commit has no `symbols/` (before spec 1965's data).
     pub symbols: Option<BTreeMap<String, Vec<u8>>>,
+    /// `None` when the commit has no `cpe/` (before spec 1967's data).
+    pub cpe: Option<BTreeMap<String, Vec<u8>>>,
 }
 
 /// The `libraries/*.json` and `symbols/*.json` files of a corpus archive.

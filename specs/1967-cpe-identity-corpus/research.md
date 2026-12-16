@@ -18,18 +18,22 @@ All counts from `measurements/cpe_gap.sh` (output `measurements/cpe_gap.txt`) ov
 
 **Alternatives**: a process-wide "scan catalog" set once per scan. Rejected: unit tests run in parallel threads in one process, and spec 1962 already threads the catalog explicitly.
 
-## R2. The lookup order, and why its first two steps cannot disagree
+## R2. The lookup order (amended at implementation)
 
 **Decision**: the slug a `pkg:generic` component's CPE is looked up under is the first of:
 1. its own name, when the CPE data has that slug;
-2. the library its joined symbol evidence concluded (`waybill:symbol-evidence`, spec 1966);
-3. the one library that lists its name.
+2. the one library that lists its name (a library's slug counts as its name).
 
 A name two or more libraries list gives nothing.
 
-**Measured**: steps 1 and 2 cannot name different libraries. `reconcile_fingerprints` joins a symbol match into a record only when the record's name is one of that library's names, and refuses a name two libraries list (`shares_name`, spec 1965). A library's names include its slug, so a record named another library's slug lists under two libraries and is never joined. A test pins this: with the order of steps 1 and 2 swapped, every document is byte-identical.
+**Amended at T014**: the plan had a middle step, the library of the component's joined symbol evidence (`waybill:symbol-evidence`). It is dropped because it can never decide anything:
+- `reconcile_fingerprints` joins a symbol match into a record only when the record's name is one of that library's names and no other library lists it (`library_identity.rs`, `catalog.names`, `shares_name`, spec 1965). Under exactly that condition, step 2 already gives the same library.
+- On the measured data, all 5 joined records (`sqlite3` ×3, `libpcre2-8`, `libtls`) are reached by step 2.
+- A mutation removing the step would survive.
 
-**Rationale**: step 1 keeps today's behaviour for every component that has a CPE today. Steps 2 and 3 add only components whose name has no row.
+What makes steps 1 and 2 agree is a property of the data: no name is one library's slug and another library's name. `s1967_no_slug_is_another_librarys_name` checks it on the embedded catalog, and T022 re-runs it on the corpus's data.
+
+**Rationale**: step 1 keeps today's behaviour for every component that has a CPE today; step 2 adds only components whose name has no row.
 
 ## R3. Exactly which components change
 
@@ -43,7 +47,7 @@ A name two or more libraries list gives nothing.
 | No library lists the name | 2,333 | unchanged |
 | Own name has a row, version not release-shaped (`libedit` ×5) | 5 | unchanged |
 
-The 8: `sqlite3` ×3 (`3.51.3` in the SDK and the census's SDK, `3.54.1` in the Cellar), `libpcre2-8`, `-16`, `-32`, `-posix` (`10.49`), `libtls` (`4.4.1`). Step 2 reaches 5 of them (each `sqlite3`, `libpcre2-8`, `libtls`); step 3 reaches the other 3. Step 2 also reaches `libnl-3.0` → libnl and `numa` → numactl, which have no row.
+The 8: `sqlite3` ×3 (`3.51.3` in the SDK and the census's SDK, `3.54.1` in the Cellar), `libpcre2-8`, `-16`, `-32`, `-posix` (`10.49`), `libtls` (`4.4.1`). All 8 are reached by name (R2's step 2). 5 of them are records a symbol match joined, and their symbol evidence names the same library (`cpe_gap.txt`, last section); it also names libnl and numactl for `libnl-3.0` and `numa`, which have no row.
 
 Every one of the 8 versions is its library's release: CMake's `sqlite3-config-version.cmake` and the `.pc` files of SQLite, PCRE2 and LibreSSL.
 

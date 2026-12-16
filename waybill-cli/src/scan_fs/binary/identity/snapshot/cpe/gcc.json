@@ -1,0 +1,13 @@
+{
+  "slug": "gcc",
+  "pairs": [
+    {
+      "vendor": "gnu",
+      "product": "gcc",
+      "dictionary_entries": 128,
+      "observed": "2026-11-13",
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1283-nix-allow-ifd/nvd-titles.txt"
+    }
+  ]
+}

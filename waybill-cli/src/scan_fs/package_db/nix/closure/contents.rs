@@ -715,7 +715,7 @@ mod tests {
     #[test]
     fn the_closure_root_is_a_component_and_its_edges_are_anchored() {
         let cc = classified(APP);
-        let c = emit::components(&cc);
+        let c = emit::components_embedded(&cc);
         assert_eq!(
             role_of(&c, "waybill-fixture-app"),
             Some("unreferenced"),
@@ -739,7 +739,7 @@ mod tests {
     fn an_empty_store_reads_nothing_and_says_so() {
         let store = tempfile::tempdir().unwrap();
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
 
         assert!(out.components.is_empty());
@@ -772,7 +772,7 @@ mod tests {
             ),
         );
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
 
         let mut purls: Vec<&str> = out.components.iter().map(|x| x.purl.as_str()).collect();
@@ -810,7 +810,7 @@ mod tests {
         std::fs::create_dir_all(store.path().join("h-app/share")).unwrap();
         std::fs::write(store.path().join("h-app/share/README"), "text").unwrap();
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(state_of(&c, "waybill-fixture-app"), Some("read"));
         assert_eq!(out.record.read, 1);
@@ -823,7 +823,7 @@ mod tests {
         let store = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(store.path().join("h-lib")).unwrap();
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(
             state_of(&c, "waybill-fixture-lib"),
@@ -850,7 +850,7 @@ mod tests {
         )
         .unwrap();
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(state_of(&c, "waybill-fixture-app"), Some("read"));
         assert_eq!(out.components.len(), 2);
@@ -868,7 +868,7 @@ mod tests {
         }"#;
         let store = tempfile::tempdir().unwrap();
         let cc = classified(C);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(state_of(&c, "waybill-fixture-app"), Some("no-outputs"));
         assert_eq!(out.record.no_outputs, 1);
@@ -891,7 +891,7 @@ mod tests {
             ),
         );
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
 
         let presence = |purl: &str| {
@@ -953,7 +953,7 @@ mod tests {
             ),
         );
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(
             out.components
@@ -983,7 +983,7 @@ mod tests {
         assert_eq!(entries.len(), 2, "CONTROL: the reader produced entries to compare");
 
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(out.components.len(), entries.len());
         for e in &entries {
@@ -1015,7 +1015,7 @@ mod tests {
         let store = tempfile::tempdir().unwrap();
         put(store.path(), "h-app", "app", binary);
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         (c, out)
     }
@@ -1063,7 +1063,7 @@ mod tests {
         put(store.path(), "h-app", "one", &go("example.test/waybill-fixture-one", &[]));
         put(store.path(), "h-app", "two", &go("example.test/waybill-fixture-two", &[]));
         let cc = classified(APP);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(out.identities[0].settled, Some(IdentityStatus::Ambiguous));
         assert_eq!(out.identities[0].candidate, None);
@@ -1082,7 +1082,7 @@ mod tests {
         let store = tempfile::tempdir().unwrap();
         put(store.path(), "h-app", "app", &go("example.test/waybill-fixture-app", &[]));
         let cc = classified(C);
-        let mut c = emit::components(&cc);
+        let mut c = emit::components_embedded(&cc);
         let out = read(&cc, &mut c, store.path());
         assert_eq!(out.identities[0].settled, Some(IdentityStatus::NoVersion));
     }

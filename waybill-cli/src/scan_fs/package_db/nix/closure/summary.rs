@@ -178,7 +178,11 @@ pub struct NixClosureSummary {
 }
 
 impl NixClosureSummary {
-    pub fn build(closure: &ClassifiedClosure, patched: &[ComponentPatches]) -> Self {
+    pub fn build(
+        closure: &ClassifiedClosure,
+        patched: &[ComponentPatches],
+        catalog: &crate::scan_fs::binary::identity::IdentityCatalog,
+    ) -> Self {
         // Delegated rather than recounted here. Two implementations of one
         // total drift, and the drift would be invisible: both would still
         // produce a plausible number.
@@ -205,7 +209,7 @@ impl NixClosureSummary {
         // meets any other reader's components. The scan replaces these with
         // [`Self::count_emitted`] over the final document; a caller holding
         // only the closure gets the same measure over what it has.
-        let components = emit::components(closure);
+        let components = emit::components(closure, catalog);
         let (edges, _) = super::graph::relationships(&closure.graph, &closure.raw, &components);
         summary.count_emitted(&components, &edges);
         summary
@@ -470,7 +474,7 @@ mod tests {
             identifiers: Default::default(),
         };
         let patched = attribute(&closure.raw);
-        NixClosureSummary::build(&closure, &patched)
+        NixClosureSummary::build(&closure, &patched, crate::scan_fs::binary::identity::embedded())
     }
 
     #[test]
@@ -521,7 +525,7 @@ mod tests {
             identifiers: Default::default(),
         };
         let patched = attribute(&closure.raw);
-        let s = NixClosureSummary::build(&closure, &patched);
+        let s = NixClosureSummary::build(&closure, &patched, crate::scan_fs::binary::identity::embedded());
         // CONTROL: a patch was seen, so absence of the grade is about the
         // CVE and not about the closure being empty.
         assert_eq!(s.patches, 1);

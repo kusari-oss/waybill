@@ -711,7 +711,7 @@ mod tests {
         // `emit::components` rather than from the role tallies, because the
         // tallies are per-derivation and the emitted set is per-identity —
         // asserting on the former would not notice the merge breaking.
-        let emitted = super::super::emit::components(&super::super::ClassifiedClosure {
+        let emitted = super::super::emit::components_embedded(&super::super::ClassifiedClosure {
             runtime: None,
             attribute: "default".to_string(),
             raw: closure,

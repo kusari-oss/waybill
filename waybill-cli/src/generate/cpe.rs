@@ -119,11 +119,13 @@
 use waybill_common::resolution::ResolvedComponent;
 use waybill_common::types::cpe::Cpe;
 
+use crate::scan_fs::binary::identity::IdentityCatalog;
+
 
 /// Build the set of CPE 2.3 candidate strings for a resolved component.
 /// Returns empty when the component is in an ecosystem the synthesizer
 /// has no opinion on (generic/unknown PURLs).
-pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
+pub fn synthesize_cpes(component: &ResolvedComponent, catalog: &IdentityCatalog) -> Vec<Cpe> {
     let ecosystem = component.purl.ecosystem();
     let name = &component.name;
     let version = &component.version;
@@ -261,14 +263,19 @@ pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
             // no CPE (FR-003 silent-skip) so non-tracked generic PURLs
             // (e.g. `pkg:generic/weird@1.0.0`) continue to produce an
             // empty Vec just as they did before milestone 097.
-            // Spec 1645 FR-008: ncurses `X.Y.YYYYMMDD` in NVD's form, the
-            // release in version and the patch date in update.
-            if let Some(split) = ncurses_split_cpes(component) {
-                return split;
-            }
-            let Some(pairs) = crate::generate::cpe_table::built_in().pairs(name) else {
+            // Spec 1967: the pairs come from the identity corpus, under the
+            // slug the component was identified as (`cpe_slug`).
+            let Some(slug) = cpe_slug(component, catalog) else {
                 return Vec::new();
             };
+            let Some(pairs) = catalog.cpe_pairs(slug) else {
+                return Vec::new();
+            };
+            // Spec 1645 FR-008: ncurses `X.Y.YYYYMMDD` in NVD's form, the
+            // release in version and the patch date in update.
+            if let Some(split) = ncurses_split_cpes(slug, version, pairs) {
+                return split;
+            }
             // OpenJDK build-suffix special-case: NVD records for Java
             // vulns inconsistently encode the `+<build>` suffix —
             // some use `update_<n>`, some omit it entirely. Stripping
@@ -276,7 +283,7 @@ pub fn synthesize_cpes(component: &ResolvedComponent) -> Vec<Cpe> {
             // false-negative CPE-matching against scanners that key
             // on the canonical-version form. The full version stays
             // verbatim on the component's PURL.
-            let cpe_version: String = if name == "openjdk" {
+            let cpe_version: String = if slug == "openjdk" {
                 version
                     .split(|c: char| !c.is_ascii_digit() && c != '.')
                     .next()
@@ -389,14 +396,30 @@ pub(crate) fn ncurses_release_and_date(version: &str) -> Option<(&str, &str)> {
     (release_ok && date.len() == 8 && numeric(date)).then_some((release, date))
 }
 
-/// The curated table's ncurses CPEs in NVD's split form, or `None` when the
-/// component is not a `pkg:generic/ncurses` at an `X.Y.YYYYMMDD` version.
-fn ncurses_split_cpes(component: &ResolvedComponent) -> Option<Vec<Cpe>> {
-    if component.purl.ecosystem() != "generic" || component.name != "ncurses" {
+/// Spec 1967: the slug whose CPE pairs a `pkg:generic` component takes, the
+/// library it was identified as: its own name, when the identity corpus has
+/// pairs for that slug; otherwise the one library that lists its name
+/// (`sqlite3` is SQLite's), when that library has pairs. A name two
+/// libraries list (`libcrypto`) gives none.
+///
+/// A record a symbol match joined needs no step of its own: spec 1965 joins
+/// one only under a name exactly one library lists, which the second step
+/// already resolves to that library (research R2).
+fn cpe_slug<'a>(component: &'a ResolvedComponent, catalog: &'a IdentityCatalog) -> Option<&'a str> {
+    let name = component.name.as_str();
+    if catalog.cpe_pairs(name).is_some() {
+        return Some(name);
+    }
+    catalog.only_library_named(name).filter(|slug| catalog.cpe_pairs(slug).is_some())
+}
+
+/// ncurses' CPEs in NVD's split form, or `None` when the slug is not
+/// `ncurses` or the version is not `X.Y.YYYYMMDD`.
+fn ncurses_split_cpes(slug: &str, version: &str, pairs: &[(String, String)]) -> Option<Vec<Cpe>> {
+    if slug != "ncurses" {
         return None;
     }
-    let (release, date) = ncurses_release_and_date(&component.version)?;
-    let pairs = crate::generate::cpe_table::built_in().pairs("ncurses")?;
+    let (release, date) = ncurses_release_and_date(version)?;
     Some(
         pairs
             .iter()
@@ -430,6 +453,11 @@ fn cpe_escape(input: &str) -> String {
 mod tests {
     use super::*;
     use waybill_common::resolution::{ResolutionEvidence, ResolutionTechnique};
+
+    /// The lookup against the embedded identity catalog (spec 1967).
+    fn synthesize_cpes(c: &ResolvedComponent) -> Vec<Cpe> {
+        super::synthesize_cpes(c, crate::scan_fs::binary::identity::embedded())
+    }
     use waybill_common::types::purl::Purl;
 
     fn make_component(purl_str: &str) -> ResolvedComponent {
@@ -1365,10 +1393,38 @@ mod tests {
         assert_eq!(ncurses_release_and_date("6.x.20251230"), None);
     }
 
+    /// Spec 1967 T014: the lookup's two steps, each alone, in order, and a
+    /// shared name.
+    #[test]
+    fn s1967_the_lookup_key() {
+        let catalog = crate::scan_fs::binary::identity::embedded();
+        let key = |purl: &str| cpe_slug(&make_component(purl), catalog).map(str::to_string);
+        assert_eq!(key("pkg:generic/zlib@1.3.2").as_deref(), Some("zlib"), "step 1: its own name");
+        assert_eq!(key("pkg:generic/sqlite3@3.54.1").as_deref(), Some("sqlite"), "step 2: the one library that lists it");
+        assert_eq!(key("pkg:generic/libtls@4.4.1").as_deref(), Some("libressl"));
+        assert_eq!(key("pkg:generic/libcrypto@3.5.10"), None, "a name two libraries list");
+        assert_eq!(key("pkg:generic/numa@2.0.19"), None, "a name of a library with no CPE data");
+        assert_eq!(key("pkg:generic/waybill-fixture-unknown@1.0"), None);
+        // Names match exactly (the pkg-config reader lowercases its own).
+        assert_eq!(key("pkg:generic/SQLite3@3.54.1"), None);
+        assert_eq!(key("pkg:generic/OpenSSL@3.5.10"), None);
+        // Step 1 before step 2: `openssl` is its own slug (and no other library's name).
+        assert_eq!(key("pkg:generic/openssl@3.5.10").as_deref(), Some("openssl"));
+        // The whole path, with the version.
+        let c = synthesize_cpes(&make_component("pkg:generic/sqlite3@3.54.1"));
+        assert_eq!(c.iter().map(|x| x.as_str()).collect::<Vec<_>>(), ["cpe:2.3:a:sqlite:sqlite:3.54.1:*:*:*:*:*:*:*"]);
+    }
+
     #[test]
     fn s1645_ncurses_split_cpes() {
-        let c = make_component("pkg:generic/ncurses@6.4.20221231");
-        let got: Vec<String> = ncurses_split_cpes(&c).unwrap().iter().map(|x| x.as_str().to_string()).collect();
+        let catalog = crate::scan_fs::binary::identity::embedded();
+        let split = |purl: &str| {
+            let c = make_component(purl);
+            let slug = cpe_slug(&c, catalog)?;
+            ncurses_split_cpes(slug, &c.version, catalog.cpe_pairs(slug)?)
+        };
+        let got: Vec<String> =
+            split("pkg:generic/ncurses@6.4.20221231").unwrap().iter().map(|x| x.as_str().to_string()).collect();
         assert_eq!(
             got,
             [
@@ -1377,8 +1433,12 @@ mod tests {
                 "cpe:2.3:a:gnu:ncurses:6.4:20221231:*:*:*:*:*:*",
             ]
         );
-        assert!(ncurses_split_cpes(&make_component("pkg:generic/ncurses@6.6")).is_none());
-        assert!(ncurses_split_cpes(&make_component("pkg:generic/zlib@1.3.2")).is_none());
-        assert!(ncurses_split_cpes(&make_component("pkg:generic/ncursesw@6.6.20251230")).is_none());
+        assert!(split("pkg:generic/ncurses@6.6").is_none());
+        assert!(split("pkg:generic/zlib@1.3.2").is_none());
+        // Spec 1967: `ncursesw` is a name of ncurses, so the split form follows
+        // the slug the lookup found.
+        let wide: Vec<String> =
+            split("pkg:generic/ncursesw@6.6.20251230").unwrap().iter().map(|x| x.as_str().to_string()).collect();
+        assert_eq!(wide[0], "cpe:2.3:a:invisible-island:ncurses:6.6:20251230:*:*:*:*:*:*");
     }
 }

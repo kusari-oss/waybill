@@ -1,0 +1,9 @@
+Spec 1967 T008 (SC-001, FR-010): the identity snapshot's cpe/ against cpe_table.toml.
+
+Test: generate::cpe_table::tests::s1967_the_embedded_cpe_data_equals_the_table
+Snapshot cpe/: measurements/toml_to_cpe.py output (unpinned; snapshot.json names 9aa3669)
+Result: rows 84, pairs 99: equal to cpe_table.toml
+  - every row's key equals pkg:generic/<slug>, in the table's order;
+  - every pair's vendor, product, dictionary_entries and observed equal, in order;
+  - the catalog's cpe_pairs(slug) equals the table lookup's pairs(slug) for all 84.
+To re-run at the pin (T025): cargo nextest run -p waybill --bins -E 'test(=generate::cpe_table::tests::s1967_the_embedded_cpe_data_equals_the_table)' --no-capture

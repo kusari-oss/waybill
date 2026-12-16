@@ -42,10 +42,10 @@ A security engineer feeds a CycloneDX document of a Homebrew Cellar to a CPE-bas
 **Acceptance Scenarios**:
 
 1. **Given** a pkg-config record `sqlite3` at `3.54.1`, **When** it is scanned, **Then** its component carries the `sqlite` row's CPE at `3.54.1`, and its package URL and name are unchanged.
-2. **Given** a record joined with a symbol match (spec 1965), **When** it is scanned, **Then** its CPE comes from the library the symbols concluded, whatever the record is named.
+2. **Given** a record joined with a symbol match (spec 1965), **When** it is scanned, **Then** its CPE is the library's the symbols concluded, which is the one library that lists the record's name.
 3. **Given** a record named `libcrypto` (listed by OpenSSL and by LibreSSL), **When** it is scanned, **Then** it carries no CPE, as today.
 4. **Given** a component named by a slug that has a row (`pkg:generic/zlib@1.3.2`), **When** it is scanned, **Then** its CPEs are exactly today's.
-5. **Given** a component whose version is not release-shaped, **When** it is scanned, **Then** it carries no CPE, as today.
+5. **Given** an ncurses record under another of its names (`ncursesw`) at `X.Y.YYYYMMDD`, **When** it is scanned, **Then** it takes ncurses' split CPE form, the release in version and the date in update.
 
 ---
 
@@ -69,9 +69,9 @@ A maintainer of the identity corpus learns that NVD has a dictionary entry for z
 
 ### Edge Cases
 
-- **A cache entry from an older waybill:** an entry a waybill without CPE data wrote has no CPE directory. It must not be read as a commit that has no CPEs, which would silently drop every curated CPE. It is fetched again (online) or the scan falls back to the embedded snapshot with a WARN naming `waybill corpus update` (offline), as spec 1965 does for an entry without `symbols/`.
+- **A cache entry from an older waybill:** an entry a waybill without CPE data wrote has no CPE directory. It must not be read as a commit that has no CPEs, which would silently drop every curated CPE. As spec 1965 does for an entry without `symbols/`: `--corpus-rev` at it fetches it again online and is refused offline; a `current.json` naming it makes the scan fall back to the embedded snapshot with a WARN naming `waybill corpus update`.
 - **A corpus commit older than the CPE data** (`--corpus-rev` at `9aa3669`, for example): refused before anything is read, naming the first commit that has CPE data, exit 1, as `--corpus-rev`'s other refusals. `waybill corpus update --rev` to such a commit is refused the same way and leaves `current.json` unchanged. A scan is never run without curated CPEs, and one document never mixes two commits' data.
-- **A name listed by two libraries:** no CPE from the name. A component whose own slug or joined symbol evidence names one library still gets that library's CPE.
+- **A name listed by two libraries:** no CPE from the name. A component whose own name is a slug with CPE data still gets that slug's CPE.
 - **A name equal to one library's slug and another library's name:** the slug wins. The plan checks the corpus has none.
 - **Case:** names are matched as today's table matches them (exactly). `OpenSSL@0.0.0` stays without a CPE.
 - **Two layers for one slug:** a later layer replaces the earlier one's pairs for that slug whole, as `symbols/` layers do; it does not merge pairs.
@@ -86,27 +86,27 @@ A maintainer of the identity corpus learns that NVD has a dictionary entry for z
 - **FR-003**: waybill MUST decode the CPE data behind the identity corpus's one decode boundary (spec 1962 FR-023), refusing unknown fields, an invalid CPE 2.3 name, a repeated slug, or a vendor and product pair repeated within a row.
 - **FR-004**: waybill MUST embed the pinned commit's CPE data in its snapshot, as it embeds `libraries/` and `symbols/`, so an offline scan has every curated CPE.
 - **FR-005**: The fetch, the cache, `waybill corpus update`, `--corpus-rev` and `--corpus-source` MUST carry the CPE data as they carry `symbols/`. A `--corpus-source` directory's CPE data is a layer like its other directories and counts in its digest.
-- **FR-006**: A `pkg:generic` component's CPE MUST come from the first of: (1) its own name, when the CPE data has that slug; (2) the library its joined symbol evidence concluded; (3) the library that lists its name, when exactly one library lists it.
+- **FR-006**: A `pkg:generic` component's CPE MUST come from the first of: (1) its own name, when the CPE data has that slug; (2) the library that lists its name, when exactly one library lists it. (Amended at implementation, research R2: a third step through joined symbol evidence was dropped, because spec 1965 joins a symbol match only under a name one library lists, so that step could never decide anything step 2 does not.)
 - **FR-007**: A name listed by more than one library MUST give no CPE.
-- **FR-008**: The version rules MUST be unchanged: the CPE's version is the component's own, ncurses' patch date goes in the update field, OpenJDK drops its build suffix, and a version that is not release-shaped gets no CPE.
+- **FR-008**: The version rules MUST be unchanged: the CPE's version is the component's own, ncurses' patch date goes in the update field, OpenJDK drops its build suffix, and the pass that fills CPEs for components added after the CPE pass (the Nix closure's) still skips a version that is not release-shaped. The ncurses and OpenJDK rules key on the slug the lookup found, so a record under another of the library's names (`ncursesw`) takes them too. (Corrected at implementation: the release-shaped rule was never applied by the CPE pass itself.)
 - **FR-009**: `--cpe-map` MUST keep its file format, its versionless-package-URL keys and its precedence over the corpus.
 - **FR-010**: All 84 rows move, the 67 that are not corpus libraries included. Every pair waybill reads from the pinned commit MUST equal today's `cpe_table.toml`, row for row, in order, before the table is removed. After it is removed, waybill holds no CPE pair of its own.
-- **FR-013**: A corpus commit with no CPE data MUST be refused by `--corpus-rev` and by `waybill corpus update`, naming the first commit that has it.
-- **FR-011**: Every document change MUST be one predicted per component before regeneration (the 8 name-joined components and their documents' C209 counts). Committed goldens MUST NOT change.
+- **FR-011**: Every document change MUST be one predicted per component before regeneration (the 8 measured components and their documents' C209 counts). Committed goldens MUST NOT change.
 - **FR-012**: The secondary CPEs (#1430) and C209 `waybill:cpe-coverage` MUST follow from the same lookup, so the candidates list, the primary CPE and the coverage counts agree.
+- **FR-013**: A corpus commit with no CPE data MUST be refused by `--corpus-rev` and by `waybill corpus update`, naming the first commit that has it.
 
 ### Key Entities
 
 - **CPE entry**: a slug, and its ordered vendor and product pairs, each with its evidence. Keyed by slug; it holds no names.
 - **Identity catalog**: the layered libraries, symbol sets and now CPE entries from the embedded snapshot, a cached or fetched commit, and local sources. It answers "which library is this name" and "which pairs does this slug have".
-- **Lookup key**: the slug a component's CPE is looked up under: its own name, the library of its joined symbol evidence, or the one library that lists its name.
+- **Lookup key**: the slug a component's CPE is looked up under: its own name, or the one library that lists its name.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: All 84 rows read from the pinned corpus commit equal today's table, pair for pair and in order.
-- **SC-002**: The 8 measured name-joined components carry their library's CPE at their own version, in all three formats.
+- **SC-002**: The 8 measured components (5 of them records a symbol match joined) carry their library's CPE at their own version, in all three formats.
 - **SC-003**: No component that has a CPE today loses it or changes it, across the census, the SDK and the corpus goldens.
 - **SC-004**: Committed documents are byte-identical, verified by a masked diff with a control that shows the diff detects a CPE change.
 - **SC-005**: A release of waybill from before this change reads a corpus commit holding the CPE data without error.
@@ -117,7 +117,7 @@ A maintainer of the identity corpus learns that NVD has a dictionary entry for z
 - **Names have one home.** Names stay in `libraries/` and `symbols/`. CPE entries are keyed by slug and carry no names; a slug with no library or symbol entry is matched by its slug alone, as spec 1965 does for symbols. None of the 2,333 components without identity data is a naming problem the corpus could solve today.
 - **The evidence moves with the data.** Each evidence file a row cites moves into the corpus with the row, together with `scripts/probe-cpe-dictionary.sh`, so the corpus can probe and add rows itself. waybill keeps specs 1375 and 1491 as history.
 - **The work splits as #1999's did.** This repository owns the format, the decoder, the lookup and the pin. The corpus repository owns the data: the rows, their evidence, the probe script, its checks, and the 12 missing libraries' rows afterwards. The format is agreed first, then the data merges there, then waybill pins it.
-- **No new provenance row.** A curated CPE's source is the corpus commit C332 already records, and an operator's is `--cpe-map`, as today. The plan adds a row only if a consumer needs per-CPE provenance.
+- **No new provenance row.** A curated CPE's source is the corpus commit C332 already records, and an operator's is `--cpe-map`, as today. A reader traces a CPE that did not come from the component's own name through what the document already holds (Principle X): the component's name, which the corpus commit lists under one library, and, for a joined record, spec 1966's identity value naming the same library. The plan adds a row only if a consumer needs per-CPE provenance.
 - **Shared names stay without a CPE.** The 8 shared-name records keep no CPE, as today; which fork a record is belongs with identity (spec 1965's guard), not with CPEs.
 
 ## Out of Scope

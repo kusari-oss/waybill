@@ -599,7 +599,7 @@ mod tests {
             degraded_licenses: None,
             license_coverage: Default::default(),
         };
-        let comps = super::super::emit::components(&classified);
+        let comps = super::super::emit::components_embedded(&classified);
         let purl_of = |name: &str| -> String {
             comps
                 .iter()

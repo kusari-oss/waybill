@@ -1,0 +1,12 @@
+# Spec 1967 T012: predicted CPE additions, before any regeneration (research R3).
+# <document path suffix>	<purl>	<primary CPE>. Read by cpe_compare.py --expect.
+# Census: census-1963 at main f7772d3b against the head. SDK: measure-full base-run0 and branch-run0, linked as <dir>/sdk-full.cdx.json.
+# Committed goldens: none of the 8 is in a committed document, so none is predicted.
+census-1963-linux/waybill-sdk.cdx.json	pkg:generic/sqlite3@3.51.3	cpe:2.3:a:sqlite:sqlite:3.51.3:*:*:*:*:*:*:*
+census-1963-macos/waybill-brew-cellar.cdx.json	pkg:generic/sqlite3@3.54.1	cpe:2.3:a:sqlite:sqlite:3.54.1:*:*:*:*:*:*:*
+census-1963-macos/waybill-brew-cellar.cdx.json	pkg:generic/libpcre2-8@10.49	cpe:2.3:a:pcre:pcre2:10.49:*:*:*:*:*:*:*
+census-1963-macos/waybill-brew-cellar.cdx.json	pkg:generic/libpcre2-16@10.49	cpe:2.3:a:pcre:pcre2:10.49:*:*:*:*:*:*:*
+census-1963-macos/waybill-brew-cellar.cdx.json	pkg:generic/libpcre2-32@10.49	cpe:2.3:a:pcre:pcre2:10.49:*:*:*:*:*:*:*
+census-1963-macos/waybill-brew-cellar.cdx.json	pkg:generic/libpcre2-posix@10.49	cpe:2.3:a:pcre:pcre2:10.49:*:*:*:*:*:*:*
+census-1963-macos/waybill-brew-cellar.cdx.json	pkg:generic/libtls@4.4.1	cpe:2.3:a:openbsd:libressl:4.4.1:*:*:*:*:*:*:*
+sdk-full.cdx.json	pkg:generic/sqlite3@3.51.3	cpe:2.3:a:sqlite:sqlite:3.51.3:*:*:*:*:*:*:*

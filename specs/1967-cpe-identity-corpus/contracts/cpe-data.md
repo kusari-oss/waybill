@@ -33,22 +33,22 @@ schema/cpe-index.v1.json, schema/cpe-entry.v1.json
       "product": "curl",
       "dictionary_entries": 228,
       "observed": "2026-11-13",
-      "dictionary_evidence": "measurements/cpe/1375/nvd-vendor-cves-2026-11-13.tsv",
-      "title_evidence": "measurements/cpe/1375/nvd-titles-existing.txt"
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles-existing.txt"
     },
     {
       "vendor": "curl",
       "product": "curl",
       "dictionary_entries": 2,
       "observed": "2026-11-13",
-      "dictionary_evidence": "measurements/cpe/1375/nvd-vendor-cves-2026-11-13.tsv",
-      "title_evidence": "measurements/cpe/1375/nvd-titles-existing.txt"
+      "dictionary_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-vendor-cves-2026-11-13.tsv",
+      "title_evidence": "measurements/cpe/1375-generic-cpe-table/nvd-titles-existing.txt"
     }
   ]
 }
 ```
 
-These are curl's real values from `cpe_table.toml`. The evidence directory (`measurements/cpe/1375/`, one per originating spec) is a proposal; the corpus chooses its layout, and the converter rewrites the paths to it.
+These are curl's real values from `cpe_table.toml`. The evidence directory (`measurements/cpe/<originating spec directory>/`) is a proposal; the corpus chooses its layout, and the converter rewrites the paths to it.
 
 ## Rules waybill enforces when it loads the data
 

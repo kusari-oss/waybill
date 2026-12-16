@@ -1019,7 +1019,8 @@ fn s1965_us3_update_stores_symbols() {
 }
 
 /// FR-005: a cache entry an older waybill wrote (no `symbols/`) is never
-/// read as a commit with no sets. A scan falls back to the embedded
+/// read as a commit with no sets. Since spec 1967 the message names the CPE
+/// data, which every complete entry holds beside the symbol sets. A scan falls back to the embedded
 /// snapshot with a WARN; `--corpus-rev` at it is refused offline and
 /// fetched again online.
 #[test]
@@ -1042,7 +1043,7 @@ fn s1965_us3_an_older_cache_entry() {
     // A scan: the embedded snapshot, with the WARN naming `corpus update`.
     let docs = run(root.path(), &[], &[("WAYBILL_IDENTITY_CACHE_DIR", &cache_dir)]).docs();
     assert_eq!(corpus_record(&docs)["origin"], "embedded");
-    assert!(docs.stderr.contains("before symbol sets") && docs.stderr.contains("waybill corpus update"), "{}", docs.stderr);
+    assert!(docs.stderr.contains("before the CPE data") && docs.stderr.contains("waybill corpus update"), "{}", docs.stderr);
     assert_eq!(named(&docs.cdx, "zlib"), ["pkg:generic/zlib"]);
 
     // `--corpus-rev` at it, offline: refused.

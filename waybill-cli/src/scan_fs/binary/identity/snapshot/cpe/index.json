@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "slug": "automake",
+      "path": "automake.json"
+    },
+    {
+      "slug": "bash",
+      "path": "bash.json"
+    },
+    {
+      "slug": "bc",
+      "path": "bc.json"
+    },
+    {
+      "slug": "binutils",
+      "path": "binutils.json"
+    },
+    {
+      "slug": "bison",
+      "path": "bison.json"
+    },
+    {
+      "slug": "brotli",
+      "path": "brotli.json"
+    },
+    {
+      "slug": "bzip2",
+      "path": "bzip2.json"
+    },
+    {
+      "slug": "c-ares",
+      "path": "c-ares.json"
+    },
+    {
+      "slug": "cairo",
+      "path": "cairo.json"
+    },
+    {
+      "slug": "cjson",
+      "path": "cjson.json"
+    },
+    {
+      "slug": "clang",
+      "path": "clang.json"
+    },
+    {
+      "slug": "compiler-rt",
+      "path": "compiler-rt.json"
+    },
+    {
+      "slug": "coreutils",
+      "path": "coreutils.json"
+    },
+    {
+      "slug": "cpio",
+      "path": "cpio.json"
+    },
+    {
+      "slug": "curl",
+      "path": "curl.json"
+    },
+    {
+      "slug": "diffutils",
+      "path": "diffutils.json"
+    },
+    {
+      "slug": "ed",
+      "path": "ed.json"
+    },
+    {
+      "slug": "expat",
+      "path": "expat.json"
+    },
+    {
+      "slug": "file",
+      "path": "file.json"
+    },
+    {
+      "slug": "findutils",
+      "path": "findutils.json"
+    },
+    {
+      "slug": "flex",
+      "path": "flex.json"
+    },
+    {
+      "slug": "fontforge",
+      "path": "fontforge.json"
+    },
+    {
+      "slug": "gawk",
+      "path": "gawk.json"
+    },
+    {
+      "slug": "gcc",
+      "path": "gcc.json"
+    },
+    {
+      "slug": "gettext",
+      "path": "gettext.json"
+    },
+    {
+      "slug": "giflib",
+      "path": "giflib.json"
+    },
+    {
+      "slug": "glib",
+      "path": "glib.json"
+    },
+    {
+      "slug": "glibc",
+      "path": "glibc.json"
+    },
+    {
+      "slug": "gmp",
+      "path": "gmp.json"
+    },
+    {
+      "slug": "gnutls",
+      "path": "gnutls.json"
+    },
+    {
+      "slug": "gzip",
+      "path": "gzip.json"
+    },
+    {
+      "slug": "harfbuzz",
+      "path": "harfbuzz.json"
+    },
+    {
+      "slug": "jq",
+      "path": "jq.json"
+    },
+    {
+      "slug": "ldns",
+      "path": "ldns.json"
+    },
+    {
+      "slug": "less",
+      "path": "less.json"
+    },
+    {
+      "slug": "libarchive",
+      "path": "libarchive.json"
+    },
+    {
+      "slug": "libass",
+      "path": "libass.json"
+    },
+    {
+      "slug": "libedit",
+      "path": "libedit.json"
+    },
+    {
+      "slug": "libffi",
+      "path": "libffi.json"
+    },
+    {
+      "slug": "libidn2",
+      "path": "libidn2.json"
+    },
+    {
+      "slug": "liblzma",
+      "path": "liblzma.json"
+    },
+    {
+      "slug": "libmicrohttpd",
+      "path": "libmicrohttpd.json"
+    },
+    {
+      "slug": "libressl",
+      "path": "libressl.json"
+    },
+    {
+      "slug": "libsndfile",
+      "path": "libsndfile.json"
+    },
+    {
+      "slug": "libssh",
+      "path": "libssh.json"
+    },
+    {
+      "slug": "libssh2",
+      "path": "libssh2.json"
+    },
+    {
+      "slug": "libtiff",
+      "path": "libtiff.json"
+    },
+    {
+      "slug": "libtool",
+      "path": "libtool.json"
+    },
+    {
+      "slug": "libunistring",
+      "path": "libunistring.json"
+    },
+    {
+      "slug": "libuv",
+      "path": "libuv.json"
+    },
+    {
+      "slug": "libxml2",
+      "path": "libxml2.json"
+    },
+    {
+      "slug": "libxslt",
+      "path": "libxslt.json"
+    },
+    {
+      "slug": "llvm",
+      "path": "llvm.json"
+    },
+    {
+      "slug": "lua",
+      "path": "lua.json"
+    },
+    {
+      "slug": "lzo",
+      "path": "lzo.json"
+    },
+    {
+      "slug": "ncurses",
+      "path": "ncurses.json"
+    },
+    {
+      "slug": "nghttp2",
+      "path": "nghttp2.json"
+    },
+    {
+      "slug": "ngtcp2",
+      "path": "ngtcp2.json"
+    },
+    {
+      "slug": "node",
+      "path": "node.json"
+    },
+    {
+      "slug": "oniguruma",
+      "path": "oniguruma.json"
+    },
+    {
+      "slug": "openjdk",
+      "path": "openjdk.json"
+    },
+    {
+      "slug": "openssl",
+      "path": "openssl.json"
+    },
+    {
+      "slug": "p11-kit",
+      "path": "p11-kit.json"
+    },
+    {
+      "slug": "patch",
+      "path": "patch.json"
+    },
+    {
+      "slug": "pcre",
+      "path": "pcre.json"
+    },
+    {
+      "slug": "pcre2",
+      "path": "pcre2.json"
+    },
+    {
+      "slug": "perl",
+      "path": "perl.json"
+    },
+    {
+      "slug": "php",
+      "path": "php.json"
+    },
+    {
+      "slug": "pixman",
+      "path": "pixman.json"
+    },
+    {
+      "slug": "pkgconf",
+      "path": "pkgconf.json"
+    },
+    {
+      "slug": "python3",
+      "path": "python3.json"
+    },
+    {
+      "slug": "python3-minimal",
+      "path": "python3-minimal.json"
+    },
+    {
+      "slug": "re2c",
+      "path": "re2c.json"
+    },
+    {
+      "slug": "readline",
+      "path": "readline.json"
+    },
+    {
+      "slug": "rhash",
+      "path": "rhash.json"
+    },
+    {
+      "slug": "rubygems",
+      "path": "rubygems.json"
+    },
+    {
+      "slug": "speex",
+      "path": "speex.json"
+    },
+    {
+      "slug": "sqlite",
+      "path": "sqlite.json"
+    },
+    {
+      "slug": "tcl",
+      "path": "tcl.json"
+    },
+    {
+      "slug": "texinfo",
+      "path": "texinfo.json"
+    },
+    {
+      "slug": "unbound",
+      "path": "unbound.json"
+    },
+    {
+      "slug": "unzip",
+      "path": "unzip.json"
+    },
+    {
+      "slug": "xz",
+      "path": "xz.json"
+    },
+    {
+      "slug": "zlib",
+      "path": "zlib.json"
+    }
+  ]
+}

@@ -170,6 +170,7 @@ mod tests {
             entries: Vec::new(),
             skipped: Vec::new(),
             symbols: symbols::decode_symbols(&files).unwrap(),
+            cpes: Vec::new(),
         };
         IdentityCatalog::build(vec![layer]).unwrap()
     }
