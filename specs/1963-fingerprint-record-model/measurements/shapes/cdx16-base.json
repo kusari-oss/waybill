@@ -1,0 +1,340 @@
+{
+ "bomFormat": "CycloneDX",
+ "components": [
+  {
+   "bom-ref": "pkg:generic/%2Fusr%2Flib%2FlibSystem.B.dylib",
+   "evidence": {
+    "identity": [
+     {
+      "confidence": 0.85,
+      "field": "purl",
+      "methods": [
+       {
+        "confidence": 0.85,
+        "technique": "binary-analysis"
+       }
+      ]
+     }
+    ],
+    "occurrences": [
+     {
+      "additionalContext": "{\"sha256\":\"31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a\"}",
+      "location": "lib/libcrypto.3.dylib"
+     }
+    ]
+   },
+   "name": "/usr/lib/libSystem.B.dylib",
+   "properties": [
+    {
+     "name": "waybill:source-files",
+     "value": "[\"lib/libcrypto.3.dylib\"]"
+    },
+    {
+     "name": "waybill:sbom-tier",
+     "value": "analyzed"
+    },
+    {
+     "name": "waybill:evidence-kind",
+     "value": "dynamic-linkage"
+    }
+   ],
+   "purl": "pkg:generic/%2Fusr%2Flib%2FlibSystem.B.dylib",
+   "type": "library"
+  },
+  {
+   "bom-ref": "pkg:generic/libcrypto.3.dylib?file-sha256=31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a",
+   "evidence": {
+    "identity": [
+     {
+      "confidence": 0.85,
+      "field": "purl",
+      "methods": [
+       {
+        "confidence": 0.85,
+        "technique": "manifest-analysis"
+       }
+      ]
+     }
+    ],
+    "occurrences": [
+     {
+      "additionalContext": "{\"sha256\":\"31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a\"}",
+      "location": "lib/libcrypto.3.dylib"
+     }
+    ]
+   },
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a"
+    },
+    {
+     "alg": "SHA-512",
+     "content": "707575050a304c754ac705af7d177b1e8ff5c59881774773856e9641fa5f18e110091a5dac8ac4958471511ec65a583c00aff89a8cabc667a164dadc323e489a"
+    }
+   ],
+   "name": "libcrypto.3.dylib",
+   "properties": [
+    {
+     "name": "waybill:source-files",
+     "value": "[\"lib/libcrypto.3.dylib\"]"
+    },
+    {
+     "name": "waybill:sbom-tier",
+     "value": "analyzed"
+    },
+    {
+     "name": "waybill:binary-class",
+     "value": "macho"
+    },
+    {
+     "name": "waybill:binary-stripped",
+     "value": "false"
+    },
+    {
+     "name": "waybill:linkage-kind",
+     "value": "dynamic"
+    },
+    {
+     "name": "waybill:binary-packed",
+     "value": "none"
+    },
+    {
+     "name": "waybill:macho-build-tools",
+     "value": "[{\"tool\":\"ld\",\"version\":\"27037.1\"}]"
+    },
+    {
+     "name": "waybill:macho-build-version",
+     "value": "{\"min_os\":\"26.0\",\"platform\":\"macos\",\"sdk\":\"26.5\"}"
+    },
+    {
+     "name": "waybill:macho-codesign-flags",
+     "value": "[\"adhoc\"]"
+    },
+    {
+     "name": "waybill:macho-codesign-identifier",
+     "value": "libcrypto.3"
+    },
+    {
+     "name": "waybill:macho-min-os",
+     "value": "macos:26.0"
+    },
+    {
+     "name": "waybill:macho-uuid",
+     "value": "a942504f407f380eaa0a98adf35692a1"
+    }
+   ],
+   "purl": "pkg:generic/libcrypto.3.dylib?file-sha256=31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a",
+   "type": "library"
+  },
+  {
+   "bom-ref": "pkg:generic/openssl@3.6.5",
+   "cpe": "cpe:2.3:a:openssl:openssl:3.6.5:*:*:*:*:*:*:*",
+   "evidence": {
+    "identity": [
+     {
+      "confidence": 0.85,
+      "field": "purl",
+      "methods": [
+       {
+        "confidence": 0.85,
+        "technique": "binary-analysis"
+       }
+      ]
+     }
+    ],
+    "occurrences": [
+     {
+      "additionalContext": "{\"sha256\":\"31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a\"}",
+      "location": "lib/libcrypto.3.dylib"
+     }
+    ]
+   },
+   "name": "openssl",
+   "properties": [
+    {
+     "name": "waybill:source-files",
+     "value": "[\"lib/libcrypto.3.dylib\"]"
+    },
+    {
+     "name": "waybill:sbom-tier",
+     "value": "analyzed"
+    },
+    {
+     "name": "waybill:evidence-kind",
+     "value": "embedded-version-string"
+    },
+    {
+     "name": "waybill:confidence",
+     "value": "heuristic"
+    }
+   ],
+   "purl": "pkg:generic/openssl@3.6.5",
+   "type": "library",
+   "version": "3.6.5"
+  }
+ ],
+ "compositions": [
+  {
+   "aggregate": "incomplete",
+   "assemblies": [
+    "pkg:generic/%2Fusr%2Flib%2FlibSystem.B.dylib",
+    "pkg:generic/libcrypto.3.dylib?file-sha256=31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a",
+    "pkg:generic/openssl@3.6.5"
+   ]
+  },
+  {
+   "aggregate": "unknown",
+   "dependencies": [
+    "pkg:generic/%2Fusr%2Flib%2FlibSystem.B.dylib",
+    "pkg:generic/libcrypto.3.dylib?file-sha256=31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a",
+    "pkg:generic/openssl@3.6.5"
+   ]
+  },
+  {
+   "aggregate": "incomplete_first_party_only",
+   "assemblies": [
+    "shapes-in@0.0.0"
+   ]
+  },
+  {
+   "aggregate": "complete",
+   "dependencies": [
+    "shapes-in@0.0.0"
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "dependsOn": [],
+   "ref": "pkg:generic/%2Fusr%2Flib%2FlibSystem.B.dylib"
+  },
+  {
+   "dependsOn": [],
+   "ref": "pkg:generic/libcrypto.3.dylib?file-sha256=31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a"
+  },
+  {
+   "dependsOn": [],
+   "ref": "pkg:generic/openssl@3.6.5"
+  },
+  {
+   "dependsOn": [
+    "pkg:generic/%2Fusr%2Flib%2FlibSystem.B.dylib",
+    "pkg:generic/libcrypto.3.dylib?file-sha256=31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a",
+    "pkg:generic/openssl@3.6.5"
+   ],
+   "ref": "shapes-in@0.0.0"
+  }
+ ],
+ "metadata": {
+  "authors": [
+   {
+    "name": "waybill"
+   }
+  ],
+  "component": {
+   "bom-ref": "shapes-in@0.0.0",
+   "name": "shapes-in",
+   "purl": "pkg:generic/shapes-in@0.0.0",
+   "type": "application",
+   "version": "0.0.0"
+  },
+  "licenses": [
+   {
+    "license": {
+     "id": "CC0-1.0"
+    }
+   }
+  ],
+  "lifecycles": [
+   {
+    "phase": "post-build"
+   }
+  ],
+  "properties": [
+   {
+    "name": "waybill:generation-context",
+    "value": "filesystem-scan"
+   },
+   {
+    "name": "waybill:cisa-2026-lifecycle",
+    "value": "after-build"
+   },
+   {
+    "name": "waybill:cpe-coverage",
+    "value": "{\"addressable_without_cpe\":0,\"excluded_files\":0,\"excluded_members\":0,\"schema\":\"waybill-cpe-coverage/v3\",\"unaddressable\":2,\"with_candidates\":1}"
+   },
+   {
+    "name": "waybill:os-release-missing-fields",
+    "value": "[\"ID\",\"VERSION_ID\"]"
+   },
+   {
+    "name": "waybill:trace-integrity-ring-buffer-overflows",
+    "value": "0"
+   },
+   {
+    "name": "waybill:trace-integrity-events-dropped",
+    "value": "0"
+   },
+   {
+    "name": "waybill:trace-integrity-uprobe-attach-failures",
+    "value": "[]"
+   },
+   {
+    "name": "waybill:trace-integrity-kprobe-attach-failures",
+    "value": "[]"
+   },
+   {
+    "name": "waybill:graph-completeness",
+    "value": "partial"
+   },
+   {
+    "name": "waybill:graph-completeness-reason",
+    "value": "transitive-edges-unresolvable: generic"
+   },
+   {
+    "name": "waybill:unresolved-declared-dep-count",
+    "value": "0"
+   },
+   {
+    "name": "waybill:identity-corpus",
+    "value": "{\"commit\":\"8dad4d6c0653827d5d654bd63297a7fff28b5458\",\"date\":\"2026-12-15T17:38:20Z\",\"origin\":\"embedded\"}"
+   }
+  ],
+  "supplier": {
+   "name": "waybill contributors"
+  },
+  "timestamp": "2026-12-16T00:19:26Z",
+  "tools": {
+   "components": [
+    {
+     "name": "waybill",
+     "publisher": "waybill contributors",
+     "type": "application",
+     "version": "0.21.1-dev"
+    },
+    {
+     "data": [
+      {
+       "name": "waybill identity corpus",
+       "type": "dataset"
+      }
+     ],
+     "externalReferences": [
+      {
+       "type": "vcs",
+       "url": "https://github.com/kusari-sandbox/waybill-fingerprints"
+      }
+     ],
+     "name": "waybill-fingerprints",
+     "type": "data",
+     "version": "8dad4d6c0653827d5d654bd63297a7fff28b5458"
+    }
+   ]
+  }
+ },
+ "serialNumber": "urn:uuid:44e84bd0-8cfd-4b5b-a174-b4b08f135e30",
+ "specVersion": "1.6",
+ "version": 1,
+ "vulnerabilities": []
+}

@@ -1,0 +1,934 @@
+{
+ "external_equals_builtin": {
+  "gnutls": true,
+  "libcurl": true,
+  "openssl": true,
+  "pcre": true,
+  "pcre2": true,
+  "sqlite": true,
+  "zlib": true
+ },
+ "library_entries": {
+  "boringssl": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "git-sha",
+    "prefix": "BoringSSL "
+   },
+   "names": [
+    "boringssl"
+   ]
+  },
+  "bzip2": {
+   "anchor": {
+    "candidate": "bzip2-date",
+    "census_without_anchor": true,
+    "kind": "text",
+    "text": "bzip2/libbzip2"
+   },
+   "names": [
+    "bzip2"
+   ]
+  },
+  "curl": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "dotted-triple",
+    "prefix": "libcurl/"
+   },
+   "names": [
+    "curl"
+   ]
+  },
+  "expat": {
+   "banner": {
+    "boundary": "anchored",
+    "grammar": "dotted-triple",
+    "prefix": "expat_",
+    "terminator": "nul"
+   },
+   "names": [
+    "expat"
+   ]
+  },
+  "gmp": {
+   "anchor": {
+    "candidate": "whole-triple",
+    "kind": "text",
+    "text": "GNU MP:"
+   },
+   "names": [
+    "gmp"
+   ]
+  },
+  "gnutls": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "dotted-triple",
+    "prefix": "GnuTLS "
+   },
+   "names": [
+    "gnutls"
+   ]
+  },
+  "liblzma": {
+   "anchor": {
+    "candidate": "triple-prerelease",
+    "kind": "symbols",
+    "symbols": [
+     "lzma_version_string",
+     "lzma_version_number"
+    ]
+   },
+   "names": [
+    "liblzma"
+   ]
+  },
+  "libressl": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "dotted-triple",
+    "prefix": "LibreSSL "
+   },
+   "names": [
+    "libressl"
+   ]
+  },
+  "llvm": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "llvm",
+    "prefix": "LLVM version "
+   },
+   "names": [
+    "llvm"
+   ]
+  },
+  "ncurses": {
+   "banner": {
+    "boundary": "anchored",
+    "grammar": "ncurses",
+    "prefix": "ncurses "
+   },
+   "names": [
+    "ncurses",
+    "ncursesw",
+    "ncursest",
+    "ncursestw"
+   ]
+  },
+  "node": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "dotted-triple",
+    "prefix": "node.js/v"
+   },
+   "names": [
+    "node"
+   ]
+  },
+  "openjdk": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "openjdk",
+    "prefix": "OpenJDK "
+   },
+   "names": [
+    "openjdk"
+   ]
+  },
+  "openssl": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "openssl",
+    "prefix": "OpenSSL "
+   },
+   "names": [
+    "openssl"
+   ]
+  },
+  "pcre": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "pcre",
+    "prefix": "PCRE "
+   },
+   "names": [
+    "pcre"
+   ]
+  },
+  "pcre2": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "pcre",
+    "prefix": "PCRE2 "
+   },
+   "names": [
+    "pcre2"
+   ]
+  },
+  "php": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "dotted-triple",
+    "prefix": "X-Powered-By: PHP/"
+   },
+   "names": [
+    "php"
+   ]
+  },
+  "sqlite": {
+   "banner": {
+    "boundary": "nul-only",
+    "grammar": "sqlite",
+    "prefix": "SQLite version "
+   },
+   "names": [
+    "sqlite"
+   ]
+  },
+  "zlib": {
+   "banner": {
+    "boundary": "anchored",
+    "grammar": "zlib",
+    "leading_space": true,
+    "prefix": "deflate "
+   },
+   "names": [
+    "zlib"
+   ]
+  }
+ },
+ "records": [
+  {
+   "purl": "pkg:generic/openssl",
+   "required": 8,
+   "slug": "openssl",
+   "source": "built-in",
+   "symbols": [
+    "OPENSSL_init_ssl",
+    "OPENSSL_init_crypto",
+    "SSL_CTX_new",
+    "SSL_library_init",
+    "EVP_DigestInit_ex",
+    "EVP_EncryptInit_ex",
+    "RSA_new",
+    "BN_new",
+    "X509_new",
+    "ERR_get_error"
+   ]
+  },
+  {
+   "purl": "pkg:generic/zlib",
+   "required": 8,
+   "slug": "zlib",
+   "source": "built-in",
+   "symbols": [
+    "deflate",
+    "inflate",
+    "deflateInit_",
+    "inflateInit_",
+    "deflateEnd",
+    "inflateEnd",
+    "crc32",
+    "adler32",
+    "compress",
+    "uncompress"
+   ]
+  },
+  {
+   "purl": "pkg:generic/libcurl",
+   "required": 8,
+   "slug": "libcurl",
+   "source": "built-in",
+   "symbols": [
+    "curl_easy_init",
+    "curl_easy_setopt",
+    "curl_easy_perform",
+    "curl_easy_cleanup",
+    "curl_easy_getinfo",
+    "curl_multi_init",
+    "curl_multi_add_handle",
+    "curl_global_init",
+    "curl_version",
+    "curl_slist_append"
+   ]
+  },
+  {
+   "purl": "pkg:generic/sqlite",
+   "required": 8,
+   "slug": "sqlite",
+   "source": "built-in",
+   "symbols": [
+    "sqlite3_open",
+    "sqlite3_close",
+    "sqlite3_exec",
+    "sqlite3_prepare_v2",
+    "sqlite3_step",
+    "sqlite3_finalize",
+    "sqlite3_bind_int",
+    "sqlite3_column_text",
+    "sqlite3_errmsg",
+    "sqlite3_libversion"
+   ]
+  },
+  {
+   "purl": "pkg:generic/pcre",
+   "required": 8,
+   "slug": "pcre",
+   "source": "built-in",
+   "symbols": [
+    "pcre_compile",
+    "pcre_exec",
+    "pcre_free",
+    "pcre_study",
+    "pcre_get_substring",
+    "pcre_version",
+    "pcre_fullinfo",
+    "pcre_compile2",
+    "pcre_dfa_exec",
+    "pcre_jit_exec"
+   ]
+  },
+  {
+   "purl": "pkg:generic/pcre2",
+   "required": 8,
+   "slug": "pcre2",
+   "source": "built-in",
+   "symbols": [
+    "pcre2_compile_8",
+    "pcre2_match_8",
+    "pcre2_match_data_create_8",
+    "pcre2_substring_get_byname_8",
+    "pcre2_substring_get_bynumber_8",
+    "pcre2_get_ovector_pointer_8",
+    "pcre2_code_free_8",
+    "pcre2_match_data_free_8",
+    "pcre2_compile_context_create_8",
+    "pcre2_set_compile_extra_options_8"
+   ]
+  },
+  {
+   "purl": "pkg:generic/gnutls",
+   "required": 8,
+   "slug": "gnutls",
+   "source": "built-in",
+   "symbols": [
+    "gnutls_init",
+    "gnutls_deinit",
+    "gnutls_handshake",
+    "gnutls_record_send",
+    "gnutls_record_recv",
+    "gnutls_global_init",
+    "gnutls_global_deinit",
+    "gnutls_set_default_priority",
+    "gnutls_credentials_set",
+    "gnutls_session_set_ptr"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "expat/lib/libexpat.def.cmake",
+    "project": "libexpat",
+    "sha256": "f6c882bff8ab40f194c94a69bd237ffd7b58a73cb39dd755910377543e8ed166",
+    "tag": "R_2_7_1"
+   },
+   "purl": "pkg:generic/expat",
+   "record_names": [
+    "expat"
+   ],
+   "required": 6,
+   "slug": "expat",
+   "source": "bundled",
+   "symbols": [
+    "XML_ErrorString",
+    "XML_ExpatVersion",
+    "XML_GetBuffer",
+    "XML_GetCurrentLineNumber",
+    "XML_GetErrorCode",
+    "XML_Parse",
+    "XML_ParseBuffer",
+    "XML_ParserCreate",
+    "XML_ParserFree",
+    "XML_SetCharacterDataHandler",
+    "XML_SetElementHandler",
+    "XML_SetUserData"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "gmp-h.in",
+    "project": "gmp",
+    "sha256": "3e09f57d413e03cbf4c967317748ae83bbae58b9860f150b7c913eaeee0d0542",
+    "tag": "6.3.0"
+   },
+   "purl": "pkg:generic/gmp",
+   "record_names": [
+    "gmp"
+   ],
+   "required": 6,
+   "slug": "gmp",
+   "source": "bundled",
+   "symbols": [
+    "__gmp_version",
+    "__gmpf_init",
+    "__gmpq_init",
+    "__gmpz_add",
+    "__gmpz_clear",
+    "__gmpz_get_str",
+    "__gmpz_init",
+    "__gmpz_mul",
+    "__gmpz_powm",
+    "__gmpz_set_str",
+    "__gmpz_tdiv_q"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "libblkid/src/libblkid.sym",
+    "project": "util-linux",
+    "sha256": "60fcb2499e88decf1d8b13dc48e43555ebb161c76f3e98c232b4a248f0b705d9",
+    "tag": "v2.41"
+   },
+   "purl": "pkg:generic/libblkid",
+   "record_names": [
+    "blkid"
+   ],
+   "required": 6,
+   "slug": "libblkid",
+   "source": "bundled",
+   "symbols": [
+    "blkid_do_probe",
+    "blkid_do_safeprobe",
+    "blkid_evaluate_tag",
+    "blkid_free_probe",
+    "blkid_get_cache",
+    "blkid_get_tag_value",
+    "blkid_new_probe",
+    "blkid_new_probe_from_filename",
+    "blkid_probe_enable_superblocks",
+    "blkid_probe_lookup_value",
+    "blkid_probe_set_device",
+    "blkid_put_cache"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "libcap/include/sys/capability.h",
+    "project": "libcap",
+    "sha256": "fe7151e49efea5c0c1aafbd5d7429656ef1a16d1c2e089d028bdae9fd4ed0a16",
+    "tag": "libcap-2.76"
+   },
+   "purl": "pkg:generic/libcap",
+   "record_names": [
+    "libcap"
+   ],
+   "required": 6,
+   "slug": "libcap",
+   "source": "bundled",
+   "symbols": [
+    "cap_clear",
+    "cap_compare",
+    "cap_free",
+    "cap_from_text",
+    "cap_get_flag",
+    "cap_get_proc",
+    "cap_init",
+    "cap_set_flag",
+    "cap_set_proc",
+    "cap_to_text"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "core-symbols.txt",
+    "project": "drm",
+    "sha256": "326e75fcc79ecc111f2346d073a84ca75ae2dab2d52ec44d87fa7d72b6b14ade",
+    "tag": "libdrm-2.4.125"
+   },
+   "purl": "pkg:generic/libdrm",
+   "record_names": [
+    "libdrm"
+   ],
+   "required": 6,
+   "slug": "libdrm",
+   "source": "bundled",
+   "symbols": [
+    "drmClose",
+    "drmCommandWriteRead",
+    "drmFreeDevices",
+    "drmFreeVersion",
+    "drmGetDevices2",
+    "drmGetVersion",
+    "drmIoctl",
+    "drmModeFreeResources",
+    "drmModeGetResources",
+    "drmOpen",
+    "drmPrimeFDToHandle",
+    "drmPrimeHandleToFD"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "libdw/libdw.map",
+    "project": "elfutils",
+    "sha256": "824d33478cfdccccebc0e061aaa6aa40db60e8a08ea419d9555d00f2be9f48c6",
+    "tag": "elfutils-0.193"
+   },
+   "purl": "pkg:generic/libdw",
+   "record_names": [
+    "libdw"
+   ],
+   "required": 6,
+   "slug": "libdw",
+   "source": "bundled",
+   "symbols": [
+    "dwarf_attr",
+    "dwarf_begin",
+    "dwarf_diename",
+    "dwarf_end",
+    "dwarf_formstring",
+    "dwarf_nextcu",
+    "dwarf_offdie",
+    "dwarf_tag",
+    "dwfl_begin",
+    "dwfl_end",
+    "dwfl_errmsg",
+    "dwfl_report_elf"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "libelf/libelf.map",
+    "project": "elfutils",
+    "sha256": "4cb6fd8960e72705a700b6cb36bfc2ac00db505777af7cf4a6bc9411f59043cd",
+    "tag": "elfutils-0.193"
+   },
+   "purl": "pkg:generic/libelf",
+   "record_names": [
+    "libelf"
+   ],
+   "required": 6,
+   "slug": "libelf",
+   "source": "bundled",
+   "symbols": [
+    "elf_begin",
+    "elf_end",
+    "elf_errmsg",
+    "elf_errno",
+    "elf_getdata",
+    "elf_getshdrstrndx",
+    "elf_kind",
+    "elf_nextscn",
+    "elf_strptr",
+    "elf_version",
+    "gelf_getehdr",
+    "gelf_getshdr"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "src/liblzma/liblzma_linux.map",
+    "project": "xz",
+    "sha256": "455ab61119ca5e219855116df838f749123df365bb1f65f611f381dfe1a8a95a",
+    "tag": "v5.8.1"
+   },
+   "purl": "pkg:generic/liblzma",
+   "record_names": [
+    "liblzma"
+   ],
+   "required": 6,
+   "slug": "liblzma",
+   "source": "bundled",
+   "symbols": [
+    "lzma_alone_decoder",
+    "lzma_auto_decoder",
+    "lzma_code",
+    "lzma_crc32",
+    "lzma_crc64",
+    "lzma_easy_buffer_encode",
+    "lzma_easy_encoder",
+    "lzma_end",
+    "lzma_stream_buffer_decode",
+    "lzma_stream_decoder",
+    "lzma_version_number",
+    "lzma_version_string"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "libmount/src/libmount.sym",
+    "project": "util-linux",
+    "sha256": "0d482fbb908da0f2c7bd1648792af6c155ba9c176826a9b5cf7012fcec18c36f",
+    "tag": "v2.41"
+   },
+   "purl": "pkg:generic/libmount",
+   "record_names": [
+    "mount"
+   ],
+   "required": 6,
+   "slug": "libmount",
+   "source": "bundled",
+   "symbols": [
+    "mnt_context_mount",
+    "mnt_context_umount",
+    "mnt_free_context",
+    "mnt_free_fs",
+    "mnt_free_table",
+    "mnt_fs_get_source",
+    "mnt_fs_get_target",
+    "mnt_new_context",
+    "mnt_new_fs",
+    "mnt_new_table",
+    "mnt_table_find_target",
+    "mnt_table_parse_mtab"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "libnl-3.sym",
+    "project": "libnl",
+    "sha256": "0454a00975dc0ccab3df169e9d47059189a039b618c85cd501da085bdc47ad65",
+    "tag": "libnl3_11_0"
+   },
+   "purl": "pkg:generic/libnl",
+   "record_names": [
+    "libnl-3.0"
+   ],
+   "required": 6,
+   "slug": "libnl",
+   "source": "bundled",
+   "symbols": [
+    "nl_cache_free",
+    "nl_close",
+    "nl_connect",
+    "nl_geterror",
+    "nl_recvmsgs_default",
+    "nl_send_auto",
+    "nl_socket_alloc",
+    "nl_socket_free",
+    "nla_put",
+    "nlmsg_alloc",
+    "nlmsg_free",
+    "nlmsg_put"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "va/va.h",
+    "project": "libva",
+    "sha256": "7a3da5d93255b82af5128d473854a169cf811b08a6bfad2bf6d1eadcfbc93370",
+    "tag": "2.22.0"
+   },
+   "purl": "pkg:generic/libva",
+   "record_names": [
+    "libva"
+   ],
+   "required": 6,
+   "slug": "libva",
+   "source": "bundled",
+   "symbols": [
+    "vaCreateBuffer",
+    "vaCreateConfig",
+    "vaCreateContext",
+    "vaDestroyBuffer",
+    "vaDestroyConfig",
+    "vaDestroyContext",
+    "vaDestroySurfaces",
+    "vaErrorStr",
+    "vaInitialize",
+    "vaQueryConfigProfiles",
+    "vaTerminate"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "src/mpfr.h",
+    "project": "mpfr",
+    "sha256": "588c2bd606cba060afb49cd024f9119e996089a341a99d1dc7e0367622335a13",
+    "tag": "4.2.2"
+   },
+   "purl": "pkg:generic/mpfr",
+   "record_names": [
+    "mpfr"
+   ],
+   "required": 6,
+   "slug": "mpfr",
+   "source": "bundled",
+   "symbols": [
+    "mpfr_add",
+    "mpfr_clear",
+    "mpfr_div",
+    "mpfr_exp",
+    "mpfr_get_d",
+    "mpfr_get_version",
+    "mpfr_init2",
+    "mpfr_log",
+    "mpfr_mul",
+    "mpfr_set_d",
+    "mpfr_sqrt",
+    "mpfr_strtofr"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "package/ncursesw.map",
+    "project": "ncurses",
+    "sha256": "a5069526f07e0db38301bc3c16774ecb9bdc18ffe302aafd9bbcbd061c7d269b",
+    "tag": "v6_5"
+   },
+   "purl": "pkg:generic/ncurses",
+   "record_names": [
+    "ncurses",
+    "ncursesw",
+    "ncursest",
+    "ncursestw"
+   ],
+   "required": 6,
+   "slug": "ncurses",
+   "source": "bundled",
+   "symbols": [
+    "delwin",
+    "endwin",
+    "init_pair",
+    "initscr",
+    "newwin",
+    "start_color",
+    "waddch",
+    "waddnstr",
+    "wgetch",
+    "wmove",
+    "wrefresh"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "versions.ldscript",
+    "project": "numactl",
+    "sha256": "a0bdca8af8d6180e08559188608f5b7e31c43ab4a61d26fae254549d3dafa64c",
+    "tag": "v2.0.19"
+   },
+   "purl": "pkg:generic/numactl",
+   "record_names": [
+    "numa"
+   ],
+   "required": 6,
+   "slug": "numactl",
+   "source": "bundled",
+   "symbols": [
+    "numa_alloc_onnode",
+    "numa_available",
+    "numa_bitmask_alloc",
+    "numa_bitmask_free",
+    "numa_free",
+    "numa_max_node",
+    "numa_node_of_cpu",
+    "numa_node_size64",
+    "numa_num_configured_nodes",
+    "numa_run_on_node",
+    "numa_set_membind",
+    "numa_set_preferred"
+   ]
+  },
+  {
+   "provenance": {
+    "file": "lib/zstd.h",
+    "project": "zstd",
+    "sha256": "9b4bc8245565c98ccfc61c07749928b57e7c0f6fddb0530c4f6aa1971893d88b",
+    "tag": "v1.5.7"
+   },
+   "purl": "pkg:generic/zstd",
+   "record_names": [
+    "libzstd",
+    "zstd"
+   ],
+   "required": 6,
+   "slug": "zstd",
+   "source": "bundled",
+   "symbols": [
+    "ZSTD_compress",
+    "ZSTD_compressStream2",
+    "ZSTD_createCCtx",
+    "ZSTD_createDCtx",
+    "ZSTD_decompress",
+    "ZSTD_decompressStream",
+    "ZSTD_freeCCtx",
+    "ZSTD_freeDCtx",
+    "ZSTD_getErrorName",
+    "ZSTD_getFrameContentSize",
+    "ZSTD_isError",
+    "ZSTD_versionNumber"
+   ]
+  },
+  {
+   "purl": "pkg:generic/gnutls",
+   "required": 8,
+   "slug": "gnutls",
+   "source": "external",
+   "symbols": [
+    "gnutls_init",
+    "gnutls_deinit",
+    "gnutls_handshake",
+    "gnutls_record_send",
+    "gnutls_record_recv",
+    "gnutls_global_init",
+    "gnutls_global_deinit",
+    "gnutls_set_default_priority",
+    "gnutls_credentials_set",
+    "gnutls_session_set_ptr"
+   ],
+   "version_hint": ">=3.0"
+  },
+  {
+   "purl": "pkg:generic/libcurl",
+   "required": 8,
+   "slug": "libcurl",
+   "source": "external",
+   "symbols": [
+    "curl_easy_init",
+    "curl_easy_setopt",
+    "curl_easy_perform",
+    "curl_easy_cleanup",
+    "curl_easy_getinfo",
+    "curl_multi_init",
+    "curl_multi_add_handle",
+    "curl_global_init",
+    "curl_version",
+    "curl_slist_append"
+   ],
+   "version_hint": ">=7.0"
+  },
+  {
+   "purl": "pkg:generic/openssl",
+   "required": 8,
+   "slug": "openssl",
+   "source": "external",
+   "symbols": [
+    "OPENSSL_init_ssl",
+    "OPENSSL_init_crypto",
+    "SSL_CTX_new",
+    "SSL_library_init",
+    "EVP_DigestInit_ex",
+    "EVP_EncryptInit_ex",
+    "RSA_new",
+    "BN_new",
+    "X509_new",
+    "ERR_get_error"
+   ],
+   "version_hint": ">=1.1, including 3.x"
+  },
+  {
+   "purl": "pkg:generic/pcre",
+   "required": 8,
+   "slug": "pcre",
+   "source": "external",
+   "symbols": [
+    "pcre_compile",
+    "pcre_exec",
+    "pcre_free",
+    "pcre_study",
+    "pcre_get_substring",
+    "pcre_version",
+    "pcre_fullinfo",
+    "pcre_compile2",
+    "pcre_dfa_exec",
+    "pcre_jit_exec"
+   ],
+   "version_hint": ">=8.0, <9.0 (PCRE 8.x final; API frozen at 8.45)"
+  },
+  {
+   "purl": "pkg:generic/pcre2",
+   "required": 8,
+   "slug": "pcre2",
+   "source": "external",
+   "symbols": [
+    "pcre2_compile_8",
+    "pcre2_match_8",
+    "pcre2_match_data_create_8",
+    "pcre2_substring_get_byname_8",
+    "pcre2_substring_get_bynumber_8",
+    "pcre2_get_ovector_pointer_8",
+    "pcre2_code_free_8",
+    "pcre2_match_data_free_8",
+    "pcre2_compile_context_create_8",
+    "pcre2_set_compile_extra_options_8"
+   ],
+   "version_hint": ">=10.0"
+  },
+  {
+   "purl": "pkg:generic/sqlite",
+   "required": 8,
+   "slug": "sqlite",
+   "source": "external",
+   "symbols": [
+    "sqlite3_open",
+    "sqlite3_close",
+    "sqlite3_exec",
+    "sqlite3_prepare_v2",
+    "sqlite3_step",
+    "sqlite3_finalize",
+    "sqlite3_bind_int",
+    "sqlite3_column_text",
+    "sqlite3_errmsg",
+    "sqlite3_libversion"
+   ],
+   "version_hint": ">=3.0"
+  },
+  {
+   "purl": "pkg:generic/zlib",
+   "required": 8,
+   "slug": "zlib",
+   "source": "external",
+   "symbols": [
+    "deflate",
+    "inflate",
+    "deflateInit_",
+    "inflateInit_",
+    "deflateEnd",
+    "inflateEnd",
+    "crc32",
+    "adler32",
+    "compress",
+    "uncompress"
+   ],
+   "version_hint": ">=1.2"
+  }
+ ],
+ "schema": "records-1963/v1",
+ "sources": {
+  "bundled_fingerprints.rs": "e2a1ca17cb6e4e4dc97031fa4f3c5e46a3c0aec61672df6420dbec2cdf637474",
+  "corpus_files": {
+   "gnutls.json": "341303c3db77c559865f6204debb163cf9adda443b8183af5f1d04801e516dea",
+   "index.json": "8b304f409219023754c07faf533184c448fcd58e21535929ed234fca63dcca6e",
+   "libcurl.json": "ba6d7173bf373fd2637ea34ff507a1f13f556cae091288e1c9147ac4ed08cbe4",
+   "openssl.json": "dcd7289bd63c2fedfd3bafe6bd95b8203bb0eba1c439feaad36d29fccbd77599",
+   "pcre.json": "a680eb23d1ec4152c51744337df915fcf4910ebb3d68450b50686cc3822631ec",
+   "pcre2.json": "9b990e2dcca130e2da29382899d11ec565430af6e370799effc5d910927967a1",
+   "sqlite.json": "9fbffc6ab495875f68ed65a03e35fbe473529cddd190d0d70f04b2f72f7f8a5d",
+   "zlib.json": "b9a21b71248711ae25cf4a9903313c90f22d8265d74958ceef8fd0de1d1a5c9d"
+  },
+  "corpus_rev": "fff39c6ad22ce8420b506323ce1d5cce4b628d5c",
+  "identity_snapshot_files": {
+   "boringssl.json": "f0b8a6874c5c26d15dc5a7095f5c2598260a4b2d93cceb752dad89a638eb4fae",
+   "bzip2.json": "c2f00a45744f91e5077689e04bc7d86106d72ed43931c5422f8d7b777849f38a",
+   "curl.json": "b4b1b6510f35045da68a4dea1974d95af874b939d4b1cf69dc022a22dcd2684f",
+   "expat.json": "c36d6357745938701a25c2478f650a45f1806989f19aa5f1b384f9e54da9903e",
+   "gmp.json": "afd97b64a75ebfb2ebdcf7b341fa322870e5739ffb491845db03da2508a98eb9",
+   "gnutls.json": "c81176af0b003723ea88514b9e714d0fcf62a22dcf9a1cbf96ffede843ea14c2",
+   "index.json": "818bafa8a973634ada2f4c2c02b325fc9cacf303262415013c22cd9769041a70",
+   "liblzma.json": "8c50761c34ba579bcddb2f7bb44dee802ecaf9e8b48ee84356c71ccaf7525419",
+   "libressl.json": "beb15b7a37203c8318a05fbd08adc2a14955506c389fd26f9569c8577d452b0c",
+   "llvm.json": "6305496d02e5b446205121d9e1c1f2da0186e15c0f51f7143fb77ecf2004662b",
+   "ncurses.json": "d46f2561bcaf421a392638c8a579fc25f3378679860cd04c917ce2e6e1ec8d97",
+   "node.json": "129c490fdcc7c13e53976ac40a2f3bf78cc7a4e12d2bbee7758305a8784765c0",
+   "openjdk.json": "11297fb4b5151f7caee5c011e2d3caff91b93aaf2298757f3d8ece51f5d771cb",
+   "openssl.json": "34fb038a75ed8cbf3c1384f8499ac6990fff5756343b6f77fd1bad10e957be30",
+   "pcre.json": "fb40c8a95bea3a01bc8ff5405e56809c3b74d16d74fb48f2fa17e6631cd9c3e8",
+   "pcre2.json": "1577aaa29a7f0cd84f90660e00afd0c3bc86d5a08b78f42eb5aca6fa88a996ed",
+   "php.json": "6323c31c8a25ddd56c16c7b455b9ecafad48dfd62ae771787deb7bbf8becf123",
+   "sqlite.json": "603a8f6573f027e50edd30c7994322843a0ecabae344da57c4e65e81dbb02f1c",
+   "zlib.json": "c957aaefd633f2cb74550ab743bd19b4c0e92868dd268a977f1a9231201203d3"
+  },
+  "symbol_fingerprint.rs": "6d9d4e09579c84e453a3eccfd0683fa63c5fec8798f71f9d5b53205bed850248"
+ }
+}

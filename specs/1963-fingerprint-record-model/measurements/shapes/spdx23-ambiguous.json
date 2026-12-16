@@ -1,0 +1,365 @@
+{
+ "spdxVersion": "SPDX-2.3",
+ "dataLicense": "CC0-1.0",
+ "SPDXID": "SPDXRef-DOCUMENT",
+ "name": "Waybill source scan (identity unavailable)",
+ "documentNamespace": "https://waybill.kusari.dev/spdx/Y5HRBDKVK4YCHPGXYNZC5ECEXHW6JKF7",
+ "creationInfo": {
+  "created": "2026-12-16T00:19:26Z",
+  "creators": [
+   "Tool: waybill-0.21.1-dev",
+   "Organization: waybill contributors"
+  ],
+  "comment": "Scope: manifest (declared transitives included). Observed lifecycle phases: post-build. Per-component scope detail in waybill:sbom-tier annotations."
+ },
+ "packages": [
+  {
+   "SPDXID": "SPDXRef-DocumentRoot-3NJB6U6HL2HH4ZIM",
+   "name": "shapes-in",
+   "versionInfo": "0.0.0",
+   "downloadLocation": "NOASSERTION",
+   "supplier": "Organization: waybill contributors",
+   "filesAnalyzed": false,
+   "licenseDeclared": "NOASSERTION",
+   "licenseConcluded": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceType": "purl",
+     "referenceLocator": "pkg:generic/shapes-in@0.0.0"
+    }
+   ]
+  },
+  {
+   "SPDXID": "SPDXRef-Package-HSNK3UXQXWAL5KWP",
+   "name": "/usr/lib/libSystem.B.dylib",
+   "versionInfo": "NOASSERTION",
+   "downloadLocation": "NOASSERTION",
+   "filesAnalyzed": false,
+   "licenseDeclared": "NOASSERTION",
+   "licenseConcluded": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceType": "purl",
+     "referenceLocator": "pkg:generic/%2Fusr%2Flib%2FlibSystem.B.dylib"
+    }
+   ],
+   "annotations": [
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:evidence-kind\",\"value\":\"dynamic-linkage\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"lib/libcrypto.3.dylib\"]}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"binary-analysis\"}}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/libcrypto.3.dylib\",\"sha256\":\"31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a\"}]}"
+    }
+   ]
+  },
+  {
+   "SPDXID": "SPDXRef-Package-5P3Y6L3LEVZ2X5AG",
+   "name": "libcrypto.3.dylib",
+   "versionInfo": "NOASSERTION",
+   "downloadLocation": "NOASSERTION",
+   "filesAnalyzed": false,
+   "checksums": [
+    {
+     "algorithm": "SHA256",
+     "checksumValue": "31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a"
+    },
+    {
+     "algorithm": "SHA512",
+     "checksumValue": "707575050a304c754ac705af7d177b1e8ff5c59881774773856e9641fa5f18e110091a5dac8ac4958471511ec65a583c00aff89a8cabc667a164dadc323e489a"
+    }
+   ],
+   "licenseDeclared": "NOASSERTION",
+   "licenseConcluded": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceType": "purl",
+     "referenceLocator": "pkg:generic/libcrypto.3.dylib?file-sha256=31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a"
+    }
+   ],
+   "annotations": [
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"macho\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-stripped\",\"value\":\"false\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:linkage-kind\",\"value\":\"dynamic\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-packed\",\"value\":\"none\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"lib/libcrypto.3.dylib\"]}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/libcrypto.3.dylib\",\"sha256\":\"31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a\"}]}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:macho-build-tools\",\"value\":[{\"tool\":\"ld\",\"version\":\"27037.1\"}]}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:macho-build-version\",\"value\":{\"min_os\":\"26.0\",\"platform\":\"macos\",\"sdk\":\"26.5\"}}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:macho-codesign-flags\",\"value\":[\"adhoc\"]}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:macho-codesign-identifier\",\"value\":\"libcrypto.3\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:macho-min-os\",\"value\":\"macos:26.0\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:macho-uuid\",\"value\":\"a942504f407f380eaa0a98adf35692a1\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:identity-candidates\",\"value\":\"[{\\\"purl\\\": \\\"pkg:generic/openssl\\\", \\\"confidence\\\": 0.8, \\\"evidence\\\": \\\"defines 560 of OpenSSL's 560 own symbols\\\"}, {\\\"purl\\\": \\\"pkg:generic/libressl\\\", \\\"confidence\\\": 0.8, \\\"evidence\\\": \\\"defines 76 of LibreSSL's 76 own symbols\\\"}]\"}"
+    }
+   ],
+   "primaryPackagePurpose": "LIBRARY"
+  },
+  {
+   "SPDXID": "SPDXRef-Package-6EQIKZGTDDK3H36X",
+   "name": "openssl",
+   "versionInfo": "3.6.5",
+   "downloadLocation": "NOASSERTION",
+   "filesAnalyzed": false,
+   "licenseDeclared": "NOASSERTION",
+   "licenseConcluded": "NOASSERTION",
+   "externalRefs": [
+    {
+     "referenceCategory": "PACKAGE-MANAGER",
+     "referenceType": "purl",
+     "referenceLocator": "pkg:generic/openssl@3.6.5"
+    },
+    {
+     "referenceCategory": "SECURITY",
+     "referenceType": "cpe23Type",
+     "referenceLocator": "cpe:2.3:a:openssl:openssl:3.6.5:*:*:*:*:*:*:*"
+    }
+   ],
+   "annotations": [
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:evidence-kind\",\"value\":\"embedded-version-string\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:confidence\",\"value\":\"heuristic\"}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"lib/libcrypto.3.dylib\"]}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"binary-analysis\"}}"
+    },
+    {
+     "annotator": "Tool: waybill-0.21.1-dev",
+     "annotationDate": "2026-12-16T00:19:26Z",
+     "annotationType": "OTHER",
+     "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"lib/libcrypto.3.dylib\",\"sha256\":\"31180b62269748133aaa870deedce8037a9b51547887c6c0be56a58e3a6a9a4a\"}]}"
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "spdxElementId": "SPDXRef-DOCUMENT",
+   "relatedSpdxElement": "SPDXRef-DocumentRoot-3NJB6U6HL2HH4ZIM",
+   "relationshipType": "DESCRIBES"
+  },
+  {
+   "spdxElementId": "SPDXRef-DocumentRoot-3NJB6U6HL2HH4ZIM",
+   "relatedSpdxElement": "SPDXRef-Package-5P3Y6L3LEVZ2X5AG",
+   "relationshipType": "DEPENDS_ON"
+  },
+  {
+   "spdxElementId": "SPDXRef-DocumentRoot-3NJB6U6HL2HH4ZIM",
+   "relatedSpdxElement": "SPDXRef-Package-6EQIKZGTDDK3H36X",
+   "relationshipType": "DEPENDS_ON"
+  },
+  {
+   "spdxElementId": "SPDXRef-DocumentRoot-3NJB6U6HL2HH4ZIM",
+   "relatedSpdxElement": "SPDXRef-Package-HSNK3UXQXWAL5KWP",
+   "relationshipType": "DEPENDS_ON"
+  }
+ ],
+ "annotations": [
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:generation-context\",\"value\":\"filesystem-scan\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cisa-2026-lifecycle\",\"value\":\"after-build\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-coverage\",\"value\":\"{\\\"addressable_without_cpe\\\":0,\\\"excluded_files\\\":0,\\\"excluded_members\\\":0,\\\"schema\\\":\\\"waybill-cpe-coverage/v3\\\",\\\"unaddressable\\\":2,\\\"with_candidates\\\":1}\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:os-release-missing-fields\",\"value\":\"[\\\"ID\\\",\\\"VERSION_ID\\\"]\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"partial\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"transitive-edges-unresolvable: generic\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep-count\",\"value\":\"0\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:identity-corpus\",\"value\":{\"commit\":\"8dad4d6c0653827d5d654bd63297a7fff28b5458\",\"date\":\"2026-12-15T17:38:20Z\",\"origin\":\"embedded\"}}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-events-dropped\",\"value\":\"0\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-uprobe-attach-failures\",\"value\":\"[]\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-kprobe-attach-failures\",\"value\":\"[]\"}"
+  },
+  {
+   "annotator": "Tool: waybill-0.21.1-dev",
+   "annotationDate": "2026-12-16T00:19:26Z",
+   "annotationType": "OTHER",
+   "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"compositions\",\"value\":{\"complete_ecosystems\":[],\"target_aggregate\":\"incomplete_first_party_only\"}}"
+  }
+ ],
+ "documentDescribes": [
+  "SPDXRef-DocumentRoot-3NJB6U6HL2HH4ZIM"
+ ]
+}
