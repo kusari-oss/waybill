@@ -41,7 +41,7 @@ The other four bundled libraries (expat, gmp, liblzma, ncurses) already list the
 - **Never reads:** `observations/` and `measurements/`.
 - **Refuses at load:** two slugs whose sets share a symbol, naming both and the symbol (FR-004).
 - **Matches:** a set is reached when the file defines at least `min_share` of its `defined`, compared exactly to four places. A library is identified when any of its sets is reached (FR-007).
-- **Ignores for matching:** `builds` and `curated`, which are review data. They are decoded, so an unknown field there is still refused.
+- **Ignores for matching:** `builds` and `curated`, which are review data, and `versions` (kusari-sandbox/waybill-fingerprints#7), which is slice 3's. All three are decoded, so an unknown field in them is still refused.
 
 ## Compatibility
 

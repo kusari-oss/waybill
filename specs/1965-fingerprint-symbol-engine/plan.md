@@ -23,7 +23,7 @@ Output shapes do not change; slice 3 adds the candidate and version rows.
 
 **Language/Version**: Rust stable, pinned by `rust-toolchain.toml` (1.98.1). No nightly; `waybill-ebpf` untouched. No `+toolchain` on the gate (#1189).
 **Primary Dependencies**: existing only. `object` (`.symtab` walk), `memchr` (a gate, if R5 needs one), `serde`/`serde_json`, `reqwest` via the existing fetch helpers. **Zero new Cargo dependencies.**
-**Storage**: the identity cache (`WAYBILL_IDENTITY_CACHE_DIR`), extended with `<commit>/symbols/`; the embedded snapshot, extended with `symbols/` (267 KiB, byte-inverted).
+**Storage**: the identity cache (`WAYBILL_IDENTITY_CACHE_DIR`), extended with `<commit>/symbols/`; the embedded snapshot, extended with `symbols/` (273,075 bytes at `4bfd0d1`, byte-inverted).
 **Testing**: `cargo nextest`:
 - a new suite with synthetic binaries per fork, per format, static and stripped;
 - the curated-parity check (run before the tables are deleted);

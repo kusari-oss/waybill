@@ -19,7 +19,7 @@
   - **Held out:** 64 of 64 builds narrowed to their own library, own share at least 0.903, others at most 0.017.
   - **Out of sample:** 13 of 88 files reach a library, every one the right one; own share at least 0.667, others at most 0.149.
   - **The 21 curated sets** carried over from waybill's records: 20 meet the own-set definition, and `libva` has no build to check.
-- **Where the data is.** `symbols/<slug>.json` in the corpus repository: 24 files, 31 sets, 1,544 distinct symbols, no symbol in two libraries' sets, 267 KiB (273,075 bytes), with its own schema and no index or format version yet. (An earlier figure of 144 KB was `du`'s compressed disk usage.) The 7.3 MB of per-build symbol lists in `observations/` are review data.
+- **Where the data is.** `symbols/<slug>.json` in the corpus repository: 24 files, 31 sets, 1,544 distinct symbols, no symbol in two libraries' sets, 84,092 bytes, with its own schema and no index or format version yet. The corpus has since added OpenSSL's release series as a `versions` field (kusari-sandbox/waybill-fingerprints#7, `4bfd0d1`: sets unchanged, `symbols/` 273,075 bytes). Versions are slice 3's. The 7.3 MB of per-build symbol lists in `observations/` are review data.
 - **What waybill reads today.** Only the corpus's `libraries/` directory, whose decoder refuses any unknown field. A `libraries/` entry must have a banner or an anchor. 11 of the libraries with symbol sets have no `libraries/` entry: libblkid, libcap, libdrm, libdw, libelf, libmount, libnl, libva, mpfr, numactl, zstd.
 - **Which symbols count today.** A file's own definitions: ELF dynamic symbols, Mach-O defined globals, PE exports (spec 1688). An ELF file's full symbol table is read only behind a gate, for two specific purposes (specs 1647, 1706), because it can be large. The model also counts its global and weak definitions, the only place statically linked code shows (design section 3).
 - **No committed document holds a fingerprint match.** None of the committed fixtures, the public-corpus goldens included, contains a component whose evidence kind is `symbol-fingerprint` (checked with a positive control: the same filter finds `embedded-version-string` components). The identity changes below are therefore seen on new synthetic fixtures and on real roots through the census, not as golden churn.
@@ -151,6 +151,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 - **FR-015**: The separate fingerprint-corpus pin and its build-time embedding MUST be retired.
 - **FR-016**: Output shapes MUST NOT change in this slice. A fingerprint identification is emitted as today (component, evidence kind, technique and confidence); slice 3 adds the candidate and version rows.
 - **FR-017**: No new Cargo dependency.
+- **FR-018**: Data in a symbol-set file this slice does not use (the `versions` field, slice 3) MUST be decoded and checked like the rest, never refused for being present and never used for matching.
 
 ### Key Entities
 
@@ -174,7 +175,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 ## Assumptions
 
 Recommendations from the prompt, taken as defaults; clarify may revisit them.
-- **Embedded data:** the symbol sets (267 KiB) are embedded the way `libraries/` is, stored so waybill does not identify itself; `observations/` never is.
+- **Embedded data:** the symbol-set files (273,075 bytes at `4bfd0d1`, OpenSSL's versions included) are embedded the way `libraries/` is, stored so waybill does not identify itself; `observations/` never is.
 - **Overlap check:** it covers curated and derived sets alike. The curated 20 already meet the own-set definition.
 - **No minimum set size in the engine.** LibreSSL's 4-symbol `libssl` set narrowed 6 of 6 held out; the corpus repository's review check owns each set's quality.
 - **The shared-set case:** a static LibreSSL program computing one SHA-256 defines 0 of LibreSSL's 62 own symbols. Measure first whether its banner identifies it; no family entry is added unless it does not.

@@ -17,6 +17,7 @@
 | `slug` | equals the index line and the file name |
 | `names` | optional; joined with the `libraries/` entry's `names` |
 | `symbols` | ≥ 1 set |
+| `versions` | optional; slice 3's data (`file`, `series[]` of `{series, tag, ledger_sha256, added, removed}`). Decoded and checked with `deny_unknown_fields`, never used for matching in this slice (FR-018) |
 
 ## Layer (extends spec 1962's `Layer`)
 

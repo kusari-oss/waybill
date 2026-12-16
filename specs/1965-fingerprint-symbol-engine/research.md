@@ -19,7 +19,9 @@ Three paths, in `scan_fs/binary/mod.rs` (per binary, after the banner engine):
 ## R2. The corpus data at `ada683a` (measured)
 
 Measured on `~/Projects/waybill-fingerprints` at `ada683a` with Python (`json`, set arithmetic):
-- **`symbols/`:** 24 files, 31 sets, 1,544 distinct symbols, 273,075 bytes (267 KiB). The 144 KB first quoted was `du`'s compressed disk usage, and is corrected on #1999. No `index.json`, so no format version.
+- **`symbols/`:** 24 files, 31 sets, 1,544 distinct symbols, 84,092 bytes at `ada683a`. No `index.json`, so no format version. Every figure in this entry is read from the commits' git objects (`git show`), not from a working tree.
+- **`versions` (`4bfd0d1`, kusari-sandbox/waybill-fingerprints#7):** `symbols/openssl.json` gained `versions` (`libcrypto`, 10 series 1.1 to 4.1, each with `added`/`removed` symbols and its ledger's SHA-256), and the schema a `versions` definition. The sets are unchanged (same counts, no overlap, the same margins file). `symbols/` is 273,075 bytes there; `openssl.json` alone is 215,254.
+- **A measuring mistake, corrected.** The first figures were read from the working tree of `~/Projects/waybill-fingerprints`, which the corpus session shares; it merged #7 there while this research ran. The 273,075 bytes first quoted as `ada683a`'s were `4bfd0d1`'s, and the 144 KB before that was `du`'s disk usage. The #1999 comment now gives `ada683a`'s 84,092 bytes. Every other figure here was re-measured from both commits' objects and is unchanged.
 - **No symbol is in two libraries' sets** (0 shared across slugs), so the load-time overlap check (FR-004) passes on this data.
 - **The curated sets are today's tables.**
   - 24 sets carry a `curated` block: 7 from `symbol_fingerprint.rs` and 17 from `bundled_fingerprints.rs`.
