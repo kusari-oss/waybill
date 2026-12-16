@@ -7,6 +7,32 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-16
+
+A minor release. It adds the subcommand `waybill corpus` (`update`, `status`), the flags `--cbom`, `--corpus-rev` and `--corpus-source`, the unstable flags `--plugin`, `--import-catalogers` and `--dump-catalogers`, and rows C325–C333 and C335.
+
+Most of this release moves library identification into versioned data, the identity corpus. What a consumer will notice:
+
+- **Library identities come from the identity corpus.** The curated libraries, their symbol sets and their CPE pairs are versioned data (kusari-sandbox/waybill-fingerprints) instead of code. Every document names the corpus commit it used (`waybill:identity-corpus`, and a CycloneDX `metadata.tools` data component). `waybill corpus update`/`status` and `--corpus-rev` manage it. A corpus commit without CPE data is refused.
+- **Symbol identifications changed.**
+  - OpenSSL, LibreSSL and BoringSSL are told apart by each fork's own symbols, and `libcurl` is reported as `curl`.
+  - CycloneDX `evidence.identity` now concludes the package URL and states the observed counts as the method's `value`. Symbol-only evidence is confidence **0.8** (was 0.85).
+  - `waybill:fingerprint-symbols-matched` is no longer a CycloneDX property; SPDX keeps it.
+  - A versionless OpenSSL found by its symbols carries `waybill:version-range`.
+  - `waybill:` rows C58, C59 and C242 are no longer written.
+- **File-level components** (`?file-sha256=`) report technique `hash-comparison` (SPDX `hash-match`) at confidence **1.0**, not `manifest-analysis` at 0.85.
+- **More CPEs:**
+  - a record under another of a library's names gets that library's CPE (`sqlite3`, `libpcre2-*`, `libtls`);
+  - zstd, mpfr, libcap, libnl, libdw, libblkid and libmount have CPE pairs for the first time.
+- **New surface, unstable:** `--plugin`, `--import-catalogers` and `--dump-catalogers` (cataloger document format v1; v0 is not read). Read the trust warning in `docs/reference/cataloger-documents.md#trust` first.
+- **New surface:** `--cbom`, a cryptographic inventory for Go.
+- **Stricter input:** an imported cataloger document or plugin output with an unknown `waybill:` annotation key is refused (keys outside `waybill:` pass).
+- **Deprecated, for one release:**
+  - `--fingerprints-rev` is now `--corpus-rev`;
+  - `--fingerprints-corpus`, `--fingerprints-source` and `--fingerprints-source-no-default` do nothing and warn;
+  - `waybill fingerprints fetch` is now `waybill corpus update`.
+- **Graph completeness:** a scan with `--no-binary-scan` now says `partial`, recording the deselection in `waybill:cataloger-failures` and `waybill:catalogers-selected`.
+
 ### Added
 
 - **CPEs for seven more libraries:** zstd (`facebook:zstandard`), mpfr (`mpfr:gnu_mpfr`), libcap, libnl, libdw (`elfutils_project:elfutils`), libblkid and libmount (`kernel:util-linux`, then `util-linux_project:util-linux`), from the identity corpus's waybill-fingerprints#12; the embedded snapshot is `8b2d1c37`. A record under one of a library's names (`libzstd`, `libnl-3.0`) gets them too. libelf, libdrm, libva and numactl stay without one (the corpus records why).
@@ -72,6 +98,7 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 ### Changed
 
 - **The curated CPE pairs are identity-corpus data (#1667; spec 1967).** The 84 rows of `cpe_table.toml` moved, with their NVD evidence, to the identity corpus's `cpe/`, read, cached, fetched and layered like its other directories; waybill holds no CPE pairs of its own. A `--corpus-source` directory may carry a `cpe/` too, and `--cpe-map` is unchanged. **A corpus commit with no `cpe/` is refused** by `--corpus-rev` and `waybill corpus update`: to reproduce a scan made before the move, use the waybill release that made it. A cache entry an older waybill wrote (no `cpe/`) is fetched again, as for spec 1965's `symbols/`. Every committed document is unchanged.
+- **File-level components name the technique that identified them (#2000; spec 1964).** A component identified by its own file's hash (a package URL with `?file-sha256=`: binaries, device code, static libraries, archives and their members) carries CycloneDX `evidence.identity` technique `hash-comparison` at confidence 1.0, and SPDX's evidence annotation `hash-match` at 1.0. It used to claim `manifest-analysis` at 0.85, which no manifest supported. Every other component is unchanged.
 - **Symbol identifications (specs 1965, 1966), wire changes:**
   - their confidence is 0.8 (was 0.85), in CycloneDX's `evidence.identity[]` and SPDX's evidence annotation; a banner stays 0.85;
   - `waybill:fingerprint-symbols-matched` (C283) is no longer a CycloneDX property, its counts now in the identity method's `value`; SPDX keeps it;
