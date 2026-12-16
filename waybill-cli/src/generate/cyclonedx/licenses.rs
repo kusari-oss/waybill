@@ -72,7 +72,8 @@
 //!
 //! | Value | Slot |
 //! |---|---|
-//! | a single SPDX-listed identifier (`MIT`) | `license.id` |
+//! | a single SPDX-listed identifier (`MIT`) on the written version's list | `license.id` |
+//! | an SPDX-listed identifier the written version's list lacks (`SMAIL-GPL` in 1.6) | `license.name` (spec 1968) |
 //! | an "or later" identifier (`Apache-2.0+`), alone or as an operand (#1410) | `expression` |
 //! | an **OR** compound (`Unlicense OR MIT`) | `expression` |
 //! | an **AND** of single tokens (`GPL-2.0-only AND bzip2-1.0.4`) | split: one entry each, ids preserved |
@@ -93,8 +94,48 @@
 //! acknowledgements and the operator text, which matters more than reaching the
 //! ideal slot. It is never split.
 
+use std::collections::HashSet;
+use std::sync::OnceLock;
+
 use serde_json::json;
 use waybill_common::types::license::SpdxExpression;
+
+use super::CycloneDxVersion;
+
+/// Spec 1968 (#1928): the identifiers `license.id` accepts in a document of
+/// `version`. Each CycloneDX version ships its own copy of the SPDX list as
+/// the `enum` of its `spdx.schema.json`, embedded here byte for byte
+/// (`specs/1968-cdx-validity-fixes/measurements/schemas.md`). CycloneDX 1.6's
+/// lacks 69 of the identifiers of the SPDX License List waybill knows (3.27.0)
+/// and 1.7's lacks 7, so "on the SPDX list" is not enough for `license.id`.
+///
+/// If an embedded file failed to parse, the set would be empty and every
+/// identifier would go to `license.name`, which every version accepts. The
+/// unit test `s1968_the_embedded_lists_load` is what guards against that.
+fn version_lists(version: CycloneDxVersion, id: &str) -> bool {
+    version_list(version).contains(id)
+}
+
+/// The set behind [`version_lists`], read once per process. Private to this
+/// module: callers ask about one identifier.
+fn version_list(version: CycloneDxVersion) -> &'static HashSet<String> {
+    fn parse(raw: &str) -> HashSet<String> {
+        serde_json::from_str::<serde_json::Value>(raw)
+            .ok()
+            .and_then(|v| {
+                v.get("enum")?
+                    .as_array()
+                    .map(|ids| ids.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            })
+            .unwrap_or_default()
+    }
+    static V1_6: OnceLock<HashSet<String>> = OnceLock::new();
+    static V1_7: OnceLock<HashSet<String>> = OnceLock::new();
+    match version {
+        CycloneDxVersion::V1_6 => V1_6.get_or_init(|| parse(include_str!("spdx-1.6.schema.json"))),
+        CycloneDxVersion::V1_7 => V1_7.get_or_init(|| parse(include_str!("spdx-1.7.schema.json"))),
+    }
+}
 
 /// Whether `s` is a valid SPDX expression that carries an operator, counting the
 /// `+` "or later" suffix as one (#1410).
@@ -115,15 +156,18 @@ fn is_compound_expression(s: &str) -> bool {
 
 /// One `{license: {...}}` array entry for a value that is not being emitted as
 /// an expression.
-fn array_entry(value: &SpdxExpression, ack: &str) -> serde_json::Value {
+fn array_entry(value: &SpdxExpression, ack: &str, version: CycloneDxVersion) -> serde_json::Value {
     match value.as_spdx_id() {
         // A listed identifier belongs in `id`; that is also the form sbomqs
         // counts, so the common case is unaffected by this module's changes.
-        Some(id) => json!({ "license": { "id": id, "acknowledgement": ack } }),
+        // Spec 1968: listed by the written version, not only by SPDX.
+        Some(id) if version_lists(version, id) => json!({ "license": { "id": id, "acknowledgement": ack } }),
         // Everything else goes in `name`: a `LicenseRef-`, a compound that could
-        // not take the expression slot, or free-form prose. `id` is restricted to
-        // the SPDX list, so putting any of these there would be a schema error.
-        None => json!({ "license": { "name": value.as_str(), "acknowledgement": ack } }),
+        // not take the expression slot, free-form prose, or an SPDX identifier
+        // the written version's list lacks. `id` is restricted to that list, so
+        // putting any of these there would be a schema error. sbomqs reads an
+        // SPDX identifier in `name` as it does in `id` (spec 1968 research R4).
+        _ => json!({ "license": { "name": value.as_str(), "acknowledgement": ack } }),
     }
 }
 
@@ -134,6 +178,7 @@ fn array_entry(value: &SpdxExpression, ack: &str) -> serde_json::Value {
 pub(super) fn render_licenses(
     declared: &[SpdxExpression],
     concluded: &[SpdxExpression],
+    version: CycloneDxVersion,
 ) -> Vec<serde_json::Value> {
     let mut pairs: Vec<(&SpdxExpression, &str)> = Vec::new();
     for l in declared {
@@ -153,7 +198,7 @@ pub(super) fn render_licenses(
         match try_split_and_compound(value.as_str()) {
             Some(tokens) => {
                 for tok in tokens {
-                    let entry = license_entry_for_token(&tok, ack);
+                    let entry = license_entry_for_token(&tok, ack, version);
                     if !entry.is_null() {
                         split_entries.push(entry);
                     }
@@ -179,7 +224,7 @@ pub(super) fn render_licenses(
         }
         _ => pairs
             .iter()
-            .map(|(value, ack)| array_entry(value, ack))
+            .map(|(value, ack)| array_entry(value, ack, version))
             .collect(),
     }
 }
@@ -261,7 +306,7 @@ fn try_split_and_compound(expr: &str) -> Option<Vec<String>> {
 /// Defensive fallback: if the sanitizer returns `None` (all-invalid-chars
 /// input after filtering), emit `serde_json::Value::Null` so the caller's
 /// filter drops the entry rather than producing schema-invalid output.
-fn license_entry_for_token(token: &str, acknowledgement: &str) -> serde_json::Value {
+fn license_entry_for_token(token: &str, acknowledgement: &str, version: CycloneDxVersion) -> serde_json::Value {
     if token.starts_with("LicenseRef-") || token.starts_with("DocumentRef-") {
         return json!({
             "license": {
@@ -275,6 +320,16 @@ fn license_entry_for_token(token: &str, acknowledgement: &str) -> serde_json::Va
     let is_spdx_list_id = spdx::license_id(token).is_some_and(|l| l.name == token)
         || spdx::exception_id(token).is_some_and(|e| e.name == token);
     if is_spdx_list_id {
+        // Spec 1968: an SPDX identifier the written version's list lacks keeps
+        // its text, in `name`; a later operand on the list stays in `id`.
+        if !version_lists(version, token) {
+            return json!({
+                "license": {
+                    "name": token,
+                    "acknowledgement": acknowledgement,
+                }
+            });
+        }
         return json!({
             "license": {
                 "id": token,
@@ -298,20 +353,70 @@ fn license_entry_for_token(token: &str, acknowledgement: &str) -> serde_json::Va
 mod tests {
     use super::*;
 
+    /// The renderer at CycloneDX 1.6, the default, which every test before
+    /// spec 1968 described.
+    fn render(declared: &[SpdxExpression], concluded: &[SpdxExpression]) -> Vec<serde_json::Value> {
+        render_licenses(declared, concluded, CycloneDxVersion::V1_6)
+    }
+
+    /// Spec 1968: the embedded lists parse, at the sizes measured from the
+    /// CycloneDX schema files (`measurements/schemas.md`). An empty set here
+    /// would silently send every identifier to `license.name`.
+    #[test]
+    fn s1968_the_embedded_lists_load() {
+        assert_eq!(version_list(CycloneDxVersion::V1_6).len(), 704);
+        assert_eq!(version_list(CycloneDxVersion::V1_7).len(), 778);
+        assert!(version_lists(CycloneDxVersion::V1_6, "MIT") && version_lists(CycloneDxVersion::V1_7, "MIT"));
+        assert!(!version_lists(CycloneDxVersion::V1_6, "SMAIL-GPL"));
+        assert!(version_lists(CycloneDxVersion::V1_7, "SMAIL-GPL"));
+        // On the SPDX list waybill knows, on neither CycloneDX list (R5).
+        assert!(spdx::license_id("GFDL-1.3-invariants").is_some());
+        assert!(!version_lists(CycloneDxVersion::V1_7, "GFDL-1.3-invariants"));
+    }
+
+    /// Spec 1968 (FR-005, FR-006): both writers. A lone identifier the
+    /// version lacks goes to `name`; in an `AND` split, the listed operand
+    /// stays in `id` and the unlisted one goes to `name`, its text unchanged.
+    #[test]
+    fn s1968_unlisted_identifiers_go_to_name() {
+        let at = |v, d: &str| render_licenses(&[e(d)], &[], v);
+        assert_eq!(at(CycloneDxVersion::V1_6, "SMAIL-GPL"), vec![json!({"license":{"name":"SMAIL-GPL","acknowledgement":"declared"}})]);
+        assert_eq!(at(CycloneDxVersion::V1_7, "SMAIL-GPL"), vec![json!({"license":{"id":"SMAIL-GPL","acknowledgement":"declared"}})]);
+        assert_eq!(
+            at(CycloneDxVersion::V1_6, "MIT AND SMAIL-GPL"),
+            vec![
+                json!({"license":{"id":"MIT","acknowledgement":"declared"}}),
+                json!({"license":{"name":"SMAIL-GPL","acknowledgement":"declared"}}),
+            ]
+        );
+        assert_eq!(
+            at(CycloneDxVersion::V1_7, "MIT AND SMAIL-GPL"),
+            vec![
+                json!({"license":{"id":"MIT","acknowledgement":"declared"}}),
+                json!({"license":{"id":"SMAIL-GPL","acknowledgement":"declared"}}),
+            ]
+        );
+        // Unlisted in both, so `name` in both.
+        assert_eq!(
+            at(CycloneDxVersion::V1_7, "GFDL-1.3-invariants"),
+            vec![json!({"license":{"name":"GFDL-1.3-invariants","acknowledgement":"declared"}})]
+        );
+    }
+
     fn e(s: &str) -> SpdxExpression {
         SpdxExpression::new(s).unwrap()
     }
 
     #[test]
     fn a_single_listed_identifier_uses_the_id_slot() {
-        let got = render_licenses(&[e("MIT")], &[]);
+        let got = render(&[e("MIT")], &[]);
         assert_eq!(got, vec![json!({"license":{"id":"MIT","acknowledgement":"declared"}})]);
     }
 
     #[test]
     fn a_compound_expression_uses_the_expression_slot_and_is_not_split() {
         // The rust-ripgrep case. Previously two `id` entries, which drops the OR.
-        let got = render_licenses(&[e("Unlicense OR MIT")], &[]);
+        let got = render(&[e("Unlicense OR MIT")], &[]);
         assert_eq!(
             got,
             vec![json!({"expression":"Unlicense OR MIT","acknowledgement":"declared"})],
@@ -323,7 +428,7 @@ mod tests {
 
     #[test]
     fn a_parenthesised_compound_also_uses_the_expression_slot() {
-        let got = render_licenses(&[e("MIT AND (Apache-2.0 OR BSD-2-Clause)")], &[]);
+        let got = render(&[e("MIT AND (Apache-2.0 OR BSD-2-Clause)")], &[]);
         assert_eq!(
             got,
             vec![json!({
@@ -337,7 +442,7 @@ mod tests {
     fn free_form_prose_uses_the_name_slot_not_the_expression_slot() {
         // The maven-guice case: `<name>The Apache Software License, Version 2.0</name>`.
         // `expression` is defined as a valid SPDX expression, and this is not one.
-        let got = render_licenses(&[e("The Apache Software License, Version 2.0")], &[]);
+        let got = render(&[e("The Apache Software License, Version 2.0")], &[]);
         assert_eq!(
             got,
             vec![json!({
@@ -353,7 +458,7 @@ mod tests {
     fn prose_containing_the_word_and_is_not_treated_as_an_expression() {
         // Guards the operator check being done alone: this contains "AND" as a
         // token but is not a parseable expression.
-        let got = render_licenses(&[e("Terms AND Conditions of Acme Corp")], &[]);
+        let got = render(&[e("Terms AND Conditions of Acme Corp")], &[]);
         assert!(
             got[0]["license"]["name"].is_string(),
             "unparseable prose must not reach the expression slot: {got:?}"
@@ -362,7 +467,7 @@ mod tests {
 
     #[test]
     fn a_license_ref_uses_the_name_slot() {
-        let got = render_licenses(&[e("LicenseRef-Acme")], &[]);
+        let got = render(&[e("LicenseRef-Acme")], &[]);
         assert_eq!(
             got,
             vec![json!({"license":{"name":"LicenseRef-Acme","acknowledgement":"declared"}})]
@@ -371,7 +476,7 @@ mod tests {
 
     #[test]
     fn declared_and_concluded_both_survive_as_array_entries() {
-        let got = render_licenses(&[e("MIT")], &[e("Apache-2.0")]);
+        let got = render(&[e("MIT")], &[e("Apache-2.0")]);
         assert_eq!(
             got,
             vec![
@@ -386,7 +491,7 @@ mod tests {
         // `expression` is a tuple of one, so the compound cannot take that slot
         // here. It goes to `name` — preserving the operator text and both
         // acknowledgements, which beats dropping either.
-        let got = render_licenses(&[e("Unlicense OR MIT")], &[e("MIT")]);
+        let got = render(&[e("Unlicense OR MIT")], &[e("MIT")]);
         assert_eq!(got.len(), 2, "both values must survive");
         assert_eq!(got[0]["license"]["name"], "Unlicense OR MIT");
         assert_eq!(got[0]["license"]["acknowledgement"], "declared");
@@ -423,7 +528,7 @@ mod tests {
     fn an_and_of_single_tokens_splits_and_keeps_ids_matchable() {
         // The ipk case. Collapsing this into `expression` would hide
         // `GPL-2.0-only` from any consumer matching on `license.id`.
-        let got = render_licenses(&[e("GPL-2.0-only AND bzip2-1.0.4")], &[]);
+        let got = render(&[e("GPL-2.0-only AND bzip2-1.0.4")], &[]);
         assert_eq!(got.len(), 2, "AND splits: {got:?}");
         assert_eq!(got[0]["license"]["id"], "GPL-2.0-only");
         assert!(
@@ -435,8 +540,8 @@ mod tests {
     #[test]
     fn or_and_and_are_not_treated_the_same_way() {
         // The asymmetry, asserted directly so it cannot be "simplified" away.
-        let or = render_licenses(&[e("Apache-2.0 OR MIT")], &[]);
-        let and = render_licenses(&[e("Apache-2.0 AND MIT")], &[]);
+        let or = render(&[e("Apache-2.0 OR MIT")], &[]);
+        let and = render(&[e("Apache-2.0 AND MIT")], &[]);
         assert_eq!(or.len(), 1, "OR must stay one expression: {or:?}");
         assert!(or[0].get("expression").is_some());
         assert_eq!(and.len(), 2, "AND must split: {and:?}");
@@ -447,7 +552,7 @@ mod tests {
     fn an_or_later_license_uses_the_expression_slot() {
         // #1410: previously `{"license":{"id":"Apache-2.0+"}}`, which the
         // CycloneDX 1.6 `license.id` enum rejects.
-        let got = render_licenses(&[e("Apache-2.0+")], &[]);
+        let got = render(&[e("Apache-2.0+")], &[]);
         assert_eq!(
             got,
             vec![json!({"expression":"Apache-2.0+","acknowledgement":"declared"})]
@@ -457,7 +562,7 @@ mod tests {
     #[test]
     fn an_and_with_an_or_later_operand_is_not_split() {
         // #1410: splitting put `EUPL-1.1+` in `license.id`.
-        let got = render_licenses(&[e("EUPL-1.1+ AND MIT")], &[]);
+        let got = render(&[e("EUPL-1.1+ AND MIT")], &[]);
         assert_eq!(
             got,
             vec![json!({"expression":"EUPL-1.1+ AND MIT","acknowledgement":"declared"})]
@@ -465,8 +570,9 @@ mod tests {
     }
 
     /// Every `license.id` this renderer can emit must be an identifier on the
-    /// SPDX License List (or exception list). The CycloneDX test validator
-    /// stubs `spdx.schema.json`, so the schema enum is never checked there.
+    /// SPDX License List (or exception list). Spec 1968 narrows this further:
+    /// the identifier must also be on the written version's own list, which
+    /// the test validator now checks too.
     #[test]
     fn every_emitted_license_id_is_on_the_spdx_list() {
         let inputs = [
@@ -493,7 +599,7 @@ mod tests {
             }
         }
         for (d, c) in cases {
-            for entry in render_licenses(&d, &c) {
+            for entry in render(&d, &c) {
                 if let Some(id) = entry["license"]["id"].as_str() {
                     let listed = spdx::license_id(id).is_some_and(|l| l.name == id)
                         || spdx::exception_id(id).is_some_and(|x| x.name == id);
@@ -509,7 +615,7 @@ mod tests {
 
     #[test]
     fn nothing_in_nothing_out() {
-        assert!(render_licenses(&[], &[]).is_empty());
+        assert!(render(&[], &[]).is_empty());
     }
 
     #[test]
@@ -521,7 +627,7 @@ mod tests {
             (vec![e("MIT")], vec![e("MIT OR Apache-2.0")]),
             (vec![e("MIT OR Apache-2.0")], vec![e("GPL-2.0-only OR MIT")]),
         ] {
-            let got = render_licenses(&d, &c);
+            let got = render(&d, &c);
             let exprs = got.iter().filter(|v| v.get("expression").is_some()).count();
             let objs = got.iter().filter(|v| v.get("license").is_some()).count();
             assert!(

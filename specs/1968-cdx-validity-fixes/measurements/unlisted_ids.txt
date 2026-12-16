@@ -1,0 +1,3 @@
+CycloneDX documents: 417 {'1.6': 414, '1.7': 3}
+  unlisted license.id: ('waybill-cli/tests/fixtures/installed_tree_licences/brew_forms.cdx.json', '1.6', {'HPND-export2-US': 1})
+  unlisted license.id: ('waybill-cli/tests/fixtures/public_corpus/image-postgres16/cdx.json', '1.6', {'Artistic-dist': 8, 'SMAIL-GPL': 2})

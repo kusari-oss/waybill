@@ -71,15 +71,22 @@ fn run_scan(root: &Path) -> (serde_json::Value, Output) {
     (cdx, output)
 }
 
-fn components(cdx: &serde_json::Value) -> &Vec<serde_json::Value> {
-    cdx.get("components")
-        .and_then(|v| v.as_array())
-        .expect("components[] present")
+/// `metadata.component`, when it is a component, then `components[]`. Since
+/// spec 1968 (#1633) a workspace root picked from several main modules is
+/// `metadata.component` only.
+fn components(cdx: &serde_json::Value) -> Vec<&serde_json::Value> {
+    let subject = &cdx["metadata"]["component"];
+    subject["bom-ref"]
+        .is_string()
+        .then_some(subject)
+        .into_iter()
+        .chain(cdx.get("components").and_then(|v| v.as_array()).expect("components[] present"))
+        .collect()
 }
 
 fn count_ecosystem(cdx: &serde_json::Value, prefix: &str) -> usize {
     components(cdx)
-        .iter()
+        .into_iter()
         .filter(|c| {
             c.get("purl")
                 .and_then(|v| v.as_str())
@@ -93,7 +100,7 @@ fn component_by_purl<'a>(
     purl: &str,
 ) -> Option<&'a serde_json::Value> {
     components(cdx)
-        .iter()
+        .into_iter()
         .find(|c| c.get("purl").and_then(|v| v.as_str()) == Some(purl))
 }
 
@@ -208,7 +215,7 @@ fn us3_swift_log_emits_with_pkg_swift_namespace_alongside_maven_deps() {
     // against any future cross-ecosystem dedup change).
     assert!(
         components(&cdx)
-            .iter()
+            .into_iter()
             .filter(|c| {
                 c.get("purl")
                     .and_then(|v| v.as_str())
@@ -249,7 +256,7 @@ fn us3_no_swift_no_kotlin_emits_zero_122_components() {
 
     // And no pkg:generic/<workspace-root>@0.0.0 sneaks in either.
     let generic_workspace_count = components(&cdx)
-        .iter()
+        .into_iter()
         .filter(|c| {
             c.get("purl")
                 .and_then(|v| v.as_str())

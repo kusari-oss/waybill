@@ -201,6 +201,9 @@ pub struct MetadataExtras<'a> {
     pub scope_exemptions: Option<&'a str>,
     /// C220 (m1436) — backport claims no statement could be scoped to.
     pub vex_claims_unscoped: Option<&'a str>,
+    /// Spec 1968 (#1928): the version written, whose own license list
+    /// decides which identifiers `metadata.component`'s `license.id` takes.
+    pub cyclonedx_version: super::CycloneDxVersion,
 }
 /// Build the CycloneDX `metadata` section.
 ///
@@ -278,6 +281,7 @@ pub fn build_metadata(
         nixpkgs_haskell_closure,
         scope_exemptions,
         vex_claims_unscoped,
+        cyclonedx_version,
     } = extras;
     // Spec 1722: absent reads as an empty set (`sbom generate`, tests).
     let document_facts = document_facts.unwrap_or(&crate::scan_fs::catalog::facts::NO_DOCUMENT_FACTS);
@@ -1454,9 +1458,19 @@ pub fn build_metadata(
     // properties so the emitted root reflects only operator-supplied
     // identity (clean replacement per Q2 clarification).
     if let (Some(c), false) = (main_module, override_active) {
+        // Spec 1968 (#1633): the subject's own role. A synthesized workspace
+        // root (milestone 106, the Gradle and Kotlin readers) is
+        // `workspace-root`, which this list wrote as `main-module`; its
+        // `components[]` twin carried the true role until the subject stopped
+        // being listed twice.
+        let role = c
+            .extra_annotations
+            .get("waybill:component-role")
+            .and_then(|v| v.as_str())
+            .unwrap_or("main-module");
         let mut comp_props = vec![json!({
             "name": "waybill:component-role",
-            "value": "main-module",
+            "value": role,
         })];
         if let Some(tier) = c.sbom_tier.as_ref() {
             comp_props.push(json!({
@@ -1700,40 +1714,38 @@ pub fn build_metadata(
         // licenses (from Cargo.toml `license` field, etc.) propagate
         // exactly the same way; behavior is byte-identical when the
         // scanner had nothing AND no supplement was supplied (FR-013).
-        let license_array = build_metadata_component_licenses(c);
+        let license_array = build_metadata_component_licenses(c, cyclonedx_version);
         if !license_array.is_empty() {
             metadata["component"]["licenses"] = json!(license_array);
         }
 
-        // Milestone 133 US2.3 (FR-014): propagate the main-module's
-        // `evidence.occurrences[]` onto the promoted metadata.component
-        // so the CDX-native field is on the BOM subject in the same
-        // place SPDX 2.3/3 carry it (the main-module is a regular
-        // Package on the SPDX side). Without this, the
-        // `holistic_parity` D2 SymmetricEqual assertion fails on
-        // single-main-module workspaces because SPDX has the
-        // main-module's go.mod / Cargo.lock / pom.xml occurrence and
-        // CDX does not.
-        if !c.occurrences.is_empty() {
-            let evidence_value = crate::generate::cyclonedx::evidence::build_evidence(
-                &c.evidence,
-                &c.occurrences,
-                None,
-            );
-            metadata["component"]["evidence"] = evidence_value;
-        }
-        // Milestone 1377 — the subject can be a closure component now, and
-        // its CPE provenance belongs beside its CPE. Only when the subject
-        // carries its own CPE: the placeholder fallback has no source.
+        // The subject's evidence, built as its `components[]` entry's is
+        // (`builder.rs::build_components`): identity and occurrences, the
+        // derived closure identity, then the CPE, identity-source and symbol
+        // evidence.
+        //
+        // Milestone 133 US2.3 (FR-014) wrote it only when the main module had
+        // occurrences, for parity D2. Spec 1968 (#1633) writes it always: a
+        // root picked from several main modules is now `metadata.component`
+        // only, and its `components[]` twin had carried the identity evidence
+        // of a root with no occurrences (an npm or pip root recorded as `.`),
+        // which a lone root never had either.
+        //
+        // Milestone 1377: the CPE's provenance only when the subject carries
+        // its own CPE; a `--root-cpe` subject's CPE has no such source.
+        let derived_identity = c
+            .extra_annotations
+            .get(crate::scan_fs::package_db::nix::closure::ecosystem_identity::ANN_ECOSYSTEM_IDENTITY)
+            .and_then(|v| v.as_str())
+            .map(|_| super::evidence::DerivedIdentity { concluded_value: c.purl.as_str() });
+        let mut ev = super::evidence::build_evidence(&c.evidence, &c.occurrences, derived_identity);
         if metadata["component"]["cpe"].as_str() == c.cpes.first().map(|p| p.as_str()) {
-            let mut ev = metadata["component"]
-                .get("evidence")
-                .cloned()
-                .unwrap_or(serde_json::Value::Null);
-            crate::generate::cyclonedx::evidence::append_cpe_identity(&mut ev, c);
-            if !ev.is_null() {
-                metadata["component"]["evidence"] = ev;
-            }
+            super::evidence::append_cpe_identity(&mut ev, c);
+        }
+        super::evidence::append_identity_source(&mut ev, c);
+        super::evidence::append_symbol_evidence(&mut ev, c);
+        if !ev.is_null() {
+            metadata["component"]["evidence"] = ev;
         }
     }
 
@@ -1873,8 +1885,9 @@ pub fn build_metadata(
 /// `build_components`, so the same declared value had two shapes in one document.
 fn build_metadata_component_licenses(
     c: &ResolvedComponent,
+    version: super::CycloneDxVersion,
 ) -> Vec<serde_json::Value> {
-    super::licenses::render_licenses(&c.licenses, &c.concluded_licenses)
+    super::licenses::render_licenses(&c.licenses, &c.concluded_licenses, version)
 }
 
 /// Per research §1, CDX 1.6 `bom.annotations[]` is the

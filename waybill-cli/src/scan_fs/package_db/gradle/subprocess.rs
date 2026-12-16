@@ -384,7 +384,12 @@ fn build_entry(
         depends_ecosystem: None,
         build_inclusion: None,
         purl,
-        name: format!("{}:{}", entry.group, entry.artifact),
+        // Spec 1968 (#2007): the artifact, as the pom and `gradle.lockfile`
+        // readers and the package URL name it. `group:artifact` kept a
+        // package found by Gradle and a pom from ever merging. Dependency
+        // names stay `group:artifact`; they resolve through the edge
+        // index's `<namespace>:<name>` key.
+        name: entry.artifact.clone(),
         version: entry.version.clone(),
         arch: None,
         source_path: source_path.to_string(),
@@ -671,6 +676,22 @@ pub fn resolve_via_subprocess(
 #[cfg(test)]
 #[cfg_attr(test, allow(clippy::unwrap_used))]
 mod tests {
+    /// Spec 1968 (#2007): a Maven component is named by its artifact, as the
+    /// package URL and the pom reader name it.
+    #[test]
+    fn s1968_component_named_by_artifact() {
+        let parsed = super::ParsedDepEntry {
+            group: "waybill-fixture.group".into(),
+            artifact: "waybill-fixture-lib".into(),
+            version: "1.0".into(),
+            depth: 1,
+            edge_marker: super::EdgeMarker::Normal,
+        };
+        let entry = super::build_entry(&parsed, "build.gradle", super::EdgeScope::Runtime).unwrap();
+        assert_eq!(entry.name, "waybill-fixture-lib");
+        assert_eq!(entry.name, entry.purl.name());
+    }
+
     #[test]
     fn dependency_resolution_passes_gradles_own_offline_when_the_scan_is_offline() {
         // `--offline` promises no outbound network calls. `gradlew
@@ -774,5 +795,19 @@ runtimeClasspath - Runtime classpath.
         // Edge is from direct -> transitive
         assert!(edges[0].source.as_str().contains("direct"));
         assert!(edges[0].target.as_str().contains("transitive"));
+    }
+
+    /// Spec 1968 (#2007): the parent's dependency names are `group:artifact`,
+    /// though the components are named by artifact. The scan resolves them
+    /// through the edge index's `<group>:<name>` key, which is unique per
+    /// group. A bare artifact would also resolve, but only while one group
+    /// ships that name: two groups' `common` would share it, and the last
+    /// indexed would answer for both.
+    #[test]
+    fn s1968_dependency_names_keep_the_group() {
+        let entries = parse_dependencies_output(SIMPLE_TREE, "runtimeClasspath").unwrap();
+        let (components, _) = assemble_graph(entries, "/tmp/x", EdgeScope::Runtime);
+        let direct = components.iter().find(|c| c.name == "direct").unwrap();
+        assert_eq!(direct.depends, ["com.example:transitive"]);
     }
 }

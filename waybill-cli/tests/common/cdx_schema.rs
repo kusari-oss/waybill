@@ -19,10 +19,19 @@
 //! been caught, but the key-shape defect sits behind the stubbed `$ref`
 //! and was invisible.
 //!
-//! The JSF schema is therefore vendored and served for real. The SPDX
-//! stub is retained: it covers license-expression strings only, is
-//! unrelated to signing, and the real SPDX license list would accept
-//! the literal identifiers waybill emits anyway.
+//! The JSF schema is therefore vendored and served for real.
+//!
+//! # Why the SPDX license list is not stubbed either
+//!
+//! `spdx.schema.json` is the enumeration `license.id` must be in, and each
+//! CycloneDX version ships its own. It was a `{"type": "string"}` stub on
+//! the premise that the real list accepts every identifier waybill emits.
+//! That premise was false too: CycloneDX 1.6's list lacks 69 of the SPDX
+//! License List 3.27.0 identifiers waybill knows, and the stub let
+//! `image-postgres16`'s golden, with `license.id` `SMAIL-GPL`, pass every
+//! suite (#1928, spec 1968). Each validator is now given its own version's
+//! list, the same files the CycloneDX writer gates on
+//! (`src/generate/cyclonedx/spdx-<version>.schema.json`).
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -45,12 +54,24 @@ pub fn jsf_schema_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/schemas/jsf-0.82.schema.json")
 }
 
-/// Resolves the CDX 1.6 schema's two external references.
+/// Spec 1968: a CycloneDX version's own `spdx.schema.json`, the list its
+/// `license.id` enumeration takes. One copy, shared with the writer.
+pub fn spdx_list_schema_path(version: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join(format!("src/generate/cyclonedx/spdx-{version}.schema.json"))
+}
+
+/// Resolves a CycloneDX schema's external references.
 ///
-/// `jsf-0.82.schema.json` resolves to the vendored upstream document.
-/// `spdx.schema.json` resolves to a permissive string stub (see module
-/// docs for why that one stays a stub).
-pub struct CdxRefRetriever;
+/// `jsf-0.82.schema.json` and `cryptography-defs.schema.json` resolve to
+/// the vendored upstream documents. `spdx.schema.json` resolves to the list
+/// of the version this retriever was built for (spec 1968): both versions
+/// reference it by the same relative name, so one retriever cannot serve
+/// both.
+pub struct CdxRefRetriever {
+    /// `"1.6"` or `"1.7"`.
+    pub version: &'static str,
+}
 
 impl jsonschema::Retrieve for CdxRefRetriever {
     fn retrieve(
@@ -59,7 +80,8 @@ impl jsonschema::Retrieve for CdxRefRetriever {
     ) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
         let s = uri.as_str();
         if s.ends_with("spdx.schema.json") {
-            return Ok(serde_json::json!({"type": "string"}));
+            let raw = std::fs::read_to_string(spdx_list_schema_path(self.version))?;
+            return Ok(serde_json::from_str(&raw)?);
         }
         if s.ends_with("jsf-0.82.schema.json") {
             let raw = std::fs::read_to_string(jsf_schema_path())?;
@@ -74,7 +96,7 @@ impl jsonschema::Retrieve for CdxRefRetriever {
     }
 }
 
-/// CDX 1.6 validator with both external references resolved.
+/// CDX 1.6 validator with its external references resolved.
 ///
 /// `should_validate_formats(true)` is set explicitly even though it is
 /// already the default: `jsonschema` resolves that default by draft
@@ -90,7 +112,7 @@ pub fn cdx_validator() -> &'static jsonschema::Validator {
         let raw = std::fs::read_to_string(cdx_schema_path()).expect("read CDX 1.6 schema");
         let schema: serde_json::Value = serde_json::from_str(&raw).expect("parse CDX schema");
         jsonschema::options()
-            .with_retriever(CdxRefRetriever)
+            .with_retriever(CdxRefRetriever { version: "1.6" })
             .should_validate_formats(true)
             .build(&schema)
             .expect("compile CDX 1.6 schema")
@@ -115,7 +137,7 @@ pub fn cdx17_validator() -> &'static jsonschema::Validator {
         let raw = std::fs::read_to_string(cdx17_schema_path()).expect("read CDX 1.7 schema");
         let schema: serde_json::Value = serde_json::from_str(&raw).expect("parse CDX 1.7 schema");
         jsonschema::options()
-            .with_retriever(CdxRefRetriever)
+            .with_retriever(CdxRefRetriever { version: "1.7" })
             .should_validate_formats(true)
             .build(&schema)
             .expect("compile CDX 1.7 schema")

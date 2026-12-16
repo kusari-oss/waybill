@@ -858,6 +858,7 @@ impl CycloneDxBuilder {
                 compiler_pipeline: self.compiler_pipeline.as_ref(),
                 project_discovery_mode: self.project_discovery_mode,
                 project_discovery_dropped: self.project_discovery_dropped.as_ref(),
+                cyclonedx_version: self.config.version,
                 sbom_version: // Milestone 221 US4 — thread operator-supplied SBOM
             // document version into the metadata block for the
             // C142 `waybill:sbom-version` property.
@@ -1626,11 +1627,14 @@ impl CycloneDxBuilder {
         .map(|c| c.purl.as_str().to_string());
         // Spec 1618: a CMake project the selector made the subject is in
         // `metadata.component` whatever the count, so it is held back here
-        // too. Other ecosystems keep the count rule unchanged, which lists a
-        // root chosen from several main modules twice (#1633).
-        let subject_cmake_project = subject_main_module.filter(|p| {
-            components.iter().any(|c| c.purl.as_str() == *p && crate::scan_fs::package_db::cmake::projects::is_cmake_project(c))
-        });
+        // too. Spec 1968 (#1633): so is any main module the selector made the
+        // subject. With several main modules the count rule held none back,
+        // so a root picked from them (`repo-root-main-module`,
+        // `ecosystem-priority`, `longest-common-prefix`) was both
+        // `metadata.component` and a `components[]` entry under one
+        // `bom-ref`, which CycloneDX requires to be unique. `metadata.rs`
+        // promotes exactly this component for a `MainModule` subject.
+        let subject_main_module = subject_main_module.filter(|p| components.iter().any(|c| c.purl.as_str() == *p));
         let is_promoted_main_module = |c: &ResolvedComponent| {
             (subject_is_a_main_module
                 && main_module_count == 1
@@ -1641,7 +1645,7 @@ impl CycloneDxBuilder {
                 // placeholder root and stays in `components[]`.
                 && !crate::generate::root_selector::is_uncontained(c)
                 && evaluated.as_deref().is_none_or(|p| p == c.purl.as_str()))
-                || subject_cmake_project == Some(c.purl.as_str())
+                || subject_main_module == Some(c.purl.as_str())
         };
 
         // First pass: the PURLs a child can nest under — every emitted
@@ -1880,6 +1884,7 @@ impl CycloneDxBuilder {
             let mut final_licenses = super::licenses::render_licenses(
                 &component.licenses,
                 &component.concluded_licenses,
+                self.config.version,
             );
             // Spec 1713 (FR-005, FR-007): a declared licence read from a
             // licence file carries that file as its native `url`, and a
@@ -2210,6 +2215,7 @@ mod tests {
         let got = super::super::licenses::render_licenses(
             &[waybill_common::types::license::SpdxExpression::new("bzip2-1.0.4").expect("ctor")],
             &[],
+            super::super::CycloneDxVersion::V1_6,
         );
         assert!(
             got[0]["license"]["name"].is_string(),
@@ -2225,6 +2231,7 @@ mod tests {
             &[waybill_common::types::license::SpdxExpression::new("LicenseRef-Acme-1.0")
                 .expect("ctor")],
             &[],
+            super::super::CycloneDxVersion::V1_6,
         );
         assert_eq!(got[0]["license"]["name"], "LicenseRef-Acme-1.0");
     }

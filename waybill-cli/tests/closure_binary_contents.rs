@@ -291,8 +291,17 @@ fn scan(store: &Path, extra: &[&str]) -> Run {
 
 // ---- document readers ---------------------------------------------------
 
-fn cdx_components(doc: &Value) -> &Vec<Value> {
-    doc["components"].as_array().unwrap()
+/// `metadata.component`, when it is a component, then `components[]`. Since
+/// spec 1968 (#1633) the subject is held back from `components[]` whatever
+/// the number of main modules, so the evaluated package lives only there.
+fn cdx_components(doc: &Value) -> Vec<&Value> {
+    let subject = &doc["metadata"]["component"];
+    subject["bom-ref"]
+        .is_string()
+        .then_some(subject)
+        .into_iter()
+        .chain(doc["components"].as_array().unwrap().iter())
+        .collect()
 }
 
 fn cdx_prop<'a>(component: &'a Value, name: &str) -> Option<&'a str> {
@@ -305,7 +314,7 @@ fn cdx_prop<'a>(component: &'a Value, name: &str) -> Option<&'a str> {
 
 fn cdx_component<'a>(doc: &'a Value, name: &str) -> &'a Value {
     let found: Vec<&Value> = cdx_components(doc)
-        .iter()
+        .into_iter()
         .filter(|c| c["name"].as_str() == Some(name))
         .collect();
     assert_eq!(found.len(), 1, "exactly one component named {name}, got {}", found.len());
@@ -348,7 +357,7 @@ fn module_purls(doc: &Value) -> BTreeSet<String> {
 /// `(from PURL, to PURL)` for every CycloneDX dependency edge into a module.
 fn cdx_module_edges(doc: &Value) -> BTreeSet<(String, String)> {
     let by_ref: std::collections::HashMap<&str, &str> = cdx_components(doc)
-        .iter()
+        .into_iter()
         .filter_map(|c| Some((c["bom-ref"].as_str()?, c["purl"].as_str()?)))
         .collect();
     let mut out = BTreeSet::new();
@@ -548,14 +557,28 @@ fn us2_the_read_record_explains_the_difference_between_two_machines() {
     // differs, and only modules were added.
     let names = |d: &Value| -> BTreeSet<String> {
         cdx_components(d)
-            .iter()
+            .into_iter()
             .filter(|c| !c["purl"].as_str().is_some_and(is_module))
             .filter_map(|c| c["name"].as_str().map(str::to_string))
             .collect()
     };
     assert_eq!(names(&with), names(&without));
-    // FR-021 — the subject is not this feature's to change.
-    assert_eq!(with["metadata"]["component"], without["metadata"]["component"]);
+    // FR-021 — the subject is not this feature's to change. Since spec 1968
+    // (#1633) the subject is `metadata.component` only and carries its own
+    // C214 and C215 there, as its `components[]` entry did: what this machine
+    // read of it, the one thing that may differ.
+    assert_eq!(cdx_prop(&with["metadata"]["component"], C214), Some("read"));
+    assert_eq!(cdx_prop(&without["metadata"]["component"], C214), Some("absent"));
+    assert!(cdx_prop(&with["metadata"]["component"], C215).is_some());
+    assert_eq!(cdx_prop(&without["metadata"]["component"], C215), None);
+    let identity = |d: &Value| -> Value {
+        let mut s = d["metadata"]["component"].clone();
+        if let Some(props) = s["properties"].as_array_mut() {
+            props.retain(|p| p["name"] != C214 && p["name"] != C215);
+        }
+        s
+    };
+    assert_eq!(identity(&with), identity(&without));
 }
 
 #[test]
@@ -703,7 +726,7 @@ fn us4_go_and_rust_contents_are_both_flat_top_level_dependencies() {
     let store = populated_store();
     let cdx = scan(store.path(), &[]).cdx();
     let modules: Vec<&Value> = cdx_components(&cdx)
-        .iter()
+        .into_iter()
         .filter(|c| c["purl"].as_str().is_some_and(is_module))
         .collect();
     assert_eq!(modules.len(), 4, "CONTROL: all four are TOP-LEVEL components");

@@ -3,7 +3,7 @@
   "components": [
     {
       "bom-ref": "pkg:maven/com.example.waybillfixture/direct@1.0.0",
-      "cpe": "cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\:direct:1.0.0:*:*:*:*:*:*:*",
+      "cpe": "cpe:2.3:a:com.example.waybillfixture:direct:1.0.0:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -24,11 +24,11 @@
           }
         ]
       },
-      "name": "com.example.waybillfixture:direct",
+      "name": "direct",
       "properties": [
         {
           "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\\\:direct:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybillfixture:com.example.waybillfixture\\\\:direct:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:com.example.waybillfixture\\\\:direct:com.example.waybillfixture\\\\:direct:1.0.0:*:*:*:*:*:*:*\"]"
+          "value": "[\"cpe:2.3:a:com.example.waybillfixture:direct:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybillfixture:direct:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:direct:direct:1.0.0:*:*:*:*:*:*:*\"]"
         },
         {
           "name": "waybill:source-files",
@@ -60,7 +60,7 @@
     },
     {
       "bom-ref": "pkg:maven/com.example.waybillfixture/test-only@2.0.0",
-      "cpe": "cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\:test-only:2.0.0:*:*:*:*:*:*:*",
+      "cpe": "cpe:2.3:a:com.example.waybillfixture:test-only:2.0.0:*:*:*:*:*:*:*",
       "evidence": {
         "identity": [
           {
@@ -81,11 +81,11 @@
           }
         ]
       },
-      "name": "com.example.waybillfixture:test-only",
+      "name": "test-only",
       "properties": [
         {
           "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:com.example.waybillfixture:com.example.waybillfixture\\\\:test-only:2.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybillfixture:com.example.waybillfixture\\\\:test-only:2.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:com.example.waybillfixture\\\\:test-only:com.example.waybillfixture\\\\:test-only:2.0.0:*:*:*:*:*:*:*\"]"
+          "value": "[\"cpe:2.3:a:com.example.waybillfixture:test-only:2.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:waybillfixture:test-only:2.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:test-only:test-only:2.0.0:*:*:*:*:*:*:*\"]"
         },
         {
           "name": "waybill:source-files",

@@ -557,15 +557,17 @@ fn main_module_markers_inside_archives_name_the_archive() {
         assert!(!text.contains("waybill-archives-"), "{name} names the scratch directory");
         assert!(!text.contains("path+file://"), "{name} carries a main-module marker");
     }
-    let main_modules: BTreeSet<Vec<String>> = components(&first.docs.cdx)
-        .into_iter()
+    // The root, one of the two, is `metadata.component` only since spec 1968
+    // (#1633).
+    let main_modules: BTreeSet<Vec<String>> = std::iter::once(&first.docs.cdx["metadata"]["component"])
+        .chain(components(&first.docs.cdx))
         .filter(|c| prop(c, "waybill:component-role") == Some("main-module"))
         .map(source_files)
         .collect();
     assert!(main_modules.contains(&vec!["pkg/waybill-fixture-gem-1.2.3.gem!/data.tar.gz!".to_string()]), "{main_modules:?}");
     assert!(main_modules.contains(&vec!["pkg/waybill-fixture-app.gem!/data.tar.gz!".to_string()]), "{main_modules:?}");
-    let gem_module = components(&first.docs.cdx)
-        .into_iter()
+    let gem_module = std::iter::once(&first.docs.cdx["metadata"]["component"])
+        .chain(components(&first.docs.cdx))
         .find(|c| c["purl"] == "pkg:gem/waybill-fixture-gem@1.2.3")
         .expect("the gemspec's main module");
     assert_eq!(prop(gem_module, "waybill:component-role"), Some("main-module"));

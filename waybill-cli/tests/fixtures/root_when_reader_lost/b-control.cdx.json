@@ -39,6 +39,20 @@
     "component": {
       "bom-ref": "pkg:pypi/waybill-fixture-app@1.0.0",
       "cpe": "cpe:2.3:a:waybill-fixture-app:waybill-fixture-app:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
       "name": "waybill-fixture-app",
       "properties": [
         {

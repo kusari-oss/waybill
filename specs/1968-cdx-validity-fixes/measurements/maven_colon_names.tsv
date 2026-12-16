@@ -1,0 +1,17 @@
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/daemon.cdx.json	com.example.waybillfixture:direct	pkg:maven/com.example.waybillfixture/direct@1.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/daemon.cdx.json	com.example.waybillfixture:test-only	pkg:maven/com.example.waybillfixture/test-only@2.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/daemon.cdx.json	com.example.waybillfixture:transitive	pkg:maven/com.example.waybillfixture/transitive@0.5.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/extra-configurations.cdx.json	com.example.waybillfixture:direct	pkg:maven/com.example.waybillfixture/direct@1.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/extra-configurations.cdx.json	com.example.waybillfixture:test-only	pkg:maven/com.example.waybillfixture/test-only@2.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/extra-configurations.cdx.json	com.example.waybillfixture:transitive	pkg:maven/com.example.waybillfixture/transitive@0.5.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/none.cdx.json	com.example.waybillfixture:direct	pkg:maven/com.example.waybillfixture/direct@1.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/none.cdx.json	com.example.waybillfixture:test-only	pkg:maven/com.example.waybillfixture/test-only@2.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/resolve-buildscript.cdx.json	com.example.waybillfixture:direct	pkg:maven/com.example.waybillfixture/direct@1.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/resolve-buildscript.cdx.json	com.example.waybillfixture:test-only	pkg:maven/com.example.waybillfixture/test-only@2.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/resolve-buildscript.cdx.json	com.example.waybillfixture:transitive	pkg:maven/com.example.waybillfixture/transitive@0.5.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/resolve.cdx.json	com.example.waybillfixture:direct	pkg:maven/com.example.waybillfixture/direct@1.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/resolve.cdx.json	com.example.waybillfixture:test-only	pkg:maven/com.example.waybillfixture/test-only@2.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/resolve.cdx.json	com.example.waybillfixture:transitive	pkg:maven/com.example.waybillfixture/transitive@0.5.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/timeout.cdx.json	com.example.waybillfixture:direct	pkg:maven/com.example.waybillfixture/direct@1.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/timeout.cdx.json	com.example.waybillfixture:test-only	pkg:maven/com.example.waybillfixture/test-only@2.0.0
+waybill-cli/tests/fixtures/catalog_facts/gradle_options/timeout.cdx.json	com.example.waybillfixture:transitive	pkg:maven/com.example.waybillfixture/transitive@0.5.0

@@ -273,7 +273,8 @@ pub fn walk_cdx_components(doc: &Value) -> Vec<&Value> {
 /// Like `walk_cdx_components` but additionally includes
 /// `metadata.component` when it carries
 /// `waybill:component-role: main-module` (milestone 053 — the Go
-/// workspace's main-module per FR-001a). Used by `waybill:*`
+/// workspace's main-module per FR-001a) or, since spec 1968,
+/// `workspace-root` (a synthesized workspace root made the subject). Used by `waybill:*`
 /// property extractors (C18 source-files, C40 component-role,
 /// sbom-tier, etc.) that need to see all components carrying the
 /// property regardless of where they live in the BOM tree.
@@ -294,8 +295,11 @@ pub fn walk_cdx_components_and_main_module(doc: &Value) -> Vec<&Value> {
                 arr.iter().any(|p| {
                     p.get("name").and_then(|v| v.as_str())
                         == Some("waybill:component-role")
-                        && p.get("value").and_then(|v| v.as_str())
-                            == Some("main-module")
+                        // Spec 1968 (#1633): a synthesized workspace root
+                        // can be the subject, and `metadata.component` now
+                        // carries its own role. A synthetic placeholder has
+                        // no role at all, so it stays out.
+                        && matches!(p.get("value").and_then(|v| v.as_str()), Some("main-module" | "workspace-root"))
                 })
             })
             .unwrap_or(false);

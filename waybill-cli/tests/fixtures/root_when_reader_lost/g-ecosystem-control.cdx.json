@@ -2,67 +2,6 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "pkg:golang/example.invalid/waybill-fixture/app@v0.0.0-unknown",
-      "cpe": "cpe:2.3:a:example.invalid\\/waybill-fixture\\/app:example.invalid\\/waybill-fixture\\/app:v0.0.0-unknown:*:*:*:*:*:*:*",
-      "evidence": {
-        "identity": [
-          {
-            "confidence": 0.85,
-            "field": "purl",
-            "methods": [
-              {
-                "confidence": 0.85,
-                "technique": "manifest-analysis"
-              }
-            ]
-          }
-        ],
-        "occurrences": [
-          {
-            "additionalContext": "{\"sha256\":\"<masked-sha256>\"}",
-            "location": "go.mod"
-          }
-        ]
-      },
-      "name": "example.invalid/waybill-fixture/app",
-      "properties": [
-        {
-          "name": "waybill:cpe-candidates",
-          "value": "[\"cpe:2.3:a:example.invalid\\\\/waybill-fixture\\\\/app:example.invalid\\\\/waybill-fixture\\\\/app:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.invalid\\\\/waybill-fixture:example.invalid\\\\/waybill-fixture\\\\/app:v0.0.0-unknown:*:*:*:*:*:*:*\"]"
-        },
-        {
-          "name": "waybill:source-files",
-          "value": "[\"go.mod\"]"
-        },
-        {
-          "name": "waybill:sbom-tier",
-          "value": "source"
-        },
-        {
-          "name": "waybill:detected-go",
-          "value": "true"
-        },
-        {
-          "name": "waybill:component-role",
-          "value": "main-module"
-        },
-        {
-          "name": "waybill:produces-binaries",
-          "value": "[\"waybill-fixture-root\"]"
-        },
-        {
-          "name": "waybill:workspace-member",
-          "value": "[\".\"]"
-        }
-      ],
-      "purl": "pkg:golang/example.invalid/waybill-fixture/app@v0.0.0-unknown",
-      "supplier": {
-        "name": "example.invalid/waybill-fixture"
-      },
-      "type": "library",
-      "version": "v0.0.0-unknown"
-    },
-    {
       "bom-ref": "pkg:golang/stdlib@v1.21",
       "cpe": "cpe:2.3:a:golang:go:1.21:*:*:*:*:*:*:*",
       "evidence": {

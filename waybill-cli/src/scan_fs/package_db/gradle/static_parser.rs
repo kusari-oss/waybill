@@ -322,7 +322,12 @@ fn build_entry(
         depends_ecosystem: None,
         build_inclusion: None,
         purl,
-        name: format!("{}:{}", coord.group, coord.artifact),
+        // Spec 1968 (#2007): the artifact, as the pom and `gradle.lockfile`
+        // readers and the package URL name it. `group:artifact` kept a
+        // package found by Gradle and a pom from ever merging. Dependency
+        // names stay `group:artifact`; they resolve through the edge
+        // index's `<namespace>:<name>` key.
+        name: coord.artifact.clone(),
         version: coord.version.clone(),
         arch: None,
         source_path: source_path.to_string(),
@@ -373,6 +378,20 @@ mod tests {
     use super::*;
     use std::io::Write;
     use tempfile::TempDir;
+
+    /// Spec 1968 (#2007): a Maven component is named by its artifact, as the
+    /// package URL and the pom reader name it.
+    #[test]
+    fn s1968_component_named_by_artifact() {
+        let coord = DirectCoord {
+            group: "waybill-fixture.group".into(),
+            artifact: "waybill-fixture-lib".into(),
+            version: "1.0".into(),
+        };
+        let entry = build_entry(&coord, "build.gradle", EdgeScope::Runtime).unwrap();
+        assert_eq!(entry.name, "waybill-fixture-lib");
+        assert_eq!(entry.name, entry.purl.name());
+    }
 
     fn write_file(dir: &Path, name: &str, content: &str) {
         let path = dir.join(name);

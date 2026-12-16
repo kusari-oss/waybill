@@ -130,7 +130,10 @@ fn the_local_package_filter_is_case_insensitive_m943() {
          executable example\n  build-depends: waybill-fixture-lib\n").unwrap();
 
     let rep = scan(r);
-    let libs: Vec<_> = rep["components"].as_array().unwrap().iter()
+    // `metadata.component` included: since spec 1968 (#1633) a root picked
+    // from several main modules is listed only there.
+    let libs: Vec<_> = std::iter::once(&rep["metadata"]["component"])
+        .chain(rep["components"].as_array().unwrap().iter())
         .filter(|c| c["name"].as_str()
             .is_some_and(|n| n.eq_ignore_ascii_case("waybill-fixture-lib")))
         .collect();

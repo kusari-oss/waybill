@@ -7,6 +7,32 @@ adheres to [Semantic Versioning](https://semver.org/) once it exits
 
 ## [Unreleased]
 
+### Fixed
+
+Three defects that each made a CycloneDX document fail its own specification (spec 1968).
+
+- **One Maven package is one component (#2007).**
+  - **Before:** the Gradle readers named a Maven component `group:artifact` (`com.amazonaws:aws-lambda-java-core`), while the pom reader and the package URL name it by its artifact. A package declared by a Gradle build and a pom in one tree came out as two components with one `bom-ref`, in either order from scan to scan.
+  - **Now:** every reader names it by its artifact. The two records merge into one component, at the pom's `source` tier.
+  - **CPEs:** the CPE's product is now the artifact, as for the pom reader's component: `cpe:2.3:a:com.example:direct:…`, not `…:com.example\:direct:…`.
+  - **Unchanged:** dependency edges, `bom-ref`s and package URLs.
+  - **Order:** components that share a package URL now come out in one order every scan.
+- **`license.id` holds only identifiers the declared CycloneDX version lists (#1928).**
+  - **Before:** any identifier on the SPDX License List waybill knows (3.27.0) went to `license.id`. CycloneDX 1.6's own list lacks 69 of them and 1.7's lacks 7, so a component licensed `SMAIL-GPL` or `Artistic-dist` made a 1.6 document fail the official schema.
+  - **Now:** such an identifier goes to `license.name`, with its text unchanged. Listed identifiers of the same component stay in `license.id`, and a 1.7 document keeps `SMAIL-GPL` in `id`, because 1.7's list has it.
+  - **For consumers:** a tool reading `license.id` alone misses these identifiers. sbomqs v2.1.1 scores an SPDX identifier in `name` as it does in `id`.
+- **A root picked from several main modules appears once (#1633).**
+  - **Before:** when the root selector chose one of several main modules as the document's subject, without `--root-name`, that module was both `metadata.component` and a `components[]` entry under one `bom-ref`.
+  - **Now:** it is `metadata.component` only, carrying the properties its `components[]` entry had. CycloneDX requires every `bom-ref` to be unique; its JSON schema cannot check that, so these documents validated before.
+  - **Its evidence and role:** `metadata.component` now always carries the `evidence` its `components[]` entry would. Before, a root with no occurrences (an npm, pip, Maven or uv root) had none, whether it was the only main module or one of several. It also carries its own `waybill:component-role`: a synthesized Gradle or uv workspace root reads `workspace-root`, where it always read `main-module`.
+  - **Counting components:** C209's rule (`components | length`, plus one for a real `metadata.component`) now adds one for a root elected from several main modules too.
+- **Documents:**
+  - the six committed Gradle baselines change in their Maven components' names and CPEs;
+  - one installed-tree baseline and the `image-postgres16` corpus golden change in license slots;
+  - nine baselines lose their root's duplicate;
+  - 18 documents' `metadata.component` gains `evidence` (15 of them single-root documents);
+  - every other committed document is byte-identical.
+
 ## [0.22.0] - 2026-12-16
 
 A minor release. It adds the subcommand `waybill corpus` (`update`, `status`), the flags `--cbom`, `--corpus-rev` and `--corpus-source`, the unstable flags `--plugin`, `--import-catalogers` and `--dump-catalogers`, and rows C325–C333 and C335.

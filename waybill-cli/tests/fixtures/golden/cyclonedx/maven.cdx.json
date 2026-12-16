@@ -222,6 +222,20 @@
     "component": {
       "bom-ref": "pkg:maven/com.example/demo-app@1.0.0",
       "cpe": "cpe:2.3:a:com.example:demo-app:1.0.0:*:*:*:*:*:*:*",
+      "evidence": {
+        "identity": [
+          {
+            "confidence": 0.85,
+            "field": "purl",
+            "methods": [
+              {
+                "confidence": 0.85,
+                "technique": "manifest-analysis"
+              }
+            ]
+          }
+        ]
+      },
       "name": "demo-app",
       "properties": [
         {
