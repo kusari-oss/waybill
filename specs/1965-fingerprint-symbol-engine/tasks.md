@@ -117,7 +117,7 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 **Independent test**: `cargo nextest run -p waybill --test fingerprint_symbol_sets -E 'test(us1)'`.
 
-- [ ] T018 [US1] New suite `waybill-cli/tests/fingerprint_symbol_sets.rs`, part US1. Binaries are built at test time from the snapshot's own sets, read from `waybill-cli/src/scan_fs/binary/identity/snapshot/symbols/`, using:
+- [X] T018 [US1] New suite `waybill-cli/tests/fingerprint_symbol_sets.rs`, part US1. Binaries are built at test time from the snapshot's own sets, read from `waybill-cli/src/scan_fs/binary/identity/snapshot/symbols/`, using:
   - `installed_lib::elf_shared_lib_with_dynsym(rodata, defined, &[])`;
   - `installed_lib::elf_with_symtab(ET_EXEC, rodata, defined, &[])`;
   - `installed_lib::macho_dylib_with_symbols(cstring, defined, &[])`.
@@ -136,18 +136,18 @@ description: "Tasks for spec 1965: fingerprint records as library evidence, the 
 
 **Independent test**: `cargo nextest run -p waybill --test fingerprint_symbol_sets -E 'test(us2)' --test bundled_fingerprints --test defined_symbol_fingerprints`.
 
-- [ ] T019 [US2] `fingerprint_symbol_sets.rs`, part US2:
+- [X] T019 [US2] `fingerprint_symbol_sets.rs`, part US2:
   - **`s1965_us2_curated_boundaries`:** for each of the 21 carried-over records (`measurements/curated_parity.md`), an ELF defining exactly `required` of its set is identified, and one defining `required − 1` is not. Today's thresholds are kept (SC-002).
   - **`s1965_us2_bundled_in_macho_and_pe`:** a Mach-O and a PE defining expat's set are identified as `pkg:generic/expat` (new in this slice).
   - **`s1965_us2_static_zlib`:** an `ET_EXEC` whose `.symtab` alone defines zlib's set is identified.
   - **`s1965_us2_curl`:** an ELF defining the `libcurl` set gives `pkg:generic/curl`, never `pkg:generic/libcurl`. The same file also carrying curl's banner gives one component, `pkg:generic/curl@<version>`, with C283 (Decision 8).
   - **`s1965_us2_output_unchanged` (FR-016):** a fingerprint-only component keeps today's shape in all three formats: `pkg:generic/<slug>`, evidence kind `symbol-fingerprint`, `binary-analysis` at 0.85 (D1 `binary-analysis`), C283 `matched/total`, and no C58, C59 or C242.
-- [ ] T020 [US2] `fingerprint_symbol_sets.rs`: `s1965_us2_record_names_from_data`. A tree holding a pkg-config record named `blkid` that lists a library file defining libblkid's set merges as spec 1685 does. The name comes from the corpus's `symbols/libblkid.json`, not from code.
-- [ ] T021 [US2] Bring the kept suites onto the data: `waybill-cli/tests/bundled_fingerprints.rs` and `waybill-cli/tests/defined_symbol_fingerprints.rs`.
+- [X] T020 [US2] `fingerprint_symbol_sets.rs`: `s1965_us2_record_names_from_data`. A tree holding a pkg-config record named `blkid` that lists a library file defining libblkid's set merges as spec 1685 does. The name comes from the corpus's `symbols/libblkid.json`, not from code.
+- [X] T021 [US2] Bring the kept suites onto the data: `waybill-cli/tests/bundled_fingerprints.rs` and `waybill-cli/tests/defined_symbol_fingerprints.rs`.
   - **Allowed changes:** every assertion that changes must be one research R4 predicts: the bundled sets now reach Mach-O and PE, and `.symtab`.
   - **Record:** list each changed assertion, old and new, with the reason, in `specs/1965-fingerprint-symbol-engine/measurements/kept-suites.md`.
   - **Remove:** the `WAYBILL_FINGERPRINTS_*` environment handling they no longer need.
-- [ ] T022 [US2] Run `cargo nextest run -p waybill --test bundled_fingerprints --test defined_symbol_fingerprints --test fingerprint_symbol_sets --no-fail-fast --color never`. Confirm the Summary line names no failure.
+- [X] T022 [US2] Run `cargo nextest run -p waybill --test bundled_fingerprints --test defined_symbol_fingerprints --test fingerprint_symbol_sets --no-fail-fast --color never`. Confirm the Summary line names no failure.
 
 ## Phase 5: User Story 3 — The corpus is the one source of fingerprint data (P2)
 

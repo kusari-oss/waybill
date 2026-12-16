@@ -187,7 +187,7 @@ fn s1685_us1_every_selected_library_is_identified() {
         assert_eq!(prop(c, "waybill:fingerprint-symbols-matched"), Some(format!("{n}/{n}").as_str()), "{lib}");
         assert!(prop(c, "waybill:record-declared-name").is_none());
     }
-    let line = log_line(&s, "binary tier bundled-library fingerprints (spec 1685)");
+    let line = log_line(&s, "binary tier symbol sets (spec 1965)");
     assert!(line.contains("matched=15") && line.contains("corroborated=0"), "{line}");
 }
 
@@ -204,24 +204,8 @@ fn s1685_us1_curated_version_absorbs_the_fingerprint() {
     let c = component(&s, "pkg:generic/liblzma@5.4.5");
     let n = f.symbols.len();
     assert_eq!(prop(c, "waybill:fingerprint-symbols-matched"), Some(format!("{n}/{n}").as_str()));
-    let line = log_line(&s, "binary tier bundled-library fingerprints (spec 1685)");
+    let line = log_line(&s, "binary tier symbol sets (spec 1965)");
     assert!(line.contains("corroborated=1"), "{line}");
-}
-
-/// FR-005: with the external corpus opted in (offline, empty cache, so the
-/// opt-in path falls back), the bundled-library table still applies.
-#[test]
-fn s1685_us1_applies_with_the_external_corpus_opted_in() {
-    let f = fp("libnl");
-    let cache = tempfile::tempdir().unwrap();
-    let s = scan_env(
-        tree(&[bundled("nl", &refs(&f.symbols), &[])]),
-        &[("WAYBILL_FINGERPRINTS_CACHE_DIR", cache.path())],
-        &[("WAYBILL_FINGERPRINTS_CORPUS", "true"), ("WAYBILL_OFFLINE", "true")],
-    );
-    assert_eq!(purls_named(&s, "libnl"), ["pkg:generic/libnl"]);
-    let c = component(&s, "pkg:generic/libnl");
-    assert!(prop(c, "waybill:fingerprint-corpus-sha").is_none(), "the bundled table carries no corpus annotation");
 }
 
 // ---------------------------------------------------------------------
@@ -295,8 +279,10 @@ fn s1685_us3_symbol_order_does_not_change_the_identification() {
 /// libcap's API is not identified by it. Control: the same dylib defines
 /// zlib's 10 fingerprint symbols, which the existing path reads from Mach-O,
 /// so zlib's identification shows the file's symbols were read at all.
+/// Spec 1965 (research R4): the bundled sets are corpus data now and match
+/// every format, so libcap is identified on the dylib too.
 #[test]
-fn s1685_us3_a_macho_dylib_is_not_matched() {
+fn s1965_a_macho_dylib_is_matched() {
     let f = fp("libcap");
     let mut defined = refs(&f.symbols);
     defined.extend([
@@ -308,7 +294,7 @@ fn s1685_us3_a_macho_dylib_is_not_matched() {
         macho_dylib_with_symbols(b"waybill-fixture\0", &defined, &[]),
     )]));
     assert_eq!(purls_named(&s, "zlib"), ["pkg:generic/zlib"], "control: the dylib's symbols are read");
-    assert!(purls_named(&s, "libcap").is_empty());
+    assert_eq!(purls_named(&s, "libcap"), ["pkg:generic/libcap"]);
 }
 
 // ---------------------------------------------------------------------
