@@ -288,7 +288,7 @@ binary statically links.
 **When something else already identifies the library:**
 - **A curated version string on the same file:** the match becomes `waybill:fingerprint-symbols-matched` on that versioned component. No second component (curl's banner and curl's symbols give one `pkg:generic/curl@<version>`).
 - **An installed-library record (pkg-config, CMake package version) listing the file:**
-  - When exactly one such record carries one of the library's names, the match joins the record's component.
+  - When exactly one such record carries one of the library's names, the match joins the record's component, unless another library lists that name too (OpenSSL's and LibreSSL's `libssl`): then nothing is joined or renamed, and the match keeps its library's name.
   - When the record carries an unrelated name (a renamed `.pc` such as `rocm_sysdeps_blkid.pc`), lists only this file, and is the only record listing it, the component is renamed `pkg:generic/<library>@<record version>`. The declared name is kept in `waybill:record-declared-name` (C253).
   - Otherwise (several records, or a record covering several library files), nothing is merged or renamed.
 

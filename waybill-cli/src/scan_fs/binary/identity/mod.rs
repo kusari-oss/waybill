@@ -510,6 +510,13 @@ impl IdentityCatalog {
         self.names.get(slug).map(Vec::as_slice).unwrap_or(&[])
     }
 
+    /// Spec 1965 (census, T039): whether two or more libraries list `name`
+    /// (OpenSSL's and LibreSSL's `libssl`). Such a name cannot say which
+    /// library a record is, so reconciliation joins neither through it.
+    pub fn shares_name(&self, name: &str) -> bool {
+        self.names.values().filter(|ns| ns.iter().any(|n| n == name)).take(2).count() > 1
+    }
+
     /// The corpus in use: commit, date and origin (C332).
     pub fn corpus(&self) -> &record::CorpusInfo {
         &self.corpus

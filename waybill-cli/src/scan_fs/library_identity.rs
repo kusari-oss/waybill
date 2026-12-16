@@ -218,8 +218,11 @@ pub(crate) struct FingerprintOutcome {
 ///   and that record's matched library files are that file alone. The record
 ///   becomes `pkg:generic/<library>@<record version>`, keeps its declared
 ///   name in C253, and the fingerprint entry takes the same purl.
-/// - **ambiguous:** two or more qualify. **name-unrelated:** otherwise.
-///   Neither changes anything.
+/// - **ambiguous:** two or more qualify, or a record listing the file
+///   carries one of the library's names that another library also lists
+///   (spec 1965, census T039: `libssl` is OpenSSL's and LibreSSL's; joining
+///   through it would leave a component that no longer says which).
+///   **name-unrelated:** otherwise. Neither changes anything.
 ///
 /// The deduplicator then merges equal purls, as for spec 1645's pairs.
 pub(crate) fn reconcile_fingerprints(
@@ -250,6 +253,10 @@ pub(crate) fn reconcile_fingerprints(
         }
         let named: Vec<usize> =
             records.iter().copied().filter(|&i| record_names.iter().any(|n| *n == entries[i].name)).collect();
+        if named.iter().any(|&i| catalog.shares_name(&entries[i].name)) {
+            out.ambiguous += 1;
+            continue;
+        }
         let target = match (named.as_slice(), records.as_slice()) {
             ([r], _) => {
                 out.merged += 1;
@@ -584,6 +591,23 @@ mod tests {
         let mut v = vec![record("pkg-config", "waybill-fixture_z", "1.0", &[BLKID]), zlib, curated("liblzma", "5.8.1", BLKID)];
         assert_eq!(reconcile_fingerprints(&mut v, catalog()), FingerprintOutcome { renamed: 1, ..Default::default() });
         assert_eq!(purls(&v), ["pkg:generic/zlib@1.0", "pkg:generic/zlib@1.0", "pkg:generic/liblzma@5.8.1"]);
+    }
+
+    /// Spec 1965 (census, T039): a record under a name two libraries list
+    /// (`libssl`: OpenSSL and LibreSSL) neither takes the match nor is
+    /// renamed, even when it is the only record and lists only this file.
+    #[test]
+    fn s1965_a_shared_name_joins_neither() {
+        assert!(catalog().shares_name("libssl"), "CONTROL: the embedded data lists libssl for two libraries");
+        assert!(!catalog().shares_name("sqlite3"));
+        let mut v = vec![record("pkg-config", "libssl", "3.5.10", &[BLKID]), fingerprint("openssl", BLKID)];
+        assert_eq!(reconcile_fingerprints(&mut v, catalog()), FingerprintOutcome { ambiguous: 1, ..Default::default() });
+        assert_eq!(purls(&v), ["pkg:generic/libssl@3.5.10", "pkg:generic/openssl"]);
+        assert!(!v[0].extra_annotations.contains_key(RECORD_DECLARED_NAME));
+        // A name only one library lists still joins.
+        let mut v = vec![record("pkg-config", "sqlite3", "3.54.1", &[BLKID]), fingerprint("sqlite", BLKID)];
+        assert_eq!(reconcile_fingerprints(&mut v, catalog()), FingerprintOutcome { merged: 1, ..Default::default() });
+        assert_eq!(purls(&v), ["pkg:generic/sqlite3@3.54.1", "pkg:generic/sqlite3@3.54.1"]);
     }
 
     /// Spec 1965: a slug with no symbol sets is not reconciled.

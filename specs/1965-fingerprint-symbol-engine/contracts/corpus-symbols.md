@@ -47,7 +47,9 @@ waybill joins a fingerprint match with an installed-library record by `names` (s
 | pcre2 | `["libpcre2-8", "libpcre2-16", "libpcre2-32", "libpcre2-posix"]` | `libpcre2-8` measured (Cellar); the rest, PCRE2's own `.pc` files (not measured here) |
 | pcre | `["libpcre", "libpcre16", "libpcre32", "libpcrecpp", "libpcreposix"]` | PCRE's own `.pc` files (not measured here) |
 
-`openssl`, `curl`/`libcurl`, `zlib`, `gnutls`, `expat`, `gmp`, `liblzma` and `ncurses` are already in `libraries/`. BoringSSL installs no pkg-config module. LibreSSL also installs an `openssl.pc`; no census record under that name listed a LibreSSL file, so it is left out. A name may belong to two libraries (`libcrypto`): a record joins the library whose match lists its file.
+`openssl`, `curl`/`libcurl`, `zlib`, `gnutls`, `expat`, `gmp`, `liblzma` and `ncurses` are already in `libraries/`. BoringSSL installs no pkg-config module. LibreSSL also installs an `openssl.pc`; no census record under that name listed a LibreSSL file, so it is left out.
+
+**A name two libraries list joins neither** (corrected after the re-run, census.md). `libcrypto` and `libssl` are OpenSSL's and LibreSSL's. Joining a match into a record keeps the record's name, so a match joined into `pkg:generic/libssl@3.5.10` leaves a component that no longer says which fork it is. waybill counts such a record `ambiguous`: it neither takes the match nor is renamed, and the match keeps its library's name. The names stay in the data: they are true, and slice 3's identity candidates can use them.
 
 ## What waybill does with it
 

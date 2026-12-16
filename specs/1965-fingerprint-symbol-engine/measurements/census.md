@@ -76,3 +76,16 @@ Mike chose to fix the finding in the corpus data (2026-12-16): the names in `con
 - **SDK:** `merged=10 name_unrelated=0` (from 9 and 1). The fingerprint component `pkg:generic/sqlite` (one file, `librocm_sysdeps_sqlite3.so`, no edges either way) joins the CMake package record `pkg:generic/sqlite3@3.51.3`: 3,989 → 3,988 components, the record gains C283 `10/10`. Nothing else in the document moves.
 - **Per file, by name:** no change from the head run (every file stays named by the same libraries; `sqlite3.pc` stays named sqlite through `sqlite3`).
 - **Committed documents and corpus goldens:** no change (no committed document holds a fingerprint match).
+
+## After the names fix: result (census run 49760323157, waybill `9d6d489`, snapshot `9aa3669`)
+
+- **As predicted:** Cellar `merged=8 renamed=0 name_unrelated=0`; SDK `merged=10 renamed=2 name_unrelated=0`. `sqlite3@3.54.1` lists the dylib, `sqlite3.pc` and `FindSQLite3.cmake` again, now with C283, and is not renamed.
+- **Not predicted:** joining a match into a record keeps the record's name, and `libssl` is OpenSSL's and LibreSSL's. OpenSSL's `libssl.3.dylib` and `libssl.4.dylib` and LibreSSL's `libssl.60.dylib` became `pkg:generic/libssl@<version>` with C283 and lost the `pkg:generic/openssl` / `pkg:generic/libressl` components the first head run gave them. With shared names left unmapped (`--names-commit 9aa3669`), the comparison reports them: 63 of 70 named as predicted, 3 missing a predicted fork.
+- **Fix (waybill, no data change):** a record whose name another library also lists joins neither (`IdentityCatalog::shares_name`; reconciliation counts it `ambiguous`). Names one library lists (`sqlite3`, `libpcre2-8`, `libtls`) still join. Tests: `library_identity::tests::s1965_a_shared_name_joins_neither`, `fingerprint_symbol_sets::s1965_census_records_under_installed_names_join` (both fail with the guard disabled).
+
+## After the shared-name guard: prediction (written before the re-run)
+
+Against run 49760323157:
+- **Cellar:** `merged=5 renamed=0 name_unrelated=0 ambiguous=3` (the three `libssl` records). `pkg:generic/openssl` lists `libssl.3.dylib` and `libssl.4.dylib` again and `pkg:generic/libressl` lists `libssl.60.dylib`; the `libssl@<version>` records carry no C283. `sqlite3@3.54.1`, `libpcre2-8@10.49` and `libtls@4.4.1` keep their join.
+- **SDK:** unchanged from 49760323157.
+- **Per file, by name** (names at `9aa3669`, shared ones unmapped): the 70 predicted files as in the first head run, 66 exact, 4 OpenSSL programs by version string, none missing. Forks: none by two forks, none a fork's file named another fork.

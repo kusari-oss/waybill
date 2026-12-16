@@ -85,8 +85,10 @@ def name_map(repo, commit):
             doc = json.loads(show(f"{d}/{e['path']}"))
             slug = doc["slug"]
             for n in [slug] + doc.get("names", []):
-                names.setdefault(n.lower(), slug)
-    return names
+                names.setdefault(n.lower(), set()).add(slug)
+    # A name two libraries list (libssl) names neither: waybill joins no
+    # record through it either.
+    return {n: next(iter(s)) for n, s in names.items() if len(s) == 1}
 
 
 def read_run(root, names):
@@ -125,9 +127,10 @@ def main():
     ap.add_argument("--head", required=True)
     ap.add_argument("--corpus-repo", required=True)
     ap.add_argument("--detail", action="store_true", help="print each base -> head change with its component")
+    ap.add_argument("--names-commit", help="corpus commit to read names at (default: the prediction's)")
     a = ap.parse_args()
     pred = json.loads((M / "predicted_census.json").read_text())
-    names = name_map(a.corpus_repo, pred["corpus_commit"])
+    names = name_map(a.corpus_repo, a.names_commit or pred["corpus_commit"])
     base, head = read_run(a.base, names), read_run(a.head, names)
     print(f"roots scanned: base {len(base)}, head {len(head)}: {sorted(head)}")
     for label, r in sorted(head.items()):
