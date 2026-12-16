@@ -46,7 +46,12 @@ def view(doc):
         props = c.get("properties", [])
         cands = [p["value"] for p in props if p.get("name") == "waybill:cpe-candidates"]
         secondary = sorted(p["value"] for p in props if p.get("name") == "syft:cpe23")
-        comps.setdefault(c["purl"], (c.get("cpe"), cands[0] if cands else None, secondary))
+        # Several components can share a purl (and even a bom-ref); compare
+        # them as a sorted list, so their order in the document does not
+        # matter (found on the census's Homebrew Cellar, T031).
+        comps.setdefault(c["purl"], []).append((c.get("cpe"), cands[0] if cands else None, secondary))
+    for purl in comps:
+        comps[purl] = sorted(comps[purl], key=lambda t: json.dumps(t, sort_keys=True))
     cov = [p["value"] for p in doc.get("metadata", {}).get("properties", []) if p.get("name") == "waybill:cpe-coverage"]
     return comps, json.loads(cov[0]) if cov else None
 
@@ -62,13 +67,13 @@ def compare(name, base, head, expected):
         if bc[purl] == hc[purl]:
             continue
         want = expected.get(purl)
-        if want and bc[purl][0] is None and hc[purl][0] == want:
+        if want and len(bc[purl]) == 1 == len(hc[purl]) and bc[purl][0][0] is None and hc[purl][0][0] == want:
             added += 1
             continue
         out.append(f"{name}: {purl}: {bc[purl]} -> {hc[purl]}")
     for purl, want in expected.items():
-        if purl in hc and hc[purl][0] != want:
-            out.append(f"{name}: {purl}: expected {want}, got {hc[purl][0]}")
+        if purl in hc and [t[0] for t in hc[purl]] != [want]:
+            out.append(f"{name}: {purl}: expected {want}, got {[t[0] for t in hc[purl]]}")
     if bcov != hcov:
         moved = bcov and hcov and hcov.get("with_candidates", 0) - bcov.get("with_candidates", 0) == added \
             and bcov.get("unaddressable", 0) - hcov.get("unaddressable", 0) == added \
@@ -91,7 +96,11 @@ def self_test():
     changed["components"][0]["cpe"] = "cpe:2.3:a:other:zlib:1.3.2:*:*:*:*:*:*:*"
     removed = copy.deepcopy(doc)
     del removed["components"][1]["cpe"]
-    ok = True
+    reordered = copy.deepcopy(doc)
+    reordered["components"].reverse()
+    found, _ = compare("control", doc, reordered, {})
+    print(f"control two components reordered: {'not reported' if not found else 'REPORTED'}")
+    ok = not found
     for label, head in (("a changed CPE", changed), ("a removed CPE", removed)):
         found, _ = compare("control", doc, head, {})
         print(f"control {label}: {'reported' if found else 'NOT REPORTED'}")

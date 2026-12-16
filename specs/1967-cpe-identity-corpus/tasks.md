@@ -137,7 +137,7 @@ description: "Tasks for spec 1967: CPE mappings in the identity corpus (#1667)"
   - the proposed schema files `schema/cpe-index.v1.json` and `schema/cpe-entry.v1.json`.
 
   Send it to the corpus session, or ask the user to relay it. The corpus's data PR is theirs. This task can run as soon as T007 is done, in parallel with US1.
-- [ ] T022 [US2] When the corpus has a branch with the data: run `scripts/check-identity-snapshot.sh --against <their checkout>`. The `cpe/` files must equal T007's byte for byte, or the differences must be the agreed evidence-path layout only. Re-run T008 against their files, and T005's slug-and-name check against their names.
+- [X] T022 [US2] When the corpus has a branch with the data: run `scripts/check-identity-snapshot.sh --against <their checkout>`. The `cpe/` files must equal T007's byte for byte, or the differences must be the agreed evidence-path layout only. Re-run T008 against their files, and T005's slug-and-name check against their names.
 - [ ] T023 [US2] Docs, written now and finished at T025's commit:
   - `docs/reference/identity-corpus.md` (`cpe/`, its rules, FR-013, the cache);
   - `docs/architecture/purls-and-cpes.md`, `docs/architecture/generation.md`, `docs/user-guide/cli-reference.md` (the curated CPEs live in the corpus; the lookup's three steps; `--cpe-map` unchanged).
