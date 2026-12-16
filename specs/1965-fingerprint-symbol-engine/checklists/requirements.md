@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Three markers remain: FR-005 (where the sets live), FR-008 (a file with several candidates), FR-011 (the curl merge).
+- The three markers were answered by Mike on 2026-12-16 (Decisions 6–8): FR-005 `symbols/` stays its own directory; FR-008 no component for several candidates, counted; FR-011 one versioned curl component.
 - Binary formats, corpus paths and flag names are named because they are the user-visible surface of a CLI that reads binaries and a public corpus, as in specs 1962–1964. No code structure is specified.

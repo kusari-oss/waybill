@@ -37,6 +37,11 @@ From spec 1963's clarify (Mike) and design sections 2, 7 and 8:
 4. **`libcurl` is named `curl`**, the name the banner, the CPE table and the Nix closure tier already use. The curl entry also lists `libcurl` as a name.
 5. **Matching:** a file is a candidate for a library when it defines at least that set's share (`min_share`) of one of its sets. Two libraries whose sets share a symbol are refused when the data is loaded.
 
+From this spec (Mike, 2026-12-16):
+6. **The sets keep their own directory,** `symbols/<slug>.json`, beside `libraries/`. A released waybill reads only `libraries/`, so it keeps updating its corpus unaffected, and no release has to come first.
+7. **A file that is a candidate for several libraries gets no fingerprint component** in this slice; a DEBUG census line counts it. Slice 3 decides how candidates appear.
+8. **A fingerprint `curl` and a banner `curl@<version>` in the same file are one component,** the versioned one.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - OpenSSL, LibreSSL and BoringSSL are told apart (Priority: P1)
@@ -85,7 +90,7 @@ An operator can see which corpus commit the fingerprint data came from, reproduc
 
 1. **Given** the default build, **When** a scan runs offline, **Then** fingerprint matching uses the embedded snapshot's symbol sets and the document records that snapshot's commit.
 2. **Given** a local corpus source holding a symbol set for a new library, **When** a scan uses it, **Then** files defining that set are identified, and the source is recorded as it is for banners.
-3. **Given** a corpus commit published after this change, **When** a waybill released before it runs `waybill corpus update`, **Then** the update still succeeds [depends on FR-005's answer].
+3. **Given** a corpus commit published after this change, **When** a waybill released before it runs `waybill corpus update`, **Then** the update still succeeds, because that waybill reads only `libraries/` (Decision 6).
 4. **Given** the embedded snapshot, **When** waybill's own binary is scanned, **Then** waybill is not identified as any library whose symbol names the snapshot holds.
 
 ---
@@ -108,7 +113,7 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 
 ### Edge Cases
 
-- **A file reaching several libraries' sets.** Measured out of sample, no file reached the wrong library, but the engine must still decide what a file with two candidates produces [FR-008].
+- **A file reaching several libraries' sets.** Measured out of sample, no file reached the wrong library. Such a file gets no fingerprint component in this slice, and is counted (Decision 7).
 - **A set with no observed build** (`libva`). It is matched like the others; the corpus records that no build was checked.
 - **A corpus commit with no symbol sets.** `--corpus-rev` at a commit older than the symbol sets (for example spec 1962's pin `8dad4d6c`) gives a scan with no fingerprint identifications. The document records that commit.
 - **A local source overriding a set.** It replaces the corpus's set for that library and is recorded, as a banner override is (spec 1962).
@@ -124,17 +129,17 @@ An operator's scripts that pass `--fingerprints-*` flags or run `waybill fingerp
 - **FR-002**: The embedded snapshot MUST include the symbol sets, pinned to one corpus commit, and the snapshot drift check and refresh script MUST cover them. Per-build observation data MUST NOT be embedded.
 - **FR-003**: Embedding the symbol sets MUST NOT make waybill identify its own binary as any library.
 - **FR-004**: Loading MUST refuse two libraries whose sets share a symbol, naming both, for curated and derived sets alike.
-- **FR-005**: Where the symbol sets live in the corpus, and therefore whether a released waybill can still run `waybill corpus update` against corpus commits made after this change: [NEEDS CLARIFICATION: keep `symbols/<slug>.json` as its own directory, which released waybill ignores (no release ordering), or move the sets into `libraries/<slug>.json` as the design note says, which every released waybill refuses until users upgrade?]
+- **FR-005**: waybill MUST read the symbol sets from the corpus's `symbols/<slug>.json`, a directory of its own beside `libraries/`, with its own format version (Decision 6). Fetching a corpus commit, the cache, `--corpus-rev` and local sources MUST cover it. A released waybill, which reads only `libraries/`, MUST be able to keep running `waybill corpus update` against corpus commits made after this change.
 - **FR-006**: A library with symbol sets and no banner or anchor (11 today) MUST be identifiable by its sets alone, named `pkg:generic/<slug>` as today's bundled records are, and joined with a banner or anchor entry of the same slug where one exists.
 
 **Matching**
 - **FR-007**: A file MUST count as a candidate for a library when it defines at least `min_share` of one of the library's sets. Only symbols the file *defines* count: ELF dynamic definitions, ELF full-symbol-table global and weak definitions, Mach-O defined globals, and PE exports.
-- **FR-008**: A file that is a candidate for exactly one library MUST be identified as that library. What a file that is a candidate for several libraries produces before slice 3's candidate row exists: [NEEDS CLARIFICATION: no fingerprint component, counted in a DEBUG census line (adds no output shape), or one component per candidate?]
+- **FR-008**: A file that is a candidate for exactly one library MUST be identified as that library. A file that is a candidate for several MUST get no fingerprint component, and MUST be counted, with its candidates, in a DEBUG census line (Decision 7).
 - **FR-009**: Each of today's 22 curated records MUST identify exactly the files it identifies today, measured on synthetic fixtures for every record before the derived sets are added.
 - **FR-010**: Reading ELF full symbol tables MUST be measured on the TheRock SDK (through the fixture repository's workflows) and on a Homebrew Cellar, by phase and over at least three runs, and gated if that cost is not acceptable.
 
 **Identities**
-- **FR-011**: The curl library MUST be named `curl` (`libcurl` is one of its names). Whether a fingerprint `curl` and a banner `curl@<version>` found in the same file become one component: [NEEDS CLARIFICATION: merge them into the versioned component, or keep both as today, with the fingerprint one renamed?]
+- **FR-011**: The curl library MUST be named `curl` (`libcurl` is one of its names). When a fingerprint names `curl` and a banner names `curl@<version>` in the same file, the document MUST hold one component for it, the versioned one with its CPE, and no versionless `curl` beside it (Decision 8).
 - **FR-012**: Every identity change MUST be predicted per file before the change, and checked after it, on the new synthetic fixtures, the committed fixtures and the census roots. Anything that moves outside the prediction is a finding to explain before the PR.
 
 **Migration**
